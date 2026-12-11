@@ -145,7 +145,7 @@ async function dcBoard(env, T) {
   const dc = T.dc; if (!dc.url) return 'off';
   if (dc.msg) { try { await dcCall(dc.url, boardPayload(T), dc.msg); return 'updated'; } catch (e) { dc.msg = null; } }
   const j = await dcCall(dc.url, boardPayload(T)); dc.msg = j.id;
-  await env.DB.prepare('UPDATE teams SET dc=? WHERE id=?').bind(JSON.stringify(dc), T.id).run();
+  await env.DB.prepare("UPDATE teams SET dc=json_set(dc,'$.msg',?) WHERE id=?").bind(j.id, T.id).run();
   return 'sent';
 }
 // 通知不洗版：同一個人 10 分鐘內的變動合併成同一則（改舊訊息不會再跳通知）；看板本身永遠是「編輯」同一則
@@ -168,7 +168,7 @@ async function dcNotify(env, teamIds, note) {
           if (ls.length) { const j = await dcCall(T.dc.url, { username: 'Raid Notes 團練', allowed_mentions: { parse: [] }, content: ls.map(l => l.t).join('\n') }); nt[key] = { msg: j.id, t: now(), lines: ls }; }
         }
         Object.keys(nt).forEach(k => { if (nt[k] && now() - nt[k].t > 86400000) delete nt[k]; });
-        await env.DB.prepare('UPDATE teams SET dc=? WHERE id=?').bind(JSON.stringify(T.dc), T.id).run();
+        await env.DB.prepare("UPDATE teams SET dc=json_set(dc,'$.notes',json(?)) WHERE id=?").bind(JSON.stringify(nt), T.id).run();
       }
       await dcBoard(env, T);
     } catch (e) { /* Discord 掛了不影響存檔 */ }
@@ -285,8 +285,10 @@ async function handle(req, env, ctx) {
         // 那天已經確定團練：只講那場的狀況，不講「最佳時段」，免得兩句互相矛盾
         const t2 = c && t ? t.replace(aft, sh.short ? `→ 已確定的團練變 ${sh.n}/${sh.total}` : '→ 已確定的團練照常 ' + sh.total + '/' + sh.total) : t;
         const extra = sh && sh.warn ? `\n**已確定的 ${dayName(d)} 團練現在缺 ${sh.miss.join('、')}**，請團長到網站決定照打還是取消` : '';
+        // 只在影響「這週」或「已確定團練那天」時才發通知，下週以後的一般請假只更新看板
+        if (!c && n.date > iso(addD(monday(twNow()), 6))) return null;
         return { uid: u.id, lines: [{ k: n.date, t: t2 && t2 + extra }] }; };
-      if (n.date < iso(twNow()) || n.date > iso(addD(twNow(), 13))) note = null;   // 只通知兩週內的變動
+      if (n.date < iso(twNow()) || n.date > iso(addD(twNow(), 13))) note = null;   // 兩週外的變動一律不通知
     }
     ctx.waitUntil(dcNotifyFn(env, ids, note));
     return { ok: true };
