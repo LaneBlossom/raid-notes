@@ -265,8 +265,10 @@ async function handle(req, env, ctx) {
         const b = bestOfDay(T, d), aft = b ? `→ ${dayName(d)} 變 ${b.n}/${b.total}${b.miss.length ? '，缺 ' + b.miss.join('、') : ''}` : `→ ${dayName(d)} 湊不到 6 人`;
         const t = n.mode === 'off' ? `🙋 **${who}** ${dayName(d)} 請假　${aft}` : n.mode === 'custom' ? `🕐 **${who}** ${dayName(d)} 改成 ${tl(+n.from)}–${tlL(+n.to)}　${aft}` : null;
         const c = T.conf.find(x => x.date === n.date), sh = c && confShort(T, c);
+        // 那天已經確定團練：只講那場的狀況，不講「最佳時段」，免得兩句互相矛盾
+        const t2 = c && t ? t.replace(aft, sh.short ? `→ 已確定的團練變 ${sh.n}/${sh.total}` : '→ 已確定的團練照常 ' + sh.total + '/' + sh.total) : t;
         const extra = sh && sh.warn ? `\n**已確定的 ${dayName(d)} 團練現在缺 ${sh.miss.join('、')}**，請團長到網站決定照打還是取消` : '';
-        return { uid: u.id, lines: [{ k: n.date, t: t && t + extra }] }; };
+        return { uid: u.id, lines: [{ k: n.date, t: t2 && t2 + extra }] }; };
       if (n.date < iso(twNow()) || n.date > iso(addD(twNow(), 13))) note = null;   // 只通知兩週內的變動
     }
     ctx.waitUntil(dcNotifyFn(env, ids, note));
