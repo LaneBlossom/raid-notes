@@ -285,6 +285,8 @@ async function handle(req, env, ctx) {
     if (slot !== 'SUB' && T.members.some(m => m.slot === slot && m.uid !== u.id)) bad(409, '這個定位已經有人了');
     const covers = slot === 'SUB' ? (Array.isArray(body.covers) ? body.covers : []).filter(s => T.comp.includes(s)) : [];
     if (!T.members.some(m => m.uid === u.id) && T.members.length >= 20) bad(400, '這團人數已滿');
+    const ign = clip(body.ign, 40).trim().toLowerCase();   // 同一個遊戲 ID 不能用兩個身分加同一團（多半是換了裝置沒登入）
+    if (ign && T.members.some(m => m.uid !== u.id && (m.ign || '').trim().toLowerCase() === ign)) bad(409, '這團已經有「' + clip(body.ign, 40).trim() + '」了。如果是你換了裝置，請到個人設定用同步碼登入原本的身分，不要重新加入');
     await env.DB.prepare('INSERT INTO members(team_id,user_id,slot,job,ign,covers,joined) VALUES(?,?,?,?,?,?,?) ON CONFLICT(team_id,user_id) DO UPDATE SET slot=excluded.slot, job=excluded.job, ign=excluded.ign, covers=excluded.covers')
       .bind(T.id, u.id, slot, clip(body.job, 12), clip(body.ign, 40), JSON.stringify(covers), now()).run();
     ctx.waitUntil(dcNotifyFn(env, [T.id], null));
