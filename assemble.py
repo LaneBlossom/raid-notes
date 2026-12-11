@@ -114,6 +114,16 @@ _s=_s.replace('<head>','<head>\n'+open(W+'theme_head.html',encoding='utf8').read
 _i=_s.rindex('</body>'); _s=_s[:_i]+open(W+'theme_body.html',encoding='utf8').read()+_s[_i:]
 _s=gnav.bar(_s,'sched.html')
 open(R+'sched.html','w',encoding='utf8').write(_s)  # 青藍連魂記錄器（小工具）
+# 個人設定（同一套程式，只顯示個人資料、團隊、登入）
+_m=open(W+'sched/sched.html',encoding='utf8').read()
+for _a,_b in [('<main class="sc" id="app">','<main class="sc" id="app" data-page="me">'),('<title>團練喬時間｜Raid Notes</title>','<title>個人設定｜Raid Notes</title>'),
+              ('<h1><i class="ic ic-cal"></i> 團練喬時間</h1>','<h1><i class="ic ic-user"></i> 個人設定</h1>')]:
+    assert _m.count(_a)==1,_a; _m=_m.replace(_a,_b)
+_m=re.sub(r'<p class="lede">.*?</p>','<p class="lede">遊戲 ID、主職、伺服器填一次，加入團隊、開小抄都會自動帶入。下面也能看你在哪些團、換裝置登入。</p>',_m,count=1,flags=re.S)
+_m=_m.replace('<head>','<head>\n'+open(W+'theme_head.html',encoding='utf8').read(),1)
+_i=_m.rindex('</body>'); _m=_m[:_i]+open(W+'theme_body.html',encoding='utf8').read()+_m[_i:]
+_m=gnav.bar(_m,'me.html')
+open(R+'me.html','w',encoding='utf8').write(_m)
 if os.path.exists(R+'img/home'): shutil.rmtree(R+'img/home')
 shutil.copytree(W+'img/home',R+'img/home')
 os.makedirs(R+'LICENSES',exist_ok=True)
