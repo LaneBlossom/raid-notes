@@ -1,0 +1,66 @@
+/* Shared schedule and party UI. Preserve special calendar cells and job actions. */
+main:is(.sc,.pl) {
+  --rn-ui-font:system-ui,"Noto Sans TC",sans-serif;
+  --rn-ui-heading:var(--rn-ui-font);
+  --rn-ui-border:color-mix(in srgb,var(--line) 60%,var(--fg) 24%);
+  --rn-ui-button:color-mix(in srgb,var(--accent) 8%,var(--surface));
+  --rn-ui-hover:color-mix(in srgb,var(--accent) 16%,var(--surface));
+  --rn-ui-primary:#17618b; --rn-ui-primary-ink:#fff;
+  --rn-ui-radius:10px; --rn-ui-card-radius:14px;
+  font-family:var(--rn-ui-font);
+  font-size:.94rem;
+}
+html[data-skin="future"] main:is(.sc,.pl) {
+  --rn-ui-heading:Orbitron,"Noto Sans TC",sans-serif;
+  --rn-ui-primary:#72ceff; --rn-ui-primary-ink:#102033;
+  --rn-ui-radius:2px; --rn-ui-card-radius:4px;
+}
+html[data-skin="pixel"] main:is(.sc,.pl) {
+  --rn-ui-heading:"DotGothic16","Noto Sans TC",monospace;
+  --rn-ui-primary:var(--fg); --rn-ui-primary-ink:var(--bg);
+  --rn-ui-radius:3px; --rn-ui-card-radius:5px;
+}
+html[data-skin="crystal"] main:is(.sc,.pl) {
+  --rn-ui-heading:"Noto Serif TC",serif;
+  --rn-ui-radius:999px; --rn-ui-card-radius:20px;
+}
+main:is(.sc,.pl) :is(.rn-hub-head h1,.tlh h2,.glh h2,.mywk .wh h2,.card h2,dialog h2,dialog h3) {
+  font-family:var(--rn-ui-heading); letter-spacing:.02em; line-height:1.35;
+}
+main:is(.sc,.pl) :is(.tlh h2,.glh h2,.mywk .wh h2,.card h2,dialog h2) {font-size:1.08rem}
+main:is(.sc,.pl) :is(.card,dialog,.mywk[data-mywk]) {
+  background:var(--surface); border:1px solid var(--rn-ui-border);
+  border-radius:var(--rn-ui-card-radius);
+}
+main:is(.sc,.pl) :is(.rn-hub-head,.tlh,.glh,.mywk) {min-width:0}
+main:is(.sc,.pl) :is(.tlh,.glh) {display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+main:is(.sc,.pl) :is(.tlh,.glh) h2 {margin:0}
+main:is(.sc,.pl) :is(.tlh,.glh) .sp {flex:1}
+main:is(.sc,.pl) :is(.tlh button,.glh button,.mywk button,.bar button,dialog button,.gh .rt button,.card button):not(.cell,.lnk,.lk,.invite-action,.order-grip,.danger,.ttls button,.seg button,.lvbar button,.lvpop button) {
+  box-sizing:border-box;min-height:34px;padding:5px 10px;border:1px solid var(--rn-ui-border);
+  border-radius:var(--rn-ui-radius);background:var(--rn-ui-button);color:var(--fg);
+  font:inherit;font-size:.86rem;line-height:1.25;white-space:nowrap;clip-path:none;box-shadow:none;
+}
+main:is(.sc,.pl) :is(.tlh button,.glh button,.mywk button,.bar button,dialog button,.gh .rt button,.card button):not(.cell,.lnk,.lk,.invite-action,.order-grip,.danger,.ttls button,.seg button,.lvbar button,.lvpop button):hover:enabled {
+  border-color:var(--accent);background:var(--rn-ui-hover)
+}
+main:is(.sc,.pl) :is(.tlh,.glh,.mywk,.bar,dialog,.gh,.card) :is(button.pri,button.now):not(.danger),
+main:is(.sc,.pl) :is(.tlh,.glh,.mywk,.bar,dialog,.gh,.card) :is(button.pri,button.now):not(.danger):hover:enabled {
+  background:var(--rn-ui-primary);border-color:var(--rn-ui-primary);color:var(--rn-ui-primary-ink);font-weight:700;
+}
+main:is(.sc,.pl) :is(button,select,input):focus-visible {
+  outline:2px solid var(--accent);outline-offset:2px;
+}
+main:is(.sc,.pl) :is(.tlh,.glh,.mywk,dialog,.gh,.bar) :is(select,input[type=text],input:not([type])) {
+  box-sizing:border-box;max-width:100%;min-height:34px;font:inherit;font-size:.86rem;color:var(--fg);
+  border:1px solid var(--rn-ui-border);border-radius:var(--rn-ui-radius);background-color:var(--surface);
+}
+main:is(.sc,.pl) .rn-hub-head h1 .ic {width:1em;height:1em;flex:none}
+main:is(.sc,.pl) :is(.tlh button,.glh button,.mywk button,.bar button,dialog button,.gh .rt button,.card button):not(.cell,.lnk,.lk,.invite-action,.order-grip,.danger,.ttls button,.seg button,.lvbar button,.lvpop button):is(.pri,.now) {
+  background:var(--rn-ui-primary);border-color:var(--rn-ui-primary);color:var(--rn-ui-primary-ink);font-weight:700;
+}
+main.sc .memlist .ml {flex-wrap:wrap}
+@media (max-width:600px) {
+  main:is(.sc,.pl) :is(.tlh,.glh) h2 {flex-basis:100%}
+  main:is(.sc,.pl) :is(.tlh,.glh) .sp {display:none}
+}

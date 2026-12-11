@@ -1,5 +1,5 @@
 <style>
-.pl{--pl-line:color-mix(in srgb,var(--line) 55%,var(--fg) 25%);--tk:#2563eb;--hl:#16a34a;--dp:#dc2626;--ok:#0d9488;--amb:#b45309;max-width:1180px;margin:0 auto;padding:12px 14px 60px;font-family:system-ui,"Noto Sans TC",sans-serif;color:var(--fg)}
+main.pl{--pl-line:color-mix(in srgb,var(--line) 55%,var(--fg) 25%);--tk:#2563eb;--hl:#16a34a;--dp:#dc2626;--ok:#0d9488;--amb:#b45309;max-width:1180px;margin:0 auto;padding:12px 14px 60px;font-family:system-ui,"Noto Sans TC",sans-serif;color:var(--fg)}
 .pl *{box-sizing:border-box}.pl [hidden]{display:none!important}
 .pl button{font:inherit;cursor:pointer;border:1px solid var(--pl-line);background:var(--surface);color:var(--fg);border-radius:9px;padding:5px 12px}
 .pl button.pri{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:700}
@@ -239,18 +239,20 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 <nav class="sitenav" hidden></nav>
 <main class="pl" id="pl">
 <div class="pv" id="demoNotice" hidden>試用版：只使用此裝置的模擬資料。<button type="button" id="reset">重設模擬資料</button></div>
-<div class="pv" id="poolNotice" hidden aria-live="polite"></div>
 <dialog id="groupDialog"><form id="groupForm">
   <h2 id="groupTitle"></h2><label><span id="groupField"></span> <input id="groupInput" autocapitalize="characters" autocomplete="off"></label>
   <div class="row"><button type="submit" value="cancel" formnovalidate>取消</button><button type="submit" value="ok" class="pri">確定</button></div>
 </form></dialog>
-<div id="poolTZ" class="hint" style="text-align:right;margin:6px 0 10px"></div>
 <section id="gList" hidden>
+  <header class="rn-hub-head"><h1><i class="ic ic-users"></i> 揪團</h1>
+    <p class="rn-hub-sub">先加入群組，每場看誰有空再湊隊，適合臨時練習或刷坐騎。</p></header>
   <div class="mywk" data-mywk></div>
-  <div class="glh"><h2>我的揪團群組</h2><span class="sp"></span><button type="button" id="glJoin">用加入碼加入</button><button type="button" class="pri" id="glMake">建立新群組</button></div>
+  <div class="glh"><h2>我的揪團群組</h2><span class="sp"></span><button type="button" id="glJoin"><i class="ic ic-link"></i> 用加入碼加入</button><button type="button" class="pri" id="glMake"><i class="ic ic-plus"></i> 建立新群組</button></div>
   <div class="glg" id="glGrid"></div>
 </section>
+<div class="pv" id="poolNotice" hidden aria-live="polite"></div>
 <div id="gView">
+<div id="poolTZ" class="hint" style="text-align:right;margin:6px 0 10px"></div>
 <a class="backl" id="backG" href="#">← 我的揪團群組</a>
 <div class="gh">
   <div><h1 id="gName"></h1><div class="sub" id="gSub"></div></div>
@@ -485,7 +487,7 @@ function save(){
   if(DEMO){localStorage.setItem(KEY,JSON.stringify(db));window.RNPoolData=db;return}
   const id=db.cur,a=db.groups[id],b=snap.groups[id],uid=db.me;
   const user=db.users[uid]?.prof||{},old=snap.users[uid]?.prof||{};
-  const progress=keysFor(['st','got','lv','tot','wkov','discordId'],user,old);
+  const progress=keysFor(['st','got','lv','tot','wkov','discordId','tp'],user,old);
   const prefs={};
   if(a&&b)for(const k of ['st','wk','off','ord','joff','ttl']){
     const v=a[k]?.[uid],o=b[k]?.[uid];

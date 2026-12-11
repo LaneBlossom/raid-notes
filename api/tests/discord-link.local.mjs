@@ -5,12 +5,13 @@ import worker from '../worker.js';
 const sql=new DatabaseSync(':memory:');
 const DB={prepare(query){
   const ps=sql.prepare(query);
-  const bind=(...args)=>({first:async()=>ps.get(...args)||null,run:async()=>ps.run(...args)});
+  const bind=(...args)=>({first:async()=>ps.get(...args)||null,all:async()=>({results:ps.all(...args)}),run:async()=>ps.run(...args)});
   return {bind,...bind()};
 },batch:ps=>Promise.all(ps.map(p=>p.run()))};
 const originalFetch=globalThis.fetch;
 try{
  await DB.prepare('CREATE TABLE users (id TEXT PRIMARY KEY,code_hash TEXT,cal TEXT,prof TEXT,weekly TEXT,ov TEXT,created INTEGER,seen INTEGER)').run();
+ await DB.prepare('CREATE TABLE members (team_id TEXT,user_id TEXT)').run();
  await DB.prepare('CREATE TABLE pool_progress (uid TEXT PRIMARY KEY,data TEXT NOT NULL)').run();
  await DB.prepare('CREATE TABLE discord_link_states (uid TEXT PRIMARY KEY,state_hash TEXT NOT NULL,proof_hash TEXT NOT NULL,expires INTEGER NOT NULL)').run();
  const env={DB,DISCORD_CLIENT_ID:'111222333444555666'};
@@ -61,6 +62,17 @@ try{
  const dbRow=await DB.prepare('SELECT data FROM pool_progress WHERE uid=?').bind(A.id).first();
  assert.deepEqual(JSON.parse(dbRow.data),{discordId:'999888777666555444'});
  assert(!await DB.prepare('SELECT data FROM pool_progress WHERE uid=?').bind(B.id).first());
+ // The tank option uses the shared profile, without overwriting other fields or Discord linking.
+ await request('PUT','/api/pool/progress',A.code,{tp:'ST'});
+ const me=async()=>JSON.parse((await DB.prepare('SELECT prof FROM users WHERE id=?').bind(A.id).first()).prof);
+ assert.equal((await me()).tp,'ST');
+ const profileState=await request('GET','/api/state',A.code);
+ assert.equal((await profileState.json()).me.prof.tp,'ST');
+ await request('PUT','/api/pool/progress',A.code,{tp:'invalid'},400);
+ assert.equal((await me()).tp,'ST');
+ await request('PUT','/api/pool/progress',A.code,{tp:'any',lv:{vali:2}});
+ assert.equal((await me()).tp,'any');
+ assert.deepEqual(JSON.parse((await DB.prepare('SELECT data FROM pool_progress WHERE uid=?').bind(A.id).first()).data),{discordId:'999888777666555444',lv:{vali:2}});
  const late=await start();
  await DB.prepare('UPDATE discord_link_states SET expires=0 WHERE uid=?').bind(A.id).run();
  await request('POST',base+'finish',A.code,{state:late.state,proof:late.proof,code:'test-code'},400);

@@ -1,5 +1,5 @@
 import re
-import shutil, os, sys
+import ast, json, shutil, os, sys
 from pathlib import Path
 import gnav, titles, mywk
 W=str(Path(__file__).resolve().parent)+os.sep
@@ -89,48 +89,62 @@ for f in ['m1s','m2s','m3s','m4s','m5s','m6s','m7s','m8s','m8s-blank','tea','tea
         s=s[:_k]+POV+s[_k:]
     if f in ('necronx','necronx-guide'): s=reap_btn(s)
     open(R+f+'.html','w',encoding='utf8').write(head+s)
+# Keep the fixed-team Extreme options in sync with the existing pool catalogue.
+_pool_source=Path(W+'pool/pool_main.html').read_text(encoding='utf8')
+_pool_rows=ast.literal_eval(re.search(r'const RAIDS=(\[.*?\])\.map',_pool_source,re.S).group(1))
+_fixed_ex=[dict(id=k,code=v,name=n,cat='極本',sheet='',guide='')
+           for k,v,n,*_ in _pool_rows if k not in ('unreal','necron')]
+assert len({r['id'] for r in _fixed_ex})==len(_fixed_ex)>0
+_shared_sched_css=Path(W+'sched_shared.css').read_text(encoding='utf8')
+def shared_sched_ui(html):
+    return html.replace('</head>','<style>'+_shared_sched_css+'</style></head>',1)
+def fixed_extremes(html):
+    token='/*FIXED_EXTREMES*/ []'
+    assert html.count(token)==1
+    return html.replace(token,json.dumps(_fixed_ex,ensure_ascii=False),1)
+
 TH=open(W+'theme_head.html',encoding='utf8').read(); TB=open(W+'theme_body.html',encoding='utf8').read()
 for src_,dst in [('home.html','index.html'),('home_b.html','index-b.html'),('home_c.html','index-c.html')]:
     h=open(W+src_,encoding='utf8').read()
     h=h.replace('<head>','<head>\n'+TH,1).replace('</body>',TB+'</body>',1)
     import userchip
     _ic=userchip.ICON
-    _team_li='<li class="ni" data-cat="team"><a class="nb rn-team" href="sched.html">'+_ic('cal')+'<span class="nzh">團練</span><span class="nen">TEAM</span></a></li>'+'<li class="ni" data-cat="pool"><a class="nb rn-team" href="pool.html">'+_ic('users')+'<span class="nzh">揪團</span><span class="nen">PARTY</span></a></li>'
+    _team_li='<li class="ni" data-cat="team"><a class="nb rn-team" href="sched.html">'+_ic('cal')+'<span class="nzh">固定團</span><span class="nen">TEAM</span></a></li>'+'<li class="ni" data-cat="pool"><a class="nb rn-team" href="pool.html">'+_ic('users')+'<span class="nzh">揪團</span><span class="nen">PARTY</span></a></li>'
     import mynotes
     _i=h.index('<ul class="nav"'); _e=h.index('</div></li></ul>',_i)+len('</div></li>'); h=h[:_e]+_team_li+mynotes.li('')+h[_e:]
-    h=h.replace('aria-label="關閉選單">✕</button>','aria-label="關閉選單">✕</button><a class="rn-dteam" href="sched.html">'+_ic('cal')+'<b>團練喬時間</b><small>跟團員喬這週什麼時候打</small></a><details class="mn-dr"><summary><i class="ic ic-book"></i> 我的筆記</summary><div class="mn-body"></div></details>',1)
+    h=h.replace('aria-label="關閉選單">✕</button>','aria-label="關閉選單">✕</button><a class="rn-dteam" href="sched.html">'+_ic('cal')+'<b>固定團排時間</b><small>固定隊友一起練，缺人再找支援。</small></a><a class="rn-dteam" href="pool.html">'+_ic('users')+'<b>揪團</b><small>群組裡看誰有空，每場再湊隊。</small></a><details class="mn-dr"><summary><i class="ic ic-book"></i> 我的筆記</summary><div class="mn-body"></div></details>',1)
     _q='<div class="cpl"><label for="q">找副本</label></div>'
     assert h.count(_q)==1
-    h=h.replace(_q,'<div class="cpl">團練<span class="cpn">跟團員喬這週什麼時候打、誰請假</span></div><a class="rn-cpteam" href="sched.html">'+_ic('cal')+'<span><b>團練喬時間</b><small>週／月顯示・自動算出全團能打的時段</small></span><span class="rn-go">→</span></a>\n   '+_q,1)
+    h=h.replace(_q,'<div class="cpl">一起出團</div><a class="rn-cpteam" href="sched.html">'+_ic('cal')+'<span><b>固定團</b><small>固定隊友一起練，先排好位置和時間，缺人再找支援。</small></span><span class="rn-go">→</span></a><a class="rn-cpteam" href="pool.html">'+_ic('users')+'<span><b>揪團</b><small>先加入群組，每場看誰有空再湊隊，適合臨時練習或刷坐騎。</small></span><span class="rn-go">→</span></a>\n   '+_q,1)
     h=h.replace('</head>','<style>.ni[data-cat="team"]{--c:#f59e0b}.rn-team{text-decoration:none;color:inherit}.rn-team .ic{color:#f59e0b}'
-      '.rn-dteam{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;text-decoration:none;color:var(--fg);border:1px solid color-mix(in srgb,#f59e0b 45%,var(--line));border-radius:12px;padding:10px 14px;margin:44px 0 10px}.rn-dteam .ic{grid-row:span 2;width:1.6em;height:1.6em;color:#f59e0b}.rn-dteam small{color:var(--muted);font-size:.75rem}'
+      '.rn-dteam{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;text-decoration:none;color:var(--fg);border:1px solid color-mix(in srgb,#f59e0b 45%,var(--line));border-radius:12px;padding:10px 14px;margin:44px 0 10px}.rn-dteam+.rn-dteam{margin-top:0}.rn-dteam .ic{grid-row:span 2;width:1.6em;height:1.6em;color:#f59e0b}.rn-dteam small{color:var(--muted);font-size:.75rem}'
       '.rn-cpteam{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--fg);border:1px solid color-mix(in srgb,#f59e0b 50%,var(--line));background:color-mix(in srgb,#f59e0b 8%,transparent);border-radius:12px;padding:10px 14px;margin:4px 0 12px}'
       '.rn-cpteam .ic{width:1.7em;height:1.7em;color:#f59e0b}.rn-cpteam span{display:flex;flex-direction:column;flex:1}.rn-cpteam small{color:var(--muted);font-size:.78rem}.rn-cpteam .rn-go{flex:0;font-size:1.2rem;color:#f59e0b}'
       '.rn-cpteam:hover{border-color:#f59e0b;background:color-mix(in srgb,#f59e0b 14%,transparent)}</style></head>',1)
     h=re.sub(r'(<body[^>]*>)',lambda m_:m_.group(1)+userchip.CSS+userchip.CHIP_FIXED,h,count=1).replace('</body>',userchip.JS+mynotes.CSS+mynotes.JS+'</body>',1)
     open(R+dst,'w',encoding='utf8').write(h)
 shutil.copy(W+'necronx-reap.html',R+'necronx-reap.html')
-# 團練喬時間（試用版）
+# 固定團排時間（試用版）
 _s=open(W+'sched/sched.html',encoding='utf8').read()
 _s=_s.replace('<head>','<head>\n'+open(W+'theme_head.html',encoding='utf8').read(),1)
 _i=_s.rindex('</body>'); _s=_s[:_i]+open(W+'theme_body.html',encoding='utf8').read()+_s[_i:]
 _s=_s.replace('<script>/*RNT*/</script>','<script>'+titles.JS+'</script>').replace('<script>/*RNWK*/</script>','<script>'+mywk.JS+'</script>').replace('</style>',titles.CSS+mywk.CSS+'</style>',1)
 _s=gnav.bar(_s,'sched.html')
-open(R+'sched.html','w',encoding='utf8').write(_s)  # 青藍連魂記錄器（小工具）
+open(R+'sched.html','w',encoding='utf8').write(shared_sched_ui(fixed_extremes(_s)))  # 青藍連魂記錄器（小工具）
 # 個人設定（同一套程式，只顯示個人資料、團隊、登入）
 _m=open(W+'sched/sched.html',encoding='utf8').read()
-for _a,_b in [('<main class="sc" id="app">','<main class="sc" id="app" data-page="me">'),('<title>團練喬時間｜Raid Notes</title>','<title>個人設定｜Raid Notes</title>'),
-              ('<h1><i class="ic ic-cal"></i> 團練喬時間</h1>','<h1><i class="ic ic-user"></i> 個人設定</h1>')]:
+for _a,_b in [('<main class="sc" id="app">','<main class="sc" id="app" data-page="me">'),('<title>固定團排時間｜Raid Notes</title>','<title>個人設定｜Raid Notes</title>'),
+              ('<h1><i class="ic ic-cal"></i> 固定團排時間</h1>','<h1><i class="ic ic-user"></i> 個人設定</h1>')]:
     assert _m.count(_a)==1,_a; _m=_m.replace(_a,_b)
-_m=re.sub(r'<p class="lede">.*?</p>','<p class="lede">遊戲 ID、主職、伺服器填一次，加入團隊、開小抄都會自動帶入。下面也能看你在哪些團、換裝置登入。</p>',_m,count=1,flags=re.S)
+_m=re.sub(r'<p class="rn-hub-sub">.*?</p>','<p class="lede">遊戲 ID、主職、伺服器填一次，加入團隊、開小抄都會自動帶入。下面也能看你在哪些團、換裝置登入。</p>',_m,count=1,flags=re.S)
 _m=_m.replace('<head>','<head>\n'+open(W+'theme_head.html',encoding='utf8').read(),1)
 _i=_m.rindex('</body>'); _m=_m[:_i]+open(W+'theme_body.html',encoding='utf8').read()+_m[_i:]
 _m=_m.replace('<script>/*RNT*/</script>','<script>'+titles.JS+'</script>').replace('<script>/*RNWK*/</script>','<script>'+mywk.JS+'</script>').replace('</style>',titles.CSS+mywk.CSS+'</style>',1)
 _m=gnav.bar(_m,'me.html')
-open(R+'me.html','w',encoding='utf8').write(_m)
+open(R+'me.html','w',encoding='utf8').write(shared_sched_ui(fixed_extremes(_m)))
 # 揪團（預覽）
 _s=open(W+'sched/sched.html',encoding='utf8').read()
-_hd=_s[:_s.index('<style>')].replace('團練喬時間｜Raid Notes','揪團｜Raid Notes')
+_hd=_s[:_s.index('<style>')].replace('固定團排時間｜Raid Notes','揪團｜Raid Notes')
 _ic2=_s[_s.index('<style>')+7:_s.index('</style>')]
 _ic2='\n'.join(l for l in _ic2.split('\n') if l.startswith(('.ic',':root','@media (prefers','[data-theme','body{','.sctoast')))
 _p=_hd+'<style>\n'+_ic2+'\n</style>\n</head>\n<body>\n'+open(W+'pool/pool_main.html',encoding='utf8').read()+'\n</body>\n</html>\n'
@@ -138,7 +152,7 @@ _p=_p.replace('<head>','<head>\n'+open(W+'theme_head.html',encoding='utf8').read
 _i=_p.rindex('</body>'); _p=_p[:_i]+open(W+'theme_body.html',encoding='utf8').read()+_p[_i:]
 _p=_p.replace('<script>/*RNT*/</script>','<script>'+titles.JS+'</script>').replace('<script>/*RNWK*/</script>','<script>'+mywk.JS+'</script>').replace('</style>',titles.CSS+mywk.CSS+'</style>',1)
 _p=gnav.bar(_p,'pool.html')
-open(R+'pool.html','w',encoding='utf8').write(_p)
+open(R+'pool.html','w',encoding='utf8').write(shared_sched_ui(_p))
 if os.path.exists(R+'img/home'): shutil.rmtree(R+'img/home')
 shutil.copytree(W+'img/home',R+'img/home')
 os.makedirs(R+'LICENSES',exist_ok=True)

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>團練喬時間｜Raid Notes</title>
+<title>固定團排時間｜Raid Notes</title>
 <style>
 .ic{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;flex:none;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
 .ic-cal{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%225%22%20width%3D%2218%22%20height%3D%2216%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M3%2010h18M8%203v4M16%203v4%22/%3E%3C/svg%3E")}
@@ -101,13 +101,25 @@ body{background:var(--bg);color:var(--fg);margin:0}
 @media (max-width:640px){.sc .tbr{grid-template-columns:3.6em 1fr auto;row-gap:0;padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 50%,transparent)}.sc .tbr .tbar{grid-column:2/4}.sc .tbr .tb-t{grid-column:2;font-size:.78rem}.sc .tbr .tb-cp{grid-column:3}.sc .tbr .tb-d{grid-row:span 2}.sc .tb-full{margin-left:0}}
 .sc .leadtag{display:inline-flex;align-items:center;gap:3px;font-size:.72rem;font-weight:700;padding:1px 8px;border-radius:999px;color:#b45309;background:color-mix(in srgb,#f59e0b 18%,transparent);border:1px solid color-mix(in srgb,#f59e0b 50%,transparent)}
 .sc .nm .ic-crown{color:#d97706;margin-left:3px;vertical-align:-2px}.sc .nm .ic-crown.dep{color:#8b5cf6;width:.85em;height:.85em}
-.sc .teamhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:6px 0 4px}
-.sc .teamhead .tn{margin:0;font-size:clamp(1.5rem,3.6vw,2.1rem);font-weight:800;letter-spacing:.02em;line-height:1.2;display:flex;align-items:center;gap:8px}
-.sc .teamhead .tn input{font:inherit;font-size:1.2rem;padding:2px 8px;max-width:14em}
+.sc .teamhead{display:grid;gap:7px;margin:5px 0 9px;min-width:0}
+.sc .tn-row{display:flex;align-items:center;flex-wrap:wrap;gap:7px 14px;min-width:0}
+.sc .tn-name{min-width:0;overflow-wrap:anywhere}
+.sc .tn-raid{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px 7px;box-sizing:border-box;max-width:100%;padding:5px 10px;border:1px solid color-mix(in srgb,var(--accent) 52%,var(--line));border-radius:var(--rn-ui-radius,10px);background:color-mix(in srgb,var(--accent) 13%,var(--surface));color:var(--fg);font-size:1rem;line-height:1.3}
+.sc .tn-raid .ic{color:var(--accent)}
+.sc .tn-raid-cat{font-size:.76rem;font-weight:700}
+.sc .tn-raid.is-unset{color:var(--muted);font-size:.82rem;background:var(--surface);border-color:var(--line)}
+.sc .tn-raid strong{min-width:0;overflow-wrap:anywhere}
+@media(max-width:600px){.sc .tn-row{flex-direction:column;align-items:flex-start}.sc .tn-row .tn{max-width:100%}.sc .tn-raid{font-size:.94rem}}
+
+.sc .teamhead .tn{margin:0;font-size:clamp(1.5rem,3.6vw,2.1rem);font-weight:800;letter-spacing:.02em;line-height:1.2;display:flex;align-items:center;flex-wrap:wrap;max-width:100%;gap:8px}
+.sc .teamhead .tn input{font:inherit;font-size:1.2rem;padding:2px 8px;max-width:min(14em,100%);box-sizing:border-box}
 .sc .teamhead .tn-ed{all:unset;cursor:pointer;opacity:.5;font-size:1rem}.sc .teamhead .tn-ed:hover{opacity:1}
-.sc .teamhead .tn-sub{font-size:.85rem;color:var(--muted);display:inline-flex;align-items:center;gap:8px}
+.sc .teamhead .tn-sub{font-size:.78rem;color:var(--muted);display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px}
 .sc .tn-code{display:inline-flex;align-items:center;gap:6px}.sc .tn-code b{font-family:ui-monospace,monospace;letter-spacing:.08em;color:var(--fg)}
-.sc .tn-cp{font-size:.75rem;padding:2px 9px}
+.sc .tn-code .tn-cp{display:inline-grid;place-items:center;box-sizing:border-box;width:28px;height:28px;padding:0;border-radius:var(--rn-ui-radius,8px);clip-path:none;box-shadow:none;color:var(--fg)}
+.sc .tn-cp .ic{width:14px;height:14px;pointer-events:none}
+.sc .raidbar:empty{display:none}
+.sc #raidSel{max-width:100%}
 .sc .leadtag.dep{color:#7c3aed;background:color-mix(in srgb,#8b5cf6 15%,transparent);border-color:color-mix(in srgb,#8b5cf6 45%,transparent)}
 .sc[data-page=me] .teamhead{display:none}
 .sc .sug{display:block}
@@ -343,7 +355,8 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
 <body>
 <nav class="sitenav" hidden></nav>
 <main class="sc" id="app">
-  <h1><i class="ic ic-cal"></i> 團練喬時間</h1>
+  <header class="rn-hub-head"><h1><i class="ic ic-cal"></i> 固定團排時間</h1>
+    <p class="rn-hub-sub">固定隊友一起練，先排好位置和時間，缺人再找支援。</p></header>
   <p class="demo"><i class="ic ic-flask"></i> 試用版：目前用假資料，只存在這台瀏覽器。正式版會接雲端，所有團員同步。</p>
 
   <section id="teamList" hidden>
@@ -424,7 +437,7 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
       <section class="team-section" aria-labelledby="myFixedHeading">
         <h3 id="myFixedHeading">固定團</h3>
         <ul class="team-entry-list" id="pTeams"></ul>
-        <div class="row"><button type="button" class="pri" id="meJoin"><i class="ic ic-link"></i> 用加入碼加入固定團</button><button type="button" id="meMake"><i class="ic ic-plus"></i> 建立固定團</button><a class="btnlink" id="meGo" href="sched.html"><i class="ic ic-cal"></i> 到團練排時間</a></div>
+        <div class="row"><button type="button" class="pri" id="meJoin"><i class="ic ic-link"></i> 用加入碼加入固定團</button><button type="button" id="meMake"><i class="ic ic-plus"></i> 建立固定團</button><a class="btnlink" id="meGo" href="sched.html"><i class="ic ic-cal"></i> 到固定團排時間</a></div>
       </section>
       <section class="team-section team-section-pool" aria-labelledby="myPoolsHeading">
         <h3 id="myPoolsHeading">揪團群組</h3>
@@ -509,14 +522,17 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
   </form></dialog>
 
   <dialog id="compDlg"><form method="dialog">
-    <h3><i class="ic ic-gear"></i> 隊伍配置（幾坦幾補）</h3>
+    <h2><i class="ic ic-gear"></i> 隊伍設定</h2>
+    <div class="row"><label for="raidSel">更換副本</label><select id="raidSel"></select></div>
+    <p class="hint">按「套用」後才會更換副本，已排的時間和站位會保留。</p>
+    <h3><i class="ic ic-users"></i> 隊伍配置（幾坦幾補）</h3>
     <p class="hint">不一定是 2 坦 2 奶。例如絕龍詩打 3 奶，就選 2 坦、3 奶，自動變成 MT ST H1 H2 H3 D1 D2 D3。</p>
     <div class="row"><label>坦克</label><select id="cT"><option>1</option><option selected>2</option><option>3</option></select>
       <label style="min-width:auto">補師</label><select id="cH"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
     <div class="row" id="cPrev"></div>
     <p class="hint" id="cWarn"></p>
     <h3 style="margin-top:14px"><i class="ic ic-users"></i> 成員</h3>
-    <div id="cMems" class="memlist"></div>
+    <p class="hint">選擇新站位後按「調整」。有團員占位時，可互換相符的站位，不必退團。</p><div id="cMems" class="memlist"></div>
     <h3 style="margin-top:14px"><i class="ic ic-crown"></i> 團長與副團長</h3>
     <p class="hint">團長和副團長都可以按「就這個時間」確定團練；隊伍配置、換副本、Discord 只有團長能改。副團長最多 3 位。</p>
     <div id="cDeps" class="chips"></div>
@@ -574,7 +590,7 @@ const KEY=CLOUD?'raid-notes-sched':'raid-notes-sched-demo6';
 if(CLOUD) window.RN_API=API;
 const MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(matchMedia('(pointer:coarse)').matches&&matchMedia('(max-width:1024px)').matches)||new URLSearchParams(location.search).has('mobile');
 if(!MOBILE)document.documentElement.classList.add('rn-desk');
-const RAIDS=[{"id": "m1s", "code": "M1S", "name": "黑貓", "cat": "零式", "sheet": "m1s.html", "guide": ""}, {"id": "m2s", "code": "M2S", "name": "蜂蜂小甜心", "cat": "零式", "sheet": "m2s.html", "guide": ""}, {"id": "m3s", "code": "M3S", "name": "野蠻炸彈", "cat": "零式", "sheet": "m3s.html", "guide": ""}, {"id": "m4s", "code": "M4S", "name": "狡雷", "cat": "零式", "sheet": "m4s.html", "guide": ""}, {"id": "m5s", "code": "M5S", "name": "青蛙舞者", "cat": "零式", "sheet": "m5s.html", "guide": ""}, {"id": "m6s", "code": "M6S", "name": "糖彩狂潮", "cat": "零式", "sheet": "m6s.html", "guide": ""}, {"id": "m7s", "code": "M7S", "name": "野蠻憎惡", "cat": "零式", "sheet": "m7s.html", "guide": ""}, {"id": "m8s", "code": "M8S", "name": "呼嘯之劍", "cat": "零式", "sheet": "m8s-blank.html", "guide": ""}, {"id": "m9s", "code": "M9S", "name": "致命美人", "cat": "零式", "sheet": "m9s.html", "guide": ""}, {"id": "m10s", "code": "M10S", "name": "極限兄弟", "cat": "零式", "sheet": "m10s.html", "guide": ""}, {"id": "m11s", "code": "M11S", "name": "霸王", "cat": "零式", "sheet": "m11s.html", "guide": ""}, {"id": "m12s", "code": "M12S", "name": "林德布魯姆", "cat": "零式", "sheet": "m12s.html", "guide": ""}, {"id": "necronx", "code": "EX", "name": "極永恆黑暗", "cat": "極神", "sheet": "necronx.html", "guide": "necronx-guide.html"}, {"id": "ucob", "code": "UCOB", "name": "絕巴哈", "cat": "絕境戰", "sheet": "ucob.html", "guide": ""}, {"id": "uwu", "code": "UWU", "name": "絕神兵", "cat": "絕境戰", "sheet": "uwu.html", "guide": ""}, {"id": "tea", "code": "TEA", "name": "絕亞歷山大", "cat": "絕境戰", "sheet": "tea-blank.html", "guide": "tea-guide.html"}, {"id": "dsr", "code": "DSR", "name": "絕龍詩", "cat": "絕境戰", "sheet": "dsr.html", "guide": ""}, {"id": "top", "code": "TOP", "name": "絕歐米茄", "cat": "絕境戰", "sheet": "top.html", "guide": ""}, {"id": "fru", "code": "FRU", "name": "絕伊甸", "cat": "絕境戰", "sheet": "fru.html", "guide": ""}, {"id": "dmu", "code": "DMU", "name": "Dancing Mad", "cat": "絕境戰", "sheet": "dmu.html", "guide": ""}];
+const RAIDS=[{"id": "m1s", "code": "M1S", "name": "黑貓", "cat": "零式", "sheet": "m1s.html", "guide": ""}, {"id": "m2s", "code": "M2S", "name": "蜂蜂小甜心", "cat": "零式", "sheet": "m2s.html", "guide": ""}, {"id": "m3s", "code": "M3S", "name": "野蠻炸彈", "cat": "零式", "sheet": "m3s.html", "guide": ""}, {"id": "m4s", "code": "M4S", "name": "狡雷", "cat": "零式", "sheet": "m4s.html", "guide": ""}, {"id": "m5s", "code": "M5S", "name": "青蛙舞者", "cat": "零式", "sheet": "m5s.html", "guide": ""}, {"id": "m6s", "code": "M6S", "name": "糖彩狂潮", "cat": "零式", "sheet": "m6s.html", "guide": ""}, {"id": "m7s", "code": "M7S", "name": "野蠻憎惡", "cat": "零式", "sheet": "m7s.html", "guide": ""}, {"id": "m8s", "code": "M8S", "name": "呼嘯之劍", "cat": "零式", "sheet": "m8s-blank.html", "guide": ""}, {"id": "m9s", "code": "M9S", "name": "致命美人", "cat": "零式", "sheet": "m9s.html", "guide": ""}, {"id": "m10s", "code": "M10S", "name": "極限兄弟", "cat": "零式", "sheet": "m10s.html", "guide": ""}, {"id": "m11s", "code": "M11S", "name": "霸王", "cat": "零式", "sheet": "m11s.html", "guide": ""}, {"id": "m12s", "code": "M12S", "name": "林德布魯姆", "cat": "零式", "sheet": "m12s.html", "guide": ""}, {"id": "necronx", "code": "EX", "name": "極永恆黑暗", "cat": "極本", "sheet": "necronx.html", "guide": "necronx-guide.html"}, {"id": "ucob", "code": "UCOB", "name": "絕巴哈", "cat": "絕境戰", "sheet": "ucob.html", "guide": ""}, {"id": "uwu", "code": "UWU", "name": "絕神兵", "cat": "絕境戰", "sheet": "uwu.html", "guide": ""}, {"id": "tea", "code": "TEA", "name": "絕亞歷山大", "cat": "絕境戰", "sheet": "tea-blank.html", "guide": "tea-guide.html"}, {"id": "dsr", "code": "DSR", "name": "絕龍詩", "cat": "絕境戰", "sheet": "dsr.html", "guide": ""}, {"id": "top", "code": "TOP", "name": "絕歐米茄", "cat": "絕境戰", "sheet": "top.html", "guide": ""}, {"id": "fru", "code": "FRU", "name": "絕伊甸", "cat": "絕境戰", "sheet": "fru.html", "guide": ""}, {"id": "dmu", "code": "DMU", "name": "Dancing Mad", "cat": "絕境戰", "sheet": "dmu.html", "guide": ""}];
 const raidOf=id=>RAIDS.find(r=>r.id===id);
 const sheetRole=s=>/^(MT|ST|H1|H2|D1|D2|D3|D4)$/.test(s)?s.toLowerCase():'team';
 let db;
@@ -732,11 +748,14 @@ const today=TZ.nowTaipei().date;
 
 function renderTop(){
   {const t=team(),lead=t.leader===db.me.id,dep=(t.deps||[]).includes(db.me.id),ldr=t.members.find(m=>m.uid===t.leader);
-   $('#teamHead').innerHTML=`<h2 class="tn">${esc(t.name)}${lead?' <button type="button" class="tn-ed" id="tnEd" title="改團名"><i class="ic ic-pen"></i></button>':''}</h2>`
-    +`<span class="tn-sub"><span class="tn-code" title="新團員用這組加入碼加入">加入碼 <b>${esc(t.code)}</b><button type="button" class="tn-cp" data-cpcode="${esc(t.code)}">複製邀請連結</button></span>${lead?'<span class="leadtag"><i class="ic ic-crown"></i>你是團長</span>':dep?'<span class="leadtag dep"><i class="ic ic-crown"></i>你是副團長</span>':(ldr?`團長：${esc(nameOf(ldr))}`:'')}　${t.members.filter(m=>m.slot!=='SUB').length}/${(t.comp||DEF_COMP).length} 人${t.members.some(m=>m.slot==='SUB')?'・支援 '+t.members.filter(m=>m.slot==='SUB').length:''}</span>`}
+   const r=raidOf(t.raid);
+   const count=t.members.filter(m=>m.slot!=='SUB').length,support=t.members.length-count;
+   $('#teamHead').innerHTML=`<div class="tn-row"><h2 class="tn"><span class="tn-name">${esc(t.name)}</span>${lead?' <button type="button" class="tn-ed" id="tnEd" title="改團名" aria-label="改團名"><i class="ic ic-pen" aria-hidden="true"></i></button>':''}</h2>${r?`<span class="tn-raid"><i class="ic ic-swords" aria-hidden="true"></i><span class="tn-raid-cat">${esc(r.cat)}</span><strong>${esc(r.name)}</strong></span>`:'<span class="tn-raid is-unset">尚未設定副本</span>'}</div>`
+    +`<div class="tn-sub"><span class="tn-code" title="新團員用這組加入碼加入">加入碼 <b>${esc(t.code)}</b><button type="button" class="tn-cp" data-cpcode="${esc(t.code)}" title="複製邀請連結" aria-label="複製邀請連結"><i class="ic ic-link" aria-hidden="true"></i></button></span>${lead?'<span class="leadtag"><i class="ic ic-crown"></i>你是團長</span>':dep?'<span class="leadtag dep"><i class="ic ic-crown"></i>你是副團長</span>':(ldr?`<span>團長：${esc(nameOf(ldr))}</span>`:'')}<span>${count}/${(t.comp||DEF_COMP).length} 人${support?'・支援 '+support:''}</span></div>`}
   const r=raidOf(team().raid), m0=myMem(), rk=m0?sheetRole(m0.slot):'team';
-  $('#raidBar').innerHTML=`<span><i class="ic ic-swords"></i> 這團要打：</span>`+(r?`<span class="rn">${esc(r.cat)}・${esc(r.name)}</span><a href="${r.sheet}#${rk}"><i class="ic ic-sheet"></i> 小抄${m0?'（'+m0.slot+' 視角）':''}</a>${r.guide?`<a href="${r.guide}#${rk}"><i class="ic ic-book"></i> 攻略</a>`:''}`:'<span class="hint">還沒設定副本</span>')
-    +(team().leader===db.me.id?` <select id="raidSel" aria-label="設定這團要打的副本"><option value="">更換副本…</option>${[...new Set(RAIDS.map(x=>x.cat))].map(c=>`<optgroup label="${esc(c)}">${RAIDS.filter(x=>x.cat===c).map(x=>`<option value="${x.id}">${esc(x.code)} ${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}</select>`:'');
+  $('#raidBar').innerHTML=(r?.sheet?`<a href="${r.sheet}#${rk}"><i class="ic ic-sheet"></i> 小抄${m0?'（'+m0.slot+' 視角）':''}</a>`:r?'<span class="hint">目前沒有本站小抄</span>':'')
+    +(r?.guide?`<a href="${r.guide}#${rk}"><i class="ic ic-book"></i> 攻略</a>`:'');
+
   const sel=$('#teamSel'); sel.innerHTML=Object.entries(db.teams).filter(([,t])=>t.members.some(m=>m.uid===db.me.id)).map(([id,t])=>`<option value="${id}"${id===db.cur?' selected':''}>${esc(t.name)}</option>`).join('');
   $('#compBtn').hidden=team().leader!==db.me.id;
   const m=myMem();
@@ -1105,7 +1124,6 @@ document.addEventListener('change',e=>{
   else if(t.dataset.tt!=null){w[t.dataset.tt].to=+t.value}
   else if(t.id==='teamSel'){db.cur=t.value;save();render();return}
   else if(t.id==='moTeam'){showTeam=t.checked;renderMonth();return}
-  else if(t.id==='raidSel'){if(t.value){team().raid=t.value;save();render()}return}
   else return;
   save(); render(); dcAuto(null);
 });
@@ -1198,6 +1216,7 @@ $('#jOk').addEventListener('click',()=>{
   if(empty||!$('#jWelcome').hidden){view='month';document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view==='month'));$('#weekView').hidden=true;$('#monthView').hidden=false;$('#meView').hidden=true;$('#tplNudge').hidden=false;$('#tplCard').open=true;}
   render(); if(!$('#tplNudge').hidden){const bar=document.querySelector('.sc .sticky');const off=(getComputedStyle(bar).position==='sticky'?bar.offsetHeight:0)+70;window.scrollTo({top:$('#tplCard').getBoundingClientRect().top+scrollY-off,behavior:'smooth'})}});
 $('#mkTeam').addEventListener('click',()=>{$('#joinDlg').close();$('#mkName').value='';mkCat(RAIDS[0].cat);$('#mkDlg').showModal()});
+RAIDS.push(...(/*FIXED_EXTREMES*/ []));
 const CATS=[...new Set(RAIDS.map(x=>x.cat))];
 function mkCat(c){$('#mkCat').innerHTML=CATS.map(k=>`<button type="button" data-mc="${esc(k)}" aria-pressed="${k===c}">${esc(k)}</button>`).join('');
   $('#mkRaid').innerHTML=RAIDS.filter(x=>x.cat===c).map(x=>`<option value="${x.id}">${esc(x.code)} ${esc(x.name)}</option>`).join('')}
@@ -1222,10 +1241,39 @@ function compPrev(){const c=makeComp(+$('#cT').value,+$('#cH').value);
   const lost=team().members.filter(m=>!c.includes(m.slot)).map(m=>m.slot+(m.ign?'（'+m.ign+'）':''));
   $('#cWarn').innerHTML=lost.length?'<i class="ic ic-warn"></i> 這些人的位置會消失，要請他們重新選：'+esc(lost.join('、')):''}
 function renderLeadMgmt(){const t=team(),others=t.members.filter(m=>m.uid!==t.leader);
-  $('#cMems').innerHTML=others.length?others.map(m=>`<div class="ml"><span class="tag r-${m.slot==='SUB'?'s':ROLE(m.slot)}">${m.slot==='SUB'?'支援':m.slot}</span>${jav(m.job)}<span>${esc(nameOf(m))}</span><span class="sp"></span><button type="button" class="lnk" data-kick="${m.uid}">移除</button></div>`).join(''):'<span class="hint">還沒有其他團員。</span>';
+  const slots=t.comp||DEF_COMP;
+  const fits=(m,pos)=>pos==='SUB'||JOB_ROLE[m.job]===ROLE(pos);
+  const seatLabel=s=>s==='SUB'?'支援':s;
+  $('#cMems').innerHTML=t.members.length?t.members.map(m=>{
+    const destinations=[...slots,'SUB'].filter(pos=>{
+      if(pos===m.slot||!fits(m,pos))return false;
+      const taken=pos==='SUB'?[]:t.members.filter(x=>x.slot===pos);
+      return taken.length===0||(taken.length===1&&slots.includes(m.slot)&&fits(taken[0],m.slot));
+    });
+    const pick=destinations.map(pos=>{
+      const n=pos==='SUB'?null:t.members.find(x=>x.slot===pos);
+      return `<option value="${esc(pos)}" data-with="${esc(n?.uid||'')}">${esc(seatLabel(pos)+(n?'（與 '+nameOf(n)+' 互換）':''))}</option>`;
+    }).join('');
+    return `<div class="ml"><span class="tag r-${m.slot==='SUB'?'s':ROLE(m.slot)}">${esc(seatLabel(m.slot))}</span>${jav(m.job)}<span>${esc(nameOf(m))}</span><span class="sp"></span>${pick?`<select data-seat-select aria-label="${esc(nameOf(m))}的新站位"><option value="">新站位…</option>${pick}</select><button type="button" data-seat="${esc(m.uid)}">調整</button>`:''}${m.uid!==t.leader?`<button type="button" class="lnk" data-kick="${esc(m.uid)}">移除</button>`:''}</div>`;
+  }).join(''):'<span class="hint">還沒有團員。</span>';
   $('#cDeps').innerHTML=others.length?others.map(m=>`<label><input type="checkbox" data-dep="${m.uid}"${(t.deps||[]).includes(m.uid)?' checked':''}>${esc(m.slot==='SUB'?'支援':m.slot)} ${esc(nameOf(m))}</label>`).join(''):'<span class="hint">團員加入後就可以指定。</span>';
   $('#cLead').innerHTML='<option value="">選團員…</option>'+others.map(m=>`<option value="${m.uid}">${esc(m.slot==='SUB'?'支援':m.slot)} ${esc(nameOf(m))}</option>`).join('');
   $('#cLeadGo').textContent='轉交';$('#cLeadGo').dataset.arm='';$('#cLeadMsg').textContent=''}
+$('#cMems').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-seat]');if(!b||b.disabled)return;
+  const t=team(),m=t.members.find(x=>x.uid===b.dataset.seat),select=b.parentElement.querySelector('[data-seat-select]');
+  if(!m||!select?.value){toast('先選要移到的位置');return}
+  const slot=select.value,withUid=select.selectedOptions[0].dataset.with||null,n=t.members.find(x=>x.uid===withUid);
+  const label=x=>x==='SUB'?'支援':x;
+  if(!confirm(nameOf(m)+'：'+label(m.slot)+' → '+label(slot)+(n?'\n'+nameOf(n)+'：'+label(n.slot)+' → '+label(m.slot):'')))return;
+  b.disabled=true;
+  try{
+    if(CLOUD){await api('PATCH','/api/teams/'+db.cur+'/members/'+encodeURIComponent(m.uid),{slot,from:m.slot,withUid});await loadState(true)}
+    else {const from=m.slot;m.slot=slot;m.covers=slot==='SUB'?[from]:[];if(n){n.slot=from;n.covers=[]}save();render()}
+    renderLeadMgmt();compPrev();toast('已調整站位',true);
+  }catch(err){if(CLOUD){try{await loadState(true);renderLeadMgmt()}catch{}}toast(err.message)}
+  finally{b.disabled=false}
+});
 $('#cMems').addEventListener('click',async e=>{const b=e.target.closest('[data-kick]');if(!b)return;
   if(!b.dataset.arm){b.dataset.arm='1';b.textContent='確定移除？';b.classList.add('danger');return}
   if(!CLOUD){const t=team();t.members=t.members.filter(m=>m.uid!==b.dataset.kick);t.deps=(t.deps||[]).filter(x=>x!==b.dataset.kick);save();renderLeadMgmt();render();return}
@@ -1246,9 +1294,22 @@ $('#cLeadGo').addEventListener('click',async()=>{const uid=$('#cLead').value,b=$
   if(!CLOUD){const t=team();t.deps=[...new Set([t.leader,...(t.deps||[]).filter(x=>x!==uid)])].slice(0,3);t.leader=uid;save();$('#compDlg').close();render();return}
   try{await api('PATCH','/api/teams/'+db.cur,{leader:uid});await loadState(true);$('#compDlg').close();toast('✓ 團長已交給 '+nameOf(m),true)}catch(err){$('#cLeadMsg').textContent='❌ '+err.message}});
 $('#cLead').addEventListener('change',()=>{$('#cLeadGo').textContent='轉交';$('#cLeadGo').dataset.arm='';$('#cLeadMsg').textContent=''});
-$('#compBtn').addEventListener('click',()=>{renderLeadMgmt();const c=comp();$('#cT').value=c.filter(x=>ROLE(x)==='t').length;$('#cH').value=c.filter(x=>ROLE(x)==='h').length;compPrev();$('#compDlg').showModal()});
+$('#compBtn').addEventListener('click',()=>{
+  if(team()?.leader!==db.me.id)return;
+  const raid=team().raid||'',sel=$('#raidSel');
+  sel.innerHTML=(raidOf(raid)?'':`<option value="${esc(raid)}">${raid?'保留目前副本':'尚未設定副本'}</option>`)
+    +CATS.map(c=>`<optgroup label="${esc(c)}">${RAIDS.filter(r=>r.cat===c).map(r=>`<option value="${esc(r.id)}">${esc(r.code)} ${esc(r.name)}</option>`).join('')}</optgroup>`).join('');
+  sel.value=raid;
+  renderLeadMgmt();const c=comp();$('#cT').value=c.filter(x=>ROLE(x)==='t').length;$('#cH').value=c.filter(x=>ROLE(x)==='h').length;compPrev();$('#compDlg').showModal()});
 $('#cT').addEventListener('change',compPrev);$('#cH').addEventListener('change',compPrev);
-$('#cOk').addEventListener('click',()=>{team().comp=makeComp(+$('#cT').value,+$('#cH').value);save();render()});
+$('#cOk').addEventListener('click',e=>{
+  const t=team();
+  if(t?.leader!==db.me.id){e.preventDefault();return}
+  const chosen=$('#raidSel').value;
+  if(raidOf(chosen))t.raid=chosen;
+  t.comp=makeComp(+$('#cT').value,+$('#cH').value);
+  save();render();
+});
 
 /* ===== Discord 看板（試用版：從瀏覽器直接呼叫 Webhook） ===== */
 const DCK='raid-notes-sched-dc';

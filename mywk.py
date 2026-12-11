@@ -1,5 +1,11 @@
 # 「我的這週」總表：團練、揪團確定要打的場次放在一起
 CSS = r"""
+main.sc:not([data-page="me"]),main.pl{box-sizing:border-box;width:100%;max-width:1180px;padding-inline:14px}
+main.sc .rn-hub-head,main.pl .rn-hub-head{margin:0 0 14px;min-width:0}
+main.sc .rn-hub-head h1,main.pl .rn-hub-head h1{display:flex;align-items:center;gap:8px;margin:0 0 5px;font-size:1.35rem;line-height:1.35;color:var(--fg)}
+main.sc .rn-hub-head p,main.pl .rn-hub-head p{margin:0;color:var(--muted);font-size:.9rem;line-height:1.55}
+.mywk[data-mywk]{box-sizing:border-box;min-width:0;width:100%;max-width:100%}
+.mywk .wd,.mywk .ev,.mywk .nt{min-width:0;overflow-wrap:anywhere}
 .mywk{border:1px solid color-mix(in srgb,var(--line) 50%,var(--fg) 25%);border-radius:14px;background:var(--surface,#fff);padding:12px 14px;margin:0 0 16px}
 .mywk .wh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .mywk .wh h2{margin:0;font-size:1.1rem;display:flex;align-items:center;gap:6px}

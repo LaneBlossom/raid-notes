@@ -130,7 +130,7 @@ function boardPayload(T) {
   grid += '人數' + days.map(d => { const b = bestOfDay(T, d); return String(b ? b.n : 0).padStart(2, ' ') + ' '; }).join('') + '\n';
   grid += '團練' + days.map(d => { const c = conf.find(x => x.date === iso(d)); return c ? (confShort(T, c).warn ? '⚠️ ' : '⚔️ ') : '　 '; }).join('') + '\n';
   const subs = T.members.filter(m => m.slot === 'SUB');
-  return { username: 'Raid Notes 團練', allowed_mentions: { parse: [] }, embeds: [{ title: `📅 ${T.name}${RAID_NAME[T.raid] ? '・' + RAID_NAME[T.raid] : ''}｜本週 ${md(ws)}（一）– ${md(we)}（日）`, color: conf.length ? 0x23a55a : 0xf0b232,
+  return { username: 'Raid Notes 團練', allowed_mentions: { parse: [] }, embeds: [{ title: `📅 ${T.name}${(RAID_NAME[T.raid] || POOL_NAMES[T.raid]) ? '・' + (RAID_NAME[T.raid] || POOL_NAMES[T.raid]) : ''}｜本週 ${md(ws)}（一）– ${md(we)}（日）`, color: conf.length ? 0x23a55a : 0xf0b232,
     description: desc, url: 'https://laneblossom.github.io/raid-notes/sched.html',
     fields: [{ name: conf.length ? '✨ 其他可以打的時段' : '✨ 可以打的時段', value: cand }, { name: '👥 這週誰有空', value: '```\n' + grid + '```🟩 有空　🟥 請假　⬛ 沒空／沒填　⚔️ 團練' + (subs.length ? `\n支援組：${subs.map(m => nameOf(m) + '（' + (m.covers || []).join('/') + '）').join('、')}` : '') }],
     footer: { text: 'Raid Notes 團練喬時間・自動更新' }, timestamp: new Date().toISOString() }] };
@@ -412,10 +412,16 @@ async function handlePool(p,M,b,u,env,ctx) {
       if(typeof b.discordId!=='string'||(b.discordId.trim()&&!/^\d{17,20}$/.test(b.discordId.trim())))bad(400,'Discord 使用者 ID 必須是 17～20 位數字');
       b.discordId=b.discordId.trim();
     }
+    const updates=[];
+    if(Object.hasOwn(b,'tp')){
+      if(!['MT','ST','any'].includes(b.tp))bad(400,'坦位只能選 MT、ST 或都可以');
+      updates.push(env.DB.prepare("UPDATE users SET prof=json_set(prof,'$.tp',?) WHERE id=?").bind(b.tp,u.id));
+    }
     const valid=poolProgress(b), partial=Object.fromEntries(Object.keys(valid).filter(k=>Object.hasOwn(b,k)).map(k=>[k,valid[k]]));
     const keys=Object.keys(partial);
-    if(keys.length)await env.DB.prepare(`INSERT INTO pool_progress(uid,data) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET data=json_set(data,${keys.map(()=> '?,json(?)').join(',')})`)
-      .bind(u.id,JSON.stringify(partial),...keys.flatMap(k=>['$.'+k,JSON.stringify(partial[k])])).run();
+    if(keys.length)updates.push(env.DB.prepare(`INSERT INTO pool_progress(uid,data) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET data=json_set(data,${keys.map(()=> '?,json(?)').join(',')})`)
+      .bind(u.id,JSON.stringify(partial),...keys.flatMap(k=>['$.'+k,JSON.stringify(partial[k])])));
+    if(updates.length)await env.DB.batch(updates);
     return {ok:true};
   }
   if(p==='/api/pool/groups'&&M==='POST'){
@@ -678,6 +684,38 @@ async function handle(req, env, ctx) {
       await env.DB.prepare('UPDATE teams SET dc=? WHERE id=?').bind(JSON.stringify(T.dc), id).run();
       if (!T.dc.url) return { status: 'off' };
       try { return { status: await dcBoard(env, T) }; } catch (e) { return { status: 'error', msg: '發送失敗（網址錯了，或 Webhook 被刪掉了）' }; }
+    }
+    if (sub === '/members' && M === 'PATCH' && arg) {
+      const T = await requireLeader(env, u, id);
+      const m = T.members.find(x => x.uid === arg), slot = body.slot;
+      if (!m) bad(404, '找不到這位團員');
+      if (!T.comp.includes(slot) && slot !== 'SUB') bad(400, '這團沒有這個位置');
+      const dest = slot === 'SUB' ? [] : T.members.filter(x => x.slot === slot && x.uid !== arg);
+      const other = dest[0];
+      if (dest.length > 1 || m.slot !== body.from || (other?.uid || null) !== body.withUid)
+        bad(409, '站位剛變更，請重新選擇');
+      if (m.slot === slot) return {ok:true};
+      const jobFits=(job,pos)=>pos==='SUB'||(
+        (ROLE(pos)==='t'&&POOL_ROLES[0].includes(job))||
+        (ROLE(pos)==='h'&&(POOL_ROLES[1].includes(job)||POOL_ROLES[2].includes(job)))||
+        (ROLE(pos)==='d'&&POOL_ROLES[3].includes(job)));
+      if (!jobFits(m.job,slot) || (other&&(!T.comp.includes(m.slot)||!jobFits(other.job,m.slot))))
+        bad(400, '站位要符合兩位團員現在選的職業');
+      const result=await env.DB.prepare(
+        "WITH ready AS MATERIALIZED (SELECT 1 FROM teams t WHERE t.id=? AND t.leader=?"+
+        " AND (?='SUB' OR EXISTS (SELECT 1 FROM json_each(t.comp) WHERE value=?))"+
+        " AND EXISTS (SELECT 1 FROM members WHERE team_id=t.id AND user_id=? AND slot=? AND job=?)"+
+        " AND (?='SUB' OR (SELECT count(*) FROM members WHERE team_id=t.id AND slot=?) = ?)"+
+        " AND (?='' OR EXISTS (SELECT 1 FROM members WHERE team_id=t.id AND user_id=? AND slot=? AND job=?)))"+
+        " UPDATE members SET slot=CASE WHEN user_id=? THEN ? ELSE ? END,"+
+        " covers=CASE WHEN user_id=? THEN ? ELSE '[]' END"+
+        " WHERE team_id=? AND user_id IN (?,?) AND EXISTS(SELECT 1 FROM ready)"
+      ).bind(id,u.id,slot,slot,arg,m.slot,m.job,slot,slot,other?1:0,
+        other?.uid||'',other?.uid||'',slot,other?.job||'',
+        arg,slot,m.slot,arg,JSON.stringify(slot==='SUB'&&T.comp.includes(m.slot)?[m.slot]:[]),
+        id,arg,other?.uid||'').run();
+      if (result.meta.changes!==(other?2:1)) bad(409, '站位剛變更，請重新選擇');
+      return {ok:true};
     }
     if (sub === '/members' && M === 'DELETE') {       // 團長踢人，或自己退出
       const T = await loadTeam(env, id); if (!T) bad(404, '找不到團隊');
