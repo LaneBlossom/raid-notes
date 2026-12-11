@@ -117,7 +117,8 @@
 .pl .rl2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pl .seg.sm button{padding:3px 9px;font-size:.76rem}
 .pl .rl3{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px;font-size:.76rem}
-.pl .rl3 small{color:#d97706;font-weight:700}
+.pl .rl3 small{color:#d97706;font-weight:700}.pl .rl3 small.tl{color:var(--muted);font-weight:400}
+.pl .tot{display:inline-flex;align-items:center;gap:3px;color:var(--muted)}.pl .tot input{width:3.4em;font:inherit;font-size:.76rem;padding:1px 4px;border-radius:6px;border:1px solid var(--pl-line);background:var(--surface);color:var(--fg);text-align:right}
 .pl .gotb{padding:2px 9px!important;font-size:.74rem!important;border-radius:999px!important}
 .pl .gotb.on{background:color-mix(in srgb,var(--ok) 16%,transparent)!important;border-color:var(--ok)!important;color:var(--ok)!important;font-weight:800}
 .pl .wko{display:inline-flex;align-items:center;gap:4px;color:var(--muted)}.pl .wko select{font:inherit;font-size:.76rem;padding:1px 4px;border-radius:6px;border:1px solid var(--pl-line);background:var(--surface);color:var(--fg)}
@@ -522,7 +523,7 @@ function renderMine(){
     return `<div class="rr"><div class="rt"><b>${esc(dispName(r))}</b><small>${R&&R.m?esc(R.m):''}</small></div>
       <div class="rl2"><div class="seg sm">${[['need','想刷'],['help','陪打'],['no','不打']].map(([k,t])=>`<button type="button" data-st="${r}|${k}" class="${v===k?'on':''}">${t}</button>`).join('')}</div>
       ${v==='no'?'':`<button type="button" class="lvchip" data-lvopen="${r}" title="${LVD[l]}">${steak(l,18)}<span>${LVN[l]}</span><i>▾</i></button>`}</div>
-      ${v==='no'?'':`<div class="rl3">${R&&R.m?`<button type="button" class="gotb${hv?' on':''}" data-got="${r}" title="已經有${esc(R.m)}，系統就不會優先排你去刷">${hv?'✓ ':''}已有坐騎</button>`:''}<label class="wko">這週<select data-wkov="${r}"><option value="">照常</option><option value="help"${o==='help'?' selected':''}>只陪打</option><option value="no"${o==='no'?' selected':''}>不打</option></select></label>${o?`<small>到 ${dShort(sunday())} 為止</small>`:''}</div>`}
+      ${v==='no'?'':`<div class="rl3">${R&&R.m?`<button type="button" class="gotb${hv?' on':''}" data-got="${r}" title="已經有${esc(R.m)}，系統就不會優先排你去刷">${hv?'✓ ':''}已有坐騎</button>${hv?'':(()=>{const n=P(db.me).tot?.[r]||0;return `<label class="tot">圖騰<input type="number" min="0" max="99" value="${n}" data-tot="${r}">/99</label><small class="tl">${n>=99?'可以換了！':'最慢再 '+(99-n)+' 場'}</small>`})()}`:''}<label class="wko">這週<select data-wkov="${r}"><option value="">照常</option><option value="help"${o==='help'?' selected':''}>只陪打</option><option value="no"${o==='no'?' selected':''}>不打</option></select></label>${o?`<small>到 ${dShort(sunday())} 為止</small>`:''}</div>`}
       ${openLv===r&&v!=='no'?`<div class="lvpop">${LVN.map((n,i)=>`<button type="button" data-lv="${r}|${i}" class="${l===i?'on':''}">${steak(i,16)}<span>${n}</span><small>${LVD[i]}</small></button>`).join('')}</div>`:''}</div>`}).join('');
 }
 const STN={need:'想刷',help:'陪打',no:'不打',un:'未設'};
@@ -531,7 +532,7 @@ function renderMem(){
   $('#memHint').textContent='熟度是每個人自己選的';
   $('#mem').innerHTML=`<tr><th>成員</th><th>職業</th>${g.raids.map(r=>`<th title="${esc(dispName(r))}">${esc(r==='unreal'?'幻巧戰':(RB[r]?.n||r))}</th>`).join('')}</tr>`+
    g.members.map(u=>{const p=P(u);const other=p.world&&p.world!==P(db.me).world;
-     return `<tr class="${isBusy(u)?'bz':''}"><td><b>${esc(p.ign)}</b>${isBusy(u)?`<span class="bzt">${{busy:'暫停',today:'今天不排',week:'這週不排'}[stOf(u)]}</span>`:''}${crysTag(u,1)}${u===g.owner?'<span class="crown">團主</span>':(g.deps||[]).includes(u)?'<span class="crown">幹部</span>':''}${p.tp&&p.tp!=='any'&&jobsOf(u).some(j=>KIND(j)==='T')?`<span class="tp">${p.tp}</span>`:''}${other?`<div class="hint" style="font-size:.66rem">${esc(p.world.split('・').slice(-2).join(' '))}</div>`:''}</td><td style="white-space:nowrap">${jobsOf(u).map(j=>av(j)).join('')}</td>${g.raids.map(r=>{const w=st(u,r);return `<td>${w==='no'&&wkOv(u,r)?'<span class="mtg w">這週不打</span>':''}${w==='no'||w==='un'?(wkOv(u,r)?'':`<span class="rst ${w}">${STN[w]}</span>`):`${lvTag(u,r)}${got(u,r)?'<span class="mtg g">已有</span>':''}${wkOv(u,r)==='help'?'<span class="mtg w">這週陪打</span>':''}${w==='need'?'<span class="want need">想刷</span>':''}`}</td>`}).join('')}</tr>`}).join('');
+     return `<tr class="${isBusy(u)?'bz':''}"><td><b>${esc(p.ign)}</b>${isBusy(u)?`<span class="bzt">${{busy:'暫停',today:'今天不排',week:'這週不排'}[stOf(u)]}</span>`:''}${crysTag(u,1)}${u===g.owner?'<span class="crown">團主</span>':(g.deps||[]).includes(u)?'<span class="crown">幹部</span>':''}${p.tp&&p.tp!=='any'&&jobsOf(u).some(j=>KIND(j)==='T')?`<span class="tp">${p.tp}</span>`:''}${other?`<div class="hint" style="font-size:.66rem">${esc(p.world.split('・').slice(-2).join(' '))}</div>`:''}</td><td style="white-space:nowrap">${jobsOf(u).map(j=>av(j)).join('')}</td>${g.raids.map(r=>{const w=st(u,r);return `<td>${w==='no'&&wkOv(u,r)?'<span class="mtg w">這週不打</span>':''}${w==='no'||w==='un'?(wkOv(u,r)?'':`<span class="rst ${w}">${STN[w]}</span>`):`${lvTag(u,r)}${got(u,r)?'<span class="mtg g">已有</span>':(P(u).tot?.[r]?`<span class="mtg" title="圖騰">${P(u).tot[r]}/99</span>`:'')}${wkOv(u,r)==='help'?'<span class="mtg w">這週陪打</span>':''}${w==='need'?'<span class="want need">想刷</span>':''}`}</td>`}).join('')}</tr>`}).join('');
 }
 /* 時間條（同團練頁的拖曳方式） */
 function drawBar(el,w){const lo=17*60,hi=SPAN,n=(hi-lo)/STEP;let h='<div class="tb-cells" style="--n:'+n+'">';
@@ -613,6 +614,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-ttlreset]')){e.
   if(t.dataset.o){sDraft.open=t.dataset.o;renderSet();return}
 });
 document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.tot){const p=P(db.me);p.tot=p.tot||{};p.tot[t.dataset.tot]=Math.max(0,Math.min(99,+t.value||0));if(p.tot[t.dataset.tot]>=99)toast('圖騰滿了，可以去換坐騎！',1);save();render();return}
   if(t.dataset.wkov){const p=P(db.me);p.wkov=p.wkov||{};if(t.value)p.wkov[t.dataset.wkov]={k:t.value,until:iso(sunday())};else delete p.wkov[t.dataset.wkov];save();render();return}
   if(t.dataset.pick){const r=t.dataset.pick;sDraft.raids=t.checked?[...sDraft.raids,r]:sDraft.raids.filter(x=>x!==r);renderSet()}
   if(t.id==='gSel'){if(t.value[0]==='+'){toast('（預覽）建立／加入群組會在接上雲端後開放');t.value=db.cur;return}db.cur=t.value;save();render()}
