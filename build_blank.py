@@ -17,6 +17,9 @@ const fs=require('fs');const [src,out,mode]=process.argv.slice(2);
 let text=fs.readFileSync(src,'utf8');
 const a=text.indexOf('const data = [');const b=text.indexOf('\n];',a)+3;
 eval(text.slice(a,b).replace('const data','global.data'));
+if(mode==='tpl'){const K=['c','st','mt','n','nst','pos','press','poi','tp'];
+  fs.writeFileSync(out,JSON.stringify(data.map(g=>{const o={};if(g.rules)o.rules=g.rules;if(g.warn)o.warn=g.warn;
+    o.rows=g.rows.map(r=>{const x={};K.forEach(k=>{if(r[k]!=null&&!(Array.isArray(r[k])&&!r[k].length))x[k]=r[k]});return x});return o})));process.exit(0)}
 for(const g of data){ if(mode==='strip'){delete g.rules;delete g.warn;}
   for(const r of g.rows){ if(mode!=='strip')continue;
     r.c=[];for(const k of ['st','mt','n','nst','pos','press','poi','tp'])delete r[k];}}
@@ -38,9 +41,16 @@ SETUP_CSS = """.setup{margin:10px 0 0;padding:12px 14px;border:1px solid var(--s
 .setup.flash{animation:setupflash 1s ease 2}
 @keyframes setupflash{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--st) 40%,transparent)}}
 """
+TPL_MERGE = r"""const TPL=__TPL__;
+let TPLK=null;try{TPLK=localStorage.getItem("__KEY__tpl")}catch(e){}
+if(TPLK&&TPL[TPLK]&&TPL[TPLK].data)TPL[TPLK].data.forEach((g,i)=>{const G=data[i];if(!G)return;for(const k in g)if(k!=="rows")G[k]=g[k];(g.rows||[]).forEach((r,j)=>{if(G.rows[j])Object.assign(G.rows[j],r)})});
+"""
 SETUP_JS = r"""<script>
 (function(){
 var K="__KEY__setup",box=document.getElementById("setup");if(!box)return;
+var TK="__KEY__tpl",HAS=typeof TPL!=="undefined";
+function tget(){try{return localStorage.getItem(TK)}catch(e){return null}}
+function tset(v){try{localStorage.setItem(TK,v)}catch(e){}}
 function get(){try{return localStorage.getItem(K)}catch(e){return null}}
 function set(v){try{v?localStorage.setItem(K,v):localStorage.removeItem(K)}catch(e){}}
 function mk(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
@@ -61,9 +71,18 @@ function done(){var m=get();box.textContent="";var p=mk("p");
   if(m==="solo"){var me=role!=="team"?role.toUpperCase():"";p.append(mk("b",null,"個人視角"),document.createTextNode("："+(me?"你是 "+me+" "+jobName(me)+"，畫面只顯示你自己的軸。":"")+"按「編輯減傷」開始填。"))}
   else p.append(mk("b",null,"全隊視角"),document.createTextNode("：8 人職業已設定，按「編輯減傷」開始排整隊的軸；上方「職責」可以切換看每個人。"));
   p.append(btn("重新設定","link",null,function(){set(null);ask()}));box.append(p)}
-get()?done():ask();
+function askTpl(back){box.textContent="";box.append(mk("h3",null,"要從哪一版開始？"),mk("p",null,"選一個當底稿，之後每一格都能自己改。之後想換也可以。"));
+  var o=mk("div","opts");
+  Object.keys(TPL).forEach(function(k){var t=TPL[k];var b=btn(t.name,"",t.desc,function(){if(t.soon)return;tset(k);if(k!=="blank"&&!get())set("party");location.reload()});if(t.soon){b.disabled=true;b.style.opacity=.55;b.style.cursor="not-allowed"}o.append(b)});
+  o.append(btn("空白自己寫","",'只有 Boss 技能時間軸和機制標籤',function(){var was=tget();tset("blank");if(was&&was!=="blank")location.reload();else ask()}));
+  box.append(o);if(back)box.append(btn("取消","link",null,function(){done()}))}
+function tplLine(){var k=tget();if(!HAS||!k)return null;var p=mk("p");p.append(mk("b",null,"底稿"),document.createTextNode("："+(TPL[k]?TPL[k].name:"空白自己寫")+"（你改過的格子會保留）"));p.append(btn("換一版","link",null,function(){askTpl(true)}));return p}
+var _done=done;done=function(){_done();var l=tplLine();if(l)box.prepend(l)};
+if(HAS){var k0=tget();if(k0&&TPL[k0]){var h1=document.querySelector("h1");if(h1&&h1.firstChild&&h1.firstChild.nodeType===3)h1.firstChild.textContent=h1.firstChild.textContent.replace("空白筆記","時間軸小抄");
+  var bn=document.querySelector(".blanknote");if(bn)bn.innerHTML=TPL[k0].note}}
+HAS&&!tget()?askTpl():get()?done():ask();
 var eb=document.getElementById("edit-btn"),old=eb.onclick;
-eb.onclick=function(e){if(!get()&&!editing){box.scrollIntoView({behavior:"smooth",block:"center"});box.classList.remove("flash");void box.offsetWidth;box.classList.add("flash");toastMsg("先選要排全隊視角還是個人視角",2400);return}old.call(this,e)};
+eb.onclick=function(e){if((!get()||(HAS&&!tget()))&&!editing){box.scrollIntoView({behavior:"smooth",block:"center"});box.classList.remove("flash");void box.offsetWidth;box.classList.add("flash");toastMsg(HAS&&!tget()?"先選要從哪一版開始":"先選要排全隊視角還是個人視角",2400);return}old.call(this,e)};
 })();
 </script>"""
 
@@ -77,11 +96,10 @@ def sub_between(s, start, end, new, after=0):
 
 def make(base, out, *, key_old, key_new, code_old, code_new, exp_old, exp_new,
          title, eyebrow, h1, sub, endnote, data, cur, spans=None, hints=None,
-         keep_figs=True, roles_team=True, hint_t=None, alt=()):
+         keep_figs=True, roles_team=True, hint_t=None, alt=(), tpl=None):
     ns={};code=open(W+'tea/build.py',encoding='utf8').read();exec(code[code.index('NAV_CSS='):code.index('# ---- M8S page')],ns);nav=ns['nav']
     s = open(W + base, encoding='utf8').read()
     # nav
-    s = re.sub(r'<nav class="sitenav".*?</nav>', nav(cur), s, count=1, flags=re.S)
     # data
     a = s.index('const data = ['); b = s.index('\n];\n', a) + 4
     s = s[:a] + data + s[b:]
@@ -101,6 +119,10 @@ def make(base, out, *, key_old, key_new, code_old, code_new, exp_old, exp_new,
                 s = s[:a] + k + ('[]' if k == 'const FIGMAP=' else '{}') + ';\n' + s[b:]
     # storage / share code / export name
     s = s.replace('"' + key_old, '"' + key_new).replace(code_old, code_new).replace(exp_old, exp_new)
+    s = re.sub(r'<nav class="sitenav".*?</nav>', lambda m: nav(cur), s, count=1, flags=re.S)
+    if tpl:
+        a = s.index('const data = ['); b = s.index('\n];\n', a) + 4
+        s = s[:b] + TPL_MERGE.replace('__TPL__', tpl).replace('__KEY__', key_new) + s[b:]
     s = re.sub(r'const STRAT="[^"]*";', 'const STRAT="";', s, count=1)
     s = re.sub(r'const PALT=\[[^\]]*\];', 'const PALT=' + json.dumps(list(alt)) + ';', s, count=1)
     # header text
@@ -136,13 +158,23 @@ def make(base, out, *, key_old, key_new, code_old, code_new, exp_old, exp_new,
 
 CB = '時間照 cactbot 的時間軸換算（以開怪為 00:00），技能名稱用 cactbot 的繁中服翻譯。實際時間會隨打速前後差幾秒。'
 
+def author_tpl(path, who, party):
+    subprocess.run(['node', W + 'strip.js', path, W + '_tpl.json', 'tpl'], check=True)
+    d = json.load(open(W + '_tpl.json', encoding='utf8'))
+    return json.dumps({'author': {'name': '套用版主的版本', 'desc': who + '的減傷軸、站位和筆記',
+        'note': '<b>版主的版本</b>：這是版主照<b>自己團的打法</b>（' + party + '）排的減傷、站位和筆記，站位、分組以版主的團為準。'
+                '拿來當底稿改成你們團的就好；按「編輯減傷」可以改每一格，也可以按「隊伍職業」換成你們的職業。設定只存在你的瀏覽器。',
+        'data': d},
+        'public': {'name': '網路公版', 'desc': '國服／國際服常見的減傷軸（準備中）', 'soon': True}}, ensure_ascii=False)
+PARTY = 'MT 絕槍、ST 騎士、H1 占星、H2 賢者、D1 忍者、D2 武士、D3 機工、D4 繪靈'
+
 # ---- M8S blank (from author page) ----
 make('m8s.html', 'm8s-blank.html', key_old='m8s-', key_new='m8sb-', code_old='M8S1:', code_new='M8SB1:', alt=['M8S1:'],
      exp_old='M8S時間軸_', exp_new='M8S空白筆記_',
      title='M8S 空白筆記', eyebrow='AAC Cruiserweight M4 Savage · 呼嘯之劍 · 空白筆記',
      h1='M8S 空白筆記', sub='每一行是 Boss 技能的判定時間，圈數字是這招第幾次出現。門神狼頭之後的時間會隨打速前後差幾秒。',
      endnote='時間照 cactbot 的 M8S 時間軸換算。預設的 # 機制標籤沿用版主筆記（MMW、蘇帕的打法），打法不同可以在編輯模式自己改。「看圖」的站位圖取自猫猫窝攻略组的機制速覽。',
-     data=data_block(W + 'm8s.html', 'strip'), cur='m8s-blank.html')
+     data=data_block(W + 'm8s.html', 'strip'), cur='m8s-blank.html', tpl=author_tpl(W + 'm8s.html', 'MMW、蘇帕打法，版主團', PARTY))
 
 # ---- TEA blank ----
 make('tea.html', 'tea-blank.html', key_old='tea-', key_new='teab-', code_old='TEA1:', code_new='TEAB1:', alt=['TEA1:'],
@@ -150,7 +182,7 @@ make('tea.html', 'tea-blank.html', key_old='tea-', key_new='teab-', code_old='TE
      title='絕亞 空白筆記', eyebrow='The Epic of Alexander (Ultimate) · 絕亞歷山大討滅戰 · 空白筆記',
      h1='絕亞 空白筆記', sub='每個階段各自從 00:00 算起：P1 從開怪、P1.5 從第一發照準、P2 從 Boss 可選中、P3 從時停、P4 從終審判決讀條。時間會隨打速前後差幾秒。',
      endnote='時間照 cactbot 的絕亞時間軸換算，技能名稱照國服翻譯轉繁體，繁中服可能略有不同。預設的 # 機制標籤沿用版主筆記（ふうcだよ、ぬけまる、魚子醬的攻略影片），打法不同可以在編輯模式自己改。',
-     data=data_block(W + 'tea.html', 'strip'), cur='tea-blank.html')
+     data=data_block(W + 'tea.html', 'strip'), cur='tea-blank.html', tpl=author_tpl(W + 'tea.html', 'ふうcだよ、ぬけまる、魚子醬打法，版主團', PARTY))
 
 # ---- M5S blank (new raid) ----
 make('tea.html', 'm5s.html', key_old='tea-', key_new='m5sb-', code_old='TEA1:', code_new='M5SB1:',
@@ -220,6 +252,6 @@ for lab, nm, eb in AUTO2:
 # author pages accept codes/files from their blank versions
 for f, a in [('m8s.html', 'M8SB1:'), ('tea.html', 'TEAB1:')]:
     t = open(W + f, encoding='utf8').read()
-    assert t.count('const PALT=[];') == 1, f
-    open(W + f, 'w', encoding='utf8').write(t.replace('const PALT=[];', 'const PALT=["%s"];' % a))
+    if t.count('const PALT=[];') == 1:
+        open(W + f, 'w', encoding='utf8').write(t.replace('const PALT=[];', 'const PALT=["%s"];' % a))
 

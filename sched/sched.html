@@ -5,6 +5,30 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>團練喬時間｜Raid Notes</title>
 <style>
+.ic{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;flex:none;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.ic-cal{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%225%22%20width%3D%2218%22%20height%3D%2216%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M3%2010h18M8%203v4M16%203v4%22/%3E%3C/svg%3E")}
+.ic-calplus{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%225%22%20width%3D%2218%22%20height%3D%2216%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M3%2010h18M8%203v4M16%203v4M12%2013v5M9.5%2015.5h5%22/%3E%3C/svg%3E")}
+.ic-check{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2012.5l4.5%204.5L19%207.5%22/%3E%3C/svg%3E")}
+.ic-users{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%228%22%20r%3D%223.2%22/%3E%3Cpath%20d%3D%22M3%2020c0-3.4%202.7-6%206-6s6%202.6%206%206%22/%3E%3Ccircle%20cx%3D%2217.2%22%20cy%3D%229%22%20r%3D%222.5%22/%3E%3Cpath%20d%3D%22M16.5%2014.2c2.6.3%204.5%202.4%204.5%205%22/%3E%3C/svg%3E")}
+.ic-phone{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%227%22%20y%3D%222.5%22%20width%3D%2210%22%20height%3D%2219%22%20rx%3D%222.2%22/%3E%3Cpath%20d%3D%22M11%2018.5h2%22/%3E%3C/svg%3E")}
+.ic-swords{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%205l14%2014M19%205L5%2019M3.5%2016.5l4%204M16.5%2020.5l4-4M5%205h3.5M5%205v3.5M19%205h-3.5M19%205v3.5%22/%3E%3C/svg%3E")}
+.ic-gear{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22/%3E%3Cpath%20d%3D%22M12%202.8v2.6M12%2018.6v2.6M2.8%2012h2.6M18.6%2012h2.6M5.5%205.5l1.8%201.8M16.7%2016.7l1.8%201.8M5.5%2018.5l1.8-1.8M16.7%207.3l1.8-1.8%22/%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%226.6%22/%3E%3C/svg%3E")}
+.ic-user{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%228%22%20r%3D%224%22/%3E%3Cpath%20d%3D%22M4%2021c0-4.2%203.6-7%208-7s8%202.8%208%207%22/%3E%3C/svg%3E")}
+.ic-spark{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M11%203l1.9%205.1L18%2010l-5.1%201.9L11%2017l-1.9-5.1L4%2010l5.1-1.9z%22/%3E%3Cpath%20d%3D%22M18.5%2015.5v5M16%2018h5%22/%3E%3C/svg%3E")}
+.ic-warn{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203.5L21.5%2020h-19z%22/%3E%3Cpath%20d%3D%22M12%2010v4.5M12%2017.2v.3%22/%3E%3C/svg%3E")}
+.ic-x{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6.5%206.5l11%2011M17.5%206.5l-11%2011%22/%3E%3C/svg%3E")}
+.ic-link{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M10%2014a4%204%200%200%201%200-5.6l3-3a4%204%200%200%201%205.6%205.6l-1.5%201.5%22/%3E%3Cpath%20d%3D%22M14%2010a4%204%200%200%201%200%205.6l-3%203a4%204%200%200%201-5.6-5.6l1.5-1.5%22/%3E%3C/svg%3E")}
+.ic-chat{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%205h16v11H10l-5%204v-4H4z%22/%3E%3Cpath%20d%3D%22M8%209.5h8M8%2012.5h5%22/%3E%3C/svg%3E")}
+.ic-hand{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8%2013V6.5a1.5%201.5%200%200%201%203%200V11M11%2011V4.8a1.5%201.5%200%200%201%203%200V11M14%2011V6.5a1.5%201.5%200%200%201%203%200V14c0%204-2.6%207-6.3%207-2.8%200-4.6-1.6-6-4.4l-1.2-2.4a1.5%201.5%200%200%201%202.6-1.5L8%2014.5%22/%3E%3C/svg%3E")}
+.ic-sheet{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%225%22%20y%3D%224%22%20width%3D%2214%22%20height%3D%2217%22%20rx%3D%222%22/%3E%3Crect%20x%3D%229%22%20y%3D%222.5%22%20width%3D%226%22%20height%3D%223.5%22%20rx%3D%221%22/%3E%3Cpath%20d%3D%22M8.5%2011h7M8.5%2014.5h7M8.5%2018h4%22/%3E%3C/svg%3E")}
+.ic-book{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%205.5A2.5%202.5%200%200%201%207.5%203H19v15H7.5A2.5%202.5%200%200%200%205%2020.5z%22/%3E%3Cpath%20d%3D%22M5%2020.5A2.5%202.5%200%200%201%207.5%2018H19v3H7.5%22/%3E%3C/svg%3E")}
+.ic-flask{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M9%203h6M10%203v6l-5.2%209.2A2%202%200%200%200%206.5%2021h11a2%202%200%200%200%201.7-2.8L14%209V3%22/%3E%3Cpath%20d%3D%22M7%2015h10%22/%3E%3C/svg%3E")}
+.ic-shield{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203l8%203v6c0%204.9-3.4%208-8%209-4.6-1-8-4.1-8-9V6z%22/%3E%3Cpath%20d%3D%22M9%2012l2%202%204-4%22/%3E%3C/svg%3E")}
+.ic-key{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%228%22%20cy%3D%2215%22%20r%3D%224.2%22/%3E%3Cpath%20d%3D%22M11%2012l9-9M16.5%206.5l3%203M14%209l2%202%22/%3E%3C/svg%3E")}
+.ic-star{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203.2l2.6%205.5%206%20.7-4.5%204.1%201.3%205.9L12%2016.4l-5.4%203%201.3-5.9-4.5-4.1%206-.7z%22/%3E%3C/svg%3E")}
+.ic-clock{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%229%22/%3E%3Cpath%20d%3D%22M12%207v5l3.2%202%22/%3E%3C/svg%3E")}
+.ic-plus{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%205v14M5%2012h14%22/%3E%3C/svg%3E")}
+.ic-pin{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%2021s-6.5-6-6.5-11a6.5%206.5%200%200%201%2013%200c0%205-6.5%2011-6.5%2011z%22/%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2210%22%20r%3D%222.3%22/%3E%3C/svg%3E")}
 :root{--bg:#f6f4ef;--surface:#fff;--panel:#fff;--fg:#1f2430;--muted:#6b7280;--line:#e3dfd5;--accent:#3b6fd8;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161f;--surface:#1a2030;--panel:#161b28;--fg:#e6eaf2;--muted:#9aa4b8;--line:#2c3446;--accent:#7aa6ff;color-scheme:dark}}
 [data-theme="dark"]{--bg:#12161f;--surface:#1a2030;--panel:#161b28;--fg:#e6eaf2;--muted:#9aa4b8;--line:#2c3446;--accent:#7aa6ff;color-scheme:dark}
@@ -50,6 +74,11 @@ body{background:var(--bg);color:var(--fg);margin:0}
 .sc #qrBox svg{width:190px;height:190px}
 .sc .steps{margin:0 0 8px;padding-left:1.3em;font-size:.88rem;line-height:1.6}
 .sc .code.sm{font-size:.85rem;padding:1px 6px;letter-spacing:.06em}
+.sctoast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:90;background:#b91c1c;color:#fff;padding:9px 16px;border-radius:10px;font-size:.88rem;box-shadow:0 8px 24px rgba(0,0,0,.3);transition:.25s}
+.sctoast[data-ok='1']{background:#15803d}.sctoast.on{opacity:1;transform:translate(-50%,0)}
+.sc .cloudst{font-size:.75rem;color:var(--muted);display:inline-flex;align-items:center;gap:4px;margin-right:8px}.sc .cloudst::before{content:'';width:7px;height:7px;border-radius:50%;background:#16a34a}
+.sc .cloudst[data-k=err]::before{background:#dc2626}.sc .cloudst[data-k=busy]::before{background:#eab308}
+.sc a.btnlink{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--fg);border:1px solid color-mix(in srgb,var(--accent) 22%,var(--line));background:color-mix(in srgb,var(--accent) 7%,transparent);border-radius:10px;padding:6px 10px;font-size:.9rem}
 .sc .allics{flex:1 1 100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .sc .none{color:var(--muted,#9aa3b5);font-size:.9rem}
 /* 週表 */
@@ -133,38 +162,104 @@ body{background:var(--bg);color:var(--fg);margin:0}
  .sc .dy{min-height:58px;font-size:.66rem;padding:3px}
  .sc .me{margin-left:0}
 }
+
+/* ===== 框的款式：跟著主題 ===== */
+.sc .card,.sc dialog{position:relative;background:var(--surface,#fff);border:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-radius:16px;
+  box-shadow:0 1px 2px rgba(0,0,0,.05),0 12px 28px -18px rgba(0,0,0,.35)}
+.sc .card::before{content:"";position:absolute;left:16px;right:16px;top:-1px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 0%,transparent))}
+.sc .card h2 .ic,.sc dialog h3 .ic{color:var(--accent)}
+.sc .card h2{font-size:1.02rem;letter-spacing:.02em}
+.sc button{background:color-mix(in srgb,var(--accent) 7%,var(--surface,#fff));border:1px solid color-mix(in srgb,var(--accent) 22%,var(--line));border-radius:10px;transition:background .15s,border-color .15s,transform .1s}
+.sc button:hover{background:color-mix(in srgb,var(--accent) 14%,var(--surface,#fff));border-color:var(--accent)}
+.sc button:active{transform:translateY(1px)}
+.sc button.pri,.sc button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.sc .seg{border-radius:11px;border-color:color-mix(in srgb,var(--accent) 25%,var(--line));background:var(--surface,#fff);padding:2px;gap:2px}
+.sc .seg button{border-radius:9px;background:transparent;border:0}
+.sc .seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+html[data-skin="pixel"] .sc .seg button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+html[data-skin="future"] .sc .seg button[aria-pressed=true]{color:#001218}
+.sc select,.sc input[type=text]{border-radius:10px;border:1px solid color-mix(in srgb,var(--accent) 18%,var(--line));background-color:var(--surface,#fff)}
+.sc select{-webkit-appearance:none;appearance:none;padding-right:26px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 14px) 52%,calc(100% - 9px) 52%;background-size:5px 5px;background-repeat:no-repeat}
+.sc select:focus,.sc input:focus{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:1px}
+.sc input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px}
+.sc .sg,.sc .tp,.sc .dy{border-radius:12px;border-color:color-mix(in srgb,var(--line) 85%,transparent);background:color-mix(in srgb,var(--accent) 3%,var(--surface,#fff))}
+.sc .sg{box-shadow:0 6px 16px -14px rgba(0,0,0,.5)}
+.sc dialog::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;border-radius:16px 16px 0 0;background:var(--accent)}
+.sc .demo{border-radius:12px}
+
+/* 未來：切角＋霓虹光 */
+html[data-skin="future"] .sc .card,html[data-skin="future"] .sc dialog,html[data-skin="future"] .sc .sg{border-radius:0;border-color:color-mix(in srgb,var(--accent) 40%,transparent);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 6%,var(--surface)),var(--surface));
+  clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 22%,transparent),inset 0 0 24px color-mix(in srgb,var(--accent) 8%,transparent)}
+html[data-skin="future"] .sc .card::before{left:0;right:auto;width:42%;top:0;height:2px;border-radius:0;box-shadow:0 0 10px var(--accent)}
+html[data-skin="future"] .sc .card h2,html[data-skin="future"] .sc dialog h3{font-family:Orbitron,"Noto Sans TC",sans-serif;letter-spacing:.08em}
+html[data-skin="future"] .sc button,html[data-skin="future"] .sc .seg,html[data-skin="future"] .sc select,html[data-skin="future"] .sc input[type=text]{border-radius:0;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))}
+html[data-skin="future"] .sc button:hover{box-shadow:0 0 12px color-mix(in srgb,var(--accent) 45%,transparent);border-color:var(--accent)}
+html[data-skin="future"] .sc button.pri,html[data-skin="future"] .sc button[aria-pressed=true]{color:#001218;box-shadow:0 0 14px color-mix(in srgb,var(--accent) 55%,transparent)}
+html[data-skin="future"] .sc .tp,html[data-skin="future"] .sc .dy{border-radius:0;border-color:color-mix(in srgb,var(--accent) 25%,transparent)}
+html[data-skin="future"] .sc dialog::before{border-radius:0;box-shadow:0 0 12px var(--accent)}
+
+/* 像素：粗黑框＋硬陰影 */
+html[data-skin="pixel"] .sc .card,html[data-skin="pixel"] .sc dialog,html[data-skin="pixel"] .sc .sg{border:3px solid var(--fg);box-shadow:5px 5px 0 var(--fg);background:var(--surface)}
+html[data-skin="pixel"] .sc .card::before,html[data-skin="pixel"] .sc dialog::before{display:none}
+html[data-skin="pixel"] .sc .card h2,html[data-skin="pixel"] .sc dialog h3,html[data-skin="pixel"] .sc h1{font-family:"DotGothic16","Noto Sans TC",monospace;font-weight:400}
+html[data-skin="pixel"] .sc button,html[data-skin="pixel"] .sc select,html[data-skin="pixel"] .sc input[type=text]{border:2px solid var(--fg);background-color:var(--surface);box-shadow:3px 3px 0 var(--fg)}
+html[data-skin="pixel"] .sc .seg{border:2px solid var(--fg);box-shadow:3px 3px 0 var(--fg);padding:0}
+html[data-skin="pixel"] .sc .seg button{box-shadow:none;border:0}
+html[data-skin="pixel"] .sc button:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--fg)}
+html[data-skin="pixel"] .sc button.pri,html[data-skin="pixel"] .sc button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+html[data-skin="pixel"] .sc .tp,html[data-skin="pixel"] .sc .dy{border:2px solid var(--fg)}
+html[data-skin="pixel"] .sc .ic{image-rendering:pixelated}
+
+/* 水晶：玻璃感＋柔光 */
+html[data-skin="crystal"] .sc .card,html[data-skin="crystal"] .sc dialog,html[data-skin="crystal"] .sc .sg{border-radius:22px;border:1px solid color-mix(in srgb,#fff 55%,transparent);
+  background:linear-gradient(145deg,color-mix(in srgb,var(--surface) 82%,transparent),color-mix(in srgb,var(--surface) 62%,transparent));backdrop-filter:blur(14px) saturate(1.3);
+  box-shadow:0 10px 30px -14px color-mix(in srgb,var(--accent) 45%,transparent),inset 0 1px 0 color-mix(in srgb,#fff 60%,transparent)}
+html[data-skin="crystal"] .sc .card::before{left:22px;right:22px;height:1px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent) 80%,#fff),color-mix(in srgb,var(--dps,#e2559a) 70%,#fff),transparent)}
+html[data-skin="crystal"] .sc .card h2,html[data-skin="crystal"] .sc dialog h3{font-family:"Noto Serif TC",serif}
+html[data-skin="crystal"] .sc button,html[data-skin="crystal"] .sc select,html[data-skin="crystal"] .sc input[type=text]{border-radius:999px;border-color:color-mix(in srgb,var(--accent) 30%,transparent);background-color:color-mix(in srgb,var(--surface) 75%,transparent)}
+html[data-skin="crystal"] .sc .seg{border-radius:999px}html[data-skin="crystal"] .sc .seg button{border-radius:999px}
+html[data-skin="crystal"] .sc button.pri,html[data-skin="crystal"] .sc button[aria-pressed=true]{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--dps,#e2559a) 70%,var(--accent)));color:#fff;border-color:transparent}
+html[data-skin="crystal"] .sc .tp,html[data-skin="crystal"] .sc .dy{border-radius:16px;background:color-mix(in srgb,var(--surface) 70%,transparent)}
+html[data-skin="crystal"] .sc dialog::before{border-radius:22px 22px 0 0;background:linear-gradient(90deg,var(--accent),var(--dps,#e2559a))}
 </style>
 </head>
 <body>
 <nav class="sitenav" hidden></nav>
 <main class="sc" id="app">
-  <h1>📅 團練喬時間</h1>
+  <h1><i class="ic ic-cal"></i> 團練喬時間</h1>
   <p class="lede">每個人填自己哪幾天可以打、幾點後有空、哪天請假；切到週顯示就會算出這週全團都能到的時段。</p>
-  <p class="demo">🧪 試用版：目前用假資料，只存在這台瀏覽器。正式版會接雲端，所有團員同步。</p>
+  <p class="demo"><i class="ic ic-flask"></i> 試用版：目前用假資料，只存在這台瀏覽器。正式版會接雲端，所有團員同步。</p>
 
   <div class="raidbar" id="raidBar"></div>
   <div class="bar sticky">
     <select id="teamSel" aria-label="切換團隊"></select>
     <button id="joinBtn" type="button">＋ 加入／建立團隊</button>
-    <button id="compBtn" type="button" hidden>⚙️ 隊伍配置</button>
-    <button id="invBtn" type="button">🔗 邀請連結</button>
-    <button id="dcBtn" type="button">💬 Discord 看板</button>
+    <button id="compBtn" type="button" hidden><i class="ic ic-gear"></i> 隊伍配置</button>
+    <button id="invBtn" type="button"><i class="ic ic-link"></i> 邀請連結</button>
+    <button id="dcBtn" type="button"><i class="ic ic-chat"></i> Discord 看板</button>
     <span class="seg" role="group" aria-label="顯示方式">
       <button type="button" data-view="week" aria-pressed="true">週顯示（全團）</button>
       <button type="button" data-view="month" aria-pressed="false">月顯示（我的）</button>
-      <button type="button" data-view="me" aria-pressed="false">👤 我的資料</button>
+      <button type="button" data-view="me" aria-pressed="false"><i class="ic ic-user"></i> 我的資料</button>
     </span>
-    <span class="me"><span id="meTag"></span></span>
+    <span class="me"><span id="cloudSt" class="cloudst" hidden></span><span id="meTag"></span></span>
   </div>
+
+  <section id="noTeam" class="card" hidden>
+    <h2><i class="ic ic-users"></i> 還沒有團隊</h2>
+    <p class="hint">拿到團長給的邀請連結，點開就會自動加入；或是輸入加入碼。你是團長的話，就建立一個新團。</p>
+    <div class="row"><button type="button" class="pri" id="ntJoin"><i class="ic ic-link"></i> 輸入加入碼</button><button type="button" id="ntMake"><i class="ic ic-plus"></i> 我是團長，建立新團隊</button><button type="button" id="ntLogin"><i class="ic ic-key"></i> 我有同步碼（換裝置）</button></div>
+  </section>
 
   <section id="weekView">
     <div class="card">
-      <h2>✨ 這週可以團練的時段 <span class="nav" style="margin-left:auto"><button type="button" data-wk="-1" aria-label="上一週">◀</button><b id="wkLabel"></b><button type="button" data-wk="1" aria-label="下一週">▶</button></span></h2>
+      <h2><i class="ic ic-spark"></i> 這週可以團練的時段 <span class="nav" style="margin-left:auto"><button type="button" data-wk="-1" aria-label="上一週">◀</button><b id="wkLabel"></b><button type="button" data-wk="1" aria-label="下一週">▶</button></span></h2>
       <div class="sug" id="sug"></div>
     </div>
     <div class="card">
-      <h2>👥 全團時間 <span class="hint" id="wkRange"></span></h2>
-      <p class="hint" style="margin:-4px 0 8px">🙋 臨時要請假或改時間？直接點<b>自己那一列</b>（虛線框）的那一天就好。</p>
+      <h2><i class="ic ic-users"></i> 全團時間 <span class="hint" id="wkRange"></span></h2>
+      <p class="hint" style="margin:-4px 0 8px"><i class="ic ic-hand"></i> 臨時要請假或改時間？直接點<b>自己那一列</b>（虛線框）的那一天就好。</p>
       <div class="wkwrap"><div class="wk" id="wk"></div></div>
       <p class="hint">綠色＝有空的時段；斜線＝請假。替補排在最下面，正選有人不能來時會自動算進去。最下面一列是每個時段能到幾個人（含替補），越亮人越多。</p>
     </div>
@@ -172,13 +267,13 @@ body{background:var(--bg);color:var(--fg);margin:0}
 
   <section id="monthView" hidden>
     <div class="card" id="tplCard">
-      <h2>🗓️ 我平常哪幾天可以打</h2>
-      <p class="demo" id="tplNudge" hidden>✅ 加入成功！先勾你平常哪幾天可以打、幾點後有空，填一次每週都會套用；有事的日子再到下面月曆點那天請假。</p>
+      <h2><i class="ic ic-cal"></i> 我平常哪幾天可以打</h2>
+      <p class="demo" id="tplNudge" hidden><i class="ic ic-check"></i> 加入成功！先勾你平常哪幾天可以打、幾點後有空，填一次每週都會套用；有事的日子再到下面月曆點那天請假。</p>
       <div class="tpl" id="tpl"></div>
       <p class="hint">勾選的日子每週都會自動套用這個時間，填一次就好。</p>
     </div>
     <div class="card">
-      <h2>📆 我的月曆 <button type="button" data-icsall="month" id="moIcs" hidden style="font-size:.8rem;font-weight:400">📲 這個月的團練全部加入行事曆</button><label class="moopt"><input type="checkbox" id="moTeam" checked> 顯示全團可團練時段</label><span class="nav" style="margin-left:auto"><button type="button" data-mo="-1" aria-label="上個月">◀</button><b id="moLabel"></b><button type="button" data-mo="1" aria-label="下個月">▶</button></span></h2>
+      <h2><i class="ic ic-cal"></i> 我的月曆 <button type="button" data-icsall="month" id="moIcs" hidden style="font-size:.8rem;font-weight:400"><i class="ic ic-calplus"></i> 這個月的團練全部加入行事曆</button><label class="moopt"><input type="checkbox" id="moTeam" checked> 顯示全團可團練時段</label><span class="nav" style="margin-left:auto"><button type="button" data-mo="-1" aria-label="上個月">◀</button><b id="moLabel"></b><button type="button" data-mo="1" aria-label="下個月">▶</button></span></h2>
       <div class="mo" id="mo"></div>
       <div class="legend"><span class="a">我：照平常時間</span><span class="b">我：這天改時間</span><span class="c">我：請假</span><span class="e">全團都能到</span><span class="f">全團差 1～2 人</span><span class="d">已確定團練</span></div>
       <p class="hint">點任何一天：設成請假、改這天的時間，或恢復平常的時間。</p>
@@ -187,7 +282,7 @@ body{background:var(--bg);color:var(--fg);margin:0}
 
   <section id="meView" hidden>
     <div class="card">
-      <h2>👤 個人資料 <span class="hint" id="pSaved" style="margin-left:auto"></span></h2>
+      <h2><i class="ic ic-user"></i> 個人資料 <span class="hint" id="pSaved" style="margin-left:auto"></span></h2>
       <p class="hint">填一次就好。加入新團時會自動帶入，還是可以在加入時改。</p>
       <div class="row"><label>遊戲 ID</label><input type="text" id="pIgn" placeholder="角色名稱"></div>
       <div class="row"><label>伺服器</label><input type="text" id="pWorld" placeholder="例如 伊弗利特（選填）"></div>
@@ -195,42 +290,47 @@ body{background:var(--bg);color:var(--fg);margin:0}
       <div class="row" style="align-items:flex-start"><label>其他會的職業</label><div id="pAlts" class="chips"></div></div>
     </div>
     <div class="card">
-      <h2>🛡️ 我的團隊</h2>
+      <h2><i class="ic ic-shield"></i> 我的團隊</h2>
       <div id="pTeams"></div>
       <p class="hint">每一團的定位、職業、ID 可以不一樣，按「修改」就能換。</p>
     </div>
+    <div class="card" id="subCard" hidden>
+      <h2><i class="ic ic-cal"></i> 訂閱團練行事曆（自動同步）</h2>
+      <p class="hint">訂閱一次，之後團長確定、改時間，手機行事曆都會自動更新（手機大約每小時抓一次），每場開打前 30 分鐘提醒。</p>
+      <div class="row"><a class="btnlink" id="subApple" href="#"><i class="ic ic-phone"></i> iPhone／Mac 行事曆</a><a class="btnlink" id="subGoogle" href="#" target="_blank" rel="noopener"><i class="ic ic-cal"></i> Google 日曆</a><button type="button" id="subCopy">複製訂閱網址</button></div>
+    </div>
     <div class="card">
-      <h2>🔑 登入與裝置</h2>
-      <p class="hint">不用帳號密碼。這組恢復碼就是你的鑰匙：在手機或其他電腦輸入，就會變成同一個人，個人資料、團隊、時間全部同步。<b>不要貼到群組。</b></p>
-      <p><span class="code" id="myCode"></span></p>
-      <p><button type="button" data-phone>📱 在手機上登入（掃 QR code）</button></p>
-      <div class="row"><label>換裝置</label><input type="text" id="restore" placeholder="輸入恢復碼"><button type="button" id="restoreBtn">用這組登入</button></div>
+      <h2><i class="ic ic-key"></i> 登入與裝置</h2>
+      <p class="hint">不用帳號密碼。這組同步碼就是你的鑰匙：在手機或其他電腦輸入，就會變成同一個人，個人資料、團隊、時間全部同步。<b>不要貼到群組。</b></p>
+      <p><span class="code" id="myCode"></span> <button type="button" id="codeEye">顯示</button> <button type="button" id="codeCopy">複製</button></p>
+      <p><button type="button" data-phone><i class="ic ic-phone"></i> 在手機上登入（掃 QR code）</button></p>
+      <div class="row"><label>換裝置</label><input type="text" id="restore" placeholder="輸入同步碼"><button type="button" id="restoreBtn">用這組登入</button></div>
     </div>
   </section>
 
   <dialog id="dcDlg"><form method="dialog">
-    <h3>💬 Discord 看板（試用）</h3>
+    <h3><i class="ic ic-chat"></i> Discord 看板（試用）</h3>
     <ol class="steps">
-      <li>在 Discord 頻道按 ⚙️ 編輯頻道 → 整合 → <b>Webhook</b> → 新 Webhook → <b>複製 Webhook 網址</b>。</li>
+      <li>在 Discord 頻道按 <i class="ic ic-gear"></i> 編輯頻道 → 整合 → <b>Webhook</b> → 新 Webhook → <b>複製 Webhook 網址</b>。</li>
       <li>貼到下面，按「發送看板」。之後大家改時間、請假，那則訊息會<b>自動更新</b>，不會洗版。</li>
     </ol>
     <div class="row"><input type="text" id="dcUrl" placeholder="https://discord.com/api/webhooks/…" style="flex:1"></div>
     <div class="row"><label><input type="checkbox" id="dcNotify" checked> 有人請假、團長確定團練時，另外發一行通知</label></div>
-    <p class="hint">⚠️ 試用版：Webhook 網址只存在<b>這台瀏覽器</b>，所以只有在這台改東西才會更新 Discord。正式版會由伺服器發送，誰改都會更新，網址也不會給其他人看到。</p>
+    <p class="hint" id="dcLocal"><i class="ic ic-warn"></i> 試用版：Webhook 網址只存在<b>這台瀏覽器</b>，所以只有在這台改東西才會更新 Discord。正式版會由伺服器發送，誰改都會更新，網址也不會給其他人看到。</p>
     <p class="hint" id="dcMsg"></p>
     <div class="dlgbtns"><button type="button" id="dcCopy">只複製文字</button><button value="cancel">關閉</button><button type="button" class="pri" id="dcSend">發送看板</button></div>
   </form></dialog>
 
   <dialog id="phoneDlg"><form method="dialog">
-    <h3>📱 在手機上用同一個身分</h3>
+    <h3><i class="ic ic-phone"></i> 在手機上用同一個身分</h3>
     <div class="qrwrap"><div id="qrBox"></div></div>
     <ol class="steps">
       <li>拿起手機，打開<b>相機</b>對準上面的 QR code，點跳出來的連結。</li>
       <li>手機打開後就是<b>你</b>：個人資料、團隊、時間都跟電腦一樣，兩邊改的會同步。</li>
-      <li>在手機上按「📲 加入手機行事曆」，團練就會進手機的行事曆，開打前 30 分鐘提醒。</li>
+      <li>在手機上按「<i class="ic ic-calplus"></i> 加入手機行事曆」，團練就會進手機的行事曆，開打前 30 分鐘提醒。</li>
     </ol>
-    <p class="hint">掃不到的話：手機打開 Raid Notes →「👤 我的資料」→「換裝置」輸入恢復碼 <b class="code sm" id="qrCode"></b></p>
-    <p class="hint">⚠️ 這個 QR code 跟恢復碼一樣是你的鑰匙，<b>不要截圖分享到群組</b>。</p>
+    <p class="hint">掃不到的話：手機打開 Raid Notes →「<i class="ic ic-user"></i> 我的資料」→「換裝置」輸入同步碼 <b class="code sm" id="qrCode"></b></p>
+    <p class="hint"><i class="ic ic-warn"></i> 這個 QR code 跟同步碼一樣是你的鑰匙，<b>不要截圖分享到群組</b>。</p>
     <div class="dlgbtns"><button value="cancel">關閉</button></div>
   </form></dialog>
 
@@ -245,7 +345,7 @@ body{background:var(--bg);color:var(--fg);margin:0}
 
   <dialog id="joinDlg"><form method="dialog">
     <h3 id="jTitle">加入團隊</h3>
-    <p class="hint" id="jWelcome" hidden>👋 歡迎！選好你在這團的定位、職業，按「加入」就完成了。接著會帶你填平常哪幾天可以打。</p>
+    <p class="hint" id="jWelcome" hidden><i class="ic ic-hand"></i> 歡迎！選好你在這團的定位、職業，按「加入」就完成了。接著會帶你填平常哪幾天可以打。</p>
     <div class="row"><label>加入碼</label><input type="text" id="jCode" placeholder="例如 NECRON-4K7" autocomplete="off"></div>
     <div class="row" id="jFound" class="hint"></div>
     <div id="jStep2" hidden>
@@ -256,21 +356,21 @@ body{background:var(--bg);color:var(--fg);margin:0}
       <div class="row"><label>遊戲 ID</label><input type="text" id="jIgn" placeholder="角色名稱（選填）"></div>
     </div>
     <hr style="border:0;border-top:1px solid var(--line,#3a3f52);margin:12px 0">
-    <div class="row"><button type="button" id="mkTeam">🆕 我是團長，建立新團隊</button></div>
+    <div class="row"><button type="button" id="mkTeam"><i class="ic ic-plus"></i> 我是團長，建立新團隊</button></div>
     <div class="dlgbtns"><button value="cancel">取消</button><button class="pri" id="jOk" value="ok" disabled>加入</button></div>
   </form></dialog>
 
   <dialog id="mkDlg"><form method="dialog">
-    <h3>🆕 建立新團隊</h3>
-    <div class="row"><label>要打的副本</label><select id="mkRaid"></select></div>
+    <h3><i class="ic ic-plus"></i> 建立新團隊</h3>
+    <div class="row"><label>要打的副本</label><span class="seg" id="mkCat" role="group" aria-label="副本類型"></span></div><div class="row"><label></label><select id="mkRaid"></select></div>
     <div class="row"><label>團名</label><input type="text" id="mkName" placeholder="不填就用副本名稱"></div>
     <div class="row"><label>配置</label><select id="mkT"><option>1</option><option selected>2</option><option>3</option></select> 坦 <select id="mkH"><option>1</option><option selected>2</option><option>3</option><option>4</option></select> 奶</div>
-    <p class="hint">建好後選你自己的定位，再按「🔗 邀請連結」貼到群組。團員打開小抄時會直接是自己的定位視角。</p>
+    <p class="hint">建好後選你自己的定位，再按「<i class="ic ic-link"></i> 邀請連結」貼到群組。團員打開小抄時會直接是自己的定位視角。</p>
     <div class="dlgbtns"><button value="cancel">取消</button><button class="pri" id="mkOk" value="ok">建立</button></div>
   </form></dialog>
 
   <dialog id="compDlg"><form method="dialog">
-    <h3>⚙️ 隊伍配置</h3>
+    <h3><i class="ic ic-gear"></i> 隊伍配置</h3>
     <p class="hint">不一定是 2 坦 2 奶。例如絕龍詩打 3 奶，就選 2 坦、3 奶，自動變成 MT ST H1 H2 H3 D1 D2 D3。</p>
     <div class="row"><label>坦克</label><select id="cT"><option>1</option><option selected>2</option><option>3</option></select>
       <label style="min-width:auto">補師</label><select id="cH"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
@@ -312,15 +412,18 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ===== 資料層（試用版：localStorage；正式版換成 Cloudflare Worker API） ===== */
-const KEY='raid-notes-sched-demo5';
+const API=(()=>{let a='';try{a=localStorage.getItem('raid-notes-api')||''}catch(_){}return a||'https://raid-notes-api.laneblossom-dev.workers.dev'})();
+const CLOUD=!!API&&!new URLSearchParams(location.search).has('demo');
+const KEY=CLOUD?'raid-notes-sched':'raid-notes-sched-demo5';
+if(CLOUD) window.RN_API=API;
 const MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(matchMedia('(pointer:coarse)').matches&&matchMedia('(max-width:1024px)').matches)||new URLSearchParams(location.search).has('mobile');
 if(!MOBILE)document.documentElement.classList.add('rn-desk');
-const RAIDS=[{"id": "m1s", "code": "M1S", "name": "黑貓", "cat": "零式", "sheet": "m1s.html", "guide": ""}, {"id": "m2s", "code": "M2S", "name": "蜂蜂小甜心", "cat": "零式", "sheet": "m2s.html", "guide": ""}, {"id": "m3s", "code": "M3S", "name": "野蠻炸彈", "cat": "零式", "sheet": "m3s.html", "guide": ""}, {"id": "m4s", "code": "M4S", "name": "狡雷", "cat": "零式", "sheet": "m4s.html", "guide": ""}, {"id": "m5s", "code": "M5S", "name": "青蛙舞者", "cat": "零式", "sheet": "m5s.html", "guide": ""}, {"id": "m6s", "code": "M6S", "name": "糖彩狂潮", "cat": "零式", "sheet": "m6s.html", "guide": ""}, {"id": "m7s", "code": "M7S", "name": "野蠻憎惡", "cat": "零式", "sheet": "m7s.html", "guide": ""}, {"id": "m8s", "code": "M8S", "name": "呼嘯之劍", "cat": "零式", "sheet": "m8s.html", "guide": ""}, {"id": "m9s", "code": "M9S", "name": "致命美人", "cat": "零式", "sheet": "m9s.html", "guide": ""}, {"id": "m10s", "code": "M10S", "name": "極限兄弟", "cat": "零式", "sheet": "m10s.html", "guide": ""}, {"id": "m11s", "code": "M11S", "name": "霸王", "cat": "零式", "sheet": "m11s.html", "guide": ""}, {"id": "m12s", "code": "M12S", "name": "林德布魯姆", "cat": "零式", "sheet": "m12s.html", "guide": ""}, {"id": "necronx", "code": "EX", "name": "極永恆黑暗", "cat": "極神", "sheet": "necronx.html", "guide": "necronx-guide.html"}, {"id": "ucob", "code": "UCOB", "name": "絕巴哈", "cat": "絕境戰", "sheet": "ucob.html", "guide": ""}, {"id": "uwu", "code": "UWU", "name": "絕神兵", "cat": "絕境戰", "sheet": "uwu.html", "guide": ""}, {"id": "tea", "code": "TEA", "name": "絕亞歷山大", "cat": "絕境戰", "sheet": "tea.html", "guide": "tea-guide.html"}, {"id": "dsr", "code": "DSR", "name": "絕龍詩", "cat": "絕境戰", "sheet": "dsr.html", "guide": ""}, {"id": "top", "code": "TOP", "name": "絕歐米茄", "cat": "絕境戰", "sheet": "top.html", "guide": ""}, {"id": "fru", "code": "FRU", "name": "絕伊甸", "cat": "絕境戰", "sheet": "fru.html", "guide": ""}, {"id": "dmu", "code": "DMU", "name": "Dancing Mad", "cat": "絕境戰", "sheet": "dmu.html", "guide": ""}];
+const RAIDS=[{"id": "m1s", "code": "M1S", "name": "黑貓", "cat": "零式", "sheet": "m1s.html", "guide": ""}, {"id": "m2s", "code": "M2S", "name": "蜂蜂小甜心", "cat": "零式", "sheet": "m2s.html", "guide": ""}, {"id": "m3s", "code": "M3S", "name": "野蠻炸彈", "cat": "零式", "sheet": "m3s.html", "guide": ""}, {"id": "m4s", "code": "M4S", "name": "狡雷", "cat": "零式", "sheet": "m4s.html", "guide": ""}, {"id": "m5s", "code": "M5S", "name": "青蛙舞者", "cat": "零式", "sheet": "m5s.html", "guide": ""}, {"id": "m6s", "code": "M6S", "name": "糖彩狂潮", "cat": "零式", "sheet": "m6s.html", "guide": ""}, {"id": "m7s", "code": "M7S", "name": "野蠻憎惡", "cat": "零式", "sheet": "m7s.html", "guide": ""}, {"id": "m8s", "code": "M8S", "name": "呼嘯之劍", "cat": "零式", "sheet": "m8s-blank.html", "guide": ""}, {"id": "m9s", "code": "M9S", "name": "致命美人", "cat": "零式", "sheet": "m9s.html", "guide": ""}, {"id": "m10s", "code": "M10S", "name": "極限兄弟", "cat": "零式", "sheet": "m10s.html", "guide": ""}, {"id": "m11s", "code": "M11S", "name": "霸王", "cat": "零式", "sheet": "m11s.html", "guide": ""}, {"id": "m12s", "code": "M12S", "name": "林德布魯姆", "cat": "零式", "sheet": "m12s.html", "guide": ""}, {"id": "necronx", "code": "EX", "name": "極永恆黑暗", "cat": "極神", "sheet": "necronx.html", "guide": "necronx-guide.html"}, {"id": "ucob", "code": "UCOB", "name": "絕巴哈", "cat": "絕境戰", "sheet": "ucob.html", "guide": ""}, {"id": "uwu", "code": "UWU", "name": "絕神兵", "cat": "絕境戰", "sheet": "uwu.html", "guide": ""}, {"id": "tea", "code": "TEA", "name": "絕亞歷山大", "cat": "絕境戰", "sheet": "tea-blank.html", "guide": "tea-guide.html"}, {"id": "dsr", "code": "DSR", "name": "絕龍詩", "cat": "絕境戰", "sheet": "dsr.html", "guide": ""}, {"id": "top", "code": "TOP", "name": "絕歐米茄", "cat": "絕境戰", "sheet": "top.html", "guide": ""}, {"id": "fru", "code": "FRU", "name": "絕伊甸", "cat": "絕境戰", "sheet": "fru.html", "guide": ""}, {"id": "dmu", "code": "DMU", "name": "Dancing Mad", "cat": "絕境戰", "sheet": "dmu.html", "guide": ""}];
 const raidOf=id=>RAIDS.find(r=>r.id===id);
 const sheetRole=s=>/^(MT|ST|H1|H2|D1|D2|D3|D4)$/.test(s)?s.toLowerCase():'team';
 let db;
 try{db=JSON.parse(localStorage.getItem(KEY)||'null')}catch(_){db=null}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(_){} dispatchEvent(new Event('rn-user-changed'))}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(_){} dispatchEvent(new Event('rn-user-changed')); if(CLOUD){clearTimeout(syncT);syncT=setTimeout(sync,600);setStatus('busy')}}
 function seed(){
   const me={id:'u-me',code:rnd(4)+'-'+rnd(4),prof:{ign:'Blue Knight',world:'',main:'騎士',alts:['戰士','白魔法師']}};
   const fake=[['MT','騎士','Aria Moon',[1,1,0,1,0,1,1],[1080,1320],'2'],['H1','白魔法師','Kuro Neko',[1,0,1,1,0,1,1],[1140,1380]],
@@ -348,7 +451,59 @@ function seed(){
   },cur:'t-necron',open:true};
   save();
 }
-if(!db) seed();
+if(!db){ if(CLOUD) db={me:{id:'_me',code:null,prof:{ign:'',world:'',main:'',alts:[]}},users:{_me:{weekly:Object.fromEntries([0,1,2,3,4,5,6].map(k=>[k,{on:false,from:1140,to:1380}])),ov:{}}},teams:{},cur:null}; else seed(); }
+if(CLOUD&&!db.users[db.me.id]) db.users[db.me.id]={weekly:Object.fromEntries([0,1,2,3,4,5,6].map(k=>[k,{on:false,from:1140,to:1380}])),ov:{}};
+/* ===== 雲端同步（正式版）：照舊改 db，save() 時比對差異送到 Worker ===== */
+function toast(msg,ok){let t=document.getElementById('scToast');if(!t){t=document.createElement('div');t.id='scToast';t.className='sctoast';document.body.appendChild(t)}
+  t.textContent=msg;t.dataset.ok=ok?'1':'';t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),ok?1800:4500)}
+async function api(m,p,body,anon){
+  const r=await fetch(API+p,{method:m,headers:{'Content-Type':'application/json',...(!anon&&db.me.code?{Authorization:'Bearer '+db.me.code}:{})},body:body==null?undefined:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error(j.error||('連線失敗 '+r.status));e.status=r.status;throw e}
+  return j;
+}
+let snap=null, syncT=null, pendingNote=null, syncing=false;
+function snapOf(){const t={};Object.entries(db.teams).forEach(([id,x])=>{if(x.leader===db.me.id)t[id]={name:x.name,raid:x.raid,comp:x.comp||DEF_COMP,conf:x.conf}});
+  const u=db.users[db.me.id]||{};return {p:db.me.prof,a:{weekly:u.weekly,ov:u.ov},t}}
+async function ensureUser(){
+  if(db.me.code) return;
+  const u=db.users[db.me.id]; const r=await api('POST','/api/register',{prof:db.me.prof,avail:{weekly:u.weekly,ov:u.ov}},true);
+  db.users[r.id]=u; if(r.id!==db.me.id) delete db.users[db.me.id]; db.me.id=r.id; db.me.code=r.code; cacheSave(); snap=JSON.stringify(snapOf());
+}
+function cacheSave(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(_){} dispatchEvent(new Event('rn-user-changed'))}
+async function sync(){
+  syncT=null; if(syncing){syncT=setTimeout(sync,400);return}
+  const cur=snapOf(), old=snap?JSON.parse(snap):{p:null,a:null,t:{}}; syncing=true;
+  try{
+    const hasMine=!!(cur.p.ign||cur.p.main||Object.values(cur.a.weekly||{}).some(w=>w.on)||Object.keys(cur.a.ov||{}).length);
+    if(!db.me.code){ if(hasMine) await ensureUser(); setStatus('ok'); return }
+    if(JSON.stringify(cur.p)!==JSON.stringify(old.p)) await api('PUT','/api/me',{prof:cur.p});
+    if(JSON.stringify(cur.a)!==JSON.stringify(old.a)){const note=pendingNote;pendingNote=null;await api('PUT','/api/avail',{...cur.a,note})}
+    for(const [id,t] of Object.entries(cur.t)){const o=old.t[id]; if(!o) continue;
+      if(t.name!==o.name||t.raid!==o.raid||JSON.stringify(t.comp)!==JSON.stringify(o.comp)) await api('PATCH','/api/teams/'+id,{name:t.name,raid:t.raid,comp:t.comp});
+      if(JSON.stringify(t.conf)!==JSON.stringify(o.conf)) await api('PUT','/api/teams/'+id+'/conf',{conf:t.conf});}
+    snap=JSON.stringify(cur); setStatus('ok');
+  }catch(e){setStatus('err',e.message); if(e.status===401){toast('同步碼失效了，請重新登入');} else {toast('沒存到雲端：'+e.message+'（等一下會再試）'); syncT=setTimeout(sync,15000)}}
+  finally{syncing=false}
+}
+async function loadState(force){
+  if(!CLOUD||!db.me.code) return;
+  if(!force&&(syncT||syncing||document.querySelector('dialog[open]'))) return;
+  try{const s=await api('GET','/api/state');
+    db.me.id=s.me.id; db.me.prof=Object.assign({ign:'',world:'',main:'',alts:[]},s.me.prof); db.me.cal=s.me.cal; db.users=s.users; db.teams=s.teams;
+    if(!db.users[db.me.id]) db.users[db.me.id]={weekly:{},ov:{}};
+    if(!db.teams[db.cur]) db.cur=Object.keys(db.teams)[0]||null;
+    snap=JSON.stringify(snapOf()); cacheSave(); setStatus('ok'); render();
+  }catch(e){ if(e.status===401){toast('同步碼不正確或已重設，請重新登入');} else setStatus('err',e.message) }
+}
+function setStatus(k,msg){const el=document.getElementById('cloudSt');if(!el)return;el.dataset.k=k;el.title=msg||'';el.textContent=k==='ok'?'已同步':k==='err'?'離線（會再試）':'同步中…'}
+async function loginWith(code){
+  code=String(code||'').trim().toUpperCase(); if(!code) return;
+  try{await api('POST','/api/login',{code},true); db.me.code=code; db.cur=null; await loadState(true); toast('✓ 已登入：'+(db.me.prof.ign||'你的身分'),true)}
+  catch(e){toast(e.message)}
+}
+if(CLOUD){ setInterval(()=>loadState(false),60000); document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadState(false)}); }
+
 const team=()=>db.teams[db.cur];
 const myMem=()=>team().members.find(m=>m.uid===db.me.id);
 const mine=()=>db.users[db.me.id];
@@ -399,8 +554,8 @@ const today=iso(new Date());
 
 function renderTop(){
   const r=raidOf(team().raid), m0=myMem(), rk=m0?sheetRole(m0.slot):'team';
-  $('#raidBar').innerHTML=`<span>⚔️ 這團要打：</span>`+(r?`<span class="rn">${esc(r.cat)}・${esc(r.name)}</span><a href="${r.sheet}#${rk}">📋 小抄${m0?'（'+m0.slot+' 視角）':''}</a>${r.guide?`<a href="${r.guide}#${rk}">📖 攻略</a>`:''}`:'<span class="hint">還沒設定副本</span>')
-    +(team().leader===db.me.id?` <select id="raidSel" aria-label="設定這團要打的副本"><option value="">更換副本…</option>${RAIDS.map(x=>`<option value="${x.id}">${esc(x.cat)}・${esc(x.code)} ${esc(x.name)}</option>`).join('')}</select>`:'');
+  $('#raidBar').innerHTML=`<span><i class="ic ic-swords"></i> 這團要打：</span>`+(r?`<span class="rn">${esc(r.cat)}・${esc(r.name)}</span><a href="${r.sheet}#${rk}"><i class="ic ic-sheet"></i> 小抄${m0?'（'+m0.slot+' 視角）':''}</a>${r.guide?`<a href="${r.guide}#${rk}"><i class="ic ic-book"></i> 攻略</a>`:''}`:'<span class="hint">還沒設定副本</span>')
+    +(team().leader===db.me.id?` <select id="raidSel" aria-label="設定這團要打的副本"><option value="">更換副本…</option>${[...new Set(RAIDS.map(x=>x.cat))].map(c=>`<optgroup label="${esc(c)}">${RAIDS.filter(x=>x.cat===c).map(x=>`<option value="${x.id}">${esc(x.code)} ${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}</select>`:'');
   const sel=$('#teamSel'); sel.innerHTML=Object.entries(db.teams).filter(([,t])=>t.members.some(m=>m.uid===db.me.id)).map(([id,t])=>`<option value="${id}"${id===db.cur?' selected':''}>${esc(t.name)}</option>`).join('');
   $('#compBtn').hidden=team().leader!==db.me.id;
   const m=myMem();
@@ -422,10 +577,10 @@ function renderWeek(){
   // 建議
   const sg=suggest(wkStart); const lead=t.leader===db.me.id;
   const conf=t.conf.filter(c=>c.date>=iso(wkStart)&&c.date<=iso(end)).sort((x,y)=>x.date<y.date?-1:1);
-  let h=conf.map(c=>{const d=new Date(c.date+'T00:00');return `<div class="sg conf full"><div class="d">✅ 已確定團練｜週${WD[wdi(d)]} ${md(d)}</div><div class="t">${tlabel(c.from)} – ${tlabel(c.to)}</div><div class="acts"><button type="button" data-ics="${c.date}|${c.from}|${c.to}">📲 加入手機行事曆</button>${lead?`<button type="button" data-unconf="${c.date}">取消</button>`:''}</div></div>`}).join('');
-  h+=sg.filter(s=>!conf.some(c=>c.date===s.date)).slice(0,4).map(s=>`<div class="sg${s.n===s.total?' full':''}"><div class="d">週${WD[wdi(s.d)]} ${md(s.d)}</div><div class="t">${tlabel(s.from)} – ${tlabelL(s.to)}</div><div class="n">${s.n}/${s.total} 人${s.miss.length?'・缺 '+s.miss.join('、'):'・全員到齊 🎉'}${subTxt(s)}</div><div class="acts">${lead?`<button type="button" class="pri" data-conf="${s.date}|${s.from}|${s.to}">就這個時間</button>`:'<span class="hint">等團長確定</span>'}</div></div>`).join('');
-  if(conf.length&&!MOBILE) h=`<div class="allics"><span class="phonehint">📱 想把團練加進手機行事曆？要用手機打開這一頁才會有「加入手機行事曆」（可以一次加整週）。</span><button type="button" data-phone>📱 用手機掃描登入</button></div>`+h;
-  else if(conf.length>1) h=`<div class="allics"><button type="button" class="pri" data-icsall="week">📲 這週 ${conf.length} 場全部加入手機行事曆</button><span class="hint">一次匯入，每場都會在開打前 30 分鐘提醒</span></div>`+h;
+  let h=conf.map(c=>{const d=new Date(c.date+'T00:00');return `<div class="sg conf full"><div class="d"><i class="ic ic-check"></i> 已確定團練｜週${WD[wdi(d)]} ${md(d)}</div><div class="t">${tlabel(c.from)} – ${tlabel(c.to)}</div><div class="acts"><button type="button" data-ics="${c.date}|${c.from}|${c.to}"><i class="ic ic-calplus"></i> 加入手機行事曆</button>${lead?`<button type="button" data-unconf="${c.date}">取消</button>`:''}</div></div>`}).join('');
+  h+=sg.filter(s=>!conf.some(c=>c.date===s.date)).slice(0,4).map(s=>`<div class="sg${s.n===s.total?' full':''}"><div class="d">週${WD[wdi(s.d)]} ${md(s.d)}</div><div class="t">${tlabel(s.from)} – ${tlabelL(s.to)}</div><div class="n">${s.n}/${s.total} 人${s.miss.length?'・缺 '+s.miss.join('、'):'・全員到齊 <i class="ic ic-star"></i>'}${subTxt(s)}</div><div class="acts">${lead?`<button type="button" class="pri" data-conf="${s.date}|${s.from}|${s.to}">就這個時間</button>`:'<span class="hint">等團長確定</span>'}</div></div>`).join('');
+  if(conf.length&&!MOBILE) h=`<div class="allics"><span class="phonehint"><i class="ic ic-phone"></i> 想把團練加進手機行事曆？要用手機打開這一頁才會有「加入手機行事曆」（可以一次加整週）。</span><button type="button" data-phone><i class="ic ic-phone"></i> 用手機掃描登入</button></div>`+h;
+  else if(conf.length>1) h=`<div class="allics"><button type="button" class="pri" data-icsall="week"><i class="ic ic-calplus"></i> 這週 ${conf.length} 場全部加入手機行事曆</button><span class="hint">一次匯入，每場都會在開打前 30 分鐘提醒</span></div>`+h;
   $('#sug').innerHTML=h||'<p class="none">這週還找不到 6 人以上能同時到的時段，請大家先到「月顯示」填時間。</p>';
   // 週表
   let g='<div></div>'; for(let k=0;k<7;k++){const d=addD(wkStart,k);g+=`<div class="hd${iso(d)===today?' today':''}">週${WD[k]}<small>${md(d)}</small></div>`}
@@ -466,7 +621,7 @@ let showTeam=true;
 function renderMonth(){
   $('#moTeam').checked=showTeam;
   { const y0=moCur.getFullYear(),m0=moCur.getMonth(); const n=team().conf.filter(c=>{const d=new Date(c.date+'T00:00');return d.getFullYear()===y0&&d.getMonth()===m0}).length;
-    const b=$('#moIcs'); b.hidden=!n; b.textContent=`📲 這個月 ${n} 場團練全部加入行事曆`; }
+    const b=$('#moIcs'); b.hidden=!n; b.innerHTML=`<i class="ic ic-calplus"></i> 這個月 ${n} 場團練全部加入行事曆`; }
   const y=moCur.getFullYear(),m=moCur.getMonth();
   $('#moLabel').textContent=`${y} 年 ${m+1} 月`;
   const first=new Date(y,m,1), start=addD(first,-wdi(first));
@@ -475,13 +630,20 @@ function renderMonth(){
   for(let i=0;i<42;i++){const d=addD(start,i); if(i>=35&&d.getMonth()!==m) break;
     const a=dayOf(db.me.id,d); const c=conf[iso(d)];
     let s=''; if(a.off) s='<span class="s of">請假</span>'; else if(a.from!=null) s=`<span class="s ${a.custom?'cu':'ok'}">${a.from===0&&a.to>=1440?'整天':tlabel(a.from)+'～'+tlabel(a.to)}</span>`;
-    if(c) s+=`<span class="s pr">⚔ 團練 ${tlabel(c.from)}</span>`;
-    else if(showTeam&&d>=new Date(today+'T00:00')){const b=bestOfDay(d); if(b) s+=`<span class="s tm ${b.n>=b.total?'t8':'t7'}" title="${b.miss.length?'缺 '+b.miss.join('、'):'全員到齊'}${subTxt(b)}">👥${b.n}/${b.total} ${tlabel(b.from)}～</span>`}
+    if(c) s+=`<span class="s pr"><i class="ic ic-swords"></i> 團練 ${tlabel(c.from)}</span>`;
+    else if(showTeam&&d>=new Date(today+'T00:00')){const b=bestOfDay(d); if(b) s+=`<span class="s tm ${b.n>=b.total?'t8':'t7'}" title="${b.miss.length?'缺 '+b.miss.join('、'):'全員到齊'}${subTxt(b)}"><i class="ic ic-users"></i>${b.n}/${b.total} ${tlabel(b.from)}～</span>`}
     h+=`<button type="button" class="dy${d.getMonth()!==m?' out':''}${iso(d)===today?' today':''}" data-day="${iso(d)}"><span class="n">${d.getDate()}</span>${s}</button>`}
   $('#mo').innerHTML=h;
 }
 
-function render(){renderTop(); if(view==='week')renderWeek(); else if(view==='month'){renderTpl();renderMonth()} else renderMe()}
+function render(){
+  const has=!!team(); $('#noTeam').hidden=has||view==='me';
+  if(!has){ ['#raidBar','#compBtn','#invBtn','#dcBtn'].forEach(s=>{const e=$(s);if(e)e.hidden=true});
+    $('#teamSel').innerHTML='<option>（還沒有團隊）</option>'; $('#meTag').innerHTML=''; $('#weekView').hidden=true; $('#monthView').hidden=true;
+    $('#meView').hidden=view!=='me'; if(view==='me')renderMe(); return }
+  ['#raidBar','#invBtn'].forEach(s=>{const e=$(s);if(e)e.hidden=false});
+  $('#weekView').hidden=view!=='week'; $('#monthView').hidden=view!=='month'; $('#meView').hidden=view!=='me';
+  renderTop(); if(view==='week')renderWeek(); else if(view==='month'){renderTpl();renderMonth()} else renderMe()}
 const prof=()=>db.me.prof||(db.me.prof={ign:'',world:'',main:'',alts:[]});
 const RN={t:'坦克',h:'補師',d:'DPS'};
 function renderMe(){
@@ -491,7 +653,11 @@ function renderMe(){
   $('#pAlts').innerHTML=Object.entries(JOBS).map(([r,js])=>`<div class="grp">${RN[r]}</div>`+js.filter(j=>j!==p.main).map(j=>`<label><input type="checkbox" data-alt="${j}"${p.alts.includes(j)?' checked':''}>${j}</label>`).join('')).join('');
   const ts=Object.values(db.teams).filter(t=>t.members.some(m=>m.uid===db.me.id));
   $('#pTeams').innerHTML=ts.length?ts.map(t=>{const m=t.members.find(x=>x.uid===db.me.id);return `<div class="tm"><b>${esc(t.name)}</b><span class="tag r-${(t.comp||DEF_COMP).includes(m.slot)?ROLE(m.slot):'x'}">${m.slot}</span><span>${esc(m.job)}${m.ign?'・'+esc(m.ign):''}</span><span class="sp"></span>${t.leader===db.me.id?'<span class="hint">團長</span>':''}<button type="button" data-edit="${t.code}">修改</button></div>`}).join(''):'<p class="none">還沒加入任何團。</p>';
-  $('#myCode').textContent=db.me.code;
+  const cal=CLOUD&&db.me.cal?API.replace(/^https?:/,'')+'/cal/'+db.me.cal+'.ics':''; $('#subCard').hidden=!cal;
+  if(cal){$('#subApple').href='webcal:'+cal;$('#subGoogle').href='https://calendar.google.com/calendar/render?cid='+encodeURIComponent('webcal:'+cal);$('#subCopy').onclick=async()=>{try{await navigator.clipboard.writeText('https:'+cal);toast('✓ 已複製',true)}catch(_){}}}
+  if(!db.me.code){$('#myCode').textContent='（加入團隊或填好資料後產生）';$('#codeEye').hidden=$('#codeCopy').hidden=true;return}
+  $('#codeEye').hidden=$('#codeCopy').hidden=false;
+  $('#myCode').textContent=codeShown?db.me.code:db.me.code.replace(/[A-Z0-9]/gi,'•'); $('#codeEye').textContent=codeShown?'隱藏':'顯示';
 }
 function profSaved(){save();$('#pSaved').textContent='✓ 已儲存';clearTimeout(profSaved.t);profSaved.t=setTimeout(()=>$('#pSaved').textContent='',1500)}
 
@@ -531,14 +697,14 @@ function openDay(k){
   $('#dayTitle').textContent=`${md(d)}（週${WD[wdi(d)]}）`;
   timeOpts($('#dFrom'),a.from!=null?a.from:1140); timeOpts($('#dTo'),a.to!=null?a.to:1380,STEP);
   const b=bestOfDay(d), c=team().conf.find(x=>x.date===k), lead=team().leader===db.me.id;
-  $('#dayTeam').innerHTML=c?`<span class="hint">⚔️ 這天已確定團練 ${tlabel(c.from)}–${tlabelL(c.to)}</span>`
-    :b?`<span class="hint">👥 全團：${tlabel(b.from)}–${tlabelL(b.to)}，${b.n}/${b.total} 人${b.miss.length?'（缺 '+b.miss.join('、')+'）':'，全員到齊'}${subTxt(b)}</span>${lead?` <button type="button" data-conf="${k}|${b.from}|${b.to}">就這個時間</button>`:''}`
-    :'<span class="hint">👥 這天全團湊不到 6 人以上</span>';
+  $('#dayTeam').innerHTML=c?`<span class="hint"><i class="ic ic-swords"></i> 這天已確定團練 ${tlabel(c.from)}–${tlabelL(c.to)}</span>`
+    :b?`<span class="hint"><i class="ic ic-users"></i> 全團：${tlabel(b.from)}–${tlabelL(b.to)}，${b.n}/${b.total} 人${b.miss.length?'（缺 '+b.miss.join('、')+'）':'，全員到齊'}${subTxt(b)}</span>${lead?` <button type="button" data-conf="${k}|${b.from}|${b.to}">就這個時間</button>`:''}`
+    :'<span class="hint"><i class="ic ic-users"></i> 這天全團湊不到 6 人以上</span>';
   setDayMode(o?(o.off?'off':'custom'):'tpl'); $('#dayDlg').showModal();
 }
 document.querySelectorAll('[data-dm]').forEach(b=>b.addEventListener('click',()=>setDayMode(b.dataset.dm)));
 $('#dAll').addEventListener('click',()=>{$('#dFrom').value=0;$('#dTo').value=1440});
-$('#daySave').addEventListener('click',()=>{const ov=mine().ov;
+$('#daySave').addEventListener('click',()=>{if(CLOUD)pendingNote={date:dayKey,mode:dayMode,from:+$('#dFrom').value,to:+$('#dTo').value};const ov=mine().ov;
   if(dayMode==='tpl') delete ov[dayKey]; else if(dayMode==='off') ov[dayKey]={off:true};
   else {const f=+$('#dFrom').value,t=+$('#dTo').value; ov[dayKey]={from:f,to:Math.max(t,f+STEP)}}
   save(); if(view==='week')renderWeek(); else renderMonth();
@@ -550,7 +716,12 @@ $('#daySave').addEventListener('click',()=>{const ov=mine().ov;
 let jTeam=null, jSlot=null, jComp=DEF_COMP;
 $('#joinBtn').addEventListener('click',()=>openJoin('',false));
 function lookCode(v){
-  const c=v.trim().toUpperCase(); const hit=Object.entries(db.teams).find(([,t])=>t.code===c);
+  const c=v.trim().toUpperCase(); let hit=Object.entries(db.teams).find(([,t])=>t.code===c);
+  if(!hit&&CLOUD&&c.length>=7){$('#jStep2').hidden=true;$('#jOk').disabled=true;$('#jFound').textContent='查詢中…';
+    api('GET','/api/lookup?code='+encodeURIComponent(c),null,true).then(r=>{if($('#jCode').value.trim().toUpperCase()===c)showLook([r.id,r],c)}).catch(e=>{$('#jFound').textContent=e.message||'找不到這組加入碼'});return}
+  showLook(hit,c);
+}
+function showLook(hit,c){
   jTeam=hit?hit[0]:null; jSlot=null; $('#jOk').disabled=true;
   if(!hit){$('#jStep2').hidden=true;$('#jFound').textContent=c?'找不到這組加入碼':'';return}
   const t=hit[1]; $('#jFound').innerHTML=`找到：<b>${esc(t.name)}</b>（正選 ${t.members.filter(m=>m.slot!=='SUB').length}/${(t.comp||DEF_COMP).length}${t.members.some(m=>m.slot==='SUB')?'，替補 '+t.members.filter(m=>m.slot==='SUB').length:''}）`;
@@ -568,7 +739,7 @@ function lookCode(v){
 }
 $('#jCode').addEventListener('input',e=>lookCode(e.target.value));
 function openJoin(code,welcome){$('#jCode').value=code||'';$('#jWelcome').hidden=!welcome;$('#jTitle').textContent=welcome?'加入團隊':'加入團隊';
-  $('#jFound').textContent=code?'':'試用版可以輸入 TEA-9QX（你還沒加入的那團）';$('#jStep2').hidden=true;$('#jOk').disabled=true;if(code)lookCode(code);$('#joinDlg').showModal()}
+  $('#jFound').textContent=code||CLOUD?'':'試用版可以輸入 TEA-9QX（你還沒加入的那團）';$('#jStep2').hidden=true;$('#jOk').disabled=true;if(code)lookCode(code);$('#joinDlg').showModal()}
 const JOB_ROLE={}; Object.entries(JOBS).forEach(([r,js])=>js.forEach(j=>JOB_ROLE[j]=r));
 function pickSlot(b,keepJob,keepCov){jSlot=b.dataset.js;
   document.querySelectorAll('[data-js]').forEach(x=>x.setAttribute('aria-pressed',x===b));
@@ -584,7 +755,14 @@ function pickSlot(b,keepJob,keepCov){jSlot=b.dataset.js;
   $('#jJob').innerHTML=list.map(j=>`<option${j===sel?' selected':''}>${j}${j===p.main?'（主職）':mineJ.includes(j)?'（會）':''}</option>`).join('');
   $('#jJobHint').textContent=mineJ.length?'':'個人資料沒有這個定位的職業';$('#jOk').disabled=false}
 $('#jSlots').addEventListener('click',e=>{const b=e.target.closest('[data-js]');if(!b||b.disabled)return;pickSlot(b)});
-$('#jOk').addEventListener('click',()=>{const t=db.teams[jTeam];t.members=t.members.filter(m=>m.uid!==db.me.id);
+$('#jOk').addEventListener('click',()=>{
+  if(CLOUD){const job=$('#jJob').value.replace(/（.*）$/,''), ign=$('#jIgn').value.trim(), covers=[...document.querySelectorAll('[data-cov]:checked')].map(x=>x.dataset.cov), welcome=!$('#jWelcome').hidden;
+    (async()=>{try{await ensureUser(); const r=await api('POST','/api/join',{code:$('#jCode').value.trim(),slot:jSlot,job,ign,covers});
+      db.cur=r.id; await loadState(true); const p=prof(); if(!p.ign&&ign)p.ign=ign; if(!p.main)p.main=job; save(); render();
+      history.replaceState(null,'',location.pathname); toast('✓ 已加入 '+(team()?team().name:''),true);
+      const w=mine().weekly; if(!Object.values(w).some(x=>x.on)||welcome){document.querySelector('[data-view=month]').click();$('#tplNudge').hidden=false;$('#tplCard').scrollIntoView({behavior:'smooth',block:'start'})}
+    }catch(e){toast(e.message)}})(); return}
+  const t=db.teams[jTeam];t.members=t.members.filter(m=>m.uid!==db.me.id);
   const job=$('#jJob').value.replace(/（.*）$/,''), ign=$('#jIgn').value.trim(), p=prof();
   const mem={uid:db.me.id,slot:jSlot,job,ign}; if(jSlot==='SUB')mem.covers=[...document.querySelectorAll('[data-cov]:checked')].map(x=>x.dataset.cov);
   t.members.push(mem); if(!p.ign&&ign)p.ign=ign; if(!p.main)p.main=job; db.cur=jTeam;save();
@@ -592,8 +770,16 @@ $('#jOk').addEventListener('click',()=>{const t=db.teams[jTeam];t.members=t.memb
   const w=mine().weekly; const empty=!Object.values(w).some(x=>x.on);
   if(empty||!$('#jWelcome').hidden){view='month';document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view==='month'));$('#weekView').hidden=true;$('#monthView').hidden=false;$('#meView').hidden=true;$('#tplNudge').hidden=false;}
   render(); if(!$('#tplNudge').hidden){const bar=document.querySelector('.sc .sticky');const off=(getComputedStyle(bar).position==='sticky'?bar.offsetHeight:0)+70;window.scrollTo({top:$('#tplCard').getBoundingClientRect().top+scrollY-off,behavior:'smooth'})}});
-$('#mkTeam').addEventListener('click',()=>{$('#joinDlg').close();$('#mkName').value='';$('#mkRaid').innerHTML=RAIDS.map(x=>`<option value="${x.id}">${esc(x.cat)}・${esc(x.code)} ${esc(x.name)}</option>`).join('');$('#mkDlg').showModal()});
-$('#mkOk').addEventListener('click',()=>{const name=$('#mkName').value.trim()||(raidOf($('#mkRaid').value)||{}).name+' 團';
+$('#mkTeam').addEventListener('click',()=>{$('#joinDlg').close();$('#mkName').value='';mkCat(RAIDS[0].cat);$('#mkDlg').showModal()});
+const CATS=[...new Set(RAIDS.map(x=>x.cat))];
+function mkCat(c){$('#mkCat').innerHTML=CATS.map(k=>`<button type="button" data-mc="${esc(k)}" aria-pressed="${k===c}">${esc(k)}</button>`).join('');
+  $('#mkRaid').innerHTML=RAIDS.filter(x=>x.cat===c).map(x=>`<option value="${x.id}">${esc(x.code)} ${esc(x.name)}</option>`).join('')}
+$('#mkCat').addEventListener('click',e=>{const b=e.target.closest('[data-mc]');if(b)mkCat(b.dataset.mc)});
+$('#mkOk').addEventListener('click',e=>{
+  if(!$('#mkName').value.trim()){e.preventDefault();toast('請幫團隊取個名字，之後團隊筆記也會用這個名字');$('#mkName').focus();return}
+  if(CLOUD){const body={name:$('#mkName').value.trim(),raid:$('#mkRaid').value,comp:makeComp(+$('#mkT').value,+$('#mkH').value)};
+    (async()=>{try{await ensureUser(); const r=await api('POST','/api/teams',body); db.cur=r.id; await loadState(true); setTimeout(()=>openJoin(r.code,false),80)}catch(e){toast(e.message)}})(); return}
+  const name=$('#mkName').value.trim();
   const id='t-'+rnd(6), code=rnd(4)+'-'+rnd(3);
   db.teams[id]={name,raid:$('#mkRaid').value,code,leader:db.me.id,comp:makeComp(+$('#mkT').value,+$('#mkH').value),members:[],conf:[]};db.cur=id;save();render();setTimeout(()=>openJoin(code,false),80);
 });
@@ -607,7 +793,7 @@ $('#invBtn').addEventListener('click',async()=>{const url=location.origin+locati
 function compPrev(){const c=makeComp(+$('#cT').value,+$('#cH').value);
   $('#cPrev').innerHTML=c.map(x=>`<span class="tag r-${ROLE(x)}">${x}</span>`).join(' ');
   const lost=team().members.filter(m=>!c.includes(m.slot)).map(m=>m.slot+(m.ign?'（'+m.ign+'）':''));
-  $('#cWarn').textContent=lost.length?'⚠️ 這些人的位置會消失，要請他們重新選：'+lost.join('、'):''}
+  $('#cWarn').innerHTML=lost.length?'<i class="ic ic-warn"></i> 這些人的位置會消失，要請他們重新選：'+esc(lost.join('、')):''}
 $('#compBtn').addEventListener('click',()=>{const c=comp();$('#cT').value=c.filter(x=>ROLE(x)==='t').length;$('#cH').value=c.filter(x=>ROLE(x)==='h').length;compPrev();$('#compDlg').showModal()});
 $('#cT').addEventListener('change',compPrev);$('#cH').addEventListener('change',compPrev);
 $('#cOk').addEventListener('click',()=>{team().comp=makeComp(+$('#cT').value,+$('#cH').value);save();render()});
@@ -647,11 +833,18 @@ async function dcBoard(){const c=dcOf();
   try{ if(c.msg){try{await dcPost(boardPayload(),c.msg);return 'updated'}catch(e){c.msg=null}}
     const j=await dcPost(boardPayload()); c.msg=j.id; dcSave(); return 'sent'; }catch(e){ return 'err:'+e.message }}
 let dcTimer=null;
-function dcAuto(note){const c=dcOf(); if(!c.url) return;
+function dcAuto(note){if(CLOUD)return;const c=dcOf(); if(!c.url) return;
   if(note&&c.notify) dcPost({username:'Raid Notes 團練',content:note}).catch(()=>{});
   clearTimeout(dcTimer); dcTimer=setTimeout(dcBoard,1500);}
-$('#dcBtn').addEventListener('click',()=>{const c=dcOf();$('#dcUrl').value=c.url||'';$('#dcNotify').checked=c.notify!==false;$('#dcMsg').textContent=c.msg?'✅ 已經有看板訊息，按「發送看板」會更新它。':'';$('#dcDlg').showModal()});
-$('#dcSend').addEventListener('click',async()=>{const c=dcOf(); const u=$('#dcUrl').value.trim();
+$('#dcBtn').addEventListener('click',()=>{if(CLOUD){const d=team().dc||{};$('#dcUrl').value='';$('#dcUrl').placeholder=d.on?'已設定（為了安全不顯示網址），要換才貼新的':'https://discord.com/api/webhooks/…';$('#dcNotify').checked=d.notify!==false;$('#dcMsg').textContent=d.on?'✅ 已經連到 Discord，誰改時間都會自動更新看板。':'';$('#dcLocal').hidden=true;$('#dcDlg').showModal();return}const c=dcOf();$('#dcUrl').value=c.url||'';$('#dcNotify').checked=c.notify!==false;$('#dcMsg').textContent=c.msg?'✅ 已經有看板訊息，按「發送看板」會更新它。':'';$('#dcDlg').showModal()});
+$('#dcSend').addEventListener('click',async()=>{
+  if(CLOUD){const u=$('#dcUrl').value.trim(), body={notify:$('#dcNotify').checked}; if(u)body.url=u;
+    if(!u&&!(team().dc||{}).on){$('#dcMsg').textContent='❌ 先貼上 Webhook 網址';return}
+    $('#dcMsg').textContent='傳送中…';
+    try{const r=await api('PUT','/api/teams/'+db.cur+'/discord',body);
+      $('#dcMsg').textContent=r.status==='sent'?'✅ 已發送！到 Discord 把它釘選起來。':r.status==='updated'?'✅ 已更新看板。':r.status==='off'?'已關閉。':'❌ '+(r.msg||'發送失敗');
+      await loadState(true);}catch(e){$('#dcMsg').textContent='❌ '+e.message}
+    return}const c=dcOf(); const u=$('#dcUrl').value.trim();
   if(!/^https:\/\/(discord|discordapp)\.com\/api\/webhooks\//.test(u)){$('#dcMsg').textContent='❌ 這不像 Discord 的 Webhook 網址';return}
   if(c.url!==u)c.msg=null; c.url=u; c.notify=$('#dcNotify').checked; dcSave(); $('#dcMsg').textContent='傳送中…';
   const r=await dcBoard(); $('#dcMsg').textContent=r==='sent'?'✅ 已發送！可以到 Discord 把它釘選起來。':r==='updated'?'✅ 已更新看板訊息。':'❌ 發送失敗：'+r.slice(4)+'（網址錯了，或 Webhook 被刪掉了）';});
@@ -659,14 +852,18 @@ $('#dcCopy').addEventListener('click',async()=>{const e=boardPayload().embeds[0]
   const txt=`**${e.title}**\n${e.description}\n\n**✨ 可以打的時段**\n${e.fields[0].value}\n\n**👥 這週誰有空**\n${e.fields[1].value}`;
   try{await navigator.clipboard.writeText(txt);$('#dcMsg').textContent='✅ 已複製，可以直接貼到 Discord。'}catch(_){$('#dcMsg').textContent='❌ 無法複製'}});
 
-/* 手機登入 QR code：網址帶恢復碼，手機掃了就是同一個人 */
+/* 手機登入 QR code：網址帶同步碼，手機掃了就是同一個人 */
 function openPhone(){
+  if(!db.me.code){toast('先加入團隊或填個人資料，才會有同步碼');return}
   const url=location.origin+location.pathname+'#login='+db.me.code;
   const q=qrcode(0,'M'); q.addData(url); q.make();
   $('#qrBox').innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true});
   $('#qrCode').textContent=db.me.code; $('#phoneDlg').showModal();
 }
 
+let codeShown=false;
+$('#codeEye').addEventListener('click',()=>{codeShown=!codeShown;renderMe()});
+$('#codeCopy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(db.me.code);e.target.textContent='已複製'}catch(_){}});
 /* 個人資料 */
 $('#pIgn').addEventListener('input',e=>{prof().ign=e.target.value.trim();profSaved()});
 $('#pWorld').addEventListener('input',e=>{prof().world=e.target.value.trim();profSaved()});
@@ -675,7 +872,7 @@ $('#pAlts').addEventListener('change',e=>{const j=e.target.dataset.alt;if(!j)ret
 $('#pTeams').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(b)openJoin(b.dataset.edit,false)});
 
 /* 身分 */
-$('#restoreBtn').addEventListener('click',()=>alert('試用版還沒有雲端，正式版輸入恢復碼就會載入你的資料。'));
+$('#restoreBtn').addEventListener('click',()=>{if(CLOUD)loginWith($('#restore').value);else alert('試用版還沒有雲端，正式版輸入同步碼就會載入你的資料。')});
 
 /* 加入行事曆（.ics） */
 /* 加入行事曆：一場或好幾場一起，產生一個 .ics 檔（每場都帶 30 分鐘前提醒） */
@@ -693,12 +890,15 @@ render();
 (function(){const q=new URLSearchParams(location.search);const tm=q.get('team');
   if(tm&&db.teams[tm]){db.cur=tm;save();render()}
   if(location.hash==='#me'){document.querySelector('[data-view=me]').click()}
+  if(location.hash==='#qr'){history.replaceState(null,'',location.pathname);document.querySelector('[data-view=me]').click();setTimeout(openPhone,200)}
   const lg=location.hash.match(/login=([A-Z0-9-]+)/i);
   if(lg){history.replaceState(null,'',location.pathname);
-    if(lg[1].toUpperCase()===db.me.code) {} else setTimeout(()=>alert('✅ 已用恢復碼 '+lg[1]+' 登入。\n\n（試用版：資料還沒上雲端，所以手機這邊看不到電腦上填的內容；正式版掃完就會載入你的資料。）'),300)}
+    if(lg[1].toUpperCase()===db.me.code) {} else if(CLOUD) loginWith(lg[1]); else setTimeout(()=>alert('✅ 已用同步碼 '+lg[1]+' 登入。\n\n（試用版：資料還沒上雲端，所以手機這邊看不到電腦上填的內容；正式版掃完就會載入你的資料。）'),300)}
   const m=(location.hash+location.search).match(/join=([A-Za-z0-9-]+)/);
   const inAny=Object.values(db.teams).some(t=>t.members.some(x=>x.uid===db.me.id));
-  if(m) openJoin(m[1],true); else if(!inAny) openJoin('',true);})();
+  if(m) openJoin(m[1],true); else if(!inAny&&!CLOUD) openJoin('',true);
+  if(CLOUD){ $('#cloudSt').hidden=false; document.querySelector('.sc .demo').innerHTML='<i class="ic ic-check"></i> 資料存在雲端，團員改了時間每分鐘自動更新。'; if(db.me.code) loadState(true); else setStatus('ok'); }
+  $('#ntJoin').addEventListener('click',()=>openJoin('',false)); $('#ntMake').addEventListener('click',()=>$('#mkTeam').click()); $('#ntLogin').addEventListener('click',()=>{document.querySelector('[data-view=me]').click();$('#restore').focus()});})();
 })();
 </script>
 </body>

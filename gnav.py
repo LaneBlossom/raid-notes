@@ -29,6 +29,10 @@ CSS = r'''<style>
 .gn-logo i{width:15px;height:15px;transform:rotate(45deg);border:2px solid var(--gn-a);background:color-mix(in srgb,var(--gn-a) 30%,transparent)}
 .gn-nav{display:flex;gap:2px;list-style:none;margin:0;padding:0;height:100%}
 .gn-ni{display:flex;align-items:center;height:100%}
+.gn-ni[data-cat="team"]{--c:#f59e0b}
+.gn-team{text-decoration:none;color:inherit}.gn-team .ic{color:var(--c)}.gn-team[aria-current]{background:color-mix(in srgb,var(--c) 16%,transparent)}
+.gn-dteam{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;text-decoration:none;color:var(--fg);border:1px solid color-mix(in srgb,#f59e0b 45%,var(--line));border-radius:12px;padding:10px 14px;margin:44px 0 10px}
+.gn-dteam .ic{grid-row:span 2;width:1.6em;height:1.6em;color:#f59e0b}.gn-dteam small{color:var(--muted);font-size:.75rem}
 .gn-ni[data-cat="savage"]{--c:var(--gn-sv)}.gn-ni[data-cat="ex"]{--c:var(--gn-ex)}.gn-ni[data-cat="ult"]{--c:var(--gn-ul)}
 .gn-nb{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;font-size:.88rem}
 .gn-nb .gn-nzh{font-weight:700}.gn-nb .gn-nen{font-size:.58rem;letter-spacing:.16em;color:var(--muted)}
@@ -112,6 +116,11 @@ addEventListener('resize',function(){h=G.offsetHeight;off()});off();
 })();</script>'''
 
 
+def _mn():
+    import mynotes
+    return mynotes
+
+
 def _uc():
     import userchip  # 放在函式裡，避免互相 import
     return userchip
@@ -123,15 +132,15 @@ def bar(s, cur, guide=False):
     drw = DRAWER.replace(f'href="{cur}"', f'href="{cur}" aria-current="page"')
     html = (CSS + f'<header class="gn{" gn-pad" if guide else ""}"><div class="gn-in">'
             '<a class="gn-logo" href="index.html" aria-label="Raid Notes 首頁"><i aria-hidden="true"></i>RAID NOTES</a>'
-            f'<ul class="gn-nav" aria-label="副本分類">{nav}</ul>'
+            f'<ul class="gn-nav" aria-label="副本分類">{nav}<li class="gn-ni" data-cat="team"><a class="gn-nb gn-team" href="sched.html"{' aria-current="page"' if cur=='sched.html' else ''}><i class="ic ic-cal"></i><span class="gn-nzh">團練</span><span class="gn-nen">TEAM</span></a></li>'+_mn().li('gn-')+'</ul>'
             + _uc().CHIP +
             '<button type="button" class="gn-burger" aria-label="開啟副本選單" aria-expanded="false" aria-controls="gn-drawer"><span></span></button>'
             '</div></header><div class="gn-scrim" aria-hidden="true"></div>'
-            f'<nav class="gn-drawer" id="gn-drawer" aria-label="副本選單"><button type="button" class="gn-dclose" aria-label="關閉選單">✕</button>{drw}</nav>')
+            f'<nav class="gn-drawer" id="gn-drawer" aria-label="副本選單"><button type="button" class="gn-dclose" aria-label="關閉選單">✕</button><a class="gn-dteam" href="sched.html"><i class="ic ic-cal"></i><b>團練喬時間</b><small>跟團員喬這週什麼時候打</small></a><details class="mn-dr"><summary><i class="ic ic-book"></i> 我的筆記</summary><div class="mn-body"></div></details>{drw}</nav>')
     i = s.index('<nav class="sitenav"')
     b = s.rfind('<body', 0, i)
     b = s.index('>', b) + 1 if b >= 0 else s.rindex('<div class="wrap">', 0, i)
     s = s[:b] + html + s[b:]
     j = s.rfind('</body>')
-    U = _uc().CSS + _uc().JS
+    U = _uc().CSS + _uc().JS + _mn().CSS + _mn().JS + _mn().EDIT_JS
     return s + JS + U if j < 0 else s[:j] + JS + U + s[j:]

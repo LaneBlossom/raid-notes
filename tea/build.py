@@ -25,12 +25,12 @@ RAIDS=[("零式・輕重量級",[("M1S 黑貓",[("m1s.html","空白筆記")]),("
                       ("M3S 野蠻炸彈",[("m3s.html","空白筆記")]),("M4S 狡雷",[("m4s.html","空白筆記")])]),
        ("零式・中重量級",[("M5S 青蛙舞者",[("m5s.html","空白筆記")]),("M6S 糖彩狂潮",[("m6s.html","空白筆記")]),
                       ("M7S 野蠻憎惡",[("m7s.html","空白筆記")]),
-                      ("M8S 呼嘯之劍",[("m8s.html","版主筆記"),("m8s-blank.html","空白筆記")])]),
+                      ("M8S 呼嘯之劍",[("m8s.html","_版主筆記"),("m8s-blank.html","空白筆記")])]),
        ("零式・重量級",[("M9S 致命美人",[("m9s.html","空白筆記")]),("M10S 極限兄弟",[("m10s.html","空白筆記")]),
                       ("M11S 霸王",[("m11s.html","空白筆記")]),("M12S 林德布魯姆",[("m12s.html","空白筆記")])]),
        ("極神",[("極永恆黑暗",[("necronx.html","時間軸小抄"),("necronx-guide.html","攻略整合")])]),
        ("絕境戰",[("絕巴哈",[("ucob.html","空白筆記")]),("絕神兵",[("uwu.html","空白筆記")]),
-                 ("絕亞歷山大",[("tea.html","版主筆記"),("tea-blank.html","空白筆記"),("tea-guide.html","攻略整合")]),
+                 ("絕亞歷山大",[("tea.html","_版主筆記"),("tea-blank.html","空白筆記"),("tea-guide.html","攻略整合")]),
                  ("絕龍詩",[("dsr.html","空白筆記")]),("絕歐米茄",[("top.html","空白筆記")]),("絕伊甸",[("fru.html","空白筆記")]),
                  ("Dancing Mad（凱夫卡）",[("dmu.html","空白筆記")])])]
 def nav(cur):
@@ -40,9 +40,9 @@ def nav(cur):
         for name,pages in raids:
             if any(h==cur for h,_ in pages): me=(cat,name,pages)
     menu=''.join(f'<div class="rg">{cat}</div>'+''.join(
-        f'<a href="{pages[0][0]}"'+(' aria-current="page"' if me and name==me[1] else '')+f'>{name}</a>' for name,pages in raids) for cat,raids in RAIDS)
+        f'<a href="{[h for h,t in pages if not t.startswith("_")][0]}"'+(' aria-current="page"' if me and name==me[1] else '')+f'>{name}</a>' for name,pages in raids) for cat,raids in RAIDS)
     summ=(f'<span class="cat">{me[0]}</span>{me[1]}' if me else '選副本')
-    vers=''.join(a(h,t) for h,t in me[2]) if me else ''
+    vers=''.join(a(h,t.lstrip('_')) for h,t in me[2] if not t.startswith('_') or h==cur) if me else ''
     return ('<nav class="sitenav" aria-label="切換頁面">'+a("index.html","⌂ 首頁")+
             f'<details class="rsw"><summary aria-label="切換副本">{summ}</summary><div class="rmenu">{menu}</div></details>'+
             f'<div class="vers">{vers}</div>'

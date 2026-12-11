@@ -556,7 +556,7 @@ body.compact .mynote{font-size:12px;padding:2px 8px;flex-basis:100%}
 <div class="modal" id="ed-modal" role="dialog" aria-modal="true" aria-labelledby="ed-modal-h" hidden><div class="modal-box"><h3 id="ed-modal-h"></h3><p id="ed-modal-p"></p><textarea id="ed-modal-ta" rows="5" spellcheck="false"></textarea><div id="ed-modal-opts" class="mopts" hidden></div><div class="modal-btns"><button type="button" id="ed-modal-cancel">取消</button><button type="button" id="ed-modal-ok" class="primary"></button></div></div></div>
 <div class="wrap">
   <header class="hd">
-    <nav class="sitenav" aria-label="切換頁面"><a href="index.html">⌂ 首頁</a><details class="rsw"><summary aria-label="切換副本"><span class="cat">絕境戰</span>絕龍詩</summary><div class="rmenu"><div class="rg">零式・輕重量級</div><a href="m1s.html">M1S 黑貓</a><a href="m2s.html">M2S 蜂蜂小甜心</a><a href="m3s.html">M3S 野蠻炸彈</a><a href="m4s.html">M4S 狡雷</a><div class="rg">零式・中重量級</div><a href="m5s.html">M5S 青蛙舞者</a><a href="m6s.html">M6S 糖彩狂潮</a><a href="m7s.html">M7S 野蠻憎惡</a><a href="m8s.html">M8S 呼嘯之劍</a><div class="rg">零式・重量級</div><a href="m9s.html">M9S 致命美人</a><a href="m10s.html">M10S 極限兄弟</a><a href="m11s.html">M11S 霸王</a><a href="m12s.html">M12S 林德布魯姆</a><div class="rg">極神</div><a href="necronx.html">極永恆黑暗</a><div class="rg">絕境戰</div><a href="ucob.html">絕巴哈</a><a href="uwu.html">絕神兵</a><a href="tea.html">絕亞歷山大</a><a href="dsr.html" aria-current="page">絕龍詩</a><a href="top.html">絕歐米茄</a><a href="fru.html">絕伊甸</a><a href="dmu.html">Dancing Mad（凱夫卡）</a></div></details><div class="vers"><a href="dsr.html" aria-current="page">空白筆記</a></div><script>document.addEventListener("click",function(e){document.querySelectorAll("details.rsw[open]").forEach(function(d){if(!d.contains(e.target))d.open=false})});document.addEventListener("keydown",function(e){if(e.key==="Escape")document.querySelectorAll("details.rsw[open]").forEach(function(d){d.open=false})})</script></nav>
+    <nav class="sitenav" aria-label="切換頁面"><a href="index.html">⌂ 首頁</a><details class="rsw"><summary aria-label="切換副本"><span class="cat">絕境戰</span>絕龍詩</summary><div class="rmenu"><div class="rg">零式・輕重量級</div><a href="m1s.html">M1S 黑貓</a><a href="m2s.html">M2S 蜂蜂小甜心</a><a href="m3s.html">M3S 野蠻炸彈</a><a href="m4s.html">M4S 狡雷</a><div class="rg">零式・中重量級</div><a href="m5s.html">M5S 青蛙舞者</a><a href="m6s.html">M6S 糖彩狂潮</a><a href="m7s.html">M7S 野蠻憎惡</a><a href="m8s-blank.html">M8S 呼嘯之劍</a><div class="rg">零式・重量級</div><a href="m9s.html">M9S 致命美人</a><a href="m10s.html">M10S 極限兄弟</a><a href="m11s.html">M11S 霸王</a><a href="m12s.html">M12S 林德布魯姆</a><div class="rg">極神</div><a href="necronx.html">極永恆黑暗</a><div class="rg">絕境戰</div><a href="ucob.html">絕巴哈</a><a href="uwu.html">絕神兵</a><a href="tea-blank.html">絕亞歷山大</a><a href="dsr.html" aria-current="page">絕龍詩</a><a href="top.html">絕歐米茄</a><a href="fru.html">絕伊甸</a><a href="dmu.html">Dancing Mad（凱夫卡）</a></div></details><div class="vers"><a href="dsr.html" aria-current="page">空白筆記</a></div><script>document.addEventListener("click",function(e){document.querySelectorAll("details.rsw[open]").forEach(function(d){if(!d.contains(e.target))d.open=false})});document.addEventListener("keydown",function(e){if(e.key==="Escape")document.querySelectorAll("details.rsw[open]").forEach(function(d){d.open=false})})</script></nav>
     <div class="hdtools">
       <div class="thm">
         <button type="button" class="thmbtn" id="thm-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="thm-menu" title="主題顏色"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.9 1.4-2l-.3-.8c-.4-1.1.4-2.2 1.6-2.2H17a4 4 0 0 0 4-4c0-5-4-9-9-9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="11" r="1.4" fill="currentColor"/><circle cx="10.5" cy="7" r="1.4" fill="currentColor"/><circle cx="15.5" cy="7.5" r="1.4" fill="currentColor"/></svg><span id="thm-name">跟系統</span></button>
@@ -1512,6 +1512,9 @@ function fxSpawn(skin){const box=document.getElementById("fx");box.textContent="
 </script><script>
 (function(){
 var K="dsrb-setup",box=document.getElementById("setup");if(!box)return;
+var TK="dsrb-tpl",HAS=typeof TPL!=="undefined";
+function tget(){try{return localStorage.getItem(TK)}catch(e){return null}}
+function tset(v){try{localStorage.setItem(TK,v)}catch(e){}}
 function get(){try{return localStorage.getItem(K)}catch(e){return null}}
 function set(v){try{v?localStorage.setItem(K,v):localStorage.removeItem(K)}catch(e){}}
 function mk(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
@@ -1532,8 +1535,17 @@ function done(){var m=get();box.textContent="";var p=mk("p");
   if(m==="solo"){var me=role!=="team"?role.toUpperCase():"";p.append(mk("b",null,"個人視角"),document.createTextNode("："+(me?"你是 "+me+" "+jobName(me)+"，畫面只顯示你自己的軸。":"")+"按「編輯減傷」開始填。"))}
   else p.append(mk("b",null,"全隊視角"),document.createTextNode("：8 人職業已設定，按「編輯減傷」開始排整隊的軸；上方「職責」可以切換看每個人。"));
   p.append(btn("重新設定","link",null,function(){set(null);ask()}));box.append(p)}
-get()?done():ask();
+function askTpl(back){box.textContent="";box.append(mk("h3",null,"要從哪一版開始？"),mk("p",null,"選一個當底稿，之後每一格都能自己改。之後想換也可以。"));
+  var o=mk("div","opts");
+  Object.keys(TPL).forEach(function(k){var t=TPL[k];var b=btn(t.name,"",t.desc,function(){if(t.soon)return;tset(k);if(k!=="blank"&&!get())set("party");location.reload()});if(t.soon){b.disabled=true;b.style.opacity=.55;b.style.cursor="not-allowed"}o.append(b)});
+  o.append(btn("空白自己寫","",'只有 Boss 技能時間軸和機制標籤',function(){var was=tget();tset("blank");if(was&&was!=="blank")location.reload();else ask()}));
+  box.append(o);if(back)box.append(btn("取消","link",null,function(){done()}))}
+function tplLine(){var k=tget();if(!HAS||!k)return null;var p=mk("p");p.append(mk("b",null,"底稿"),document.createTextNode("："+(TPL[k]?TPL[k].name:"空白自己寫")+"（你改過的格子會保留）"));p.append(btn("換一版","link",null,function(){askTpl(true)}));return p}
+var _done=done;done=function(){_done();var l=tplLine();if(l)box.prepend(l)};
+if(HAS){var k0=tget();if(k0&&TPL[k0]){var h1=document.querySelector("h1");if(h1&&h1.firstChild&&h1.firstChild.nodeType===3)h1.firstChild.textContent=h1.firstChild.textContent.replace("空白筆記","時間軸小抄");
+  var bn=document.querySelector(".blanknote");if(bn)bn.innerHTML=TPL[k0].note}}
+HAS&&!tget()?askTpl():get()?done():ask();
 var eb=document.getElementById("edit-btn"),old=eb.onclick;
-eb.onclick=function(e){if(!get()&&!editing){box.scrollIntoView({behavior:"smooth",block:"center"});box.classList.remove("flash");void box.offsetWidth;box.classList.add("flash");toastMsg("先選要排全隊視角還是個人視角",2400);return}old.call(this,e)};
+eb.onclick=function(e){if((!get()||(HAS&&!tget()))&&!editing){box.scrollIntoView({behavior:"smooth",block:"center"});box.classList.remove("flash");void box.offsetWidth;box.classList.add("flash");toastMsg(HAS&&!tget()?"先選要從哪一版開始":"先選要排全隊視角還是個人視角",2400);return}old.call(this,e)};
 })();
 </script>

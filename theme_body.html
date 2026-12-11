@@ -16,7 +16,7 @@
 <div class="rn-thm"><button type="button" id="rn-thm-btn" aria-haspopup="true" aria-expanded="false" aria-controls="rn-thm-menu" aria-label="風格與明暗">🎨 <span id="rn-thm-name">標準</span></button>
 <ul id="rn-thm-menu" role="menu" aria-label="風格與明暗" hidden>
 <li role="presentation"><small>風格（全站）</small></li>
-<li><button type="button" role="menuitemradio" data-skin="std" aria-checked="false"><span class="sw" style="background:#f3f4f8;box-shadow:inset -9px 0 0 #b8860b"></span>標準</button></li>
+
 <li><button type="button" role="menuitemradio" data-skin="future" aria-checked="false"><span class="sw" style="background:#05070d;box-shadow:inset -9px 0 0 #5ee7ff,inset -12px 0 0 #ff4fd8"></span>未來科技</button></li>
 <li><button type="button" role="menuitemradio" data-skin="pixel" aria-checked="false"><span class="sw" style="background:repeating-conic-gradient(#0a0a0a 0 25%,#f4f4f0 0 50%) 0 0/8px 8px"></span>像素 Y2K</button></li>
 <li><button type="button" role="menuitemradio" data-skin="crystal" aria-checked="false"><span class="sw" style="background:linear-gradient(135deg,#8ea6ff,#b9a3ff 55%,#f5a8d6)"></span>冰藍羽翼</button></li>
@@ -29,13 +29,13 @@
 <script>(function(){var R=document.documentElement,home=R.hasAttribute("data-home"),btn=document.getElementById("rn-thm-btn"),menu=document.getElementById("rn-thm-menu"),nm=document.getElementById("rn-thm-name"),
 ts=[].slice.call(menu.querySelectorAll("[data-thm]")),ss=[].slice.call(menu.querySelectorAll("[data-skin]")),
 F={future:"Orbitron:wght@500;700;800",pixel:"DotGothic16&family=Press+Start+2P",crystal:"Cinzel:wght@500;700&family=Noto+Serif+TC:wght@600;700"},
-HP={std:"index.html",future:"index.html",pixel:"index-b.html",crystal:"index-c.html"},cur={t:"auto",k:"std"};
+HP={std:"index.html",future:"index.html",pixel:"index-b.html",crystal:"index-c.html"},cur={t:"auto",k:"future"};
 function get(n,d){try{return localStorage.getItem(n)||d}catch(e){return d}}
 function put(n,v){try{localStorage.setItem(n,v)}catch(e){}}
 function label(){var a=menu.querySelector('[data-skin="'+cur.k+'"]').textContent,b=menu.querySelector('[data-thm="'+cur.t+'"]').textContent;nm.textContent=cur.t==="auto"?a:a+"・"+b}
 function setT(t,save){if(t!=="light"&&t!=="dark")t="auto";cur.t=t;if(t==="auto")R.removeAttribute("data-theme");else R.setAttribute("data-theme",t);
 ts.forEach(function(b){b.setAttribute("aria-checked",b.dataset.thm===t)});label();if(save)put("raid-notes-theme",t)}
-function setK(k,save){if(!HP[k])k="std";cur.k=k;ss.forEach(function(b){b.setAttribute("aria-checked",b.dataset.skin===k)});label();
+function setK(k,save){if(!HP[k]||k==="std")k="future";cur.k=k;ss.forEach(function(b){b.setAttribute("aria-checked",b.dataset.skin===k)});label();
 if(save)put("raid-notes-skin",k);
 if(home){var want=HP[k],here=(location.pathname.split("/").pop()||"index.html");if(save&&want!==here)location.href=want;return}
 if(k==="std")R.removeAttribute("data-skin");else{R.setAttribute("data-skin",k);if(!document.getElementById("rn-f-"+k)){var l=document.createElement("link");l.id="rn-f-"+k;l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family="+F[k]+"&display=swap";document.head.appendChild(l)}}}
@@ -47,5 +47,5 @@ menu.addEventListener("keydown",function(e){var all=ts.length?ss.concat(ts):ss,i
 document.addEventListener("click",function(e){if(!menu.hidden&&!menu.contains(e.target))open(false)});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!menu.hidden){open(false);btn.focus()}});
 window.addEventListener("storage",function(e){if(e.key==="raid-notes-theme")setT(e.newValue,false);if(e.key==="raid-notes-skin"&&!home)setK(e.newValue,false)});
-var k=get("raid-notes-skin","");if(!k)k={a:"future",b:"pixel",c:"crystal"}[get("raid-notes-home","")]||"std";
+var k=get("raid-notes-skin","");if(!k)k={a:"future",b:"pixel",c:"crystal"}[get("raid-notes-home","")]||"future";
 setT(get("raid-notes-theme","auto"),false);setK(k,false)})();</script>

@@ -1,0 +1,8 @@
+name = "raid-notes-api"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "raid-notes"
+database_id = "054edfae-79ce-44e1-9944-3fe2a094177b"

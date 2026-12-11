@@ -1,1 +1,4 @@
 __pycache__/
+api/node_modules/
+api/.wrangler/
+_tpl.json

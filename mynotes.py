@@ -1,0 +1,107 @@
+"""上方選單「我的筆記」＋編輯模式的復原／放棄。
+- 我的筆記：列出這台瀏覽器編輯過的小抄（個人筆記），和你加入的團隊（哪一團、打哪本、你的職位）。
+- 編輯：每次改動自動存；加「↶ 復原」「放棄這次編輯」，Ctrl+Z 也能復原。"""
+import json
+import gnav
+
+PAGES = []
+for k, z, e, groups in gnav.CAT:
+    for gz, ge, fights in groups:
+        for code, name, links in fights:
+            for h, t in links:
+                if h.endswith('-guide.html'):
+                    continue
+                lab = h[:-5]
+                key = {'m8s-blank': 'm8sb-', 'tea-blank': 'teab-'}.get(lab, lab + 'b-')
+                PAGES.append({'k': key, 'h': h, 'c': code, 'n': name, 'id': lab.replace('-blank', '')})
+PAGES += [{'k': 'm8s-', 'h': 'm8s.html', 'c': 'M8S', 'n': '呼嘯之劍（版主筆記）', 'id': 'm8s'},
+          {'k': 'tea-', 'h': 'tea.html', 'c': 'TEA', 'n': '絕亞歷山大（版主筆記）', 'id': 'tea'}]
+
+CSS = r'''<style>
+[data-cat="mine"]{--c:#a855f7}
+@media (max-width:1320px){.gn-nav .gn-nen,.nav .nen{display:none}}
+.mn-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px 22px}
+.mn-sec h4{margin:0 0 6px;font-size:.8rem;letter-spacing:.06em;color:var(--muted);display:flex;align-items:center;gap:6px}
+.mn-sec h4 .ic{color:#a855f7}
+.mn-it{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;text-decoration:none;color:var(--fg);padding:7px 10px;border-radius:10px;border:1px solid transparent}
+.mn-it:hover{background:color-mix(in srgb,#a855f7 10%,transparent);border-color:color-mix(in srgb,#a855f7 35%,transparent)}
+.mn-it .mn-cd{grid-row:span 2;font:700 .72rem/1 ui-monospace,monospace;padding:5px 6px;border-radius:6px;background:color-mix(in srgb,#a855f7 16%,transparent);color:var(--fg);min-width:38px;text-align:center}
+.mn-it b{font-size:.9rem}.mn-it small{color:var(--muted);font-size:.74rem;grid-column:2/4}
+.mn-it .mn-tg{font-size:.7rem;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.mn-empty{color:var(--muted);font-size:.82rem;line-height:1.6;margin:2px 0;padding:6px 10px}
+.mn-soon{font-size:.72rem;color:var(--muted);margin:6px 10px 0}
+html[data-skin="pixel"] .mn-it,html[data-skin="pixel"] .mn-it .mn-cd{border-radius:0}
+.mn-dr{border:1px solid color-mix(in srgb,#a855f7 40%,var(--line));border-radius:12px;padding:8px 12px;margin:0 0 10px}.mn-dr summary{cursor:pointer;font-weight:700}.mn-dr summary .ic{color:#a855f7}.mn-dr .mn-body{margin-top:8px;grid-template-columns:1fr}
+.edhist{display:inline-flex;gap:6px;align-items:center}
+.edhist small{color:var(--muted);font-size:11px}
+</style>'''
+
+
+def li(prefix=''):
+    p = prefix
+    return (f'<li class="{p}ni" data-cat="mine"><button type="button" class="{p}nb" aria-expanded="false" aria-controls="{p}mm-mine">'
+            f'<i class="ic ic-book"></i><span class="{p}nzh">我的筆記</span><span class="{p}nen">MINE</span><span class="{p}car" aria-hidden="true"></span></button>'
+            f'<div class="{p}mm" id="{p}mm-mine" role="region" aria-label="我的筆記"><div class="{p}mmi"><div class="mn-body"></div></div></div></li>')
+
+
+JS = r'''<script>
+(function(){
+var P=__PAGES__;
+function g(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function ago(t){if(!t)return '';var d=(Date.now()-t)/1000;return d<90?'剛剛':d<3600?Math.round(d/60)+' 分鐘前':d<86400?Math.round(d/3600)+' 小時前':Math.round(d/86400)+' 天前'}
+var SL={mt:'MT',st:'ST',h1:'H1',h2:'H2',d1:'D1',d2:'D2',d3:'D3',d4:'D4',team:'全隊'};
+function mine(){var out=[];P.forEach(function(p){var c=null;try{c=JSON.parse(g(p.k+'custom')||'null')}catch(e){}
+  var tpl=g(p.k+'tpl');var n=c?Object.keys(c.rows||{}).length+Object.keys(c.press||{}).length:0,m=c?Object.keys(c.notes||{}).length:0,o=c?Object.keys(c.pos||{}).length+Object.keys(c.tags||{}).length+(c.strat?1:0):0;
+  if(!(n||m||o||tpl==='author'))return;
+  var bits=[];if(tpl==='author')bits.push('底稿：版主的版本');if(n)bits.push('改了 '+n+' 招');if(m)bits.push('筆記 '+m+' 則');if(o&&!n&&!m)bits.push('有改站位／標籤');
+  out.push({p:p,t:+(g(p.k+'mt')||0),role:g(p.k+'role')||'team',bits:bits})});
+  out.sort(function(a,b){return b.t-a.t});return out}
+function teams(){var db=null;try{db=JSON.parse(g('raid-notes-sched')||'null')}catch(e){}if(!db||!db.me||!db.teams)return [];
+  var r=[];Object.keys(db.teams).forEach(function(id){var t=db.teams[id];var m=(t.members||[]).filter(function(x){return x.uid===db.me.id})[0];if(!m)return;
+    var p=P.filter(function(x){return x.id===t.raid&&!/（版主筆記）/.test(x.n)})[0];r.push({t:t,m:m,p:p,id:id})});return r}
+function fill(box){
+  var ms=mine(),ts=teams(),h='';
+  h+='<div class="mn-sec"><h4><i class="ic ic-users"></i>團隊筆記</h4>';
+  if(ts.length){ts.forEach(function(x){var slot=x.m.slot==='SUB'?'替補':x.m.slot,role=/^(MT|ST|H[12]|D[1-4])$/.test(x.m.slot)?'#'+x.m.slot.toLowerCase():'';
+    h+=x.p?'<a class="mn-it" href="'+x.p.h+role+'"><span class="mn-cd">'+esc(x.p.c)+'</span><b>'+esc(x.t.name)+'</b><span class="mn-tg">'+esc(slot)+(x.m.job?' '+esc(x.m.job):'')+'</span><small>'+esc(x.p.n)+'</small></a>'
+      :'<a class="mn-it" href="sched.html"><span class="mn-cd">—</span><b>'+esc(x.t.name)+'</b><span class="mn-tg">'+esc(slot)+'</span><small>還沒選要打的副本</small></a>'});
+    h+='<p class="mn-soon">團隊共用編輯（團長排好、每人看到自己的職位）準備中，目前先連到這團要打的小抄。</p>'}
+  else h+='<p class="mn-empty">還沒加入團隊。到<a href="sched.html">團練</a>建團或用邀請連結加入，這裡就會列出來。</p>';
+  h+='</div><div class="mn-sec"><h4><i class="ic ic-user"></i>個人筆記</h4>';
+  if(ms.length)ms.slice(0,12).forEach(function(x){h+='<a class="mn-it" href="'+x.p.h+(x.role!=='team'?'#'+x.role:'')+'"><span class="mn-cd">'+esc(x.p.c)+'</span><b>'+esc(x.p.n)+'</b><span class="mn-tg">'+(SL[x.role]||'全隊')+'</span><small>'+esc(x.bits.join('・'))+(x.t?'・'+ago(x.t):'')+'</small></a>'});
+  else h+='<p class="mn-empty">還沒有編輯過的筆記。打開任一副本的小抄按「編輯減傷」，改過的就會出現在這裡（常用的排前面）。</p>';
+  h+='<p class="mn-soon">個人筆記存在這台瀏覽器；換裝置同步準備中。</p></div>';
+  box.innerHTML=h}
+function all(){document.querySelectorAll('.mn-body').forEach(fill)}
+all();addEventListener('storage',all);addEventListener('rn-user-changed',all);addEventListener('rn-notes-changed',all);
+document.querySelectorAll('[data-cat="mine"] > button').forEach(function(b){b.addEventListener('mouseenter',all);b.addEventListener('click',all)});
+})();
+</script>'''.replace('__PAGES__', json.dumps(PAGES, ensure_ascii=False))
+
+# 編輯模式：復原上一步／放棄這次編輯（小抄頁才有）
+EDIT_JS = r'''<script>
+(function(){
+if(typeof saveCustom!=="function"||!document.getElementById("edbar"))return;
+var KM=String(saveCustom).match(/"([a-z0-9]+-)custom"/);var PFX=KM?KM[1]:null;
+var raw=saveCustom,cur=JSON.stringify(custom),stack=[],snap=null,muted=false;
+function set(c){muted=true;custom=JSON.parse(c);cur=c;raw();muted=false;try{applyAssign()}catch(e){}render();ui()}
+saveCustom=function(){var nx=JSON.stringify(custom);if(!muted&&nx!==cur){stack.push(cur);if(stack.length>80)stack.shift()}cur=nx;raw();
+  if(PFX){try{localStorage.setItem(PFX+"mt",Date.now())}catch(e){}}dispatchEvent(new Event("rn-notes-changed"));ui()};
+var bx=document.querySelector("#edbar .edbtns"),dn=document.getElementById("ed-done");
+var w=document.createElement("span");w.className="edhist";
+var u=document.createElement("button");u.type="button";u.textContent="↶ 復原";u.title="復原上一步（Ctrl+Z）";
+var d=document.createElement("button");d.type="button";d.textContent="放棄這次編輯";
+w.append(u,d);bx.insertBefore(w,bx.firstChild);
+var tip=document.createElement("small");tip.style.cssText="display:block;margin-top:4px;color:var(--muted)";tip.textContent="改動會自動存在這台瀏覽器。改錯了按「↶ 復原」，整個不要了按「放棄這次編輯」回到開始編輯前。";
+document.querySelector("#edbar .edtxt").append(tip);
+function ui(){u.disabled=!stack.length;d.disabled=snap===null||snap===cur;u.style.opacity=u.disabled?.45:1;d.style.opacity=d.disabled?.45:1}
+u.onclick=function(){if(stack.length)set(stack.pop())};
+d.onclick=function(){if(snap===null||snap===cur)return;openModal("放棄這次編輯","會回到你按「編輯減傷」之前的樣子，這次改的都不會留下。","放棄修改",null,false,function(){stack=[];set(snap);modal.hidden=true;toastMsg("已回到編輯前的樣子")})};
+var eb=document.getElementById("edit-btn");
+new MutationObserver(function(){var on=eb.getAttribute("aria-pressed")==="true";if(on&&snap===null){snap=cur;stack=[];ui()}if(!on)snap=null}).observe(eb,{attributes:true,attributeFilter:["aria-pressed"]});
+document.addEventListener("keydown",function(e){if(!editing)return;var t=e.target;if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable))return;
+  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==="z"||e.key==="Z")){e.preventDefault();u.click()}});
+dn.textContent="完成";ui();
+})();
+</script>'''

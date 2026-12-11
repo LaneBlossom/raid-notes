@@ -56,6 +56,13 @@ def reap_btn(s):
     s=s[:j]+'<a class="reap" href="necronx-reap.html?mini=1" data-reap>🧩 連魂小工具</a>'+s[j:]
     return REAP_CSS+s+REAP_JS
 
+POV=('<style>.rn-pov{display:flex;gap:10px;align-items:flex-start;margin:12px 0 16px;padding:10px 14px;border-radius:12px;'
+ 'border:1px solid color-mix(in srgb,#f59e0b 45%,var(--line,#ccc));background:color-mix(in srgb,#f59e0b 9%,transparent);font-size:.9rem;line-height:1.6}'
+ '.rn-pov b{color:#d97706}.rn-pov .rn-pi{font-size:1.15rem;line-height:1.3}</style>'
+ '<div class="rn-pov"><span class="rn-pi">📌</span><div><b>版主視角的整理</b>：這份是版主照<b>自己團的打法</b>整合幾家攻略、寫給自己團看的，'
+ '站位、分組、誰去哪都以我們團為準，你的團可能不一樣，照你們團長的安排為主。'
+ '<br>如果很多人想要<b>其他職位視角或全視角</b>的版本，敲碗的人夠多，版主再來整理。</div></div>')
+_nsn={};_c=open(W+'tea/build.py',encoding='utf8').read();exec(_c[_c.index('NAV_CSS='):_c.index('# ---- M8S page')],_nsn);_NAV=_nsn['nav']
 SE=' FINAL FANTASY XIV © SQUARE ENIX CO., LTD. All Rights Reserved. <a href="index.html#credits">資料來源與授權</a>'
 for f in ['m1s','m2s','m3s','m4s','m5s','m6s','m7s','m8s','m8s-blank','tea','tea-blank','tea-guide','m9s','m10s','m11s','m12s','ucob','uwu','dsr','top','fru','dmu','necronx','necronx-guide']:
     s=open(W+f+'.html',encoding='utf8').read()
@@ -72,7 +79,12 @@ for f in ['m1s','m2s','m3s','m4s','m5s','m6s','m7s','m8s','m8s-blank','tea','tea
         s=s[:j]+'\n  '+credit(f)+s[j:]
         if f!='necronx-guide': s=reskin(s)
         s=s.replace('const rn=role==="st"?r.nst:role==="mt"?r.nmt:null;','const rn=r["n"+role];')  # 每個職位都能有自己的備註
+    if f not in ('m8s','tea'):  # 版主筆記只給自己團（直接連結），其他頁選單不再列出
+        s=re.sub(r'<nav class="sitenav".*?</nav>',lambda m_:_NAV(f+'.html'),s,count=1,flags=re.S)
     s=gnav.bar(s,f+'.html',guide=f.endswith('-guide'))
+    if f.endswith('-guide'):
+        _k=s.index('</h1>')+5
+        s=s[:_k]+POV+s[_k:]
     if f in ('necronx','necronx-guide'): s=reap_btn(s)
     open(R+f+'.html','w',encoding='utf8').write(head+s)
 TH=open(W+'theme_head.html',encoding='utf8').read(); TB=open(W+'theme_body.html',encoding='utf8').read()
@@ -80,7 +92,20 @@ for src_,dst in [('home.html','index.html'),('home_b.html','index-b.html'),('hom
     h=open(W+src_,encoding='utf8').read()
     h=h.replace('<head>','<head>\n'+TH,1).replace('</body>',TB+'</body>',1)
     import userchip
-    h=re.sub(r'(<body[^>]*>)',lambda m_:m_.group(1)+userchip.CSS+userchip.CHIP_FIXED,h,count=1).replace('</body>',userchip.JS+'</body>',1)
+    _ic=userchip.ICON
+    _team_li='<li class="ni" data-cat="team"><a class="nb rn-team" href="sched.html">'+_ic('cal')+'<span class="nzh">團練</span><span class="nen">TEAM</span></a></li>'
+    import mynotes
+    _i=h.index('<ul class="nav"'); _e=h.index('</div></li></ul>',_i)+len('</div></li>'); h=h[:_e]+_team_li+mynotes.li('')+h[_e:]
+    h=h.replace('aria-label="關閉選單">✕</button>','aria-label="關閉選單">✕</button><a class="rn-dteam" href="sched.html">'+_ic('cal')+'<b>團練喬時間</b><small>跟團員喬這週什麼時候打</small></a><details class="mn-dr"><summary><i class="ic ic-book"></i> 我的筆記</summary><div class="mn-body"></div></details>',1)
+    _q='<div class="cpl"><label for="q">找副本</label></div>'
+    assert h.count(_q)==1
+    h=h.replace(_q,'<div class="cpl">團練<span class="cpn">跟團員喬這週什麼時候打、誰請假</span></div><a class="rn-cpteam" href="sched.html">'+_ic('cal')+'<span><b>團練喬時間</b><small>週／月顯示・自動算出全團能打的時段</small></span><span class="rn-go">→</span></a>\n   '+_q,1)
+    h=h.replace('</head>','<style>.ni[data-cat="team"]{--c:#f59e0b}.rn-team{text-decoration:none;color:inherit}.rn-team .ic{color:#f59e0b}'
+      '.rn-dteam{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;text-decoration:none;color:var(--fg);border:1px solid color-mix(in srgb,#f59e0b 45%,var(--line));border-radius:12px;padding:10px 14px;margin:44px 0 10px}.rn-dteam .ic{grid-row:span 2;width:1.6em;height:1.6em;color:#f59e0b}.rn-dteam small{color:var(--muted);font-size:.75rem}'
+      '.rn-cpteam{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--fg);border:1px solid color-mix(in srgb,#f59e0b 50%,var(--line));background:color-mix(in srgb,#f59e0b 8%,transparent);border-radius:12px;padding:10px 14px;margin:4px 0 12px}'
+      '.rn-cpteam .ic{width:1.7em;height:1.7em;color:#f59e0b}.rn-cpteam span{display:flex;flex-direction:column;flex:1}.rn-cpteam small{color:var(--muted);font-size:.78rem}.rn-cpteam .rn-go{flex:0;font-size:1.2rem;color:#f59e0b}'
+      '.rn-cpteam:hover{border-color:#f59e0b;background:color-mix(in srgb,#f59e0b 14%,transparent)}</style></head>',1)
+    h=re.sub(r'(<body[^>]*>)',lambda m_:m_.group(1)+userchip.CSS+userchip.CHIP_FIXED,h,count=1).replace('</body>',userchip.JS+mynotes.CSS+mynotes.JS+'</body>',1)
     open(R+dst,'w',encoding='utf8').write(h)
 shutil.copy(W+'necronx-reap.html',R+'necronx-reap.html')
 # 團練喬時間（試用版）

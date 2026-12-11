@@ -2,7 +2,8 @@
 試用版資料跟「團練喬時間」共用同一份 localStorage（之後換成 Cloudflare 時只要改 load()）。
 用法：from userchip import CHIP, CHIP_FIXED  —— CHIP 放進全站選單列；CHIP_FIXED 給首頁（固定在主題按鈕左邊）。"""
 import json
-import gnav
+import gnav, sys
+sys.path.insert(0, "/home/claude/work/sched")
 
 # 副本清單（給建立團隊時選、也用來找小抄／攻略頁）
 RAIDS = []
@@ -11,9 +12,10 @@ for k, z, e, groups in gnav.CAT:
         for code, name, links in fights:
             main = links[0][0]
             guide = next((h for h, t in links if h.endswith('-guide.html')), '')
-            RAIDS.append({'id': main[:-5], 'code': code, 'name': name, 'cat': z, 'sheet': main, 'guide': guide})
+            RAIDS.append({'id': main[:-5].replace('-blank', ''), 'code': code, 'name': name, 'cat': z, 'sheet': main, 'guide': guide})
 
 CSS = r'''<style>
+'''+__import__('icons').ICON_CSS+r'''
 .rnu{position:relative;font:13px/1.4 "Noto Sans TC",system-ui,sans-serif;color:var(--fg)}
 .rnu-b{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:7px;height:34px;padding:0 10px 0 4px;border:1px solid var(--line);border-radius:999px;background:var(--panel,var(--surface,#fff));white-space:nowrap;max-width:220px}
 .rnu-b:hover,.rnu-b:focus-visible,.rnu.open .rnu-b{border-color:var(--accent,#3b6fd8);outline:none}
@@ -34,9 +36,17 @@ CSS = r'''<style>
 .rnu-l{display:flex;flex-wrap:wrap;gap:5px}
 .rnu-l a,.rnu-a{font-size:.75rem;text-decoration:none;color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
 .rnu-l a:hover,.rnu-a:hover{background:var(--accent,#3b6fd8);color:#fff;border-color:transparent}
+.rnu-fl{display:grid;grid-template-columns:4.2em 1fr;align-items:center;gap:8px;font-size:.8rem;color:var(--muted);margin:5px 0}
+.rnu-fl input,.rnu-fl select{font:inherit;font-size:.85rem;color:var(--fg);background:var(--surface,var(--panel,#fff));border:1px solid var(--line);border-radius:8px;padding:5px 8px;min-width:0}
+.rnu-more{display:block;text-align:right;font-size:.75rem;color:var(--accent,#3b6fd8);text-decoration:none;margin:2px 0 4px}
+.rnu-code{display:flex;align-items:center;gap:6px}
+.rnu-code code{flex:1;font-family:ui-monospace,monospace;font-size:1rem;letter-spacing:.12em;background:color-mix(in srgb,var(--fg) 6%,transparent);border-radius:8px;padding:5px 9px}
+.rnu-code button{all:unset;cursor:pointer;font-size:.75rem;border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+.rnu-code button:hover{background:var(--accent,#3b6fd8);color:#fff;border-color:transparent}
+.rnu-sec .ic{color:var(--accent,#3b6fd8)}
 .rnu-f{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .rnu-demo{font-size:.7rem;color:var(--muted);margin-top:8px}
-.gn .rnu{margin-left:auto;margin-right:96px}
+.gn .rnu{margin-left:auto;margin-right:0}
 .gn .rnu+.gn-burger{margin-left:0}
 .gn.gn-pad .rnu{margin-right:0}
 .rnu-fixed{position:fixed;top:12px;right:108px;z-index:61}
@@ -48,44 +58,77 @@ html[data-skin="pixel"] .rnu-b,html[data-skin="pixel"] .rnu-p,html[data-skin="pi
 JS = r'''<script>
 (function(){
 var RAIDS=__RAIDS__;
-var KEY='raid-notes-sched-demo5';   // 試用版：跟團練喬時間共用；正式版改成跟 Cloudflare 拿
+var API=(function(){try{return localStorage.getItem('raid-notes-api')||'https://raid-notes-api.laneblossom-dev.workers.dev'}catch(e){return 'https://raid-notes-api.laneblossom-dev.workers.dev'}})();
+var KEY='raid-notes-sched';   // 跟團練喬時間共用的本機快取；正式資料在 Cloudflare
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function role(s){return s==='MT'||s==='ST'||/^T\d/.test(s)?'t':/^H/.test(s)?'h':/^D/.test(s)?'d':'x'}
 function sheetRole(s){var k=String(s).toLowerCase();return /^(mt|st|h1|h2|d1|d2|d3|d4)$/.test(k)?k:'team'}
 function raid(id){for(var i=0;i<RAIDS.length;i++)if(RAIDS[i].id===id)return RAIDS[i];return null}
+var JOBS={t:['騎士','戰士','暗黑騎士','絕槍戰士'],h:['白魔法師','學者','占星術士','賢者'],d:['武僧','龍騎士','忍者','武士','釤鐮客','蝰蛇劍士','吟遊詩人','機工士','舞者','黑魔法師','召喚師','赤魔法師','繪靈法師']};
+var RN={t:'坦克',h:'補師',d:'DPS'};
+function jr(j){for(var r in JOBS)if(JOBS[r].indexOf(j)>=0)return r;return ''}
+var shown=false;
+var pt=null;
+function saveDb(db){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}dispatchEvent(new Event('rn-user-changed'));
+  if(db&&db.me&&db.me.code){clearTimeout(pt);pt=setTimeout(function(){fetch(API+'/api/me',{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+db.me.code},body:JSON.stringify({prof:db.me.prof})}).catch(function(){})},300)}}
 function render(box){
-  var db=load(), me=db&&db.me, p=me&&me.prof||{}, teams=[];
-  if(db&&db.teams)for(var id in db.teams){var t=db.teams[id];var m=(t.members||[]).filter(function(x){return x.uid===me.id})[0];if(m)teams.push({id:id,t:t,m:m})}
-  var first=teams[0], av=first?first.m.slot:(p.ign?p.ign.slice(0,1):'?');
-  var avCls='rnu-av '+(first?role(first.m.slot):'');
-  var btn=box.querySelector('.rnu-b');
-  btn.innerHTML='<span class="'+avCls+'">'+esc(av)+'</span><span class="rnu-nm">'+(me?esc(p.ign||'設定個人資料'):'建立身分')+'</span>';
-  var h='<div class="rnu-h"><span class="'+avCls+'">'+esc(av)+'</span><div><b>'+esc(p.ign||'還沒填遊戲 ID')+'</b><small>'+(p.main?'主職 '+esc(p.main):'還沒選主職')+(p.world?'・'+esc(p.world):'')+'</small></div></div>';
-  h+='<div class="rnu-sec">我的團隊</div>';
-  if(!teams.length) h+='<p class="rnu-demo">還沒加入任何團。拿到邀請連結點開就能加入。</p>';
-  teams.forEach(function(x){var r=raid(x.t.raid),rk=sheetRole(x.m.slot);
-    h+='<div class="rnu-t"><div class="tt"><span class="tg '+role(x.m.slot)+'">'+esc(x.m.slot)+'</span>'+esc(x.t.name)+'</div>'
-      +'<div class="rd">'+(r?esc(r.cat+'・'+r.name):'還沒設定副本')+'・'+esc(x.m.job)+'</div><div class="rnu-l">'
-      +(r?'<a href="'+r.sheet+'#'+rk+'">📋 小抄（'+esc(x.m.slot)+'）</a>':'')
-      +(r&&r.guide?'<a href="'+r.guide+'#'+rk+'">📖 攻略</a>':'')
-      +'<a href="sched.html?team='+encodeURIComponent(x.id)+'">📅 喬時間</a></div></div>'});
-  h+='<div class="rnu-f"><a class="rnu-a" href="sched.html#me">👤 個人資料</a><a class="rnu-a" href="sched.html">📅 團練喬時間</a><a class="rnu-a" href="sched.html#me">🔑 換裝置登入</a></div>';
-  h+='<p class="rnu-demo">🧪 試用版：資料只存在這台瀏覽器。</p>';
+  var db=load(), me=db&&db.me&&db.me.code?db.me:null, p=me&&me.prof||{};
+  var r=jr(p.main), av=p.main?p.main.slice(0,1):(p.ign?p.ign.slice(0,1):'?');
+  var avCls='rnu-av '+r;
+  box.querySelector('.rnu-b').innerHTML='<span class="'+avCls+'">'+esc(av)+'</span><span class="rnu-nm">'+(me?esc(p.ign||'使用者設定'):'使用者設定')+'</span>';
+  var h;
+  if(!me){
+    h='<div class="rnu-h"><span class="rnu-av">?</span><div><b>還沒設定</b><small>第一次使用</small></div></div>'
+     +'<p class="rnu-demo" style="margin-top:10px">填好遊戲 ID 和主職，之後加入團隊、開小抄都會自動帶入。</p>'
+     +'<div class="rnu-f"><a class="rnu-a" href="sched.html#me"><i class="ic ic-user"></i> 開始設定</a><a class="rnu-a" href="sched.html#me"><i class="ic ic-key"></i> 我有同步碼</a></div>';
+  } else {
+    var opts='<option value="">（還沒選）</option>'+['t','h','d'].map(function(k){return '<optgroup label="'+RN[k]+'">'+JOBS[k].map(function(j){return '<option'+(j===p.main?' selected':'')+'>'+j+'</option>'}).join('')+'</optgroup>'}).join('');
+    var code=me.code||'', mask=code.replace(/[A-Z0-9]/gi,'•');
+    h='<div class="rnu-h"><span class="'+avCls+'">'+esc(av)+'</span><div><b>'+esc(p.ign||'還沒填遊戲 ID')+'</b><small>'+(p.main?esc(p.main)+(r?'・'+RN[r]:''):'還沒選主職')+(p.world?'・'+esc(p.world):'')+'</small></div></div>'
+     +'<div class="rnu-sec"><i class="ic ic-user"></i> 使用者設定</div>'
+     +'<label class="rnu-fl">遊戲 ID<input type="text" data-k="ign" value="'+esc(p.ign||'')+'" placeholder="角色名稱"></label>'
+     +'<label class="rnu-fl">主職<select data-k="main">'+opts+'</select></label>'
+     +'<label class="rnu-fl">伺服器<input type="text" data-k="world" value="'+esc(p.world||'')+'" placeholder="選填"></label>'
+     +'<a class="rnu-more" href="sched.html#me">其他會的職業、我的團隊 →</a>'
+     +'<div class="rnu-sec"><i class="ic ic-key"></i> 同步碼</div>'
+     +'<div class="rnu-code"><code>'+(shown?esc(code):mask)+'</code><button type="button" data-act="eye">'+(shown?'隱藏':'顯示')+'</button><button type="button" data-act="copy">複製</button></div>'
+     +'<p class="rnu-demo">在另一台裝置輸入同步碼，就是同一個人、資料同步。只有你自己看得到，<b>不要分享給別人</b>。</p>'
+     +'<div class="rnu-f"><a class="rnu-a" href="sched.html#qr"><i class="ic ic-phone"></i> 用手機掃 QR 登入</a><a class="rnu-a" href="sched.html#me"><i class="ic ic-key"></i> 輸入同步碼</a></div>'
+     +'';
+  }
   box.querySelector('.rnu-p').innerHTML=h;
 }
+function bind(box){
+  var pnl=box.querySelector('.rnu-p'), t=null;
+  pnl.addEventListener('input',function(e){var k=e.target.dataset&&e.target.dataset.k;if(!k)return;var db=load();if(!db||!db.me)return;
+    db.me.prof=db.me.prof||{};db.me.prof[k]=e.target.value.trim();clearTimeout(t);t=setTimeout(function(){saveDb(db);var p=db.me.prof;var hb=box.querySelector('.rnu-h b');if(hb)hb.textContent=p.ign||'還沒填遊戲 ID';var nm=box.querySelector('.rnu-nm');if(nm)nm.textContent=p.ign||'使用者設定'},400)});
+  pnl.addEventListener('change',function(e){if(e.target.tagName==='SELECT'){var db=load();db.me.prof=db.me.prof||{};db.me.prof.main=e.target.value;saveDb(db);render(box)}});
+  pnl.addEventListener('click',function(e){var a=e.target.closest('[data-act]');if(!a)return;e.stopPropagation();
+    if(a.dataset.act==='eye'){shown=!shown;render(box)}
+    else{var db=load();try{navigator.clipboard.writeText(db.me.code);a.textContent='已複製'}catch(_){}}});
+}
 document.querySelectorAll('.rnu').forEach(function(box){
-  render(box);
+  render(box); bind(box);
   var b=box.querySelector('.rnu-b');
-  b.addEventListener('click',function(e){e.stopPropagation();render(box);var o=box.classList.toggle('open');b.setAttribute('aria-expanded',o)});
+  b.addEventListener('click',function(e){e.stopPropagation();shown=false;render(box);var o=box.classList.toggle('open');b.setAttribute('aria-expanded',o)});
   document.addEventListener('click',function(e){if(!box.contains(e.target)){box.classList.remove('open');b.setAttribute('aria-expanded','false')}});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'){box.classList.remove('open');b.setAttribute('aria-expanded','false')}});
   addEventListener('storage',function(){render(box)});
-  addEventListener('rn-user-changed',function(){render(box)});
+  addEventListener('rn-user-changed',function(){if(!box.contains(document.activeElement))render(box)});
+  function gap(){var th=document.querySelector('.rn-thm');var shown=th&&getComputedStyle(th).display!=='none'&&th.getBoundingClientRect().width>0;
+    if(box.classList.contains('rnu-fixed')){if(shown)box.style.right=(th.getBoundingClientRect().width+22)+'px';var bu=document.querySelector('header .burger:not(.dclose)');if(bu&&bu.getBoundingClientRect().width>0){var B=bu.getBoundingClientRect(),C=box.getBoundingClientRect();if(C.left<B.right+6&&C.right>B.left)box.style.right=(innerWidth-B.left+8)+'px'}return}
+    var gn=box.closest('.gn');if(!gn)return;var bg=gn.querySelector('.gn-burger');
+    box.style.marginRight='';if(bg)bg.style.marginRight='';if(!shown)return;
+    var last=(bg&&bg.getBoundingClientRect().width>0)?bg:box;
+    var T=th.getBoundingClientRect(),L=last.getBoundingClientRect(),need=L.right-(T.left-10);
+    if(need>0&&T.top<L.bottom&&T.bottom>L.top)last.style.marginRight=need+'px'}
+  gap(); addEventListener('resize',gap); setTimeout(gap,500); setTimeout(gap,1500);
 });
 })();
 </script>'''.replace('__RAIDS__', json.dumps(RAIDS, ensure_ascii=False))
 
-BOX = '<div class="rnu"><button type="button" class="rnu-b" aria-haspopup="true" aria-expanded="false" aria-label="我的資料與團隊"></button><div class="rnu-p" role="menu"></div></div>'
+ICON = lambda k: f'<i class="ic ic-{k}"></i>'
+BOX = '<div class="rnu"><button type="button" class="rnu-b" aria-haspopup="true" aria-expanded="false" aria-label="使用者設定與同步碼"></button><div class="rnu-p" role="menu"></div></div>'
 CHIP = BOX                                   # 放進 .gn-in
 CHIP_FIXED = BOX.replace('class="rnu"', 'class="rnu rnu-fixed"', 1)
