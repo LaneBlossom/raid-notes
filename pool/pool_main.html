@@ -202,6 +202,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 <main class="pl" id="pl">
 <div class="pv">預覽版：資料是模擬的 12 人群組，只存在這台電腦，還沒接雲端。<button type="button" id="reset">重設模擬資料</button></div>
 <section id="gList" hidden>
+  <div class="mywk" data-mywk></div>
   <div class="glh"><h2>我的揪團群組</h2><span class="sp"></span><button type="button" id="glJoin">用加入碼加入</button><button type="button" class="pri" id="glMake">建立新群組</button></div>
   <div class="glg" id="glGrid"></div>
 </section>
@@ -271,6 +272,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 </form></dialog>
 </main>
 <script>/*RNT*/</script>
+<script>/*RNWK*/</script>
 <script>
 (()=>{
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -310,7 +312,7 @@ const today=new Date();today.setHours(0,0,0,0);
 const dLab=d=>`週${WD[wdi(d)]} ${d.getMonth()+1}/${d.getDate()}`;
 
 /* ===== 模擬資料 ===== */
-const KEY='raid-notes-pool-demo11';
+const KEY='raid-notes-pool-demo12';
 function seed(){
   const W=(...a)=>Object.fromEntries(a.map((x,k)=>[k,x?{on:true,from:x[0]*60,to:x[1]*60}:{on:false,from:1140,to:1380}]));
   const U=(ign,world,main,alts,tp,st,w)=>({prof:{ign,world,main,alts,tp:tp||'any',st},weekly:w,ov:{},now:0});
@@ -336,7 +338,8 @@ function seed(){
   const sun=iso(addD(today,(6-wdi(today)+7)%7));
   const ext={u1:[{date:sun,from:19*60,to:22*60,what:'極永恆黑暗 固定團・團練'}]};
   const wk={};['u2','u3','u5','u7','u9','u11','u10'].forEach(u=>{wk[u]=JSON.parse(JSON.stringify(users[u].weekly));wk[u][wdi(today)]={on:true,from:0,to:1560}});
-  const g2={name:'絕本練習（週末）',code:'ULT-77Q',owner:'u7',deps:[],raids:['rath','titania'],open:'staff',minExp:2,members:['u1','u2','u3','u5','u7','u9','u10','u12'],sess:[],plays:{}};
+  const sat=iso(addD(today,(5-wdi(today)+7)%7));
+  const g2={name:'絕本練習（週末）',code:'ULT-77Q',owner:'u7',deps:[],raids:['rath','titania'],open:'staff',minExp:2,members:['u1','u2','u3','u5','u7','u9','u10','u12'],sess:[{id:'s1',date:sat,from:21*60,raid:'titania',rn:'極 緹坦妮雅',lu:[{uid:'u1',job:'騎士'},{uid:'u2',job:'暗黑騎士'},{uid:'u3',job:'白魔法師'},{uid:'u5',job:'賢者'},{uid:'u7',job:'武士'},{uid:'u10',job:'忍者'},{uid:'u9',job:'機工士'},{uid:'u12',job:'赤魔法師'}],by:'u7',ok:['u7','u2'],no:[],state:'lock'}],plays:{}};
   return {me:'u1',users,ext,groups:{g2,g1:{wk,st:{u4:{k:'busy',until:''}},name:'週末刷坐騎小隊',code:'K7Q2-PX',owner:'u1',deps:['u2'],raids:['vali','zoraal','byakko','unreal'],unrealName:'幻 白虎征魂戰',open:'all',minExp:3,members:Object.keys(users),sess:[],plays:{u2:5,u4:4,u6:4,u12:5,u9:3}}},cur:'g1'};
 }
 let db; try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){} if(!db||!db.users) db=seed();
@@ -440,8 +443,9 @@ function sesCard(o){ // o:{key,d,h,r,lu,cands,kind:'sug'|'lock',sess}
 
 let SUG=[],showAll=false,openLv=null;
 let listMode=!/[#&]g=/.test(location.hash);
-const ST3={free:['有空','#0d9488'],today:['今天忙','#d97706'],week:['這週忙','#d97706'],busy:['忙碌','#dc2626']};
+const ST3={free:['有空','#0d9488'],today:['今天不排','#d97706'],week:['這週不排','#d97706'],busy:['暫停','#dc2626']};
 function renderList(){
+  if(window.RNWeek)RNWeek.mount();
   const c0=db.cur;
   $('#glGrid').innerHTML=Object.entries(db.groups).filter(([,g])=>g.members.includes(db.me)).map(([id,g])=>{db.cur=id;
     const L=(g.sess||[]).filter(x=>x.state==='lock'&&x.date>=iso(today)).sort((a,b)=>a.date<b.date?-1:1)[0];const stt=ST3[stOf(db.me)];
@@ -461,7 +465,7 @@ function render(){
   $('#gSel').innerHTML=Object.entries(db.groups).map(([id,x])=>`<option value="${id}"${id===db.cur?' selected':''}>${esc(x.name)}</option>`).join('')+'<option value="+new">＋ 建立新群組</option><option value="+join">＋ 用加入碼加入</option>';
   $('#gSet').hidden=!staff(db.me);
   { const c=stOf(db.me),sun=sunday();
-    const S=[['free','有空','照「我在這群組的時間」排，直到你改掉'],['today','今天忙',`只有今天 ${dShort(today)}，明天自動變回有空`],['week','這週忙',`到這週日 ${dShort(sun)} 為止，${dShort(addD(sun,1))} 自動變回有空`],['busy','忙碌','不排你，直到你自己改回有空']];
+    const S=[['free','有空','照「我在這群組的時間」排，直到你改掉'],['today','今天不排',`只有今天 ${dShort(today)}，明天自動變回有空`],['week','這週不排',`到這週日 ${dShort(sun)} 為止，${dShort(addD(sun,1))} 自動變回有空`],['busy','暫停','不排你，直到你自己改回有空']];
     $('#sts').innerHTML=S.map(([k,t,d])=>`<button type="button" data-st2="${k}" class="${c===k?'on':''}" title="${d}"><i></i>${t}</button>`).join('');
     $('#stNote').textContent=S.find(x=>x[0]===c)[2]; }
   renderNow();renderMine();renderTpl();renderMem();
@@ -511,7 +515,7 @@ function renderMem(){
   $('#memHint').textContent='熟度是每個人自己選的';
   $('#mem').innerHTML=`<tr><th>成員</th><th>職業</th>${g.raids.map(r=>`<th title="${esc(dispName(r))}">${esc(r==='unreal'?'幻巧戰':(RB[r]?.n||r))}</th>`).join('')}</tr>`+
    g.members.map(u=>{const p=P(u);const other=p.world&&p.world!==P(db.me).world;
-     return `<tr class="${isBusy(u)?'bz':''}"><td><b>${esc(p.ign)}</b>${isBusy(u)?`<span class="bzt">${{busy:'忙碌',today:'今天忙',week:'這週忙'}[stOf(u)]}</span>`:''}${crysTag(u,1)}${u===g.owner?'<span class="crown">會長</span>':(g.deps||[]).includes(u)?'<span class="crown">幹部</span>':''}${p.tp&&p.tp!=='any'&&jobsOf(u).some(j=>KIND(j)==='T')?`<span class="tp">${p.tp}</span>`:''}${other?`<div class="hint" style="font-size:.66rem">${esc(p.world.split('・').slice(-2).join(' '))}</div>`:''}</td><td style="white-space:nowrap">${jobsOf(u).map(j=>av(j)).join('')}</td>${g.raids.map(r=>{const w=st(u,r);return `<td>${w==='no'||w==='un'?`<span class="rst ${w}">${STN[w]}</span>`:`${lvTag(u,r)}${w==='need'?'<span class="want need">想刷</span>':''}`}</td>`}).join('')}</tr>`}).join('');
+     return `<tr class="${isBusy(u)?'bz':''}"><td><b>${esc(p.ign)}</b>${isBusy(u)?`<span class="bzt">${{busy:'暫停',today:'今天不排',week:'這週不排'}[stOf(u)]}</span>`:''}${crysTag(u,1)}${u===g.owner?'<span class="crown">會長</span>':(g.deps||[]).includes(u)?'<span class="crown">幹部</span>':''}${p.tp&&p.tp!=='any'&&jobsOf(u).some(j=>KIND(j)==='T')?`<span class="tp">${p.tp}</span>`:''}${other?`<div class="hint" style="font-size:.66rem">${esc(p.world.split('・').slice(-2).join(' '))}</div>`:''}</td><td style="white-space:nowrap">${jobsOf(u).map(j=>av(j)).join('')}</td>${g.raids.map(r=>{const w=st(u,r);return `<td>${w==='no'||w==='un'?`<span class="rst ${w}">${STN[w]}</span>`:`${lvTag(u,r)}${w==='need'?'<span class="want need">想刷</span>':''}`}</td>`}).join('')}</tr>`}).join('');
 }
 /* 時間條（同團練頁的拖曳方式） */
 function drawBar(el,w){const lo=17*60,hi=SPAN,n=(hi-lo)/STEP;let h='<div class="tb-cells" style="--n:'+n+'">';
@@ -573,7 +577,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-ttlreset]')){e.
   if(t.id==='reTpl'){G().wk[db.me]=JSON.parse(JSON.stringify(me().weekly));save();render();toast('已套用個人設定的時間',1);return}
   if(t.dataset.st2){const k=t.dataset.st2,g2=G();g2.st=g2.st||{};
     g2.st[db.me]=k==='free'?undefined:{k,until:k==='today'?iso(today):k==='week'?iso(sunday()):''};
-    save();render();toast({free:'有空：照你在這群組的時間排',today:'今天忙，明天自動恢復',week:'這週忙，到 '+dShort(sunday())+' 為止',busy:'忙碌：要自己改回有空'}[k],1);return}
+    save();render();toast({free:'有空：照你在這群組的時間排',today:'今天不排你，明天自動恢復',week:'這週不排你，到 '+dShort(sunday())+' 為止',busy:'暫停：要自己改回有空'}[k],1);return}
   if(t.dataset.unoff){const o=gOff(db.me),k=t.dataset.unoff;if(k==='*')Object.keys(o).forEach(d=>{if(d>=iso(today))delete o[d]});else delete o[k];save();render();toast('已取消請假',1);return}
   if(t.dataset.open){const o=luOf(t.dataset.open);editing={key:t.dataset.open,lu:o.lu};pickK=null;render();return}
   if(t.dataset.adj){editing={key:'L'+t.dataset.adj,lu:luOf('L'+t.dataset.adj).lu};pickK=null;render();return}
@@ -582,7 +586,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-ttlreset]')){e.
   if(t.hasAttribute('data-ed-cancel')){editing=null;pickK=null;render();return}
   if(t.hasAttribute('data-ed-ok')){const o=luOf(editing.key);
     if(o.s){o.s.lu=editing.lu;o.s.no=o.s.no.filter(u=>!editing.lu.some(x=>x&&x.uid===u));o.s.ok=o.s.ok.filter(u=>editing.lu.some(x=>x&&x.uid===u));toast('名單已更新，換進來的人會收到通知',1)}
-    else{g.sess.push({id:Math.random().toString(36).slice(2,8),date:iso(o.d),from:o.h,raid:o.r,lu:editing.lu,by:db.me,ok:[db.me],no:[],state:'lock'});toast('已開團！（預覽）會在 DC 通知名單上的人確認',1)}
+    else{g.sess.push({id:Math.random().toString(36).slice(2,8),date:iso(o.d),from:o.h,raid:o.r,rn:dispName(o.r),lu:editing.lu,by:db.me,ok:[db.me],no:[],state:'lock'});toast('已開團！（預覽）會在 DC 通知名單上的人確認',1)}
     editing=null;pickK=null;save();render();return}
   if(t.dataset.yes){const s=g.sess.find(s=>s.id===t.dataset.yes);s.ok.push(db.me);save();render();toast('已確認',1);return}
   if(t.dataset.no){const s=g.sess.find(s=>s.id===t.dataset.no);s.no.push(db.me);save();render();toast('（預覽）會通知開團的人找候補',1);return}
