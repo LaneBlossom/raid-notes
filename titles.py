@@ -8,9 +8,9 @@ const ONE={'騎士':'給你一對翅膀','戰士':'自己奶自己','暗黑騎�
  '黑魔法師':'移動是什麼','召喚師':'我的蠻神有點大','赤魔法師':'赤菩薩','繪靈法師':'慧玲法師'};
 /* 稱號：c=類別(T坦 H補 D輸出 A全能 J單一職業)、top=最高級 */
 function titlesOf(js,tp){js=(js||[]).filter(Boolean);const k={};js.forEach(j=>{const x=SUB(j);k[x]=(k[x]||0)+1});const p={tp},out=[];
-  const add=(id,n,c,d,top)=>out.push({id,n,c,d,top:!!top});
+  const add=(id,n,c,d,top,f)=>out.push({id,n,c,d,top:!!top,f:f||id});
   add('sprout','豆芽初見','N','新手、剛開始打，請多指教');
-  if(js.length===1)add('one',ONE[js[0]]||js[0]+'一筋','J','只玩'+js[0]);
+  if(js.length===1)add('one',ONE[js[0]]||js[0]+'一筋','J','只玩'+js[0],0,JCO[js[0]]?'one-'+JCO[js[0]]:'');
   if((k.T||0)===4){add('tank','護國神盾','T','四坦都會');if(p.tp==='any')add('tank2','真・護國神盾','T','四坦都會，MT、ST 都敢打',1)}
   const P2=(k.P||0)===2,B2=(k.B||0)===2;
   if(P2)add('pure','血條保母','H','白魔、占星都會');if(B2)add('shield','預防勝於治療','H','學者、賢者都會');
@@ -24,7 +24,10 @@ function titlesOf(js,tp){js=(js||[]).filter(Boolean);const k={};js.forEach(j=>{c
 const crysMiss=js=>{const k=new Set((js||[]).map(SUB));return ['T','P','B','M','R','C'].filter(x=>!k.has(x)).map(x=>SUBN[x])};
 const titleOf=(js,tp,id)=>id?titlesOf(js,tp).find(t=>t.id===id)||null:null;
 const TC={T:'#2563eb',H:'#16a34a',D:'#dc2626',A:'#eab308',J:'#7c3aed',N:'#65a30d'};
-function badge(t,sz){sz=sz||15;const c=TC[t.c];
+const JCO={'騎士':'pld','戰士':'war','暗黑騎士':'drk','絕槍戰士':'gnb','白魔法師':'whm','學者':'sch','占星術士':'ast','賢者':'sge','武僧':'mnk','龍騎士':'drg','忍者':'nin','武士':'sam','釤鐮客':'rpr','蝰蛇劍士':'vpr','吟遊詩人':'brd','機工士':'mch','舞者':'dnc','黑魔法師':'blm','召喚師':'smn','赤魔法師':'rdm','繪靈法師':'pct'};
+/* 有畫好的徽章圖就用圖，沒有才用簡易向量 */
+function badge(t,sz){sz=sz||19;if(t.f)return `<img class="bdg" src="img/badges/${t.f}.webp" width="${sz}" height="${sz}" alt="" loading="lazy">`;return vbadge(t,sz)}
+function vbadge(t,sz){const c=TC[t.c];
   const g={T:'<path d="M8 3.2l3.6 1.3v3c0 2.4-1.6 4.1-3.6 5-2-.9-3.6-2.6-3.6-5v-3z"/>',H:'<path d="M6.8 3.8h2.4v3h3v2.4h-3v3H6.8v-3h-3V6.8h3z"/>',D:'<path d="M11.8 3.2l1 1-5.6 5.6.9.9-.8.8-.9-.9-1.6 1.6-1-1 1.6-1.6-.9-.9.8-.8.9.9z"/>',A:'<path d="M8 2.6l3.2 4.2L8 13.4 4.8 6.8z"/>',N:'<rect x="7.3" y="7.6" width="1.4" height="5.6" rx=".7"/><path d="M7.9 8.6C5.4 8.8 3.6 7.2 3.5 4.6c2.5-.2 4.3 1.4 4.4 4zM8.1 7.6c.1-2.2 1.7-3.6 3.9-3.4-.1 2.1-1.8 3.5-3.9 3.4z"/>',J:'<path d="M8 3.4l1.4 2.9 3.2.4-2.3 2.2.6 3.2L8 10.6l-2.9 1.5.6-3.2-2.3-2.2 3.2-.4z"/>'}[t.c];
   return t.top?`<svg width="${sz}" height="${sz}" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.5" fill="${c}"/><g fill="#fff">${g}</g></svg>`
     :`<svg width="${sz}" height="${sz}" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.9" fill="#fff" stroke="${c}" stroke-width="1.2"/><g fill="${c}">${g}</g></svg>`}
@@ -35,10 +38,11 @@ const idsOf=p=>(Array.isArray(p&&p.titles)?p.titles:(p&&p.title?[p.title]:[])).s
 const tags=(js,tp,ids,txt)=>{const ts=(ids||[]).map(id=>titleOf(js,tp,id)).filter(Boolean);return ts.map((t,i)=>tag(t,txt&&i===0)).join('')};
 const toggle=(ids,id)=>{ids=(ids||[]).slice();const i=ids.indexOf(id);if(i>=0){ids.splice(i,1);return {ids}}if(ids.length>=MAX)return {ids,full:true};ids.push(id);return {ids}};
 /* 挑稱號的按鈕：已選的標 1、2、3，第一個是主要稱號 */
-const picker=(js,tp,ids)=>{const all=titlesOf(js,tp);return all.map(t=>{const n=ids.indexOf(t.id);return `<button type="button" data-ttl="${t.id}" title="${esc(t.d)}" class="${n>=0?'on':''}">${n>=0?`<b class="tn">${n===0?'主':n+1}</b>`:''}${badge(t,16)}${esc(t.n)}</button>`}).join('')};
+const picker=(js,tp,ids)=>{const all=titlesOf(js,tp);return all.map(t=>{const n=ids.indexOf(t.id);return `<button type="button" data-ttl="${t.id}" title="${esc(t.d)}" class="${n>=0?'on':''}">${n>=0?`<b class="tn">${n===0?'主':n+1}</b>`:''}${badge(t,22)}${esc(t.n)}</button>`}).join('')};
 return {titlesOf,titleOf,crysMiss,badge,tag,tags,idsOf,toggle,picker,MAX,SUBN};})();
 """
-CSS = r""".ttl{display:inline-flex;align-items:center;gap:2px;vertical-align:-3px;margin-left:3px;flex:none}
+CSS = r""".bdg{display:inline-block;vertical-align:middle;border-radius:50%}
+.ttl{display:inline-flex;align-items:center;gap:2px;vertical-align:-3px;margin-left:3px;flex:none}
 .ttx{font-size:.66rem;font-weight:800;padding:0 5px;border-radius:5px;white-space:nowrap;margin-left:4px;vertical-align:1px}
 .ttx.T{color:#1d4ed8;background:color-mix(in srgb,#2563eb 12%,transparent)}.ttx.H{color:#15803d;background:color-mix(in srgb,#16a34a 12%,transparent)}.ttx.D{color:#b91c1c;background:color-mix(in srgb,#dc2626 11%,transparent)}.ttx.A{color:#a16207;background:color-mix(in srgb,#eab308 18%,transparent)}.ttx.J{color:#6d28d9;background:color-mix(in srgb,#7c3aed 11%,transparent)}.tn{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;border-radius:8px;background:var(--accent,#3b6fd8);color:#fff;font-size:.62rem;padding:0 3px}
 .ttx.N{color:#4d7c0f;background:color-mix(in srgb,#65a30d 14%,transparent)}

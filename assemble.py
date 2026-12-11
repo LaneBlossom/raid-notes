@@ -146,6 +146,8 @@ print('assembled')
 # ---- 網站圖示（favicon、手機主畫面、分享預覽）
 if os.path.exists(R+'img/jobs'): shutil.rmtree(R+'img/jobs')
 shutil.copytree(W+'img/jobs',R+'img/jobs')
+if os.path.exists(R+'img/badges'): shutil.rmtree(R+'img/badges')
+shutil.copytree(W+'img/badges',R+'img/badges')
 if os.path.exists(R+'img/brand'): shutil.rmtree(R+'img/brand')
 shutil.copytree(W+'img/brand',R+'img/brand')
 _BR=('<link rel="icon" type="image/png" sizes="32x32" href="img/brand/favicon-32.png">'
