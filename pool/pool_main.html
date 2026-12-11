@@ -342,7 +342,7 @@ function seed(){
   const g2={name:'絕本練習（週末）',code:'ULT-77Q',owner:'u7',deps:[],raids:['rath','titania'],open:'staff',minExp:2,members:['u1','u2','u3','u5','u7','u9','u10','u12'],sess:[{id:'s1',date:sat,from:21*60,raid:'titania',rn:'極 緹坦妮雅',lu:[{uid:'u1',job:'騎士'},{uid:'u2',job:'暗黑騎士'},{uid:'u3',job:'白魔法師'},{uid:'u5',job:'賢者'},{uid:'u7',job:'武士'},{uid:'u10',job:'忍者'},{uid:'u9',job:'機工士'},{uid:'u12',job:'赤魔法師'}],by:'u7',ok:['u7','u2'],no:[],state:'lock'}],plays:{}};
   return {me:'u1',users,ext,groups:{g2,g1:{wk,st:{u4:{k:'busy',until:''}},name:'週末刷坐騎小隊',code:'K7Q2-PX',owner:'u1',deps:['u2'],raids:['vali','zoraal','byakko','unreal'],unrealName:'幻 白虎征魂戰',open:'all',minExp:3,members:Object.keys(users),sess:[],plays:{u2:5,u4:4,u6:4,u12:5,u9:3}}},cur:'g1'};
 }
-let db; try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){} if(!db||!db.users) db=seed();
+let db; try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){} if(!db||!db.users){db=seed();try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
 const G=()=>db.groups[db.cur], me=()=>db.users[db.me], P=uid=>db.users[uid].prof;
 const staff=uid=>{const g=G();return g.owner===uid||(g.deps||[]).includes(uid)};
