@@ -1,7 +1,7 @@
 import re
 import ast, json, shutil, os, sys
 from pathlib import Path
-import gnav, titles, mywk
+import gnav, titles, mywk, extra_notes
 W=str(Path(__file__).resolve().parent)+os.sep
 R=str(Path(sys.argv[1] if len(sys.argv)>1 else Path(W).parent/'raid-notes').resolve())+os.sep
 assert Path(W).resolve()!=Path(R).resolve(), '請指定獨立的組裝輸出資料夾'
@@ -38,16 +38,15 @@ def credit(f):
 
 # ===== 小抄頁：把模板內建的主題選單換成新版（風格＋明暗），並加上全站風格樣式與網站圖示 =====
 _TB=open(W+'theme_body.html',encoding='utf8').read()
-_ITEMS=_TB[_TB.index('hidden>',_TB.index('<ul id="rn-thm-menu"'))+7:_TB.index('</ul></div>')]
-_JS=_TB[_TB.rindex('<script>')+8:_TB.rindex('</script>')].replace('rn-thm-btn','thm-btn').replace('rn-thm-menu','thm-menu').replace('rn-thm-name','thm-name')
-_CSS='<style>.thm-menu small{display:block;padding:8px 8px 2px;opacity:.7;font-size:11px}.thm-menu li.sep{height:1px;margin:6px 4px;background:var(--line)}.thm-menu{min-width:190px}</style>'
 def reskin(s):
-    a=s.index('<ul class="thm-menu" id="thm-menu"'); a=s.index('hidden>',a)+7; b=s.index('</ul>',a)
-    s=s[:a]+_ITEMS+s[b:]
     a=s.index('/* theme switch */'); b=s.index('/* 一頁塞滿說明 */',a)
-    s=s[:a]+'/* theme switch（風格＋明暗，見 theme_body.html） */\n'+_JS+'\n\n'+s[b:]
-    return open(W+'theme_head.html',encoding='utf8').read()+_CSS+s
-
+    s=s[:a]+s[b:]
+    s,n=re.subn(r'<div class="thm">.*?</div>', '', s, count=1, flags=re.S)
+    assert n==1
+    s=re.sub(r'<button[^>]*id="rel-btn".*?</button>', '', s, count=1, flags=re.S)
+    s=re.sub(r'<div class="relpop" id="release".*?</ol>\s*</div>', '', s, count=1, flags=re.S)
+    s=s.replace('dot=b.querySelector(".reldot");','dot=b?.querySelector(".reldot");if(!b||!pop||!dot)return;')
+    return open(W+'theme_head.html',encoding='utf8').read()+s
 # ===== 極永恆黑暗：分頁列加「連魂小工具」按鈕（電腦開小視窗、手機開新分頁，都用精簡模式） =====
 REAP_CSS='<style>.vers a.reap{border-style:dashed}</style>'
 REAP_JS=("<script>document.addEventListener('click',function(e){var a=e.target.closest('a[data-reap]');if(!a)return;e.preventDefault();"
@@ -66,8 +65,19 @@ POV=('<style>.rn-pov{display:flex;gap:10px;align-items:flex-start;margin:12px 0 
  '<br>如果很多人想要<b>其他職位視角或全視角</b>的版本，敲碗的人夠多，版主再來整理。</div></div>')
 _nsn={};_c=open(W+'tea/build.py',encoding='utf8').read();exec(_c[_c.index('NAV_CSS='):_c.index('# ---- M8S page')],_nsn);_NAV=_nsn['nav']
 SE=' FINAL FANTASY XIV © SQUARE ENIX CO., LTD. All Rights Reserved. <a href="index.html#credits">資料來源與授權</a>'
-for f in ['m1s','m2s','m3s','m4s','m5s','m6s','m7s','m8s','m8s-blank','tea','tea-blank','tea-guide','m9s','m10s','m11s','m12s','ucob','uwu','dsr','top','fru','dmu','necronx','necronx-guide']:
-    s=open(W+f+'.html',encoding='utf8').read()
+MIT_TEXT_JS=Path(W+'mit_text.js').read_text(encoding='utf8')+'\n'+Path(W+'mit_text_ui.js').read_text(encoding='utf8')
+MIT_TEXT_CSS='<style>'+Path(W+'mit_text.css').read_text(encoding='utf8')+'</style>'
+SHEET_UI_JS=Path(W+'sheet_ui.js').read_text(encoding='utf-8-sig')
+SHEET_UI_CSS='<style>'+Path(W+'sheet_ui.css').read_text(encoding='utf-8-sig')+'</style>'
+TOUR_PANEL=Path(W+'sheet_tour.html').read_text(encoding='utf-8-sig')
+HOME_START=Path(W+'home_start.html').read_text(encoding='utf-8-sig')
+for f in ['m1s','m2s','m3s','m4s','m5s','m6s','m7s','m8s','m8s-blank','tea','tea-blank','tea-guide','m9s','m10s','m11s','m12s','ucob','uwu','dsr','top','fru','dmu','necronx','necronx-guide','m8s-tour']+list(extra_notes.CATALOG):
+    s=extra_notes.sheet(f) if f in extra_notes.CATALOG else open(W+('m8s' if f=='m8s-tour' else f)+'.html',encoding='utf8').read()
+    if f=='m8s-tour':
+        s=re.sub(r'(?<=")m8s-(?=(?:role|mode|view|span|pos|mit|self|note|custom|img|arena|theme|relseen)")','m8stour-',s)
+        s=s.replace('<title>', '<title>新手導覽・',1)
+        s=s.replace('<div class="controls">', TOUR_PANEL+'<div class="controls">',1)
+
     if f=='tea-guide':
         a='非商業的隊伍攻略用途。</p>'; assert s.count(a)==1
         s=s.replace(a,'非商業的隊伍攻略用途。</p>\n'+credit(f))
@@ -83,11 +93,25 @@ for f in ['m1s','m2s','m3s','m4s','m5s','m6s','m7s','m8s','m8s-blank','tea','tea
         s=s.replace('const rn=role==="st"?r.nst:role==="mt"?r.nmt:null;','const rn=r["n"+role];')  # 每個職位都能有自己的備註
     if f not in ('m8s','tea'):  # 版主筆記只給自己團（直接連結），其他頁選單不再列出
         s=re.sub(r'<nav class="sitenav".*?</nav>',lambda m_:_NAV(f+'.html'),s,count=1,flags=re.S)
-    s=gnav.bar(s,f+'.html',guide=f.endswith('-guide'))
+    s=gnav.bar(s,f+'.html')
+    if 'id="rn-thm-btn"' not in s:
+        end=s.rfind('</body>')
+        s=s+_TB if end<0 else s[:end]+_TB+s[end:]
+    s=s.replace('<div class="wrap">','<div class="wrap" data-rn-duty>',1)
+    duty_css='<style>div.wrap[data-rn-duty]{box-sizing:border-box!important;width:100%!important;max-width:1160px!important;margin-inline:auto!important;padding-inline:max(clamp(16px,3vw,34px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))!important}</style>'
+    s=s.replace('</head>',duty_css+'</head>',1) if '</head>' in s else duty_css+s
+
     if f.endswith('-guide'):
         _k=s.index('</h1>')+5
         s=s[:_k]+POV+s[_k:]
     if f in ('necronx','necronx-guide'): s=reap_btn(s)
+    if 'id="ed-import"' in s:
+        marker='imgLoad().then('
+        assert s.count(marker)==1, f
+        s=s.replace('mh.append(el("span","hint','mh.append(el("span","hint rn-mech-tag')
+        s=s.replace(marker, MIT_TEXT_JS+'\n'+SHEET_UI_JS+'\n'+marker,1)
+        sheet_css=MIT_TEXT_CSS+SHEET_UI_CSS
+        s=s.replace('</head>',sheet_css+'</head>',1) if '</head>' in s else sheet_css+s
     open(R+f+'.html','w',encoding='utf8').write(head+s)
 # Keep the fixed-team Extreme options in sync with the existing pool catalogue.
 _pool_source=Path(W+'pool/pool_main.html').read_text(encoding='utf8')
@@ -104,9 +128,26 @@ def fixed_extremes(html):
     return html.replace(token,json.dumps(_fixed_ex,ensure_ascii=False),1)
 
 TH=open(W+'theme_head.html',encoding='utf8').read(); TB=open(W+'theme_body.html',encoding='utf8').read()
+def _drop_home_role(h):
+    h,n=re.subn(r' *<div class="cpl">我的位置.*?</div>\s*<div class="roles".*?</div>\s*', '', h, count=1)
+    assert n==1
+    start=h.index('const K="raid-notes-role"')
+    end=h.index('const q=document.getElementById("q")',start)
+    return (h[:start]+h[end:]).replace('withRole(l[0])','l[0]').replace('withRole(hits[0].l[0][0])','hits[0].l[0][0]').replace('tick();setInterval(tick,1000);apply();','tick();setInterval(tick,1000);')
 for src_,dst in [('home.html','index.html'),('home_b.html','index-b.html'),('home_c.html','index-c.html')]:
     h=open(W+src_,encoding='utf8').read()
-    lede = ('從繁中服豆芽第一次打高難時的筆記開始。打本前，可以依站位看時間軸、減傷和攻略；固定團可以約時間、排裝備，想臨時練本或刷坐騎，就到揪團找人。')
+    nav=''.join(gnav.mega(*category) for category in gnav.CAT)
+    nav_start=h.index('>',h.index('<ul class="nav"'))+1
+    nav_end=h.index('</div></li></ul>',nav_start)+len('</div></li>')
+    h=h[:nav_start]+nav+h[nav_end:]
+    h,n=re.subn(r'(<nav class="drawer"[^>]*><button .*?</button>).*?(</nav>)',lambda m:m[1]+gnav.drawer()+m[2],h,count=1,flags=re.S)
+    assert n==1,src_
+    search_data=[dict(c=c,n=n,k=k,l=links) for k,_,_,sections in gnav.CAT for _,_,items in sections for c,n,links in items]
+    h,n=re.subn(r'(?<=<script>\{const D=)\[.*?\];',lambda _:json.dumps(search_data,ensure_ascii=False)+';',h,count=1)
+    assert n==1,src_
+    h=re.sub(r'<b>20</b><span>副本總數</span>',f'<b>{len(search_data)}</b><span>副本總數</span>',h,count=1)
+    h=h.replace('</head>','<style>.ni[data-cat=other],.dc.other,.res .other{--c:var(--ex)}</style></head>',1)
+    lede = ('空白筆記：跟著副本時間軸排減傷、記站位，做好可以分享給隊友。固定團：和固定隊友約練習、排站位和分裝備。揪團：有空再湊隊，適合臨時練本或刷坐騎。')
     h,n=re.subn(r'<p class="lede">.*?</p>',lambda _: '<p class="lede">'+lede+'</p>',h,count=1,flags=re.S)
     assert n==1
     own_notes='<section class="rn-home-notes" aria-labelledby="homeNotesTitle"><h2 class="sec" id="homeNotesTitle">我的筆記<small>MY NOTES</small></h2><div class="mn-body"></div></section>'
@@ -116,12 +157,12 @@ for src_,dst in [('home.html','index.html'),('home_b.html','index-b.html'),('hom
     h=h.replace('</head>','<style>.rn-home-notes .mn-body{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}.rn-home-notes .mn-sec{min-width:0;border:1px solid var(--line);background:var(--panel);padding:12px 14px}.rn-home-notes .mn-sec h4{margin-top:0}</style></head>',1)
     if src_=='home.html':
         decal = '''<style>
-.pfw{--sticker-h:64px;margin-block:calc(var(--sticker-h) + 10px) calc(var(--sticker-h) + 7px)}
+main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--sticker-h) + 10px) calc(var(--sticker-h) + 7px)}
 .pfw>.stk.neon{display:block;object-fit:contain;width:var(--sticker-h)!important;height:var(--sticker-h);z-index:1}
 .pfw>.stk[src$="neon1.webp"]{left:9px!important;top:auto!important;bottom:calc(100% + 10px);object-position:left center}
 .pfw>.stk[src$="neon3.webp"]{right:8px!important;top:auto!important;bottom:calc(100% + 10px);object-position:right center}
 .pfw>.stk[src$="neon2.webp"]{left:9px!important;top:calc(100% + 11px);bottom:auto!important;object-position:left center}
-@media(min-width:1600px){.pfw>.stk[src$="neon3.webp"]{right:auto!important;left:calc(100% + 12px);top:42%!important;bottom:auto}}
+@media(min-width:1660px){.pfw>.stk[src$="neon3.webp"]{right:auto!important;left:calc(100% + 12px);top:42%!important;bottom:auto}}
 @media(max-width:860px){.pfw{--sticker-h:49px;margin-block:calc(var(--sticker-h) + 12px)}}
 </style>'''
         h=h.replace('</head>',decal+'</head>',1)
@@ -129,9 +170,8 @@ for src_,dst in [('home.html','index.html'),('home_b.html','index-b.html'),('hom
     import userchip
     _ic=userchip.ICON
     _team_li='<li class="ni" data-cat="team"><a class="nb rn-team" href="sched.html">'+_ic('cal')+'<span class="nzh">固定團</span><span class="nen">TEAM</span></a></li>'+'<li class="ni" data-cat="pool"><a class="nb rn-team" href="pool.html">'+_ic('users')+'<span class="nzh">揪團</span><span class="nen">PARTY</span></a></li>'
-    import mynotes
-    _i=h.index('<ul class="nav"'); _e=h.index('</div></li></ul>',_i)+len('</div></li>'); h=h[:_e]+_team_li+mynotes.li('')+h[_e:]
-    h=h.replace('aria-label="關閉選單">✕</button>','aria-label="關閉選單">✕</button><a class="rn-dteam" href="sched.html">'+_ic('cal')+'<b>固定團排時間</b><small>固定隊友一起練，缺人再找支援。</small></a><a class="rn-dteam" href="pool.html">'+_ic('users')+'<b>揪團</b><small>群組裡看誰有空，每場再湊隊。</small></a><details class="mn-dr"><summary><i class="ic ic-book"></i> 我的筆記</summary><div class="mn-body"></div></details>',1)
+    h=_drop_home_role(h)
+    h=h.replace('</head>','<style>main .hero, .hero > .hi{align-items:start}.hero > div:first-child{align-self:start}</style></head>',1)
     _q='<div class="cpl"><label for="q">找副本</label></div>'
     assert h.count(_q)==1
     h=h.replace(_q,'<div class="cpl">一起出團</div><a class="rn-cpteam" href="sched.html">'+_ic('cal')+'<span><b>固定團</b><small>固定隊友一起練，先排好位置和時間，缺人再找支援。</small></span><span class="rn-go">→</span></a><a class="rn-cpteam" href="pool.html">'+_ic('users')+'<span><b>揪團</b><small>先加入群組，每場看誰有空再湊隊，適合臨時練習或刷坐騎。</small></span><span class="rn-go">→</span></a>\n   '+_q,1)
@@ -140,7 +180,12 @@ for src_,dst in [('home.html','index.html'),('home_b.html','index-b.html'),('hom
       '.rn-cpteam{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--fg);border:1px solid color-mix(in srgb,#f59e0b 50%,var(--line));background:color-mix(in srgb,#f59e0b 8%,transparent);border-radius:12px;padding:10px 14px;margin:4px 0 12px}'
       '.rn-cpteam .ic{width:1.7em;height:1.7em;color:#f59e0b}.rn-cpteam span{display:flex;flex-direction:column;flex:1}.rn-cpteam small{color:var(--muted);font-size:.78rem}.rn-cpteam .rn-go{flex:0;font-size:1.2rem;color:#f59e0b}'
       '.rn-cpteam:hover{border-color:#f59e0b;background:color-mix(in srgb,#f59e0b 14%,transparent)}</style></head>',1)
-    h=re.sub(r'(<body[^>]*>)',lambda m_:m_.group(1)+userchip.CSS+userchip.CHIP_FIXED,h,count=1).replace('</body>',userchip.JS+mynotes.CSS+mynotes.JS+'</body>',1)
+    h=h.replace('<header class="bar">','<header class="bar" style="display:none" aria-hidden="true">',1)
+    h=h.replace('<nav class="drawer"','<nav class="drawer" style="display:none" aria-hidden="true"',1)
+    h=h.replace('<body>','<body><nav class="sitenav" hidden></nav>',1)
+    h=gnav.bar(h,dst)
+    h=h.replace(own_notes,HOME_START+own_notes,1)
+    h=h.replace('</head>',SHEET_UI_CSS+'</head>',1)
     open(R+dst,'w',encoding='utf8').write(h)
 shutil.copy(W+'necronx-reap.html',R+'necronx-reap.html')
 # 固定團排時間（試用版）

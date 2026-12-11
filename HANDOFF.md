@@ -70,3 +70,9 @@ python3 assemble.py      # 組裝所有頁面到 raid-notes（main）資料夾
 3. 「我的坐騎」完整清單頁（所有極本、圖騰）。
 4. 極本清單缺 6.0 終焉、7.2 澤蕾妮雅的繁中名稱（等版主確認）。
 5. 其他：網站快速導覽、貼文字自動辨識減傷軸、回報／建議信箱、筆記雲端同步、「版主做的其他工具」頁（ReFlo、Dressearch）、贊助按鈕（等版主給連結）。
+
+### 繁中 7.3 空白筆記、新手導覽與前後端同步更新
+- 用 assemble.py 建置；新站頁 m8s-tour.html、necronx-blank.html、seiryu-un.html、cloud-of-darkness-chaotic.html、forked-tower-blood.html 首次發布需一併新增到 Pages 的 main，不只是覆蓋既有頁。保持 GitHub 原本分支和部署順序，不發布未經同意的版本。
+- 新的減傷文字匯入不傳資料，只在確認後追加本機減傷；M8 示範和正式頁的儲存鍵分開。即時多人共編尚未開放。
+- extra_notes.py 從 cb/ 固定版本 Cactbot 資料組裝。力之塔和滅本的減傷欄以一個 8 人小隊為單位；分支時間只是參考。首頁的絕本仍按開放版本排序，Dancing Mad 標示國際服 7.51。
+- 揪團群組上限 5 個副本；既有超量群組保留。Discord 看板已改用色塊，依照原流程部署後於看板下一次更新才生效。這批不需要 D1 新欄位。

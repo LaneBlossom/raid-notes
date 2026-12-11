@@ -829,11 +829,11 @@ function fill(d,t,duration=STEP){
 function confShort(c){const d=new Date(c.date+'T00:00');let n=99;const miss=new Set(),sb=new Map();
   for(let t=c.from;t<c.to;t+=STEP){const r=fill(d,t);n=Math.min(n,r.n);r.miss.forEach(x=>miss.add(x));r.subs.forEach(x=>sb.set(x.slot,x))}
   const ms=comp().filter(x=>miss.has(x)&&team().members.some(m=>m.slot===x)),sig=ms.join(',');return {n,total:comp().length,miss:ms,subs:[...sb.values()],sig,short:ms.length>0,warn:ms.length>0&&c.keep!==sig}}
-function bestOfDay(d,minDuration=30){
+function bestOfDay(d,minDuration=30,earliest=0){
   const total=comp().length, minimum=Math.min(6,total);
   let best=null;
   // Score a whole window, with the same lineup for all of it.
-  for(let from=0;from+minDuration<=SPAN;from+=STEP){
+  for(let from=earliest;from+minDuration<=SPAN;from+=STEP){
     let fit=fill(d,from,minDuration);
     if(fit.n<minimum||(best&&fit.n<best.n))continue;
     let lo=minDuration/STEP,hi=(SPAN-from)/STEP;
@@ -849,16 +849,18 @@ function bestOfDay(d,minDuration=30){
   return best;
 }
 const subTxt=b=>b.subs&&b.subs.length?'・'+b.subs.map(x=>`${x.slot} 由支援 ${nameOf(x.m)} 補`).join('、'):'';
-function suggest(weekStart){
+// Compare the actual start instant, including overnight slots and any display time zone.
+function nextSlot(d,at){return Math.max(0,Math.floor((at-TZ.instant(iso(d),0))/(STEP*60000))+1)*STEP}
+function suggest(weekStart,at=Date.now()){
   const out=[];
   for(let k=0;k<7;k++){
-    const d=addD(weekStart,k),b=bestOfDay(d);
+    const d=addD(weekStart,k),earliest=nextSlot(d,at),b=bestOfDay(d,STEP,earliest);
     if(!b)continue;
     out.push(b);
-    const long=bestOfDay(d,Math.max(60,b.to-b.from+30));
+    const long=bestOfDay(d,Math.max(60,b.to-b.from+30),earliest);
     if(long)out.push(long);
   }
-  return out.sort((a,b)=>b.n-a.n||(b.to-b.from)-(a.to-a.from)||a.d-b.d);
+  return out.sort((a,b)=>TZ.instant(a.date,a.from)-TZ.instant(b.date,b.from)||b.n-a.n||(b.to-b.from)-(a.to-a.from));
 }
 
 /* ===== 畫面 ===== */
@@ -912,7 +914,7 @@ function renderWeek(){
       +rest.map(s=>{const full=s.n===s.total,sb=subs(s);
         return `<div class="sr"><div class="sr-d">${dayT(TZ.parseDay(TZ.at(s.date,s.from).date))}</div><div class="sr-t">${TZ.at(s.date,s.from).clock} – ${TZ.at(s.date,s.to).date===TZ.at(s.date,s.from).date?TZ.at(s.date,s.to).clock:'週'+WD[wdi(TZ.parseDay(TZ.at(s.date,s.to).date))]+' '+TZ.at(s.date,s.to).clock}</div><div class="sr-n"><span class="pill ${full?'ok':'warn'}">${s.n}/${s.total}${full?' 全員':''}</span> <span class="pill" title="${s.to-s.from} 分鐘">${(s.to-s.from)/STEP} 飯</span>${s.miss.length?`<span class="miss">缺 ${s.miss.join('、')}</span>`:''}${sb?`<span class="subs">支援 ${sb}</span>`:''}</div><div class="sr-a">${lead?`<button type="button" class="pri" data-conf="${s.date}|${s.from}|${s.to}">就這個時間</button>`:''}</div></div>`}).join('')+'</div>';
   }
-  $('#sug').innerHTML=h||'<p class="none">這週還湊不到 6 人，請大家先到「月顯示」填時間。</p>';
+  $('#sug').innerHTML=h||'<p class="none">這週沒有還能預約的推薦時段。</p>';
   // 週表
   let g='<div></div>'; for(let k=0;k<7;k++){const d=addD(wkStart,k);const cfk=t.conf.find(c=>c.date===iso(d));g+=`<div class="hd${iso(d)===today?' today':''}${cfk?' cfd':''}">週${WD[wdi(d)]}<small>${md(d)}</small>${cfk?`<span class="cfb${confShort(cfk).warn?' w':''}">${confShort(cfk).warn?'缺人':'團練 '+dayClock(iso(d),cfk.from)}</span>`:''}</div>`}
   const mem=[...t.members].sort((a,b)=>(isSub(a)-isSub(b))||SLOTS.indexOf(a.slot)-SLOTS.indexOf(b.slot));
@@ -994,7 +996,7 @@ function renderMonth(){
     const a=dayOf(db.me.id,d); const c=conf[iso(d)];
     let s=''; if(a.off) s='<span class="s of">請假</span>'; else if(a.from!=null) s=`<span class="s ${a.custom?'cu':'ok'}">${isTwDay(a.from,a.to)?'整天':zoneRange(iso(d),a.from,a.to)}</span>`;
     if(c) s+=`<span class="s pr"><i class="ic ic-swords"></i> 團練 ${dayClock(iso(d),c.from)}</span>`;
-    else if(showTeam&&d>=new Date(today+'T00:00')){const b=bestOfDay(d); if(b) s+=`<span class="s tm ${b.n>=b.total?'t8':'t7'}" title="${b.miss.length?'缺 '+b.miss.join('、'):'全員到齊'}${subTxt(b)}"><i class="ic ic-users"></i>${b.n}/${b.total} ${dayClock(iso(d),b.from)}・${(b.to-b.from)/STEP} 飯</span>`}
+    else if(showTeam){const b=bestOfDay(d,STEP,nextSlot(d,Date.now())); if(b) s+=`<span class="s tm ${b.n>=b.total?'t8':'t7'}" title="${b.miss.length?'缺 '+b.miss.join('、'):'全員到齊'}${subTxt(b)}"><i class="ic ic-users"></i>${b.n}/${b.total} ${dayClock(iso(d),b.from)}・${(b.to-b.from)/STEP} 飯</span>`}
     h+=`<button type="button" class="dy${d.getMonth()!==m?' out':''}${iso(d)===today?' today':''}" data-day="${iso(d)}"><span class="n">${d.getDate()}</span>${s}</button>`}
   $('#mo').innerHTML=h;
 }
@@ -1288,10 +1290,10 @@ function openDay(k){
   dayKey=k; const d=new Date(k+'T00:00'); const o=mine().ov[k]; const a=dayOf(db.me.id,d);
   $('#dayTitle').textContent=`${md(d)}（週${WD[wdi(d)]}） · ${zoneHint()}`;
   timeOpts($('#dFrom'),a.from!=null?a.from:1140); timeOpts($('#dTo'),a.to!=null?a.to:1380,STEP);
-  const b=bestOfDay(d), c=team().conf.find(x=>x.date===k), lead=canConf(team());
+  const b=bestOfDay(d,STEP,nextSlot(d,Date.now())), c=team().conf.find(x=>x.date===k), lead=canConf(team());
   $('#dayTeam').innerHTML=c?`<span class="hint"><i class="ic ic-swords"></i> 這天已確定團練 ${zoneRange(k,c.from,c.to)}</span>`
     :b?`<span class="hint"><i class="ic ic-users"></i> 全團：${zoneRange(k,b.from,b.to)}，${b.n}/${b.total} 人${b.miss.length?'（缺 '+b.miss.join('、')+'）':'，全員到齊'}${subTxt(b)}</span>${lead?` <button type="button" data-conf="${k}|${b.from}|${b.to}">就這個時間</button>`:''}`
-    :'<span class="hint"><i class="ic ic-users"></i> 這天全團湊不到 6 人以上</span>';
+    :'<span class="hint"><i class="ic ic-users"></i> 這天沒有還能預約的推薦時段</span>';
   setDayMode(o?(o.off?'off':'custom'):'tpl'); if((a.from!=null&&a.from<17*60))barFull=true; drawDayBar(); $('#dayDlg').showModal();
 }
 document.querySelectorAll('[data-dm]').forEach(b=>b.addEventListener('click',()=>setDayMode(b.dataset.dm)));
@@ -1522,18 +1524,23 @@ function boardPayload(){
   const sg=suggest(ws).filter(x=>!conf.some(c=>c.date===x.date)).slice(0,4);
   const day=d=>`週${WD[wdi(d)]} ${md(d)}`;
   let desc=conf.length?conf.map(c=>{const d=new Date(c.date+'T00:00');const b=bestOfDay(d);return `⚔️ **已確定團練：${day(d)}　${tlabel(c.from)} – ${tlabelL(c.to)}**${b?`　${b.n}/${b.total}`:''}`}).join('\n'):'還沒確定團練時間';
-  const cand=sg.map(x=>`${x.n>=x.total?'🟢':'🟡'} ${day(x.d)}　${tlabel(x.from)}–${tlabelL(x.to)}　${(x.to-x.from)/STEP} 飯・${x.n}/${x.total}${x.miss.length?'・缺 '+x.miss.join('、'):''}${subTxt(x)}`).join('\n')||'這週還湊不到 6 人以上';
+  const cand=sg.map(x=>`${x.n>=x.total?'◆':'·'} ${day(x.d)}　${tlabel(x.from)}–${tlabelL(x.to)}　${(x.to-x.from)/STEP} 飯・${x.n}/${x.total}${x.miss.length?'・缺 '+x.miss.join('、'):''}${subTxt(x)}`).join('\n')||'這週沒有還能預約的推薦時段';
   const mains=comp(); const byS={}; t.members.forEach(m=>{if(!isSub(m))byS[m.slot]=m});
   const days=Array.from({length:7},(_,i)=>addD(ws,i));
-  const row=(title,cells)=>title.padEnd(4)+' '+cells.map(x=>String(x).length===1?' '+x+' ':String(x).padStart(3)).join(' ')+'\n';
-  let grid=row('', ['Tue','Wed','Thu','Fri','Sat','Sun','Mon']);
-  for(const sl of mains){const m=byS[sl];grid+=row(sl,days.map(d=>{if(!m)return '-';const a=dayOf(m.uid,d);return a.off?'X':a.from==null?'.':'O'}))}
-  grid+=row('#',days.map(d=>bestOfDay(d)?.n||0));
-  grid+=row('*',days.map(d=>conf.some(c=>c.date===iso(d))?'*':'-'));
+  // Outside a code fence, Discord draws keycaps and squares at its normal emoji width.
+  const keycap=n=>String(n)+'\uFE0F\u20E3';
+  const row=(title,cells)=>'`'+title.padEnd(4,'\u00A0')+'` '+cells.join(' ')+'\n';
+  let grid=row('WD',[2,3,4,5,6,7,1].map(keycap));
+  for(const sl of mains){
+    const m=byS[sl];
+    grid+=row(sl,days.map(d=>{if(!m)return '⬜';const a=dayOf(m.uid,d);return a.off?'🟥':a.from==null?'⬛':'🟩'}));
+  }
+  grid+=row('#',days.map(d=>keycap(bestOfDay(d)?.n||0)));
+  grid+=row('*',days.map(d=>{return conf.some(c=>c.date===iso(d))?'🟦':'⬛'}));
   const subs=t.members.filter(isSub);
   return {username:'Raid Notes 團練',embeds:[{title:`📅 ${t.name}｜本週 ${md(ws)}（二）– ${md(we)}（一）`,color:conf.length?0x23a55a:0xf0b232,
     description:desc+(r?`\n📋 ${r.cat}・${r.name}`:''),
-    fields:[{name:'✨ 可以打的時段',value:cand},{name:'👥 這週誰有空',value:'```\n'+grid+'```週二至下週一｜O 有空・X 請假・. 沒空／沒填・- 空位\n# 可打人數・* 已排團練'+(subs.length?`\n替補：${subs.map(m=>nameOf(m)+'（'+(m.covers||[]).join('/')+'）').join('、')}`:'')}],
+    fields:[{name:'✨ 可以打的時段',value:cand},{name:'👥 這週誰有空',value:grid+'週二至下週一｜🟩 有空・🟥 請假・⬛ 沒空／沒填・⬜ 空位\n# 可打人數・🟦 已排團練'+(subs.length?`\n替補：${subs.map(m=>nameOf(m)+'（'+(m.covers||[]).join('/')+'）').join('、')}`:'')}],
     footer:{text:'Raid Notes 團練喬時間・最後更新'},timestamp:new Date().toISOString()}]};
 }
 async function dcPost(body,editId){

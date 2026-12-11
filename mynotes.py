@@ -12,7 +12,7 @@ for k, z, e, groups in gnav.CAT:
                 if h.endswith('-guide.html'):
                     continue
                 lab = h[:-5]
-                key = {'m8s-blank': 'm8sb-', 'tea-blank': 'teab-'}.get(lab, lab + 'b-')
+                key = {'m8s-blank': 'm8sb-', 'tea-blank': 'teab-', 'necronx-blank': 'necronempty-', 'seiryu-un': 'seiryuun-', 'cloud-of-darkness-chaotic': 'cloudofdarknesschaotic-', 'forked-tower-blood': 'forkedtowerblood-'}.get(lab, lab + 'b-')
                 PAGES.append({'k': key, 'h': h, 'c': code, 'n': name, 'id': lab.replace('-blank', '')})
 PAGES += [{'k': 'm8s-', 'h': 'm8s.html', 'c': 'M8S', 'n': '呼嘯之劍（版主筆記）', 'id': 'm8s'},
           {'k': 'tea-', 'h': 'tea.html', 'c': 'TEA', 'n': '絕亞歷山大（版主筆記）', 'id': 'tea'}]

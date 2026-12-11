@@ -1,0 +1,8 @@
+
+.rn-mech-tag{border:1px solid var(--line);border-radius:4px!important}
+.rn-hide-mech-tags .rn-mech-tag{display:none!important}
+.rn-tour,.rn-home-start{margin:16px 0;padding:14px 18px;border:1px solid var(--line);background:var(--panel);border-radius:8px}
+.rn-tour h2,.rn-home-start h2{margin:0 0 8px}.rn-tour p,.rn-home-start p{margin:5px 0 10px}.rn-tour nav,.rn-start-links{display:flex;gap:8px;flex-wrap:wrap}
+.rn-tour button,.rn-tour a,.rn-start-links>*{padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--fg);text-decoration:none;cursor:pointer}
+.rn-tour button[aria-current]{box-shadow:0 0 0 2px var(--accent);font-weight:700}.rn-tour [role=status]{margin-block:10px 0;min-height:1.4em}
+.rn-home-start details{margin-top:8px}.rn-home-start summary{cursor:pointer;font-weight:700}.rn-home-start ul{padding-inline-start:1.4em;margin-block:6px 0}

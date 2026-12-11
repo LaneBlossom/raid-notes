@@ -79,4 +79,22 @@ await call('PUT','/api/teams/'+fixed.id+'/conf',tw,{conf:[{date,from:1200,to:132
 await change(tw,'fill',{revision:3,slot:5,job},409);
 await Promise.all(background);
 console.log('PASS: private request, withdraw/reject, owner approval, self-fill race, no displaced players, profile preference unchanged, conflict blocked');
+
+
+const capRaids=['necron','ifrit','garuda','titan','levi','ramuh'];
+await call('POST',root+'/groups',owner,{name:'Too many',raids:capRaids},400);
+const settingsPath=root+'/groups/'+g+'/settings';
+await call('PATCH',settingsPath,owner,{raids:capRaids.slice(0,5)});
+await call('PATCH',settingsPath,owner,{raids:capRaids},400);
+sql.prepare("UPDATE pool_groups SET settings=json_set(settings, '$.raids', json(?)) WHERE id=?").run(JSON.stringify(capRaids),g);
+await call('PATCH',settingsPath,owner,{name:'Legacy name preserved'});
+let legacy=(await call('GET',root,owner)).groups[g];
+assert.deepEqual(legacy.raids,capRaids);
+await call('PATCH',settingsPath,owner,{raids:[...capRaids.slice(0,5),'shiva']},400);
+await call('PATCH',settingsPath,owner,{raids:capRaids.slice(1)});
+legacy=(await call('GET',root,owner)).groups[g];
+assert.deepEqual(legacy.raids,capRaids.slice(1));
+console.log('PASS: group raid cap; legacy settings retained');
+
+
 sql.close();

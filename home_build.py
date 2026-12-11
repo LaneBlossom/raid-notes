@@ -19,7 +19,11 @@ CAT = [
             ('M11S', '霸王', [('m11s.html', '空白筆記')]), ('M12S', '林德布魯姆', [('m12s.html', '空白筆記')])]),
     ]),
     ('ex', '極神', 'EXTREME', [
-        ('7.3', 'DAWNTRAIL', [('EX', '極永恆黑暗', [('necronx.html', '時間軸小抄'), ('necronx-guide.html', '攻略整合')])]),
+        ('7.3', 'DAWNTRAIL', [('EX', '極永恆黑暗', [('necronx.html', '時間軸小抄'), ('necronx-blank.html', '空白筆記'), ('necronx-guide.html', '攻略整合')])]),
+    ]),
+    ('other', '其他高難', 'OTHER', [
+        ('幻巧・繁中 7.3', 'UNREAL', [('幻', '青龍征魂戰', [('seiryu-un.html', '空白筆記')])]),
+        ('多人高難', 'ALLIANCE', [('滅', '黑暗之雲激鬥戰', [('cloud-of-darkness-chaotic.html', '空白筆記')]), ('力之塔', '兩歧塔・新月島', [('forked-tower-blood.html', '空白筆記')])]),
     ]),
     ('ult', '絕境戰', 'ULTIMATE', [
         ('紅蓮・漆黑', 'SB / ShB', [
@@ -27,7 +31,7 @@ CAT = [
             ('TEA', '絕亞歷山大', [('tea-blank.html', '空白筆記'), ('tea-guide.html', '攻略整合')])]),
         ('曉月・金曦', 'EW / DT', [
             ('DSR', '絕龍詩', [('dsr.html', '空白筆記')]), ('TOP', '絕歐米茄', [('top.html', '空白筆記')]),
-            ('FRU', '絕伊甸', [('fru.html', '空白筆記')]), ('DMU', 'Dancing Mad', [('dmu.html', '空白筆記')])]),
+            ('FRU', '絕伊甸', [('fru.html', '空白筆記')]), ('DMU', 'Dancing Mad（國際服 7.51）', [('dmu.html', '空白筆記')])]),
     ]),
 ]
 FEATURED = [

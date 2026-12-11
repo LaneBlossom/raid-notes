@@ -281,6 +281,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 #outRecent summary,#lockedRecent summary{cursor:pointer;padding:8px 0}
 .ses[data-key]{scroll-margin-top:84px}
 .ses.out-focus{outline:2px solid currentColor;outline-offset:2px}
+ .pl .g-identity{min-width:0;flex:1}.pl .g-heading{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 14px}.pl .g-heading h1{margin:0;overflow-wrap:anywhere}.pl #gRaidLine{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.pl .g-raid{display:inline-block;font-size:.76rem;font-weight:650;padding:2px 7px;border:1px solid var(--pl-line);border-radius:4px;color:var(--fg);background:var(--surface)}.pl .g-raid-more{font-size:.78rem}.pl .g-raid-more summary{cursor:pointer}.pl .g-raid-more>div{display:flex;flex-wrap:wrap;gap:4px}
 </style>
 <nav class="sitenav" hidden></nav>
 <main class="pl" id="pl">
@@ -306,7 +307,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 <div id="poolTZ" class="hint" style="text-align:right;margin:6px 0 10px"></div>
 <a class="backl" id="backG" href="#">← 我的揪團群組</a>
 <div class="gh">
-  <div><h1 id="gName"></h1><div class="sub" id="gSub"></div></div>
+  <div class="g-identity"><div class="g-heading"><h1 id="gName"></h1><div id="gRaidLine" aria-label="這團會刷的副本"></div></div><div class="sub" id="gSub"></div></div>
   <div class="rt"><select class="gsel" id="gSel" aria-label="切換群組"></select><button type="button" id="gSet" hidden>群組設定</button></div>
 </div>
 <div class="stbar" id="stBar"><span class="stl">我在這群組的狀態</span><div class="sts" id="sts"></div><span class="stn" id="stNote"></span></div>
@@ -406,7 +407,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
   <div class="row" id="poolHook"><label>Discord 通知 <small id="poolHookState"></small> <input id="poolWebhook" type="password" placeholder="貼上新的 Webhook 網址" autocomplete="off" maxlength="240"></label><label><input id="poolClearHook" type="checkbox">停用通知</label></div>
   <div class="lbl">在刷的本</div>
   <div class="sugg" id="sSugg"></div>
-  <div class="chips" id="sChips"></div>
+  <p class="hint" id="sCount" aria-live="polite"></p><div class="chips" id="sChips"></div>
   <div class="xv" id="sVer"></div>
   <div class="xl" id="sList"></div>
   <div class="row"><label><input type="checkbox" id="sSelfFill"> 允許成員直接補空位</label><span class="hint">沒勾選時，補位需由開團者或團主確認。</span></div>
@@ -705,9 +706,10 @@ function suggestions(){
   /* 每天先挑最好的一場；同一天如果還有「不重疊」而且湊得到 7–8 人的時段，再多列一場（最多兩場）。
      這群組已經定案的場次只擋住那段時間，不會整天都不排。 */
   const g=G(),out=[],LEN=120,matchMemo=new Map(),ov=(a,b,c,d)=>a<d&&c<b;
-  for(let i=0;i<7;i++){const d=addD(today,i),di=iso(d);const locked=g.sess.filter(s=>s.state==='lock'&&s.date===di);const all=[];
+  const at=Date.now(),first=TZ.parseDay(TZ.nowTaipei(at).date);
+  for(let i=0;i<7;i++){const d=addD(first,i),di=iso(d);const locked=g.sess.filter(s=>s.state==='lock'&&s.date===di);const all=[];
     for(const r of g.raids){for(let h=18*60;h<=23*60;h+=30){
-      if(i===0&&h<=twMinutes())continue;
+      if(TZ.instant(di,h)<=at)continue;
       if(locked.some(s=>ov(h,h+LEN,s.from,s.from+120)))continue;
       const c=g.members.filter(u=>wants(u,r)&&freeAt(u,d,h,LEN));if(c.length<7)continue;
       const key=r+':'+c.join(',');let m=matchMemo.get(key);if(!m){m=match(c,r);matchMemo.set(key,m)}if(m.n<7)continue;const need=m.a.filter(x=>x&&st(x.uid,r)==='need').length;
@@ -885,6 +887,10 @@ function render(){
   if(listMode||!G()){listMode=true; $('#gList').hidden=false; $('#gView').hidden=true;renderList();return}
   const g=G();
   $('#gName').textContent=g.name;
+  const raids=g.raids.map(r=>dispName(r));
+  $('#gRaidLine').innerHTML=raids.length?raids.slice(0,MAX_POOL_RAIDS).map(r=>'<span class="g-raid">'+esc(r)+'</span>').join('')+
+    (raids.length>MAX_POOL_RAIDS?'<details class="g-raid-more"><summary>＋'+(raids.length-MAX_POOL_RAIDS)+'</summary><div>'+raids.slice(MAX_POOL_RAIDS).map(r=>'<span class="g-raid">'+esc(r)+'</span>').join('')+'</div></details>':''):
+    '<span class="hint">還沒選要刷的副本</span>';
   $('#gSub').innerHTML=`揪團群組・${g.members.length} 人・加入碼 <b>${esc(g.code)}</b><button type="button" class="invite-action" id="cpInv" title="複製邀請連結" aria-label="複製邀請連結"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>`;
   $('#gSel').innerHTML=Object.entries(db.groups).map(([id,x])=>`<option value="${id}"${id===db.cur?' selected':''}>${esc(x.name)}</option>`).join('')+'<option value="+new">＋ 建立新群組</option><option value="+join">＋ 用加入碼加入</option>';
   $('#gSet').hidden=!staff(db.me);
@@ -1026,14 +1032,17 @@ function renderTpl(){const w=gWeek(db.me);
   WD.forEach((_,k)=>{const el=$(`[data-bar="${k}"]`);drawBar(el,w[k],k,lo);bindBar(el,k,lo)})}
 
 /* ===== 群組設定 ===== */
+const MAX_POOL_RAIDS=5;
 let sDraft=null,sVer='7.0';
 function memberWants(){const g=G();const cnt={};g.members.forEach(u=>Object.keys(P(u).st||{}).forEach(r=>{if(st(u,r)==='need')cnt[r]=(cnt[r]||0)+1}));return cnt}
 function renderSet(){const cnt=memberWants();
   const top=Object.entries(cnt).filter(([r])=>!sDraft.raids.includes(r)).sort((a,b)=>b[1]-a[1]).slice(0,3);
   $('#sSugg').innerHTML=top.length?'成員最多人想刷：'+top.map(([r,n])=>`<b>${esc(rName(r))}</b> ${n} 人`).join('、'):'';
+  const maxed=sDraft.raids.length>=MAX_POOL_RAIDS;
+  $('#sCount').textContent='已選 '+sDraft.raids.length+'／'+MAX_POOL_RAIDS+(sDraft.raids.length>MAX_POOL_RAIDS?'，舊群組原有項目會保留；可先取消再新增。':maxed?'，先取消一個才能再選。':'');
   $('#sChips').innerHTML=sDraft.raids.map(r=>`<span class="chip">${esc(r==='unreal'&&G().unrealName?G().unrealName:rName(r))}</span>`).join('')||'<span class="hint">還沒選</span>';
   $('#sVer').innerHTML=EXP.map(([v,t])=>`<button type="button" data-ver="${v}" class="${v===sVer?'on':''}">${t}</button>`).join('');
-  $('#sList').innerHTML=RAIDS.filter(r=>r.v===sVer).map(r=>`<label><input type="checkbox" data-pick="${r.id}"${sDraft.raids.includes(r.id)?' checked':''}><span>${esc(r.v==='幻'?r.n:'極 '+r.n)}${r.m?' <small class="mount-pick">坐騎：'+esc(r.m)+'</small>':''}${cnt[r.id]?' <small>・'+cnt[r.id]+' 人想刷</small>':''}</span></label>`).join('');
+  $('#sList').innerHTML=RAIDS.filter(r=>r.v===sVer).map(r=>`<label><input type="checkbox" data-pick="${r.id}"${sDraft.raids.includes(r.id)?' checked':maxed?' disabled':''}><span>${esc(r.v==='幻'?r.n:'極 '+r.n)}${r.m?' <small class="mount-pick">坐騎：'+esc(r.m)+'</small>':''}${cnt[r.id]?' <small>・'+cnt[r.id]+' 人想刷</small>':''}</span></label>`).join('');
   $$('#sOpen button').forEach(b=>b.classList.toggle('on',b.dataset.o===sDraft.open))}
 
 let fillDraft=null;
@@ -1263,7 +1272,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!DEMO&&pending&&t.clo
   }
   if(t.dataset.tot){const p=P(db.me);p.tot=p.tot||{};p.tot[t.dataset.tot]=Math.max(0,Math.min(99,+t.value||0));if(p.tot[t.dataset.tot]>=99)toast('圖騰滿了，可以去換坐騎！',1);save();render();return}
   if(t.dataset.wkov){const p=P(db.me);p.wkov=p.wkov||{};if(t.value)p.wkov[t.dataset.wkov]={k:t.value,until:iso(weekEnd())};else delete p.wkov[t.dataset.wkov];save();render();return}
-  if(t.dataset.pick){const r=t.dataset.pick;sDraft.raids=t.checked?[...sDraft.raids,r]:sDraft.raids.filter(x=>x!==r);renderSet()}
+  if(t.dataset.pick){const r=t.dataset.pick;if(t.checked&&sDraft.raids.length>=MAX_POOL_RAIDS){t.checked=false;return} sDraft.raids=t.checked?[...sDraft.raids,r]:sDraft.raids.filter(x=>x!==r);renderSet()}
   if(t.id==='gSel'){if(t.value[0]==='+'){groupPrompt(t.value==='+new'?'create':'join');t.value=db.cur;return}openG(t.value)}
 });
 $('#setDlg').addEventListener('close',()=>{

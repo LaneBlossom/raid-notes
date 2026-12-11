@@ -1,11 +1,9 @@
 """Blank-note data for ultimates and AAC heavyweight from cactbot, handling
 branches (jump/forcejump), enrage sequences and per-phase clocks."""
 import re, json, os, sys
-import opencc
 sys.path.insert(0, '/home/claude/work')
 from gen_cb import trigger_tags, RESP, CIRC  # noqa
 W = '/home/claude/work/'
-S2T = opencc.OpenCC('s2t')
 BAD = re.compile(r'enrage|wipe|fail|reset', re.I)
 DROP = ['(cast)', '(damage)', '(hit)', '(hits)', '(jump)', '(telegraphs)', '(telegraph)', '(詠唱)', '(傷害)', '(命中)', '(跳)', '(预兆)', '(預兆)',
         '(咏唱)', '(伤害)', '(判定)']
@@ -15,12 +13,15 @@ def _pairs(ts, loc):
     a = ts.index(f"'locale': '{loc}'")
     b = ts.index("'replaceText': {", a)
     c = ts.index('\n      },', b)
+    if loc == 'cn':
+        import opencc
+        converter = opencc.OpenCC('s2t')
     out = []
     for k, v in re.findall(r"^\s*'((?:[^'\\]|\\.)*)': '((?:[^'\\]|\\.)*)',", ts[b:c], re.M):
         k = k.replace("\\'", "'").replace('\\\\', '\\')
         v = v.replace("\\'", "'")
         if loc == 'cn':
-            v = S2T.convert(v)
+            v = converter.convert(v)
         try:
             out.append((re.compile(k, re.I), v))
         except re.error:

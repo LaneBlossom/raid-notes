@@ -58,11 +58,11 @@ function fill(T,d,t,duration=STEP){
   })(0, new Set(), []);
   return { n: avail.length + best.length, miss: miss.filter(s => !best.some(b => b.slot === s)), subs: best };
 }
-function bestOfDay(T, d, minDuration=30){
+function bestOfDay(T, d, minDuration=30, earliest=0){
   const total=T.comp.length, minimum=Math.min(6,total);
   let best=null;
   // Score a whole window, with the same lineup for all of it.
-  for(let from=0;from+minDuration<=SPAN;from+=STEP){
+  for(let from=earliest;from+minDuration<=SPAN;from+=STEP){
     let fit=fill(T, d,from,minDuration);
     if(fit.n<minimum||(best&&fit.n<best.n))continue;
     let lo=minDuration/STEP,hi=(SPAN-from)/STEP;
@@ -134,35 +134,37 @@ async function requireLeader(env, u, id, dep) {
 
 /* ---------- Discord ---------- */
 function boardPayload(T) {
-  const ws = resetWeek(twNow()), we = addD(ws, 6);
+  const at = twNow(), ws = resetWeek(at), we = addD(ws, 6);
   const conf = T.conf.filter(c => c.date >= iso(ws) && c.date <= iso(we)).sort((a, b) => a.date < b.date ? -1 : 1);
   const sg = [];
   for(let k=0;k<7;k++){
-    const d=addD(ws,k),b=bestOfDay(T,d);
+    const d=addD(ws,k),earliest=Math.max(0,Math.floor((at-d)/(STEP*60000))+1)*STEP;
+    const b=bestOfDay(T,d,STEP,earliest);
     if(!b||conf.some(c=>c.date===b.date))continue;
-    const long=bestOfDay(T,d,Math.max(60,b.to-b.from+30));
+    const long=bestOfDay(T,d,Math.max(60,b.to-b.from+30),earliest);
     sg.push(b);
     if(long)sg.push(long);
   }
-  sg.sort((a, b) => b.n - a.n || (b.to - b.from) - (a.to - a.from) || a.d - b.d);
+  sg.sort((a, b) => (a.d - b.d) + (a.from - b.from) * 60000 || b.n - a.n || (b.to - b.from) - (a.to - a.from));
   const desc = conf.length ? conf.map(c => { const d = new Date(c.date + 'T00:00Z'); const b = bestOfDay(T, d); const sh = confShort(T, c); return `${sh.warn ? '⚠️' : '⚔️'} **已確定團練：${dayName(d)}　${tl(c.from)} – ${tlL(c.to)}**　${sh.short ? `${sh.n}/${sh.total}・缺 ${sh.miss.join('、')}${sh.warn ? '（等團長決定）' : '（照樣打）'}` : `${sh.total}/${sh.total}`}${c.floors?.length?'｜這場打 '+c.floors.map(floorLabel).join('、'):''}`; }).join('\n') : '還沒確定團練時間';
-  const cand = sg.slice(0, 4).map(x => `${x.n >= x.total ? '🟢' : '🟡'} ${dayName(x.d)}　${tl(x.from)}–${tlL(x.to)}　${(x.to-x.from)/STEP} 飯・${x.n}/${x.total}${x.miss.length ? '・缺 ' + x.miss.join('、') : ''}${subTxt(x)}`).join('\n') || '這週還湊不到 6 人以上';
+  const cand = sg.slice(0, 4).map(x => `${x.n >= x.total ? '◆' : '·'} ${dayName(x.d)}　${tl(x.from)}–${tlL(x.to)}　${(x.to-x.from)/STEP} 飯・${x.n}/${x.total}${x.miss.length ? '・缺 ' + x.miss.join('、') : ''}${subTxt(x)}`).join('\n') || '這週沒有還能預約的推薦時段';
   const byS = {}; T.members.forEach(m => { if (m.slot !== 'SUB') byS[m.slot] = m; });
   // 跟網站一樣：橫軸是星期、縱軸是每個人
   const days = []; for (let k = 0; k < 7; k++) days.push(addD(ws, k));
-  // Discord emoji widths vary by OS. Only emit ASCII inside the fixed-width grid.
-  const row=(title,cells)=>title.padEnd(4)+' '+cells.map(x=>String(x).length===1?' '+x+' ':String(x).padStart(3)).join(' ')+'\n';
-  let grid=row('', ['Tue','Wed','Thu','Fri','Sat','Sun','Mon']);
+  // Outside a code fence, Discord draws keycaps and squares at its normal emoji width.
+  const keycap=n=>String(n)+'\uFE0F\u20E3';
+  const row=(title,cells)=>'`'+title.padEnd(4,'\u00A0')+'` '+cells.join(' ')+'\n';
+  let grid=row('WD',[2,3,4,5,6,7,1].map(keycap));
   for(const sl of T.comp){
     const m=byS[sl];
-    grid+=row(sl,days.map(d=>{if(!m)return '-';const a=dayOf(T.users[m.uid],d);return a.off?'X':a.from==null?'.':'O'}));
+    grid+=row(sl,days.map(d=>{if(!m)return '⬜';const a=dayOf(T.users[m.uid],d);return a.off?'🟥':a.from==null?'⬛':'🟩'}));
   }
-  grid+=row('#',days.map(d=>bestOfDay(T,d)?.n||0));
-  grid+=row('*',days.map(d=>{const c=conf.find(x=>x.date===iso(d));return c?(confShort(T,c).warn?'!':'*'):'-'}));
+  grid+=row('#',days.map(d=>keycap(bestOfDay(T,d)?.n||0)));
+  grid+=row('*',days.map(d=>{const c=conf.find(x=>x.date===iso(d));return c?(confShort(T,c).warn?'🟥':'🟦'):'⬛'}));
   const subs = T.members.filter(m => m.slot === 'SUB');
   return { username: 'Raid Notes 團練', allowed_mentions: { parse: [] }, embeds: [{ title: `📅 ${T.name}${planLabel(T) ? '・' + planLabel(T) : ''}｜本週 ${md(ws)}（二）– ${md(we)}（一）`, color: conf.length ? 0x23a55a : 0xf0b232,
     description: desc, url: 'https://laneblossom.github.io/raid-notes/sched.html',
-    fields: [{ name: conf.length ? '✨ 其他可以打的時段' : '✨ 可以打的時段', value: cand }, { name: '👥 這週誰有空', value: '```\n' + grid + '```週二至下週一｜O 有空・X 請假・. 沒空／沒填・- 空位\n# 可打人數・* 已排團練・! 團練缺人' + (subs.length ? `\n支援組：${subs.map(m => nameOf(m) + '（' + (m.covers || []).join('/') + '）').join('、')}` : '') }],
+    fields: [{ name: conf.length ? '✨ 其他可以打的時段' : '✨ 可以打的時段', value: cand }, { name: '👥 這週誰有空', value: grid + '週二至下週一｜🟩 有空・🟥 請假・⬛ 沒空／沒填・⬜ 空位\n# 可打人數・🟦 已排團練・🟥 團練缺人' + (subs.length ? `\n支援組：${subs.map(m => nameOf(m) + '（' + (m.covers || []).join('/') + '）').join('、')}` : '') }],
     footer: { text: 'Raid Notes 團練喬時間・自動更新' }, timestamp: new Date().toISOString() }] };
 }
 async function dcCall(url, body, msgId) {
@@ -244,6 +246,7 @@ function cleanComp(c) { if (!Array.isArray(c) || c.length !== 8 || !c.every(okSl
 /* ---------- 揪團：沿用同步碼身分，群組資料和固定團分開 ---------- */
 const POOL_NAMES = {"ifrit":"極 伊弗利特","garuda":"極 迦樓羅","titan":"極 泰坦","levi":"極 利維坦","ramuh":"極 拉姆","shiva":"極 濕婆","bism":"極 俾斯麥","ravana":"極 羅波那","sephi":"極 魔神賽菲羅特","nidhogg":"極 尼德霍格","sophia":"極 女神索菲亞","zurvan":"極 鬼神祖爾宛","susano":"極 須佐之男","lakshmi":"極 吉祥天女","shinryu":"極 神龍","byakko":"極 白虎","tsuku":"極 月讀","suzaku":"極 朱雀","seiryu":"極 青龍","rath":"極 火龍","titania":"極 緹坦妮雅","innoc":"極 無瑕靈君","hades":"極 黑迪斯","ruby":"極 紅寶石武器","wol":"極 光之戰士","emerald":"極 綠寶石武器","diamond":"極 鑽石武器","zodiark":"極 佐狄亞克","hydae":"極 海德林","endsinger":"極 終極之戰","barba":"極 巴爾巴莉希亞","rubi":"極 盧比坎特","golbez":"極 高貝扎","zeromus":"極 澤羅姆斯","vali":"極 艷翼蛇鳥","zoraal":"極 佐拉加","queen":"極 永恆女王","zelenia":"極 澤蓮尼亞","necron":"極 永恆黑暗","unreal":"本期幻巧戰"};
 const POOL_RAIDS = new Set(Object.keys(POOL_NAMES));
+const MAX_POOL_RAIDS = 5;
 const POOL_ROLES = [['騎士','戰士','暗黑騎士','絕槍戰士'],['白魔法師','占星術士'],['學者','賢者'],['武僧','龍騎士','忍者','武士','釤鐮客','蝰蛇劍士','吟遊詩人','機工士','舞者','黑魔法師','召喚師','赤魔法師','繪靈法師']];
 const POOL_TITLES = new Set('one sprout tank tank2 pure shield both heal4 melee melee2 range caster dps2 dps3 dps13 crys crys1'.split(' '));
 const poolDay = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && Number.isFinite(Date.parse(d+'T00:00Z')) && iso(new Date(d+'T00:00Z'))===d;
@@ -524,11 +527,13 @@ async function handlePool(p,M,b,u,env,ctx) {
   }
   if(p==='/api/pool/groups'&&M==='POST'){
     const name=clip(b.name,50).trim();if(!name)bad(400,'請輸入群組名稱');
+    const initial=poolSetting(b);
+    if(initial.raids.length>MAX_POOL_RAIDS)bad(400,'群組最多可選 5 個副本');
     const id='p'+rnd(12), code=rnd(4)+'-'+rnd(4);
     const n=await env.DB.prepare('SELECT count(*) AS n FROM pool_members WHERE uid=?').bind(u.id).first();
     if(n.n>=30)bad(409,'已加入 30 個群組');
     await env.DB.batch([
-      env.DB.prepare('INSERT INTO pool_groups(id,name,code,owner,settings,created) VALUES(?,?,?,?,?,?)').bind(id,name,code,u.id,JSON.stringify(poolSetting(b)),now()),
+      env.DB.prepare('INSERT INTO pool_groups(id,name,code,owner,settings,created) VALUES(?,?,?,?,?,?)').bind(id,name,code,u.id,JSON.stringify(initial),now()),
       env.DB.prepare('INSERT INTO pool_members(gid,uid,joined) VALUES(?,?,?)').bind(id,u.id,now())
     ]);return {id};
   }
@@ -563,13 +568,15 @@ async function handlePool(p,M,b,u,env,ctx) {
   }
   if(act==='settings'&&M==='PATCH'){
     if(!owner)bad(403,'只有團主能改群組設定');
+    const next=poolSetting({...settings,...b});
+    if(next.raids.length>MAX_POOL_RAIDS&&next.raids.some(r=>!settings.raids.includes(r)))bad(400,'群組最多可選 5 個副本，請先取消原有項目');
     const name=clip(b.name,50).trim()||g.name;
     let hook=g.webhook;
     if(Object.hasOwn(b,'webhook')){
       hook=clip(b.webhook,240).trim();
       if(hook&&!/^https:\/\/discord\.com\/api\/webhooks\/\d{17,20}\/[\w-]{30,160}$/.test(hook))bad(400,'Discord Webhook 格式不正確');
     }
-    await env.DB.prepare('UPDATE pool_groups SET name=?,settings=?,webhook=? WHERE id=?').bind(name,JSON.stringify(poolSetting({...settings,...b})),hook,id).run();
+    await env.DB.prepare('UPDATE pool_groups SET name=?,settings=?,webhook=? WHERE id=?').bind(name,JSON.stringify(next),hook,id).run();
     return {ok:true};
   }
   if(act==='rotate'&&M==='POST'){
