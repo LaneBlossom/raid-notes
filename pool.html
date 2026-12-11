@@ -795,6 +795,44 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 @media(max-width:650px){.pl .group-prog-top{display:grid;justify-content:stretch}.pl .group-prog-top .seg{width:max-content;max-width:100%}}
 @media(max-width:420px){.pl .group-prog-fields:not(.no-mount){grid-template-columns:repeat(2,minmax(0,1fr))}.pl .group-prog-fields:not(.no-mount) label:last-child{grid-column:1/-1}}
 
+
+/* Compact mouse/keyboard layout; keep touch targets large on phones and tablets. */
+@media(min-width:800px) and (pointer:fine){
+  .pl #myGroupDlg.wide{width:min(1240px,calc(100% - 32px));max-width:none;max-height:calc(100dvh - 24px);padding:13px 16px;font-size:14px;line-height:1.4}
+  .pl #myGroupDlg[open]{height:min(860px,calc(100dvh - 24px))}
+  .pl #myGroupDlg h3{font-size:17px;line-height:1.25;margin:0 0 4px}
+  .pl #myGroupDlg .hint{font-size:13px;line-height:1.35;margin:4px 0 8px}
+  .pl #myGroupDlg .gcard{padding:10px 12px;margin:0 0 8px}
+  .pl #myGroupDlg .gcard:last-child{margin-bottom:0}
+  .pl #myGroupDlg .gcard h2{font-size:16px;line-height:1.25;margin:0 0 4px}
+  .pl #myGroupDlg .pool-prefs-tabs,.pl #myGroupDlg #groupProgressVer{gap:5px;margin:0 0 7px}
+  .pl #myGroupDlg .pool-prefs-scroll{padding-block:2px 6px}
+  .pl #myGroupDlg .pool-prefs-footer{padding-top:6px}
+  .pl #myGroupDlg :is(button,input:not([type=checkbox]),select){font-size:13px;min-height:30px;padding:3px 8px;line-height:1.3}
+  .pl #myGroupDlg .group-prog-row{grid-template-columns:minmax(0,1.1fr) minmax(335px,1fr);align-items:center;gap:12px;padding:4px 0}
+  .pl #myGroupDlg .group-prog-top{min-width:0;flex-wrap:nowrap}
+  .pl #myGroupDlg .group-prog-top strong{font-size:14px}
+  .pl #myGroupDlg .group-prog-top small{font-size:12px}
+  .pl #myGroupDlg .group-prog-fields{grid-template-columns:minmax(82px,.9fr) minmax(88px,.85fr) minmax(148px,1.5fr);align-items:center;gap:8px;max-width:none}
+  .pl #myGroupDlg .group-prog-fields.no-mount label{grid-column:3}
+  .pl #myGroupDlg .group-prog-fields label{display:flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap}
+  .pl #myGroupDlg .group-own-label{min-height:30px}
+  .pl #myGroupDlg .group-own-label input{width:15px;height:15px}
+  .pl #myGroupDlg .group-prog-fields :is(input[type=number],select){width:auto;min-width:0;min-height:30px;font-size:13px;padding:3px 5px}
+  .pl #myGroupDlg .group-prog-fields input[type=number]{width:48px}
+  .pl #myGroupDlg .group-prog-fields .progress-level{flex:1}
+  .pl #myGroupDlg .group-prog-fields .progress-level img{width:17px;height:17px}
+  .pl #myGroupDlg .group-prog-row .seg{flex:none}
+  .pl #myGroupDlg .group-prog-row .seg button{min-height:30px;padding:3px 7px}
+  .pl #myGroupDlg #poolDateOff :is(button,input),.pl #myGroupDlg #poolMonthGrid button,.pl #myGroupDlg .tpl-pickers :is(select,button){min-height:30px;font-size:13px}
+}
+@media(min-width:800px) and (max-height:660px) and (pointer:fine){
+  .pl #myGroupDlg .group-prog-row{padding-block:2px}
+}
+@media(max-width:799px),(pointer:coarse){
+  .pl #myGroupDlg :is(.pool-prefs-tabs,#groupProgressVer,.pool-prefs-footer) button{min-height:44px}
+}
+
 .pl .pool-custom-title{display:inline-block;max-width:100%;overflow-wrap:anywhere;padding:1px 6px;margin-inline:4px;border:1px solid var(--accent);border-radius:5px;color:var(--fg);background:color-mix(in srgb,var(--accent) 13%,var(--surface));font-size:.72rem;font-weight:800}
 .pl #groupTitleDlg{max-width:min(420px,calc(100% - 24px));box-sizing:border-box}
 .pl #groupTitleName{width:100%;box-sizing:border-box;font-size:16px}
@@ -828,6 +866,12 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 .ses[data-key]{scroll-margin-top:84px}
 .ses.out-focus{outline:2px solid currentColor;outline-offset:2px}
  .pl .g-identity{min-width:0;flex:1}.pl .g-heading{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 14px}.pl .g-heading h1{margin:0;overflow-wrap:anywhere}.pl #gRaidLine{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.pl .g-raid{display:inline-block;font-size:.76rem;font-weight:650;padding:2px 7px;border:1px solid var(--pl-line);border-radius:4px;color:var(--fg);background:var(--surface)}.pl .g-raid-more{font-size:.78rem}.pl .g-raid-more summary{cursor:pointer}.pl .g-raid-more>div{display:flex;flex-wrap:wrap;gap:4px}
+.pl #poolInviteDlg{box-sizing:border-box;width:min(480px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+.pl #poolInviteDlg label{display:grid;gap:4px;margin:10px 0}
+.pl #poolInviteDlg :is(input,select){box-sizing:border-box;width:100%;min-width:0;min-height:44px;font-size:16px}
+.pl #poolInviteDlg .row{flex-wrap:wrap;gap:8px}
+.pl #poolInviteDlg button{min-height:44px}
+.pl #poolInviteError{margin:8px 0;font-weight:650;color:var(--fg);border-inline-start:3px solid #c47d22;padding-inline-start:8px}
 </style>
 <nav class="sitenav" hidden></nav>
 <main class="pl" id="pl">
@@ -835,6 +879,21 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 <dialog id="groupDialog"><form id="groupForm">
   <h2 id="groupTitle"></h2><label><span id="groupField"></span> <input id="groupInput" autocapitalize="characters" autocomplete="off"></label>
   <div class="row"><button type="submit" value="cancel" formnovalidate>取消</button><button type="submit" value="ok" class="pri">確定</button></div>
+</form></dialog>
+<dialog id="poolInviteDlg" aria-labelledby="poolInviteTitle"><form id="poolInviteForm">
+  <h2 id="poolInviteTitle">加入揪團</h2>
+  <label>群組加入碼<input id="poolInviteCode" required maxlength="12" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+  <div id="poolInviteNew">
+    <p class="hint">第一次來？填遊戲名稱、選主職就能加入。</p>
+    <label>遊戲名稱<input id="poolInviteName" maxlength="40" autocomplete="off"></label>
+    <label>主職<select id="poolInviteJob"></select></label>
+  </div>
+  <div id="poolInviteRestore" hidden>
+    <p class="hint">貼上整組同步碼，登入後會直接加入。連字號可省略。</p>
+    <label>同步碼<input id="poolInviteSync" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+  </div>
+  <p id="poolInviteError" role="alert" hidden></p>
+  <div class="row"><button class="pri" id="poolInviteSubmit" type="submit">加入群組</button><button type="button" id="poolInviteAlt">我有同步碼</button><button type="button" id="poolInviteClose">取消</button></div>
 </form></dialog>
 <section id="gList" hidden>
   <header class="rn-hub-head"><div class="pool-home-head"><h1><i class="ic ic-users"></i> 揪團</h1><button type="button" id="myProgressOpen" title="坐騎、圖騰、熟練度和坦位偏好，各群組共用"><i class="ic ic-gear" aria-hidden="true"></i> 坐騎、圖騰與熟練度</button></div>
@@ -898,6 +957,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
   <section id="poolWelcomeProgress" class="card gcard" aria-labelledby="poolWelcomeProgressTitle" hidden>
     <h2 id="poolWelcomeProgressTitle">先設定這團會刷的副本</h2>
     <p class="hint">勾選已拿到的坐騎（翅膀）、填圖騰和熟練度。以前填過的會自動帶入，不用重填。</p>
+    <p class="hint">伺服器、副職和可玩時間可以稍後到 <a href="me.html">個人設定</a> 補上。第一次使用也記得把同步碼另外存好，清除瀏覽器資料後才找得回帳號。</p>
     <button type="button" class="pri" id="poolWelcomeProgressGo"><i class="ic ic-gear" aria-hidden="true"></i> 設定坐騎、圖騰與熟練度</button>
   </section>
   <div id="poolPrefsBody">
@@ -1245,15 +1305,18 @@ let db=DEMO?(stored(demoKey)||seed()):{me:'',users:{},groups:{},ext:{},cur:null}
 let snap=structuredClone(db),pending=false,loaded=DEMO,lastRefresh=0,queue=Promise.resolve();
 const ph=location.hash.match(/^#g=([\w-]+)$/);
 if(DEMO&&ph&&db.groups[ph[1]])db.cur=ph[1];
-async function poolApi(method,path='',body){
-  const token=code();if(!token)throw new Error('請先到個人設定登入或建立同步碼');
+async function poolRequest(method,path,body,token=''){
   const root=new URL(POOL_API);
   if(root.origin!=='https://raid-notes-api.laneblossom-dev.workers.dev'&&
       !(['localhost','127.0.0.1'].includes(root.hostname)&&['localhost','127.0.0.1'].includes(location.hostname)))throw new Error('無法使用這個後端網址');
-  const r=await fetch(root.origin+'/api/pool'+path,{method,cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+  const r=await fetch(root.origin+path,{method,cache:'no-store',headers:{...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
   let data;try{data=await r.json()}catch{throw new Error('無法連上揪團資料，請稍後再試')}
-  if(!r.ok)throw new Error(data.error||'揪團資料更新失敗');
+  if(!r.ok){const e=new Error(data.error||'揪團資料更新失敗');e.status=r.status;throw e}
   return data;
+}
+async function poolApi(method,path='',body){
+  const token=code();if(!token)throw new Error('請先到個人設定登入或建立同步碼');
+  return poolRequest(method,'/api/pool'+path,body,token);
 }
 function adopt(next,preferred){
   db={...next,cur:preferred&&Object.hasOwn(next.groups,preferred)?preferred:null};
@@ -1270,7 +1333,7 @@ async function refreshPool(){
   if(DEMO||pending)return;
   if(!code()){
     $('#poolNotice').hidden=false;
-    $('#poolNotice').innerHTML='先到 <a href="me.html">個人設定</a> 登入或建立同步碼，再建立或加入群組。';
+    $('#poolNotice').innerHTML='有邀請連結或加入碼，可以直接加入群組。要建立自己的群組，請先完成 <a href="me.html">個人設定</a>。';
     render();return;
   }
   const authCode=code();
@@ -1284,11 +1347,6 @@ async function refreshPool(){
     if(!editing&&!document.querySelector('dialog[open]'))render();
     if(setupGroup&&db.cur===setupGroup){history.replaceState(null,'','#g='+db.cur);openMyPoolPrefs(true)}
     $('#poolNotice').hidden=true;
-    const inv=location.hash.match(/^#join=([\w-]+)$/i);
-    if(inv&&!$('#groupDialog').open){
-      history.replaceState(null,'',location.pathname+location.search);
-      groupPrompt('join',inv[1]);
-    }
   }catch(e){
     $('#poolNotice').hidden=false;$('#poolNotice').textContent=e.message;
     if(!loaded)render();
@@ -1334,10 +1392,98 @@ function save(){
     if(Object.keys(settings).length)await poolApi('PATCH',gp(id,'settings'),settings);
   });
 }
+const inviteFromHash=()=>location.hash.match(/^#join=([\w-]+)$/i)?.[1]||'';
+let inviteMode='new',inviteBusy=false;
+const inviteMsg=msg=>{$('#poolInviteError').textContent=msg;$('#poolInviteError').hidden=!msg};
+function setInviteMode(mode){
+  inviteMode=mode;
+  $('#poolInviteNew').hidden=mode!=='new';
+  $('#poolInviteRestore').hidden=mode!=='restore';
+  $('#poolInviteName').required=$('#poolInviteJob').required=mode==='new';
+  $('#poolInviteSync').required=mode==='restore';
+  $('#poolInviteSubmit').textContent=mode==='restore'?'登入並加入':'加入群組';
+  $('#poolInviteAlt').hidden=mode==='member';
+  $('#poolInviteAlt').textContent=mode==='restore'?(code()?'使用目前的帳號':'第一次使用'):'我有同步碼';
+  inviteMsg('');
+}
+function openPoolInvite(val=''){
+  if(pending||$('#poolInviteDlg').open)return;
+  $('#poolInviteCode').value=val;
+  const prof=stored('raid-notes-sched')?.me?.prof||{};
+  $('#poolInviteName').value=prof.ign||'';
+  $('#poolInviteJob').innerHTML='<option value="">請選主職</option>'+Object.keys(KN).map(k=>'<optgroup label="'+KN[k]+'">'+Object.keys(JC).filter(j=>KIND(j)===k).map(j=>'<option>'+esc(j)+'</option>').join('')+'</optgroup>').join('');
+  $('#poolInviteJob').value=prof.main||'';
+  $('#poolInviteSync').value='';
+  setInviteMode(code()?'member':'new');
+  $('#poolInviteDlg').showModal();
+  if(val&&inviteMode==='new')$('#poolInviteName').focus();
+}
+function storeInviteAccount(id,token,prof,avail={}){
+  const old=stored('raid-notes-sched')||{};
+  const same=old.me?.id===id;
+  localStorage.setItem('raid-notes-sched',JSON.stringify({
+    me:{id,code:token,prof:prof||{},raidStatus:avail.status||{}},
+    users:{...(same?old.users:{}),[id]:{weekly:avail.weekly||{},ov:avail.ov||{}}},
+    teams:same?old.teams||{}:{},cur:same?old.cur||null:null
+  }));
+}
+$('#poolInviteAlt').addEventListener('click',()=>{
+  if(inviteBusy)return;
+  setInviteMode(inviteMode==='restore'?(code()?'member':'new'):'restore');
+  (inviteMode==='restore'?$('#poolInviteSync'):inviteMode==='new'?$('#poolInviteName'):$('#poolInviteSubmit')).focus();
+});
+$('#poolInviteClose').addEventListener('click',()=>{if(!inviteBusy)$('#poolInviteDlg').close()});
+$('#poolInviteDlg').addEventListener('cancel',e=>{if(inviteBusy)e.preventDefault()});
+$('#poolInviteForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(inviteBusy||pending)return;
+  const raw=$('#poolInviteCode').value.normalize('NFKC').toUpperCase().replace(/[\s‐‑‒–—―−-]+/g,'');
+  if(!/^[A-Z0-9]{8}$/.test(raw)){inviteMsg('請輸入群組加入碼（8 碼，不是同步碼）。');return}
+  const invite=raw.slice(0,4)+'-'+raw.slice(4);
+  const ign=$('#poolInviteName').value.trim(), main=$('#poolInviteJob').value;
+  const sync=$('#poolInviteSync').value.normalize('NFKC').toUpperCase().replace(/[\s‐‑‒–—―−-]+/g,'');
+  if(inviteMode==='new'&&(!ign||!Object.hasOwn(JC,main))){inviteMsg('請填遊戲名稱並選主職。');return}
+  if(inviteMode==='restore'&&!/^[A-Z0-9]{12}$/.test(sync)){inviteMsg('同步碼共有 12 碼。');return}
+  let token=code(), result;
+  const controls=[...$('#poolInviteForm').elements];
+  inviteBusy=true;pending=true;inviteMsg('');controls.forEach(c=>c.disabled=true);
+  try{
+    if(inviteMode==='restore'||!token){
+      localStorage.setItem('rn-invite-storage-check','1');localStorage.removeItem('rn-invite-storage-check');
+    }
+    if(inviteMode==='restore'){
+      token=sync.match(/.{4}/g).join('-');
+      await poolRequest('POST','/api/login',{code:token});
+      const state=await poolRequest('GET','/api/state',undefined,token);
+      storeInviteAccount(state.me.id,token,state.me.prof,{...state.users[state.me.id],status:state.me.raidStatus});
+      dispatchEvent(new Event('rn-user-changed'));
+    }
+    if(token){
+      result=await poolRequest('POST','/api/pool/join',{code:invite},token);
+    }else{
+      result=await poolRequest('POST','/api/pool/invite/register',{invite,ign,main});
+      storeInviteAccount(result.userId,result.code,result.prof);
+    }
+    history.replaceState(null,'',(result.joined?'#setup=':'#g=')+result.id);
+    $('#poolInviteSync').value='';
+    $('#poolInviteDlg').close();
+    dispatchEvent(new Event('rn-user-changed'));
+    toast(result.joined?'已加入群組':'你已經是這個群組的成員',1);
+  }catch(err){
+    if(code()&&inviteMode!=='member')setInviteMode('member');
+    if(err.status===401&&inviteMode==='member'){
+      setInviteMode('restore');$('#poolInviteSync').focus();
+    }
+    inviteMsg(err.name==='QuotaExceededError'||err.name==='SecurityError'?'瀏覽器無法儲存帳號。請允許網站資料後再試。':err.status?err.message:'目前無法完成加入，請稍後再試。');
+  }finally{
+    pending=false;inviteBusy=false;controls.forEach(c=>c.disabled=false);
+    if(result&& !$('#poolInviteDlg').open)await refreshPool();
+  }
+});
 let groupMode='join';
 function groupPrompt(mode,val=''){
   if(DEMO){toast('試用版不會建立正式群組');return}
-  if(!code()){toast('請先到個人設定登入');return}
+  if(mode==='join'){openPoolInvite(val||inviteFromHash());return}
+  if(!code()){toast('建立群組前，請先到個人設定填資料');return}
   if(pending)return;
   groupMode=mode;const create=mode==='create';
   $('#groupTitle').textContent=create?'建立新群組':'用加入碼加入';
@@ -2256,6 +2402,8 @@ if(DEMO&&new URLSearchParams(location.search).has('settings')){
   listMode=true;render();$('#myProgressOpen').click();
 }
 if(!DEMO){
+  if(inviteFromHash())openPoolInvite(inviteFromHash());
+  addEventListener('hashchange',()=>{if(inviteFromHash())openPoolInvite(inviteFromHash())});
   refreshPool();
   setInterval(()=>{if(!document.hidden&&!editing&&!openLv&&!orderDrag&&!document.querySelector('dialog[open]'))refreshPool()},25000);
   addEventListener('focus',()=>{if(Date.now()-lastRefresh>3000&&!editing&&!openLv&&!orderDrag&&!document.querySelector('dialog[open]'))refreshPool()});
