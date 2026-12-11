@@ -114,6 +114,15 @@
 .pl .stk{display:inline-block;vertical-align:-3px;flex:none}
 .pl .lvl{display:inline-flex;align-items:center;gap:3px;font-size:.66rem;font-weight:700;color:var(--muted);white-space:nowrap}
 .pl .lvl.l0{color:#be123c}.pl .lvl.l4{color:#44403c}
+.pl .rl2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pl .seg.sm button{padding:3px 9px;font-size:.76rem}
+.pl .lvchip{display:inline-flex!important;align-items:center;gap:5px;padding:3px 9px!important;border-radius:999px!important;font-size:.78rem!important;font-weight:700}
+.pl .lvchip i{font-style:normal;font-size:.62rem;color:var(--muted)}
+.pl .lvpop{display:flex;flex-direction:column;gap:2px;margin-top:4px;padding:4px;border:1px solid var(--pl-line);border-radius:10px;background:var(--surface)}
+.pl .lvpop button{display:grid!important;grid-template-columns:22px 3.6em 1fr;align-items:center;gap:6px;text-align:left;border:0!important;border-radius:7px!important;padding:3px 6px!important;font-size:.8rem!important;background:transparent!important}
+.pl .lvpop button:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)!important}
+.pl .lvpop button.on{background:color-mix(in srgb,var(--accent) 16%,transparent)!important;font-weight:800}
+.pl .lvpop small{color:var(--muted);font-size:.7rem}
 .pl .lvs{display:flex;gap:4px;margin-top:2px}
 .pl .lvs button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 2px!important;font-size:.66rem!important;flex:1;border-radius:8px!important;line-height:1.1}
 .pl .lvs button.on{border-color:var(--accent)!important;background:color-mix(in srgb,var(--accent) 12%,transparent)!important;color:var(--fg);font-weight:800}
@@ -185,7 +194,7 @@
 .pl .glc .st3{font-size:.74rem;font-weight:800;padding:1px 8px;border-radius:999px;color:#fff}
 .pl .backl{display:inline-block;margin:0 0 4px;font-size:.86rem;color:var(--accent);text-decoration:none;font-weight:700}
 html:not([data-theme="dark"]) .pl button{background-color:color-mix(in srgb,var(--fg) 5%,var(--surface,#fff))}
-html:not([data-theme="dark"]) .pl button:hover{background-color:color-mix(in srgb,var(--accent) 12%,var(--surface,#fff))}
+html:not([data-theme="dark"]) .pl button:not(.on):not(.pri):not(.nowb):hover{background-color:color-mix(in srgb,var(--accent) 12%,var(--surface,#fff))}
 html:not([data-theme="dark"]) .pl button.pri{background:var(--fg);color:var(--bg)}
 html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .pl .lvs button.on,html:not([data-theme="dark"]) .pl .ttls button.on{box-shadow:inset 0 0 0 2px var(--accent)}
 </style>
@@ -429,7 +438,7 @@ function sesCard(o){ // o:{key,d,h,r,lu,cands,kind:'sug'|'lock',sess}
   ${!isEd&&bench.length?`<div class="bench">候補：${bench.map(u=>`<b>${esc(P(u).ign)}</b>`).join('、')}</div>`:''}
   ${o.kind==='lock'&&!isEd&&s.by?`<div class="bench">開團：<b>${esc(P(s.by).ign)}</b>${s.no.length?'・不能來：'+s.no.map(u=>'<b>'+esc(P(u).ign)+'</b>').join('、'):''}</div>`:''}</div>`}
 
-let SUG=[],showAll=false;
+let SUG=[],showAll=false,openLv=null;
 let listMode=!/[#&]g=/.test(location.hash);
 const ST3={free:['有空','#0d9488'],today:['今天忙','#d97706'],week:['這週忙','#d97706'],busy:['忙碌','#dc2626']};
 function renderList(){
@@ -491,7 +500,10 @@ function renderMine(){
     { const ids=gTtl(db.me),own=Array.isArray(G().ttl?.[db.me]);$('#myCrys').innerHTML=`<div class="ttls"><button type="button" data-ttl="" class="${ids.length?'':'on'}">不掛</button>${RNT.picker(playJobs(db.me),P(db.me).tp,ids)}</div><div class="ttnext">${own?'這群組自己挑過・<a href="#" data-ttlreset>改回跟個人設定一樣</a>':'目前跟個人設定一樣'}；最多 ${RNT.MAX} 個，第一個（主）會顯示文字${miss.length&&miss.length<6?'；再會 '+miss.join('、')+' 就是水晶公':''}</div>` } }
   $('#myTp').innerHTML=[['MT','想當 MT'],['ST','想當 ST'],['any','都可以']].map(([k,t])=>`<button type="button" data-tp="${k}" class="${(p.tp||'any')===k?'on':''}">${t}</button>`).join('');
   $('#myRaids').innerHTML=g.raids.map(r=>{const R=RB[r];const v=st(db.me,r),l=lv(db.me,r);
-    return `<div class="rr"><div class="rt"><b>${esc(dispName(r))}</b><small>${R&&R.m?esc(R.m):''}</small></div><div class="seg">${[['need','想刷'],['help','陪打'],['no','不打']].map(([k,t])=>`<button type="button" data-st="${r}|${k}" class="${v===k?'on':''}">${t}</button>`).join('')}</div>${v==='no'?'':`<div class="lvs">${LVN.map((n,i)=>`<button type="button" data-lv="${r}|${i}" class="${l===i?'on':''}" title="${LVD[i]}">${steak(i,22)}${n}</button>`).join('')}</div>`}</div>`}).join('');
+    return `<div class="rr"><div class="rt"><b>${esc(dispName(r))}</b><small>${R&&R.m?esc(R.m):''}</small></div>
+      <div class="rl2"><div class="seg sm">${[['need','想刷'],['help','陪打'],['no','不打']].map(([k,t])=>`<button type="button" data-st="${r}|${k}" class="${v===k?'on':''}">${t}</button>`).join('')}</div>
+      ${v==='no'?'':`<button type="button" class="lvchip" data-lvopen="${r}" title="${LVD[l]}">${steak(l,18)}<span>${LVN[l]}</span><i>▾</i></button>`}</div>
+      ${openLv===r&&v!=='no'?`<div class="lvpop">${LVN.map((n,i)=>`<button type="button" data-lv="${r}|${i}" class="${l===i?'on':''}">${steak(i,16)}<span>${n}</span><small>${LVD[i]}</small></button>`).join('')}</div>`:''}</div>`}).join('');
 }
 const STN={need:'想刷',help:'陪打',no:'不打',un:'未設'};
 function renderMem(){
@@ -551,7 +563,8 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-ttlreset]')){e.
   if(t.dataset.tp){P(db.me).tp=t.dataset.tp;save();render();return}
   if(t.dataset.st){const [r,k]=t.dataset.st.split('|');(P(db.me).st||(P(db.me).st={}))[r]=k;save();render();return}
   if(t.dataset.ttl!==undefined){const g2=G();g2.ttl=g2.ttl||{};if(!t.dataset.ttl){g2.ttl[db.me]=[];save();render();return}const r=RNT.toggle(gTtl(db.me),t.dataset.ttl);if(r.full){toast('最多掛 '+RNT.MAX+' 個，先取消一個');return}g2.ttl[db.me]=r.ids;save();render();return}
-  if(t.dataset.lv){const [r,k]=t.dataset.lv.split('|');(P(db.me).lv||(P(db.me).lv={}))[r]=+k;save();render();return}
+  if(t.dataset.lvopen){openLv=openLv===t.dataset.lvopen?null:t.dataset.lvopen;render();return}
+  if(t.dataset.lv){openLv=null;const [r,k]=t.dataset.lv.split('|');(P(db.me).lv||(P(db.me).lv={}))[r]=+k;save();render();return}
   if(t.dataset.om){const [i,d]=t.dataset.om.split('|').map(Number);const o=ordOf(db.me);const k=i+d;[o[i],o[k]]=[o[k],o[i]];(G().ord||(G().ord={}))[db.me]=o;save();render();return}
   if(t.dataset.joff){const g2=G();g2.joff=g2.joff||{};const l=g2.joff[db.me]||[];const j=t.dataset.joff;g2.joff[db.me]=l.includes(j)?l.filter(x=>x!==j):[...l,j];if(!playJobs(db.me).length){g2.joff[db.me]=l;toast('至少要留一個職業');return}save();render();return}
   if(t.id==='tplOpen'){$('#tplDlg').showModal();return}
