@@ -266,7 +266,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
   <div class="xv" id="sVer"></div>
   <div class="xl" id="sList"></div>
   <div class="lbl">誰可以開團、調整名單</div>
-  <div class="seg" id="sOpen"><button type="button" data-o="all">所有人</button><button type="button" data-o="staff">只有會長和幹部</button></div>
+  <div class="seg" id="sOpen"><button type="button" data-o="all">所有人</button><button type="button" data-o="staff">只有團主和幹部</button></div>
   <div class="row"><label>每場至少 <input type="number" id="sExp" min="0" max="8" style="width:4em"> 個熟手</label><span class="hint">熟手＝自選半熟以上</span></div>
   <div class="dact"><button value="cancel">取消</button><button value="ok" class="pri" id="sOk">儲存</button></div>
 </form></dialog>
@@ -449,7 +449,7 @@ function renderList(){
   const c0=db.cur;
   $('#glGrid').innerHTML=Object.entries(db.groups).filter(([,g])=>g.members.includes(db.me)).map(([id,g])=>{db.cur=id;
     const L=(g.sess||[]).filter(x=>x.state==='lock'&&x.date>=iso(today)).sort((a,b)=>a.date<b.date?-1:1)[0];const stt=ST3[stOf(db.me)];
-    return `<button type="button" class="glc" data-open-g="${id}"><span class="n">${esc(g.name)}${g.owner===db.me?' <span class="crown">會長</span>':''}</span>
+    return `<button type="button" class="glc" data-open-g="${id}"><span class="n">${esc(g.name)}${g.owner===db.me?' <span class="crown">團主</span>':''}</span>
       <span class="row2"><span class="st3" style="background:${stt[1]}">${stt[0]}</span><span class="r">${g.members.length} 人</span>${g.raids.slice(0,4).map(r=>`<span class="chip3">${esc(dispNameIn(r,g))}</span>`).join('')}</span>
       ${L?`<span class="nx">下一場：${dLab(new Date(L.date+'T00:00'))} ${tl(L.from)}・${esc(dispNameIn(L.raid,g))}</span>`:'<span class="nx none">還沒有開團</span>'}</button>`}).join('')||'<p class="hint">還沒加入任何群組</p>';
   db.cur=c0;
@@ -515,7 +515,7 @@ function renderMem(){
   $('#memHint').textContent='熟度是每個人自己選的';
   $('#mem').innerHTML=`<tr><th>成員</th><th>職業</th>${g.raids.map(r=>`<th title="${esc(dispName(r))}">${esc(r==='unreal'?'幻巧戰':(RB[r]?.n||r))}</th>`).join('')}</tr>`+
    g.members.map(u=>{const p=P(u);const other=p.world&&p.world!==P(db.me).world;
-     return `<tr class="${isBusy(u)?'bz':''}"><td><b>${esc(p.ign)}</b>${isBusy(u)?`<span class="bzt">${{busy:'暫停',today:'今天不排',week:'這週不排'}[stOf(u)]}</span>`:''}${crysTag(u,1)}${u===g.owner?'<span class="crown">會長</span>':(g.deps||[]).includes(u)?'<span class="crown">幹部</span>':''}${p.tp&&p.tp!=='any'&&jobsOf(u).some(j=>KIND(j)==='T')?`<span class="tp">${p.tp}</span>`:''}${other?`<div class="hint" style="font-size:.66rem">${esc(p.world.split('・').slice(-2).join(' '))}</div>`:''}</td><td style="white-space:nowrap">${jobsOf(u).map(j=>av(j)).join('')}</td>${g.raids.map(r=>{const w=st(u,r);return `<td>${w==='no'||w==='un'?`<span class="rst ${w}">${STN[w]}</span>`:`${lvTag(u,r)}${w==='need'?'<span class="want need">想刷</span>':''}`}</td>`}).join('')}</tr>`}).join('');
+     return `<tr class="${isBusy(u)?'bz':''}"><td><b>${esc(p.ign)}</b>${isBusy(u)?`<span class="bzt">${{busy:'暫停',today:'今天不排',week:'這週不排'}[stOf(u)]}</span>`:''}${crysTag(u,1)}${u===g.owner?'<span class="crown">團主</span>':(g.deps||[]).includes(u)?'<span class="crown">幹部</span>':''}${p.tp&&p.tp!=='any'&&jobsOf(u).some(j=>KIND(j)==='T')?`<span class="tp">${p.tp}</span>`:''}${other?`<div class="hint" style="font-size:.66rem">${esc(p.world.split('・').slice(-2).join(' '))}</div>`:''}</td><td style="white-space:nowrap">${jobsOf(u).map(j=>av(j)).join('')}</td>${g.raids.map(r=>{const w=st(u,r);return `<td>${w==='no'||w==='un'?`<span class="rst ${w}">${STN[w]}</span>`:`${lvTag(u,r)}${w==='need'?'<span class="want need">想刷</span>':''}`}</td>`}).join('')}</tr>`}).join('');
 }
 /* 時間條（同團練頁的拖曳方式） */
 function drawBar(el,w){const lo=17*60,hi=SPAN,n=(hi-lo)/STEP;let h='<div class="tb-cells" style="--n:'+n+'">';
