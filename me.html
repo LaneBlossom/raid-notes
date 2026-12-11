@@ -145,6 +145,8 @@ body{background:var(--bg);color:var(--fg);margin:0}
 .sc .cfl{display:grid;gap:8px}
 .sc .cf{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:10px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--ok,#16a34a) 55%,transparent);background:linear-gradient(90deg,color-mix(in srgb,var(--ok,#16a34a) 16%,transparent),color-mix(in srgb,var(--ok,#16a34a) 4%,transparent))}
 .sc .cf.past{opacity:.55}
+.sc .cf.warn{border-color:color-mix(in srgb,#f59e0b 70%,transparent);background:linear-gradient(90deg,color-mix(in srgb,#f59e0b 20%,transparent),color-mix(in srgb,#f59e0b 5%,transparent))}
+.sc .cf-miss{color:#b45309}.sc .cf .sm{font-size:.8rem;padding:4px 10px}
 .sc .cf-d,.sc .sr-d{display:flex;flex-direction:column;align-items:center;min-width:3.4em;line-height:1.15}
 .sc .cf-d .dw,.sc .sr-d .dw{font-size:.75rem;color:var(--muted)}.sc .cf-d .dd{font-size:1.25rem;font-weight:800}.sc .sr-d .dd{font-weight:800}
 .sc .cf-t{font-size:1.35rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.01em}
@@ -159,7 +161,7 @@ body{background:var(--bg);color:var(--fg);margin:0}
 .sc .pill{font-size:.74rem;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap}
 .sc .pill.ok{color:#15803d;background:color-mix(in srgb,#22c55e 18%,transparent)}.sc .pill.warn{color:#b45309;background:color-mix(in srgb,#f59e0b 18%,transparent)}
 .sc .wk .hd.cfd{background:color-mix(in srgb,var(--ok,#16a34a) 14%,transparent);border-radius:8px 8px 0 0}
-.sc .wk .hd .cfb{display:block;font-size:.66rem;font-weight:800;color:var(--ok,#16a34a);margin-top:1px}
+.sc .wk .hd .cfb.w{color:#b45309}.sc .wk .hd .cfb{display:block;font-size:.66rem;font-weight:800;color:var(--ok,#16a34a);margin-top:1px}
 @media (max-width:640px){.sc .sr{grid-template-columns:auto 1fr auto;row-gap:2px}.sc .sr-n{grid-column:2/4;grid-row:2}.sc .sr-a{grid-column:3;grid-row:1}.sc .cf{gap:10px;padding:8px 10px}.sc .cf-t{font-size:1.15rem}}
 html[data-skin="pixel"] .sc .cf,html[data-skin="pixel"] .sc .srl{border-radius:0;border-width:2px}
 html[data-skin="future"] .sc .cf,html[data-skin="future"] .sc .srl{border-radius:0}
@@ -711,6 +713,9 @@ function fill(d,t){
     go(i+1,used,pairs)})(0,new Set(),[]);
   return {n:avail.length+best.length,miss:miss.filter(s=>!best.some(b=>b.slot===s)),subs:best};
 }
+function confShort(c){const d=new Date(c.date+'T00:00');let n=99;const miss=new Set(),sb=new Map();
+  for(let t=c.from;t<c.to;t+=STEP){const r=fill(d,t);n=Math.min(n,r.n);r.miss.forEach(x=>miss.add(x));r.subs.forEach(x=>sb.set(x.slot,x))}
+  const ms=comp().filter(x=>miss.has(x)&&team().members.some(m=>m.slot===x)),sig=ms.join(',');return {n,total:comp().length,miss:ms,subs:[...sb.values()],sig,short:ms.length>0,warn:ms.length>0&&c.keep!==sig}}
 function bestOfDay(d){
   const n=SPAN/STEP; const res=[]; for(let i=0;i<n;i++) res.push(fill(d,i*STEP));
   const cnt=res.map(r=>r.n);
@@ -763,9 +768,10 @@ function renderWeek(){
   let h='';
   if(conf.length){
     h+=`<div class="cfl-h"><i class="ic ic-check"></i> 已確定的團練${MOBILE&&conf.length>1?`<button type="button" class="pri sm" data-icsall="week"><i class="ic ic-calplus"></i> 這週 ${conf.length} 場全部加入行事曆</button>`:''}</div><div class="cfl">`
-      +conf.map(c=>{const d=new Date(c.date+'T00:00'),b=bestOfDay(d),past=c.date<today;
-        const who=b?`${b.n}/${b.total} 人${b.miss.length?'・缺 '+b.miss.join('、'):''}${subs(b)?'・支援 '+subs(b):''}`:'';
-        return `<div class="cf${past?' past':''}"><div class="cf-d">${dayT(d)}</div><div class="cf-m"><div class="cf-t">${tlabel(c.from)} – ${tlabelL(c.to)}</div><div class="cf-w">${who}</div></div><div class="cf-a">${MOBILE?`<button type="button" data-ics="${c.date}|${c.from}|${c.to}" title="加入手機行事曆"><i class="ic ic-calplus"></i></button>`:''}${lead?`<button type="button" class="lnk" data-unconf="${c.date}">取消</button>`:''}</div></div>`}).join('')+'</div>';
+      +conf.map(c=>{const d=new Date(c.date+'T00:00'),b=confShort(c),past=c.date<today;
+        const who=`${b.short?`<b class="cf-miss">缺 ${b.miss.join('、')}</b>　${b.n}/${b.total} 人`:`${b.total}/${b.total} 人到齊`}${subs(b)?'・支援 '+subs(b):''}${b.short&&!b.warn?'・照樣打':''}`;
+        const dec=b.warn&&!past?(lead?`<button type="button" class="pri sm" data-keep="${c.date}|${b.sig}">照樣打</button><button type="button" class="sm" data-unconf="${c.date}">取消這場</button>`:'<span class="hint">等團長決定</span>'):'';
+        return `<div class="cf${past?' past':''}${b.warn?' warn':''}"><div class="cf-d">${dayT(d)}</div><div class="cf-m"><div class="cf-t">${tlabel(c.from)} – ${tlabelL(c.to)}</div><div class="cf-w">${who}</div></div><div class="cf-a">${MOBILE?`<button type="button" data-ics="${c.date}|${c.from}|${c.to}" title="加入手機行事曆"><i class="ic ic-calplus"></i></button>`:''}${dec||(lead?`<button type="button" class="lnk" data-unconf="${c.date}">取消</button>`:'')}</div></div>`}).join('')+'</div>';
   }
   const rest=sg.filter(s=>!conf.some(c=>c.date===s.date)).slice(0,5);
   if(rest.length){
@@ -775,7 +781,7 @@ function renderWeek(){
   }
   $('#sug').innerHTML=h||'<p class="none">這週還湊不到 6 人，請大家先到「月顯示」填時間。</p>';
   // 週表
-  let g='<div></div>'; for(let k=0;k<7;k++){const d=addD(wkStart,k);const cfk=t.conf.find(c=>c.date===iso(d));g+=`<div class="hd${iso(d)===today?' today':''}${cfk?' cfd':''}">週${WD[k]}<small>${md(d)}</small>${cfk?`<span class="cfb">團練 ${tlabel(cfk.from)}</span>`:''}</div>`}
+  let g='<div></div>'; for(let k=0;k<7;k++){const d=addD(wkStart,k);const cfk=t.conf.find(c=>c.date===iso(d));g+=`<div class="hd${iso(d)===today?' today':''}${cfk?' cfd':''}">週${WD[k]}<small>${md(d)}</small>${cfk?`<span class="cfb${confShort(cfk).warn?' w':''}">${confShort(cfk).warn?'缺人':'團練 '+tlabel(cfk.from)}</span>`:''}</div>`}
   const mem=[...t.members].sort((a,b)=>(isSub(a)-isSub(b))||SLOTS.indexOf(a.slot)-SLOTS.indexOf(b.slot));
   mem.forEach(m=>{
     if(isSub(m)){g+=`<div class="who${m.uid===db.me.id?' mine':''}"><span class="tag r-s">支援</span>${jav(m.job)}<span class="nm">${esc(nameOf(m))}${m.uid===t.leader?'<i class="ic ic-crown" title="團長"></i>':''}<small class="cov">補 ${(m.covers||[]).join('/')}</small></span></div>`}
@@ -911,6 +917,7 @@ document.addEventListener('click',e=>{
   const w=e.target.closest('[data-wk]'); if(w){wkStart=addD(wkStart,7*+w.dataset.wk);renderWeek();return}
   const mo=e.target.closest('[data-mo]'); if(mo){moCur.setMonth(moCur.getMonth()+ +mo.dataset.mo);renderMonth();return}
   const cf=e.target.closest('[data-conf]'); if(cf){const [date,f,t]=cf.dataset.conf.split('|');team().conf.push({date,from:+f,to:+t});save();{const dd=new Date(date+'T00:00');dcAuto(`✅ 團長確定 **週${WD[wdi(dd)]} ${md(dd)} ${tlabel(+f)}–${tlabelL(+t)}** 團練`)}if(cf.closest('dialog'))cf.closest('dialog').close();if(view==='week')renderWeek();else renderMonth();return}
+  const kp=e.target.closest('[data-keep]'); if(kp){const [dt,sig]=kp.dataset.keep.split('|');const c=team().conf.find(x=>x.date===dt);if(c){c.keep=sig;save();renderWeek();toast('好，這場照樣打',true)}return}
   const uc=e.target.closest('[data-unconf]'); if(uc){team().conf=team().conf.filter(c=>c.date!==uc.dataset.unconf);save();dcAuto(null);renderWeek();return}
   const ph=e.target.closest('[data-phone]'); if(ph){openPhone();return}
   const ic=e.target.closest('[data-ics]'); if(ic){ics(...ic.dataset.ics.split('|'));return}
