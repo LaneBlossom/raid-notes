@@ -1,3 +1,4 @@
+import re
 import shutil, os, sys
 sys.path.insert(0,'/home/claude/work')
 import gnav
@@ -78,8 +79,16 @@ TH=open(W+'theme_head.html',encoding='utf8').read(); TB=open(W+'theme_body.html'
 for src_,dst in [('home.html','index.html'),('home_b.html','index-b.html'),('home_c.html','index-c.html')]:
     h=open(W+src_,encoding='utf8').read()
     h=h.replace('<head>','<head>\n'+TH,1).replace('</body>',TB+'</body>',1)
+    import userchip
+    h=re.sub(r'(<body[^>]*>)',lambda m_:m_.group(1)+userchip.CSS+userchip.CHIP_FIXED,h,count=1).replace('</body>',userchip.JS+'</body>',1)
     open(R+dst,'w',encoding='utf8').write(h)
-shutil.copy(W+'necronx-reap.html',R+'necronx-reap.html')  # 青藍連魂記錄器（小工具）
+shutil.copy(W+'necronx-reap.html',R+'necronx-reap.html')
+# 團練喬時間（試用版）
+_s=open(W+'sched/sched.html',encoding='utf8').read()
+_s=_s.replace('<head>','<head>\n'+open(W+'theme_head.html',encoding='utf8').read(),1)
+_i=_s.rindex('</body>'); _s=_s[:_i]+open(W+'theme_body.html',encoding='utf8').read()+_s[_i:]
+_s=gnav.bar(_s,'sched.html')
+open(R+'sched.html','w',encoding='utf8').write(_s)  # 青藍連魂記錄器（小工具）
 if os.path.exists(R+'img/home'): shutil.rmtree(R+'img/home')
 shutil.copytree(W+'img/home',R+'img/home')
 os.makedirs(R+'LICENSES',exist_ok=True)

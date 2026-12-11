@@ -112,6 +112,11 @@ addEventListener('resize',function(){h=G.offsetHeight;off()});off();
 })();</script>'''
 
 
+def _uc():
+    import userchip  # 放在函式裡，避免互相 import
+    return userchip
+
+
 def bar(s, cur, guide=False):
     """把全站選單列插在頁面主體最前面（sitenav 所在的 <body> 之後）。"""
     nav = NAV.replace(f'href="{cur}"', f'href="{cur}" aria-current="page"')
@@ -119,6 +124,7 @@ def bar(s, cur, guide=False):
     html = (CSS + f'<header class="gn{" gn-pad" if guide else ""}"><div class="gn-in">'
             '<a class="gn-logo" href="index.html" aria-label="Raid Notes 首頁"><i aria-hidden="true"></i>RAID NOTES</a>'
             f'<ul class="gn-nav" aria-label="副本分類">{nav}</ul>'
+            + _uc().CHIP +
             '<button type="button" class="gn-burger" aria-label="開啟副本選單" aria-expanded="false" aria-controls="gn-drawer"><span></span></button>'
             '</div></header><div class="gn-scrim" aria-hidden="true"></div>'
             f'<nav class="gn-drawer" id="gn-drawer" aria-label="副本選單"><button type="button" class="gn-dclose" aria-label="關閉選單">✕</button>{drw}</nav>')
@@ -127,4 +133,5 @@ def bar(s, cur, guide=False):
     b = s.index('>', b) + 1 if b >= 0 else s.rindex('<div class="wrap">', 0, i)
     s = s[:b] + html + s[b:]
     j = s.rfind('</body>')
-    return s + JS if j < 0 else s[:j] + JS + s[j:]
+    U = _uc().CSS + _uc().JS
+    return s + JS + U if j < 0 else s[:j] + JS + U + s[j:]

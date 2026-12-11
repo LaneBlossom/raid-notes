@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<style>
+body{margin:0;background:#313338;color:#dbdee1;font:15px/1.375 "gg sans","Noto Sans TC",system-ui,sans-serif;width:760px}
+.top{height:48px;border-bottom:1px solid #1f2023;display:flex;align-items:center;gap:8px;padding:0 16px;color:#f2f3f5;font-weight:600}
+.top .h{color:#80848e;font-size:22px;font-weight:400}
+.top small{color:#b5bac1;font-weight:400;font-size:13px;margin-left:8px;border-left:1px solid #4e5058;padding-left:10px}
+.pin{margin:10px 16px 0;padding:6px 10px;background:#2b2d31;border-radius:6px;font-size:13px;color:#b5bac1}
+.msg{display:flex;gap:16px;padding:8px 16px 4px}
+.av{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,#3b6fd8,#7c5cf0);font-size:13px}
+.av.u{background:#ef4444}
+.hd{display:flex;align-items:center;gap:6px}
+.nm{color:#f2f3f5;font-weight:600}
+.app{background:#5865f2;color:#fff;font-size:10px;font-weight:700;border-radius:3px;padding:0 4px;line-height:15px}
+.tm{color:#949ba4;font-size:12px}
+.ed{color:#949ba4;font-size:10px}
+.emb{margin-top:4px;background:#2b2d31;border-left:4px solid #23a55a;border-radius:4px;padding:10px 16px 14px 12px;max-width:600px}
+.emb.y{border-left-color:#f0b232}
+.emb .t{color:#f2f3f5;font-weight:700;font-size:16px;margin-bottom:6px}
+.emb .d{font-size:14px}
+.f{margin-top:10px}.f b{display:block;color:#f2f3f5;font-size:14px;margin-bottom:2px}
+.fi{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px 12px;margin-top:8px}
+code,pre{font-family:Consolas,"Noto Sans Mono CJK TC",monospace}
+pre{background:#1e1f22;border:1px solid #1a1b1e;border-radius:4px;padding:8px;margin:4px 0 0;font-size:13px;line-height:1.45;white-space:pre;color:#dbdee1}
+.ft{margin-top:10px;font-size:12px;color:#b5bac1}
+.btns{display:flex;gap:8px;margin-top:8px}
+.btn{background:#4e5058;color:#fff;border-radius:3px;padding:3px 14px;font-size:14px}
+.btn.g{background:#248046}.btn.r{background:#da373c}
+.sys{padding:2px 16px 2px 72px}
+.line{color:#dbdee1;font-size:15px}
+.mut{color:#949ba4}
+.sep{display:flex;align-items:center;gap:8px;color:#949ba4;font-size:12px;font-weight:600;margin:14px 16px 6px}
+.sep::before,.sep::after{content:"";flex:1;border-top:1px solid #3f4147}
+.lab{position:absolute;right:16px;font-size:12px;color:#f0b232;font-weight:700}
+.note{margin:10px 16px 14px;padding:8px 10px;border:1px dashed #4e5058;border-radius:6px;font-size:12.5px;color:#b5bac1}
+</style></head><body>
+<div class="top"><span class="h">#</span>團練-時間<small>Raid Notes 團練喬時間・自動更新</small></div>
+<div class="pin">📌 已釘選：本週團練看板（下面這則會一直被更新，不會洗版）</div>
+
+<div class="msg"><div class="av">RN</div><div style="flex:1">
+  <div class="hd"><span class="nm">Raid Notes 團練</span><span class="app">應用程式</span><span class="tm">今天 08:12</span><span class="ed">（已編輯）</span></div>
+  <div class="emb">
+    <div class="t">📅 極永恆黑暗 固定團｜本週 12/14（一）– 12/20（日）</div>
+    <div class="d">⚔️ <b>已確定團練：週四 12/17　20:00 – 22:00</b>　全員 8/8 ✅</div>
+    <div class="f"><b>✨ 其他可以打的時段</b>
+      🟡 週日 12/20　19:00–22:00　7/8・缺 D3<br>
+      🟡 週一 12/14　20:00–22:00　7/8・缺 D1<br>
+      🟡 週六 12/19　19:00–22:00　7/8・缺 D3（請假）</div>
+    <div class="f"><b>👥 這週誰有空</b>
+<pre>      MT ST H1 H2 D1 D2 D3 D4
+一 14 🟩 🟩 🟩 🟩 ⬛ 🟩 🟩 🟩  7/8
+二 15 🟩 🟩 ⬛ 🟩 🟩 🟩 ⬛ 🟩  6/8
+三 16 🟥 ⬛ 🟩 🟩 🟩 ⬛ 🟩 🟩  5/8
+四 17 🟩 🟩 🟩 🟩 🟩 🟩 🟩 🟩  8/8 ⚔️
+五 18 ⬛ ⬛ ⬛ 🟩 ⬛ 🟩 🟩 ⬛  3/8
+六 19 🟩 🟩 🟩 ⬛ 🟩 🟩 🟥 🟩  7/8
+日 20 🟩 🟩 🟩 🟩 🟩 🟩 ⬛ 🟩  7/8</pre>
+      <span class="mut" style="font-size:12.5px">🟩 有空　🟥 請假　⬛ 沒空／沒填</span></div>
+    <div class="ft">🔗 打開喬時間・改自己的時間：raid-notes/sched.html　｜　最後更新 08:12・D3 Ren Arrow 改了週六</div>
+  </div>
+</div></div>
+
+<div class="sep">新訊息</div>
+<div class="msg"><div class="av">RN</div><div style="flex:1">
+  <div class="hd"><span class="nm">Raid Notes 團練</span><span class="app">應用程式</span><span class="tm">今天 08:12</span></div>
+  <div class="line">🙋 <b>D3 Ren Arrow</b> 週六 12/19 請假　<span class="mut">→ 週六變 7/8，缺 D3</span></div>
+</div></div>
+<div class="sys"><span class="tm" style="margin-right:6px">08:30</span><span class="line">🕐 <b>H2 Lune Star</b> 週四 12/17 改成 19:30 後　<span class="mut">→ 團練時段不受影響</span></span></div>
+<div class="sys"><span class="tm" style="margin-right:6px">09:02</span><span class="line">✅ 團長確定 <b>週四 12/17 20:00–22:00</b> 團練（8/8）　<span class="mut">要提醒的人可以到喬時間按「加入手機行事曆」</span></span></div>
+
+<div class="sep">12 月 17 日 週四</div>
+<div class="msg"><div class="av">RN</div><div style="flex:1">
+  <div class="hd"><span class="nm">Raid Notes 團練</span><span class="app">應用程式</span><span class="tm">今天 19:30</span></div>
+  <div class="emb y"><div class="t">⏰ 30 分鐘後團練！</div>
+    <div class="d">極永恆黑暗 固定團・20:00 – 22:00　📋 小抄　📖 攻略<br><span class="mut">8/8 都說可以到</span></div></div>
+</div></div>
+
+<div class="note">示意圖：Discord 上實際會是這樣的訊息。表格是文字＋表情符號排的（Discord 訊息不能放互動表格），寬度在手機上也排得下 8 人。頻道名稱、要通知哪些事都可以由團長自己設定。</div>
+</body></html>
