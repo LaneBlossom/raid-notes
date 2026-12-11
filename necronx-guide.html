@@ -491,7 +491,7 @@ var w=document.createElement("span");w.className="edhist";
 var u=document.createElement("button");u.type="button";u.textContent="↶ 復原";u.title="復原上一步（Ctrl+Z）";
 var d=document.createElement("button");d.type="button";d.textContent="放棄這次編輯";
 w.append(u,d);bx.insertBefore(w,bx.firstChild);
-var tip=document.createElement("small");tip.style.cssText="display:block;margin-top:4px;color:var(--muted)";tip.textContent="改動會自動存在這台瀏覽器。改錯了按「↶ 復原」，整個不要了按「放棄這次編輯」回到開始編輯前。";
+var tip=document.createElement("small");tip.style.cssText="display:block;margin-top:4px;color:var(--muted)";tip.textContent="每改一格都會自動存。改錯按「↶ 復原」，整個不要按「放棄這次編輯」。";
 document.querySelector("#edbar .edtxt").append(tip);
 function ui(){u.disabled=!stack.length;d.disabled=snap===null||snap===cur;u.style.opacity=u.disabled?.45:1;d.style.opacity=d.disabled?.45:1}
 u.onclick=function(){if(stack.length)set(stack.pop())};
@@ -500,6 +500,6 @@ var eb=document.getElementById("edit-btn");
 new MutationObserver(function(){var on=eb.getAttribute("aria-pressed")==="true";if(on&&snap===null){snap=cur;stack=[];ui()}if(!on)snap=null}).observe(eb,{attributes:true,attributeFilter:["aria-pressed"]});
 document.addEventListener("keydown",function(e){if(!editing)return;var t=e.target;if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable))return;
   if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==="z"||e.key==="Z")){e.preventDefault();u.click()}});
-dn.textContent="完成";ui();
+dn.textContent="儲存並結束編輯";ui();
 })();
 </script></body></html><script>document.addEventListener('click',function(e){var a=e.target.closest('a[data-reap]');if(!a)return;e.preventDefault();var u='necronx-reap.html?mini=1';if(matchMedia('(min-width:700px)').matches){var w=window.open(u,'rnreap','width=360,height=340');if(w){w.focus();return}}window.open(u,'_blank')||(location.href=u)})</script>
