@@ -217,6 +217,8 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
   <div class="card gcard"><h2>這群組怎麼排我</h2>
     <div class="lbl">補位順序 <span class="hint" style="font-weight:400">（上面優先；職業清單在<a href="me.html">個人設定</a>改）</span></div>
     <div class="ord" id="myJobs"></div>
+    <div class="lbl">在這群組掛的稱號 <span class="hint" style="font-weight:400">（照上面要打的職業解鎖）</span></div>
+    <div id="myCrys"></div>
     <div class="lbl">在刷的本</div>
     <div id="myRaids"></div>
   </div>
@@ -227,11 +229,9 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
   </div>
   <div class="sideh"><i class="ic ic-user"></i>個人<span>所有群組共用</span></div>
   <div class="card"><h2><span id="meName"></span></h2>
-    <div class="lbl">我的稱號 <span class="hint" style="font-weight:400">（照會的職業自動解鎖，挑一個掛上）</span></div>
-    <div id="myCrys"></div>
     <div class="lbl">坦的時候</div>
     <div class="seg" id="myTp"></div>
-    <div class="lbl"><a href="me.html">遊戲 ID、伺服器、會的職業 → 個人設定</a></div>
+    <div class="lbl"><a href="me.html">遊戲 ID、伺服器、會的職業、預設稱號 → 個人設定</a></div>
   </div>
 </div>
 </div>
@@ -349,11 +349,12 @@ function steak(l,sz){sz=sz||18;const C=[['#f0a3ad','#d6334f','#e85d74'],['#7a3b1
   return `<svg class="stk" width="${sz}" height="${Math.round(sz*.78)}" viewBox="0 0 24 19" aria-hidden="true">${l===4?'<path d="M8 4.5c-1-1.5 1-2.4 0-4M12.5 4.5c-1-1.5 1-2.4 0-4M17 4.5c-1-1.5 1-2.4 0-4" stroke="#9ca3af" stroke-width="1.2" fill="none" stroke-linecap="round"/>':''}<path d="M3 11.5C2 7.5 6 5 11 5.2c5.5.2 10.5 1.6 10.6 5.6.1 4-4.2 7.2-10 7.2C6.3 18 3.8 15.2 3 11.5z" fill="${C[0]}"/><path d="M5.2 11.6c-.6-2.8 2.4-4.6 6-4.4 4.1.2 7.9 1.3 8 4 .1 2.8-3 4.9-7.4 4.9-3.4 0-5.9-1.7-6.6-4.5z" fill="${C[1]}"/>${l===2?'<ellipse cx="12.6" cy="11.6" rx="4.2" ry="2.2" fill="#c81e3a"/>':''}${l<4?`<path d="M14.5 7.6c1.8.5 3 1.4 3.3 2.6" stroke="${l===0?'#fbe2e6':'#f3e6da'}" stroke-width=".9" fill="none" stroke-linecap="round" opacity=".8"/>`:'<path d="M7 12h3M12 9.5l2 1M15 13.5h2" stroke="#111" stroke-width=".9" stroke-linecap="round"/>'}</svg>`}
 const SUBN=RNT.SUBN;
 const SUB=j=>{const k=KIND(j);if(k!=='D')return k;return ['武僧','龍騎士','忍者','武士','釤鐮客','蝰蛇劍士'].includes(j)?'M':['吟遊詩人','機工士','舞者'].includes(j)?'R':'C'};
-const titlesOf=uid=>RNT.titlesOf(jobsOf(uid),P(uid).tp);
-const crysMiss=uid=>RNT.crysMiss(jobsOf(uid));
-const curTitle=uid=>RNT.titleOf(jobsOf(uid),P(uid).tp,RNT.idsOf(P(uid))[0]);
+const gTtl=uid=>{const x=G().ttl?.[uid];return Array.isArray(x)?x:RNT.idsOf(P(uid))};
+const titlesOf=uid=>RNT.titlesOf(playJobs(uid),P(uid).tp);
+const crysMiss=uid=>RNT.crysMiss(playJobs(uid));
+const curTitle=uid=>RNT.titleOf(playJobs(uid),P(uid).tp,gTtl(uid)[0]);
 const badge=RNT.badge;
-const crysTag=(uid,txt)=>RNT.tags(jobsOf(uid),P(uid).tp,RNT.idsOf(P(uid)),txt);
+const crysTag=(uid,txt)=>RNT.tags(playJobs(uid),P(uid).tp,gTtl(uid),txt);
 const lvTag=(uid,r)=>{const l=lv(uid,r);return `<span class="lvl l${l}" title="${LVN[l]}：${LVD[l]}">${steak(l,16)}${LVN[l]}</span>`};
 const dispNameIn=(r,g)=>r==='unreal'&&g.unrealName?g.unrealName:rName(r);
 const dispName=r=>r==='unreal'&&G().unrealName?G().unrealName:rName(r);
@@ -483,7 +484,7 @@ function renderMine(){
   { const o=ordOf(db.me),off=G().joff?.[db.me]||[];let n=0;
     $('#myJobs').innerHTML=o.map((j,i)=>{const isOff=off.includes(j);return `<div class="orow${isOff?' off':''}"><span class="n">${isOff?'–':++n}</span>${av(j)}<span class="nm2">${esc(j)}</span><span class="k ${KIND(j)}">${KN[KIND(j)]}</span><span class="bt"><button type="button" data-om="${i}|-1"${i?'':' disabled'} aria-label="往上">↑</button><button type="button" data-om="${i}|1"${i<o.length-1?'':' disabled'} aria-label="往下">↓</button><button type="button" data-joff="${esc(j)}">${isOff?'要打':'先不打'}</button></span></div>`}).join(''); }
   { const miss=crysMiss(db.me);
-    { const ids=RNT.idsOf(P(db.me));$('#myCrys').innerHTML=`<div class="ttls"><button type="button" data-ttl="" class="${ids.length?'':'on'}">不掛</button>${RNT.picker(jobsOf(db.me),P(db.me).tp,ids)}</div><div class="ttnext">最多掛 ${RNT.MAX} 個，第一個（主）會顯示文字，其他只顯示徽章${miss.length&&miss.length<6?'；再會 '+miss.join('、')+' 就是水晶公':''}</div>` } }
+    { const ids=gTtl(db.me),own=Array.isArray(G().ttl?.[db.me]);$('#myCrys').innerHTML=`<div class="ttls"><button type="button" data-ttl="" class="${ids.length?'':'on'}">不掛</button>${RNT.picker(playJobs(db.me),P(db.me).tp,ids)}</div><div class="ttnext">${own?'這群組自己挑過・<a href="#" data-ttlreset>改回跟個人設定一樣</a>':'目前跟個人設定一樣'}；最多 ${RNT.MAX} 個，第一個（主）會顯示文字${miss.length&&miss.length<6?'；再會 '+miss.join('、')+' 就是水晶公':''}</div>` } }
   $('#myTp').innerHTML=[['MT','想當 MT'],['ST','想當 ST'],['any','都可以']].map(([k,t])=>`<button type="button" data-tp="${k}" class="${(p.tp||'any')===k?'on':''}">${t}</button>`).join('');
   $('#myRaids').innerHTML=g.raids.map(r=>{const R=RB[r];const v=st(db.me,r),l=lv(db.me,r);
     return `<div class="rr"><div class="rt"><b>${esc(dispName(r))}</b><small>${R&&R.m?esc(R.m):''}</small></div><div class="seg">${[['need','想刷'],['help','陪打'],['no','不打']].map(([k,t])=>`<button type="button" data-st="${r}|${k}" class="${v===k?'on':''}">${t}</button>`).join('')}</div>${v==='no'?'':`<div class="lvs">${LVN.map((n,i)=>`<button type="button" data-lv="${r}|${i}" class="${l===i?'on':''}" title="${LVD[i]}">${steak(i,22)}${n}</button>`).join('')}</div>`}</div>`}).join('');
@@ -533,7 +534,7 @@ function renderSet(){const cnt=memberWants();
 const LEN=120;
 function luOf(key){if(key[0]==='S'){const x=SUG[+key.slice(1)];return {d:x.d,h:x.h,r:x.r,lu:x.m.a.slice()}}
   const s=G().sess.find(s=>'L'+s.id===key);return {d:new Date(s.date+'T00:00'),h:s.from,r:s.raid,lu:s.lu.map(x=>x&&!s.no.includes(x.uid)?x:null),s}}
-document.addEventListener('click',e=>{const t=e.target.closest('button,[data-k],a#backG');if(!t||!t.closest('#pl'))return;const g=G();
+document.addEventListener('click',e=>{if(e.target.closest('[data-ttlreset]')){e.preventDefault();delete G().ttl[db.me];save();render();return}const t=e.target.closest('button,[data-k],a#backG');if(!t||!t.closest('#pl'))return;const g=G();
   {const og=t.closest('[data-open-g]');if(og){openG(og.dataset.openG);return}}
   if(t.id==='backG'){e.preventDefault();listMode=true;history.pushState(null,'',location.pathname);render();scrollTo({top:0});return}
   if(t.id==='glJoin'||t.id==='glMake'){toast('（預覽）建立／加入群組會在接上雲端後開放');return}
@@ -544,7 +545,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-k],
   if(t.dataset.ping){toast(`（預覽）會在 DC 發：${dispName(t.dataset.ping)} 現在缺人，有空的來`,1);return}
   if(t.dataset.tp){P(db.me).tp=t.dataset.tp;save();render();return}
   if(t.dataset.st){const [r,k]=t.dataset.st.split('|');(P(db.me).st||(P(db.me).st={}))[r]=k;save();render();return}
-  if(t.dataset.ttl!==undefined){const p=P(db.me);if(!t.dataset.ttl){p.titles=[];p.title='';save();render();return}const r=RNT.toggle(RNT.idsOf(p),t.dataset.ttl);if(r.full){toast('最多掛 '+RNT.MAX+' 個，先取消一個');return}p.titles=r.ids;p.title=r.ids[0]||'';save();render();return}
+  if(t.dataset.ttl!==undefined){const g2=G();g2.ttl=g2.ttl||{};if(!t.dataset.ttl){g2.ttl[db.me]=[];save();render();return}const r=RNT.toggle(gTtl(db.me),t.dataset.ttl);if(r.full){toast('最多掛 '+RNT.MAX+' 個，先取消一個');return}g2.ttl[db.me]=r.ids;save();render();return}
   if(t.dataset.lv){const [r,k]=t.dataset.lv.split('|');(P(db.me).lv||(P(db.me).lv={}))[r]=+k;save();render();return}
   if(t.dataset.om){const [i,d]=t.dataset.om.split('|').map(Number);const o=ordOf(db.me);const k=i+d;[o[i],o[k]]=[o[k],o[i]];(G().ord||(G().ord={}))[db.me]=o;save();render();return}
   if(t.dataset.joff){const g2=G();g2.joff=g2.joff||{};const l=g2.joff[db.me]||[];const j=t.dataset.joff;g2.joff[db.me]=l.includes(j)?l.filter(x=>x!==j):[...l,j];if(!playJobs(db.me).length){g2.joff[db.me]=l;toast('至少要留一個職業');return}save();render();return}
