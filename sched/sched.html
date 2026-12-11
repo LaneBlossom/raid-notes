@@ -352,7 +352,8 @@ html[data-skin="crystal"] .sc dialog::before{border-radius:22px 22px 0 0;backgro
   <dialog id="joinDlg"><form method="dialog">
     <h3 id="jTitle">加入團隊</h3>
     <p class="hint" id="jWelcome" hidden><i class="ic ic-hand"></i> 歡迎！選好你在這團的定位、職業，按「加入」就完成了。接著會帶你填平常哪幾天可以打。</p>
-    <div class="row"><label>加入碼</label><input type="text" id="jCode" placeholder="例如 NECRON-4K7" autocomplete="off"></div>
+    <p class="demo" id="jMade" hidden></p>
+    <div class="row" id="jCodeRow"><label>加入碼</label><input type="text" id="jCode" placeholder="例如 NECRON-4K7" autocomplete="off"></div>
     <div class="row" id="jFound" class="hint"></div>
     <div id="jStep2" hidden>
       <div class="hint">選你在這團的定位</div>
@@ -362,7 +363,7 @@ html[data-skin="crystal"] .sc dialog::before{border-radius:22px 22px 0 0;backgro
       <div class="row"><label>遊戲 ID</label><input type="text" id="jIgn" placeholder="角色名稱（選填）"></div>
     </div>
     <hr style="border:0;border-top:1px solid var(--line,#3a3f52);margin:12px 0">
-    <div class="row"><button type="button" id="mkTeam"><i class="ic ic-plus"></i> 我是團長，建立新團隊</button></div>
+    <div class="row" id="mkRow"><button type="button" id="mkTeam"><i class="ic ic-plus"></i> 我是團長，建立新團隊</button></div>
     <div class="dlgbtns"><button value="cancel">取消</button><button class="pri" id="jOk" value="ok" disabled>加入</button></div>
   </form></dialog>
 
@@ -775,7 +776,9 @@ function showLook(hit,c){
   if(pre){const b=document.querySelector(`[data-js="${pre}"]`);if(b)pickSlot(b,cur?cur.job:null,cur&&cur.covers)}
 }
 $('#jCode').addEventListener('input',e=>lookCode(e.target.value));
-function openJoin(code,welcome){$('#jCode').value=code||'';$('#jWelcome').hidden=!welcome;$('#jTitle').textContent=welcome?'加入團隊':'加入團隊';
+function openJoin(code,welcome,made){$('#jCode').value=code||'';$('#jWelcome').hidden=!welcome||!!made;$('#jTitle').textContent=made?'最後一步：選你自己在這團的位置':'加入團隊';
+  $('#jMade').hidden=!made;if(made)$('#jMade').innerHTML=`<i class="ic ic-check"></i> 團隊「${esc(made)}」建立好了！你是團長。現在選你自己的定位和職業，按「完成」就好。<br><small>團員的邀請連結之後在上方「邀請連結」按鈕就拿得到。</small>`;
+  $('#jCodeRow').hidden=!!made;$('#jFound').hidden=!!made;$('#mkRow').hidden=!!made;$('#jOk').textContent=made?'完成':'加入';
   $('#jFound').textContent=code||CLOUD?'':'試用版可以輸入 TEA-9QX（你還沒加入的那團）';$('#jStep2').hidden=true;$('#jOk').disabled=true;if(code)lookCode(code);$('#joinDlg').showModal()}
 const JOB_ROLE={}; Object.entries(JOBS).forEach(([r,js])=>js.forEach(j=>JOB_ROLE[j]=r));
 function pickSlot(b,keepJob,keepCov){jSlot=b.dataset.js;
@@ -796,7 +799,7 @@ $('#jOk').addEventListener('click',()=>{
   if(CLOUD){const job=$('#jJob').value.replace(/（.*）$/,''), ign=$('#jIgn').value.trim(), covers=[...document.querySelectorAll('[data-cov]:checked')].map(x=>x.dataset.cov), welcome=!$('#jWelcome').hidden;
     (async()=>{try{await ensureUser(); const r=await api('POST','/api/join',{code:$('#jCode').value.trim(),slot:jSlot,job,ign,covers});
       db.cur=r.id; await loadState(true); const p=prof(); if(!p.ign&&ign)p.ign=ign; if(!p.main)p.main=job; save(); render();
-      history.replaceState(null,'',location.pathname); toast('✓ 已加入 '+(team()?team().name:''),true);
+      history.replaceState(null,'',location.pathname); toast(($('#jOk').textContent==='完成'?'✓ 團隊建立完成：':'✓ 已加入 ')+(team()?team().name:''),true);
       if(PAGE==='me'){clearTimeout(syncT);syncT=null;await sync();location.href='sched.html'+(Object.values(mine().weekly).some(x=>x.on)?'':'#fill');return}
       const w=mine().weekly; if(!Object.values(w).some(x=>x.on)||welcome){document.querySelector('[data-view=month]').click();$('#tplNudge').hidden=false;$('#tplCard').scrollIntoView({behavior:'smooth',block:'start'})}
     }catch(e){toast(e.message)}})(); return}
@@ -816,10 +819,10 @@ $('#mkCat').addEventListener('click',e=>{const b=e.target.closest('[data-mc]');i
 $('#mkOk').addEventListener('click',e=>{
   if(!$('#mkName').value.trim()){e.preventDefault();toast('請幫團隊取個名字，之後團隊筆記也會用這個名字');$('#mkName').focus();return}
   if(CLOUD){const body={name:$('#mkName').value.trim(),raid:$('#mkRaid').value,comp:makeComp(+$('#mkT').value,+$('#mkH').value)};
-    (async()=>{try{await ensureUser(); const r=await api('POST','/api/teams',body); db.cur=r.id; await loadState(true); setTimeout(()=>openJoin(r.code,false),80)}catch(e){toast(e.message)}})(); return}
+    (async()=>{try{await ensureUser(); const r=await api('POST','/api/teams',body); db.cur=r.id; await loadState(true); setTimeout(()=>openJoin(r.code,false,body.name),80)}catch(e){toast(e.message)}})(); return}
   const name=$('#mkName').value.trim();
   const id='t-'+rnd(6), code=rnd(4)+'-'+rnd(3);
-  db.teams[id]={name,raid:$('#mkRaid').value,code,leader:db.me.id,comp:makeComp(+$('#mkT').value,+$('#mkH').value),members:[],conf:[]};db.cur=id;save();render();setTimeout(()=>openJoin(code,false),80);
+  db.teams[id]={name,raid:$('#mkRaid').value,code,leader:db.me.id,comp:makeComp(+$('#mkT').value,+$('#mkH').value),members:[],conf:[]};db.cur=id;save();render();setTimeout(()=>openJoin(code,false,name),80);
 });
 
 /* 邀請連結：網址帶加入碼，點開直接跳設定 */
