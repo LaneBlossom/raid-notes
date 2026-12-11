@@ -111,3 +111,44 @@ CREATE TABLE IF NOT EXISTS discord_link_states (
   expires INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS discord_link_expiry ON discord_link_states(expires);
+
+-- Pending applications to fill a single open place in a party session.
+CREATE TABLE IF NOT EXISTS pool_fill_requests (
+  sid TEXT NOT NULL REFERENCES pool_sessions(id),
+  uid TEXT NOT NULL REFERENCES users(id),
+  slot INTEGER NOT NULL CHECK(slot BETWEEN 0 AND 7),
+  job TEXT NOT NULL,
+  created INTEGER NOT NULL,
+  PRIMARY KEY (sid, uid)
+);
+
+-- One versioned loot board per fixed team and Savage tier.
+CREATE TABLE IF NOT EXISTS team_loot_boards (
+  team_id TEXT NOT NULL REFERENCES teams(id),
+  tier TEXT NOT NULL CHECK(tier IN ('m1','m5','m9')),
+  revision INTEGER NOT NULL DEFAULT 1,
+  entries TEXT NOT NULL DEFAULT '[]',
+  PRIMARY KEY(team_id,tier)
+);
+
+-- Optional Google account link: no emails, photos, Google tokens or passwords.
+CREATE TABLE IF NOT EXISTS rn_google_links(
+  uid TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, sub TEXT NOT NULL UNIQUE
+);
+CREATE TABLE IF NOT EXISTS rn_google_sessions(
+  hash TEXT PRIMARY KEY, uid TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, sub TEXT NOT NULL, expires INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS rn_google_sessions_uid ON rn_google_sessions(uid);
+CREATE INDEX IF NOT EXISTS rn_google_sessions_exp ON rn_google_sessions(expires);
+CREATE TABLE IF NOT EXISTS rn_google_states(
+  hash TEXT PRIMARY KEY, uid TEXT NOT NULL, challenge TEXT NOT NULL, nonce TEXT NOT NULL, expires INTEGER NOT NULL, ip TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS rn_google_states_exp ON rn_google_states(expires);
+CREATE INDEX IF NOT EXISTS rn_google_states_ip ON rn_google_states(ip);
+
+-- Fixed-team Savage series and current progression; legacy raid remains populated.
+CREATE TABLE IF NOT EXISTS team_savage_plan(
+  team_id TEXT PRIMARY KEY REFERENCES teams(id) ON DELETE CASCADE,
+  tier TEXT NOT NULL CHECK(tier IN ('m1','m5','m9')),
+  progress TEXT NOT NULL
+);

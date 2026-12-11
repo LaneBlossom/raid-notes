@@ -125,12 +125,18 @@ for src_,dst in [('home.html','index.html'),('home_b.html','index-b.html'),('hom
     open(R+dst,'w',encoding='utf8').write(h)
 shutil.copy(W+'necronx-reap.html',R+'necronx-reap.html')
 # 固定團排時間（試用版）
+def with_loot(html):
+    js=Path(W+'sched_loot.js').read_text(encoding='utf8')
+    css=Path(W+'sched_loot.css').read_text(encoding='utf8')
+    assert html.count('/*RNLOOT*/')==1
+    google=Path(W+'sched_google.js').read_text(encoding='utf8')
+    return html.replace('/*RNGOOGLE*/',google,1).replace('/*RNLOOT*/',js,1).replace('</head>','<style>'+css+'</style></head>',1)
 _s=open(W+'sched/sched.html',encoding='utf8').read()
 _s=_s.replace('<head>','<head>\n'+open(W+'theme_head.html',encoding='utf8').read(),1)
 _i=_s.rindex('</body>'); _s=_s[:_i]+open(W+'theme_body.html',encoding='utf8').read()+_s[_i:]
 _s=_s.replace('<script>/*RNT*/</script>','<script>'+titles.JS+'</script>').replace('<script>/*RNWK*/</script>','<script>'+mywk.JS+'</script>').replace('</style>',titles.CSS+mywk.CSS+'</style>',1)
 _s=gnav.bar(_s,'sched.html')
-open(R+'sched.html','w',encoding='utf8').write(shared_sched_ui(fixed_extremes(_s)))  # 青藍連魂記錄器（小工具）
+open(R+'sched.html','w',encoding='utf8').write(shared_sched_ui(with_loot(fixed_extremes(_s))))  # 青藍連魂記錄器（小工具）
 # 個人設定（同一套程式，只顯示個人資料、團隊、登入）
 _m=open(W+'sched/sched.html',encoding='utf8').read()
 for _a,_b in [('<main class="sc" id="app">','<main class="sc" id="app" data-page="me">'),('<title>固定團排時間｜Raid Notes</title>','<title>個人設定｜Raid Notes</title>'),
@@ -141,7 +147,8 @@ _m=_m.replace('<head>','<head>\n'+open(W+'theme_head.html',encoding='utf8').read
 _i=_m.rindex('</body>'); _m=_m[:_i]+open(W+'theme_body.html',encoding='utf8').read()+_m[_i:]
 _m=_m.replace('<script>/*RNT*/</script>','<script>'+titles.JS+'</script>').replace('<script>/*RNWK*/</script>','<script>'+mywk.JS+'</script>').replace('</style>',titles.CSS+mywk.CSS+'</style>',1)
 _m=gnav.bar(_m,'me.html')
-open(R+'me.html','w',encoding='utf8').write(shared_sched_ui(fixed_extremes(_m)))
+open(R+'me.html','w',encoding='utf8').write(shared_sched_ui(with_loot(fixed_extremes(_m))))
+shutil.copyfile(W+'google-privacy.html',R+'google-privacy.html')
 # 揪團（預覽）
 _s=open(W+'sched/sched.html',encoding='utf8').read()
 _hd=_s[:_s.index('<style>')].replace('固定團排時間｜Raid Notes','揪團｜Raid Notes')
@@ -179,10 +186,11 @@ _LOGO=('<style>.gn-logo i,.logo>i{width:48px!important;height:34px!important;tra
        '.gn-logo,.logo{gap:8px!important}'
        'html:not([data-theme="dark"]) .gn-logo i,html:not([data-theme="dark"]) .logo>i{filter:drop-shadow(0 0 .6px #1e1b4b) drop-shadow(0 0 .6px #1e1b4b) drop-shadow(0 2px 4px rgba(76,29,149,.35))}'
        '@media (prefers-color-scheme:dark){html:not([data-theme]) .gn-logo i,html:not([data-theme]) .logo>i{filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}}</style>')
+_TOPNAV='<style>'+Path(W+'nav_shared.css').read_text(encoding='utf8')+'</style>'
 import glob as _g
 for _f in _g.glob(R+'*.html'):
     _t=open(_f,encoding='utf8').read()
     if 'img/brand/favicon' in _t: continue
     _t=re.sub(r'(<head[^>]*>)',lambda m_:m_.group(1)+_BR,_t,count=1)
-    _t=_t.replace('</head>',_LOGO+'</head>',1) if '</head>' in _t else _LOGO+_t
+    _t=_t.replace('</head>',_LOGO+_TOPNAV+'</head>',1) if '</head>' in _t else _LOGO+_t
     open(_f,'w',encoding='utf8').write(_t)

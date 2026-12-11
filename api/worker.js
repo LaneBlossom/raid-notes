@@ -1,3 +1,4 @@
+import { googleRoute, googleUser, googleBearer } from './google-auth.js';
 // Raid Notes 團練喬時間 API（Cloudflare Worker + D1）
 // 綁定：env.DB（D1 資料庫）。網站：https://laneblossom.github.io/raid-notes/
 const ORIGINS = ['https://laneblossom.github.io', 'http://localhost:8765', 'http://127.0.0.1:8765'];
@@ -79,29 +80,36 @@ function confShort(T, c) {
 const subTxt = b => b.subs && b.subs.length ? '・' + b.subs.map(x => `${x.slot} 由支援 ${nameOf(x.m)} 補`).join('、') : '';
 
 /* ---------- 讀資料 ---------- */
+const SAVAGE_TIER=new Set(['m1','m5','m9']);
+const savageFloors=t=>SAVAGE_TIER.has(t)?[0,1,2,3].map(i=>'m'+(Number(t.slice(1))+i)+'s'):[];
+const savageLabel=t=>'M'+t.slice(1)+'–M'+(Number(t.slice(1))+3);
+const floorLabel=id=>id.toUpperCase();
+const planLabel=T=>T.savage?(savageLabel(T.savage.tier)+'｜'+(T.savage.progress==='clear'?'純消化':'開荒 '+floorLabel(T.savage.progress))):(RAID_NAME[T.raid]||POOL_NAMES[T.raid]||'');
+
 async function userByCode(env, code) {
   if (!code) return null;
   return env.DB.prepare('SELECT * FROM users WHERE code_hash=?').bind(await sha(code.trim().toUpperCase())).first();
 }
 async function auth(req, env) {
   const h = req.headers.get('Authorization') || '';
-  const u = await userByCode(env, h.replace(/^Bearer\s+/i, ''));
+  const token=h.replace(/^Bearer\s+/i,'');
+  const u=googleBearer(token)?await googleUser(env,token,sha):await userByCode(env,token);
   if (!u) bad(401, '同步碼不正確');
   if (now() - u.seen > 3600000) await env.DB.prepare('UPDATE users SET seen=? WHERE id=?').bind(now(), u.id).run();
   return u;
 }
 const pubUser = u => ({ weekly: J(u.weekly, {}), ov: J(u.ov, {}) });
 async function loadTeam(env, id) {
-  const t = await env.DB.prepare('SELECT * FROM teams WHERE id=?').bind(id).first();
+  const t = await env.DB.prepare('SELECT t.*, p.tier AS savage_tier, p.progress AS savage_progress FROM teams t LEFT JOIN team_savage_plan p ON p.team_id=t.id WHERE t.id=?').bind(id).first();
   if (!t) return null;
   const { results: ms } = await env.DB.prepare('SELECT m.*, u.weekly, u.ov, u.prof FROM members m JOIN users u ON u.id=m.user_id WHERE m.team_id=? ORDER BY m.joined').bind(id).all();
   const users = {};
   ms.forEach(m => { users[m.user_id] = { weekly: J(m.weekly, {}), ov: J(m.ov, {}) }; });
   const mids = new Set(ms.map(m => m.user_id));
-  return { id: t.id, name: t.name, raid: t.raid, code: t.code, leader: t.leader, deps: J(t.deps || '[]', []).filter(x => mids.has(x) && x !== t.leader), comp: J(t.comp, DEF_COMP), conf: J(t.conf, []), dc: J(t.dc, {}),
+  return { id: t.id, name: t.name, raid: t.raid, savage:t.savage_tier?{tier:t.savage_tier,progress:t.savage_progress}:null, code: t.code, leader: t.leader, deps: J(t.deps || '[]', []).filter(x => mids.has(x) && x !== t.leader), comp: J(t.comp, DEF_COMP), conf: J(t.conf, []), dc: J(t.dc, {}),
     members: ms.map(m => { const pf = J(m.prof, {}); return { uid: m.user_id, slot: m.slot, job: m.job, ign: m.ign, world: clip(pf.world, 30), jobs: [pf.main, ...(pf.alts || [])].filter(Boolean), tp: pf.tp || 'any', title: pf.title || '', titles: Array.isArray(pf.titles) ? pf.titles : [], covers: J(m.covers, []) }; }).map((m, _, all) => (m.ign && m.world && all.some(x => x.uid !== m.uid && lc(x.ign) === lc(m.ign)) ? Object.assign(m, { disp: m.ign + ' #' + wShort(m.world) }) : m)), users };
 }
-const teamOut = T => ({ name: T.name, raid: T.raid, code: T.code, leader: T.leader, deps: T.deps, comp: T.comp, conf: T.conf, members: T.members,
+const teamOut = T => ({ name: T.name, raid: T.raid, savage:T.savage, code: T.code, leader: T.leader, deps: T.deps, comp: T.comp, conf: T.conf, members: T.members,
   dc: { on: !!T.dc.url, notify: T.dc.notify !== false } });
 async function myTeamIds(env, uid) {
   const { results } = await env.DB.prepare('SELECT team_id FROM members WHERE user_id=?').bind(uid).all();
@@ -119,20 +127,24 @@ function boardPayload(T) {
   const conf = T.conf.filter(c => c.date >= iso(ws) && c.date <= iso(we)).sort((a, b) => a.date < b.date ? -1 : 1);
   const sg = []; for (let k = 0; k < 7; k++) { const b = bestOfDay(T, addD(ws, k)); if (b && !conf.some(c => c.date === b.date)) sg.push(b); }
   sg.sort((a, b) => b.n - a.n || (b.to - b.from) - (a.to - a.from) || a.d - b.d);
-  const desc = conf.length ? conf.map(c => { const d = new Date(c.date + 'T00:00Z'); const b = bestOfDay(T, d); const sh = confShort(T, c); return `${sh.warn ? '⚠️' : '⚔️'} **已確定團練：${dayName(d)}　${tl(c.from)} – ${tlL(c.to)}**　${sh.short ? `${sh.n}/${sh.total}・缺 ${sh.miss.join('、')}${sh.warn ? '（等團長決定）' : '（照樣打）'}` : `${sh.total}/${sh.total}`}`; }).join('\n') : '還沒確定團練時間';
+  const desc = conf.length ? conf.map(c => { const d = new Date(c.date + 'T00:00Z'); const b = bestOfDay(T, d); const sh = confShort(T, c); return `${sh.warn ? '⚠️' : '⚔️'} **已確定團練：${dayName(d)}　${tl(c.from)} – ${tlL(c.to)}**　${sh.short ? `${sh.n}/${sh.total}・缺 ${sh.miss.join('、')}${sh.warn ? '（等團長決定）' : '（照樣打）'}` : `${sh.total}/${sh.total}`}${c.floors?.length?'｜這場打 '+c.floors.map(floorLabel).join('、'):''}`; }).join('\n') : '還沒確定團練時間';
   const cand = sg.slice(0, 4).map(x => `${x.n >= x.total ? '🟢' : '🟡'} ${dayName(x.d)}　${tl(x.from)}–${tlL(x.to)}　${x.n}/${x.total}${x.miss.length ? '・缺 ' + x.miss.join('、') : ''}${subTxt(x)}`).join('\n') || '這週還湊不到 6 人以上';
   const byS = {}; T.members.forEach(m => { if (m.slot !== 'SUB') byS[m.slot] = m; });
   // 跟網站一樣：橫軸是星期、縱軸是每個人
   const days = []; for (let k = 0; k < 7; k++) days.push(addD(ws, k));
-  let grid = '    ' + WD.map(w => w + ' ').join('') + '\n';
-  T.comp.forEach(sl => { const m = byS[sl];
-    grid += sl.padEnd(4, ' ') + days.map(d => { if (!m) return '➖ '; const a = dayOf(T.users[m.uid], d); return (a.off ? '🟥' : a.from == null ? '⬛' : '🟩') + ' '; }).join('') + '\n'; });
-  grid += '人數' + days.map(d => { const b = bestOfDay(T, d); return String(b ? b.n : 0).padStart(2, ' ') + ' '; }).join('') + '\n';
-  grid += '團練' + days.map(d => { const c = conf.find(x => x.date === iso(d)); return c ? (confShort(T, c).warn ? '⚠️ ' : '⚔️ ') : '　 '; }).join('') + '\n';
+  // Discord emoji widths vary by OS. Only emit ASCII inside the fixed-width grid.
+  const row=(title,cells)=>title.padEnd(4)+' '+cells.map(x=>String(x).length===1?' '+x+' ':String(x).padStart(3)).join(' ')+'\n';
+  let grid=row('', ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']);
+  for(const sl of T.comp){
+    const m=byS[sl];
+    grid+=row(sl,days.map(d=>{if(!m)return '-';const a=dayOf(T.users[m.uid],d);return a.off?'X':a.from==null?'.':'O'}));
+  }
+  grid+=row('#',days.map(d=>bestOfDay(T,d)?.n||0));
+  grid+=row('*',days.map(d=>{const c=conf.find(x=>x.date===iso(d));return c?(confShort(T,c).warn?'!':'*'):'-'}));
   const subs = T.members.filter(m => m.slot === 'SUB');
-  return { username: 'Raid Notes 團練', allowed_mentions: { parse: [] }, embeds: [{ title: `📅 ${T.name}${(RAID_NAME[T.raid] || POOL_NAMES[T.raid]) ? '・' + (RAID_NAME[T.raid] || POOL_NAMES[T.raid]) : ''}｜本週 ${md(ws)}（一）– ${md(we)}（日）`, color: conf.length ? 0x23a55a : 0xf0b232,
+  return { username: 'Raid Notes 團練', allowed_mentions: { parse: [] }, embeds: [{ title: `📅 ${T.name}${planLabel(T) ? '・' + planLabel(T) : ''}｜本週 ${md(ws)}（一）– ${md(we)}（日）`, color: conf.length ? 0x23a55a : 0xf0b232,
     description: desc, url: 'https://laneblossom.github.io/raid-notes/sched.html',
-    fields: [{ name: conf.length ? '✨ 其他可以打的時段' : '✨ 可以打的時段', value: cand }, { name: '👥 這週誰有空', value: '```\n' + grid + '```🟩 有空　🟥 請假　⬛ 沒空／沒填　⚔️ 團練' + (subs.length ? `\n支援組：${subs.map(m => nameOf(m) + '（' + (m.covers || []).join('/') + '）').join('、')}` : '') }],
+    fields: [{ name: conf.length ? '✨ 其他可以打的時段' : '✨ 可以打的時段', value: cand }, { name: '👥 這週誰有空', value: '```\n' + grid + '```週一至週日｜O 有空・X 請假・. 沒空／沒填・- 空位\n# 可打人數・* 已排團練・! 團練缺人' + (subs.length ? `\n支援組：${subs.map(m => nameOf(m) + '（' + (m.covers || []).join('/') + '）').join('、')}` : '') }],
     footer: { text: 'Raid Notes 團練喬時間・自動更新' }, timestamp: new Date().toISOString() }] };
 }
 async function dcCall(url, body, msgId) {
@@ -212,7 +224,7 @@ const cleanProf = p => ({ ign: clip(p.ign, 40), world: clip(p.world, 30), main: 
 function cleanComp(c) { if (!Array.isArray(c) || c.length !== 8 || !c.every(okSlot)) bad(400, '配置不正確'); return c; }
 
 /* ---------- 揪團：沿用同步碼身分，群組資料和固定團分開 ---------- */
-const POOL_NAMES = {"ifrit":"極 伊弗利特","garuda":"極 迦樓羅","titan":"極 泰坦","levi":"極 利維坦","ramuh":"極 拉姆","shiva":"極 濕婆","bism":"極 俾斯麥","ravana":"極 羅波那","sephi":"極 魔神賽菲羅特","nidhogg":"極 尼德霍格","sophia":"極 女神索菲亞","zurvan":"極 鬼神祖爾宛","susano":"極 須佐之男","lakshmi":"極 吉祥天女","shinryu":"極 神龍","byakko":"極 白虎","tsuku":"極 月讀","suzaku":"極 朱雀","seiryu":"極 青龍","rath":"極 火龍","titania":"極 緹坦妮雅","innoc":"極 無瑕靈君","hades":"極 黑迪斯","ruby":"極 紅寶石武器","wol":"極 光之戰士","emerald":"極 綠寶石武器","diamond":"極 鑽石武器","zodiark":"極 佐狄亞克","hydae":"極 海德林","barba":"極 巴爾巴莉希亞","rubi":"極 盧比坎特","golbez":"極 高貝扎","zeromus":"極 澤羅姆斯","vali":"極 艷翼蛇鳥","zoraal":"極 佐拉加","queen":"極 永恆女王","necron":"極 永恆黑暗","unreal":"本期幻巧戰"};
+const POOL_NAMES = {"ifrit":"極 伊弗利特","garuda":"極 迦樓羅","titan":"極 泰坦","levi":"極 利維坦","ramuh":"極 拉姆","shiva":"極 濕婆","bism":"極 俾斯麥","ravana":"極 羅波那","sephi":"極 魔神賽菲羅特","nidhogg":"極 尼德霍格","sophia":"極 女神索菲亞","zurvan":"極 鬼神祖爾宛","susano":"極 須佐之男","lakshmi":"極 吉祥天女","shinryu":"極 神龍","byakko":"極 白虎","tsuku":"極 月讀","suzaku":"極 朱雀","seiryu":"極 青龍","rath":"極 火龍","titania":"極 緹坦妮雅","innoc":"極 無瑕靈君","hades":"極 黑迪斯","ruby":"極 紅寶石武器","wol":"極 光之戰士","emerald":"極 綠寶石武器","diamond":"極 鑽石武器","zodiark":"極 佐狄亞克","hydae":"極 海德林","endsinger":"極 終極之戰","barba":"極 巴爾巴莉希亞","rubi":"極 盧比坎特","golbez":"極 高貝扎","zeromus":"極 澤羅姆斯","vali":"極 艷翼蛇鳥","zoraal":"極 佐拉加","queen":"極 永恆女王","zelenia":"極 澤蓮尼亞","necron":"極 永恆黑暗","unreal":"本期幻巧戰"};
 const POOL_RAIDS = new Set(Object.keys(POOL_NAMES));
 const POOL_ROLES = [['騎士','戰士','暗黑騎士','絕槍戰士'],['白魔法師','占星術士'],['學者','賢者'],['武僧','龍騎士','忍者','武士','釤鐮客','蝰蛇劍士','吟遊詩人','機工士','舞者','黑魔法師','召喚師','赤魔法師','繪靈法師']];
 const POOL_TITLES = new Set('one sprout tank tank2 pure shield both heal4 melee melee2 range caster dps2 dps3 dps13 crys crys1'.split(' '));
@@ -221,7 +233,7 @@ const poolList = (v,n,f) => Array.isArray(v)?[...new Set(v.filter(f))].slice(0,n
 const poolMap = (input, valid, transform) => Object.fromEntries(Object.entries(input||{}).filter(([k,v])=>valid(k,v)).map(([k,v])=>[k,transform(v)]));
 const poolSetting = p => ({
   raids:poolList(p.raids,40,r=>POOL_RAIDS.has(r)), open:p.open==='staff'?'staff':'all',
-  minExp:Number.isInteger(p.minExp)?Math.min(8,Math.max(0,p.minExp)):0, unrealName:clip(p.unrealName,45).trim()
+  minExp:Number.isInteger(p.minExp)?Math.min(8,Math.max(0,p.minExp)):0, unrealName:clip(p.unrealName,45).trim(), selfFill:p.selfFill===true
 });
 function poolPrefs(b) {
   const st=['today','week','busy'].includes(b.st?.k)?b.st.k:'free';
@@ -229,6 +241,7 @@ function poolPrefs(b) {
   const r={
     st:{k:st,until:st==='today'?iso(twNow()):st==='week'?iso(addD(monday(twNow()),6)):''},
     notify:b.notify===true,
+    interest:poolMap(b.interest,(k,v)=>POOL_RAIDS.has(k)&&['need','help','no'].includes(v),v=>v),
     ord:poolList(b.ord,21,j=>jobs.includes(j)), joff:poolList(b.joff,21,j=>jobs.includes(j)),
     off:poolMap(b.off,(k,v)=>poolDay(k)&&k>=iso(addD(twNow(),-1))&&k<=iso(addD(twNow(),120))&&v===true,()=>true)
   };
@@ -274,26 +287,32 @@ async function poolState(env,u) {
   const own=await env.DB.prepare('SELECT data AS progress FROM pool_progress WHERE uid=?').bind(u.id).first();
   users[u.id]={prof:poolProfile({...u,...own},true),weekly:J(u.weekly,{}),ov:J(u.ov,{})};
   const gs=(await env.DB.prepare('SELECT g.* FROM pool_groups g JOIN pool_members m ON m.gid=g.id WHERE m.uid=? ORDER BY g.created').bind(u.id).all()).results;
-  const floor=iso(addD(twNow(),-30)), peopleByGroup={}, sessionsByGroup={};
+  const floor=iso(addD(twNow(),-30)), peopleByGroup={}, sessionsByGroup={}, fillsBySession={};
   if(gs.length){
-    const [pm,ps]=await env.DB.batch([
+    const [pm,ps,pf]=await env.DB.batch([
       env.DB.prepare('SELECT m.gid,m.uid,m.prefs,u.prof,u.weekly,u.ov,p.data AS progress FROM pool_members own JOIN pool_members m ON m.gid=own.gid JOIN users u ON u.id=m.uid LEFT JOIN pool_progress p ON p.uid=m.uid WHERE own.uid=? ORDER BY m.joined,m.uid').bind(u.id),
-      env.DB.prepare("SELECT s.* FROM pool_members own JOIN pool_sessions s ON s.gid=own.gid WHERE own.uid=? AND s.day>=? AND s.state='lock' ORDER BY s.day,s.start").bind(u.id,floor)
+      env.DB.prepare("SELECT s.* FROM pool_members own JOIN pool_sessions s ON s.gid=own.gid WHERE own.uid=? AND s.day>=? AND s.state='lock' ORDER BY s.day,s.start").bind(u.id,floor),
+      env.DB.prepare(`SELECT f.* FROM pool_fill_requests f JOIN pool_sessions s ON s.id=f.sid
+        JOIN pool_groups g ON g.id=s.gid JOIN pool_members own ON own.gid=s.gid AND own.uid=?
+        JOIN pool_members applicant ON applicant.gid=s.gid AND applicant.uid=f.uid
+        WHERE s.state='lock' AND s.day>=? AND (f.uid=own.uid OR g.owner=own.uid OR s.by_uid=own.uid)
+        ORDER BY f.created,f.uid`).bind(u.id,floor)
     ]);
     for(const r of pm.results)(peopleByGroup[r.gid]||=[]).push(r);
     for(const r of ps.results)(sessionsByGroup[r.gid]||=[]).push(r);
+    for(const r of pf.results)(fillsBySession[r.sid]||=[]).push(r);
   }
   for(const gr of gs) {
     const ms=peopleByGroup[gr.id]||[], members=ms.map(m=>m.uid), allowed=new Set(members);
-    const g=groups[gr.id]={name:gr.name,owner:gr.owner,code:gr.code,dcOn:!!gr.webhook,notifyMe:false,deps:[],...poolSetting(J(gr.settings,{})),members,sess:[],plays:{},wk:{},ttl:{},st:{},ord:{},off:{},joff:{}};
+    const g=groups[gr.id]={name:gr.name,owner:gr.owner,code:gr.code,dcOn:!!gr.webhook,notifyMe:false,deps:[],...poolSetting(J(gr.settings,{})),members,sess:[],plays:{},wk:{},ttl:{},st:{},ord:{},off:{},joff:{},interest:{}};
     for(const m of ms){
       if(!users[m.uid])users[m.uid]={prof:poolProfile(m,false),weekly:J(m.weekly,{}),ov:{}};
       const p=J(m.prefs,{})||{};
       if(m.uid===u.id)g.notifyMe=p.notify===true;
-      for(const k of ['wk','ttl','st','ord','off','joff'])if(p[k]!=null)g[k][m.uid]=p[k];
+      for(const k of ['wk','ttl','st','ord','off','joff','interest'])if(p[k]!=null)g[k][m.uid]=p[k];
     }
     const ss=sessionsByGroup[gr.id]||[];
-    g.sess=ss.map(r=>{const s=poolSess(r);s.lu=s.lu.map(x=>x&&allowed.has(x.uid)?x:null);s.no=s.no.filter(x=>allowed.has(x));s.rn=(s.raid==='unreal'&&g.unrealName)||POOL_NAMES[s.raid]||s.raid;return s});
+    g.sess=ss.map(r=>{const s=poolSess(r);s.lu=s.lu.map(x=>x&&allowed.has(x.uid)?x:null);s.no=s.no.filter(x=>allowed.has(x));s.fills=(fillsBySession[s.id]||[]).filter(f=>(!s.lu[f.slot]||s.no.includes(s.lu[f.slot].uid))&&!s.lu.some(x=>x?.uid===f.uid&&!s.no.includes(f.uid))).map(f=>({uid:f.uid,slot:f.slot,job:f.job}));s.rn=(s.raid==='unreal'&&g.unrealName)||POOL_NAMES[s.raid]||s.raid;return s});
     for(const s of g.sess)if(s.date>=iso(monday(twNow()))) for(const x of s.lu){if(x&&!s.no.includes(x.uid))g.plays[x.uid]=(g.plays[x.uid]||0)+1}
   }
   // 其他群組及固定團只分享忙碌時間，不分享群組、人員或副本細節。
@@ -403,6 +422,67 @@ async function discordFinish(env,u,b){
   return {ok:true,discordId:profile.id};
 }
 
+function fillRoles(slot){return POOL_ROLES[slot<2?0:slot===2?1:slot===3?2:3]}
+async function fillTimeConflict(env,s,uid) {
+  return env.DB.prepare(`SELECT 1 AS conflict FROM pool_bookings b
+    WHERE b.uid=? AND b.id<>? AND abs(b.start_min-(julianday(?)*1440+?))<120
+    UNION ALL SELECT 1 FROM members m JOIN teams t ON t.id=m.team_id, json_each(t.conf) c
+    WHERE m.user_id=?
+      AND (julianday(json_extract(c.value,'$.date'))-julianday(?))*1440+json_extract(c.value,'$.from') < ?+120
+      AND (julianday(json_extract(c.value,'$.date'))-julianday(?))*1440+json_extract(c.value,'$.to') > ?
+    LIMIT 1`).bind(uid,s.id,s.date,s.from,uid,s.date,s.from,s.date,s.from).first();
+}
+async function handlePoolFill(env,s,id,u,b,staff,settings) {
+  const {action}=b;
+  if(action==='fill-withdraw'||action==='fill-reject'){
+    if(action==='fill-reject'&&!staff)bad(403,'只有開團者或團主能審核補位');
+    const target=action==='fill-withdraw'?u.id:b.uid;
+    if(typeof target!=='string'||!target)bad(400,'找不到申請人');
+    await env.DB.prepare('DELETE FROM pool_fill_requests WHERE sid=? AND uid=?').bind(s.id,target).run();
+    return {ok:true};
+  }
+  if(Date.parse(s.date+'T00:00Z')+(s.from+120-TZ_OFF)*60000<=now())bad(409,'這場時間已經過了');
+  const approving=action==='fill-approve';
+  if(approving&&!staff)bad(403,'只有開團者或團主能審核補位');
+  const who=approving?b.uid:u.id;
+  if(typeof who!=='string'||!who)bad(400,'找不到申請人');
+  const request=approving?await env.DB.prepare('SELECT * FROM pool_fill_requests WHERE sid=? AND uid=?').bind(s.id,who).first():null;
+  if(approving&&!request)bad(409,'這份補位申請已不在清單中');
+  if(approving&&(b.slot!==request.slot||b.job!==request.job))bad(409,'補位申請已更新，請重新確認');
+  const slot=approving?request.slot:b.slot,job=approving?request.job:b.job;
+  if(!Number.isInteger(slot)||slot<0||slot>=8||typeof job!=='string'||!fillRoles(slot).includes(job))bad(400,'這個職業不能補該站位');
+  const at=s.lu[slot];
+  if(at&&!s.no.includes(at.uid))bad(409,'這個位置已經有人，請重新選擇');
+  if(s.lu.some(x=>x?.uid===who)&&!s.no.includes(who))bad(409,'你已經在這場名單裡');
+  const candidate=await env.DB.prepare('SELECT u.prof,m.prefs FROM pool_members m JOIN users u ON u.id=m.uid WHERE m.gid=? AND m.uid=?').bind(id,who).first();
+  const p=J(candidate?.prof,{}), prefs=J(candidate?.prefs,{});
+  if(!candidate||![p.main,...(Array.isArray(p.alts)?p.alts:[])].includes(job)||prefs.joff?.includes(job))bad(400,'這個職業未登記，或已在這個群組停用');
+  if(await fillTimeConflict(env,s,who))bad(409,'你在同一時間已經有其他場次');
+  if(!approving&&!settings.selfFill){
+    const q=await env.DB.prepare(`INSERT INTO pool_fill_requests(sid,uid,slot,job,created)
+      SELECT id,?,?,?,? FROM pool_sessions WHERE id=? AND gid=? AND revision=? AND state='lock'
+      ON CONFLICT(sid,uid) DO UPDATE SET slot=excluded.slot,job=excluded.job,created=excluded.created`)
+      .bind(who,slot,job,now(),s.id,id,s.revision).run();
+    if(!q.meta.changes)bad(409,'場次已更新，請重新確認');
+    return {ok:true,mode:'requested'};
+  }
+  // The revision condition and the existing booking trigger guarantee a single winner.
+  const next=s.lu.map(x=>x?.uid===who?null:x);
+  next[slot]={uid:who,job};
+  const no=s.no.filter(x=>x!==who&&x!==at?.uid);
+  const ok=[...s.ok.filter(x=>x!==who&&x!==at?.uid),who];
+  const q=await poolPersist(env.DB.prepare(`UPDATE pool_sessions SET lineup=?,yes=?,no=?,revision=revision+1
+    WHERE gid=? AND id=? AND revision=? AND state='lock'
+    AND EXISTS(SELECT 1 FROM pool_members WHERE gid=? AND uid=?)
+    AND (?=0 OR EXISTS(SELECT 1 FROM pool_fill_requests WHERE sid=? AND uid=? AND slot=? AND job=?))
+    AND (?=1 OR EXISTS(SELECT 1 FROM pool_groups WHERE id=? AND json_extract(settings,'$.selfFill')=1))`)
+    .bind(JSON.stringify(next),JSON.stringify(ok),JSON.stringify(no),id,s.id,s.revision,id,who,
+      approving?1:0,s.id,who,slot,job,approving?1:0,id));
+  if(!q.meta.changes)bad(409,'場次或補位申請已更新，請重新確認');
+  await env.DB.prepare('DELETE FROM pool_fill_requests WHERE sid=? AND (uid=? OR slot=?)').bind(s.id,who,slot).run();
+  return {ok:true,mode:'joined'};
+}
+
 async function handlePool(p,M,b,u,env,ctx) {
   if(p===DC_LINK_PATH+'start'&&M==='POST')return discordStart(env,u);
   if(p===DC_LINK_PATH+'finish'&&M==='POST')return discordFinish(env,u,b);
@@ -443,7 +523,7 @@ async function handlePool(p,M,b,u,env,ctx) {
       AND (SELECT count(*) FROM pool_members WHERE gid=?)<30
       AND (SELECT count(*) FROM pool_members WHERE uid=?)<30`).bind(u.id,now(),g.id,code,g.id,u.id).run();
     if(!s.meta.changes&&!await env.DB.prepare('SELECT uid FROM pool_members WHERE gid=? AND uid=?').bind(g.id,u.id).first())bad(409,'群組已滿，或加入碼已更換');
-    return {id:g.id};
+    return {id:g.id,joined:!!s.meta.changes};
   }
   const path=p.match(/^\/api\/pool\/groups\/([\w-]+)(?:\/([\w-]+))?(?:\/([\w-]+))?$/);
   if(!path)bad(404,'沒有這個功能');
@@ -451,7 +531,7 @@ async function handlePool(p,M,b,u,env,ctx) {
   if(act==='prefs'&&M==='PUT'){
     const clean=poolPrefs(b);
     const set=[],remove=[];
-    for(const k of ['st','off','wk','ord','joff','ttl','notify'])if(Object.hasOwn(b,k)){
+    for(const k of ['st','off','wk','ord','joff','ttl','notify','interest'])if(Object.hasOwn(b,k)){
       if(clean[k]===undefined)remove.push('$.'+k);
       else set.push('$.'+k,JSON.stringify(clean[k]));
     }
@@ -509,6 +589,7 @@ async function handlePool(p,M,b,u,env,ctx) {
     if(!raw)bad(404,'找不到有效場次');
     const s=poolSess(raw), staff=owner||s.by===u.id;
     if(b.revision!==s.revision)bad(409,'場次已更新，請重新確認');
+    if(['fill','fill-approve','fill-reject','fill-withdraw'].includes(b.action))return handlePoolFill(env,s,id,u,b,staff,settings);
     let {lu,ok,no,state}=s,next=lu;
     if(b.action==='yes'||b.action==='no'){
       if(!lu.some(x=>x?.uid===u.id)||no.includes(u.id))bad(403,'你不在這場的待確認名單');
@@ -542,6 +623,7 @@ async function handle(req, env, ctx) {
   if (p.startsWith('/cal/') && M === 'GET') return icsFeed(env, p.slice(5).replace(/\.ics$/, ''));
   if (!p.startsWith('/api/')) return new Response('Raid Notes API', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   const body = (M === 'GET' || M === 'DELETE') ? {} : await req.json().catch(() => ({}));
+  if(p.startsWith('/api/google/'))return googleRoute(req,env,body,auth,sha,bad);
   const ip = req.headers.get('CF-Connecting-IP') || 'x';
 
   // 建立新身分
@@ -596,7 +678,8 @@ async function handle(req, env, ctx) {
     }
     return { ok: true, clash };
   }
-  if (p === '/api/rotate' && M === 'POST') {           // 重設同步碼：舊的立刻失效
+  if (p === '/api/rotate' && M === 'POST') {
+    if(googleBearer(req.headers.get('Authorization')?.replace(/^Bearer\s+/i,'')))bad(403,'請使用原本的同步碼登入後再重設');           // 重設同步碼：舊的立刻失效
     const code = newCode();
     await env.DB.prepare('UPDATE users SET code_hash=?, cal=? WHERE id=?').bind(await sha(code), rnd(20), u.id).run();
     return { code };
@@ -658,18 +741,69 @@ async function handle(req, env, ctx) {
         if (!isMem(body.leader)) bad(400, '只能交給這團的成員');
         leader = body.leader; deps = [...new Set([T.leader, ...deps.filter(x => x !== leader)])].slice(0, 3);
       }
-      await env.DB.prepare('UPDATE teams SET name=?, raid=?, comp=?, leader=?, deps=? WHERE id=?').bind(name, raid, JSON.stringify(comp), leader, JSON.stringify(deps), id).run();
+      let plan=Object.hasOwn(body,'savage')?body.savage:((raid===T.raid)?T.savage:null);
+      if(plan!==null){
+        if(!plan||!SAVAGE_TIER.has(plan.tier)||!(plan.progress==='clear'||savageFloors(plan.tier).includes(plan.progress)))bad(400,'請選擇零式組別與開荒進度');
+        if(raid!==(plan.progress==='clear'?savageFloors(plan.tier)[3]:plan.progress))bad(400,'主副本和零式進度不一致');
+      }
+      const update=env.DB.prepare('UPDATE teams SET name=?, raid=?, comp=?, leader=?, deps=? WHERE id=?').bind(name, raid, JSON.stringify(comp), leader, JSON.stringify(deps), id);
+      const tierChange=plan?env.DB.prepare('INSERT INTO team_savage_plan(team_id,tier,progress) VALUES(?,?,?) ON CONFLICT(team_id) DO UPDATE SET tier=excluded.tier,progress=excluded.progress').bind(id,plan.tier,plan.progress):
+        env.DB.prepare('DELETE FROM team_savage_plan WHERE team_id=?').bind(id);
+      await env.DB.batch([update,tierChange]);
       ctx.waitUntil(dcNotifyFn(env, [id], null));
       return { ok: true };
     }
+    if (sub === '/loot' && (M === 'GET' || M === 'PUT')) {
+      if(!['m1','m5','m9'].includes(arg))bad(400,'選擇要記錄的零式階段');
+      const T=await loadTeam(env,id);
+      if(!T||(!T.members.some(m=>m.uid===u.id)&&T.leader!==u.id))bad(404,'找不到團隊');
+      const canEdit=T.leader===u.id||T.deps.includes(u.id);
+      if(M==='PUT'&&!canEdit)bad(403,'只有團長和副團長可以編輯裝備分配');
+      const board=await env.DB.prepare('SELECT revision,entries FROM team_loot_boards WHERE team_id=? AND tier=?').bind(id,arg).first();
+      const revision=board?.revision||0,entries=J(board?.entries,[]);
+      if(M==='GET')return {revision,entries,canEdit};
+      if(!body||body.revision!==revision)bad(409,'分配表剛被更新，請重新載入後再改');
+      if(!Array.isArray(body.entries)||body.entries.length>480)bad(400,'這張分配表最多記錄 480 筆');
+      const old=new Map(entries.map(r=>[r.id,r])),used=new Set(),members=new Map(T.members.map(m=>[m.uid,m]));
+      const member=(r,k,n)=>{
+        const uid=r[k];if(!uid)return ['',''];
+        const m=members.get(uid);if(m)return [uid,clip(m.ign||uid,40)];
+        const previous=old.get(r.id);if(previous?.[k]===uid)return [uid,clip(previous[n]||uid,40)];
+        bad(400,'只能分給固定團名單上的團員');
+      };
+      const clean=body.entries.map(r=>{
+        if(!r||typeof r.id!=='string'||!/^[-a-zA-Z0-9]{6,64}$/.test(r.id)||used.has(r.id)
+          ||!Number.isInteger(r.week)||r.week<1||r.week>99||!Number.isInteger(r.floor)||r.floor<1||r.floor>4
+          ||typeof r.item!=='string'||!clip(r.item,45).trim())bad(400,'請填週次、層數與掉落項目');
+        used.add(r.id);
+        const [plan,planName]=member(r,'plan','planName'),[got,gotName]=member(r,'got','gotName');
+        return {id:r.id,week:r.week,floor:r.floor,item:clip(r.item,45).trim(),plan,planName,got,gotName,note:clip(r.note,100).trim()};
+      });
+      const result=await env.DB.prepare(`INSERT INTO team_loot_boards(team_id,tier,entries)
+        SELECT id,?,? FROM teams WHERE id=? AND (leader=? OR EXISTS(SELECT 1 FROM json_each(deps) WHERE value=?))
+        ON CONFLICT(team_id,tier) DO UPDATE SET entries=excluded.entries,revision=team_loot_boards.revision+1
+        WHERE team_loot_boards.revision=?`).bind(arg,JSON.stringify(clean),id,u.id,u.id,revision).run();
+      if(!result.meta.changes)bad(409,'分配表或編輯權限已變更，請重新載入');
+      return {revision:revision+1,entries:clean,canEdit:true};
+    }
     if (sub === '/conf' && M === 'PUT') {
       const T = await requireLeader(env, u, id, true);
-      const conf = (Array.isArray(body.conf) ? body.conf : []).filter(c => /^\d{4}-\d\d-\d\d$/.test(c.date)).slice(-200).map(c => ({ date: c.date, ...cleanTime(c), ...(c.keep ? { keep: clip(c.keep, 40) } : {}) }));
+      const conf = (Array.isArray(body.conf) ? body.conf : []).filter(c => /^\d{4}-\d\d-\d\d$/.test(c?.date)).slice(-200).map(c=>{
+        const result={date:c.date,...cleanTime(c),...(c.keep?{keep:clip(c.keep,40)}:{})};
+        const old=T.conf.find(o=>o.date===c.date&&o.from===result.from&&o.to===result.to);
+        if(old?.floors){result.floors=old.floors;return result}
+        if(T.savage&&!old){
+          const floors=savageFloors(T.savage.tier).filter(f=>Array.isArray(c.floors)&&c.floors.includes(f));
+          if(!floors.length||floors.length!==c.floors.length)bad(400,'至少選一個本團零式樓層');
+          result.floors=floors;
+        }
+        return result;
+      });
       await env.DB.prepare('UPDATE teams SET conf=? WHERE id=?').bind(JSON.stringify(conf), id).run();
       const added = conf.filter(c => !T.conf.some(o => o.date === c.date));
       const who = T.leader === u.id ? '團長' : '副團長', today = iso(twNow());
       const removed = T.conf.filter(o => o.date >= today && !conf.some(c => c.date === o.date));
-      const lines = [...added.map(c => ({ k: 'c' + c.date, t: `✅ ${who}確定 **${dayName(new Date(c.date + 'T00:00Z'))} ${tl(c.from)}–${tlL(c.to)}** 團練` })),
+      const lines = [...added.map(c => ({ k: 'c' + c.date, t: `✅ ${who}確定 **${dayName(new Date(c.date + 'T00:00Z'))} ${tl(c.from)}–${tlL(c.to)}** 團練${c.floors?'｜這場打 '+c.floors.map(floorLabel).join('、'):''}` })),
         ...removed.map(c => ({ k: 'c' + c.date, t: `❌ ${who}取消了 **${dayName(new Date(c.date + 'T00:00Z'))} ${tl(c.from)}–${tlL(c.to)}** 的團練` }))];
       const note = lines.length ? { uid: 'leader', lines } : null;
       ctx.waitUntil(dcNotifyFn(env, [id], note));

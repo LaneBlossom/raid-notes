@@ -64,3 +64,8 @@ main.sc .memlist .ml {flex-wrap:wrap}
   main:is(.sc,.pl) :is(.tlh,.glh) h2 {flex-basis:100%}
   main:is(.sc,.pl) :is(.tlh,.glh) .sp {display:none}
 }
+
+main.sc .team-shortcuts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+main.sc :is(.team-shortcuts,.team-entry-actions) :is(button,a.btnlink){display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;min-height:34px;padding:5px 10px;border:1px solid var(--rn-ui-border);border-radius:var(--rn-ui-radius);background:var(--rn-ui-button);color:var(--fg);font-size:.86rem;font-weight:600;line-height:1.25;clip-path:none;box-shadow:none;text-decoration:none}
+main.sc :is(.team-shortcuts,.team-entry-actions) :is(button,a.btnlink):hover{background:var(--rn-ui-hover);border-color:var(--accent)}
+main.sc .team-shortcuts button.pri,main.sc .team-shortcuts button.pri:hover{background:var(--rn-ui-primary);color:var(--rn-ui-primary-ink);border-color:var(--rn-ui-primary)}
