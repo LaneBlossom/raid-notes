@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><link rel="icon" type="image/png" sizes="32x32" href="img/brand/favicon-32.png"><link rel="icon" href="img/brand/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="img/brand/apple-touch-icon.png"><meta property="og:site_name" content="Raid Notes"><meta property="og:image" content="https://laneblossom.github.io/raid-notes/img/brand/rn-512.png"><meta name="theme-color" content="#05070d"><meta charset="utf-8"><title>揪團頻道 預覽</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#eef3fa;--panel:#fff;--fg:#0b1626;--muted:#4b5d78;--line:#c9d8ea;--chip:#e3ebf6;--accent:#0891b2;--ok:#0d9488;--ok-bg:#d9f5ef;--warn:#e11d48;--warn-bg:#fde2e8;--amber:#b45309;--amber-bg:#fef3c7;--tank:#2563eb;--heal:#16a34a;--dps:#b91c1c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Noto Sans TC",system-ui,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 18px 40px}
+h1{font-size:30px;margin:0;letter-spacing:.02em}.sub{color:var(--muted);font-size:13px;margin-top:2px}
+.sub b{color:var(--fg)}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px}
+.tabs{display:flex;gap:6px}.tab{padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:600;cursor:pointer}
+.tab.on{background:var(--fg);color:#fff;border-color:var(--fg)}
+.grid{display:grid;grid-template-columns:330px 1fr;gap:16px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card h2{font-size:15px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
+.card h2 small{font-weight:400;color:var(--muted);font-size:12px}
+.lbl{font-size:12px;color:var(--muted);margin:12px 0 6px;font-weight:600}
+.jobs{display:flex;flex-direction:column;gap:6px}
+.jrow{display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--line);border-radius:10px;background:#fafcff}
+.jrow .n{font-weight:700;color:var(--muted);width:14px}.jrow .h{margin-left:auto;color:#9fb1c8;letter-spacing:-2px;cursor:grab}
+.ic{width:26px;height:26px;border-radius:50%;flex:none}
+.tg{font-size:11px;padding:1px 7px;border-radius:999px;font-weight:600}
+.tg.t{background:#dbe7ff;color:var(--tank)}.tg.h{background:#dcf5e3;color:var(--heal)}.tg.d{background:#fde2e2;color:var(--dps)}
+.add{border:1px dashed var(--line);border-radius:10px;padding:5px 8px;color:var(--muted);text-align:center;font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg span{padding:4px 10px;font-size:13px;border-left:1px solid var(--line);background:#fff}.seg span:first-child{border-left:0}
+.seg span.on{background:var(--accent);color:#fff;font-weight:600}
+.rr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}
+.rr b{font-size:13px}
+.sec{display:flex;align-items:baseline;gap:10px;margin:4px 0 10px}.sec h3{margin:0;font-size:17px}.sec span{color:var(--muted);font-size:12px}
+.ses{border:1px solid var(--line);border-radius:14px;background:#fff;padding:12px 14px;margin-bottom:12px}
+.ses.ok{border-left:5px solid var(--ok)}.ses.short{border-left:5px solid var(--amber)}
+.sh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.when{font-size:18px;font-weight:800}.raid{font-weight:600;color:var(--muted)}
+.pill{padding:2px 10px;border-radius:999px;font-weight:700;font-size:13px}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}.pill.short{background:var(--amber-bg);color:var(--amber)}
+.need{font-size:12px;color:var(--muted)}.need b{color:#7c2d12}
+.btn{margin-left:auto;padding:6px 14px;border-radius:9px;border:0;background:var(--fg);color:#fff;font-weight:700;font-size:13px;cursor:pointer}
+.btn.alt{background:#fff;color:var(--fg);border:1px solid var(--line)}
+.lu{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:10px}
+.slot{border:1px solid var(--line);border-radius:10px;padding:6px 4px;text-align:center;background:#fafcff;min-width:0}
+.slot .p{font-size:11px;font-weight:800;letter-spacing:.04em}
+.slot.T .p{color:var(--tank)}.slot.H .p{color:var(--heal)}.slot.D .p{color:var(--dps)}
+.slot .ic{width:30px;height:30px;margin:3px auto 2px;display:block}
+.slot .nm{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot .why{font-size:10px;color:var(--muted);height:14px}
+.slot.empty{border-style:dashed;background:#fffaf0}.slot.empty .q{width:30px;height:30px;margin:3px auto 2px;border-radius:50%;border:2px dashed #e5b96b;display:flex;align-items:center;justify-content:center;color:#b45309;font-weight:800}
+.bench{margin-top:8px;font-size:12px;color:var(--muted)}.bench b{color:var(--fg);font-weight:600}
+.new{display:inline-block;background:var(--warn-bg);color:var(--warn);font-size:10px;font-weight:700;padding:0 5px;border-radius:5px;margin-left:2px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px 6px;border-top:1px solid var(--line);text-align:left;vertical-align:middle}
+th{color:var(--muted);font-weight:600;font-size:12px;border-top:0}
+td .ic{width:22px;height:22px;margin-right:2px;vertical-align:middle}
+.st{font-size:11px;padding:1px 6px;border-radius:6px;font-weight:600}.st.need{background:var(--warn-bg);color:var(--warn)}.st.help{background:var(--chip);color:var(--muted)}.st.no{color:#aab7c8}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+</style><style>.gn-logo i,.logo>i{width:48px!important;height:34px!important;transform:none!important;border:0!important;border-radius:0!important;background:url(img/brand/rn-logo.png) center/contain no-repeat!important;box-shadow:none!important;filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}.gn-logo i::before,.gn-logo i::after,.logo>i::before,.logo>i::after{display:none!important}.gn-logo,.logo{gap:8px!important}html:not([data-theme="dark"]) .gn-logo i,html:not([data-theme="dark"]) .logo>i{filter:drop-shadow(0 0 .6px #1e1b4b) drop-shadow(0 0 .6px #1e1b4b) drop-shadow(0 2px 4px rgba(76,29,149,.35))}@media (prefers-color-scheme:dark){html:not([data-theme]) .gn-logo i,html:not([data-theme]) .logo>i{filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}}</style></head><body><div class="wrap">
+<div class="top"><div><h1>公會極本揪團</h1><div class="sub">揪團頻道・<b>12 人</b>・加入碼 K7Q2-PX</div></div>
+<div class="tabs"><span class="tab on">本週可開</span><span class="tab">我的時間</span><span class="tab">成員</span></div></div>
+<div class="grid">
+<div>
+<div class="card"><h2>我的設定 <small>Lane</small></h2>
+<div class="lbl">會的職業（上面最想打）</div>
+<div class="jobs" id="myJobs"></div>
+<div class="add" style="margin-top:6px">＋ 加職業</div>
+<div class="lbl">坦的時候</div>
+<div class="seg"><span class="on">想當 MT</span><span>想當 ST</span><span>都可以</span></div>
+<div class="lbl">本週想打</div>
+<div id="myRaids"></div>
+</div>
+<div class="card" style="margin-top:14px"><h2>成員 <small>能打的位置</small></h2><table id="mem"></table></div>
+</div>
+<div>
+<div class="sec"><h3>建議場次</h3><span>系統依大家的時間和職業自動湊好</span></div>
+<div id="ok"></div>
+<div class="sec" style="margin-top:18px"><h3>差一點</h3><span>找 1 人支援就能開</span></div>
+<div id="short"></div>
+</div></div></div>
+<script>
+const R=['極永恆黑暗','極限兄弟'];
+const ROLE={PLD:'T',WAR:'T',DRK:'T',GNB:'T',WHM:'P',AST:'P',SCH:'B',SGE:'B'};
+const role=j=>ROLE[j]||'D';
+const NAMEJ={PLD:'騎士',WAR:'戰士',DRK:'暗黑騎士',GNB:'絕槍戰士',WHM:'白魔',AST:'占星',SCH:'學者',SGE:'賢者',MNK:'武僧',DRG:'龍騎',NIN:'忍者',SAM:'武士',RPR:'鐮刀',VPR:'蝰蛇',BRD:'詩人',MCH:'機工',DNC:'舞者',BLM:'黑魔',SMN:'召喚',RDM:'赤魔',PCT:'繪靈'};
+// 成員：jobs 依喜好排序；tp=坦位偏好；r=各本狀態 need/help/no；pl=近 4 週上場次數；a=每天有空 [起,迄]（小時，24 以上＝隔天）
+const D=['週五 12/11','週六 12/12','週日 12/13','週一 12/14','週二 12/15'];
+const P=[
+ {n:'Lane',j:['PLD','GNB','SGE'],tp:'MT',r:['need','help'],pl:2,a:[[20,24],[14,24],[19,23],null,[21,24]]},
+ {n:'Kuro',j:['DRK','WAR'],tp:'ST',r:['help','need'],pl:4,a:[[21,25],[19,25],[19,23],[21,24],null]},
+ {n:'Mochi',j:['WHM'],r:['need','need'],pl:1,a:[[20,24],[20,24],null,[20,23],[20,23]]},
+ {n:'Yuzu',j:['AST','SCH'],r:['help','need'],pl:3,a:[null,[13,24],[19,24],[21,24],null]},
+ {n:'Sora',j:['SGE'],r:['need','help'],pl:1,a:[[20,23],[20,24],[20,24],null,null]},
+ {n:'Hana',j:['SCH','DNC'],r:['help','no'],pl:4,a:[[19,24],null,[19,23],[19,23],null]},
+ {n:'Ren',j:['SAM','VPR'],r:['need','need'],pl:2,a:[[20,24],[14,24],[19,23],[20,24],[20,24]]},
+ {n:'Tsuki',j:['BLM','PCT'],r:['help','need'],pl:2,a:[[21,25],[20,24],[19,23],null,[21,24]]},
+ {n:'Aki',j:['MCH','BRD'],r:['help','need'],pl:3,a:[[20,24],[19,24],null,[20,24],[20,24]]},
+ {n:'Nagi',j:['NIN','DRG'],r:['need','help'],pl:0,a:[[20,23],[14,24],[19,23],[21,24],null]},
+ {n:'Fuji',j:['GNB','PLD','RPR'],tp:'any',r:['need','need'],pl:1,a:[null,[15,24],[19,24],[20,24],[21,24]]},
+ {n:'Kai',j:['RDM','SMN'],r:['help','need'],pl:5,a:[[20,24],[19,24],[19,23],null,[20,23]]},
+];
+const POS=[['MT','T'],['ST','T'],['H1','P'],['H2','B'],['D1','D'],['D2','D'],['D3','D'],['D4','D']];
+function best(c,ri){ // backtracking
+ let top={n:-1,s:1e9,a:null};const used=new Set(),a=Array(8).fill(null);
+ const opt=(p,k)=>{const want=POS[k][1];let r=[];p.j.forEach((j,i)=>{if(role(j)!==want)return;let s=i*2;
+   if(want==='T'&&p.tp&&p.tp!=='any'&&p.tp!==POS[k][0])s+=2;s+=p.r[ri]==='need'?-4:0;s+=p.pl*.6;r.push([j,s])});return r};
+ (function go(k,n,s,lastD){
+  if(n+(8-k)<top.n||(n+(8-k)===top.n&&s>=top.s))return;
+  if(k===8){if(n>top.n||s<top.s){top={n,s,a:a.slice()}}return}
+  for(const p of c){if(used.has(p.n))continue;if(POS[k][1]==='D'&&c.indexOf(p)<=lastD)continue;
+   for(const [j,sc] of opt(p,k)){used.add(p.n);a[k]={p,j};go(k+1,n+1,s+sc,POS[k][1]==='D'?c.indexOf(p):lastD);used.delete(p.n);a[k]=null}}
+  go(k+1,n,s+6,lastD);
+ })(0,0,0,-1);return top}
+const res=[];
+D.forEach((d,di)=>R.forEach((rn,ri)=>{let found=null;
+ for(let h=19;h<=22;h+=.5){const c=P.filter(p=>p.a[di]&&p.a[di][0]<=h&&p.a[di][1]>=h+2&&p.r[ri]!=='no');
+  const b=best(c,ri);const needCt=b.a?b.a.filter(x=>x&&x.p.r[ri]==='need').length:0;
+  if(!found||b.n>found.b.n||(b.n===found.b.n&&needCt>found.needCt))found={d,di,h,rn,ri,b,c,needCt}}
+ if(found&&found.b.n>=7)res.push(found)}));
+const used=new Set();const pick=res.sort((x,y)=>y.b.n-x.b.n||y.needCt-x.needCt).filter(x=>{const k=x.di;if(used.has(k))return false;used.add(k);return true}).sort((x,y)=>x.di-y.di);
+const ic=j=>`<img class="ic" src="img/jobs/${j}.webp" alt="">`;
+const hh=h=>`${Math.floor(h)%24}:${h%1?'30':'00'}`;
+const NEEDN={T:'坦',P:'純補',B:'盾補',D:'DPS'};
+function card(x){const full=x.b.n===8;const miss=x.b.a.map((v,i)=>v?null:POS[i]).filter(Boolean);
+ const inS=new Set(x.b.a.filter(Boolean).map(v=>v.p.n));const bench=x.c.filter(p=>!inS.has(p.n));
+ return `<div class="ses ${full?'ok':'short'}"><div class="sh"><span class="when">${x.d} ${hh(x.h)}–${hh(x.h+2)}</span><span class="raid">${x.rn}</span>
+ <span class="pill ${full?'ok':'short'}">${x.b.n}/8</span>${full?`<span class="need">有 <b>${x.needCt}</b> 人想刷坐騎</span>`:`<span class="need">缺 <b>${miss.map(m=>NEEDN[m[1]]).join('、')}</b></span>`}
+ <button class="btn ${full?'':'alt'}">${full?'我要開這場':'在 DC 找支援'}</button></div>
+ <div class="lu">${x.b.a.map((v,i)=>v?`<div class="slot ${POS[i][1]==='D'?'D':POS[i][1]==='T'?'T':'H'}"><div class="p">${POS[i][0]}</div>${ic(v.j)}<div class="nm">${v.p.n}</div><div class="why">${v.p.r[x.ri]==='need'?'<span class="new">想刷</span>':NAMEJ[v.j]}</div></div>`
+  :`<div class="slot empty ${POS[i][1]==='D'?'D':POS[i][1]==='T'?'T':'H'}"><div class="p">${POS[i][0]}</div><div class="q">?</div><div class="nm">${NEEDN[POS[i][1]]}</div><div class="why"></div></div>`).join('')}</div>
+ ${bench.length?`<div class="bench">候補：${bench.map(p=>`<b>${p.n}</b>`).join('、')}</div>`:''}</div>`}
+document.getElementById('ok').innerHTML=pick.filter(x=>x.b.n===8).map(card).join('');
+document.getElementById('short').innerHTML=pick.filter(x=>x.b.n===7).map(card).join('')||'<div class="note">目前沒有</div>';
+const me=P[0];const RL={T:['坦','t'],P:['純補','h'],B:['盾補','h'],D:['DPS','d']};
+document.getElementById('myJobs').innerHTML=me.j.map((j,i)=>`<div class="jrow"><span class="n">${i+1}</span>${ic(j)}<b>${NAMEJ[j]}</b><span class="tg ${RL[role(j)][1]}">${RL[role(j)][0]}</span><span class="h">⋮⋮</span></div>`).join('');
+document.getElementById('myRaids').innerHTML=R.map((r,i)=>`<div class="rr"><b>${r}</b><span class="seg">${[['need','想刷'],['help','可陪打'],['no','不打']].map(([k,t])=>`<span class="${me.r[i]===k?'on':''}">${t}</span>`).join('')}</span></div>`).join('');
+document.getElementById('mem').innerHTML='<tr><th>成員</th><th>職業</th><th>'+R.map(r=>r.replace('極','')).join('</th><th>')+'</th></tr>'+P.map(p=>`<tr><td><b>${p.n}</b>${p.tp&&p.tp!=='any'?` <span class="tg t">${p.tp}</span>`:''}</td><td>${p.j.map(ic).join('')}</td>${p.r.map(s=>`<td><span class="st ${s}">${s==='need'?'想刷':s==='help'?'陪打':'—'}</span></td>`).join('')}</tr>`).join('');
+</script></body></html>
