@@ -262,7 +262,7 @@ async function handle(req, env, ctx) {
         await env.DB.prepare('UPDATE members SET ign=? WHERE team_id=? AND user_id=?').bind(np.ign, r.team_id, u.id).run();
         renamed.push([r.team_id, r.ign]);
       }
-      for (const [tid, old] of renamed) ctx.waitUntil(dcNotifyFn(env, [tid], old ? `✏️ **${old}** 改名為 **${np.ign}**` : null));
+      if (renamed.length) ctx.waitUntil(dcNotifyFn(env, renamed.map(r => r[0]), null));   // 不發改名通知，只更新看板上的名字
     }
     return { ok: true, clash };
   }
