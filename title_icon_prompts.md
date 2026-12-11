@@ -81,9 +81,9 @@ Output one PNG per icon, same lighting and same angle for all.
 | 釤鐮客 | 死神本人 | `one-rpr.png` | A large scythe with a ghostly skull-shaped wisp floating behind it. |
 | 蝰蛇劍士 | もっと速く！ | `one-vpr.png` | Twin blades crossed, with heavy speed lines and a coiled snake silhouette. |
 | 吟遊詩人 | 街頭藝人 | `one-brd.png` | A harp-bow next to an open hat on the ground with coins in it. |
-| 機工士 | 手指很忙 | `one-mch.png` | A gun with a tiny robot turret beside it, hands tapping fast with motion lines. |
+| 機工士 | Warning!窩檸 | `one-mch.png` | A mechanical gun overheating, glowing red with steam and a flashing warning light. No characters, no text. |
 | 舞者 | 舞伴死了就改嫁 | `one-dnc.png` | Two throwing rings (chakrams) with a broken heart and a new heart beside it, playful. |
 | 黑魔法師 | 移動是什麼 | `one-blm.png` | A pointed wizard hat with feet glued to the ground by a magic circle, fire and ice orbs floating. |
-| 召喚師 | 榜上沒幾個對手 | `one-smn.png` | A glowing summoning book on top of a #1 trophy podium. Do not write any numbers or text; just a first-place podium. |
+| 召喚師 | 我的蠻神有點大 | `one-smn.png` | A small summoning book with a giant glowing silhouette of a summoned beast towering over it, comically oversized. |
 | 赤魔法師 | 赤菩薩 | `one-rdm.png` | A rapier with a red halo above it and soft holy light. |
 | 繪靈法師 | 慧玲法師 | `one-pct.png` | A paintbrush and palette with a magic circle painted in the air. |
