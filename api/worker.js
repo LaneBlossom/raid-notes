@@ -4,6 +4,7 @@ const ORIGINS = ['https://laneblossom.github.io', 'http://localhost:8765', 'http
 const TZ_OFF = 8 * 60;              // 台灣時間（分鐘）
 const STEP = 30, SPAN = 28 * 60;    // 時段：00:00～隔天 04:00，每 30 分鐘
 const DEF_COMP = ['MT', 'ST', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'];
+const RAID_NAME = {"m1s": "M1S 黑貓", "m2s": "M2S 蜂蜂小甜心", "m3s": "M3S 野蠻炸彈", "m4s": "M4S 狡雷", "m5s": "M5S 青蛙舞者", "m6s": "M6S 糖彩狂潮", "m7s": "M7S 野蠻憎惡", "m8s": "M8S 呼嘯之劍", "m9s": "M9S 致命美人", "m10s": "M10S 極限兄弟", "m11s": "M11S 霸王", "m12s": "M12S 林德布魯姆", "necronx": "EX 極永恆黑暗", "ucob": "UCOB 絕巴哈", "uwu": "UWU 絕神兵", "tea": "TEA 絕亞歷山大", "dsr": "DSR 絕龍詩", "top": "TOP 絕歐米茄", "fru": "FRU 絕伊甸", "dmu": "DMU Dancing Mad"};   // 副本 id → 顯示名稱（跟網站選單同步）
 const WD = ['一', '二', '三', '四', '五', '六', '日'];
 
 /* ---------- 小工具 ---------- */
@@ -126,7 +127,7 @@ function boardPayload(T) {
   grid += '人數' + days.map(d => { const b = bestOfDay(T, d); return String(b ? b.n : 0).padStart(2, ' ') + ' '; }).join('') + '\n';
   grid += '團練' + days.map(d => { const c = conf.find(x => x.date === iso(d)); return c ? (confShort(T, c).warn ? '⚠️ ' : '⚔️ ') : '　 '; }).join('') + '\n';
   const subs = T.members.filter(m => m.slot === 'SUB');
-  return { username: 'Raid Notes 團練', allowed_mentions: { parse: [] }, embeds: [{ title: `📅 ${T.name}｜本週 ${md(ws)}（一）– ${md(we)}（日）`, color: conf.length ? 0x23a55a : 0xf0b232,
+  return { username: 'Raid Notes 團練', allowed_mentions: { parse: [] }, embeds: [{ title: `📅 ${T.name}${RAID_NAME[T.raid] ? '・' + RAID_NAME[T.raid] : ''}｜本週 ${md(ws)}（一）– ${md(we)}（日）`, color: conf.length ? 0x23a55a : 0xf0b232,
     description: desc, url: 'https://laneblossom.github.io/raid-notes/sched.html',
     fields: [{ name: conf.length ? '✨ 其他可以打的時段' : '✨ 可以打的時段', value: cand }, { name: '👥 這週誰有空', value: '```\n' + grid + '```🟩 有空　🟥 請假　⬛ 沒空／沒填　⚔️ 團練' + (subs.length ? `\n支援組：${subs.map(m => nameOf(m) + '（' + (m.covers || []).join('/') + '）').join('、')}` : '') }],
     footer: { text: 'Raid Notes 團練喬時間・自動更新' }, timestamp: new Date().toISOString() }] };
