@@ -305,6 +305,23 @@ html[data-skin="crystal"] .sc dialog::before{border-radius:22px 22px 0 0;backgro
 .sc .ttlpick{display:flex;flex-wrap:wrap;gap:5px}
 .sc .ttlpick button{display:inline-flex;align-items:center;gap:5px;font-size:.8rem;padding:3px 10px;border-radius:999px}
 .sc .ttlpick button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);font-weight:800}
+.sc .tlh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 12px}.sc .tlh h2{margin:0;font-size:1.2rem}.sc .tlh .sp{flex:1}
+.sc .tlg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.sc .tlc{display:flex;flex-direction:column;gap:8px;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid color-mix(in srgb,var(--line) 50%,var(--fg) 25%);background:var(--surface);cursor:pointer;color:var(--fg);font:inherit;width:100%}
+.sc .tlc:hover{border-color:var(--accent);box-shadow:0 4px 18px color-mix(in srgb,var(--accent) 18%,transparent)}
+.sc .tlc .n{font-size:1.25rem;font-weight:800}.sc .tlc .r{font-size:.82rem;color:var(--muted)}
+.sc .tlc .row2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.84rem}
+.sc .tlc .nx{padding:6px 10px;border-radius:9px;background:color-mix(in srgb,var(--accent) 10%,transparent);font-size:.86rem}
+.sc .tlc .nx.w{background:color-mix(in srgb,#f59e0b 16%,transparent)}.sc .tlc .nx.none{background:color-mix(in srgb,var(--fg) 5%,transparent);color:var(--muted)}
+.sc .backl{display:inline-block;margin:4px 0 2px;font-size:.86rem;color:var(--accent);text-decoration:none;font-weight:700}
+.sc .teamhead .tn{background:none!important;-webkit-text-fill-color:currentColor!important;color:var(--fg)!important;text-shadow:none!important}
+html:not([data-theme="dark"]) .sc button,html:not([data-theme="dark"]) .sc select{background-color:color-mix(in srgb,var(--fg) 5%,var(--surface,#fff));border-color:color-mix(in srgb,var(--line) 45%,var(--fg) 30%)}
+html:not([data-theme="dark"]) .sc button:hover{background-color:color-mix(in srgb,var(--accent) 12%,var(--surface,#fff))}
+html:not([data-theme="dark"]) .sc button.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+html:not([data-theme="dark"]) .sc .vtabs button[aria-pressed=true]{color:var(--accent)!important;background:color-mix(in srgb,var(--accent) 10%,transparent)!important;border-bottom-width:4px!important}
+html:not([data-theme="dark"]) .sc .vtabs{border-bottom-color:color-mix(in srgb,var(--line) 45%,var(--fg) 30%)}
+html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
+.sc[data-page=me] #teamList,.sc[data-page=me] .backl{display:none!important}
 </style>
 </head>
 <body>
@@ -313,6 +330,11 @@ html[data-skin="crystal"] .sc dialog::before{border-radius:22px 22px 0 0;backgro
   <h1><i class="ic ic-cal"></i> 團練喬時間</h1>
   <p class="demo"><i class="ic ic-flask"></i> 試用版：目前用假資料，只存在這台瀏覽器。正式版會接雲端，所有團員同步。</p>
 
+  <section id="teamList" hidden>
+    <div class="tlh"><h2><i class="ic ic-users"></i> 我的團隊</h2><span class="sp"></span><button type="button" id="tlJoin"><i class="ic ic-link"></i> 用加入碼加入</button><button type="button" class="pri" id="tlMake"><i class="ic ic-plus"></i> 建立新團隊</button></div>
+    <div class="tlg" id="tlGrid"></div>
+  </section>
+  <a class="backl" id="backList" href="#" hidden>← 我的團隊</a>
   <div class="teamhead" id="teamHead"></div>
   <div class="raidbar" id="raidBar"></div>
   <div class="bar sticky">
@@ -599,6 +621,10 @@ async function loadState(force){
 }
 function setStatus(k,msg){const el=document.getElementById('cloudSt');if(!el)return;el.dataset.k=k;el.title=msg||(k==='ok'?'點一下抓最新的':'');el.textContent=k==='ok'?'已同步 ↻':k==='err'?'離線（會再試）':'同步中…'}
 document.addEventListener('click',e=>{
+  {const ot=e.target.closest('[data-open-team]');if(ot){openTeam(ot.dataset.openTeam);return}}
+  if(e.target.closest('#backList')){e.preventDefault();listMode=true;history.pushState(null,'',location.pathname+location.search);render();scrollTo({top:0});return}
+  if(e.target.closest('#tlJoin')){openJoin('',false);return}
+  if(e.target.closest('#tlMake')){$('#mkTeam').click();return}
   {const cp=e.target.closest('[data-cpcode]');if(cp){const url=location.origin+location.pathname.replace(/me\.html$/,'sched.html')+'#join='+cp.dataset.cpcode;(navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>toast('已複製邀請連結',true)).catch(()=>prompt('複製這個連結',url));return}}
   if(e.target.closest('#tnEd')){const h=$('#teamHead .tn');h.innerHTML=`<input id="tnIn" maxlength="30" value="${esc(team().name)}"> <button type="button" class="pri" id="tnOk">儲存</button> <button type="button" id="tnNo">取消</button>`;$('#tnIn').focus();$('#tnIn').select();return}
   if(e.target.closest('#tnOk')){const v=$('#tnIn').value.trim();if(!v){toast('團名不能空白');return}team().name=v;save();render();return}
@@ -666,7 +692,7 @@ function suggest(weekStart){
 }
 
 /* ===== 畫面 ===== */
-let view=PAGE==='me'?'me':'week', wkStart=monday(new Date()), moCur=new Date(); moCur.setDate(1);
+let listMode=PAGE!=='me'&&!/[#&]t=|fill|join=/.test(location.hash+location.search), view=PAGE==='me'?'me':'week', wkStart=monday(new Date()), moCur=new Date(); moCur.setDate(1);
 const today=iso(new Date());
 
 function renderTop(){
@@ -796,7 +822,21 @@ function renderMonth(){
   $('#mo').innerHTML=h;
 }
 
+function renderList(){
+  const ts=Object.entries(db.teams).filter(([,t])=>t.members.some(m=>m.uid===db.me.id));
+  $('#tlGrid').innerHTML=ts.map(([id,t])=>{const m=t.members.find(x=>x.uid===db.me.id);const td=iso(new Date());
+    const nx=(t.conf||[]).filter(c=>c.date>=td).sort((a,b)=>a.date<b.date?-1:1)[0];let sh=null;try{const c0=db.cur;db.cur=id;sh=nx?confShort(nx):null;db.cur=c0}catch(e){}
+    return `<button type="button" class="tlc" data-open-team="${id}"><span class="n">${esc(t.name)}${t.leader===db.me.id?' <i class="ic ic-crown" title="團長"></i>':''}</span>
+      <span class="row2"><span class="tag r-${m.slot==='SUB'?'s':ROLE(m.slot)}">${m.slot==='SUB'?'支援':m.slot}</span>${jav(m.job)}<span>${esc(m.job)}</span><span class="r">・${t.members.length} 人</span></span>
+      ${nx?`<span class="nx${sh&&sh.warn?' w':''}"><i class="ic ic-swords"></i> 下一場：週${WD[wdi(new Date(nx.date+'T00:00'))]} ${md(new Date(nx.date+'T00:00'))} ${tlabel(nx.from)}${sh&&sh.warn?'・缺人':''}</span>`:'<span class="nx none">還沒確定團練</span>'}</button>`}).join('')||'<p class="hint">還沒有團隊。拿到團長給的邀請連結點開就會加入，或自己建立一個。</p>';
+}
+function openTeam(id){db.cur=id;listMode=false;save();history.pushState(null,'','#t='+id);render();scrollTo({top:0})}
+addEventListener('popstate',()=>{if(PAGE==='me')return;const m=location.hash.match(/[#&]t=([\w-]+)/);listMode=!m;if(m&&db.teams[m[1]])db.cur=m[1];render()});
 function render(){
+  const inList=listMode&&PAGE!=='me';
+  $('#teamList').hidden=!inList; $('#backList').hidden=inList||PAGE==='me';
+  ['#teamHead','#raidBar','.bar.sticky'].forEach(q=>{const e=$(q);if(e)e.style.display=inList?'none':''});
+  if(inList){$('.vtabs').hidden=true;$('#tplCard').hidden=true;$('#weekView').hidden=true;$('#monthView').hidden=true;$('#noTeam').hidden=true;renderList();return}
   const has=!!team(); $('#noTeam').hidden=has||view==='me'; $('.vtabs').hidden=!has; $('#tplCard').hidden=!has; { const g=$('#dcBtn').closest('.grp'); if(g) g.hidden=!has; }
   if(!has){ ['#raidBar','#compBtn','#invBtn','#dcBtn'].forEach(s=>{const e=$(s);if(e)e.hidden=true});
     $('#teamSel').innerHTML='<option>（還沒有團隊）</option>';$('#teamHead').innerHTML=''; $('#meTag').innerHTML=''; $('#weekView').hidden=true; $('#monthView').hidden=true;
@@ -967,7 +1007,7 @@ $('#jOk').addEventListener('click',()=>{
   const t=db.teams[jTeam];t.members=t.members.filter(m=>m.uid!==db.me.id);
   const job=$('#jJob').value.replace(/（.*）$/,''), ign=$('#jIgn').value.trim(), p=prof();
   const mem={uid:db.me.id,slot:jSlot,job,ign}; if(jSlot==='SUB')mem.covers=[...document.querySelectorAll('[data-cov]:checked')].map(x=>x.dataset.cov);
-  t.members.push(mem); if(!p.ign&&ign)p.ign=ign; if(!p.main)p.main=job; db.cur=jTeam;save();
+  t.members.push(mem); if(!p.ign&&ign)p.ign=ign; if(!p.main)p.main=job; db.cur=jTeam;listMode=false;save();
   history.replaceState(null,'',location.pathname);
   const w=mine().weekly; const empty=!Object.values(w).some(x=>x.on);
   if(empty||!$('#jWelcome').hidden){view='month';document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view==='month'));$('#weekView').hidden=true;$('#monthView').hidden=false;$('#meView').hidden=true;$('#tplNudge').hidden=false;$('#tplCard').open=true;}
@@ -1137,7 +1177,7 @@ render();
   /* 點邀請連結：已經是這團的人就直接切過去，不再跳加入視窗 */
   const joinOrSwitch=code=>{const c=code.toUpperCase();const t=Object.entries(db.teams).find(([,x])=>(x.code||'').toUpperCase()===c&&x.members.some(y=>y.uid===db.me.id));
     history.replaceState(null,'',location.pathname+location.search.replace(/[?&]join=[^&]*/,''));
-    if(t){db.cur=t[0];save();render();toast('你已經在「'+t[1].name+'」了',true)} else openJoin(code,true)};
+    if(t){db.cur=t[0];listMode=false;save();render();toast('你已經在「'+t[1].name+'」了',true)} else openJoin(code,true)};
   if(CLOUD){ $('#cloudSt').hidden=false; document.querySelector('.sc .demo').hidden=true;
     if(db.me.code){ const pr=loadState(true); if(m) Promise.resolve(pr).catch(()=>{}).then(()=>joinOrSwitch(m[1])); } else { setStatus('ok'); if(m) joinOrSwitch(m[1]); } }
   else if(m) joinOrSwitch(m[1]); else if(!inAny) openJoin('',true);

@@ -163,10 +163,31 @@
 .pl .gcard{border-left:4px solid var(--accent)}
 .pl .card+.sideh{margin-top:18px}
 .pl .lbl a{color:var(--accent)}
+.pl .glh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 12px}.pl .glh h2{margin:0;font-size:1.3rem}.pl .glh .sp{flex:1}
+.pl .glg{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.pl .glc{display:flex;flex-direction:column;gap:8px;text-align:left;padding:14px 16px!important;border-radius:14px!important;border:1px solid var(--pl-line)!important;background:var(--surface)!important;width:100%}
+.pl .glc:hover{border-color:var(--accent)!important;box-shadow:0 4px 18px color-mix(in srgb,var(--accent) 18%,transparent)}
+.pl .glc .n{font-size:1.25rem;font-weight:800}.pl .glc .r{font-size:.82rem;color:var(--muted)}
+.pl .glc .row2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.84rem}
+.pl .glc .chip3{font-size:.74rem;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--fg) 6%,transparent)}
+.pl .glc .nx{padding:6px 10px;border-radius:9px;background:color-mix(in srgb,var(--accent) 10%,transparent);font-size:.86rem}
+.pl .glc .nx.none{background:color-mix(in srgb,var(--fg) 5%,transparent);color:var(--muted)}
+.pl .glc .st3{font-size:.74rem;font-weight:800;padding:1px 8px;border-radius:999px;color:#fff}
+.pl .backl{display:inline-block;margin:0 0 4px;font-size:.86rem;color:var(--accent);text-decoration:none;font-weight:700}
+html:not([data-theme="dark"]) .pl button{background-color:color-mix(in srgb,var(--fg) 5%,var(--surface,#fff))}
+html:not([data-theme="dark"]) .pl button:hover{background-color:color-mix(in srgb,var(--accent) 12%,var(--surface,#fff))}
+html:not([data-theme="dark"]) .pl button.pri{background:var(--fg);color:var(--bg)}
+html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .pl .lvs button.on,html:not([data-theme="dark"]) .pl .ttls button.on{box-shadow:inset 0 0 0 2px var(--accent)}
 </style>
 <nav class="sitenav" hidden></nav>
 <main class="pl" id="pl">
 <div class="pv">預覽版：資料是模擬的 12 人群組，只存在這台電腦，還沒接雲端。<button type="button" id="reset">重設模擬資料</button></div>
+<section id="gList" hidden>
+  <div class="glh"><h2>我的揪團群組</h2><span class="sp"></span><button type="button" id="glJoin">用加入碼加入</button><button type="button" class="pri" id="glMake">建立新群組</button></div>
+  <div class="glg" id="glGrid"></div>
+</section>
+<div id="gView">
+<a class="backl" id="backG" href="#">← 我的揪團群組</a>
 <div class="gh">
   <div><h1 id="gName"></h1><div class="sub" id="gSub"></div></div>
   <div class="rt"><select class="gsel" id="gSel" aria-label="切換群組"></select><button type="button" id="gSet" hidden>群組設定</button></div>
@@ -207,6 +228,7 @@
     <div class="seg" id="myTp"></div>
     <div class="lbl"><a href="me.html">遊戲 ID、伺服器、會的職業 → 個人設定</a></div>
   </div>
+</div>
 </div>
 </div>
 <dialog id="setDlg"><form method="dialog">
@@ -263,7 +285,7 @@ const today=new Date();today.setHours(0,0,0,0);
 const dLab=d=>`週${WD[wdi(d)]} ${d.getMonth()+1}/${d.getDate()}`;
 
 /* ===== 模擬資料 ===== */
-const KEY='raid-notes-pool-demo10';
+const KEY='raid-notes-pool-demo11';
 function seed(){
   const W=(...a)=>Object.fromEntries(a.map((x,k)=>[k,x?{on:true,from:x[0]*60,to:x[1]*60}:{on:false,from:1140,to:1380}]));
   const U=(ign,world,main,alts,tp,st,w)=>({prof:{ign,world,main,alts,tp:tp||'any',st},weekly:w,ov:{},now:0});
@@ -289,7 +311,8 @@ function seed(){
   const sun=iso(addD(today,(6-wdi(today)+7)%7));
   const ext={u1:[{date:sun,from:19*60,to:22*60,what:'極永恆黑暗 固定團・團練'}]};
   const wk={};['u2','u3','u5','u7','u9','u11','u10'].forEach(u=>{wk[u]=JSON.parse(JSON.stringify(users[u].weekly));wk[u][wdi(today)]={on:true,from:0,to:1560}});
-  return {me:'u1',users,ext,groups:{g1:{wk,st:{u4:{k:'busy',until:''}},name:'週末刷坐騎小隊',code:'K7Q2-PX',owner:'u1',deps:['u2'],raids:['vali','zoraal','byakko','unreal'],unrealName:'幻 白虎征魂戰',open:'all',minExp:3,members:Object.keys(users),sess:[],plays:{u2:5,u4:4,u6:4,u12:5,u9:3}}},cur:'g1'};
+  const g2={name:'絕本練習（週末）',code:'ULT-77Q',owner:'u7',deps:[],raids:['rath','titania'],open:'staff',minExp:2,members:['u1','u2','u3','u5','u7','u9','u10','u12'],sess:[],plays:{}};
+  return {me:'u1',users,ext,groups:{g2,g1:{wk,st:{u4:{k:'busy',until:''}},name:'週末刷坐騎小隊',code:'K7Q2-PX',owner:'u1',deps:['u2'],raids:['vali','zoraal','byakko','unreal'],unrealName:'幻 白虎征魂戰',open:'all',minExp:3,members:Object.keys(users),sess:[],plays:{u2:5,u4:4,u6:4,u12:5,u9:3}}},cur:'g1'};
 }
 let db; try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){} if(!db||!db.users) db=seed();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
@@ -313,6 +336,7 @@ const lv=(uid,r)=>{const x=P(uid).lv?.[r];return x==null?(st(uid,r)==='help'?3:0
 function steak(l,sz){sz=sz||18;const C=[['#f0a3ad','#d6334f','#e85d74'],['#7a3b1c','#c81e3a','#e0566d'],['#7a3b1c','#e98aa0','#d14866'],['#6b3a1f','#b78466','#a5704f'],['#1f1a17','#3d3733','#57504a']][l];
   return `<svg class="stk" width="${sz}" height="${Math.round(sz*.78)}" viewBox="0 0 24 19" aria-hidden="true">${l===4?'<path d="M8 4.5c-1-1.5 1-2.4 0-4M12.5 4.5c-1-1.5 1-2.4 0-4M17 4.5c-1-1.5 1-2.4 0-4" stroke="#9ca3af" stroke-width="1.2" fill="none" stroke-linecap="round"/>':''}<path d="M3 11.5C2 7.5 6 5 11 5.2c5.5.2 10.5 1.6 10.6 5.6.1 4-4.2 7.2-10 7.2C6.3 18 3.8 15.2 3 11.5z" fill="${C[0]}"/><path d="M5.2 11.6c-.6-2.8 2.4-4.6 6-4.4 4.1.2 7.9 1.3 8 4 .1 2.8-3 4.9-7.4 4.9-3.4 0-5.9-1.7-6.6-4.5z" fill="${C[1]}"/>${l===2?'<ellipse cx="12.6" cy="11.6" rx="4.2" ry="2.2" fill="#c81e3a"/>':''}${l<4?`<path d="M14.5 7.6c1.8.5 3 1.4 3.3 2.6" stroke="${l===0?'#fbe2e6':'#f3e6da'}" stroke-width=".9" fill="none" stroke-linecap="round" opacity=".8"/>`:'<path d="M7 12h3M12 9.5l2 1M15 13.5h2" stroke="#111" stroke-width=".9" stroke-linecap="round"/>'}</svg>`}
 const SUBN=RNT.SUBN;
+const SUB=j=>{const k=KIND(j);if(k!=='D')return k;return ['武僧','龍騎士','忍者','武士','釤鐮客','蝰蛇劍士'].includes(j)?'M':['吟遊詩人','機工士','舞者'].includes(j)?'R':'C'};
 const titlesOf=uid=>RNT.titlesOf(jobsOf(uid),P(uid).tp);
 const crysMiss=uid=>RNT.crysMiss(jobsOf(uid));
 const curTitle=uid=>RNT.titleOf(jobsOf(uid),P(uid).tp,RNT.idsOf(P(uid))[0]);
@@ -337,7 +361,8 @@ function match(cands,r,pinned){
   const g=G(),minExp=g.minExp||0;let top={n:-1,s:1e9,a:null};const used=new Set(),a=Array(8).fill(null);
   const opts=(uid,k)=>{const want=POS[k][1],p=P(uid);const out=[];playJobs(uid).forEach((j,i)=>{if(KIND(j)!==want)return;let s=i*2;
     if(want==='T'&&p.tp&&p.tp!=='any'&&p.tp!==POS[k][0])s+=2.5;const x=st(uid,r);s+=x==='need'?(lv(uid,r)===0?-5:-4.5):0;s+=(g.plays?.[uid]||0)*.6;out.push([j,s])});return out};
-  const fin=(n,s)=>{const e=a.filter(Boolean).filter(x=>isExp(x.uid,r)).length;return s+Math.max(0,minExp-e)*8};
+  const fin=(n,s)=>{const e=a.filter(Boolean).filter(x=>isExp(x.uid,r)).length;const d=a.slice(4).filter(Boolean).map(x=>SUB(x.job));
+    const mix=Math.max(0,2-d.filter(x=>x==='M').length)+(d.includes('R')?0:1)+(d.includes('C')?0:1);return s+Math.max(0,minExp-e)*8+mix*1.5};
   (function go(k,n,s,lastD){
     if(n+(8-k)<top.n)return; if(n+(8-k)===top.n&&s-40>=top.s)return;
     if(k===8){const f=fin(n,s);if(n>top.n||(n===top.n&&f<top.s))top={n,s:f,a:a.slice()};return}
@@ -346,6 +371,7 @@ function match(cands,r,pinned){
       for(const [j,sc] of opts(uid,k)){used.add(uid);a[k]={uid,job:j};go(k+1,n+1,s+sc,POS[k][1]==='D'?cands.indexOf(uid):lastD);used.delete(uid);a[k]=null}}
     go(k+1,n,s+6,lastD);
   })(0,0,0,-1);
+  if(top.a){const o={M:0,R:1,C:2};const d=top.a.slice(4).sort((x,y)=>(x?o[SUB(x.job)]:9)-(y?o[SUB(y.job)]:9));top.a=[...top.a.slice(0,4),...d]}
   return top}
 const wants=(uid,r)=>stOf(uid)!=='busy'&&st(uid,r)!=='no'&&st(uid,r)!=='un';
 function suggestions(){
@@ -387,7 +413,22 @@ function sesCard(o){ // o:{key,d,h,r,lu,cands,kind:'sug'|'lock',sess}
   ${o.kind==='lock'&&!isEd&&s.by?`<div class="bench">開團：<b>${esc(P(s.by).ign)}</b>${s.no.length?'・不能來：'+s.no.map(u=>'<b>'+esc(P(u).ign)+'</b>').join('、'):''}</div>`:''}</div>`}
 
 let SUG=[],showAll=false;
+let listMode=!/[#&]g=/.test(location.hash);
+const ST3={free:['有空','#0d9488'],today:['今天忙','#d97706'],week:['這週忙','#d97706'],busy:['忙碌','#dc2626']};
+function renderList(){
+  const c0=db.cur;
+  $('#glGrid').innerHTML=Object.entries(db.groups).filter(([,g])=>g.members.includes(db.me)).map(([id,g])=>{db.cur=id;
+    const L=(g.sess||[]).filter(x=>x.state==='lock'&&x.date>=iso(today)).sort((a,b)=>a.date<b.date?-1:1)[0];const stt=ST3[stOf(db.me)];
+    return `<button type="button" class="glc" data-open-g="${id}"><span class="n">${esc(g.name)}${g.owner===db.me?' <span class="crown">會長</span>':''}</span>
+      <span class="row2"><span class="st3" style="background:${stt[1]}">${stt[0]}</span><span class="r">${g.members.length} 人</span>${g.raids.slice(0,4).map(r=>`<span class="chip3">${esc(dispNameIn(r,g))}</span>`).join('')}</span>
+      ${L?`<span class="nx">下一場：${dLab(new Date(L.date+'T00:00'))} ${tl(L.from)}・${esc(dispNameIn(L.raid,g))}</span>`:'<span class="nx none">還沒有開團</span>'}</button>`}).join('')||'<p class="hint">還沒加入任何群組</p>';
+  db.cur=c0;
+}
+function openG(id){db.cur=id;listMode=false;save();history.pushState(null,'','#g='+id);render();scrollTo({top:0})}
+addEventListener('popstate',()=>{const m=location.hash.match(/[#&]g=([\w-]+)/);listMode=!m;if(m&&db.groups[m[1]])db.cur=m[1];render()});
 function render(){
+  $('#gList').hidden=!listMode;$('#gView').hidden=listMode;
+  if(listMode){renderList();return}
   const g=G();
   $('#gName').textContent=g.name;
   $('#gSub').innerHTML=`揪團群組・${g.members.length} 人・加入碼 <b>${esc(g.code)}</b><button type="button" class="lk" id="cpInv">複製邀請連結</button>`;
@@ -478,7 +519,10 @@ function renderSet(){const cnt=memberWants();
 const LEN=120;
 function luOf(key){if(key[0]==='S'){const x=SUG[+key.slice(1)];return {d:x.d,h:x.h,r:x.r,lu:x.m.a.slice()}}
   const s=G().sess.find(s=>'L'+s.id===key);return {d:new Date(s.date+'T00:00'),h:s.from,r:s.raid,lu:s.lu.map(x=>x&&!s.no.includes(x.uid)?x:null),s}}
-document.addEventListener('click',e=>{const t=e.target.closest('button,[data-k]');if(!t||!t.closest('#pl'))return;const g=G();
+document.addEventListener('click',e=>{const t=e.target.closest('button,[data-k],a#backG');if(!t||!t.closest('#pl'))return;const g=G();
+  {const og=t.closest('[data-open-g]');if(og){openG(og.dataset.openG);return}}
+  if(t.id==='backG'){e.preventDefault();listMode=true;history.pushState(null,'',location.pathname);render();scrollTo({top:0});return}
+  if(t.id==='glJoin'||t.id==='glMake'){toast('（預覽）建立／加入群組會在接上雲端後開放');return}
   if(t.id==='more'){showAll=!showAll;render();return}
   if(t.id==='reset'){db=seed();save();editing=null;render();return}
   if(t.id==='cpInv'){navigator.clipboard?.writeText(location.origin+location.pathname+'#join='+g.code);toast('已複製邀請連結',1);return}
