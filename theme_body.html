@@ -35,6 +35,17 @@
 ts=[].slice.call(menu.querySelectorAll("[data-thm]")),ss=[].slice.call(menu.querySelectorAll("[data-skin]")),
 F={future:"Orbitron:wght@500;700;800",pixel:"DotGothic16&family=Press+Start+2P",crystal:"Cinzel:wght@500;700&family=Noto+Serif+TC:wght@600;700"},
 HP={std:"index.html",future:"index.html",pixel:"index-b.html",crystal:"index-c.html"},cur={t:"auto",k:"future"};
+var header=document.querySelector('header.gn > .gn-in, header.bar > .bari');
+if(header&&btn.parentElement.classList.contains('rn-thm')){
+  var dock=document.createElement('div');dock.className='rn-header-actions';
+  var profile=header.querySelector('.rnu')||document.querySelector('.rnu-fixed');
+  var burger=header.querySelector('.gn-burger, .burger');
+  if(profile){profile.classList.remove('rnu-fixed');dock.append(profile)}
+  dock.append(btn.parentElement);
+  if(burger)dock.append(burger);
+  header.append(dock);
+  header.classList.add('rn-dock-ready');
+}
 function get(n,d){try{return localStorage.getItem(n)||d}catch(e){return d}}
 function put(n,v){try{localStorage.setItem(n,v)}catch(e){}}
 function label(){var a=menu.querySelector('[data-skin="'+cur.k+'"]').textContent,b=menu.querySelector('[data-thm="'+cur.t+'"]').textContent;nm.textContent=cur.t==="auto"?a:a+"・"+b}

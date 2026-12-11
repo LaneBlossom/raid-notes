@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS pool_sessions (
   id TEXT PRIMARY KEY, gid TEXT NOT NULL REFERENCES pool_groups(id),
   day TEXT NOT NULL, start INTEGER NOT NULL, raid TEXT NOT NULL, by_uid TEXT NOT NULL REFERENCES users(id),
   lineup TEXT NOT NULL, yes TEXT NOT NULL DEFAULT '[]', no TEXT NOT NULL DEFAULT '[]',
-  state TEXT NOT NULL DEFAULT 'lock', revision INTEGER NOT NULL DEFAULT 1
+  state TEXT NOT NULL DEFAULT 'lock', revision INTEGER NOT NULL DEFAULT 1, started_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS pool_sessions_gid_day ON pool_sessions(gid,day);
 CREATE INDEX IF NOT EXISTS pool_sessions_active_day ON pool_sessions(state,day);

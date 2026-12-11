@@ -28,7 +28,7 @@ const twNow = () => new Date(now() + TZ_OFF * 60000);              // 用 UTC �
 const iso = d => d.toISOString().slice(0, 10);
 const addD = (d, n) => new Date(d.getTime() + n * 86400000);
 const wdi = d => (d.getUTCDay() + 6) % 7;
-const monday = d => { const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); return addD(x, -wdi(x)); };
+const resetWeek = d => { const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); return addD(x, -((wdi(x)+6)%7)); };
 const tl = m => { if (m === 1440) return '24:00'; const h = Math.floor(m / 60) % 24; return String(h).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
 const tlL = m => (m > 1440 ? '隔天 ' : '') + tl(m);
 const md = d => (d.getUTCMonth() + 1) + '/' + d.getUTCDate();
@@ -43,12 +43,12 @@ function dayOf(u, d) {
   const w = u.weekly[wdi(d)];
   return w && w.on ? { from: w.from, to: w.to } : { none: true };
 }
-const free = (a, t) => a.from != null && t >= a.from && t + STEP <= a.to;
-function fill(T, d, t) {
+const free = (a, t, duration=STEP) => a.from != null && t >= a.from && t + duration <= a.to;
+function fill(T,d,t,duration=STEP){
   const comp = T.comp, ms = T.members;
-  const avail = ms.filter(m => comp.includes(m.slot) && free(dayOf(T.users[m.uid], d), t)).map(m => m.slot);
+  const avail = ms.filter(m => comp.includes(m.slot) && free(dayOf(T.users[m.uid], d), t, duration)).map(m => m.slot);
   const miss = comp.filter(s => !avail.includes(s));
-  const subs = ms.filter(m => m.slot === 'SUB' && free(dayOf(T.users[m.uid], d), t));
+  const subs = ms.filter(m => m.slot === 'SUB' && free(dayOf(T.users[m.uid], d), t, duration));
   let best = [];
   (function go(i, used, pairs) {
     if (pairs.length > best.length) best = pairs.slice();
@@ -58,13 +58,24 @@ function fill(T, d, t) {
   })(0, new Set(), []);
   return { n: avail.length + best.length, miss: miss.filter(s => !best.some(b => b.slot === s)), subs: best };
 }
-function bestOfDay(T, d) {
-  const n = SPAN / STEP, res = []; for (let i = 0; i < n; i++) res.push(fill(T, d, i * STEP));
-  const cnt = res.map(r => r.n), best = Math.max(...cnt);
-  if (best < Math.min(6, T.comp.length)) return null;
-  let bi = -1, bl = 0; for (let i = 0; i < n;) { if (cnt[i] === best) { let j = i; while (j < n && cnt[j] === best) j++; if (j - i > bl) { bl = j - i; bi = i; } i = j; } else i++; }
-  if (bl * STEP < 90) return null;
-  return { date: iso(d), d, from: bi * STEP, to: (bi + bl) * STEP, n: best, total: T.comp.length, miss: res[bi].miss, subs: res[bi].subs };
+function bestOfDay(T, d, minDuration=30){
+  const total=T.comp.length, minimum=Math.min(6,total);
+  let best=null;
+  // Score a whole window, with the same lineup for all of it.
+  for(let from=0;from+minDuration<=SPAN;from+=STEP){
+    let fit=fill(T, d,from,minDuration);
+    if(fit.n<minimum||(best&&fit.n<best.n))continue;
+    let lo=minDuration/STEP,hi=(SPAN-from)/STEP;
+    while(lo<hi){
+      const mid=Math.ceil((lo+hi)/2),candidate=fill(T, d,from,mid*STEP);
+      if(candidate.n>=fit.n){lo=mid;fit=candidate}
+      else hi=mid-1;
+    }
+    const to=from+lo*STEP;
+    if(!best||fit.n>best.n||to-from>best.to-best.from)best={date:iso(d),d,from,to,n:fit.n,total,miss:fit.miss,subs:fit.subs};
+    if(best.n===total&&best.to===SPAN)return best;
+  }
+  return best;
 }
 const nameOf = m => m.disp || m.ign || m.job || m.slot;
 const wShort = w => String(w || '').split('・').pop().trim();
@@ -123,18 +134,25 @@ async function requireLeader(env, u, id, dep) {
 
 /* ---------- Discord ---------- */
 function boardPayload(T) {
-  const ws = monday(twNow()), we = addD(ws, 6);
+  const ws = resetWeek(twNow()), we = addD(ws, 6);
   const conf = T.conf.filter(c => c.date >= iso(ws) && c.date <= iso(we)).sort((a, b) => a.date < b.date ? -1 : 1);
-  const sg = []; for (let k = 0; k < 7; k++) { const b = bestOfDay(T, addD(ws, k)); if (b && !conf.some(c => c.date === b.date)) sg.push(b); }
+  const sg = [];
+  for(let k=0;k<7;k++){
+    const d=addD(ws,k),b=bestOfDay(T,d);
+    if(!b||conf.some(c=>c.date===b.date))continue;
+    const long=bestOfDay(T,d,Math.max(60,b.to-b.from+30));
+    sg.push(b);
+    if(long)sg.push(long);
+  }
   sg.sort((a, b) => b.n - a.n || (b.to - b.from) - (a.to - a.from) || a.d - b.d);
   const desc = conf.length ? conf.map(c => { const d = new Date(c.date + 'T00:00Z'); const b = bestOfDay(T, d); const sh = confShort(T, c); return `${sh.warn ? '⚠️' : '⚔️'} **已確定團練：${dayName(d)}　${tl(c.from)} – ${tlL(c.to)}**　${sh.short ? `${sh.n}/${sh.total}・缺 ${sh.miss.join('、')}${sh.warn ? '（等團長決定）' : '（照樣打）'}` : `${sh.total}/${sh.total}`}${c.floors?.length?'｜這場打 '+c.floors.map(floorLabel).join('、'):''}`; }).join('\n') : '還沒確定團練時間';
-  const cand = sg.slice(0, 4).map(x => `${x.n >= x.total ? '🟢' : '🟡'} ${dayName(x.d)}　${tl(x.from)}–${tlL(x.to)}　${x.n}/${x.total}${x.miss.length ? '・缺 ' + x.miss.join('、') : ''}${subTxt(x)}`).join('\n') || '這週還湊不到 6 人以上';
+  const cand = sg.slice(0, 4).map(x => `${x.n >= x.total ? '🟢' : '🟡'} ${dayName(x.d)}　${tl(x.from)}–${tlL(x.to)}　${(x.to-x.from)/STEP} 飯・${x.n}/${x.total}${x.miss.length ? '・缺 ' + x.miss.join('、') : ''}${subTxt(x)}`).join('\n') || '這週還湊不到 6 人以上';
   const byS = {}; T.members.forEach(m => { if (m.slot !== 'SUB') byS[m.slot] = m; });
   // 跟網站一樣：橫軸是星期、縱軸是每個人
   const days = []; for (let k = 0; k < 7; k++) days.push(addD(ws, k));
   // Discord emoji widths vary by OS. Only emit ASCII inside the fixed-width grid.
   const row=(title,cells)=>title.padEnd(4)+' '+cells.map(x=>String(x).length===1?' '+x+' ':String(x).padStart(3)).join(' ')+'\n';
-  let grid=row('', ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']);
+  let grid=row('', ['Tue','Wed','Thu','Fri','Sat','Sun','Mon']);
   for(const sl of T.comp){
     const m=byS[sl];
     grid+=row(sl,days.map(d=>{if(!m)return '-';const a=dayOf(T.users[m.uid],d);return a.off?'X':a.from==null?'.':'O'}));
@@ -142,9 +160,9 @@ function boardPayload(T) {
   grid+=row('#',days.map(d=>bestOfDay(T,d)?.n||0));
   grid+=row('*',days.map(d=>{const c=conf.find(x=>x.date===iso(d));return c?(confShort(T,c).warn?'!':'*'):'-'}));
   const subs = T.members.filter(m => m.slot === 'SUB');
-  return { username: 'Raid Notes 團練', allowed_mentions: { parse: [] }, embeds: [{ title: `📅 ${T.name}${planLabel(T) ? '・' + planLabel(T) : ''}｜本週 ${md(ws)}（一）– ${md(we)}（日）`, color: conf.length ? 0x23a55a : 0xf0b232,
+  return { username: 'Raid Notes 團練', allowed_mentions: { parse: [] }, embeds: [{ title: `📅 ${T.name}${planLabel(T) ? '・' + planLabel(T) : ''}｜本週 ${md(ws)}（二）– ${md(we)}（一）`, color: conf.length ? 0x23a55a : 0xf0b232,
     description: desc, url: 'https://laneblossom.github.io/raid-notes/sched.html',
-    fields: [{ name: conf.length ? '✨ 其他可以打的時段' : '✨ 可以打的時段', value: cand }, { name: '👥 這週誰有空', value: '```\n' + grid + '```週一至週日｜O 有空・X 請假・. 沒空／沒填・- 空位\n# 可打人數・* 已排團練・! 團練缺人' + (subs.length ? `\n支援組：${subs.map(m => nameOf(m) + '（' + (m.covers || []).join('/') + '）').join('、')}` : '') }],
+    fields: [{ name: conf.length ? '✨ 其他可以打的時段' : '✨ 可以打的時段', value: cand }, { name: '👥 這週誰有空', value: '```\n' + grid + '```週二至下週一｜O 有空・X 請假・. 沒空／沒填・- 空位\n# 可打人數・* 已排團練・! 團練缺人' + (subs.length ? `\n支援組：${subs.map(m => nameOf(m) + '（' + (m.covers || []).join('/') + '）').join('、')}` : '') }],
     footer: { text: 'Raid Notes 團練喬時間・自動更新' }, timestamp: new Date().toISOString() }] };
 }
 async function dcCall(url, body, msgId) {
@@ -239,7 +257,7 @@ function poolPrefs(b) {
   const st=['today','week','busy'].includes(b.st?.k)?b.st.k:'free';
   const jobs=POOL_ROLES.flat();
   const r={
-    st:{k:st,until:st==='today'?iso(twNow()):st==='week'?iso(addD(monday(twNow()),6)):''},
+    st:{k:st,until:st==='today'?iso(twNow()):st==='week'?iso(addD(resetWeek(twNow()),6)):''},
     notify:b.notify===true,
     interest:poolMap(b.interest,(k,v)=>POOL_RAIDS.has(k)&&['need','help','no'].includes(v),v=>v),
     ord:poolList(b.ord,21,j=>jobs.includes(j)), joff:poolList(b.joff,21,j=>jobs.includes(j)),
@@ -256,13 +274,13 @@ function poolPrefs(b) {
   return r;
 }
 function poolProgress(b) {
-  const week=iso(addD(monday(twNow()),6));
+  const end=addD(resetWeek(twNow()),6), week=iso(end), legacy=iso(addD(end,-1)), today=iso(twNow());
   return {
     st:poolMap(b.st,(r,x)=>POOL_RAIDS.has(r)&&['need','help','no','un'].includes(x),x=>x),
     got:poolMap(b.got,(r,x)=>POOL_RAIDS.has(r)&&x===true,()=>true),
     lv:poolMap(b.lv,(r,x)=>POOL_RAIDS.has(r)&&Number.isInteger(x)&&x>=0&&x<=4,x=>x),
     tot:poolMap(b.tot,(r,x)=>POOL_RAIDS.has(r)&&Number.isInteger(x)&&x>=0&&x<=99,x=>x),
-    wkov:poolMap(b.wkov,(r,x)=>POOL_RAIDS.has(r)&&['help','no'].includes(x?.k)&&x.until===week,x=>({k:x.k,until:week})),
+    wkov:poolMap(b.wkov,(r,x)=>POOL_RAIDS.has(r)&&['help','no'].includes(x?.k)&&(x.until===week||(today<=legacy&&x.until===legacy)),x=>({k:x.k,until:x.until})),
     discordId:/^\d{17,20}$/.test(b.discordId||'')?String(b.discordId):''
   };
 }
@@ -280,7 +298,7 @@ const poolRows = async function(env,gid) {
   return (await env.DB.prepare('SELECT m.uid,m.prefs,u.prof,u.weekly,u.ov,p.data AS progress FROM pool_members m JOIN users u ON u.id=m.uid LEFT JOIN pool_progress p ON p.uid=m.uid WHERE m.gid=? ORDER BY m.joined,m.uid').bind(gid).all()).results;
 };
 function poolSess(r){
-  return {id:r.id,date:r.day,from:r.start,raid:r.raid,lu:J(r.lineup,[]),by:r.by_uid,ok:J(r.yes,[]),no:J(r.no,[]),state:r.state,revision:r.revision};
+  return {id:r.id,date:r.day,from:r.start,raid:r.raid,lu:J(r.lineup,[]),by:r.by_uid,ok:J(r.yes,[]),no:J(r.no,[]),state:r.state,started:r.started_at||null,revision:r.revision};
 }
 async function poolState(env,u) {
   const users={},groups={},ext={};
@@ -291,11 +309,11 @@ async function poolState(env,u) {
   if(gs.length){
     const [pm,ps,pf]=await env.DB.batch([
       env.DB.prepare('SELECT m.gid,m.uid,m.prefs,u.prof,u.weekly,u.ov,p.data AS progress FROM pool_members own JOIN pool_members m ON m.gid=own.gid JOIN users u ON u.id=m.uid LEFT JOIN pool_progress p ON p.uid=m.uid WHERE own.uid=? ORDER BY m.joined,m.uid').bind(u.id),
-      env.DB.prepare("SELECT s.* FROM pool_members own JOIN pool_sessions s ON s.gid=own.gid WHERE own.uid=? AND s.day>=? AND s.state='lock' ORDER BY s.day,s.start").bind(u.id,floor),
+      env.DB.prepare("SELECT s.* FROM pool_members own JOIN pool_sessions s ON s.gid=own.gid WHERE own.uid=? AND s.day>=? AND s.state IN ('lock','done') ORDER BY s.day,s.start").bind(u.id,floor),
       env.DB.prepare(`SELECT f.* FROM pool_fill_requests f JOIN pool_sessions s ON s.id=f.sid
         JOIN pool_groups g ON g.id=s.gid JOIN pool_members own ON own.gid=s.gid AND own.uid=?
         JOIN pool_members applicant ON applicant.gid=s.gid AND applicant.uid=f.uid
-        WHERE s.state='lock' AND s.day>=? AND (f.uid=own.uid OR g.owner=own.uid OR s.by_uid=own.uid)
+        WHERE s.state='lock' AND s.started_at IS NULL AND s.day>=? AND (f.uid=own.uid OR g.owner=own.uid OR s.by_uid=own.uid)
         ORDER BY f.created,f.uid`).bind(u.id,floor)
     ]);
     for(const r of pm.results)(peopleByGroup[r.gid]||=[]).push(r);
@@ -312,8 +330,8 @@ async function poolState(env,u) {
       for(const k of ['wk','ttl','st','ord','off','joff','interest'])if(p[k]!=null)g[k][m.uid]=p[k];
     }
     const ss=sessionsByGroup[gr.id]||[];
-    g.sess=ss.map(r=>{const s=poolSess(r);s.lu=s.lu.map(x=>x&&allowed.has(x.uid)?x:null);s.no=s.no.filter(x=>allowed.has(x));s.fills=(fillsBySession[s.id]||[]).filter(f=>(!s.lu[f.slot]||s.no.includes(s.lu[f.slot].uid))&&!s.lu.some(x=>x?.uid===f.uid&&!s.no.includes(f.uid))).map(f=>({uid:f.uid,slot:f.slot,job:f.job}));s.rn=(s.raid==='unreal'&&g.unrealName)||POOL_NAMES[s.raid]||s.raid;return s});
-    for(const s of g.sess)if(s.date>=iso(monday(twNow()))) for(const x of s.lu){if(x&&!s.no.includes(x.uid))g.plays[x.uid]=(g.plays[x.uid]||0)+1}
+    g.sess=ss.filter(r=>r.state!=='done'||gr.owner===u.id||r.by_uid===u.id||(J(r.lineup,[]).some(x=>x?.uid===u.id)&&!J(r.no,[]).includes(u.id))).map(r=>{const s=poolSess(r);s.lu=s.lu.map(x=>x&&allowed.has(x.uid)?x:null);s.no=s.no.filter(x=>allowed.has(x));s.fills=(fillsBySession[s.id]||[]).filter(f=>(!s.lu[f.slot]||s.no.includes(s.lu[f.slot].uid))&&!s.lu.some(x=>x?.uid===f.uid&&!s.no.includes(f.uid))).map(f=>({uid:f.uid,slot:f.slot,job:f.job}));s.rn=(s.raid==='unreal'&&g.unrealName)||POOL_NAMES[s.raid]||s.raid;return s});
+    for(const s of g.sess)if(s.date>=iso(resetWeek(twNow()))) for(const x of s.lu){if(x&&!s.no.includes(x.uid))g.plays[x.uid]=(g.plays[x.uid]||0)+1}
   }
   // 其他群組及固定團只分享忙碌時間，不分享群組、人員或副本細節。
   const ids=Object.keys(users);
@@ -589,6 +607,18 @@ async function handlePool(p,M,b,u,env,ctx) {
     if(!raw)bad(404,'找不到有效場次');
     const s=poolSess(raw), staff=owner||s.by===u.id;
     if(b.revision!==s.revision)bad(409,'場次已更新，請重新確認');
+    if(b.action==='start'||b.action==='finish'){
+      if(!staff)bad(403,'只有開團者或團主可以變更出團狀態');
+      const starting=b.action==='start';
+      if(starting&&s.started)bad(409,'這場已經開打');
+      if(!starting&&!s.started)bad(409,'請先標記開打');
+      if(starting&&Date.parse(s.date+'T00:00Z')+(s.from+120-TZ_OFF)*60000<=now())bad(409,'這場時間已經過了');
+      const result=await env.DB.prepare("UPDATE pool_sessions SET started_at=?,state=?,revision=revision+1 WHERE gid=? AND id=? AND state='lock' AND revision=?")
+        .bind(starting?now():s.started,starting?'lock':'done',id,arg,s.revision).run();
+      if(!result.meta.changes)bad(409,'場次已更新，請重新確認');
+      return {ok:true};
+    }
+    if(s.started)bad(409,'這場已開打，不能再改名單或取消；可標記結束');
     if(['fill','fill-approve','fill-reject','fill-withdraw'].includes(b.action))return handlePoolFill(env,s,id,u,b,staff,settings);
     let {lu,ok,no,state}=s,next=lu;
     if(b.action==='yes'||b.action==='no'){
@@ -699,7 +729,7 @@ async function handle(req, env, ctx) {
         const t2 = c && t ? t.replace(aft, sh.short ? `→ 已確定的團練變 ${sh.n}/${sh.total}` : '→ 已確定的團練照常 ' + sh.total + '/' + sh.total) : t;
         const extra = sh && sh.warn ? `\n**已確定的 ${dayName(d)} 團練現在缺 ${sh.miss.join('、')}**，請團長到網站決定照打還是取消` : '';
         // 只在影響「這週」或「已確定團練那天」時才發通知，下週以後的一般請假只更新看板
-        if (!c && n.date > iso(addD(monday(twNow()), 6))) return null;
+        if (!c && n.date > iso(addD(resetWeek(twNow()), 6))) return null;
         return { uid: u.id, lines: [{ k: n.date, t: t2 && t2 + extra }] }; };
       if (n.date < iso(twNow()) || n.date > iso(addD(twNow(), 13))) note = null;   // 兩週外的變動一律不通知
     }
@@ -777,7 +807,7 @@ async function handle(req, env, ctx) {
           ||typeof r.item!=='string'||!clip(r.item,45).trim())bad(400,'請填週次、層數與掉落項目');
         used.add(r.id);
         const [plan,planName]=member(r,'plan','planName'),[got,gotName]=member(r,'got','gotName');
-        return {id:r.id,week:r.week,floor:r.floor,item:clip(r.item,45).trim(),plan,planName,got,gotName,note:clip(r.note,100).trim()};
+        return {id:r.id,week:r.week,floor:r.floor,item:clip(r.item,45).trim(),plan,planName,got,gotName,note:clip(r.note,100).trim(),...(r.roll===true&&!plan?{roll:true}:{})};
       });
       const result=await env.DB.prepare(`INSERT INTO team_loot_boards(team_id,tier,entries)
         SELECT id,?,? FROM teams WHERE id=? AND (leader=? OR EXISTS(SELECT 1 FROM json_each(deps) WHERE value=?))

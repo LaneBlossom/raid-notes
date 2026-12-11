@@ -26,8 +26,20 @@
 .sc .loot-matrix :is(thead,tfoot) :is(th,td){background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
 .sc .loot-matrix tr>:first-child:is(th){position:sticky;left:0;background:var(--panel);z-index:1}
 .sc .loot-matrix td.planned{background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
-.sc .loot-matrix td.claimed{background:color-mix(in srgb,#2aa879 23%,var(--panel))}
+.sc .loot-matrix td.claimed{background:color-mix(in srgb,#7e8592 20%,var(--panel))}
 .sc .loot-matrix td.drop-ready{outline:2px dashed var(--accent);outline-offset:-2px}
 .sc .loot-matrix button{padding:3px 5px;min-height:29px}
-.sc .loot-matrix .matrix-tick{margin-left:2px;font-weight:700}
+ .sc :is(.loot-stickers button,.loot-matrix .matrix-slot){display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.sc :is(.loot-stickers .loot-role-tank,.loot-matrix .planned.loot-role-tank .matrix-slot){background:color-mix(in srgb,#3278df 25%,var(--panel));border-color:#6695d8}
+.sc :is(.loot-stickers .loot-role-heal,.loot-matrix .planned.loot-role-heal .matrix-slot){background:color-mix(in srgb,#26a66a 26%,var(--panel));border-color:#51aa82}
+.sc :is(.loot-stickers .loot-role-dps,.loot-matrix .planned.loot-role-dps .matrix-slot){background:color-mix(in srgb,#d94657 23%,var(--panel));border-color:#d27b85}
+.sc .loot-matrix .claimed :is(.matrix-slot,span){filter:grayscale(1)}
+.sc .loot-matrix .claimed .matrix-slot{background:color-mix(in srgb,#7e8592 26%,var(--panel));border-color:#8b929d}
+.sc .loot-suggest{display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:var(--muted)}
+.sc .loot-suggest small{flex:1 1 240px}
 .sc .loot-details{margin-bottom:10px}.sc .loot-details summary{cursor:pointer;font-weight:650}
+
+.sc .loot-matrix td{position:relative}
+.sc .loot-matrix .matrix-clear{display:inline-grid;place-items:center;min-width:22px;min-height:24px;margin-left:2px;padding:0 4px;font-size:.85rem;opacity:.78}
+.sc .loot-matrix .matrix-clear:is(:hover,:focus-visible){opacity:1}
+.sc :is(.loot-stickers .loot-roll,.loot-matrix .rolling .matrix-slot){color:var(--fg);background:color-mix(in srgb,#ac77db 28%,var(--panel));border-color:#9676bf;font-weight:700}

@@ -106,6 +106,25 @@ def fixed_extremes(html):
 TH=open(W+'theme_head.html',encoding='utf8').read(); TB=open(W+'theme_body.html',encoding='utf8').read()
 for src_,dst in [('home.html','index.html'),('home_b.html','index-b.html'),('home_c.html','index-c.html')]:
     h=open(W+src_,encoding='utf8').read()
+    lede = ('從繁中服豆芽第一次打高難時的筆記開始。打本前，可以依站位看時間軸、減傷和攻略；固定團可以約時間、排裝備，想臨時練本或刷坐騎，就到揪團找人。')
+    h,n=re.subn(r'<p class="lede">.*?</p>',lambda _: '<p class="lede">'+lede+'</p>',h,count=1,flags=re.S)
+    assert n==1
+    own_notes='<section class="rn-home-notes" aria-labelledby="homeNotesTitle"><h2 class="sec" id="homeNotesTitle">我的筆記<small>MY NOTES</small></h2><div class="mn-body"></div></section>'
+    h,n=re.subn(r'<h2 class="sec">[^\n]*版主整理<small>FEATURED</small></h2>\s*<div class="feat">.*?</div>',lambda _:own_notes,h,count=1,flags=re.S)
+    assert n==1,src_
+    h=h.replace('本站不收費、沒有廣告，你編輯的內容只存在自己的瀏覽器。','本站不收費、沒有廣告。小抄筆記存在這台瀏覽器；團隊和排程可用同步碼跨裝置。')
+    h=h.replace('</head>','<style>.rn-home-notes .mn-body{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}.rn-home-notes .mn-sec{min-width:0;border:1px solid var(--line);background:var(--panel);padding:12px 14px}.rn-home-notes .mn-sec h4{margin-top:0}</style></head>',1)
+    if src_=='home.html':
+        decal = '''<style>
+.pfw{--sticker-h:64px;margin-block:calc(var(--sticker-h) + 10px) calc(var(--sticker-h) + 7px)}
+.pfw>.stk.neon{display:block;object-fit:contain;width:var(--sticker-h)!important;height:var(--sticker-h);z-index:1}
+.pfw>.stk[src$="neon1.webp"]{left:9px!important;top:auto!important;bottom:calc(100% + 10px);object-position:left center}
+.pfw>.stk[src$="neon3.webp"]{right:8px!important;top:auto!important;bottom:calc(100% + 10px);object-position:right center}
+.pfw>.stk[src$="neon2.webp"]{left:9px!important;top:calc(100% + 11px);bottom:auto!important;object-position:left center}
+@media(min-width:1600px){.pfw>.stk[src$="neon3.webp"]{right:auto!important;left:calc(100% + 12px);top:42%!important;bottom:auto}}
+@media(max-width:860px){.pfw{--sticker-h:49px;margin-block:calc(var(--sticker-h) + 12px)}}
+</style>'''
+        h=h.replace('</head>',decal+'</head>',1)
     h=h.replace('<head>','<head>\n'+TH,1).replace('</body>',TB+'</body>',1)
     import userchip
     _ic=userchip.ICON

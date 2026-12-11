@@ -45,7 +45,7 @@ function drawLoot(){
     .sort((a,b)=>b.week-a.week||a.floor-b.floor);
   $('#lootList').innerHTML=show.map(r=>`<div class="loot-row">
     <span class="loot-item"><b>${esc(r.item)}</b><small>第 ${r.week} 週・${lootFloorName(r.floor)}${r.note?'・'+esc(r.note):''}</small></span>
-    <span class="loot-to"><small>預定給誰</small><span>${esc(lootName(r.plan,r.planName)||'未安排')}</span></span>
+    <span class="loot-to"><small>預定給誰</small><span>${esc(lootName(r.plan,r.planName)||(r.roll?'Roll':'未安排'))}</span></span>
     <span class="loot-to"><small>實際誰拿</small><span class="${r.got?'loot-got':'loot-none'}">${esc(lootName(r.got,r.gotName)||'尚未領取')}</span></span>
     ${d.canEdit?`<span class="loot-actions"><button type="button" data-loot-edit="${esc(r.id)}">編輯</button><button type="button" data-loot-delete="${esc(r.id)}">移除</button></span>`:''}
   </div>`).join('')||'<p class="hint">沒有符合這個篩選條件的紀錄。</p>';
@@ -112,10 +112,11 @@ $('#lootForm').addEventListener('submit',async e=>{
   const plan=$('#lootPlan').value,got=$('#lootGot').value;
   const record={id:edit.id||crypto.randomUUID(),item,week:+$('#lootEntryWeek').value,floor:+$('#lootEntryFloor').value,
     plan,got,planName:plan?$('#lootPlan').selectedOptions[0]?.textContent||'':'',gotName:got?$('#lootGot').selectedOptions[0]?.textContent||'':'',
-    note:$('#lootNote').value.trim()};
+    note:$('#lootNote').value.trim(),...(!plan&&lootUI.data.entries.find(r=>r.id===edit.id)?.roll?{roll:true}:{})};
   if(edit.id&&!lootUI.data.entries.some(r=>r.id===edit.id)){$('#lootFormStatus').textContent='這筆紀錄已被移除，請關閉後重新新增。';return}
+  const old=lootUI.data.entries.find(r=>r.id===edit.id);
   const entries=edit.id?lootUI.data.entries.map(r=>r.id===edit.id?record:r):[...lootUI.data.entries,record];
-  if(await saveLoot(entries))$('#lootDlg').close();
+  if(await saveLoot(afterWeaponDrop(entries,record,old)))$('#lootDlg').close();
 });
 
 // First matrix template follows the four columns of the user's M5–M8 sheet.
@@ -126,8 +127,29 @@ const LOOT_MATRIX_M5=[
   ['武器','直武','坐騎']
 ];
 const matrixColumns=()=>lootUI.tier==='m5'?LOOT_MATRIX_M5:null;
-const matrixMembers=()=>team()?.members||[];
+const matrixOrder=['MT','ST','H1','H2','D1','D2','D3','D4'];
+const matrixRank=m=>{const i=matrixOrder.indexOf(m.slot);return i>=0?i:90+Math.max(0,comp().indexOf(m.slot))};
+const matrixMembers=()=>[...(team()?.members||[])].sort((a,b)=>matrixRank(a)-matrixRank(b)||nameOf(a).localeCompare(nameOf(b),'zh-TW'));
+const matrixRole=m=>({t:'tank',h:'heal',d:'dps'}[ROLE(m?.slot||'SUB')]||'other');
 function matrixRecord(rows,w,f,item){return rows.find(r=>r.week===w&&r.floor===f&&r.item===item)}
+const weaponBox=r=>r.floor===4&&['武器','武器箱'].includes(r.item);
+const directWeapon=r=>r.floor===4&&r.item==='直武';
+const rosterForWeapons=()=>matrixMembers().filter(m=>['t','h','d'].includes(ROLE(m.slot))).sort((a,b)=>Number(ROLE(b.slot)==='d')-Number(ROLE(a.slot)==='d')||matrixRank(a)-matrixRank(b));
+function afterWeaponDrop(rows,record,old){
+  if(lootUI.tier!=='m5'||!directWeapon(record)||!record.got||record.got===old?.got)return rows;
+  const upcoming=rows.filter(r=>weaponBox(r)&&r.week>=record.week&&r.plan&&!r.got&&!r.roll).sort((a,b)=>a.week-b.week);
+  if(!upcoming.some(r=>r.plan===record.got))return rows;
+  const blocked=new Set(rows.flatMap(r=>weaponBox(r)?[r.got||(r.week<record.week?r.plan:'')]:directWeapon(r)?[r.got]:[]).filter(Boolean));
+  const names=new Map(rosterForWeapons().map(m=>[m.uid,nameOf(m)]));
+  const queue=[];
+  for(const uid of [...upcoming.map(r=>r.plan),...names.keys()]){if(!blocked.has(uid)&&names.has(uid)&&!queue.includes(uid))queue.push(uid)}
+  const moved=new Map(upcoming.map((r,i)=>[r.id,queue[i]||'']));
+  return rows.flatMap(r=>{
+    if(!moved.has(r.id))return [r];
+    const uid=moved.get(r.id);
+    return uid||r.note?[{...r,plan:uid,planName:names.get(uid)||''}]:[];
+  });
+}
 function drawLootMatrix(){
   const el=$('#lootMatrix'), cols=matrixColumns(),d=lootUI.data;
   if(!cols){el.innerHTML='<p class="hint">固定掉落格目前先提供 M5～M8。其他組別仍可新增掉落與查看詳細紀錄。</p>';return}
@@ -136,15 +158,18 @@ function drawLootMatrix(){
     const r=matrixRecord(d.entries,w,f,item), attr=w+'|'+f+'|'+item;
     const m=matrixMembers().find(m=>m.uid===(r?.got||r?.plan));
     const who=lootName(r?.got||r?.plan,r?.gotName||r?.planName)||'';
-    const status=r?.got?'已領取':'預定';
-    return '<td data-loot-cell="'+esc(attr)+'" class="'+(r?.got?'claimed':r?.plan?'planned':'')+'">'+
-      (d.canEdit?'<button type="button" class="matrix-slot" data-matrix-slot="'+esc(attr)+'" title="'+esc(who?who+'・'+status:'第 '+w+' 週・'+item)+'" aria-label="'+esc('第 '+w+' 週 '+lootFloorName(f)+' '+item+(who?' '+who+' '+status:''))+'">'+
-        (who?jav(m?.job)+esc(m?.slot||who):'—')+'</button>':(who?'<span title="'+esc(who+'・'+status)+'">'+jav(m?.job)+esc(m?.slot||who)+(r?.got?' ✓':'')+'</span>':'—'))+
-      (d.canEdit&&r&&(r.plan||r.got)?'<button type="button" class="matrix-tick" data-matrix-check="'+esc(r.id)+'" aria-label="'+(r.got?'取消已領取':'標記已領取')+'" aria-pressed="'+!!r.got+'" title="'+(r.got?'取消已領取':'標記已領取')+'">'+(r.got?'✓':'○')+'</button>':'')+'</td>';
+    const status=r?.got?'已領取':r?.roll?'Roll':'預定';
+    const cls=(r?.got?'claimed':r?.roll?'rolling':r?.plan?'planned':'')+' loot-role-'+matrixRole(m);
+    const content=who?jav(m?.job)+esc(m?.slot||who):r?.roll?'Roll':'—';
+    const tip=who?who+'・'+status+(d.canEdit?'（點一下'+(r.got?'取消已領':'標記已領')+'）':''):r?.roll?'Roll，點一下記錄誰拿到':'第 '+w+' 週・'+item;
+    return '<td data-loot-cell="'+esc(attr)+'" class="'+cls+'">'+
+      (d.canEdit?'<button type="button" class="matrix-slot" data-matrix-slot="'+esc(attr)+'" title="'+esc(tip)+'" aria-label="'+esc('第 '+w+' 週 '+lootFloorName(f)+' '+item+' '+tip)+'"'+(who?' aria-pressed="'+!!r.got+'"':'')+'>'+content+'</button>':
+        who||r?.roll?'<span title="'+esc(tip)+'">'+content+'</span>':'—')+
+      (d.canEdit&&!r?.got&&(r?.plan||r?.roll)?'<button type="button" class="matrix-clear" data-matrix-clear="'+esc(r.id)+'" aria-label="移除第 '+w+' 週 '+esc(item)+' 的預定" title="移除預定">×</button>':'')+'</td>';
   };
   const left=el.querySelector('.loot-matrix-scroll')?.scrollLeft||0;
-  el.innerHTML=(d.canEdit?'<p class="hint">拖團員名牌進物品格，或先點名牌再點格子。分配後點圓圈確認已領取。</p><div class="loot-stickers" role="group" aria-label="團員名牌">'+
-    matrixMembers().map(m=>'<button type="button" draggable="true" data-loot-sticker="'+esc(m.uid)+'" aria-pressed="'+(lootUI.sticker===m.uid)+'">'+jav(m.job)+'<strong>'+esc(m.slot)+'</strong> '+esc(nameOf(m))+'</button>').join('')+'</div>':'')+
+  el.innerHTML=(d.canEdit?'<p class="hint">拖團員名牌進物品格，或先點名牌再點格子。點格內名牌可標記已領（反灰），再點恢復。點 × 拿掉未領名牌；Roll 可記錄得主。直武請標記已領，武器箱才會遞補。</p><div class="loot-stickers" role="group" aria-label="團員名牌">'+
+    matrixMembers().map(m=>'<button type="button" draggable="true" class="loot-role-'+matrixRole(m)+'" data-loot-sticker="'+esc(m.uid)+'" aria-pressed="'+(lootUI.sticker===m.uid)+'">'+jav(m.job)+'<strong>'+esc(m.slot)+'</strong> '+esc(nameOf(m))+'</button>').join('')+'<button type="button" draggable="true" class="loot-roll" data-loot-sticker="roll" aria-pressed="'+(lootUI.sticker==='roll')+'">Roll</button></div><div class="loot-suggest"><button type="button" class="pri" data-matrix-suggest>套用建議分配</button><small>只填這 8 週的空格：先排拿得較少的人；武器箱獨立排序，DD 優先。坐騎用 Roll，直武手填。</small></div>':'')+
     '<div class="loot-matrix-pager"><button type="button" data-matrix-page="-1"'+(!lootUI.matrixPage?' disabled':'')+'>前 8 週</button><b>第 '+start+'～'+end+' 週</b><button type="button" data-matrix-page="1"'+(end>=99?' disabled':'')+'>後 8 週</button></div>'+
     '<div class="loot-matrix-scroll" tabindex="0" aria-label="逐週裝備表，可左右捲動"><table class="loot-matrix"><thead><tr><th rowspan="2" scope="col">週次</th>'+
     cols.map((items,i)=>'<th colspan="'+items.length+'" scope="colgroup">'+lootFloorName(i+1)+'</th>').join('')+
@@ -156,12 +181,23 @@ function drawLootMatrix(){
 async function matrixAssign(attr,uid){
   const [w,f,item]=attr.split('|'),week=Number(w),floor=Number(f);
   const d=lootUI.data,m=matrixMembers().find(m=>m.uid===uid);
-  if(!d?.canEdit||!m||!Number.isInteger(week)||week<1||week>99||!matrixColumns()?.[floor-1]?.includes(item))return;
+  if(!d?.canEdit||(!m&&uid!=='roll')||!Number.isInteger(week)||week<1||week>99||!matrixColumns()?.[floor-1]?.includes(item))return;
   const r=matrixRecord(d.entries,week,floor,item);
-  if(r?.got){toast('這格已領取。要改預定人選，請先取消勾選或用詳細紀錄更正。');return}
-  if(r?.plan===uid)return;
-  if(r?.plan&&!confirm('把「'+item+'」改預定給 '+nameOf(m)+'？'))return;
-  const n={...(r||{id:crypto.randomUUID(),week,floor,item,note:'',got:'',gotName:''}),plan:uid,planName:nameOf(m)};
+  if(r?.got){toast('這格已領取。要改預定人選，請先取消已領或用詳細紀錄更正。');return}
+  if(uid==='roll'&&r?.roll)return;
+  if(uid!=='roll'&&r?.plan===uid)return;
+  if(uid!=='roll'&&weaponBox({floor,item})&&d.entries.some(x=>directWeapon(x)&&x.got===uid)){
+    toast(nameOf(m)+' 已有直武，不再排武器箱。');return
+  }
+  const base=r||{id:crypto.randomUUID(),week,floor,item,note:'',got:'',gotName:''};
+  if(r?.roll&&uid!=='roll'){
+    if(!confirm('記錄 '+nameOf(m)+' Roll 到「'+item+'」？'))return;
+    const result={...base,got:uid,gotName:nameOf(m)};
+    if(await saveLoot(afterWeaponDrop(d.entries.map(x=>x.id===r.id?result:x),result,r))){lootUI.sticker='';drawLootMatrix()}
+    return;
+  }
+  if(r?.plan&&!confirm('要把「'+item+'」改成 '+(uid==='roll'?'Roll':nameOf(m))+'？'))return;
+  const n=uid==='roll'?{...base,plan:'',planName:'',roll:true}:{...base,plan:uid,planName:nameOf(m),roll:false};
   if(await saveLoot(r?d.entries.map(x=>x.id===r.id?n:x):[...d.entries,n])){lootUI.sticker='';drawLootMatrix()}
 }
 const matrix=$('#lootMatrix');
@@ -188,16 +224,43 @@ matrix.addEventListener('click',async e=>{
     matrix.querySelectorAll('[data-loot-sticker]').forEach(n=>n.setAttribute('aria-pressed',String(n.dataset.lootSticker===lootUI.sticker)));
     return;
   }
+  if(b.dataset.matrixClear){
+    const d=lootUI.data,r=d.entries.find(x=>x.id===b.dataset.matrixClear);
+    if(r&&!r.got)await saveLoot(d.entries.flatMap(x=>x.id!==r.id?[x]:x.note?[{...x,plan:'',planName:'',roll:false}]:[]));
+    return;
+  }
   if(b.dataset.matrixSlot){
     const [w,f,item]=b.dataset.matrixSlot.split('|');
     if(lootUI.sticker){matrixAssign(b.dataset.matrixSlot,lootUI.sticker);return}
     const r=matrixRecord(lootUI.data.entries,+w,+f,item);
-    if(r)editLoot(r);else toast('先選上方的團員名牌，再點這一格。');
-    return;
+    if(!r?.got&&!r?.plan){if(r)editLoot(r);else toast('先選上方的團員名牌，再點這一格。');return}
+    const n={...r,got:r.got?'':r.plan,gotName:r.got?'':lootName(r.plan,r.planName)};
+    await saveLoot(afterWeaponDrop(lootUI.data.entries.map(x=>x.id===r.id?n:x),n,r));return;
   }
-  const r=lootUI.data.entries.find(r=>r.id===b.dataset.matrixCheck);
-  if(!r)return;
-  if(r.got&&!confirm('取消這筆「已領取」？預定人選會保留。'))return;
-  const n={...r,got:r.got?'':r.plan,gotName:r.got?'':lootName(r.plan,r.planName)};
-  if(n.got||r.got)await saveLoot(lootUI.data.entries.map(x=>x.id===r.id?n:x));
+  if(b.hasAttribute('data-matrix-suggest'))await matrixSuggest();
 });
+async function matrixSuggest(){
+  const d=lootUI.data,cols=matrixColumns(),members=matrixMembers().filter(m=>['t','h','d'].includes(ROLE(m.slot)));
+  if(!d?.canEdit||!cols||!members.length)return toast('還沒有可分配的正式站位。');
+  const rows=d.entries.slice(),start=1+lootUI.matrixPage*8,end=Math.min(99,start+7),add=[];
+  const given=(r,uid)=>(r.got||r.plan)===uid;
+  for(let w=start;w<=end;w++)for(let f=1;f<=cols.length;f++)for(const item of cols[f-1]){
+    if(item==='直武'||matrixRecord(rows,w,f,item)||rows.length>=480)continue;
+    if(item==='坐騎'){
+      const r={id:crypto.randomUUID(),week:w,floor:f,item,plan:'',planName:'',note:'',got:'',gotName:'',roll:true};
+      add.push(r);rows.push(r);continue;
+    }
+    const coffer=weaponBox({floor:f,item});
+    const pool=coffer?rosterForWeapons().filter(m=>!rows.some(r=>(weaponBox(r)&&given(r,m.uid))||(directWeapon(r)&&r.got===m.uid))):
+      members.filter(m=>!rows.some(r=>r.floor===f&&r.item===item&&given(r,m.uid)));
+    if(!pool.length)continue;
+    const gear=r=>r.item!=='坐騎';
+    const weight=m=>rows.filter(r=>given(r,m.uid)&&(item==='坐騎'?!gear(r):gear(r))).length;
+    if(!coffer)pool.sort((a,b)=>weight(a)-weight(b)||(item==='坐騎'?0:Number(ROLE(b.slot)==='d')-Number(ROLE(a.slot)==='d'))||matrixRank(a)-matrixRank(b));
+    const m=pool[0],r={id:crypto.randomUUID(),week:w,floor:f,item,plan:m.uid,planName:nameOf(m),note:'',got:'',gotName:''};
+    add.push(r);rows.push(r);
+  }
+  if(!add.length)return toast('這 8 週沒有需要再排的空格。');
+  if(!confirm('套用第 '+start+'～'+end+' 週的 '+add.length+' 筆建議？已有的分配不會改，也不會標記已領。'))return;
+  if(await saveLoot(rows)){lootUI.sticker='';drawLootMatrix()}
+}
