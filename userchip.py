@@ -20,6 +20,7 @@ CSS = r'''<style>
 .rnu-b{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:7px;height:34px;padding:0 10px 0 4px;border:1px solid var(--line);border-radius:999px;background:var(--panel,var(--surface,#fff));white-space:nowrap;max-width:220px}
 .rnu-b:hover,.rnu-b:focus-visible,.rnu.open .rnu-b{border-color:var(--accent,#3b6fd8);outline:none}
 .rnu-av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:.68rem;font-weight:800;color:#fff;background:#6b7280;flex:none}
+.rnu-av.job{background:#0b0e1f center/cover no-repeat;box-shadow:0 0 0 1px color-mix(in srgb,#8b5cf6 40%,transparent)}
 .rnu-av.t{background:#3b82f6}.rnu-av.h{background:#22c55e}.rnu-av.d{background:#ef4444}
 .rnu-nm{overflow:hidden;text-overflow:ellipsis;font-weight:700}
 .rnu-p{position:absolute;right:0;top:calc(100% + 8px);width:min(92vw,330px);background:var(--panel,var(--surface,#fff));border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.25);padding:12px;display:none;z-index:80}
@@ -71,6 +72,8 @@ function raid(id){for(var i=0;i<RAIDS.length;i++)if(RAIDS[i].id===id)return RAID
 var JOBS={t:['騎士','戰士','暗黑騎士','絕槍戰士'],h:['白魔法師','學者','占星術士','賢者'],d:['武僧','龍騎士','忍者','武士','釤鐮客','蝰蛇劍士','吟遊詩人','機工士','舞者','黑魔法師','召喚師','赤魔法師','繪靈法師']};
 var RN={t:'坦克',h:'補師',d:'DPS'};
 function jr(j){for(var r in JOBS)if(JOBS[r].indexOf(j)>=0)return r;return ''}
+var JC={'騎士':'PLD','戰士':'WAR','暗黑騎士':'DRK','絕槍戰士':'GNB','白魔法師':'WHM','學者':'SCH','占星術士':'AST','賢者':'SGE','武僧':'MNK','龍騎士':'DRG','忍者':'NIN','武士':'SAM','釤鐮客':'RPR','蝰蛇劍士':'VPR','吟遊詩人':'BRD','機工士':'MCH','舞者':'DNC','黑魔法師':'BLM','召喚師':'SMN','赤魔法師':'RDM','繪靈法師':'PCT'};
+window.RN_JOBCODE=JC;
 var shown=false;
 var pt=null;
 function saveDb(db){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}dispatchEvent(new Event('rn-user-changed'));
@@ -78,8 +81,8 @@ function saveDb(db){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}d
 function render(box){
   var db=load(), me=db&&db.me&&db.me.code?db.me:null, p=me&&me.prof||{};
   var r=jr(p.main), av=p.main?p.main.slice(0,1):(p.ign?p.ign.slice(0,1):'?');
-  var avCls='rnu-av '+r;
-  box.querySelector('.rnu-b').innerHTML='<span class="'+avCls+'">'+esc(av)+'</span><span class="rnu-nm">'+(me?esc(p.ign||'使用者設定'):'使用者設定')+'</span>';
+  var avCls='rnu-av '+r, jc=JC[p.main], avH=jc?'<span class="rnu-av job" style="background-image:url(img/jobs/'+jc+'.webp)" title="'+esc(p.main)+'"></span>':'<span class="'+avCls+'">'+esc(av)+'</span>';
+  box.querySelector('.rnu-b').innerHTML=avH+'<span class="rnu-nm">'+(me?esc(p.ign||'使用者設定'):'使用者設定')+'</span>';
   var h;
   if(!me){
     h='<div class="rnu-h"><span class="rnu-av">?</span><div><b>還沒設定</b><small>第一次使用</small></div><a class="rnu-go" href="me.html"><i class="ic ic-gear"></i> 開始設定</a></div>'
@@ -88,7 +91,7 @@ function render(box){
   } else {
     var opts='<option value="">（還沒選）</option>'+['t','h','d'].map(function(k){return '<optgroup label="'+RN[k]+'">'+JOBS[k].map(function(j){return '<option'+(j===p.main?' selected':'')+'>'+j+'</option>'}).join('')+'</optgroup>'}).join('');
     var code=me.code||'', mask=code.replace(/[A-Z0-9]/gi,'•');
-    h='<div class="rnu-h"><span class="'+avCls+'">'+esc(av)+'</span><div><b>'+esc(p.ign||'還沒填遊戲 ID')+'</b><small>'+(p.main?esc(p.main)+(r?'・'+RN[r]:''):'還沒選主職')+(p.world?'・'+esc(p.world):'')+'</small></div></div>'
+    h='<div class="rnu-h">'+avH+'<div><b>'+esc(p.ign||'還沒填遊戲 ID')+'</b><small>'+(p.main?esc(p.main)+(r?'・'+RN[r]:''):'還沒選主職')+(p.world?'・'+esc(p.world):'')+'</small></div></div>'
      +'<div class="rnu-sec"><i class="ic ic-user"></i> 使用者設定</div>'
      +'<label class="rnu-fl">遊戲 ID<input type="text" data-k="ign" value="'+esc(p.ign||'')+'" placeholder="角色名稱"></label>'
      +'<label class="rnu-fl">主職<select data-k="main">'+opts+'</select></label>'

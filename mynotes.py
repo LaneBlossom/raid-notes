@@ -20,6 +20,7 @@ PAGES += [{'k': 'm8s-', 'h': 'm8s.html', 'c': 'M8S', 'n': '呼嘯之劍（版主
 CSS = r'''<style>
 [data-cat="mine"]{--c:#a855f7}
 @media (max-width:1320px){.gn-nav .gn-nen,.nav .nen{display:none}}
+@media (max-width:1040px){[data-cat="mine"] .nzh,[data-cat="mine"] .gn-nzh,[data-cat="mine"] .car,[data-cat="mine"] .gn-car{display:none}}
 .mn-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px 22px}
 .mn-sec h4{margin:0 0 6px;font-size:.8rem;letter-spacing:.06em;color:var(--muted);display:flex;align-items:center;gap:6px}
 .mn-sec h4 .ic{color:#a855f7}

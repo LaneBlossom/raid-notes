@@ -131,6 +131,8 @@ shutil.copy(W+'cb/LICENSE',R+'LICENSES/cactbot-LICENSE.txt')
 print('assembled')
 
 # ---- 網站圖示（favicon、手機主畫面、分享預覽）
+if os.path.exists(R+'img/jobs'): shutil.rmtree(R+'img/jobs')
+shutil.copytree(W+'img/jobs',R+'img/jobs')
 if os.path.exists(R+'img/brand'): shutil.rmtree(R+'img/brand')
 shutil.copytree(W+'img/brand',R+'img/brand')
 _BR=('<link rel="icon" type="image/png" sizes="32x32" href="img/brand/favicon-32.png">'
@@ -139,10 +141,12 @@ _BR=('<link rel="icon" type="image/png" sizes="32x32" href="img/brand/favicon-32
      '<meta property="og:site_name" content="Raid Notes">'
      '<meta property="og:image" content="https://laneblossom.github.io/raid-notes/img/brand/rn-512.png">'
      '<meta name="theme-color" content="#05070d">')
-_LOGO=('<style>.gn-logo i,.logo>i{width:26px!important;height:26px!important;transform:none!important;border:0!important;'
-       'border-radius:7px;background:url(img/brand/rn-64.png) center/cover no-repeat!important;box-shadow:0 0 0 1px color-mix(in srgb,#8b5cf6 35%,transparent),0 4px 12px -4px rgba(91,33,182,.45)}'
+_LOGO=('<style>.gn-logo i,.logo>i{width:48px!important;height:34px!important;transform:none!important;border:0!important;border-radius:0!important;'
+       'background:url(img/brand/rn-logo.png) center/contain no-repeat!important;box-shadow:none!important;filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}'
        '.gn-logo i::before,.gn-logo i::after,.logo>i::before,.logo>i::after{display:none!important}'
-       'html[data-skin="pixel"] .gn-logo i,html[data-skin="pixel"] .logo>i{border-radius:0}</style>')
+       '.gn-logo,.logo{gap:8px!important}'
+       'html:not([data-theme="dark"]) .gn-logo i,html:not([data-theme="dark"]) .logo>i{filter:drop-shadow(0 0 .6px #1e1b4b) drop-shadow(0 0 .6px #1e1b4b) drop-shadow(0 2px 4px rgba(76,29,149,.35))}'
+       '@media (prefers-color-scheme:dark){html:not([data-theme]) .gn-logo i,html:not([data-theme]) .logo>i{filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}}</style>')
 import glob as _g
 for _f in _g.glob(R+'*.html'):
     _t=open(_f,encoding='utf8').read()

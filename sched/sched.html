@@ -135,10 +135,12 @@ body{background:var(--bg);color:var(--fg);margin:0}
 @media (max-width:640px){.sc .sr{grid-template-columns:auto 1fr auto;row-gap:2px}.sc .sr-n{grid-column:2/4;grid-row:2}.sc .sr-a{grid-column:3;grid-row:1}.sc .cf{gap:10px;padding:8px 10px}.sc .cf-t{font-size:1.15rem}}
 html[data-skin="pixel"] .sc .cf,html[data-skin="pixel"] .sc .srl{border-radius:0;border-width:2px}
 html[data-skin="future"] .sc .cf,html[data-skin="future"] .sc .srl{border-radius:0}
+.sc .jav{width:20px;height:20px;border-radius:50%;flex:none;vertical-align:middle}
+.sc .who .jav{margin-right:2px}
 .sc .allics{flex:1 1 100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .sc .none{color:var(--muted,#9aa3b5);font-size:.9rem}
 /* 週表 */
-.sc .wk{display:grid;grid-template-columns:118px repeat(7,1fr);gap:3px;font-size:.78rem}
+.sc .wk{display:grid;grid-template-columns:146px repeat(7,1fr);gap:3px;font-size:.78rem}
 .sc .wk .hd{text-align:center;font-weight:700;padding:4px 0}
 .sc .wk .hd small{display:block;font-weight:400;color:var(--muted,#9aa3b5)}
 .sc .wk .hd.today{color:var(--accent,#c9a227)}
@@ -212,7 +214,7 @@ html[data-skin="future"] .sc .cf,html[data-skin="future"] .sc .srl{border-radius
 .sc .wkwrap{overflow-x:auto}.sc .wk{min-width:640px}
 @media (max-width:720px){
  .sc .sticky{position:static}
- .sc .wk{grid-template-columns:64px repeat(7,1fr);font-size:.7rem;min-width:560px}
+ .sc .wk{grid-template-columns:64px repeat(7,1fr);font-size:.7rem;min-width:560px}.sc .who .jav{display:none}
  .sc .wk .who .nm{display:none}
 
  .sc .dy{min-height:58px;font-size:.66rem;padding:3px}
@@ -576,6 +578,8 @@ let lastLoad=0; function maybeLoad(min){if(!document.hidden&&Date.now()-lastLoad
 if(CLOUD){ setInterval(()=>maybeLoad(5*60000-5000),5*60000); document.addEventListener('visibilitychange',()=>maybeLoad(30000)); addEventListener('focus',()=>maybeLoad(30000)); }
 
 const team=()=>db.teams[db.cur];
+const JCODE={'騎士':'PLD','戰士':'WAR','暗黑騎士':'DRK','絕槍戰士':'GNB','白魔法師':'WHM','學者':'SCH','占星術士':'AST','賢者':'SGE','武僧':'MNK','龍騎士':'DRG','忍者':'NIN','武士':'SAM','釤鐮客':'RPR','蝰蛇劍士':'VPR','吟遊詩人':'BRD','機工士':'MCH','舞者':'DNC','黑魔法師':'BLM','召喚師':'SMN','赤魔法師':'RDM','繪靈法師':'PCT'};
+const jav=j=>JCODE[j]?`<img class="jav" src="img/jobs/${JCODE[j]}.webp" alt="${esc(j)}" title="${esc(j)}" loading="lazy">`:'';
 const canConf=t=>!!t&&(t.leader===db.me.id||(t.deps||[]).includes(db.me.id));
 const myMem=()=>team().members.find(m=>m.uid===db.me.id);
 const mine=()=>db.users[db.me.id];
@@ -672,8 +676,8 @@ function renderWeek(){
   let g='<div></div>'; for(let k=0;k<7;k++){const d=addD(wkStart,k);const cfk=t.conf.find(c=>c.date===iso(d));g+=`<div class="hd${iso(d)===today?' today':''}${cfk?' cfd':''}">週${WD[k]}<small>${md(d)}</small>${cfk?`<span class="cfb">團練 ${tlabel(cfk.from)}</span>`:''}</div>`}
   const mem=[...t.members].sort((a,b)=>(isSub(a)-isSub(b))||SLOTS.indexOf(a.slot)-SLOTS.indexOf(b.slot));
   mem.forEach(m=>{
-    if(isSub(m)){g+=`<div class="who${m.uid===db.me.id?' mine':''}"><span class="tag r-s">支援</span><span class="nm">${esc(nameOf(m))}${m.uid===t.leader?'<i class="ic ic-crown" title="團長"></i>':''}<small class="cov">補 ${(m.covers||[]).join('/')}</small></span></div>`}
-    else g+=`<div class="who${m.uid===db.me.id?' mine':''}"><span class="tag r-${comp().includes(m.slot)?ROLE(m.slot):'x'}" title="${comp().includes(m.slot)?'':'這個位置不在目前配置，請重新選'}">${comp().includes(m.slot)?m.slot:m.slot+'?'}</span><span class="nm">${esc(m.ign||(m.uid===db.me.id?prof().ign:'')||m.job)}${m.uid===t.leader?'<i class="ic ic-crown" title="團長"></i>':(t.deps||[]).includes(m.uid)?'<i class="ic ic-crown dep" title="副團長"></i>':''}</span></div>`;
+    if(isSub(m)){g+=`<div class="who${m.uid===db.me.id?' mine':''}"><span class="tag r-s">支援</span>${jav(m.job)}<span class="nm">${esc(nameOf(m))}${m.uid===t.leader?'<i class="ic ic-crown" title="團長"></i>':''}<small class="cov">補 ${(m.covers||[]).join('/')}</small></span></div>`}
+    else g+=`<div class="who${m.uid===db.me.id?' mine':''}"><span class="tag r-${comp().includes(m.slot)?ROLE(m.slot):'x'}" title="${comp().includes(m.slot)?'':'這個位置不在目前配置，請重新選'}">${comp().includes(m.slot)?m.slot:m.slot+'?'}</span>${jav(m.job)}<span class="nm">${esc(m.ign||(m.uid===db.me.id?prof().ign:'')||m.job)}${m.uid===t.leader?'<i class="ic ic-crown" title="團長"></i>':(t.deps||[]).includes(m.uid)?'<i class="ic ic-crown dep" title="副團長"></i>':''}</span></div>`;
     const me=m.uid===db.me.id;
     for(let k=0;k<7;k++){const dd=addD(wkStart,k),a=dayOf(m.uid,dd);
       const tg=me?`button type="button" data-day="${iso(dd)}" title="點一下：請假或改這天的時間"`:'div', ct=me?'button':'div', my=me?' mycell':'';
