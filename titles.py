@@ -1,0 +1,38 @@
+# 稱號：揪團、團練、個人設定共用
+JS = r"""/* 稱號（揪團、團練、個人設定共用） */
+window.RNT=(()=>{const KIND=j=>['騎士','戰士','暗黑騎士','絕槍戰士'].includes(j)?'T':['白魔法師','占星術士'].includes(j)?'P':['學者','賢者'].includes(j)?'B':'D';
+const SUB=j=>{const k=KIND(j);if(k!=='D')return k;return ['武僧','龍騎士','忍者','武士','釤鐮客','蝰蛇劍士'].includes(j)?'M':['吟遊詩人','機工士','舞者'].includes(j)?'R':'C'};
+const SUBN={T:'坦',P:'純補',B:'盾補',M:'近戰',R:'遠程',C:'法系'};
+const ONE={'騎士':'給你一對翅膀','戰士':'自己奶自己','暗黑騎士':'中二病末期','絕槍戰士':'子彈不夠用','白魔法師':'無情投石機','學者':'仙女才是本體','占星術士':'衝著特效玩的','賢者':'浮游炮駕駛員',
+ '武僧':'拳拳到肉','龍騎士':'跳跳虎','忍者':'手指結印到抽筋','武士':'Hasaki!','釤鐮客':'死神本人','蝰蛇劍士':'もっと速く！','吟遊詩人':'街頭藝人','機工士':'手指很忙','舞者':'舞伴死了就改嫁',
+ '黑魔法師':'移動是什麼','召喚師':'榜上沒幾個對手','赤魔法師':'赤菩薩','繪靈法師':'慧玲法師'};
+/* 稱號：c=類別(T坦 H補 D輸出 A全能 J單一職業)、top=最高級 */
+function titlesOf(js,tp){js=(js||[]).filter(Boolean);const k={};js.forEach(j=>{const x=SUB(j);k[x]=(k[x]||0)+1});const p={tp},out=[];
+  const add=(id,n,c,d,top)=>out.push({id,n,c,d,top:!!top});
+  add('sprout','豆芽初見','N','新手、剛開始打，請多指教');
+  if(js.length===1)add('one',ONE[js[0]]||js[0]+'一筋','J','只玩'+js[0]);
+  if((k.T||0)===4){add('tank','護國神盾','T','四坦都會');if(p.tp==='any')add('tank2','真・護國神盾','T','四坦都會，MT、ST 都敢打',1)}
+  const P2=(k.P||0)===2,B2=(k.B||0)===2;
+  if(P2)add('pure','血條保母','H','白魔、占星都會');if(B2)add('shield','先上盾再說','H','學者、賢者都會');
+  if(k.P&&k.B&&!(P2&&B2))add('both','左手奶瓶右手盾','H','純補、盾補都會');if(P2&&B2)add('heal4','救世主','H','四補都會',1);
+  const dc=['M','R','C'].filter(x=>k[x]).length;
+  if((k.M||0)===6)add('melee','繞背專家','D','近戰 6 隻全會');if((k.R||0)===3)add('range','邊跑邊打','D','遠程 3 隻全會');if((k.C||0)===4)add('caster','腳底生根','D','法系 4 隻全會');
+  if((k.M||0)+(k.R||0)+(k.C||0)===13)add('dps13','輸出吃到飽','D','13 隻輸出全會',1);else if(dc===3)add('dps3','DPS 雜貨店','D','近戰、遠程、法系都會');else if(dc===2)add('dps2','左右逢源','D','輸出會兩類');
+  const H=k.P||k.B,D=dc>0;
+  if(['T','P','B','M','R','C'].every(x=>k[x]))add('crys','水晶公','A','坦、純補、盾補、近戰、遠程、法系全都會',1);else if(k.T&&H&&D)add('crys1','小水晶公','A','坦、補、輸出都會');
+  return out}
+const crysMiss=js=>{const k=new Set((js||[]).map(SUB));return ['T','P','B','M','R','C'].filter(x=>!k.has(x)).map(x=>SUBN[x])};
+const titleOf=(js,tp,id)=>id?titlesOf(js,tp).find(t=>t.id===id)||null:null;
+const TC={T:'#2563eb',H:'#16a34a',D:'#dc2626',A:'#eab308',J:'#7c3aed',N:'#65a30d'};
+function badge(t,sz){sz=sz||15;const c=TC[t.c];
+  const g={T:'<path d="M8 3.2l3.6 1.3v3c0 2.4-1.6 4.1-3.6 5-2-.9-3.6-2.6-3.6-5v-3z"/>',H:'<path d="M6.8 3.8h2.4v3h3v2.4h-3v3H6.8v-3h-3V6.8h3z"/>',D:'<path d="M11.8 3.2l1 1-5.6 5.6.9.9-.8.8-.9-.9-1.6 1.6-1-1 1.6-1.6-.9-.9.8-.8.9.9z"/>',A:'<path d="M8 2.6l3.2 4.2L8 13.4 4.8 6.8z"/>',N:'<rect x="7.3" y="7.6" width="1.4" height="5.6" rx=".7"/><path d="M7.9 8.6C5.4 8.8 3.6 7.2 3.5 4.6c2.5-.2 4.3 1.4 4.4 4zM8.1 7.6c.1-2.2 1.7-3.6 3.9-3.4-.1 2.1-1.8 3.5-3.9 3.4z"/>',J:'<path d="M8 3.4l1.4 2.9 3.2.4-2.3 2.2.6 3.2L8 10.6l-2.9 1.5.6-3.2-2.3-2.2 3.2-.4z"/>'}[t.c];
+  return t.top?`<svg width="${sz}" height="${sz}" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.5" fill="${c}"/><g fill="#fff">${g}</g></svg>`
+    :`<svg width="${sz}" height="${sz}" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.9" fill="#fff" stroke="${c}" stroke-width="1.2"/><g fill="${c}">${g}</g></svg>`}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tag=(t,txt)=>t?`<span class="ttl" title="${esc(t.n)}：${esc(t.d)}">${badge(t)}${txt?`<span class="ttx ${t.c}">${esc(t.n)}</span>`:''}</span>`:'';
+return {titlesOf,titleOf,crysMiss,badge,tag,SUBN};})();
+"""
+CSS = r""".ttl{display:inline-flex;align-items:center;gap:2px;vertical-align:-3px;margin-left:3px;flex:none}
+.ttx{font-size:.66rem;font-weight:800;padding:0 5px;border-radius:5px;white-space:nowrap;margin-left:4px;vertical-align:1px}
+.ttx.T{color:#1d4ed8;background:color-mix(in srgb,#2563eb 12%,transparent)}.ttx.H{color:#15803d;background:color-mix(in srgb,#16a34a 12%,transparent)}.ttx.D{color:#b91c1c;background:color-mix(in srgb,#dc2626 11%,transparent)}.ttx.A{color:#a16207;background:color-mix(in srgb,#eab308 18%,transparent)}.ttx.J{color:#6d28d9;background:color-mix(in srgb,#7c3aed 11%,transparent)}.ttx.N{color:#4d7c0f;background:color-mix(in srgb,#65a30d 14%,transparent)}
+"""

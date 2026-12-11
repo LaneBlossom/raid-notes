@@ -1,7 +1,7 @@
 import re
 import shutil, os, sys
 sys.path.insert(0,'/home/claude/work')
-import gnav
+import gnav, titles
 W='/home/claude/work/'; R='/home/claude/raid-notes/'
 head=open('/tmp/head.txt',encoding='utf8').read() if os.path.exists('/tmp/head.txt') else None
 head=open(W+'page_head.txt',encoding='utf8').read()
@@ -112,6 +112,7 @@ shutil.copy(W+'necronx-reap.html',R+'necronx-reap.html')
 _s=open(W+'sched/sched.html',encoding='utf8').read()
 _s=_s.replace('<head>','<head>\n'+open(W+'theme_head.html',encoding='utf8').read(),1)
 _i=_s.rindex('</body>'); _s=_s[:_i]+open(W+'theme_body.html',encoding='utf8').read()+_s[_i:]
+_s=_s.replace('<script>/*RNT*/</script>','<script>'+titles.JS+'</script>').replace('</style>',titles.CSS+'</style>',1)
 _s=gnav.bar(_s,'sched.html')
 open(R+'sched.html','w',encoding='utf8').write(_s)  # 青藍連魂記錄器（小工具）
 # 個人設定（同一套程式，只顯示個人資料、團隊、登入）
@@ -122,6 +123,7 @@ for _a,_b in [('<main class="sc" id="app">','<main class="sc" id="app" data-page
 _m=re.sub(r'<p class="lede">.*?</p>','<p class="lede">遊戲 ID、主職、伺服器填一次，加入團隊、開小抄都會自動帶入。下面也能看你在哪些團、換裝置登入。</p>',_m,count=1,flags=re.S)
 _m=_m.replace('<head>','<head>\n'+open(W+'theme_head.html',encoding='utf8').read(),1)
 _i=_m.rindex('</body>'); _m=_m[:_i]+open(W+'theme_body.html',encoding='utf8').read()+_m[_i:]
+_m=_m.replace('<script>/*RNT*/</script>','<script>'+titles.JS+'</script>').replace('</style>',titles.CSS+'</style>',1)
 _m=gnav.bar(_m,'me.html')
 open(R+'me.html','w',encoding='utf8').write(_m)
 # 揪團（預覽）
@@ -132,6 +134,7 @@ _ic2='\n'.join(l for l in _ic2.split('\n') if l.startswith(('.ic',':root','@medi
 _p=_hd+'<style>\n'+_ic2+'\n</style>\n</head>\n<body>\n'+open(W+'pool/pool_main.html',encoding='utf8').read()+'\n</body>\n</html>\n'
 _p=_p.replace('<head>','<head>\n'+open(W+'theme_head.html',encoding='utf8').read(),1)
 _i=_p.rindex('</body>'); _p=_p[:_i]+open(W+'theme_body.html',encoding='utf8').read()+_p[_i:]
+_p=_p.replace('<script>/*RNT*/</script>','<script>'+titles.JS+'</script>').replace('</style>',titles.CSS+'</style>',1)
 _p=gnav.bar(_p,'pool.html')
 open(R+'pool.html','w',encoding='utf8').write(_p)
 if os.path.exists(R+'img/home'): shutil.rmtree(R+'img/home')
