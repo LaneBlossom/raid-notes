@@ -6,9 +6,35 @@
 <style>:root{color-scheme:light}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}[hidden]{display:none!important}</style>
 <style>.gn-logo i,.logo>i{width:48px!important;height:34px!important;transform:none!important;border:0!important;border-radius:0!important;background:url(img/brand/rn-logo.png) center/contain no-repeat!important;box-shadow:none!important;filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}.gn-logo i::before,.gn-logo i::after,.logo>i::before,.logo>i::after{display:none!important}.gn-logo,.logo{gap:8px!important}html:not([data-theme="dark"]) .gn-logo i,html:not([data-theme="dark"]) .logo>i{filter:drop-shadow(0 0 .6px #1e1b4b) drop-shadow(0 0 .6px #1e1b4b) drop-shadow(0 2px 4px rgba(76,29,149,.35))}@media (prefers-color-scheme:dark){html:not([data-theme]) .gn-logo i,html:not([data-theme]) .logo>i{filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}}</style></head>
 <body>
+<script>
+(function(){
+  'use strict';
+  const key='raid-notes-display-zone', options={auto:'',tw:'Asia/Taipei',jp:'Asia/Tokyo'};
+  function detect(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Taipei'}catch{return 'Asia/Taipei'}}
+  const valid=v=>Object.hasOwn(options,v)?v:'auto';
+  let mode='auto', detected=detect();try{mode=valid(localStorage.getItem(key))}catch{}
+  const label=z=>z==='Asia/Taipei'?'台灣時間':['Asia/Tokyo','Japan'].includes(z)?'日本時間':'當地時間（'+z+'）';
+  const changed=()=>window.dispatchEvent(new Event('rn-time-zone-changed'));
+  window.RNTimeZone={
+    get mode(){return mode},
+    get detected(){return detected},
+    get zone(){return options[mode]||detected},
+    label,
+    set(v){mode=valid(v);try{localStorage.setItem(key,mode)}catch{}changed()}
+  };
+  addEventListener('focus',()=>{const z=detect();if(z!==detected){detected=z;changed()}});
+  addEventListener('storage',e=>{if(e.key===key||e.key===null){mode=valid(e.key===null?null:e.newValue);changed()}});
+})();
+</script>
 <script>(function(){var R=document.documentElement,t="auto",k="std";try{t=localStorage.getItem("raid-notes-theme")||"auto";k=localStorage.getItem("raid-notes-skin")||"";if(!k){var h=localStorage.getItem("raid-notes-home");k={a:"future",b:"pixel",c:"crystal"}[h]||"future"}}catch(e){}
 if(t!=="light"&&t!=="dark")t="auto";if(!/^(future|pixel|crystal)$/.test(k))k="future";
 if(t!=="auto")R.setAttribute("data-theme",t);
+if(!R.hasAttribute("data-home")){
+  const scheme=matchMedia("(prefers-color-scheme: dark)");
+  const sync=()=>{const pick=R.getAttribute("data-theme");R.toggleAttribute("data-rn-light-grid",pick==="light"||(!pick&&!scheme.matches))};
+  sync();scheme.addEventListener("change",sync);
+  new MutationObserver(sync).observe(R,{attributes:true,attributeFilter:["data-theme"]});
+}
 if(k!=="std"&&!R.hasAttribute("data-home")){R.setAttribute("data-skin",k);var F={future:"Orbitron:wght@500;700;800",pixel:"DotGothic16&family=Press+Start+2P",crystal:"Cinzel:wght@500;700&family=Noto+Serif+TC:wght@600;700"}[k];document.write('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family='+F+'&display=swap">')}})();</script>
 <style>
 /* ===== 全站風格（首頁三版以外的頁面）：future 未來科技／pixel 像素 Y2K／crystal 冰藍羽翼，各有淺色與深色 ===== */
@@ -32,6 +58,52 @@ html[data-skin="crystal"]:not([data-home]) body{background-image:radial-gradient
 html[data-skin="crystal"]:not([data-home]) h1,html[data-skin="crystal"]:not([data-home]) h2{font-family:"Noto Serif TC",serif}
 html[data-skin="future"]:not([data-home]) h1{letter-spacing:.04em}
 html[data-skin]:not([data-home]) body:not(:has(#tl)) .st{color:var(--on-badge)}
+/* Light schedule grids: contrast only on data surfaces, not the entire theme. */
+html:root[data-rn-light-grid][data-skin]{
+  --rn-grid-fill:#eaf1f9;--rn-grid-cell:#dce8f4;--rn-grid-line:#94abc4;--rn-grid-tick:#809dbb;
+  --rn-grid-on:#a1dbb4;--rn-grid-preview:#9ed9e7;
+  --rn-grid-off:repeating-linear-gradient(135deg,#e3a9b6 0 5px,#f7dbe2 5px 10px);
+}
+html:root[data-rn-light-grid][data-skin="pixel"]{
+  --rn-grid-fill:#efefe8;--rn-grid-cell:#e4e4db;--rn-grid-line:#a4a49a;--rn-grid-tick:#818177;
+  --rn-grid-preview:#bbbbaf;
+}
+html:root[data-rn-light-grid][data-skin="crystal"]{
+  --rn-grid-fill:#efedfb;--rn-grid-cell:#e5e0f7;--rn-grid-line:#a6a0c8;--rn-grid-tick:#8c84b4;
+  --rn-grid-preview:#c3b8f3;
+}
+html[data-rn-light-grid][data-skin] :is(.sc,.pl) .tb-cells {
+  background:var(--rn-grid-cell);
+}
+html[data-rn-light-grid][data-skin] .sc .tb-cells {border-color:var(--rn-grid-tick)}
+html[data-rn-light-grid][data-skin] .pl .tb-cells {border-color:var(--rn-grid-tick)}
+html[data-rn-light-grid][data-skin] .sc .tb-c:not(:first-child) {border-left-color:var(--rn-grid-line)}
+html[data-rn-light-grid][data-skin] .pl .tb-c:not(:first-child) {border-left-color:var(--rn-grid-line)}
+html[data-rn-light-grid][data-skin] .sc .tb-c.hr:not(:first-child) {border-left-color:var(--rn-grid-tick)}
+html[data-rn-light-grid][data-skin] .pl .tb-c.hr:not(:first-child) {border-left-color:var(--rn-grid-tick)}
+html[data-rn-light-grid][data-skin] .sc .tb-c.mid:not(:first-child) {border-left-color:var(--rn-grid-tick)}
+html[data-rn-light-grid][data-skin] :is(.sc,.pl) .tb-c.on {background:var(--rn-grid-on)}
+html[data-rn-light-grid][data-skin] .sc .tb-c.pv {background:var(--rn-grid-preview)}
+html[data-rn-light-grid][data-skin] .pl .tb-c.pv {background:var(--rn-grid-preview)}
+html[data-rn-light-grid][data-skin] .pl .tsum .mb {
+  background:var(--rn-grid-cell);
+  box-shadow:inset 0 0 0 1px var(--rn-grid-line);
+}
+html[data-rn-light-grid][data-skin] .pl .tsum .mb s.h3 {box-shadow:inset 1px 0 0 var(--rn-grid-tick)}
+html[data-rn-light-grid][data-skin] .pl .tsum .r1.off .mb {background:var(--rn-grid-off)}
+html[data-rn-light-grid][data-skin] .sc .wk>.cell {
+  background:var(--rn-grid-fill);
+  box-shadow:inset 0 0 0 1px var(--rn-grid-line);
+}
+html[data-rn-light-grid][data-skin] .sc .wk>.cell .on {background:var(--rn-grid-on)}
+html[data-rn-light-grid][data-skin] .sc .wk>.cell.off {background:var(--rn-grid-off)}
+html[data-rn-light-grid][data-skin] .sc .mo .dy:not(.today) {border-color:var(--rn-grid-line)}
+html[data-rn-light-grid][data-skin] .sc .mo .dy {background:var(--rn-grid-fill)}
+html[data-rn-light-grid][data-skin] .sc .mo .dy.out {background:var(--rn-grid-cell)}
+html[data-rn-light-grid][data-skin] .mywk .wg .wd:not(.td) {border-color:var(--rn-grid-line)}
+html[data-rn-light-grid][data-skin] .mywk .wg .wd {background:var(--rn-grid-fill)}
+html[data-rn-light-grid][data-skin] .pl #mem tr:nth-child(even) {background:var(--rn-grid-fill)}
+html[data-rn-light-grid][data-skin] .pl #mem td {border-top-color:var(--rn-grid-line)}
 </style>
 <style>.thm-menu small{display:block;padding:8px 8px 2px;opacity:.7;font-size:11px}.thm-menu li.sep{height:1px;margin:6px 4px;background:var(--line)}.thm-menu{min-width:190px}</style><title>M5S 空白筆記</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -684,6 +756,11 @@ html[data-skin="crystal"] .gn-nb{border-radius:999px}
 <li><button type="button" role="menuitemradio" data-thm="auto" aria-checked="false"><span class="sw" style="background:linear-gradient(90deg,#f3f4f8 50%,#1b1e29 50%)"></span>跟系統</button></li>
 <li><button type="button" role="menuitemradio" data-thm="light" aria-checked="false"><span class="sw" style="background:#f6f7fb"></span>淺色</button></li>
 <li><button type="button" role="menuitemradio" data-thm="dark" aria-checked="false"><span class="sw" style="background:#15171f"></span>深色</button></li>
+<li class="sep" role="separator"></li>
+<li role="presentation"><small>顯示時間（此裝置）<br><span data-rn-detected></span></small></li>
+<li><button type="button" role="menuitemradio" data-rn-zone="auto" aria-checked="false">跟隨裝置</button></li>
+<li><button type="button" role="menuitemradio" data-rn-zone="tw" aria-checked="false">台灣時間（UTC+8）</button></li>
+<li><button type="button" role="menuitemradio" data-rn-zone="jp" aria-checked="false">日本時間（UTC+9）</button></li>
 </ul>
       </div>
       <button type="button" class="relbtn" id="exp-btn" title="把目前的畫面存成圖片" aria-label="匯出圖片"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="M4 17l5-4.5 3.5 3 3-2.5L20 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
@@ -1382,11 +1459,22 @@ function setK(k,save){if(!HP[k]||k==="std")k="future";cur.k=k;ss.forEach(functio
 if(save)put("raid-notes-skin",k);
 if(home){var want=HP[k],here=(location.pathname.split("/").pop()||"index.html");if(save&&want!==here)location.href=want;return}
 if(k==="std")R.removeAttribute("data-skin");else{R.setAttribute("data-skin",k);if(!document.getElementById("rn-f-"+k)){var l=document.createElement("link");l.id="rn-f-"+k;l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family="+F[k]+"&display=swap";document.head.appendChild(l)}}}
-function open(o){menu.hidden=!o;btn.setAttribute("aria-expanded",o);if(o){var c=menu.querySelector('[aria-checked="true"]');if(c)c.focus()}}
+var zbs=[].slice.call(menu.querySelectorAll("[data-rn-zone]")),tz=window.RNTimeZone;
+btn.setAttribute("aria-label","外觀與時間設定");btn.title="外觀與時間設定";
+menu.setAttribute("aria-label","外觀與時間設定");
+function updateZones(){
+  if(!tz)return;
+  var dt=menu.querySelector("[data-rn-detected]");
+  if(dt)dt.textContent="偵測到："+tz.label(tz.detected);
+  zbs.forEach(function(b){b.setAttribute("aria-checked",b.dataset.rnZone===tz.mode)});
+}
+updateZones();window.addEventListener("rn-time-zone-changed",updateZones);
+zbs.forEach(function(b){b.onclick=function(){if(tz)tz.set(b.dataset.rnZone);open(false);btn.focus()}});
+function open(o){if(o)updateZones();menu.hidden=!o;btn.setAttribute("aria-expanded",o);if(o){var c=menu.querySelector('[aria-checked="true"]');if(c)c.focus()}}
 btn.onclick=function(e){e.stopPropagation();open(menu.hidden)};
 ts.forEach(function(b){b.onclick=function(){setT(b.dataset.thm,true);open(false);btn.focus()}});
 ss.forEach(function(b){b.onclick=function(){setK(b.dataset.skin,true);open(false);btn.focus()}});
-menu.addEventListener("keydown",function(e){var all=ts.length?ss.concat(ts):ss,i=all.indexOf(document.activeElement);if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();all[(i+(e.key==="ArrowDown"?1:-1)+all.length)%all.length].focus()}});
+menu.addEventListener("keydown",function(e){var all=ss.concat(ts,zbs),i=all.indexOf(document.activeElement);if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();all[i<0?(e.key==="ArrowDown"?0:all.length-1):(i+(e.key==="ArrowDown"?1:-1)+all.length)%all.length]?.focus()}});
 document.addEventListener("click",function(e){if(!menu.hidden&&!menu.contains(e.target))open(false)});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!menu.hidden){open(false);btn.focus()}});
 window.addEventListener("storage",function(e){if(e.key==="raid-notes-theme")setT(e.newValue,false);if(e.key==="raid-notes-skin"&&!home)setK(e.newValue,false)});

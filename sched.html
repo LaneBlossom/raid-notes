@@ -1,9 +1,35 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head><link rel="icon" type="image/png" sizes="32x32" href="img/brand/favicon-32.png"><link rel="icon" href="img/brand/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="img/brand/apple-touch-icon.png"><meta property="og:site_name" content="Raid Notes"><meta property="og:image" content="https://laneblossom.github.io/raid-notes/img/brand/rn-512.png"><meta name="theme-color" content="#05070d">
+<script>
+(function(){
+  'use strict';
+  const key='raid-notes-display-zone', options={auto:'',tw:'Asia/Taipei',jp:'Asia/Tokyo'};
+  function detect(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Taipei'}catch{return 'Asia/Taipei'}}
+  const valid=v=>Object.hasOwn(options,v)?v:'auto';
+  let mode='auto', detected=detect();try{mode=valid(localStorage.getItem(key))}catch{}
+  const label=z=>z==='Asia/Taipei'?'台灣時間':['Asia/Tokyo','Japan'].includes(z)?'日本時間':'當地時間（'+z+'）';
+  const changed=()=>window.dispatchEvent(new Event('rn-time-zone-changed'));
+  window.RNTimeZone={
+    get mode(){return mode},
+    get detected(){return detected},
+    get zone(){return options[mode]||detected},
+    label,
+    set(v){mode=valid(v);try{localStorage.setItem(key,mode)}catch{}changed()}
+  };
+  addEventListener('focus',()=>{const z=detect();if(z!==detected){detected=z;changed()}});
+  addEventListener('storage',e=>{if(e.key===key||e.key===null){mode=valid(e.key===null?null:e.newValue);changed()}});
+})();
+</script>
 <script>(function(){var R=document.documentElement,t="auto",k="std";try{t=localStorage.getItem("raid-notes-theme")||"auto";k=localStorage.getItem("raid-notes-skin")||"";if(!k){var h=localStorage.getItem("raid-notes-home");k={a:"future",b:"pixel",c:"crystal"}[h]||"future"}}catch(e){}
 if(t!=="light"&&t!=="dark")t="auto";if(!/^(future|pixel|crystal)$/.test(k))k="future";
 if(t!=="auto")R.setAttribute("data-theme",t);
+if(!R.hasAttribute("data-home")){
+  const scheme=matchMedia("(prefers-color-scheme: dark)");
+  const sync=()=>{const pick=R.getAttribute("data-theme");R.toggleAttribute("data-rn-light-grid",pick==="light"||(!pick&&!scheme.matches))};
+  sync();scheme.addEventListener("change",sync);
+  new MutationObserver(sync).observe(R,{attributes:true,attributeFilter:["data-theme"]});
+}
 if(k!=="std"&&!R.hasAttribute("data-home")){R.setAttribute("data-skin",k);var F={future:"Orbitron:wght@500;700;800",pixel:"DotGothic16&family=Press+Start+2P",crystal:"Cinzel:wght@500;700&family=Noto+Serif+TC:wght@600;700"}[k];document.write('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family='+F+'&display=swap">')}})();</script>
 <style>
 /* ===== 全站風格（首頁三版以外的頁面）：future 未來科技／pixel 像素 Y2K／crystal 冰藍羽翼，各有淺色與深色 ===== */
@@ -27,6 +53,52 @@ html[data-skin="crystal"]:not([data-home]) body{background-image:radial-gradient
 html[data-skin="crystal"]:not([data-home]) h1,html[data-skin="crystal"]:not([data-home]) h2{font-family:"Noto Serif TC",serif}
 html[data-skin="future"]:not([data-home]) h1{letter-spacing:.04em}
 html[data-skin]:not([data-home]) body:not(:has(#tl)) .st{color:var(--on-badge)}
+/* Light schedule grids: contrast only on data surfaces, not the entire theme. */
+html:root[data-rn-light-grid][data-skin]{
+  --rn-grid-fill:#eaf1f9;--rn-grid-cell:#dce8f4;--rn-grid-line:#94abc4;--rn-grid-tick:#809dbb;
+  --rn-grid-on:#a1dbb4;--rn-grid-preview:#9ed9e7;
+  --rn-grid-off:repeating-linear-gradient(135deg,#e3a9b6 0 5px,#f7dbe2 5px 10px);
+}
+html:root[data-rn-light-grid][data-skin="pixel"]{
+  --rn-grid-fill:#efefe8;--rn-grid-cell:#e4e4db;--rn-grid-line:#a4a49a;--rn-grid-tick:#818177;
+  --rn-grid-preview:#bbbbaf;
+}
+html:root[data-rn-light-grid][data-skin="crystal"]{
+  --rn-grid-fill:#efedfb;--rn-grid-cell:#e5e0f7;--rn-grid-line:#a6a0c8;--rn-grid-tick:#8c84b4;
+  --rn-grid-preview:#c3b8f3;
+}
+html[data-rn-light-grid][data-skin] :is(.sc,.pl) .tb-cells {
+  background:var(--rn-grid-cell);
+}
+html[data-rn-light-grid][data-skin] .sc .tb-cells {border-color:var(--rn-grid-tick)}
+html[data-rn-light-grid][data-skin] .pl .tb-cells {border-color:var(--rn-grid-tick)}
+html[data-rn-light-grid][data-skin] .sc .tb-c:not(:first-child) {border-left-color:var(--rn-grid-line)}
+html[data-rn-light-grid][data-skin] .pl .tb-c:not(:first-child) {border-left-color:var(--rn-grid-line)}
+html[data-rn-light-grid][data-skin] .sc .tb-c.hr:not(:first-child) {border-left-color:var(--rn-grid-tick)}
+html[data-rn-light-grid][data-skin] .pl .tb-c.hr:not(:first-child) {border-left-color:var(--rn-grid-tick)}
+html[data-rn-light-grid][data-skin] .sc .tb-c.mid:not(:first-child) {border-left-color:var(--rn-grid-tick)}
+html[data-rn-light-grid][data-skin] :is(.sc,.pl) .tb-c.on {background:var(--rn-grid-on)}
+html[data-rn-light-grid][data-skin] .sc .tb-c.pv {background:var(--rn-grid-preview)}
+html[data-rn-light-grid][data-skin] .pl .tb-c.pv {background:var(--rn-grid-preview)}
+html[data-rn-light-grid][data-skin] .pl .tsum .mb {
+  background:var(--rn-grid-cell);
+  box-shadow:inset 0 0 0 1px var(--rn-grid-line);
+}
+html[data-rn-light-grid][data-skin] .pl .tsum .mb s.h3 {box-shadow:inset 1px 0 0 var(--rn-grid-tick)}
+html[data-rn-light-grid][data-skin] .pl .tsum .r1.off .mb {background:var(--rn-grid-off)}
+html[data-rn-light-grid][data-skin] .sc .wk>.cell {
+  background:var(--rn-grid-fill);
+  box-shadow:inset 0 0 0 1px var(--rn-grid-line);
+}
+html[data-rn-light-grid][data-skin] .sc .wk>.cell .on {background:var(--rn-grid-on)}
+html[data-rn-light-grid][data-skin] .sc .wk>.cell.off {background:var(--rn-grid-off)}
+html[data-rn-light-grid][data-skin] .sc .mo .dy:not(.today) {border-color:var(--rn-grid-line)}
+html[data-rn-light-grid][data-skin] .sc .mo .dy {background:var(--rn-grid-fill)}
+html[data-rn-light-grid][data-skin] .sc .mo .dy.out {background:var(--rn-grid-cell)}
+html[data-rn-light-grid][data-skin] .mywk .wg .wd:not(.td) {border-color:var(--rn-grid-line)}
+html[data-rn-light-grid][data-skin] .mywk .wg .wd {background:var(--rn-grid-fill)}
+html[data-rn-light-grid][data-skin] .pl #mem tr:nth-child(even) {background:var(--rn-grid-fill)}
+html[data-rn-light-grid][data-skin] .pl #mem td {border-top-color:var(--rn-grid-line)}
 .bdg{display:inline-block;vertical-align:middle;border-radius:50%}
 .ttl{display:inline-flex;align-items:center;gap:2px;vertical-align:-3px;margin-left:3px;flex:none}
 .ttx{font-size:.66rem;font-weight:800;padding:0 5px;border-radius:5px;white-space:nowrap;margin-left:4px;vertical-align:1px}
@@ -269,6 +341,22 @@ html[data-skin="future"] .sc .cf,html[data-skin="future"] .sc .srl{border-radius
 .sc .chips input{margin:0}
 .sc .tm{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line,#3a3f52)}
 .sc .tm:last-child{border-bottom:0}.sc .tm b{min-width:9em}.sc .tm .sp{flex:1}
+#discord-profile,#teams{scroll-margin-top:calc(var(--gn-off,64px) + 16px)}
+.sc .team-section h3{font-size:.94rem;margin:.7rem 0 .5rem}
+.sc .team-section-pool{margin-top:1.05rem;padding-top:.6rem;border-top:1px solid var(--line,#667589)}
+.sc .team-entry-list{list-style:none;padding:0;margin:0;display:grid;gap:.55rem}
+.sc .team-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.8rem;border:1px solid var(--line,#667589);border-radius:10px;padding:.75rem .9rem;background:color-mix(in srgb,var(--panel,#1b2434) 80%,var(--bg,#111827))}
+.sc .team-entry-info{min-width:0}
+.sc .team-title{color:var(--fg);font-size:1rem;font-weight:750;text-decoration:none;overflow-wrap:anywhere}
+.sc .team-title:hover,.sc .team-title:focus-visible{text-decoration:underline}
+.sc .team-entry-meta{display:flex;align-items:center;flex-wrap:wrap;gap:.3rem .45rem;font-size:.86rem;margin:.35rem 0 0}
+.sc .team-meta-key,.sc .team-role-id,.sc .team-date,.sc .team-empty{color:var(--muted,#8a9bb2)}
+.sc .team-role-id,.sc .team-date{font-size:.8rem}
+.sc .team-lead,.sc .team-pending{font-size:.73rem;font-weight:700;display:inline-block;border:1px solid var(--line);border-radius:999px;padding:.1rem .45rem;color:var(--fg);background:var(--chip,var(--surface))}
+.sc .team-lead{margin-inline-start:.45rem}
+.sc .team-entry-actions{display:flex;gap:.35rem;align-items:center;flex-wrap:wrap}
+.sc .team-empty{padding:.6rem 0;font-size:.88rem}
+@media(max-width:520px){.sc .team-entry{grid-template-columns:1fr;gap:.5rem}.sc .team-entry-actions>*{min-height:34px}}
 .sc .dlgbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 .sc .raidbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px;font-size:.88rem}
 .sc .raidbar .rn{font-weight:800}
@@ -532,13 +620,23 @@ html[data-skin="crystal"] .gn-nb{border-radius:999px}
       <div class="row" style="align-items:flex-start"><label>其他會的職業</label><div id="pAlts" class="chips"></div></div>
       <div class="row"><label>坦的時候</label><select id="pTp"><option value="any">MT、ST 都可以</option><option value="MT">想當 MT</option><option value="ST">想當 ST</option></select></div>
       <div class="row" style="align-items:flex-start"><label>稱號</label><div><div id="pTitle" class="ttlpick"></div><div class="hint" id="pTitleHint"></div></div></div>
+      <div class="row" id="discord-profile"><label for="pDiscordId">Discord 使用者 ID</label><input type="text" inputmode="numeric" maxlength="20" id="pDiscordId" placeholder="貼上使用者 ID 的數字" autocomplete="off" aria-describedby="pDiscordHelp" disabled><button type="button" id="pDiscordSave" disabled>儲存 Discord ID</button><span class="hint" id="pDiscordState" role="status"></span></div>
+      <div class="row" id="pDiscordLinkRow" hidden><button type="button" id="pDiscordLink" class="pri">連結 Discord</button><span class="hint">授權一次就自動帶入，不用找 ID。也可以手動填寫。</span></div>
+    <p class="hint" id="pDiscordHelp">選填，不是暱稱。到 Discord「設定 → 進階」開啟開發者模式，再對自己的名字按右鍵選「複製使用者 ID」。這串 ID 不會顯示在網站成員表。Discord @ 你時，會顯示你在該伺服器的暱稱，不會顯示數字。可在各揪團群組分別開啟 @ 通知。</p>
       <div class="row savebar" id="pSaveBar" hidden><span class="hint"><i class="ic ic-warn"></i> 有還沒儲存的修改</span><button type="button" class="pri" id="pSave"><i class="ic ic-check"></i> 儲存</button><button type="button" id="pCancel">取消</button></div>
     </div>
     <div class="card">
       <h2 id="teams"><i class="ic ic-shield"></i> 我的團隊</h2>
-      <div id="pTeams"></div>
-      <p class="hint">每一團的定位、職業、ID 可以不一樣，按「修改」就能換。</p>
-      <div class="row"><button type="button" class="pri" id="meJoin"><i class="ic ic-link"></i> 用加入碼加入團隊</button><button type="button" id="meMake"><i class="ic ic-plus"></i> 我是團長，建立新團隊</button><a class="btnlink" id="meGo" href="sched.html"><i class="ic ic-cal"></i> 到團練排時間 →</a></div>
+      <section class="team-section" aria-labelledby="myFixedHeading">
+        <h3 id="myFixedHeading">固定團</h3>
+        <ul class="team-entry-list" id="pTeams"></ul>
+        <div class="row"><button type="button" class="pri" id="meJoin"><i class="ic ic-link"></i> 用加入碼加入固定團</button><button type="button" id="meMake"><i class="ic ic-plus"></i> 建立固定團</button><a class="btnlink" id="meGo" href="sched.html"><i class="ic ic-cal"></i> 到團練排時間</a></div>
+      </section>
+      <section class="team-section team-section-pool" aria-labelledby="myPoolsHeading">
+        <h3 id="myPoolsHeading">揪團群組</h3>
+        <ul class="team-entry-list" id="pPools" aria-live="polite"></ul>
+        <div class="row"><a class="btnlink" id="mePoolGo" href="pool.html"><i class="ic ic-users"></i> 到揪團建立或加入群組</a></div>
+      </section>
     </div>
     <div class="card">
       <h2><i class="ic ic-key"></i> 登入與裝置</h2>
@@ -647,7 +745,7 @@ const ONE={'騎士':'給你一對翅膀','戰士':'自己奶自己','暗黑騎�
  '武僧':'阿就打不到','龍騎士':'跳跳虎','忍者':'結印到抽筋','武士':'Hasaki!','釤鐮客':'死神本人','蝰蛇劍士':'魔豆嗨壓酷！','吟遊詩人':'街頭藝人','機工士':'窩檸！窩檸！','舞者':'舞伴死了就改嫁',
  '黑魔法師':'移動是什麼','召喚師':'我的蠻神有點大','赤魔法師':'赤菩薩','繪靈法師':'慧玲法師'};
 /* 稱號：c=類別(T坦 H補 D輸出 A全能 J單一職業)、top=最高級 */
-function titlesOf(js,tp){js=(js||[]).filter(Boolean);const k={};js.forEach(j=>{const x=SUB(j);k[x]=(k[x]||0)+1});const p={tp},out=[];
+function titlesOf(js,tp){js=[...new Set((js||[]).filter(Boolean))];const k={};js.forEach(j=>{const x=SUB(j);k[x]=(k[x]||0)+1});const p={tp},out=[];
   const add=(id,n,c,d,top,f)=>out.push({id,n,c,d,top:!!top,f:f||id});
   add('sprout','豆芽初見','N','新手、剛開始打，請多指教');
   if(js.length===1)add('one',ONE[js[0]]||js[0]+'一筋','J','只玩'+js[0],0,JCO[js[0]]?'one-'+JCO[js[0]]:'');
@@ -672,10 +770,10 @@ function vbadge(t,sz){const c=TC[t.c];
   return t.top?`<svg width="${sz}" height="${sz}" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.5" fill="${c}"/><g fill="#fff">${g}</g></svg>`
     :`<svg width="${sz}" height="${sz}" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.9" fill="#fff" stroke="${c}" stroke-width="1.2"/><g fill="${c}">${g}</g></svg>`}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const tag=(t,txt)=>t?`<span class="ttl" title="${esc(t.n)}：${esc(t.d)}">${badge(t)}${txt?`<span class="ttx ${t.c}">${esc(t.n)}</span>`:''}</span>`:'';
+const tag=(t,txt)=>t?`<span class="ttl" title="${esc(t.n)}：${esc(t.d)}"${txt?'':` role="img" aria-label="${esc(t.n)}"`}>${badge(t)}${txt?`<span class="ttx ${t.c}">${esc(t.n)}</span>`:''}</span>`:'';
 const MAX=3;
 const idsOf=p=>(Array.isArray(p&&p.titles)?p.titles:(p&&p.title?[p.title]:[])).slice(0,MAX);
-const tags=(js,tp,ids,txt)=>{const ts=(ids||[]).map(id=>titleOf(js,tp,id)).filter(Boolean);return ts.map((t,i)=>tag(t,txt&&i===0)).join('')};
+const tags=(js,tp,ids,txt)=>{const ts=(ids||[]).map(id=>titleOf(js,tp,id)).filter(Boolean);return ts.map((t,i)=>tag(t,txt&&(i===0||t.id==='one'))).join('')};
 const toggle=(ids,id)=>{ids=(ids||[]).slice();const i=ids.indexOf(id);if(i>=0){ids.splice(i,1);return {ids}}if(ids.length>=MAX)return {ids,full:true};ids.push(id);return {ids}};
 /* 挑稱號的按鈕：已選的標 1、2、3，第一個是主要稱號 */
 const picker=(js,tp,ids)=>{const all=titlesOf(js,tp);ids=(ids||[]).filter(id=>all.some(t=>t.id===id));return all.map(t=>{const n=ids.indexOf(t.id);return `<button type="button" data-ttl="${t.id}" title="${esc(t.d)}" class="${n>=0?'on':''}">${n>=0?`<b class="tn">${n===0?'主':n+1}</b>`:''}${badge(t,22)}${esc(t.n)}</button>`}).join('')};
@@ -689,14 +787,18 @@ const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const wdi=d=>(d.getDay()+6)%7;
 const mon=d=>{const x=new Date(d);x.setHours(0,0,0,0);return addD(x,-wdi(x))};
 // Dates/minutes in saved rows always mean Taipei, including minutes beyond 24:00.
-const Taipei='Asia/Taipei',zone=Intl.DateTimeFormat().resolvedOptions().timeZone||Taipei;
-const label=zone===Taipei?'台灣時間':['Asia/Tokyo','Japan'].includes(zone)?'日本時間':`當地時間（${zone}）`;
+const Taipei='Asia/Taipei';
+const displayZone=()=>window.RNTimeZone?.zone||Intl.DateTimeFormat().resolvedOptions().timeZone||Taipei;
+const zoneLabel=()=>window.RNTimeZone?.label(displayZone())||'台灣時間';
 const fmt=z=>new Intl.DateTimeFormat('en-CA',{timeZone:z,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-const ft=fmt(Taipei),fv=zone===Taipei?ft:fmt(zone);
+const ft=fmt(Taipei),fmts=new Map([[Taipei,ft]]);
+function viewFormat(){const z=displayZone();if(!fmts.has(z))fmts.set(z,fmt(z));return fmts.get(z)}
 function parts(f,when){const o=Object.fromEntries(f.formatToParts(when).map(p=>[p.type,p.value]));
   return {date:`${o.year}-${o.month}-${o.day}`,clock:`${o.hour}:${o.minute}`,minutes:+o.hour*60+(+o.minute)}}
 const instant=(date,m)=>Date.parse(date+'T00:00:00+08:00')+m*60000;
-const at=(date,m)=>parts(fv,instant(date,m));
+const at=(date,m)=>parts(viewFormat(),instant(date,m));
+const viewNow=()=>parts(viewFormat(),Date.now());
+function dayAxis(date,m){const a=at(date,m); return (a.date===date?'':a.date>date?'隔日 ':'前日 ')+a.clock}
 const nowTaipei=(when=Date.now())=>parts(ft,when);
 const parseDay=date=>{const [y,m,d]=date.split('-').map(Number);return new Date(y,m-1,d)};
 const weeklyDay=n=>iso(addD(mon(parseDay(nowTaipei().date)),n));
@@ -706,8 +808,8 @@ function clockEnd(a,b){return a.date===b.date?b.clock:`週${weekText(b.date)} ${
 function range(date,from,to){const a=at(date,from),b=at(date,to);return `${dateText(a.date)} ${a.clock}–${clockEnd(a,b)}`}
 function weekRange(n,from,to){const date=weeklyDay(n),a=at(date,from),b=at(date,to);
   return `${a.date===date?'':`週${weekText(a.date)} `}${a.clock}–${clockEnd(a,b)}`}
-function axis(n,m){const date=weeklyDay(n),a=at(date,m);return (a.date===date?'':a.date>date?'隔日 ':'前日 ')+a.clock;}
-const time={label,zone,Taipei,at,instant,nowTaipei,parseDay,range,weekRange,axis};
+function axis(n,m){return dayAxis(weeklyDay(n),m)}
+const time={get label(){return zoneLabel()},get zone(){return displayZone()},Taipei,at,instant,nowTaipei,parseDay,range,weekRange,axis,dayAxis};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const J=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const demo=new URLSearchParams(location.search).has('demo');
@@ -755,9 +857,9 @@ function events(ws){const out={},put=(date,e)=>{(out[date]=out[date]||[]).push(e
         for(let i=0;i<7;i++){const d=iso(addD(ws,i));if(st.k==='busy'||d<=st.until&&(st.k!=='today'||d===st.until))(out['_n'+d]=out['_n'+d]||[]).push(lab+'（'+g.name+'）')}}})}
   return out}
 let shown=null;
-function render(el){const now=mon(new Date());if(!shown)shown=now;const ws=shown,ev=events(ws),td=iso(new Date());
+function render(el){const td=viewNow().date,now=mon(parseDay(td));if(!shown)shown=now;const ws=shown,ev=events(ws);
   const isNow=iso(ws)===iso(now);
-  let h=`<div class="wh"><h2>我的這週</h2><span class="rg">${ws.getMonth()+1}/${ws.getDate()} – ${addD(ws,6).getMonth()+1}/${addD(ws,6).getDate()}</span><span class="sp"></span><small>${esc(label)}</small>
+  let h=`<div class="wh"><h2>我的這週</h2><span class="rg">${ws.getMonth()+1}/${ws.getDate()} – ${addD(ws,6).getMonth()+1}/${addD(ws,6).getDate()}</span><span class="sp"></span><small>${esc(zoneLabel())}</small>
     <button type="button" data-wk="-1">◀ 上一週</button><button type="button" class="now" data-wk="0"${isNow?' disabled':''}>回到這週</button><button type="button" data-wk="1">下一週 ▶</button></div><div class="wg">`;
   let any=false;
   for(let i=0;i<7;i++){const d=addD(ws,i),k=iso(d),es=(ev[k]||[]).sort((a,b)=>a.sort-b.sort),ns=ev['_n'+k]||[];if(es.length)any=true;
@@ -766,8 +868,9 @@ function render(el){const now=mon(new Date());if(!shown)shown=now;const ws=shown
       ns.map(n=>`<span class="nt">${esc(n)}</span>`).join('')+(es.length?'':'<span class="empty">沒有排</span>')+'</div>'}
   h+=`</div><div class="lg"><span><i style="background:#d97706"></i>固定團團練</span><span><i style="background:#0d9488"></i>揪團</span><span><i style="background:#dc2626"></i>缺人</span>${any?'':'<span>這週還沒有確定的場次</span>'}</div>`;
   el.innerHTML=h;
-  el.onclick=e=>{const b=e.target.closest('[data-wk]');if(!b)return;const n=+b.dataset.wk;shown=n===0?mon(new Date()):addD(shown,7*n);render(el)}}
+  el.onclick=e=>{const b=e.target.closest('[data-wk]');if(!b)return;const n=+b.dataset.wk;shown=n===0?mon(parseDay(viewNow().date)):addD(shown,7*n);render(el)}}
 function mount(){const els=document.querySelectorAll('[data-mywk]');els.forEach(render);if(els.length)fetchWeek()}
+addEventListener('rn-time-zone-changed',()=>{shown=null;mount()});
 return {mount,render,time};})();
 </script>
 <script>
@@ -786,7 +889,14 @@ const WD=['一','二','三','四','五','六','日'];
 // 時間用「當天 00:00 起算的分鐘」，可以填到隔天 04:00（1680）；整天＝00:00～24:00
 const T0=0, SPAN=28*60, STEP=30;
 const tlabel=m=>{if(m===1440)return '24:00';let h=Math.floor((T0+m)/60)%24,mm=(T0+m)%60;return String(h).padStart(2,'0')+':'+String(mm).padStart(2,'0')};
-const tlabelL=m=>m>1440?'隔天 '+tlabel(m):tlabel(m);
+const tlabelL=m=>m>1440?'隔天 '+tlabel(m):tlabel(m); // 原時區，供現有 Discord 訊息使用
+const TZ=RNWeek.time;
+const twDate=()=>TZ.parseDay(TZ.nowTaipei().date);
+const dayClock=(d,m)=>TZ.dayAxis(d,m);
+const weekClock=(k,m)=>TZ.axis(k,m);
+const zoneHint=()=>TZ.label+(TZ.zone===TZ.Taipei?'':' · 日期欄按台灣日期分組');
+const zoneRange=(d,f,t)=>dayClock(d,f)+'–'+dayClock(d,t);
+const isTwDay=(f,t)=>TZ.zone===TZ.Taipei&&f===0&&t>=1440;
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const wdi=d=>(d.getDay()+6)%7; // 週一=0
 const monday=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-wdi(x));return x};
@@ -817,7 +927,7 @@ function seed(){
     ['D2','龍騎士','Mika Lance',[1,1,0,1,1,1,1],[1140,1350]],['D3','吟遊詩人','Ren Arrow',[1,0,1,1,1,1,0],[1200,1440],'5'],
     ['D4','黑魔法師','Yuki Flare',[1,1,1,1,0,1,1],[1110,1380]]];
   const users={}, mem=[];
-  const base=monday(new Date());
+  const base=monday(twDate());
   fake.forEach(([slot,job,ign,days,[f,t],offDay],i)=>{
     const id='u'+i; const weekly={};
     days.forEach((on,k)=>weekly[k]={on:!!on,from:f,to:t});
@@ -957,8 +1067,8 @@ function suggest(weekStart){
 }
 
 /* ===== 畫面 ===== */
-let listMode=PAGE!=='me'&&!/[#&]t=|fill|join=/.test(location.hash+location.search), view=PAGE==='me'?'me':'week', wkStart=monday(new Date()), moCur=new Date(); moCur.setDate(1);
-const today=iso(new Date());
+let listMode=PAGE!=='me'&&!/[#&]t=|fill|join=/.test(location.hash+location.search), view=PAGE==='me'?'me':'week', wkStart=monday(twDate()), moCur=twDate(); moCur.setDate(1);
+const today=TZ.nowTaipei().date;
 
 function renderTop(){
   {const t=team(),lead=t.leader===db.me.id,dep=(t.deps||[]).includes(db.me.id),ldr=t.members.find(m=>m.uid===t.leader);
@@ -982,7 +1092,7 @@ function weekRange(){let lo=1e9,hi=-1;const mem=team().members;
   return [lo,hi]}
 function renderWeek(){
   RG=weekRange(); const RS=RG[1]-RG[0];
-  $('#wkRange').textContent='點自己那一列可以請假';
+  $('#wkRange').textContent=zoneHint()+' · 點自己那一列可以請假';
   const t=team(); const end=addD(wkStart,6);
   $('#wkLabel').textContent=md(wkStart)+' – '+md(end);
   // 建議
@@ -996,17 +1106,17 @@ function renderWeek(){
       +conf.map(c=>{const d=new Date(c.date+'T00:00'),b=confShort(c),past=c.date<today;
         const who=`${b.short?`<b class="cf-miss">缺 ${b.miss.join('、')}</b>　${b.n}/${b.total} 人`:`${b.total}/${b.total} 人到齊`}${subs(b)?'・支援 '+subs(b):''}${b.short&&!b.warn?'・照樣打':''}`;
         const dec=b.warn&&!past?(lead?`<button type="button" class="pri sm" data-keep="${c.date}|${b.sig}">照樣打</button><button type="button" class="sm" data-unconf="${c.date}">取消這場</button>`:'<span class="hint">等團長決定</span>'):'';
-        return `<div class="cf${past?' past':''}${b.warn?' warn':''}"><div class="cf-d">${dayT(d)}</div><div class="cf-m"><div class="cf-t">${tlabel(c.from)} – ${tlabelL(c.to)}</div><div class="cf-w">${who}</div></div><div class="cf-a">${MOBILE?`<button type="button" data-ics="${c.date}|${c.from}|${c.to}" title="加入手機行事曆"><i class="ic ic-calplus"></i></button>`:''}${dec||(lead?`<button type="button" class="lnk" data-unconf="${c.date}">取消</button>`:'')}</div></div>`}).join('')+'</div>';
+        return `<div class="cf${past?' past':''}${b.warn?' warn':''}"><div class="cf-d">${dayT(TZ.parseDay(TZ.at(c.date,c.from).date))}</div><div class="cf-m"><div class="cf-t">${TZ.at(c.date,c.from).clock} – ${TZ.at(c.date,c.to).date===TZ.at(c.date,c.from).date?TZ.at(c.date,c.to).clock:'週'+WD[wdi(TZ.parseDay(TZ.at(c.date,c.to).date))]+' '+TZ.at(c.date,c.to).clock}</div><div class="cf-w">${who}</div></div><div class="cf-a">${MOBILE?`<button type="button" data-ics="${c.date}|${c.from}|${c.to}" title="加入手機行事曆"><i class="ic ic-calplus"></i></button>`:''}${dec||(lead?`<button type="button" class="lnk" data-unconf="${c.date}">取消</button>`:'')}</div></div>`}).join('')+'</div>';
   }
   const rest=sg.filter(s=>!conf.some(c=>c.date===s.date)).slice(0,5);
   if(rest.length){
     h+=`<div class="cfl-h sub"><i class="ic ic-spark"></i> ${conf.length?'其他可以的時段':'大家都有空的時段'}${lead?'':'<span class="hint">由團長確定</span>'}</div><div class="srl">`
       +rest.map(s=>{const full=s.n===s.total,sb=subs(s);
-        return `<div class="sr"><div class="sr-d">${dayT(s.d)}</div><div class="sr-t">${tlabel(s.from)} – ${tlabelL(s.to)}</div><div class="sr-n"><span class="pill ${full?'ok':'warn'}">${s.n}/${s.total}${full?' 全員':''}</span>${s.miss.length?`<span class="miss">缺 ${s.miss.join('、')}</span>`:''}${sb?`<span class="subs">支援 ${sb}</span>`:''}</div><div class="sr-a">${lead?`<button type="button" class="pri" data-conf="${s.date}|${s.from}|${s.to}">就這個時間</button>`:''}</div></div>`}).join('')+'</div>';
+        return `<div class="sr"><div class="sr-d">${dayT(TZ.parseDay(TZ.at(s.date,s.from).date))}</div><div class="sr-t">${TZ.at(s.date,s.from).clock} – ${TZ.at(s.date,s.to).date===TZ.at(s.date,s.from).date?TZ.at(s.date,s.to).clock:'週'+WD[wdi(TZ.parseDay(TZ.at(s.date,s.to).date))]+' '+TZ.at(s.date,s.to).clock}</div><div class="sr-n"><span class="pill ${full?'ok':'warn'}">${s.n}/${s.total}${full?' 全員':''}</span>${s.miss.length?`<span class="miss">缺 ${s.miss.join('、')}</span>`:''}${sb?`<span class="subs">支援 ${sb}</span>`:''}</div><div class="sr-a">${lead?`<button type="button" class="pri" data-conf="${s.date}|${s.from}|${s.to}">就這個時間</button>`:''}</div></div>`}).join('')+'</div>';
   }
   $('#sug').innerHTML=h||'<p class="none">這週還湊不到 6 人，請大家先到「月顯示」填時間。</p>';
   // 週表
-  let g='<div></div>'; for(let k=0;k<7;k++){const d=addD(wkStart,k);const cfk=t.conf.find(c=>c.date===iso(d));g+=`<div class="hd${iso(d)===today?' today':''}${cfk?' cfd':''}">週${WD[k]}<small>${md(d)}</small>${cfk?`<span class="cfb${confShort(cfk).warn?' w':''}">${confShort(cfk).warn?'缺人':'團練 '+tlabel(cfk.from)}</span>`:''}</div>`}
+  let g='<div></div>'; for(let k=0;k<7;k++){const d=addD(wkStart,k);const cfk=t.conf.find(c=>c.date===iso(d));g+=`<div class="hd${iso(d)===today?' today':''}${cfk?' cfd':''}">週${WD[k]}<small>${md(d)}</small>${cfk?`<span class="cfb${confShort(cfk).warn?' w':''}">${confShort(cfk).warn?'缺人':'團練 '+dayClock(iso(d),cfk.from)}</span>`:''}</div>`}
   const mem=[...t.members].sort((a,b)=>(isSub(a)-isSub(b))||SLOTS.indexOf(a.slot)-SLOTS.indexOf(b.slot));
   mem.forEach(m=>{
     if(isSub(m)){g+=`<div class="who${m.uid===db.me.id?' mine':''}"><span class="tag r-s">支援</span>${jav(m.job)}<span class="nm">${esc(nameOf(m))}${ttlOf(m)}${m.uid===t.leader?'<i class="ic ic-crown" title="團長"></i>':''}<small class="cov">補 ${(m.covers||[]).join('/')}</small></span></div>`}
@@ -1016,7 +1126,7 @@ function renderWeek(){
       const tg=me?`button type="button" data-day="${iso(dd)}" title="點一下：請假或改這天的時間"`:'div', ct=me?'button':'div', my=me?' mycell':'';
       if(a.off) g+=`<${tg} class="cell off${my}"></${ct}>`;
       else if(a.from==null) g+=`<${tg} class="cell empty${my}"><span class="lb">${me?'＋':'—'}</span></${ct}>`;
-      else g+=`<${tg} class="cell${a.custom?' cu':''}${my}"><span class="on" style="left:${(Math.max(a.from,RG[0])-RG[0])/RS*100}%;width:${(Math.min(a.to,RG[1])-Math.max(a.from,RG[0]))/RS*100}%"></span><span class="lb">${a.from===0&&a.to>=1440?'整天':tlabel(a.from)+'～'}</span></${ct}>`;}
+      else g+=`<${tg} class="cell${a.custom?' cu':''}${my}"><span class="on" style="left:${(Math.max(a.from,RG[0])-RG[0])/RS*100}%;width:${(Math.min(a.to,RG[1])-Math.max(a.from,RG[0]))/RS*100}%"></span><span class="lb">${isTwDay(a.from,a.to)?'整天':dayClock(iso(dd),a.from)+'～'}</span></${ct}>`;}
   });
   comp().filter(sl=>!mem.some(m=>m.slot===sl)).forEach(sl=>{
     g+=`<div class="who"><span class="tag r-${ROLE(sl)}">${sl}</span><span class="nm hint">空位</span></div>`+'<div class="cell empty"><span class="lb">待加入</span></div>'.repeat(7)});
@@ -1024,25 +1134,25 @@ function renderWeek(){
   g+='<div class="who"><b>能到人數</b></div>';
   for(let k=0;k<7;k++){const d=addD(wkStart,k);let cells='';
     for(let t=RG[0];t<RG[1];t+=STEP){const i=t/STEP;const c=fill(d,t).n;
-      const N=comp().length,p=c/N; cells+=`<i title="${tlabel(i*STEP)} ${c}/${N}" style="background:${c>=N?'var(--ok)':`color-mix(in srgb,var(--ok) ${Math.round(p*70)}%,transparent)`}"></i>`}
+      const N=comp().length,p=c/N; cells+=`<i title="${dayClock(iso(d),i*STEP)} ${c}/${N}" style="background:${c>=N?'var(--ok)':`color-mix(in srgb,var(--ok) ${Math.round(p*70)}%,transparent)`}"></i>`}
     g+=`<div class="cnt"><div class="cell"><div class="heat">${cells}</div></div></div>`}
-  const hh=m=>{const h=Math.floor(m/60);return h===24?'24':String(h%24)};
-  g+='<div></div>'+Array.from({length:7},()=>`<div class="axis"><span>${hh(RG[0])}</span><span>${hh((RG[0]+RG[1])/2)}</span><span>${hh(RG[1])}</span></div>`).join('');
+  const hh=(k,m)=>dayClock(iso(addD(wkStart,k)),m).replace(':00','');
+  g+='<div></div>'+Array.from({length:7},(_,k)=>`<div class="axis"><span>${hh(k,RG[0])}</span><span>${hh(k,(RG[0]+RG[1])/2)}</span><span>${hh(k,RG[1])}</span></div>`).join('');
   $('#wk').innerHTML=g;
 }
 
-function timeOpts(sel,v,from){let o='';for(let m=from||0;m<=SPAN;m+=STEP)o+=`<option value="${m}"${m===v?' selected':''}>${tlabelL(m)}</option>`;sel.innerHTML=o}
+function timeOpts(sel,v,from){let o='';for(let m=from||0;m<=SPAN;m+=STEP)o+=`<option value="${m}"${m===v?' selected':''}>${dayClock(dayKey,m)}</option>`;sel.innerHTML=o}
 
 
 /* ===== 時間條：按住拖過去選時段（取代兩個下拉選單） ===== */
 let barFull=false;
 function barRange(){return barFull?[0,SPAN]:[17*60,SPAN]}
-function drawBar(el,on,from,to){const [lo,hi]=barRange(),n=(hi-lo)/STEP;
+function drawBar(el,on,from,to,label){const [lo,hi]=barRange(),n=(hi-lo)/STEP;
   let h='<div class="tb-cells" style="--n:'+n+'">';
-  for(let i=0;i<n;i++){const m=lo+i*STEP;const sel=on&&m>=from&&m<to;h+=`<span class="tb-c${sel?' on':''}${m%60===0?' hr':''}${m===1440?' mid':''}" data-m="${m}"></span>`}
+  for(let i=0;i<n;i++){const m=lo+i*STEP;const sel=on&&m>=from&&m<to;h+=`<span class="tb-c${sel?' on':''}${m%60===0?' hr':''}${label(m).endsWith('00:00')?' mid':''}" data-m="${m}"></span>`}
   h+='</div><div class="tb-lab" style="--n:'+n+'">';
   const every=barFull?240:120;
-  for(let m=lo;m<=hi;m+=60){if((m-lo)%every===0)h+=`<span style="left:${(m-lo)/(hi-lo)*100}%">${tlabel(m).slice(0,2)}</span>`}
+  for(let m=lo;m<=hi;m+=60){if((m-lo)%every===0)h+=`<span style="left:${(m-lo)/(hi-lo)*100}%">${label(m).replace(':00','')}</span>`}
   h+='</div>';el.innerHTML=h;el.dataset.on=on?'1':'';el.dataset.from=from;el.dataset.to=to}
 /* 綁一次：pointer 拖曳 → cb(from,to) */
 function bindBar(el,cb){let a=null,b=null;
@@ -1058,14 +1168,14 @@ function bindBar(el,cb){let a=null,b=null;
     else cb(lo+s*STEP,lo+(t+1)*STEP);a=null};
   el.addEventListener('pointerup',end);el.addEventListener('pointercancel',()=>{a=null;paint()})}
 function renderTpl(){
-  { const w0=mine().weekly,on=WD.map((n,k)=>[n,w0[k]]).filter(x=>x[1].on);const el=$('#tplSum');
+  { const w0=mine().weekly,on=WD.map((n,k)=>[n,w0[k],k]).filter(x=>x[1].on);const el=$('#tplSum');
     if(!on.length){el.textContent='還沒填，系統排不到你';el.className='tpls empty'}
-    else{const g={};on.forEach(([n,x])=>{const key=tlabel(x.from).slice(0,5)+'–'+tlabel(x.to).slice(0,5);(g[key]=g[key]||[]).push(n)});
+    else{const g={};on.forEach(([n,x,k])=>{const key=weekClock(k,x.from)+'–'+weekClock(k,x.to);(g[key]=g[key]||[]).push(n)});
       el.textContent=Object.entries(g).map(([t,ds])=>'週'+ds.join('')+' '+t).join('・');el.className='tpls'} }
   const w=mine().weekly;
-  $('#tpl').innerHTML=`<div class="tb-top"><span class="hint">按住拖曳選時段</span><span class="tb-pre">套用：<button type="button" data-pre="1140|1380">19–23</button><button type="button" data-pre="1200|1440">20–24</button><button type="button" data-pre="1260|1560">21–02</button><button type="button" data-pre="0|1440">整天</button></span><label class="tb-full"><input type="checkbox" id="tbFull"${barFull?' checked':''}> 整天</label></div>`
-   +WD.map((n,k)=>{const x=w[k];return `<div class="tbr${x.on?' on':''}"><label class="tb-d"><input type="checkbox" data-tk="${k}"${x.on?' checked':''}>週${n}</label><div class="tbar" data-bar="${k}"></div><span class="tb-t">${x.on?tlabel(x.from)+'–'+tlabelL(x.to):'沒空'}</span><select class="tb-cp" data-cp="${k}" aria-label="把週${n}複製到…"${x.on?'':' disabled'}><option value="">複製到…</option><option value="wd">平日</option><option value="we">週末</option><option value="all">每天</option></select></div>`}).join('');
-  WD.forEach((_,k)=>{const el=$(`[data-bar="${k}"]`);drawBar(el,w[k].on,w[k].from,w[k].to);bindBar(el,(f,t)=>{w[k]={on:true,from:f,to:t};save();render();dcAuto(null)})});
+  $('#tpl').innerHTML=`<div class="tb-top"><span class="hint">${esc(zoneHint())} · 拖曳選時段</span><span class="tb-pre">套用：<button type="button" data-pre="1140|1380">${weekClock(0,1140)}–${weekClock(0,1380)}</button><button type="button" data-pre="1200|1440">${weekClock(0,1200)}–${weekClock(0,1440)}</button><button type="button" data-pre="1260|1560">${weekClock(0,1260)}–${weekClock(0,1560)}</button><button type="button" data-pre="0|1440">${weekClock(0,0)}–${weekClock(0,1440)}</button></span><label class="tb-full"><input type="checkbox" id="tbFull"${barFull?' checked':''}> 整天</label></div>`
+   +WD.map((n,k)=>{const x=w[k];return `<div class="tbr${x.on?' on':''}"><label class="tb-d"><input type="checkbox" data-tk="${k}"${x.on?' checked':''}>週${n}</label><div class="tbar" data-bar="${k}"></div><span class="tb-t">${x.on?weekClock(k,x.from)+'–'+weekClock(k,x.to):'沒空'}</span><select class="tb-cp" data-cp="${k}" aria-label="把週${n}複製到…"${x.on?'':' disabled'}><option value="">複製到…</option><option value="wd">平日</option><option value="we">週末</option><option value="all">每天</option></select></div>`}).join('');
+  WD.forEach((_,k)=>{const el=$(`[data-bar="${k}"]`);drawBar(el,w[k].on,w[k].from,w[k].to,m=>weekClock(k,m));bindBar(el,(f,t)=>{w[k]={on:true,from:f,to:t};save();render();dcAuto(null)})});
 }
 
 let showTeam=true;
@@ -1074,15 +1184,15 @@ function renderMonth(){
   { const y0=moCur.getFullYear(),m0=moCur.getMonth(); const n=team().conf.filter(c=>{const d=new Date(c.date+'T00:00');return d.getFullYear()===y0&&d.getMonth()===m0}).length;
     const b=$('#moIcs'); b.hidden=!n; b.innerHTML=`<i class="ic ic-calplus"></i> 這個月 ${n} 場團練全部加入行事曆`; }
   const y=moCur.getFullYear(),m=moCur.getMonth();
-  $('#moLabel').textContent=`${y} 年 ${m+1} 月`;
+  $('#moLabel').textContent=`${y} 年 ${m+1} 月 · ${zoneHint()}`;
   const first=new Date(y,m,1), start=addD(first,-wdi(first));
   const conf={}; team().conf.forEach(c=>conf[c.date]=c);
   let h=WD.map(n=>`<div class="wd">${n}</div>`).join('');
   for(let i=0;i<42;i++){const d=addD(start,i); if(i>=35&&d.getMonth()!==m) break;
     const a=dayOf(db.me.id,d); const c=conf[iso(d)];
-    let s=''; if(a.off) s='<span class="s of">請假</span>'; else if(a.from!=null) s=`<span class="s ${a.custom?'cu':'ok'}">${a.from===0&&a.to>=1440?'整天':tlabel(a.from)+'～'+tlabel(a.to)}</span>`;
-    if(c) s+=`<span class="s pr"><i class="ic ic-swords"></i> 團練 ${tlabel(c.from)}</span>`;
-    else if(showTeam&&d>=new Date(today+'T00:00')){const b=bestOfDay(d); if(b) s+=`<span class="s tm ${b.n>=b.total?'t8':'t7'}" title="${b.miss.length?'缺 '+b.miss.join('、'):'全員到齊'}${subTxt(b)}"><i class="ic ic-users"></i>${b.n}/${b.total} ${tlabel(b.from)}～</span>`}
+    let s=''; if(a.off) s='<span class="s of">請假</span>'; else if(a.from!=null) s=`<span class="s ${a.custom?'cu':'ok'}">${isTwDay(a.from,a.to)?'整天':zoneRange(iso(d),a.from,a.to)}</span>`;
+    if(c) s+=`<span class="s pr"><i class="ic ic-swords"></i> 團練 ${dayClock(iso(d),c.from)}</span>`;
+    else if(showTeam&&d>=new Date(today+'T00:00')){const b=bestOfDay(d); if(b) s+=`<span class="s tm ${b.n>=b.total?'t8':'t7'}" title="${b.miss.length?'缺 '+b.miss.join('、'):'全員到齊'}${subTxt(b)}"><i class="ic ic-users"></i>${b.n}/${b.total} ${dayClock(iso(d),b.from)}～</span>`}
     h+=`<button type="button" class="dy${d.getMonth()!==m?' out':''}${iso(d)===today?' today':''}" data-day="${iso(d)}"><span class="n">${d.getDate()}</span>${s}</button>`}
   $('#mo').innerHTML=h;
 }
@@ -1090,11 +1200,11 @@ function renderMonth(){
 function renderList(){
   if(window.RNWeek)RNWeek.mount();
   const ts=Object.entries(db.teams).filter(([,t])=>t.members.some(m=>m.uid===db.me.id));
-  $('#tlGrid').innerHTML=ts.map(([id,t])=>{const m=t.members.find(x=>x.uid===db.me.id);const td=iso(new Date());
+  $('#tlGrid').innerHTML=ts.map(([id,t])=>{const m=t.members.find(x=>x.uid===db.me.id);const td=TZ.nowTaipei().date;
     const nx=(t.conf||[]).filter(c=>c.date>=td).sort((a,b)=>a.date<b.date?-1:1)[0];let sh=null;try{const c0=db.cur;db.cur=id;sh=nx?confShort(nx):null;db.cur=c0}catch(e){}
     return `<button type="button" class="tlc" data-open-team="${id}"><span class="n">${esc(t.name)}${t.leader===db.me.id?' <i class="ic ic-crown" title="團長"></i>':''}</span>
       <span class="row2"><span class="tag r-${m.slot==='SUB'?'s':ROLE(m.slot)}">${m.slot==='SUB'?'支援':m.slot}</span>${jav(m.job)}<span>${esc(m.job)}</span><span class="r">・${t.members.length} 人</span></span>
-      ${nx?`<span class="nx${sh&&sh.warn?' w':''}"><i class="ic ic-swords"></i> 下一場：週${WD[wdi(new Date(nx.date+'T00:00'))]} ${md(new Date(nx.date+'T00:00'))} ${tlabel(nx.from)}${sh&&sh.warn?'・缺人':''}</span>`:'<span class="nx none">還沒確定團練</span>'}</button>`}).join('')||'<p class="hint">還沒有團隊。拿到團長給的邀請連結點開就會加入，或自己建立一個。</p>';
+      ${nx?`<span class="nx${sh&&sh.warn?' w':''}"><i class="ic ic-swords"></i> 下一場：${TZ.range(nx.date,nx.from,nx.to)}${sh&&sh.warn?'・缺人':''}</span>`:'<span class="nx none">還沒確定團練</span>'}</button>`}).join('')||'<p class="hint">還沒有團隊。拿到團長給的邀請連結點開就會加入，或自己建立一個。</p>';
 }
 function openTeam(id){db.cur=id;listMode=false;save();history.pushState(null,'','#t='+id);render();scrollTo({top:0})}
 addEventListener('popstate',()=>{if(PAGE==='me')return;const m=location.hash.match(/[#&]t=([\w-]+)/);listMode=!m;if(m&&db.teams[m[1]])db.cur=m[1];render()});
@@ -1137,17 +1247,166 @@ function worldUI(){const p=pDraft||prof(),cur=worldParse(p.world);
 function worldSave(){const st=worldUI.st,R_=SERVERS.find(r=>r.id===st.r);let v='';
   if(st.r==='__other')v=st.o||'';else if(R_&&st.w)v=R_.n+(st.d?' '+st.d:'')+'・'+(st.w==='__other'?(st.o||''):st.w);
   if(st.w==='__other'&&!st.o)v='';PD().world=v.slice(0,30);profDirty()}
+const poolPositions=['MT','ST','H1','H2','D1','D2','D3','D4'];
+const positionLabel=slot=>({MT:'主坦',ST:'副坦',H1:'補師 1',H2:'補師 2',SUB:'支援'}[slot]||
+  (/^D[1-4]$/.test(slot)?'輸出 '+slot.slice(1):/^T[3-4]$/.test(slot)?'坦克 '+slot.slice(1):/^H[3-4]$/.test(slot)?'補師 '+slot.slice(1):'位置'));
+const teamAnchor=(page,id,CLOUD)=>page+'.html'+(CLOUD?'':'?demo')+'#'+(page==='pool'?'g':'t')+'='+encodeURIComponent(id);
+const teamEntry=(type,name,id,meta,buttons)=>`<li class="team-entry">
+  <div class="team-entry-info"><a class="team-title" href="${teamAnchor(type,name.id,CLOUD)}">${esc(name.label)}</a>${id?'<span class="team-lead">'+id+'</span>':''}
+    <div class="team-entry-meta">${meta}</div></div>
+  <div class="team-entry-actions">${buttons}</div>
+</li>`;
+function renderMyFixed(){
+  const teams=Object.entries(db.teams).flatMap(([id,t])=>{
+    const member=t.members.find(m=>m.uid===db.me.id);return member?[[id,t,member]]:[];
+  });
+  const el=$('#pTeams');
+  el.innerHTML=teams.length?teams.map(([id,t,m])=>{
+    const slot=m.slot, desc=slot==='SUB'?'可補：'+((m.covers||[]).join('、')||'未設定'):positionLabel(slot);
+    const role=slot==='SUB'?'s':(t.comp||DEF_COMP).includes(slot)?ROLE(slot):'x';
+    const lead=t.leader===db.me.id?'團長':(t.deps||[]).includes(db.me.id)?'副團長':'';
+    const meta=`<span class="team-meta-key">我的位置</span><span class="tag r-${role}">${slot==='SUB'?'支援':esc(slot)}</span><span>${esc(desc)}${m.job?' · '+esc(m.job):''}</span>${m.ign?`<span class="team-role-id">${esc(m.ign)}</span>`:''}`;
+    const acts=`<button type="button" data-edit="${esc(t.code)}">修改定位</button>${t.leader===db.me.id?'':`<button type="button" class="lnk" data-leave="${esc(t.code)}">退出</button>`}`;
+    return teamEntry('sched',{id,label:t.name},lead,meta,acts)
+  }).join(''):'<li class="team-empty">還沒加入固定團。</li>';
+}
+let mePool={key:'',data:null,status:'idle',at:0};
+let dcProfileKey='',dcProfileReady=false,dcProfileDirty=false,dcProfileSaving=false;
+let dcLinkLoading=false;
+const DC_PENDING='raid-notes-pending-discord-link';
+const dcCallback=location.hash.startsWith('#discord-return&')?new URLSearchParams(location.hash.slice('#discord-return&'.length)):null;
+if(dcCallback&&PAGE==='me')history.replaceState(null,'',location.pathname+location.search+'#discord-profile');
+function discordLinkUI(data){
+  const allowed=CLOUD&&data?.discordLinkAvailable===true&&data.me===db.me.id;
+  $('#pDiscordLinkRow').hidden=!allowed;
+  const link=$('#pDiscordLink');
+  link.disabled=dcLinkLoading||dcProfileSaving;
+  link.textContent=dcLinkLoading?'正在連結…':data?.users?.[data.me]?.prof?.discordId?'重新連結 Discord':'連結 Discord';
+}
+$('#pDiscordLink').addEventListener('click',async()=>{
+  if(!CLOUD||!db.me.code||dcLinkLoading||dcProfileSaving)return;
+  dcLinkLoading=true;discordLinkUI(mePool.data);
+  const key=db.me.code,uid=db.me.id,msg=$('#pDiscordState');
+  try{
+    const r=await api('POST','/api/pool/discord/start',{});
+    if(db.me.code!==key||db.me.id!==uid)return;
+    const url=new URL(r.url);
+    if(url.origin!=='https://discord.com'||url.pathname!=='/oauth2/authorize')throw new Error('無法開啟 Discord 授權');
+    sessionStorage.setItem(DC_PENDING,JSON.stringify({state:r.state,proof:r.proof,uid,until:r.until}));
+    location.assign(url.href);
+  }catch(e){msg.textContent=e.message||'無法連結 Discord，請稍後再試'}
+  finally{dcLinkLoading=false;discordLinkUI(mePool.data)}
+});
+async function finishDiscordLink(){
+  if(!dcCallback||PAGE!=='me')return;
+  const msg=$('#pDiscordState'),uid=db.me.id,key=db.me.code;
+  let saved=null;
+  try{saved=JSON.parse(sessionStorage.getItem(DC_PENDING));sessionStorage.removeItem(DC_PENDING)}catch{}
+  if(!CLOUD||!key||!saved||saved.uid!==uid||saved.until<=Date.now()||saved.state!==dcCallback.get('state')){
+    toast('這次 Discord 連結已失效，請在個人設定重試');return;
+  }
+  if(dcCallback.get('result')==='cancelled'){toast('已取消連結 Discord');return}
+  if(!dcCallback.get('code')){toast('Discord 未完成授權，請重試');return}
+  dcLinkLoading=true;discordLinkUI(mePool.data);msg.textContent='正在連結 Discord…';
+  try{
+    const r=await api('POST','/api/pool/discord/finish',{state:saved.state,proof:saved.proof,code:dcCallback.get('code')});
+    if(db.me.code!==key||db.me.id!==uid)return;
+    const data=mePool.data;
+    if(data?.me===uid&&data.users?.[uid]?.prof)data.users[uid].prof.discordId=r.discordId;
+    dcProfileDirty=false;
+    $('#pDiscordId').value=r.discordId;
+    toast('已連結 Discord，可以到各揪團群組開啟 @ 通知',true);
+    // Re-read only the authenticated member view, not any channel or guild data.
+    mePool={...mePool,status:'idle',at:0};
+    await loadMyPools(true);
+    msg.textContent='已連結 Discord';
+  }catch(e){if(db.me.code===key)toast(e.message||'Discord 連結失敗，請重試')}
+  finally{dcLinkLoading=false;discordLinkUI(mePool.data)}
+}
+
+function renderDiscordProfile(data,state){
+  const el=$('#pDiscordId'),save=$('#pDiscordSave'),msg=$('#pDiscordState'),key=db.me.code||'';
+  if(!CLOUD){el.disabled=save.disabled=true;msg.textContent='試用模式不會儲存 Discord ID';return}
+  if(key!==dcProfileKey){dcProfileKey=key;dcProfileReady=dcProfileDirty=false;el.value='';msg.textContent=''}
+  if(data&&data.me===db.me.id){
+    if(!dcProfileDirty)el.value=data.users?.[data.me]?.prof?.discordId||'';
+    dcProfileReady=true;
+  }
+  el.disabled=!dcProfileReady||dcProfileSaving;
+  save.disabled=el.disabled||!dcProfileDirty;
+  if(!dcProfileReady)msg.textContent={login:'請先登入',loading:'載入中…',failed:'載入失敗'}[state]||'';
+  else if(msg.textContent==='載入中…')msg.textContent='';
+}
+$('#pDiscordId').addEventListener('input',()=>{dcProfileDirty=true;$('#pDiscordState').textContent='';$('#pDiscordSave').disabled=false});
+$('#pDiscordSave').addEventListener('click',async()=>{
+  const el=$('#pDiscordId'),key=db.me.code, value=el.value.trim(),msg=$('#pDiscordState');
+  if(!CLOUD||!key||!dcProfileReady||dcProfileSaving)return;
+  if(value&&!/^\d{17,20}$/.test(value)){msg.textContent='請貼上 Discord 使用者 ID 的數字';el.focus();return}
+  dcProfileSaving=true;el.disabled=$('#pDiscordSave').disabled=true;msg.textContent='儲存中…';
+  try{
+    await api('PUT','/api/pool/progress',{discordId:value});
+    if(db.me.code!==key)return;
+    const data=mePool.data, uid=data?.me;
+    if(mePool.key===key&&data?.users?.[uid]?.prof)data.users[uid].prof.discordId=value;
+    dcProfileDirty=false;el.value=value;msg.textContent=value?'已儲存':'已清除';
+  }catch(e){if(db.me.code===key)msg.textContent=e.message||'沒存成功，請重試'}
+  finally{dcProfileSaving=false;renderDiscordProfile(mePool.data,mePool.status)}
+});
+
+function renderMyPools(data,state){
+  renderDiscordProfile(data,state);
+  discordLinkUI(data);
+  const el=$('#pPools');
+  const groups=Object.entries(data?.groups||{}).filter(([,g])=>g.members?.includes(data.me));
+  if(!groups.length){
+    const note={login:'登入或儲存個人資料後，就能查看揪團群組。',loading:'正在載入揪團群組…',failed:'揪團群組載入失敗。',ready:'還沒加入揪團群組。'}[state]||'還沒加入揪團群組。';
+    el.innerHTML=`<li class="team-empty">${note}${state==='failed'?' <button type="button" data-retry-pools>重試</button>':''}</li>`;return;
+  }
+  el.innerHTML=groups.map(([id,g])=>{
+    const mine=(g.sess||[]).filter(s=>s.state==='lock'&&s.lu?.some(x=>x?.uid===data.me)&&!(s.no||[]).includes(data.me)&&TZ.instant(s.date,s.from+120)>Date.now())
+      .sort((a,b)=>TZ.instant(a.date,a.from)-TZ.instant(b.date,b.from))[0];
+    let meta='<span>尚未排到場次</span>';
+    if(mine){
+      const idx=mine.lu.findIndex(x=>x?.uid===data.me),slot=poolPositions[idx],job=mine.lu[idx]?.job;
+      const pending=!(mine.ok||[]).includes(data.me);
+      meta=`<span class="team-meta-key">下一場位置</span><span class="tag r-${ROLE(slot)}">${slot}</span><span>${esc(positionLabel(slot))}${job?' · '+esc(job):''}</span>${pending?'<span class="team-pending">待確認</span>':''}<span class="team-date">${esc(TZ.range(mine.date,mine.from,mine.from+120))}</span>`;
+    }
+    return teamEntry('pool',{id,label:g.name},g.owner===data.me?'團主':'',meta,`<a class="btnlink" href="${teamAnchor('pool',id,CLOUD)}">開啟群組</a>`)
+  }).join('');
+}
+async function loadMyPools(force=false){
+  if(!CLOUD){
+    let d;try{d=JSON.parse(localStorage.getItem('raid-notes-pool-demo12'))}catch{}
+    renderMyPools(d,'ready');return;
+  }
+  const key=db.me.code;
+  if(!key){mePool={key:'',data:null,status:'idle',at:0};renderMyPools(null,'login');return}
+  if(mePool.key===key&&(mePool.status==='loading'||!force&&Date.now()-mePool.at<20000)){renderMyPools(mePool.data,mePool.status);return}
+  const request=mePool={key,data:mePool.key===key?mePool.data:null,status:'loading',at:Date.now()};
+  renderMyPools(request.data,'loading');
+  try{
+    const d=await api('GET','/api/pool');
+    if(mePool!==request||db.me.code!==key)return;
+    if(d.me!==db.me.id||!d.groups)throw new Error('群組資料無法使用');
+    mePool={key,data:d,status:'ready',at:Date.now()};
+  }catch{
+    if(mePool!==request||db.me.code!==key)return;
+    mePool={key,data:null,status:'failed',at:Date.now()};
+  }
+  renderMyPools(mePool.data,mePool.status);
+}
 function renderMe(){
   const p=pDraft||prof();
   $('#pIgn').value=p.ign||''; worldUI();
   $('#pMain').innerHTML='<option value="">（還沒選）</option>'+Object.entries(JOBS).map(([r,js])=>`<optgroup label="${RN[r]}">${js.map(j=>`<option${j===p.main?' selected':''}>${j}</option>`).join('')}</optgroup>`).join('');
   $('#pAlts').innerHTML=Object.entries(JOBS).map(([r,js])=>`<div class="grp">${RN[r]}</div>`+js.filter(j=>j!==p.main).map(j=>`<label><input type="checkbox" data-alt="${j}"${p.alts.includes(j)?' checked':''}>${j}</label>`).join('')).join('');
   $('#pTp').value=p.tp||'any';
-  { const js=[p.main,...(p.alts||[])],ts2=RNT.titlesOf(js,p.tp||'any'),miss=RNT.crysMiss(js.filter(Boolean));
+  { const js=[...new Set([p.main,...(p.alts||[])].filter(Boolean))];
     { const ids=RNT.idsOf(p);$('#pTitle').innerHTML=`<button type="button" data-ttl=""${ids.length?'':' class="on"'}>不掛</button>`+RNT.picker(js,p.tp||'any',ids); }
-    $('#pTitleHint').textContent=ts2.length?'可以掛 '+RNT.MAX+' 個，第一個是主要稱號；會顯示在團練和揪團的名字旁':'多登記幾個職業就會解鎖稱號'+(miss.length&&miss.length<6?'（再會 '+miss.join('、')+' 就是水晶公）':''); }
-  const ts=Object.values(db.teams).filter(t=>t.members.some(m=>m.uid===db.me.id));
-  $('#pTeams').innerHTML=ts.length?ts.map(t=>{const m=t.members.find(x=>x.uid===db.me.id);return `<div class="tm"><b>${esc(t.name)}</b><span class="tag r-${(t.comp||DEF_COMP).includes(m.slot)?ROLE(m.slot):'x'}">${m.slot}</span><span>${esc(m.job)}${m.ign?'・'+esc(m.ign):''}</span><span class="sp"></span>${t.leader===db.me.id?'<span class="hint">團長</span>':''}<button type="button" data-edit="${t.code}">修改</button>${t.leader===db.me.id?'':`<button type="button" class="lnk" data-leave="${t.code}">退出</button>`}</div>`}).join(''):'<p class="none">還沒加入任何團。</p>';
+    $('#pTitleHint').textContent=(js.length===0?'選好主職後，就會出現單一職業稱號。':js.length>1?'同時登記多個職業時，不會顯示單一職業稱號。':'目前可選單一職業稱號。')+' 最多掛 '+RNT.MAX+' 個，第一個是主要稱號。'; }
+  renderMyFixed();
+  if(!CLOUD){$('#meGo').href='sched.html?demo';$('#mePoolGo').href='pool.html?demo'}
+  loadMyPools();
   renderSub();
   if(!db.me.code){$('#myCode').textContent='（加入團隊或填好資料後產生）';$('#codeEye').hidden=$('#codeCopy').hidden=true;return}
   $('#codeEye').hidden=$('#codeCopy').hidden=false;
@@ -1194,16 +1453,16 @@ document.addEventListener('change',e=>{
 /* 單日編輯 */
 let dayKey=null, dayMode='tpl';
 function setDayMode(m){dayMode=m;document.querySelectorAll('[data-dm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dm===m));$('#dayTimes').hidden=m!=='custom'}
-function drawDayBar(){const f=+$('#dFrom').value,t=+$('#dTo').value;$('#dFull').checked=barFull;drawBar($('#dBar'),true,f,t);$('#dLab').textContent=tlabel(f)+' – '+tlabelL(t)}
+function drawDayBar(){const f=+$('#dFrom').value,t=+$('#dTo').value;$('#dFull').checked=barFull;drawBar($('#dBar'),true,f,t,m=>dayClock(dayKey,m));$('#dLab').textContent=zoneRange(dayKey,f,t)}
 bindBar($('#dBar'),(f,t)=>{$('#dFrom').value=f;$('#dTo').value=t;drawDayBar()});
 $('#dFull').addEventListener('change',e=>{barFull=e.target.checked;drawDayBar()});
 function openDay(k){
   dayKey=k; const d=new Date(k+'T00:00'); const o=mine().ov[k]; const a=dayOf(db.me.id,d);
-  $('#dayTitle').textContent=`${md(d)}（週${WD[wdi(d)]}）`;
+  $('#dayTitle').textContent=`${md(d)}（週${WD[wdi(d)]}） · ${zoneHint()}`;
   timeOpts($('#dFrom'),a.from!=null?a.from:1140); timeOpts($('#dTo'),a.to!=null?a.to:1380,STEP);
   const b=bestOfDay(d), c=team().conf.find(x=>x.date===k), lead=canConf(team());
-  $('#dayTeam').innerHTML=c?`<span class="hint"><i class="ic ic-swords"></i> 這天已確定團練 ${tlabel(c.from)}–${tlabelL(c.to)}</span>`
-    :b?`<span class="hint"><i class="ic ic-users"></i> 全團：${tlabel(b.from)}–${tlabelL(b.to)}，${b.n}/${b.total} 人${b.miss.length?'（缺 '+b.miss.join('、')+'）':'，全員到齊'}${subTxt(b)}</span>${lead?` <button type="button" data-conf="${k}|${b.from}|${b.to}">就這個時間</button>`:''}`
+  $('#dayTeam').innerHTML=c?`<span class="hint"><i class="ic ic-swords"></i> 這天已確定團練 ${zoneRange(k,c.from,c.to)}</span>`
+    :b?`<span class="hint"><i class="ic ic-users"></i> 全團：${zoneRange(k,b.from,b.to)}，${b.n}/${b.total} 人${b.miss.length?'（缺 '+b.miss.join('、')+'）':'，全員到齊'}${subTxt(b)}</span>${lead?` <button type="button" data-conf="${k}|${b.from}|${b.to}">就這個時間</button>`:''}`
     :'<span class="hint"><i class="ic ic-users"></i> 這天全團湊不到 6 人以上</span>';
   setDayMode(o?(o.off?'off':'custom'):'tpl'); if((a.from!=null&&a.from<17*60))barFull=true; drawDayBar(); $('#dayDlg').showModal();
 }
@@ -1411,6 +1670,8 @@ $('#pSave').addEventListener('click',()=>{if(!pDraft)return;Object.assign(prof()
 $('#pCancel').addEventListener('click',()=>{pDraft=null;worldUI.st=null;$('#pSaveBar').hidden=true;renderMe()});
 addEventListener('beforeunload',e=>{if(pDraft){e.preventDefault();e.returnValue=''}});
 $('#pTeams').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(b)openJoin(b.dataset.edit,false)});
+$('#pPools').addEventListener('click',e=>{if(e.target.closest('[data-retry-pools]'))loadMyPools(true)});
+addEventListener('rn-user-changed',()=>{if(!$('#meView').hidden&&mePool.key!==(db.me.code||''))loadMyPools()});
 
 /* 身分 */
 $('#restoreBtn').addEventListener('click',()=>{if(CLOUD)loginWith($('#restore').value);else alert('試用版還沒有雲端，正式版輸入同步碼就會載入你的資料。')});
@@ -1419,7 +1680,7 @@ $('#restoreBtn').addEventListener('click',()=>{if(CLOUD)loginWith($('#restore').
 /* 加入行事曆：一場或好幾場一起，產生一個 .ics 檔（每場都帶 30 分鐘前提醒） */
 function icsMany(list,fname){
   const z=x=>x.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
-  const ev=list.map(c=>{const d=new Date(c.date+'T00:00');const at=m=>{const x=new Date(d);x.setMinutes(T0+ +m);return x};
+  const ev=list.map(c=>{const d=new Date(c.date+'T00:00');const at=m=>new Date(TZ.instant(c.date,+m));
     return ['BEGIN:VEVENT','UID:'+c.date+'-'+db.cur+'@raid-notes','DTSTAMP:'+z(new Date()),'DTSTART:'+z(at(c.from)),'DTEND:'+z(at(c.to)),
       'SUMMARY:'+team().name+' 團練','DESCRIPTION:Raid Notes 團練喬時間','BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY','DESCRIPTION:30 分鐘後團練','END:VALARM','END:VEVENT'].join('\r\n')});
   const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Raid Notes//Sched//ZH',...ev,'END:VCALENDAR'].join('\r\n');
@@ -1449,6 +1710,8 @@ render();
   else if(m) joinOrSwitch(m[1]); else if(!inAny) openJoin('',true);
   $('#ntJoin').addEventListener('click',()=>openJoin('',false)); $('#ntMake').addEventListener('click',()=>$('#mkTeam').click()); $('#ntLogin').addEventListener('click',()=>{location.href='me.html#login'});
   $('#meJoin').addEventListener('click',()=>openJoin('',false)); $('#meMake').addEventListener('click',()=>$('#mkTeam').click());})();
+addEventListener('rn-time-zone-changed',()=>{render();if($('#dayDlg').open&&dayKey){timeOpts($('#dFrom'),+$('#dFrom').value);timeOpts($('#dTo'),+$('#dTo').value,STEP);drawDayBar()}});
+finishDiscordLink();
 })();
 </script>
 <style>
@@ -1466,8 +1729,8 @@ render();
 .rn-thm li.sep{height:1px;margin:6px 4px;background:rgba(128,128,128,.25)}
 @media (max-width:520px){.rn-thm #rn-thm-name{display:none}}
 </style>
-<div class="rn-thm"><button type="button" id="rn-thm-btn" aria-haspopup="true" aria-expanded="false" aria-controls="rn-thm-menu" aria-label="風格與明暗">🎨 <span id="rn-thm-name">標準</span></button>
-<ul id="rn-thm-menu" role="menu" aria-label="風格與明暗" hidden>
+<div class="rn-thm"><button type="button" id="rn-thm-btn" aria-haspopup="true" aria-expanded="false" aria-controls="rn-thm-menu" aria-label="外觀與時間設定"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M11 3h2l.8 2.8 2 .8 2.5-1.4 1.5 1.5-1.4 2.5.8 2L22 12v2l-2.8.8-.8 2 1.4 2.5-1.5 1.5-2.5-1.4-2 .8L13 23h-2l-.8-2.8-2-.8-2.5 1.4-1.5-1.5 1.4-2.5-.8-2L2 14v-2l2.8-.8.8-2-1.4-2.5 1.5-1.5 2.5 1.4 2-.8z" transform="translate(1 0) scale(.92)"/><circle cx="12" cy="12" r="3"/></svg> <span id="rn-thm-name">標準</span></button>
+<ul id="rn-thm-menu" role="menu" aria-label="外觀與時間設定" hidden>
 <li role="presentation"><small>風格（全站）</small></li>
 
 <li><button type="button" role="menuitemradio" data-skin="future" aria-checked="false"><span class="sw" style="background:#05070d;box-shadow:inset -9px 0 0 #5ee7ff,inset -12px 0 0 #ff4fd8"></span>未來科技</button></li>
@@ -1478,6 +1741,11 @@ render();
 <li><button type="button" role="menuitemradio" data-thm="auto" aria-checked="false"><span class="sw" style="background:linear-gradient(90deg,#f3f4f8 50%,#1b1e29 50%)"></span>跟系統</button></li>
 <li><button type="button" role="menuitemradio" data-thm="light" aria-checked="false"><span class="sw" style="background:#f6f7fb"></span>淺色</button></li>
 <li><button type="button" role="menuitemradio" data-thm="dark" aria-checked="false"><span class="sw" style="background:#15171f"></span>深色</button></li>
+<li class="sep" role="separator"></li>
+<li role="presentation"><small>顯示時間（此裝置）<br><span data-rn-detected></span></small></li>
+<li><button type="button" role="menuitemradio" data-rn-zone="auto" aria-checked="false">跟隨裝置</button></li>
+<li><button type="button" role="menuitemradio" data-rn-zone="tw" aria-checked="false">台灣時間（UTC+8）</button></li>
+<li><button type="button" role="menuitemradio" data-rn-zone="jp" aria-checked="false">日本時間（UTC+9）</button></li>
 </ul></div>
 <script>(function(){var R=document.documentElement,home=R.hasAttribute("data-home"),btn=document.getElementById("rn-thm-btn"),menu=document.getElementById("rn-thm-menu"),nm=document.getElementById("rn-thm-name"),
 ts=[].slice.call(menu.querySelectorAll("[data-thm]")),ss=[].slice.call(menu.querySelectorAll("[data-skin]")),
@@ -1492,11 +1760,22 @@ function setK(k,save){if(!HP[k]||k==="std")k="future";cur.k=k;ss.forEach(functio
 if(save)put("raid-notes-skin",k);
 if(home){var want=HP[k],here=(location.pathname.split("/").pop()||"index.html");if(save&&want!==here)location.href=want;return}
 if(k==="std")R.removeAttribute("data-skin");else{R.setAttribute("data-skin",k);if(!document.getElementById("rn-f-"+k)){var l=document.createElement("link");l.id="rn-f-"+k;l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family="+F[k]+"&display=swap";document.head.appendChild(l)}}}
-function open(o){menu.hidden=!o;btn.setAttribute("aria-expanded",o);if(o){var c=menu.querySelector('[aria-checked="true"]');if(c)c.focus()}}
+var zbs=[].slice.call(menu.querySelectorAll("[data-rn-zone]")),tz=window.RNTimeZone;
+btn.setAttribute("aria-label","外觀與時間設定");btn.title="外觀與時間設定";
+menu.setAttribute("aria-label","外觀與時間設定");
+function updateZones(){
+  if(!tz)return;
+  var dt=menu.querySelector("[data-rn-detected]");
+  if(dt)dt.textContent="偵測到："+tz.label(tz.detected);
+  zbs.forEach(function(b){b.setAttribute("aria-checked",b.dataset.rnZone===tz.mode)});
+}
+updateZones();window.addEventListener("rn-time-zone-changed",updateZones);
+zbs.forEach(function(b){b.onclick=function(){if(tz)tz.set(b.dataset.rnZone);open(false);btn.focus()}});
+function open(o){if(o)updateZones();menu.hidden=!o;btn.setAttribute("aria-expanded",o);if(o){var c=menu.querySelector('[aria-checked="true"]');if(c)c.focus()}}
 btn.onclick=function(e){e.stopPropagation();open(menu.hidden)};
 ts.forEach(function(b){b.onclick=function(){setT(b.dataset.thm,true);open(false);btn.focus()}});
 ss.forEach(function(b){b.onclick=function(){setK(b.dataset.skin,true);open(false);btn.focus()}});
-menu.addEventListener("keydown",function(e){var all=ts.length?ss.concat(ts):ss,i=all.indexOf(document.activeElement);if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();all[(i+(e.key==="ArrowDown"?1:-1)+all.length)%all.length].focus()}});
+menu.addEventListener("keydown",function(e){var all=ss.concat(ts,zbs),i=all.indexOf(document.activeElement);if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();all[i<0?(e.key==="ArrowDown"?0:all.length-1):(i+(e.key==="ArrowDown"?1:-1)+all.length)%all.length]?.focus()}});
 document.addEventListener("click",function(e){if(!menu.hidden&&!menu.contains(e.target))open(false)});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!menu.hidden){open(false);btn.focus()}});
 window.addEventListener("storage",function(e){if(e.key==="raid-notes-theme")setT(e.newValue,false);if(e.key==="raid-notes-skin"&&!home)setK(e.newValue,false)});
