@@ -68,13 +68,13 @@ Output one PNG per icon, same lighting and same angle for all.
 |---|---|---|---|
 | 騎士 | 給你一對翅膀 | `one-pld.png` | A pair of white angel wings unfolding behind a shield. |
 | 戰士 | 自己奶自己 | `one-war.png` | A big axe with a green healing plus sign glowing on its blade. |
-| 暗黑騎士 | 中二病末期 | `one-drk.png` | A dark greatsword with an eyepatch hanging from the hilt, purple dark aura. |
+| 暗黑騎士 | 大劍就是浪漫 | `one-drk.png` | A huge dark greatsword planted in the ground with a purple aura and sparkles of romance. |
 | 絕槍戰士 | 子彈不夠用 | `one-gnb.png` | A gunblade with an empty bullet cartridge falling out, one sad spark. |
 | 白魔法師 | 無情投石機 | `one-whm.png` | A white flower petal being launched from a small catapult, comic motion lines. |
 | 學者 | 仙女才是本體 | `one-sch.png` | A tiny glowing fairy sitting on top of an open book, the fairy is bigger and brighter than the book. |
-| 占星術士 | 衝著特效玩的 | `one-ast.png` | A tarot card bursting with sparkles, stars, and rainbow light effects. |
+| 占星術士 | 再吵不發牌 | `one-ast.png` | A hand holding a tarot card close to the chest, refusing to deal it, with a small grumpy puff cloud. |
 | 賢者 | 浮游炮駕駛員 | `one-sge.png` | Four floating crystal blades orbiting around a small steering wheel. |
-| 武僧 | 拳拳到肉 | `one-mnk.png` | A clenched fist punching with a big comic impact star. |
+| 武僧 | 阿就打不到 | `one-mnk.png` | A fist punching at a boss silhouette that has moved away, with a "whoosh" miss trail and a sweat drop. |
 | 龍騎士 | 跳跳虎 | `one-drg.png` | A spear jumping high into the sky leaving a long motion trail, cartoon "boing" spring under it. |
 | 忍者 | 結印到抽筋 | `one-nin.png` | Two hands making a ninja hand seal, with little sweat drops and cramp lines. |
 | 武士 | Hasaki! | `one-sam.png` | A katana mid-slash releasing a swirling wind blade. No character. |
