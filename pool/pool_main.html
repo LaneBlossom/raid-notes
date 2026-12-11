@@ -127,10 +127,12 @@
 .pl .want{font-size:.66rem;font-weight:700;margin-left:2px}.pl .want.need{color:#e11d48}.pl .want.help{color:var(--muted)}
 .pl .crown{color:#d97706;font-size:.7rem;font-weight:800;margin-left:3px}
 /* 時間條（跟團練共用） */
-.pl .tbr{display:grid;grid-template-columns:2.4em 1fr 6.6em;gap:6px;align-items:center;padding:2px 0}
-.pl .tbr .d{font-size:.78rem;color:var(--muted)}.pl .tbr .t{font-size:.7rem;color:var(--fg);font-variant-numeric:tabular-nums;padding-bottom:12px}
+.pl .tbr{padding:4px 0 2px}
+.pl .tbr .th{display:flex;align-items:center;gap:8px;font-size:.8rem;margin-bottom:3px}
+.pl .tbr .d{font-weight:800;width:2.6em}.pl .tbr .t{font-variant-numeric:tabular-nums;color:var(--fg)}.pl .tbr .t.off{color:var(--muted)}
+.pl .tbr .x{margin-left:auto;padding:0 8px!important;font-size:.7rem!important;border-radius:6px!important;line-height:1.6}
 .pl .tbar{position:relative;touch-action:none;user-select:none;cursor:crosshair;padding-bottom:12px}
-.pl .tb-cells{display:grid;grid-template-columns:repeat(var(--n),1fr);height:18px;border:1px solid var(--pl-line);border-radius:5px;overflow:hidden;background:color-mix(in srgb,var(--fg) 4%,transparent)}
+.pl .tb-cells{display:grid;grid-template-columns:repeat(var(--n),1fr);height:26px;border:1px solid var(--pl-line);border-radius:6px;overflow:hidden;background:color-mix(in srgb,var(--fg) 4%,transparent)}
 .pl .tb-c{border-left:1px solid color-mix(in srgb,var(--pl-line) 40%,transparent)}.pl .tb-c:first-child{border-left:0}.pl .tb-c.hr{border-left-color:var(--pl-line)}
 .pl .tb-c.on{background:color-mix(in srgb,#22c55e 70%,transparent)}.pl .tb-c.pv{background:color-mix(in srgb,var(--accent) 55%,transparent)}
 .pl .tb-lab{position:absolute;left:0;right:0;bottom:0;height:11px;font-size:.58rem;color:var(--muted)}.pl .tb-lab span{position:absolute;transform:translateX(-50%)}
@@ -216,7 +218,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
   </div>
   <div class="card gcard"><h2>我在這群組的時間 <span class="hint" id="tplHint"></span></h2>
     <div id="tpl"></div>
-    <div class="tbtools"><button type="button" id="reTpl">重新套用個人設定的時間</button></div>
+    <div class="tbtools"><button type="button" id="reTpl">改回跟個人設定一樣</button></div>
     <div class="offs" id="offList"></div>
     <div class="clash" id="clashList"></div>
   </div>
@@ -494,14 +496,15 @@ function bindBar(el,k){let a=null,b=null;const lo=17*60,n=(SPAN-lo)/STEP;
   el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);a=b=idx(e);paint()});
   el.addEventListener('pointermove',e=>{if(a===null)return;const i=idx(e);if(i!==b){b=i;paint()}});
   el.addEventListener('pointerup',()=>{if(a===null)return;let s=Math.min(a,b),t=Math.max(a,b);const w=gWeek(db.me);
-    if(s===t){const m=lo+s*STEP;if(w[k].on&&m>=w[k].from&&m<w[k].to){w[k]={on:false,from:w[k].from,to:w[k].to}}else w[k]={on:true,from:m,to:Math.min(SPAN,m+240)}}
+    /* 只點一下：沒時段就從那格起 4 小時；有時段就延伸到那格；點在時段裡面不動（清掉用右邊的「清掉」） */
+    if(s===t){const m=lo+s*STEP,x=w[k];if(!x.on)w[k]={on:true,from:m,to:Math.min(SPAN,m+240)};else if(m<x.from)w[k]={on:true,from:m,to:x.to};else if(m>=x.to)w[k]={on:true,from:x.from,to:m+STEP};else{a=null;paint();return}}
     else w[k]={on:true,from:lo+s*STEP,to:lo+(t+1)*STEP};a=null;save();render()})}
 function renderTpl(){const w=gWeek(db.me);
-  { const same=JSON.stringify(w)===JSON.stringify(me().weekly);$('#tplHint').textContent=same?'跟個人設定一樣':'這群組自己調過';
+  { const same=JSON.stringify(w)===JSON.stringify(me().weekly);$('#tplHint').textContent=same?'跟個人設定一樣':'這群組自己調過';$('#reTpl').hidden=same;
     const cs=commits(db.me).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.from-b.from);
     $('#offList').innerHTML='';
     $('#clashList').innerHTML=cs.length?'<b>別的地方已經排了，這些時段自動不排你</b>'+cs.map(c=>{const d=new Date(c.date+'T00:00');return `<div>${dLab(d)} ${tl(c.from)}–${tl(c.to)}<span>${esc(c.what)}</span></div>`}).join(''):''; }
-  $('#tpl').innerHTML=WD.map((n,k)=>`<div class="tbr"><span class="d">週${n}</span><div class="tbar" data-bar="${k}"></div><span class="t">${w[k].on?tl(w[k].from)+'–'+tl(w[k].to):'沒空'}</span></div>`).join('')+'<div class="hint" style="margin-top:4px">拖曳選時段，點已選的部分可清掉</div>';
+  $('#tpl').innerHTML=WD.map((n,k)=>`<div class="tbr"><div class="th"><span class="d">週${n}</span><span class="t${w[k].on?'':' off'}">${w[k].on?tl(w[k].from)+'–'+tl(w[k].to):'沒空'}</span>${w[k].on?`<button type="button" class="x" data-clrday="${k}">清掉</button>`:''}</div><div class="tbar" data-bar="${k}"></div></div>`).join('')+'<div class="hint" style="margin-top:6px">按住拖曳選時段；點一下時段外面可以延長</div>';
   WD.forEach((_,k)=>{const el=$(`[data-bar="${k}"]`);drawBar(el,w[k]);bindBar(el,k)})}
 
 /* ===== 群組設定 ===== */
@@ -534,6 +537,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-k],
   if(t.dataset.lv){const [r,k]=t.dataset.lv.split('|');(P(db.me).lv||(P(db.me).lv={}))[r]=+k;save();render();return}
   if(t.dataset.om){const [i,d]=t.dataset.om.split('|').map(Number);const o=ordOf(db.me);const k=i+d;[o[i],o[k]]=[o[k],o[i]];(G().ord||(G().ord={}))[db.me]=o;save();render();return}
   if(t.dataset.joff){const g2=G();g2.joff=g2.joff||{};const l=g2.joff[db.me]||[];const j=t.dataset.joff;g2.joff[db.me]=l.includes(j)?l.filter(x=>x!==j):[...l,j];if(!playJobs(db.me).length){g2.joff[db.me]=l;toast('至少要留一個職業');return}save();render();return}
+  if(t.dataset.clrday){const w=gWeek(db.me),k=+t.dataset.clrday;w[k]={on:false,from:w[k].from,to:w[k].to};save();render();return}
   if(t.id==='reTpl'){G().wk[db.me]=JSON.parse(JSON.stringify(me().weekly));save();render();toast('已套用個人設定的時間',1);return}
   if(t.dataset.st2){const k=t.dataset.st2,g2=G();g2.st=g2.st||{};
     g2.st[db.me]=k==='free'?undefined:{k,until:k==='today'?iso(today):k==='week'?iso(sunday()):''};
