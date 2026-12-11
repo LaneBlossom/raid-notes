@@ -79,9 +79,9 @@ Output one PNG per icon, same lighting and same angle for all.
 | 忍者 | 結印到抽筋 | `one-nin.png` | Two hands making a ninja hand seal, with little sweat drops and cramp lines. |
 | 武士 | Hasaki! | `one-sam.png` | A katana mid-slash releasing a swirling wind blade. No character. |
 | 釤鐮客 | 死神本人 | `one-rpr.png` | A large scythe with a ghostly skull-shaped wisp floating behind it. |
-| 蝰蛇劍士 | もっと速く！ | `one-vpr.png` | Twin blades crossed, with heavy speed lines and a coiled snake silhouette. |
+| 蝰蛇劍士 | 魔豆嗨壓酷！ | `one-vpr.png` | Twin blades crossed, with heavy speed lines and a coiled snake silhouette. |
 | 吟遊詩人 | 街頭藝人 | `one-brd.png` | A harp-bow next to an open hat on the ground with coins in it. |
-| 機工士 | Warning!窩檸 | `one-mch.png` | A mechanical gun overheating, glowing red with steam and a flashing warning light. No characters, no text. |
+| 機工士 | 窩檸！窩檸！ | `one-mch.png` | A mechanical gun overheating, glowing red with steam and a flashing warning light. No characters, no text. |
 | 舞者 | 舞伴死了就改嫁 | `one-dnc.png` | Two throwing rings (chakrams) with a broken heart and a new heart beside it, playful. |
 | 黑魔法師 | 移動是什麼 | `one-blm.png` | A pointed wizard hat with feet glued to the ground by a magic circle, fire and ice orbs floating. |
 | 召喚師 | 我的蠻神有點大 | `one-smn.png` | A small summoning book with a giant glowing silhouette of a summoned beast towering over it, comically oversized. |
