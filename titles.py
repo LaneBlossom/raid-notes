@@ -16,7 +16,7 @@ function titlesOf(js,tp){js=(js||[]).filter(Boolean);const k={};js.forEach(j=>{c
   if(P2)add('pure','血條保母','H','白魔、占星都會');if(B2)add('shield','預防勝於治療','H','學者、賢者都會');
   if(k.P&&k.B&&!(P2&&B2))add('both','人間活菩薩','H','純補、盾補都會');if(P2&&B2)add('heal4','救世主','H','四補都會',1);
   const dc=['M','R','C'].filter(x=>k[x]).length;
-  if((k.M||0)===6)add('melee','專精千年殺','D','近戰 6 隻全會');else if((k.M||0)>=2)add('melee2','再貪一下','D','近戰會 2 隻以上');if((k.R||0)===3)add('range','你不要過來啊','D','遠程 3 隻全會');if((k.C||0)===4)add('caster','愛讀SB條','D','法系 4 隻全會');
+  if((k.M||0)>=2)add('melee2','再貪一下','D','近戰會 2 隻以上');if((k.M||0)===6)add('melee','專精千年殺','D','近戰 6 隻全會');if((k.R||0)===3)add('range','你不要過來啊','D','遠程 3 隻全會');if((k.C||0)===4)add('caster','愛讀SB條','D','法系 4 隻全會');
   if((k.M||0)+(k.R||0)+(k.C||0)===13)add('dps13','包C戰神','D','13 隻輸出全會',1);else if(dc===3)add('dps3','三路精通','D','近戰、遠程、法系都會');else if(dc===2)add('dps2','我其實挺猛?','D','輸出會兩類（近戰、遠程、法系）');
   const H=k.P||k.B,D=dc>0;
   if(['T','P','B','M','R','C'].every(x=>k[x]))add('crys','水晶公','A','坦、純補、盾補、近戰、遠程、法系全都會',1);else if(k.T&&H&&D)add('crys1','小水晶公','A','坦、補、輸出都會');
