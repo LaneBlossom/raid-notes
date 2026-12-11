@@ -65,7 +65,14 @@ function bestOfDay(T, d) {
   return { date: iso(d), d, from: bi * STEP, to: (bi + bl) * STEP, n: best, total: T.comp.length, miss: res[bi].miss, subs: res[bi].subs };
 }
 const nameOf = m => m.ign || m.job || m.slot;
-const subTxt = b => b.subs && b.subs.length ? '・' + b.subs.map(x => `${x.slot} 由替補 ${nameOf(x.m)} 補`).join('、') : '';
+/* 已確定那場在整段時間內，最少幾人、缺哪些位置；keep＝團長已選「照樣打」（記下當時缺的位置，之後又有人請假會再提醒） */
+function confShort(T, c) {
+  const d = new Date(c.date + 'T00:00Z'); let n = 99; const miss = new Set();
+  for (let t = c.from; t < c.to; t += STEP) { const r = fill(T, d, t); n = Math.min(n, r.n); r.miss.forEach(x => miss.add(x)); }
+  const ms = T.comp.filter(x => miss.has(x) && T.members.some(m => m.slot === x)), sig = ms.join(',');   // 還沒人報名的空位不算
+  return { n, total: T.comp.length, miss: ms, short: ms.length > 0, warn: ms.length > 0 && c.keep !== sig };
+}
+const subTxt = b => b.subs && b.subs.length ? '・' + b.subs.map(x => `${x.slot} 由支援 ${nameOf(x.m)} 補`).join('、') : '';
 
 /* ---------- 讀資料 ---------- */
 async function userByCode(env, code) {
@@ -108,7 +115,7 @@ function boardPayload(T) {
   const conf = T.conf.filter(c => c.date >= iso(ws) && c.date <= iso(we)).sort((a, b) => a.date < b.date ? -1 : 1);
   const sg = []; for (let k = 0; k < 7; k++) { const b = bestOfDay(T, addD(ws, k)); if (b && !conf.some(c => c.date === b.date)) sg.push(b); }
   sg.sort((a, b) => b.n - a.n || (b.to - b.from) - (a.to - a.from) || a.d - b.d);
-  const desc = conf.length ? conf.map(c => { const d = new Date(c.date + 'T00:00Z'); const b = bestOfDay(T, d); return `⚔️ **已確定團練：${dayName(d)}　${tl(c.from)} – ${tlL(c.to)}**${b ? `　${b.n}/${b.total}` : ''}`; }).join('\n') : '還沒確定團練時間';
+  const desc = conf.length ? conf.map(c => { const d = new Date(c.date + 'T00:00Z'); const b = bestOfDay(T, d); const sh = confShort(T, c); return `${sh.warn ? '⚠️' : '⚔️'} **已確定團練：${dayName(d)}　${tl(c.from)} – ${tlL(c.to)}**　${sh.short ? `${sh.n}/${sh.total}・缺 ${sh.miss.join('、')}${sh.warn ? '（等團長決定）' : '（照樣打）'}` : `${sh.total}/${sh.total}`}`; }).join('\n') : '還沒確定團練時間';
   const cand = sg.slice(0, 4).map(x => `${x.n >= x.total ? '🟢' : '🟡'} ${dayName(x.d)}　${tl(x.from)}–${tlL(x.to)}　${x.n}/${x.total}${x.miss.length ? '・缺 ' + x.miss.join('、') : ''}${subTxt(x)}`).join('\n') || '這週還湊不到 6 人以上';
   const byS = {}; T.members.forEach(m => { if (m.slot !== 'SUB') byS[m.slot] = m; });
   let grid = '      ' + T.comp.map(s => s.padEnd(3, ' ')).join('') + '\n';
@@ -121,7 +128,7 @@ function boardPayload(T) {
   const subs = T.members.filter(m => m.slot === 'SUB');
   return { username: 'Raid Notes 團練', allowed_mentions: { parse: [] }, embeds: [{ title: `📅 ${T.name}｜本週 ${md(ws)}（一）– ${md(we)}（日）`, color: conf.length ? 0x23a55a : 0xf0b232,
     description: desc, url: 'https://laneblossom.github.io/raid-notes/sched.html',
-    fields: [{ name: '✨ 可以打的時段', value: cand }, { name: '👥 這週誰有空', value: '```\n' + grid + '```🟩 有空　🟥 請假　⬛ 沒空／沒填' + (subs.length ? `\n替補：${subs.map(m => nameOf(m) + '（' + (m.covers || []).join('/') + '）').join('、')}` : '') }],
+    fields: [{ name: '✨ 可以打的時段', value: cand }, { name: '👥 這週誰有空', value: '```\n' + grid + '```🟩 有空　🟥 請假　⬛ 沒空／沒填' + (subs.length ? `\n支援組：${subs.map(m => nameOf(m) + '（' + (m.covers || []).join('/') + '）').join('、')}` : '') }],
     footer: { text: 'Raid Notes 團練喬時間・自動更新' }, timestamp: new Date().toISOString() }] };
 }
 async function dcCall(url, body, msgId) {
@@ -176,7 +183,7 @@ async function icsFeed(env, cal) {
     T.conf.forEach(c => {
       const base = Date.parse(c.date + 'T00:00:00Z') - TZ_OFF * 60000;
       ev.push(['BEGIN:VEVENT', `UID:${c.date}-${T.id}@raid-notes`, `DTSTAMP:${z(now())}`, `DTSTART:${z(base + c.from * 60000)}`, `DTEND:${z(base + c.to * 60000)}`,
-        `SUMMARY:${T.name} 團練`, 'URL:https://laneblossom.github.io/raid-notes/sched.html', 'BEGIN:VALARM', 'TRIGGER:-PT30M', 'ACTION:DISPLAY', 'DESCRIPTION:30 分鐘後團練', 'END:VALARM', 'END:VEVENT'].join('\r\n'));
+        `SUMMARY:${T.name} 團練${confShort(T, c).warn ? '（缺人）' : ''}`, 'URL:https://laneblossom.github.io/raid-notes/sched.html', 'BEGIN:VALARM', 'TRIGGER:-PT30M', 'ACTION:DISPLAY', 'DESCRIPTION:30 分鐘後團練', 'END:VALARM', 'END:VEVENT'].join('\r\n'));
     });
   }
   const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Raid Notes//Sched//ZH', 'X-WR-CALNAME:Raid Notes 團練', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H', ...ev, 'END:VCALENDAR'].join('\r\n');
@@ -253,10 +260,12 @@ async function handle(req, env, ctx) {
     let note = null;
     if (n && /^\d{4}-\d\d-\d\d$/.test(n.date)) {
       const d = new Date(n.date + 'T00:00Z');
-      note = T => { const m = T.members.find(x => x.uid === u.id); if (!m) return null; const who = (m.slot === 'SUB' ? '替補 ' : m.slot + ' ') + nameOf(m);
+      note = T => { const m = T.members.find(x => x.uid === u.id); if (!m) return null; const who = (m.slot === 'SUB' ? '支援 ' : m.slot + ' ') + nameOf(m);
         const b = bestOfDay(T, d), aft = b ? `→ ${dayName(d)} 變 ${b.n}/${b.total}${b.miss.length ? '，缺 ' + b.miss.join('、') : ''}` : `→ ${dayName(d)} 湊不到 6 人`;
         const t = n.mode === 'off' ? `🙋 **${who}** ${dayName(d)} 請假　${aft}` : n.mode === 'custom' ? `🕐 **${who}** ${dayName(d)} 改成 ${tl(+n.from)}–${tlL(+n.to)}　${aft}` : null;
-        return { uid: u.id, lines: [{ k: n.date, t }] }; };
+        const c = T.conf.find(x => x.date === n.date), sh = c && confShort(T, c);
+        const extra = sh && sh.warn ? `\n**已確定的 ${dayName(d)} 團練現在缺 ${sh.miss.join('、')}**，請團長到網站決定照打還是取消` : '';
+        return { uid: u.id, lines: [{ k: n.date, t: t && t + extra }] }; };
       if (n.date < iso(twNow()) || n.date > iso(addD(twNow(), 13))) note = null;   // 只通知兩週內的變動
     }
     ctx.waitUntil(dcNotifyFn(env, ids, note));
@@ -301,10 +310,14 @@ async function handle(req, env, ctx) {
     }
     if (sub === '/conf' && M === 'PUT') {
       const T = await requireLeader(env, u, id, true);
-      const conf = (Array.isArray(body.conf) ? body.conf : []).filter(c => /^\d{4}-\d\d-\d\d$/.test(c.date)).slice(-200).map(c => ({ date: c.date, ...cleanTime(c) }));
+      const conf = (Array.isArray(body.conf) ? body.conf : []).filter(c => /^\d{4}-\d\d-\d\d$/.test(c.date)).slice(-200).map(c => ({ date: c.date, ...cleanTime(c), ...(c.keep ? { keep: clip(c.keep, 40) } : {}) }));
       await env.DB.prepare('UPDATE teams SET conf=? WHERE id=?').bind(JSON.stringify(conf), id).run();
       const added = conf.filter(c => !T.conf.some(o => o.date === c.date));
-      const note = added.length ? { uid: 'leader', lines: added.map(c => ({ k: 'c' + c.date, t: `✅ ${T.leader === u.id ? '團長' : '副團長'}確定 **${dayName(new Date(c.date + 'T00:00Z'))} ${tl(c.from)}–${tlL(c.to)}** 團練` })) } : null;
+      const who = T.leader === u.id ? '團長' : '副團長', today = iso(twNow());
+      const removed = T.conf.filter(o => o.date >= today && !conf.some(c => c.date === o.date));
+      const lines = [...added.map(c => ({ k: 'c' + c.date, t: `✅ ${who}確定 **${dayName(new Date(c.date + 'T00:00Z'))} ${tl(c.from)}–${tlL(c.to)}** 團練` })),
+        ...removed.map(c => ({ k: 'c' + c.date, t: `❌ ${who}取消了 **${dayName(new Date(c.date + 'T00:00Z'))} ${tl(c.from)}–${tlL(c.to)}** 的團練` }))];
+      const note = lines.length ? { uid: 'leader', lines } : null;
       ctx.waitUntil(dcNotifyFn(env, [id], note));
       return { ok: true };
     }
