@@ -132,11 +132,11 @@ def bar(s, cur, guide=False):
     drw = DRAWER.replace(f'href="{cur}"', f'href="{cur}" aria-current="page"')
     html = (CSS + f'<header class="gn{" gn-pad" if guide else ""}"><div class="gn-in">'
             '<a class="gn-logo" href="index.html" aria-label="Raid Notes 首頁"><i aria-hidden="true"></i>RAID NOTES</a>'
-            f'<ul class="gn-nav" aria-label="副本分類">{nav}<li class="gn-ni" data-cat="team"><a class="gn-nb gn-team" href="sched.html"{' aria-current="page"' if cur=='sched.html' else ''}><i class="ic ic-cal"></i><span class="gn-nzh">團練</span><span class="gn-nen">TEAM</span></a></li>'+_mn().li('gn-')+'</ul>'
+            f'<ul class="gn-nav" aria-label="副本分類">{nav}<li class="gn-ni" data-cat="team"><a class="gn-nb gn-team" href="sched.html"{' aria-current="page"' if cur=='sched.html' else ''}><i class="ic ic-cal"></i><span class="gn-nzh">團練</span><span class="gn-nen">TEAM</span></a></li><li class="gn-ni" data-cat="pool"><a class="gn-nb gn-team" href="pool.html"{' aria-current="page"' if cur=='pool.html' else ''}><i class="ic ic-users"></i><span class="gn-nzh">揪團</span><span class="gn-nen">PARTY</span></a></li>'+_mn().li('gn-')+'</ul>'
             + _uc().CHIP +
             '<button type="button" class="gn-burger" aria-label="開啟副本選單" aria-expanded="false" aria-controls="gn-drawer"><span></span></button>'
             '</div></header><div class="gn-scrim" aria-hidden="true"></div>'
-            f'<nav class="gn-drawer" id="gn-drawer" aria-label="副本選單"><button type="button" class="gn-dclose" aria-label="關閉選單">✕</button><a class="gn-dteam" href="sched.html"><i class="ic ic-cal"></i><b>團練喬時間</b><small>跟團員喬這週什麼時候打</small></a><details class="mn-dr"><summary><i class="ic ic-book"></i> 我的筆記</summary><div class="mn-body"></div></details>{drw}</nav>')
+            f'<nav class="gn-drawer" id="gn-drawer" aria-label="副本選單"><button type="button" class="gn-dclose" aria-label="關閉選單">✕</button><a class="gn-dteam" href="sched.html"><i class="ic ic-cal"></i><b>團練喬時間</b><small>跟團員喬這週什麼時候打</small></a><a class="gn-dteam" href="pool.html"><i class="ic ic-users"></i><b>揪團刷坐騎</b><small>大家選會的職業，系統自動湊 8 人</small></a><details class="mn-dr"><summary><i class="ic ic-book"></i> 我的筆記</summary><div class="mn-body"></div></details>{drw}</nav>')
     i = s.index('<nav class="sitenav"')
     b = s.rfind('<body', 0, i)
     b = s.index('>', b) + 1 if b >= 0 else s.rindex('<div class="wrap">', 0, i)

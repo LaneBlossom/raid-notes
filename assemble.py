@@ -93,7 +93,7 @@ for src_,dst in [('home.html','index.html'),('home_b.html','index-b.html'),('hom
     h=h.replace('<head>','<head>\n'+TH,1).replace('</body>',TB+'</body>',1)
     import userchip
     _ic=userchip.ICON
-    _team_li='<li class="ni" data-cat="team"><a class="nb rn-team" href="sched.html">'+_ic('cal')+'<span class="nzh">團練</span><span class="nen">TEAM</span></a></li>'
+    _team_li='<li class="ni" data-cat="team"><a class="nb rn-team" href="sched.html">'+_ic('cal')+'<span class="nzh">團練</span><span class="nen">TEAM</span></a></li>'+'<li class="ni" data-cat="pool"><a class="nb rn-team" href="pool.html">'+_ic('users')+'<span class="nzh">揪團</span><span class="nen">PARTY</span></a></li>'
     import mynotes
     _i=h.index('<ul class="nav"'); _e=h.index('</div></li></ul>',_i)+len('</div></li>'); h=h[:_e]+_team_li+mynotes.li('')+h[_e:]
     h=h.replace('aria-label="關閉選單">✕</button>','aria-label="關閉選單">✕</button><a class="rn-dteam" href="sched.html">'+_ic('cal')+'<b>團練喬時間</b><small>跟團員喬這週什麼時候打</small></a><details class="mn-dr"><summary><i class="ic ic-book"></i> 我的筆記</summary><div class="mn-body"></div></details>',1)
@@ -124,6 +124,16 @@ _m=_m.replace('<head>','<head>\n'+open(W+'theme_head.html',encoding='utf8').read
 _i=_m.rindex('</body>'); _m=_m[:_i]+open(W+'theme_body.html',encoding='utf8').read()+_m[_i:]
 _m=gnav.bar(_m,'me.html')
 open(R+'me.html','w',encoding='utf8').write(_m)
+# 揪團（預覽）
+_s=open(W+'sched/sched.html',encoding='utf8').read()
+_hd=_s[:_s.index('<style>')].replace('團練喬時間｜Raid Notes','揪團｜Raid Notes')
+_ic2=_s[_s.index('<style>')+7:_s.index('</style>')]
+_ic2='\n'.join(l for l in _ic2.split('\n') if l.startswith(('.ic',':root','@media (prefers','[data-theme','body{','.sctoast')))
+_p=_hd+'<style>\n'+_ic2+'\n</style>\n</head>\n<body>\n'+open(W+'pool/pool_main.html',encoding='utf8').read()+'\n</body>\n</html>\n'
+_p=_p.replace('<head>','<head>\n'+open(W+'theme_head.html',encoding='utf8').read(),1)
+_i=_p.rindex('</body>'); _p=_p[:_i]+open(W+'theme_body.html',encoding='utf8').read()+_p[_i:]
+_p=gnav.bar(_p,'pool.html')
+open(R+'pool.html','w',encoding='utf8').write(_p)
 if os.path.exists(R+'img/home'): shutil.rmtree(R+'img/home')
 shutil.copytree(W+'img/home',R+'img/home')
 os.makedirs(R+'LICENSES',exist_ok=True)

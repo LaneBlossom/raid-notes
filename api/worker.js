@@ -65,7 +65,10 @@ function bestOfDay(T, d) {
   if (bl * STEP < 90) return null;
   return { date: iso(d), d, from: bi * STEP, to: (bi + bl) * STEP, n: best, total: T.comp.length, miss: res[bi].miss, subs: res[bi].subs };
 }
-const nameOf = m => m.ign || m.job || m.slot;
+const nameOf = m => m.disp || m.ign || m.job || m.slot;
+const wShort = w => String(w || '').split('・').pop().trim();
+const lc = x => String(x || '').trim().toLowerCase();
+const sameChar = (a, aw, b, bw) => lc(a) && lc(a) === lc(b) && (!lc(aw) || !lc(bw) || lc(aw) === lc(bw));
 /* 已確定那場在整段時間內，最少幾人、缺哪些位置；keep＝團長已選「照樣打」（記下當時缺的位置，之後又有人請假會再提醒） */
 function confShort(T, c) {
   const d = new Date(c.date + 'T00:00Z'); let n = 99; const miss = new Set();
@@ -91,12 +94,12 @@ const pubUser = u => ({ weekly: J(u.weekly, {}), ov: J(u.ov, {}) });
 async function loadTeam(env, id) {
   const t = await env.DB.prepare('SELECT * FROM teams WHERE id=?').bind(id).first();
   if (!t) return null;
-  const { results: ms } = await env.DB.prepare('SELECT m.*, u.weekly, u.ov FROM members m JOIN users u ON u.id=m.user_id WHERE m.team_id=? ORDER BY m.joined').bind(id).all();
+  const { results: ms } = await env.DB.prepare('SELECT m.*, u.weekly, u.ov, u.prof FROM members m JOIN users u ON u.id=m.user_id WHERE m.team_id=? ORDER BY m.joined').bind(id).all();
   const users = {};
   ms.forEach(m => { users[m.user_id] = { weekly: J(m.weekly, {}), ov: J(m.ov, {}) }; });
   const mids = new Set(ms.map(m => m.user_id));
   return { id: t.id, name: t.name, raid: t.raid, code: t.code, leader: t.leader, deps: J(t.deps || '[]', []).filter(x => mids.has(x) && x !== t.leader), comp: J(t.comp, DEF_COMP), conf: J(t.conf, []), dc: J(t.dc, {}),
-    members: ms.map(m => ({ uid: m.user_id, slot: m.slot, job: m.job, ign: m.ign, covers: J(m.covers, []) })), users };
+    members: ms.map(m => ({ uid: m.user_id, slot: m.slot, job: m.job, ign: m.ign, world: clip(J(m.prof, {}).world, 30), covers: J(m.covers, []) })).map((m, _, all) => (m.ign && m.world && all.some(x => x.uid !== m.uid && lc(x.ign) === lc(m.ign)) ? Object.assign(m, { disp: m.ign + ' #' + wShort(m.world) }) : m)), users };
 }
 const teamOut = T => ({ name: T.name, raid: T.raid, code: T.code, leader: T.leader, deps: T.deps, comp: T.comp, conf: T.conf, members: T.members,
   dc: { on: !!T.dc.url, notify: T.dc.notify !== false } });
@@ -246,8 +249,22 @@ async function handle(req, env, ctx) {
     return { me: { id: u.id, prof: J(u.prof, {}), cal: u.cal }, users, teams };
   }
   if (p === '/api/me' && M === 'PUT') {
-    await env.DB.prepare('UPDATE users SET prof=? WHERE id=?').bind(JSON.stringify(cleanProf(body.prof || {})), u.id).run();
-    return { ok: true };
+    const np = cleanProf(body.prof || {}), op = J(u.prof, {});
+    await env.DB.prepare('UPDATE users SET prof=? WHERE id=?').bind(JSON.stringify(np), u.id).run();
+    const clash = [];
+    if (np.ign.trim() && (lc(np.ign) !== lc(op.ign) || lc(np.world) !== lc(op.world))) {
+      const { results: mine } = await env.DB.prepare('SELECT team_id, ign FROM members WHERE user_id=?').bind(u.id).all();
+      const renamed = [];
+      for (const r of mine) {
+        const T = await loadTeam(env, r.team_id); if (!T) continue;
+        if (T.members.some(m => m.uid !== u.id && sameChar(m.ign, m.world, np.ign, np.world))) { clash.push(T.name); continue; }
+        if (r.ign === np.ign) continue;
+        await env.DB.prepare('UPDATE members SET ign=? WHERE team_id=? AND user_id=?').bind(np.ign, r.team_id, u.id).run();
+        renamed.push([r.team_id, r.ign]);
+      }
+      for (const [tid, old] of renamed) ctx.waitUntil(dcNotifyFn(env, [tid], old ? `✏️ **${old}** 改名為 **${np.ign}**` : null));
+    }
+    return { ok: true, clash };
   }
   if (p === '/api/rotate' && M === 'POST') {           // 重設同步碼：舊的立刻失效
     const code = newCode();
@@ -288,8 +305,8 @@ async function handle(req, env, ctx) {
     if (slot !== 'SUB' && T.members.some(m => m.slot === slot && m.uid !== u.id)) bad(409, '這個定位已經有人了');
     const covers = slot === 'SUB' ? (Array.isArray(body.covers) ? body.covers : []).filter(s => T.comp.includes(s)) : [];
     if (!T.members.some(m => m.uid === u.id) && T.members.length >= 20) bad(400, '這團人數已滿');
-    const ign = clip(body.ign, 40).trim().toLowerCase();   // 同一個遊戲 ID 不能用兩個身分加同一團（多半是換了裝置沒登入）
-    if (ign && T.members.some(m => m.uid !== u.id && (m.ign || '').trim().toLowerCase() === ign)) bad(409, '這團已經有「' + clip(body.ign, 40).trim() + '」了。如果是你換了裝置，請到個人設定用同步碼登入原本的身分，不要重新加入');
+    const myWorld = J(u.prof, {}).world;   // 同一個角色（ID＋伺服器）不能用兩個身分加同一團（多半是換了裝置沒登入）；不同伺服器同名可以
+    if (T.members.some(m => m.uid !== u.id && sameChar(m.ign, m.world, body.ign, myWorld))) bad(409, '這團已經有「' + clip(body.ign, 40).trim() + '」了。如果是你換了裝置，請到個人設定用同步碼登入原本的身分，不要重新加入');
     await env.DB.prepare('INSERT INTO members(team_id,user_id,slot,job,ign,covers,joined) VALUES(?,?,?,?,?,?,?) ON CONFLICT(team_id,user_id) DO UPDATE SET slot=excluded.slot, job=excluded.job, ign=excluded.ign, covers=excluded.covers')
       .bind(T.id, u.id, slot, clip(body.job, 12), clip(body.ign, 40), JSON.stringify(covers), now()).run();
     ctx.waitUntil(dcNotifyFn(env, [T.id], null));
