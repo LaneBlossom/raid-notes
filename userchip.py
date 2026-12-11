@@ -3,7 +3,8 @@
 用法：from userchip import CHIP, CHIP_FIXED  —— CHIP 放進全站選單列；CHIP_FIXED 給首頁（固定在主題按鈕左邊）。"""
 import json
 import gnav, sys
-sys.path.insert(0, "/home/claude/work/sched")
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent / "sched"))
 
 # 副本清單（給建立團隊時選、也用來找小抄／攻略頁）
 RAIDS = []

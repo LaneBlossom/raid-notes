@@ -1,9 +1,11 @@
 import re
 import shutil, os, sys
-sys.path.insert(0,'/home/claude/work')
+from pathlib import Path
 import gnav, titles, mywk
-W='/home/claude/work/'; R='/home/claude/raid-notes/'
-head=open('/tmp/head.txt',encoding='utf8').read() if os.path.exists('/tmp/head.txt') else None
+W=str(Path(__file__).resolve().parent)+os.sep
+R=str(Path(sys.argv[1] if len(sys.argv)>1 else Path(W).parent/'raid-notes').resolve())+os.sep
+assert Path(W).resolve()!=Path(R).resolve(), '請指定獨立的組裝輸出資料夾'
+os.makedirs(R,exist_ok=True)
 head=open(W+'page_head.txt',encoding='utf8').read()
 
 CB='<a href="https://github.com/OverlayPlugin/cactbot">cactbot</a>（Copyright 2017-2024 cactbot contributors，依 <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a> 使用，<a href="LICENSES/cactbot-LICENSE.txt">授權全文</a>）'
@@ -148,6 +150,7 @@ if os.path.exists(R+'img/jobs'): shutil.rmtree(R+'img/jobs')
 shutil.copytree(W+'img/jobs',R+'img/jobs')
 if os.path.exists(R+'img/badges'): shutil.rmtree(R+'img/badges')
 shutil.copytree(W+'img/badges',R+'img/badges')
+shutil.copytree(W+'img/steak',R+'img/steak',dirs_exist_ok=True)
 if os.path.exists(R+'img/brand'): shutil.rmtree(R+'img/brand')
 shutil.copytree(W+'img/brand',R+'img/brand')
 _BR=('<link rel="icon" type="image/png" sizes="32x32" href="img/brand/favicon-32.png">'

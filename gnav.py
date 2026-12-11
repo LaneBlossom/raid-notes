@@ -1,10 +1,11 @@
 """全站選單列（筆記頁、攻略頁用）：跟首頁同樣的 Logo＋零式／極神／絕境戰大選單＋手機漢堡。
 class 全部加 gn- 前綴，避免跟小抄模板撞名；顏色吃各頁自己的變數，所以標準與三種風格都會自動配色。
 用法：from gnav import bar; s = bar(s, 'm8s.html', guide=False)"""
-import re
-W = '/home/claude/work/'
+import re, os
+from pathlib import Path
+W = str(Path(__file__).resolve().parent)+os.sep
 _src = open(W + 'home_build.py', encoding='utf8').read()
-_ns = {}
+_ns = {"__file__": W + "home_build.py"}
 exec(_src[:_src.index("\nCSS = r'''")].replace("open(W + 'home.pre-acc.html'", "open(W + 'home_a.html'"), _ns)
 CAT, mega, drawer = _ns['CAT'], _ns['mega'], _ns['drawer']
 

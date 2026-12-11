@@ -1,6 +1,7 @@
 """Raid Notes 首頁：未來科技風＋頂部導覽列（hover 滑出大選單）＋手機側邊抽屜。"""
-import re
-W = '/home/claude/work/'
+import re, os
+from pathlib import Path
+W = str(Path(__file__).resolve().parent)+os.sep
 old = open(W + 'home.pre-acc.html', encoding='utf8').read()
 credits = re.search(r'<p class="credits" id="credits">.*?</p>', old, re.S).group(0)
 

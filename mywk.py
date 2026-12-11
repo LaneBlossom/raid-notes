@@ -35,40 +35,85 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const wdi=d=>(d.getDay()+6)%7;
 const mon=d=>{const x=new Date(d);x.setHours(0,0,0,0);return addD(x,-wdi(x))};
-const tl=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+// Dates/minutes in saved rows always mean Taipei, including minutes beyond 24:00.
+const Taipei='Asia/Taipei',zone=Intl.DateTimeFormat().resolvedOptions().timeZone||Taipei;
+const label=zone===Taipei?'台灣時間':['Asia/Tokyo','Japan'].includes(zone)?'日本時間':`當地時間（${zone}）`;
+const fmt=z=>new Intl.DateTimeFormat('en-CA',{timeZone:z,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const ft=fmt(Taipei),fv=zone===Taipei?ft:fmt(zone);
+function parts(f,when){const o=Object.fromEntries(f.formatToParts(when).map(p=>[p.type,p.value]));
+  return {date:`${o.year}-${o.month}-${o.day}`,clock:`${o.hour}:${o.minute}`,minutes:+o.hour*60+(+o.minute)}}
+const instant=(date,m)=>Date.parse(date+'T00:00:00+08:00')+m*60000;
+const at=(date,m)=>parts(fv,instant(date,m));
+const nowTaipei=(when=Date.now())=>parts(ft,when);
+const parseDay=date=>{const [y,m,d]=date.split('-').map(Number);return new Date(y,m-1,d)};
+const weeklyDay=n=>iso(addD(mon(parseDay(nowTaipei().date)),n));
+const weekText=date=>WD[wdi(parseDay(date))];
+const dateText=date=>{const d=parseDay(date);return `週${weekText(date)} ${d.getMonth()+1}/${d.getDate()}`};
+function clockEnd(a,b){return a.date===b.date?b.clock:`週${weekText(b.date)} ${b.clock}`}
+function range(date,from,to){const a=at(date,from),b=at(date,to);return `${dateText(a.date)} ${a.clock}–${clockEnd(a,b)}`}
+function weekRange(n,from,to){const date=weeklyDay(n),a=at(date,from),b=at(date,to);
+  return `${a.date===date?'':`週${weekText(a.date)} `}${a.clock}–${clockEnd(a,b)}`}
+function axis(n,m){const date=weeklyDay(n),a=at(date,m);return (a.date===date?'':a.date>date?'隔日 ':'前日 ')+a.clock;}
+const time={label,zone,Taipei,at,instant,nowTaipei,parseDay,range,weekRange,axis};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const J=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
-/* 團練：有雲端資料用雲端，沒有就用試用版 */
-function teamData(){for(const k of ['raid-notes-sched','raid-notes-sched-demo6','raid-notes-sched-demo5']){const d=J(k);if(d&&d.teams&&Object.values(d.teams).some(t=>(t.members||[]).some(m=>m.uid===d.me?.id)))return d}return null}
-function poolData(){for(const k of ['raid-notes-pool','raid-notes-pool-demo12']){const d=J(k);if(d&&d.groups)return d}return null}
+const demo=new URLSearchParams(location.search).has('demo');
+let feedTeam=null,feedPool=null,feedKey='',feeding=false,lastFeed=0;
+function teamData(){
+  if(!demo)return feedTeam||J('raid-notes-sched');
+  return J('raid-notes-sched-demo6')||J('raid-notes-sched-demo5');
+}
+function poolData(){
+  if(window.RNPoolData)return window.RNPoolData;
+  return demo?J('raid-notes-pool-demo12'):feedPool;
+}
+async function fetchWeek(){
+  const code=J('raid-notes-sched')?.me?.code;
+  if(demo||!code||feeding||feedKey===code&&Date.now()-lastFeed<25000)return;
+  if(feedKey!==code){feedTeam=feedPool=null;feedKey=code}
+  try{
+    const local=['localhost','127.0.0.1'].includes(location.hostname);
+    const api=new URL(localStorage.getItem('raid-notes-api')||(local?'http://127.0.0.1:8787':'https://raid-notes-api.laneblossom-dev.workers.dev'));
+    if(api.origin!=='https://raid-notes-api.laneblossom-dev.workers.dev'&&!(local&&['localhost','127.0.0.1'].includes(api.hostname)))return;
+    feeding=true;
+    const get=async path=>{const r=await fetch(api.origin+path,{cache:'no-store',headers:{Authorization:'Bearer '+code}});return r.ok?r.json():null};
+    const [t,p]=await Promise.allSettled([get('/api/state'),window.RNPoolData?Promise.resolve(null):get('/api/pool')]);
+    if(J('raid-notes-sched')?.me?.code!==code)return;
+    if(t.status==='fulfilled'&&t.value)feedTeam=t.value;
+    if(p.status==='fulfilled'&&p.value)feedPool=p.value;
+    lastFeed=Date.now();
+    document.querySelectorAll('[data-mywk]').forEach(render);
+  }catch{}finally{feeding=false}
+}
 function events(ws){const out={},put=(date,e)=>{(out[date]=out[date]||[]).push(e)},we=iso(addD(ws,6)),wsI=iso(ws);
+  const addEvent=(date,e)=>{const a=at(date,e.from),b=at(date,e.to);if(a.date>=wsI&&a.date<=we)put(a.date,{...e,start:a.clock,end:clockEnd(a,b),sort:a.minutes})};
   const T=teamData();
   if(T){const me=T.me.id,ov=(T.users?.[me]?.ov)||{};
     Object.entries(T.teams).forEach(([id,t])=>{if(!(t.members||[]).some(m=>m.uid===me))return;
-      (t.conf||[]).forEach(c=>{if(c.date<wsI||c.date>we)return;const off=ov[c.date]&&ov[c.date].off;
-        put(c.date,{from:c.from,to:c.to,name:t.name,what:'團練',kind:'tm',off,warn:!!c.warn,href:'sched.html#t='+id})})})}
+      (t.conf||[]).forEach(c=>{const off=ov[c.date]&&ov[c.date].off;
+        addEvent(c.date,{from:c.from,to:c.to,name:t.name,what:'團練',kind:'tm',off,warn:!!c.warn,href:'sched.html#t='+id})})})}
   const Pd=poolData();
   if(Pd){const me=Pd.me;
     Object.entries(Pd.groups).forEach(([id,g])=>{if(!(g.members||[]).includes(me))return;
-      (g.sess||[]).forEach(s=>{if(s.state!=='lock'||s.date<wsI||s.date>we)return;if(!(s.lu||[]).some(x=>x&&x.uid===me))return;
+      (g.sess||[]).forEach(s=>{if(s.state!=='lock')return;if(!(s.lu||[]).some(x=>x&&x.uid===me))return;
         const off=(s.no||[]).includes(me),n=(s.lu||[]).filter(x=>x&&!(s.no||[]).includes(x.uid)).length,wait=!(s.ok||[]).includes(me)&&!off;
-        put(s.date,{from:s.from,to:s.from+120,name:g.name,what:s.rn||s.raid,kind:'pl',off,warn:n<8,wait,href:'pool.html#g='+id})});
+        addEvent(s.date,{from:s.from,to:s.from+120,name:g.name,what:s.rn||s.raid,kind:'pl',off,warn:n<8,wait,href:'pool.html#g='+id})});
       const st=g.st?.[me];if(st&&st.k!=='free'){const lab={busy:'暫停',today:'今天不排',week:'這週不排'}[st.k];
         for(let i=0;i<7;i++){const d=iso(addD(ws,i));if(st.k==='busy'||d<=st.until&&(st.k!=='today'||d===st.until))(out['_n'+d]=out['_n'+d]||[]).push(lab+'（'+g.name+'）')}}})}
   return out}
 let shown=null;
 function render(el){const now=mon(new Date());if(!shown)shown=now;const ws=shown,ev=events(ws),td=iso(new Date());
   const isNow=iso(ws)===iso(now);
-  let h=`<div class="wh"><h2>我的這週</h2><span class="rg">${ws.getMonth()+1}/${ws.getDate()} – ${addD(ws,6).getMonth()+1}/${addD(ws,6).getDate()}</span><span class="sp"></span>
+  let h=`<div class="wh"><h2>我的這週</h2><span class="rg">${ws.getMonth()+1}/${ws.getDate()} – ${addD(ws,6).getMonth()+1}/${addD(ws,6).getDate()}</span><span class="sp"></span><small>${esc(label)}</small>
     <button type="button" data-wk="-1">◀ 上一週</button><button type="button" class="now" data-wk="0"${isNow?' disabled':''}>回到這週</button><button type="button" data-wk="1">下一週 ▶</button></div><div class="wg">`;
   let any=false;
-  for(let i=0;i<7;i++){const d=addD(ws,i),k=iso(d),es=(ev[k]||[]).sort((a,b)=>a.from-b.from),ns=ev['_n'+k]||[];if(es.length)any=true;
+  for(let i=0;i<7;i++){const d=addD(ws,i),k=iso(d),es=(ev[k]||[]).sort((a,b)=>a.sort-b.sort),ns=ev['_n'+k]||[];if(es.length)any=true;
     h+=`<div class="wd${k===td?' td':''}${k<td?' past':''}"><div class="dh"><span>週${WD[i]}</span><span>${d.getMonth()+1}/${d.getDate()}</span></div>`+
-      es.map(e=>`<a class="ev ${e.kind}${e.warn?' warn':''}${e.off?' off':''}" href="${e.href}"><b>${tl(e.from)}–${tl(e.to)}${e.warn?'<span class="tg2">缺人</span>':''}${e.wait?'<span class="tg2" style="background:#d97706">待確認</span>':''}</b>${esc(e.name)}・${esc(e.what)}${e.off?'（你不打）':''}</a>`).join('')+
+      es.map(e=>`<a class="ev ${e.kind}${e.warn?' warn':''}${e.off?' off':''}" href="${e.href}"><b>${e.start}–${e.end}${e.warn?'<span class="tg2">缺人</span>':''}${e.wait?'<span class="tg2" style="background:#d97706">待確認</span>':''}</b>${esc(e.name)}・${esc(e.what)}${e.off?'（你不打）':''}</a>`).join('')+
       ns.map(n=>`<span class="nt">${esc(n)}</span>`).join('')+(es.length?'':'<span class="empty">沒有排</span>')+'</div>'}
   h+=`</div><div class="lg"><span><i style="background:#d97706"></i>固定團團練</span><span><i style="background:#0d9488"></i>揪團</span><span><i style="background:#dc2626"></i>缺人</span>${any?'':'<span>這週還沒有確定的場次</span>'}</div>`;
   el.innerHTML=h;
   el.onclick=e=>{const b=e.target.closest('[data-wk]');if(!b)return;const n=+b.dataset.wk;shown=n===0?mon(new Date()):addD(shown,7*n);render(el)}}
-function mount(){document.querySelectorAll('[data-mywk]').forEach(render)}
-return {mount,render};})();
+function mount(){const els=document.querySelectorAll('[data-mywk]');els.forEach(render);if(els.length)fetchWeek()}
+return {mount,render,time};})();
 """
