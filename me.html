@@ -109,6 +109,8 @@ body{background:var(--bg);color:var(--fg);margin:0}
 .sc a.btnlink{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--fg);border:1px solid color-mix(in srgb,var(--accent) 22%,var(--line));background:color-mix(in srgb,var(--accent) 7%,transparent);border-radius:10px;padding:6px 10px;font-size:.9rem}
 .sc[data-page=me] .raidbar,.sc[data-page=me] .bar.sticky,.sc[data-page=me] #noTeam,.sc[data-page=me] #weekView,.sc[data-page=me] #monthView,.sc[data-page=me] .demo{display:none!important}
 .sc #pReg,.sc #pDc,.sc #pWld{max-width:12em}
+.sc .savebar{position:sticky;bottom:10px;z-index:5;justify-content:flex-end;gap:8px;margin-top:12px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,#f59e0b 14%,var(--surface,var(--panel,#fff)));border:1px solid color-mix(in srgb,#f59e0b 55%,transparent)}
+.sc .savebar .hint{margin-right:auto}
 .sc .allics{flex:1 1 100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .sc .none{color:var(--muted,#9aa3b5);font-size:.9rem}
 /* 週表 */
@@ -387,14 +389,15 @@ html[data-skin="crystal"] .gn-nb{border-radius:999px}
   <section id="meView" hidden>
     <div class="card">
       <h2><i class="ic ic-user"></i> 個人資料 <span class="hint" id="pSaved" style="margin-left:auto"></span></h2>
-      <p class="hint">填一次就好。加入新團時會自動帶入，還是可以在加入時改。</p>
+      <p class="hint">填一次就好，改完按下面的「儲存」。加入新團時會自動帶入，還是可以在加入時改。</p>
       <div class="row"><label>遊戲 ID</label><input type="text" id="pIgn" placeholder="角色名稱"></div>
       <div class="row"><label>伺服器</label><select id="pReg" aria-label="地區"></select><select id="pDc" aria-label="資料中心" hidden></select><select id="pWld" aria-label="伺服器" hidden></select><input type="text" id="pWorld" placeholder="伺服器名稱" hidden maxlength="30"></div>
       <div class="row"><label>主職</label><select id="pMain"></select></div>
       <div class="row" style="align-items:flex-start"><label>其他會的職業</label><div id="pAlts" class="chips"></div></div>
+      <div class="row savebar" id="pSaveBar" hidden><span class="hint"><i class="ic ic-warn"></i> 有還沒儲存的修改</span><button type="button" class="pri" id="pSave"><i class="ic ic-check"></i> 儲存</button><button type="button" id="pCancel">取消</button></div>
     </div>
     <div class="card">
-      <h2><i class="ic ic-shield"></i> 我的團隊</h2>
+      <h2 id="teams"><i class="ic ic-shield"></i> 我的團隊</h2>
       <div id="pTeams"></div>
       <p class="hint">每一團的定位、職業、ID 可以不一樣，按「修改」就能換。</p>
       <div class="row"><button type="button" class="pri" id="meJoin"><i class="ic ic-link"></i> 用加入碼加入團隊</button><button type="button" id="meMake"><i class="ic ic-plus"></i> 我是團長，建立新團隊</button><a class="btnlink" id="meGo" href="sched.html"><i class="ic ic-cal"></i> 到團練排時間 →</a></div>
@@ -765,7 +768,9 @@ const SERVERS=[
 /* 存成「繁中服・伊弗利特」「國際服・日本 Mana・Chocobo」這種一行字（後端只有一個欄位） */
 function worldParse(v){v=v||'';for(const r of SERVERS)for(const d of r.dcs){const pre=r.n+(d.n?' '+d.n:'')+'・';if(v.startsWith(pre)){const w=v.slice(pre.length);return {r:r.id,d:d.n,w:d.w.includes(w)?w:'__other',o:d.w.includes(w)?'':w}}}
   return v?{r:'__other',d:'',w:'',o:v}:{r:'',d:'',w:'',o:''}}
-function worldUI(){const p=prof(),cur=worldParse(p.world);
+let pDraft=null; const PD=()=>pDraft||(pDraft=JSON.parse(JSON.stringify(prof())));
+function profDirty(){$('#pSaveBar').hidden=false;$('#pSaved').textContent=''}
+function worldUI(){const p=pDraft||prof(),cur=worldParse(p.world);
   const rs=$('#pReg'),ds=$('#pDc'),ws=$('#pWld'),oi=$('#pWorld');
   const st=worldUI.st||(worldUI.st=cur);
   rs.innerHTML='<option value="">（選地區）</option>'+SERVERS.map(r=>`<option value="${r.id}"${r.id===st.r?' selected':''}>${r.n}</option>`).join('')+`<option value="__other"${st.r==='__other'?' selected':''}>其他（自己輸入）</option>`;
@@ -776,9 +781,9 @@ function worldUI(){const p=prof(),cur=worldParse(p.world);
   oi.hidden=!(st.r==='__other'||st.w==='__other'); if(!oi.hidden&&document.activeElement!==oi)oi.value=st.o||'';}
 function worldSave(){const st=worldUI.st,R_=SERVERS.find(r=>r.id===st.r);let v='';
   if(st.r==='__other')v=st.o||'';else if(R_&&st.w)v=R_.n+(st.d?' '+st.d:'')+'・'+(st.w==='__other'?(st.o||''):st.w);
-  if(st.w==='__other'&&!st.o)v='';prof().world=v.slice(0,30);profSaved()}
+  if(st.w==='__other'&&!st.o)v='';PD().world=v.slice(0,30);profDirty()}
 function renderMe(){
-  const p=prof();
+  const p=pDraft||prof();
   $('#pIgn').value=p.ign||''; worldUI();
   $('#pMain').innerHTML='<option value="">（還沒選）</option>'+Object.entries(JOBS).map(([r,js])=>`<optgroup label="${RN[r]}">${js.map(j=>`<option${j===p.main?' selected':''}>${j}</option>`).join('')}</optgroup>`).join('');
   $('#pAlts').innerHTML=Object.entries(JOBS).map(([r,js])=>`<div class="grp">${RN[r]}</div>`+js.filter(j=>j!==p.main).map(j=>`<label><input type="checkbox" data-alt="${j}"${p.alts.includes(j)?' checked':''}>${j}</label>`).join('')).join('');
@@ -1000,13 +1005,16 @@ let codeShown=false;
 $('#codeEye').addEventListener('click',()=>{codeShown=!codeShown;renderMe()});
 $('#codeCopy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(db.me.code);e.target.textContent='已複製'}catch(_){}});
 /* 個人資料 */
-$('#pIgn').addEventListener('input',e=>{prof().ign=e.target.value.trim();profSaved()});
+$('#pIgn').addEventListener('input',e=>{PD().ign=e.target.value.trim();profDirty()});
 $('#pWorld').addEventListener('input',e=>{worldUI.st.o=e.target.value.trim();worldSave()});
 $('#pReg').addEventListener('change',e=>{worldUI.st={r:e.target.value,d:'',w:'',o:''};worldUI();if(e.target.value==='__other')$('#pWorld').focus();worldSave()});
 $('#pDc').addEventListener('change',e=>{worldUI.st.d=e.target.value;worldUI.st.w='';worldUI();worldSave()});
 $('#pWld').addEventListener('change',e=>{worldUI.st.w=e.target.value;worldUI();if(e.target.value==='__other')$('#pWorld').focus();worldSave()});
-$('#pMain').addEventListener('change',e=>{const p=prof();p.main=e.target.value;p.alts=p.alts.filter(j=>j!==p.main);profSaved();renderMe()});
-$('#pAlts').addEventListener('change',e=>{const j=e.target.dataset.alt;if(!j)return;const p=prof();p.alts=e.target.checked?[...new Set([...p.alts,j])]:p.alts.filter(x=>x!==j);profSaved()});
+$('#pMain').addEventListener('change',e=>{const p=PD();p.main=e.target.value;p.alts=p.alts.filter(j=>j!==p.main);profDirty();renderMe()});
+$('#pAlts').addEventListener('change',e=>{const j=e.target.dataset.alt;if(!j)return;const p=PD();p.alts=e.target.checked?[...new Set([...p.alts,j])]:p.alts.filter(x=>x!==j);profDirty()});
+$('#pSave').addEventListener('click',()=>{if(!pDraft)return;Object.assign(prof(),pDraft);pDraft=null;$('#pSaveBar').hidden=true;profSaved();renderMe();toast('✓ 個人資料已儲存',true)});
+$('#pCancel').addEventListener('click',()=>{pDraft=null;worldUI.st=null;$('#pSaveBar').hidden=true;renderMe()});
+addEventListener('beforeunload',e=>{if(pDraft){e.preventDefault();e.returnValue=''}});
 $('#pTeams').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(b)openJoin(b.dataset.edit,false)});
 
 /* 身分 */
@@ -1028,6 +1036,7 @@ render();
 (function(){const q=new URLSearchParams(location.search);const tm=q.get('team');
   if(tm&&db.teams[tm]){db.cur=tm;save();render()}
   if(PAGE!=='me'&&/^#(me|qr|login)$/.test(location.hash)){location.replace('me.html'+(location.hash==='#me'?'':location.hash));return}
+  if(location.hash==='#teams'){setTimeout(()=>$('#teams').scrollIntoView({behavior:'smooth',block:'start'}),300)}
   if(location.hash==='#qr'){history.replaceState(null,'',location.pathname);setTimeout(openPhone,200)}
   if(location.hash==='#login'){history.replaceState(null,'',location.pathname);setTimeout(()=>{$('#restore').focus();$('#restore').scrollIntoView({block:'center'})},200)}
   if(PAGE!=='me'&&location.hash==='#fill'&&team()){history.replaceState(null,'',location.pathname);document.querySelector('[data-view=month]').click();$('#tplNudge').hidden=false;setTimeout(()=>$('#tplCard').scrollIntoView({behavior:'smooth',block:'start'}),200)}
@@ -1149,6 +1158,8 @@ addEventListener('resize',function(){h=G.offsetHeight;off()});off();
 .rnu-h{display:flex;gap:10px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .rnu-h .rnu-av{width:40px;height:40px;font-size:.85rem}
 .rnu-h>div{flex:1;min-width:0}.rnu-go{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;text-decoration:none;font-size:.78rem;font-weight:700;color:#fff;background:var(--accent,#3b6fd8);border-radius:999px;padding:6px 11px}.rnu-go:hover{filter:brightness(1.1)}
+.rnu-save{display:flex;gap:6px;justify-content:flex-end;margin:6px 0}.rnu-save[hidden],.rnu-saved[hidden]{display:none}.rnu-save button{all:unset;cursor:pointer;font-size:.8rem;padding:5px 12px;border-radius:999px;border:1px solid var(--line)}.rnu-save button[data-act=save]{background:var(--accent,#3b6fd8);color:#fff;border-color:transparent;font-weight:700}.rnu-saved{margin:4px 0;font-size:.78rem;color:#16a34a;text-align:right}
+.rnu-f2{border-top:0;margin-top:8px;padding-top:0}.rnu-f2 .rnu-a{display:grid;grid-template-columns:auto 1fr;column-gap:6px;align-items:center;flex:1;border-radius:10px;padding:7px 10px;font-size:.82rem;font-weight:700}.rnu-f2 .rnu-a .ic{grid-row:span 2}.rnu-f2 .rnu-a small{font-size:.7rem;color:var(--muted);font-weight:400}.rnu-f2 .rnu-a:hover{border-color:var(--accent,#3b6fd8)}
 .rnu-h b{display:block;font-size:1rem}.rnu-h small{color:var(--muted)}
 .rnu-sec{font-size:.72rem;color:var(--muted);letter-spacing:.08em;margin:10px 0 4px}
 .rnu-t{border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:6px}
@@ -1200,18 +1211,20 @@ function render(box){
   box.querySelector('.rnu-b').innerHTML='<span class="'+avCls+'">'+esc(av)+'</span><span class="rnu-nm">'+(me?esc(p.ign||'使用者設定'):'使用者設定')+'</span>';
   var h;
   if(!me){
-    h='<div class="rnu-h"><span class="rnu-av">?</span><div><b>還沒設定</b><small>第一次使用</small></div><a class="rnu-go" href="me.html"><i class="ic ic-gear"></i> 個人設定</a></div>'
+    h='<div class="rnu-h"><span class="rnu-av">?</span><div><b>還沒設定</b><small>第一次使用</small></div><a class="rnu-go" href="me.html"><i class="ic ic-gear"></i> 開始設定</a></div>'
      +'<p class="rnu-demo" style="margin-top:10px">填好遊戲 ID 和主職，之後加入團隊、開小抄都會自動帶入。</p>'
      +'<div class="rnu-f"><a class="rnu-a" href="me.html"><i class="ic ic-user"></i> 開始設定</a><a class="rnu-a" href="me.html#login"><i class="ic ic-key"></i> 我有同步碼</a></div>';
   } else {
     var opts='<option value="">（還沒選）</option>'+['t','h','d'].map(function(k){return '<optgroup label="'+RN[k]+'">'+JOBS[k].map(function(j){return '<option'+(j===p.main?' selected':'')+'>'+j+'</option>'}).join('')+'</optgroup>'}).join('');
     var code=me.code||'', mask=code.replace(/[A-Z0-9]/gi,'•');
-    h='<div class="rnu-h"><span class="'+avCls+'">'+esc(av)+'</span><div><b>'+esc(p.ign||'還沒填遊戲 ID')+'</b><small>'+(p.main?esc(p.main)+(r?'・'+RN[r]:''):'還沒選主職')+(p.world?'・'+esc(p.world):'')+'</small></div><a class="rnu-go" href="me.html"><i class="ic ic-gear"></i> 個人設定</a></div>'
+    h='<div class="rnu-h"><span class="'+avCls+'">'+esc(av)+'</span><div><b>'+esc(p.ign||'還沒填遊戲 ID')+'</b><small>'+(p.main?esc(p.main)+(r?'・'+RN[r]:''):'還沒選主職')+(p.world?'・'+esc(p.world):'')+'</small></div></div>'
      +'<div class="rnu-sec"><i class="ic ic-user"></i> 使用者設定</div>'
      +'<label class="rnu-fl">遊戲 ID<input type="text" data-k="ign" value="'+esc(p.ign||'')+'" placeholder="角色名稱"></label>'
      +'<label class="rnu-fl">主職<select data-k="main">'+opts+'</select></label>'
      +'<div class="rnu-fl">伺服器<a href="me.html" style="color:inherit">'+(p.world?esc(p.world):'<span style="color:var(--muted)">還沒選</span>')+' ✎</a></div>'
-     +'<a class="rnu-more" href="me.html">完整個人設定：其他會的職業、我的團隊 →</a>'
+     +'<div class="rnu-save" hidden><button type="button" data-act="save">儲存</button><button type="button" data-act="cancel">取消</button></div><p class="rnu-saved" hidden>✓ 已儲存</p>'
+     
+     +'<div class="rnu-f rnu-f2"><a class="rnu-a" href="me.html"><i class="ic ic-user"></i> 詳細資料<small>職業、伺服器</small></a><a class="rnu-a" href="me.html#teams"><i class="ic ic-users"></i> 我的團隊<small>加入或建立團隊</small></a></div>'
      +'<div class="rnu-sec"><i class="ic ic-key"></i> 同步碼</div>'
      +'<div class="rnu-code"><code>'+(shown?esc(code):mask)+'</code><button type="button" data-act="eye">'+(shown?'隱藏':'顯示')+'</button><button type="button" data-act="copy">複製</button></div>'
      +'<p class="rnu-demo">在另一台裝置輸入同步碼，就是同一個人、資料同步。只有你自己看得到，<b>不要分享給別人</b>。</p>'
@@ -1222,10 +1235,12 @@ function render(box){
 }
 function bind(box){
   var pnl=box.querySelector('.rnu-p'), t=null;
-  pnl.addEventListener('input',function(e){var k=e.target.dataset&&e.target.dataset.k;if(!k)return;var db=load();if(!db||!db.me)return;
-    db.me.prof=db.me.prof||{};db.me.prof[k]=e.target.value.trim();clearTimeout(t);t=setTimeout(function(){saveDb(db);var p=db.me.prof;var hb=box.querySelector('.rnu-h b');if(hb)hb.textContent=p.ign||'還沒填遊戲 ID';var nm=box.querySelector('.rnu-nm');if(nm)nm.textContent=p.ign||'使用者設定'},400)});
-  pnl.addEventListener('change',function(e){if(e.target.tagName==='SELECT'){var db=load();db.me.prof=db.me.prof||{};db.me.prof.main=e.target.value;saveDb(db);render(box)}});
+  function dirty(){var sb=box.querySelector('.rnu-save');if(sb)sb.hidden=false}
+  pnl.addEventListener('input',function(e){if(e.target.dataset&&e.target.dataset.k)dirty()});
+  pnl.addEventListener('change',function(e){if(e.target.dataset&&e.target.dataset.k)dirty()});
   pnl.addEventListener('click',function(e){var a=e.target.closest('[data-act]');if(!a)return;e.stopPropagation();
+    if(a.dataset.act==='save'){var db=load();if(!db||!db.me)return;db.me.prof=db.me.prof||{};pnl.querySelectorAll('[data-k]').forEach(function(x){db.me.prof[x.dataset.k]=x.value.trim()});saveDb(db);render(box);var ok=box.querySelector('.rnu-saved');if(ok){ok.hidden=false;setTimeout(function(){ok.hidden=true},1500)};return}
+    if(a.dataset.act==='cancel'){render(box);return}
     if(a.dataset.act==='eye'){shown=!shown;render(box)}
     else{var db=load();try{navigator.clipboard.writeText(db.me.code);a.textContent='已複製'}catch(_){}}});
 }
