@@ -27,10 +27,38 @@ html[data-skin="crystal"]:not([data-home]) body{background-image:radial-gradient
 html[data-skin="crystal"]:not([data-home]) h1,html[data-skin="crystal"]:not([data-home]) h2{font-family:"Noto Serif TC",serif}
 html[data-skin="future"]:not([data-home]) h1{letter-spacing:.04em}
 html[data-skin]:not([data-home]) body:not(:has(#tl)) .st{color:var(--on-badge)}
+.bdg{display:inline-block;vertical-align:middle;border-radius:50%}
 .ttl{display:inline-flex;align-items:center;gap:2px;vertical-align:-3px;margin-left:3px;flex:none}
 .ttx{font-size:.66rem;font-weight:800;padding:0 5px;border-radius:5px;white-space:nowrap;margin-left:4px;vertical-align:1px}
 .ttx.T{color:#1d4ed8;background:color-mix(in srgb,#2563eb 12%,transparent)}.ttx.H{color:#15803d;background:color-mix(in srgb,#16a34a 12%,transparent)}.ttx.D{color:#b91c1c;background:color-mix(in srgb,#dc2626 11%,transparent)}.ttx.A{color:#a16207;background:color-mix(in srgb,#eab308 18%,transparent)}.ttx.J{color:#6d28d9;background:color-mix(in srgb,#7c3aed 11%,transparent)}.tn{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;border-radius:8px;background:var(--accent,#3b6fd8);color:#fff;font-size:.62rem;padding:0 3px}
 .ttx.N{color:#4d7c0f;background:color-mix(in srgb,#65a30d 14%,transparent)}
+
+.mywk{border:1px solid color-mix(in srgb,var(--line) 50%,var(--fg) 25%);border-radius:14px;background:var(--surface,#fff);padding:12px 14px;margin:0 0 16px}
+.mywk .wh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.mywk .wh h2{margin:0;font-size:1.1rem;display:flex;align-items:center;gap:6px}
+.mywk .wh .rg{font-weight:700;font-variant-numeric:tabular-nums}
+.mywk .wh .sp{flex:1}
+.mywk .wh button{font:inherit;font-size:.82rem;padding:4px 10px;border-radius:8px;border:1px solid color-mix(in srgb,var(--line) 45%,var(--fg) 30%);background:color-mix(in srgb,var(--fg) 5%,var(--surface,#fff));color:var(--fg);cursor:pointer}
+.mywk .wh button.now{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.mywk .wh button[disabled]{opacity:.4;cursor:default}
+.mywk .wg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+@media (max-width:760px){.mywk .wg{grid-template-columns:1fr}}
+.mywk .wd{border:1px solid color-mix(in srgb,var(--line) 60%,transparent);border-radius:10px;padding:6px;min-height:88px;display:flex;flex-direction:column;gap:4px;background:color-mix(in srgb,var(--fg) 2%,transparent)}
+.mywk .wd.td{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.mywk .wd.past{opacity:.55}
+.mywk .wd .dh{display:flex;justify-content:space-between;font-size:.76rem;color:var(--muted);font-weight:700}
+.mywk .wd.td .dh{color:var(--accent)}
+.mywk .ev{display:block;text-decoration:none;color:var(--fg);border-radius:7px;padding:4px 6px;font-size:.74rem;line-height:1.35;border-left:4px solid}
+.mywk .ev b{display:block;font-variant-numeric:tabular-nums;font-size:.78rem}
+.mywk .ev.tm{border-left-color:#d97706;background:color-mix(in srgb,#f59e0b 12%,transparent)}
+.mywk .ev.pl{border-left-color:#0d9488;background:color-mix(in srgb,#0d9488 12%,transparent)}
+.mywk .ev.warn{border-left-color:#dc2626;background:color-mix(in srgb,#dc2626 10%,transparent)}
+.mywk .ev.off{opacity:.55;text-decoration:line-through}
+.mywk .ev .tg2{display:inline-block;font-size:.62rem;font-weight:800;padding:0 4px;border-radius:4px;background:#dc2626;color:#fff;margin-left:3px}
+.mywk .nt{font-size:.68rem;color:var(--muted);padding:2px 4px;border-radius:6px;background:color-mix(in srgb,var(--fg) 6%,transparent)}
+.mywk .empty{font-size:.72rem;color:var(--muted);margin-top:auto}
+.mywk .lg{display:flex;gap:12px;flex-wrap:wrap;font-size:.72rem;color:var(--muted);margin-top:8px}
+.mywk .lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 </style>
 
 <meta charset="utf-8">
@@ -260,6 +288,22 @@ html[data-skin="crystal"] .gn-nb{border-radius:999px}
 .pl .stk{display:inline-block;vertical-align:-3px;flex:none}
 .pl .lvl{display:inline-flex;align-items:center;gap:3px;font-size:.66rem;font-weight:700;color:var(--muted);white-space:nowrap}
 .pl .lvl.l0{color:#be123c}.pl .lvl.l4{color:#44403c}
+.pl .rl2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pl .seg.sm button{padding:3px 9px;font-size:.76rem}
+.pl .rl3{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px;font-size:.76rem}
+.pl .rl3 small{color:#d97706;font-weight:700}.pl .rl3 small.tl{color:var(--muted);font-weight:400}
+.pl .tot{display:inline-flex;align-items:center;gap:3px;color:var(--muted)}.pl .tot input{width:3.4em;font:inherit;font-size:.76rem;padding:1px 4px;border-radius:6px;border:1px solid var(--pl-line);background:var(--surface);color:var(--fg);text-align:right}
+.pl .gotb{padding:2px 9px!important;font-size:.74rem!important;border-radius:999px!important}
+.pl .gotb.on{background:color-mix(in srgb,var(--ok) 16%,transparent)!important;border-color:var(--ok)!important;color:var(--ok)!important;font-weight:800}
+.pl .wko{display:inline-flex;align-items:center;gap:4px;color:var(--muted)}.pl .wko select{font:inherit;font-size:.76rem;padding:1px 4px;border-radius:6px;border:1px solid var(--pl-line);background:var(--surface);color:var(--fg)}
+.pl .mtg{font-size:.62rem;font-weight:800;padding:0 4px;border-radius:4px;margin-left:3px;white-space:nowrap}.pl .mtg.g{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}.pl .mtg.w{background:color-mix(in srgb,#f59e0b 20%,transparent);color:#b45309}
+.pl .lvchip{display:inline-flex!important;align-items:center;gap:5px;padding:3px 9px!important;border-radius:999px!important;font-size:.78rem!important;font-weight:700}
+.pl .lvchip i{font-style:normal;font-size:.62rem;color:var(--muted)}
+.pl .lvpop{display:flex;flex-direction:column;gap:2px;margin-top:4px;padding:4px;border:1px solid var(--pl-line);border-radius:10px;background:var(--surface)}
+.pl .lvpop button{display:grid!important;grid-template-columns:22px 3.6em 1fr;align-items:center;gap:6px;text-align:left;border:0!important;border-radius:7px!important;padding:3px 6px!important;font-size:.8rem!important;background:transparent!important}
+.pl .lvpop button:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)!important}
+.pl .lvpop button.on{background:color-mix(in srgb,var(--accent) 16%,transparent)!important;font-weight:800}
+.pl .lvpop small{color:var(--muted);font-size:.7rem}
 .pl .lvs{display:flex;gap:4px;margin-top:2px}
 .pl .lvs button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 2px!important;font-size:.66rem!important;flex:1;border-radius:8px!important;line-height:1.1}
 .pl .lvs button.on{border-color:var(--accent)!important;background:color-mix(in srgb,var(--accent) 12%,transparent)!important;color:var(--fg);font-weight:800}
@@ -273,10 +317,20 @@ html[data-skin="crystal"] .gn-nb{border-radius:999px}
 .pl .want{font-size:.66rem;font-weight:700;margin-left:2px}.pl .want.need{color:#e11d48}.pl .want.help{color:var(--muted)}
 .pl .crown{color:#d97706;font-size:.7rem;font-weight:800;margin-left:3px}
 /* 時間條（跟團練共用） */
-.pl .tbr{display:grid;grid-template-columns:2.4em 1fr 6.6em;gap:6px;align-items:center;padding:2px 0}
-.pl .tbr .d{font-size:.78rem;color:var(--muted)}.pl .tbr .t{font-size:.7rem;color:var(--fg);font-variant-numeric:tabular-nums;padding-bottom:12px}
+.pl dialog.wide{max-width:820px}
+.pl .tsum{display:flex!important;flex-direction:column;gap:2px;width:100%;text-align:left;padding:8px 10px!important;border-radius:10px!important}
+.pl .tsum .r1{display:grid;grid-template-columns:2.2em 1fr 6.4em;gap:8px;align-items:center;font-size:.76rem;font-variant-numeric:tabular-nums}.pl .tsum .r1 i{font-style:normal;font-weight:800}.pl .tsum .r1 em{font-style:normal;text-align:right}.pl .tsum .r1.off em{color:var(--muted)}
+.pl .tsum .mb{display:grid;grid-template-columns:repeat(22,1fr);height:12px;border-radius:4px;overflow:hidden;background:color-mix(in srgb,var(--fg) 7%,transparent)}
+.pl .tsum .mb s{text-decoration:none}.pl .tsum .mb s.on{background:#22c55e}.pl .tsum .mb s.h3{box-shadow:inset 1px 0 0 color-mix(in srgb,var(--fg) 18%,transparent)}
+.pl .tsum .mbl{position:relative;height:10px;font-size:.58rem;color:var(--muted)}.pl .tsum .mbl b{position:absolute;font-weight:400;transform:translateX(-50%)}
+.pl .tsum .mbl b:first-child{transform:none}
+.pl .tsum>b{margin-top:6px;font-size:.8rem;color:var(--accent)}
+.pl .tbr{padding:4px 0 2px}
+.pl .tbr .th{display:flex;align-items:center;gap:8px;font-size:.8rem;margin-bottom:3px}
+.pl .tbr .d{font-weight:800;width:2.6em}.pl .tbr .t{font-variant-numeric:tabular-nums;color:var(--fg)}.pl .tbr .t.off{color:var(--muted)}
+.pl .tbr .x{margin-left:auto;padding:0 8px!important;font-size:.7rem!important;border-radius:6px!important;line-height:1.6}
 .pl .tbar{position:relative;touch-action:none;user-select:none;cursor:crosshair;padding-bottom:12px}
-.pl .tb-cells{display:grid;grid-template-columns:repeat(var(--n),1fr);height:18px;border:1px solid var(--pl-line);border-radius:5px;overflow:hidden;background:color-mix(in srgb,var(--fg) 4%,transparent)}
+.pl .tb-cells{display:grid;grid-template-columns:repeat(var(--n),1fr);height:26px;border:1px solid var(--pl-line);border-radius:6px;overflow:hidden;background:color-mix(in srgb,var(--fg) 4%,transparent)}
 .pl .tb-c{border-left:1px solid color-mix(in srgb,var(--pl-line) 40%,transparent)}.pl .tb-c:first-child{border-left:0}.pl .tb-c.hr{border-left-color:var(--pl-line)}
 .pl .tb-c.on{background:color-mix(in srgb,#22c55e 70%,transparent)}.pl .tb-c.pv{background:color-mix(in srgb,var(--accent) 55%,transparent)}
 .pl .tb-lab{position:absolute;left:0;right:0;bottom:0;height:11px;font-size:.58rem;color:var(--muted)}.pl .tb-lab span{position:absolute;transform:translateX(-50%)}
@@ -321,7 +375,7 @@ html[data-skin="crystal"] .gn-nb{border-radius:999px}
 .pl .glc .st3{font-size:.74rem;font-weight:800;padding:1px 8px;border-radius:999px;color:#fff}
 .pl .backl{display:inline-block;margin:0 0 4px;font-size:.86rem;color:var(--accent);text-decoration:none;font-weight:700}
 html:not([data-theme="dark"]) .pl button{background-color:color-mix(in srgb,var(--fg) 5%,var(--surface,#fff))}
-html:not([data-theme="dark"]) .pl button:hover{background-color:color-mix(in srgb,var(--accent) 12%,var(--surface,#fff))}
+html:not([data-theme="dark"]) .pl button:not(.on):not(.pri):not(.nowb):hover{background-color:color-mix(in srgb,var(--accent) 12%,var(--surface,#fff))}
 html:not([data-theme="dark"]) .pl button.pri{background:var(--fg);color:var(--bg)}
 html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .pl .lvs button.on,html:not([data-theme="dark"]) .pl .ttls button.on{box-shadow:inset 0 0 0 2px var(--accent)}
 </style>
@@ -329,6 +383,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 <main class="pl" id="pl">
 <div class="pv">預覽版：資料是模擬的 12 人群組，只存在這台電腦，還沒接雲端。<button type="button" id="reset">重設模擬資料</button></div>
 <section id="gList" hidden>
+  <div class="mywk" data-mywk></div>
   <div class="glh"><h2>我的揪團群組</h2><span class="sp"></span><button type="button" id="glJoin">用加入碼加入</button><button type="button" class="pri" id="glMake">建立新群組</button></div>
   <div class="glg" id="glGrid"></div>
 </section>
@@ -357,26 +412,34 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
   <div class="card gcard"><h2>這群組怎麼排我</h2>
     <div class="lbl">補位順序 <span class="hint" style="font-weight:400">（上面優先；職業清單在<a href="me.html">個人設定</a>改）</span></div>
     <div class="ord" id="myJobs"></div>
-    <div class="lbl">在刷的本</div>
-    <div id="myRaids"></div>
+    <div class="lbl">在這群組掛的稱號 <span class="hint" style="font-weight:400">（照上面要打的職業解鎖）</span></div>
+    <div id="myCrys"></div>
   </div>
   <div class="card gcard"><h2>我在這群組的時間 <span class="hint" id="tplHint"></span></h2>
-    <div id="tpl"></div>
-    <div class="tbtools"><button type="button" id="reTpl">重新套用個人設定的時間</button></div>
+    <button type="button" class="tsum" id="tplOpen"><span id="tplSum"></span><b>點這裡編輯時間</b></button>
     <div class="offs" id="offList"></div>
     <div class="clash" id="clashList"></div>
   </div>
   <div class="sideh"><i class="ic ic-user"></i>個人<span>所有群組共用</span></div>
+  <div class="card"><h2>我的坐騎進度</h2>
+    <div class="hint" style="margin:-4px 0 6px">想刷、熟度、已有坐騎、圖騰都是跟著人走：在這裡改，其他群組也會一起變。這裡列的是這群組在刷的本。</div>
+    <div id="myRaids"></div>
+  </div>
   <div class="card"><h2><span id="meName"></span></h2>
-    <div class="lbl">我的稱號 <span class="hint" style="font-weight:400">（照會的職業自動解鎖，挑一個掛上）</span></div>
-    <div id="myCrys"></div>
     <div class="lbl">坦的時候</div>
     <div class="seg" id="myTp"></div>
-    <div class="lbl"><a href="me.html">遊戲 ID、伺服器、會的職業 → 個人設定</a></div>
+    <div class="lbl"><a href="me.html">遊戲 ID、伺服器、會的職業、預設稱號 → 個人設定</a></div>
   </div>
 </div>
 </div>
 </div>
+<dialog id="tplDlg" class="wide"><form method="dialog">
+  <h3>我在「<span id="tplG"></span>」的時間</h3>
+  <div class="hint" style="margin-bottom:8px">只影響這個群組；團練和其他群組不會變</div>
+  <div class="tbtools" style="margin:0 0 8px"><span class="hint">一次套用到有時段的日子：</span><button type="button" data-pre="1140|1380">19–23</button><button type="button" data-pre="1200|1440">20–24</button><button type="button" data-pre="1260|1560">21–02</button></div>
+  <div id="tpl"></div>
+  <div class="dact"><button type="button" id="reTpl">改回跟個人設定一樣</button><span style="flex:1"></span><button value="ok" class="pri">完成</button></div>
+</form></dialog>
 <dialog id="setDlg"><form method="dialog">
   <h3>群組設定</h3>
   <div class="row"><label>名稱 <input type="text" id="sName" maxlength="24"></label></div>
@@ -386,7 +449,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
   <div class="xv" id="sVer"></div>
   <div class="xl" id="sList"></div>
   <div class="lbl">誰可以開團、調整名單</div>
-  <div class="seg" id="sOpen"><button type="button" data-o="all">所有人</button><button type="button" data-o="staff">只有會長和幹部</button></div>
+  <div class="seg" id="sOpen"><button type="button" data-o="all">所有人</button><button type="button" data-o="staff">只有團主和幹部</button></div>
   <div class="row"><label>每場至少 <input type="number" id="sExp" min="0" max="8" style="width:4em"> 個熟手</label><span class="hint">熟手＝自選半熟以上</span></div>
   <div class="dact"><button value="cancel">取消</button><button value="ok" class="pri" id="sOk">儲存</button></div>
 </form></dialog>
@@ -400,9 +463,9 @@ const ONE={'騎士':'給你一對翅膀','戰士':'自己奶自己','暗黑騎�
  '黑魔法師':'移動是什麼','召喚師':'我的蠻神有點大','赤魔法師':'赤菩薩','繪靈法師':'慧玲法師'};
 /* 稱號：c=類別(T坦 H補 D輸出 A全能 J單一職業)、top=最高級 */
 function titlesOf(js,tp){js=(js||[]).filter(Boolean);const k={};js.forEach(j=>{const x=SUB(j);k[x]=(k[x]||0)+1});const p={tp},out=[];
-  const add=(id,n,c,d,top)=>out.push({id,n,c,d,top:!!top});
+  const add=(id,n,c,d,top,f)=>out.push({id,n,c,d,top:!!top,f:f||id});
   add('sprout','豆芽初見','N','新手、剛開始打，請多指教');
-  if(js.length===1)add('one',ONE[js[0]]||js[0]+'一筋','J','只玩'+js[0]);
+  if(js.length===1)add('one',ONE[js[0]]||js[0]+'一筋','J','只玩'+js[0],0,JCO[js[0]]?'one-'+JCO[js[0]]:'');
   if((k.T||0)===4){add('tank','護國神盾','T','四坦都會');if(p.tp==='any')add('tank2','真・護國神盾','T','四坦都會，MT、ST 都敢打',1)}
   const P2=(k.P||0)===2,B2=(k.B||0)===2;
   if(P2)add('pure','血條保母','H','白魔、占星都會');if(B2)add('shield','預防勝於治療','H','學者、賢者都會');
@@ -416,7 +479,10 @@ function titlesOf(js,tp){js=(js||[]).filter(Boolean);const k={};js.forEach(j=>{c
 const crysMiss=js=>{const k=new Set((js||[]).map(SUB));return ['T','P','B','M','R','C'].filter(x=>!k.has(x)).map(x=>SUBN[x])};
 const titleOf=(js,tp,id)=>id?titlesOf(js,tp).find(t=>t.id===id)||null:null;
 const TC={T:'#2563eb',H:'#16a34a',D:'#dc2626',A:'#eab308',J:'#7c3aed',N:'#65a30d'};
-function badge(t,sz){sz=sz||15;const c=TC[t.c];
+const JCO={'騎士':'pld','戰士':'war','暗黑騎士':'drk','絕槍戰士':'gnb','白魔法師':'whm','學者':'sch','占星術士':'ast','賢者':'sge','武僧':'mnk','龍騎士':'drg','忍者':'nin','武士':'sam','釤鐮客':'rpr','蝰蛇劍士':'vpr','吟遊詩人':'brd','機工士':'mch','舞者':'dnc','黑魔法師':'blm','召喚師':'smn','赤魔法師':'rdm','繪靈法師':'pct'};
+/* 有畫好的徽章圖就用圖，沒有才用簡易向量 */
+function badge(t,sz){sz=sz||19;if(t.f)return `<img class="bdg" src="img/badges/${t.f}.webp" width="${sz}" height="${sz}" alt="" loading="lazy">`;return vbadge(t,sz)}
+function vbadge(t,sz){const c=TC[t.c];
   const g={T:'<path d="M8 3.2l3.6 1.3v3c0 2.4-1.6 4.1-3.6 5-2-.9-3.6-2.6-3.6-5v-3z"/>',H:'<path d="M6.8 3.8h2.4v3h3v2.4h-3v3H6.8v-3h-3V6.8h3z"/>',D:'<path d="M11.8 3.2l1 1-5.6 5.6.9.9-.8.8-.9-.9-1.6 1.6-1-1 1.6-1.6-.9-.9.8-.8.9.9z"/>',A:'<path d="M8 2.6l3.2 4.2L8 13.4 4.8 6.8z"/>',N:'<rect x="7.3" y="7.6" width="1.4" height="5.6" rx=".7"/><path d="M7.9 8.6C5.4 8.8 3.6 7.2 3.5 4.6c2.5-.2 4.3 1.4 4.4 4zM8.1 7.6c.1-2.2 1.7-3.6 3.9-3.4-.1 2.1-1.8 3.5-3.9 3.4z"/>',J:'<path d="M8 3.4l1.4 2.9 3.2.4-2.3 2.2.6 3.2L8 10.6l-2.9 1.5.6-3.2-2.3-2.2 3.2-.4z"/>'}[t.c];
   return t.top?`<svg width="${sz}" height="${sz}" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.5" fill="${c}"/><g fill="#fff">${g}</g></svg>`
     :`<svg width="${sz}" height="${sz}" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.9" fill="#fff" stroke="${c}" stroke-width="1.2"/><g fill="${c}">${g}</g></svg>`}
@@ -427,8 +493,52 @@ const idsOf=p=>(Array.isArray(p&&p.titles)?p.titles:(p&&p.title?[p.title]:[])).s
 const tags=(js,tp,ids,txt)=>{const ts=(ids||[]).map(id=>titleOf(js,tp,id)).filter(Boolean);return ts.map((t,i)=>tag(t,txt&&i===0)).join('')};
 const toggle=(ids,id)=>{ids=(ids||[]).slice();const i=ids.indexOf(id);if(i>=0){ids.splice(i,1);return {ids}}if(ids.length>=MAX)return {ids,full:true};ids.push(id);return {ids}};
 /* 挑稱號的按鈕：已選的標 1、2、3，第一個是主要稱號 */
-const picker=(js,tp,ids)=>{const all=titlesOf(js,tp);return all.map(t=>{const n=ids.indexOf(t.id);return `<button type="button" data-ttl="${t.id}" title="${esc(t.d)}" class="${n>=0?'on':''}">${n>=0?`<b class="tn">${n===0?'主':n+1}</b>`:''}${badge(t,16)}${esc(t.n)}</button>`}).join('')};
+const picker=(js,tp,ids)=>{const all=titlesOf(js,tp);ids=(ids||[]).filter(id=>all.some(t=>t.id===id));return all.map(t=>{const n=ids.indexOf(t.id);return `<button type="button" data-ttl="${t.id}" title="${esc(t.d)}" class="${n>=0?'on':''}">${n>=0?`<b class="tn">${n===0?'主':n+1}</b>`:''}${badge(t,22)}${esc(t.n)}</button>`}).join('')};
 return {titlesOf,titleOf,crysMiss,badge,tag,tags,idsOf,toggle,picker,MAX,SUBN};})();
+</script>
+<script>
+window.RNWeek=(()=>{
+const WD=['一','二','三','四','五','六','日'];
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const wdi=d=>(d.getDay()+6)%7;
+const mon=d=>{const x=new Date(d);x.setHours(0,0,0,0);return addD(x,-wdi(x))};
+const tl=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const J=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+/* 團練：有雲端資料用雲端，沒有就用試用版 */
+function teamData(){for(const k of ['raid-notes-sched','raid-notes-sched-demo6','raid-notes-sched-demo5']){const d=J(k);if(d&&d.teams&&Object.values(d.teams).some(t=>(t.members||[]).some(m=>m.uid===d.me?.id)))return d}return null}
+function poolData(){for(const k of ['raid-notes-pool','raid-notes-pool-demo12']){const d=J(k);if(d&&d.groups)return d}return null}
+function events(ws){const out={},put=(date,e)=>{(out[date]=out[date]||[]).push(e)},we=iso(addD(ws,6)),wsI=iso(ws);
+  const T=teamData();
+  if(T){const me=T.me.id,ov=(T.users?.[me]?.ov)||{};
+    Object.entries(T.teams).forEach(([id,t])=>{if(!(t.members||[]).some(m=>m.uid===me))return;
+      (t.conf||[]).forEach(c=>{if(c.date<wsI||c.date>we)return;const off=ov[c.date]&&ov[c.date].off;
+        put(c.date,{from:c.from,to:c.to,name:t.name,what:'團練',kind:'tm',off,warn:!!c.warn,href:'sched.html#t='+id})})})}
+  const Pd=poolData();
+  if(Pd){const me=Pd.me;
+    Object.entries(Pd.groups).forEach(([id,g])=>{if(!(g.members||[]).includes(me))return;
+      (g.sess||[]).forEach(s=>{if(s.state!=='lock'||s.date<wsI||s.date>we)return;if(!(s.lu||[]).some(x=>x&&x.uid===me))return;
+        const off=(s.no||[]).includes(me),n=(s.lu||[]).filter(x=>x&&!(s.no||[]).includes(x.uid)).length,wait=!(s.ok||[]).includes(me)&&!off;
+        put(s.date,{from:s.from,to:s.from+120,name:g.name,what:s.rn||s.raid,kind:'pl',off,warn:n<8,wait,href:'pool.html#g='+id})});
+      const st=g.st?.[me];if(st&&st.k!=='free'){const lab={busy:'暫停',today:'今天不排',week:'這週不排'}[st.k];
+        for(let i=0;i<7;i++){const d=iso(addD(ws,i));if(st.k==='busy'||d<=st.until&&(st.k!=='today'||d===st.until))(out['_n'+d]=out['_n'+d]||[]).push(lab+'（'+g.name+'）')}}})}
+  return out}
+let shown=null;
+function render(el){const now=mon(new Date());if(!shown)shown=now;const ws=shown,ev=events(ws),td=iso(new Date());
+  const isNow=iso(ws)===iso(now);
+  let h=`<div class="wh"><h2>我的這週</h2><span class="rg">${ws.getMonth()+1}/${ws.getDate()} – ${addD(ws,6).getMonth()+1}/${addD(ws,6).getDate()}</span><span class="sp"></span>
+    <button type="button" data-wk="-1">◀ 上一週</button><button type="button" class="now" data-wk="0"${isNow?' disabled':''}>回到這週</button><button type="button" data-wk="1">下一週 ▶</button></div><div class="wg">`;
+  let any=false;
+  for(let i=0;i<7;i++){const d=addD(ws,i),k=iso(d),es=(ev[k]||[]).sort((a,b)=>a.from-b.from),ns=ev['_n'+k]||[];if(es.length)any=true;
+    h+=`<div class="wd${k===td?' td':''}${k<td?' past':''}"><div class="dh"><span>週${WD[i]}</span><span>${d.getMonth()+1}/${d.getDate()}</span></div>`+
+      es.map(e=>`<a class="ev ${e.kind}${e.warn?' warn':''}${e.off?' off':''}" href="${e.href}"><b>${tl(e.from)}–${tl(e.to)}${e.warn?'<span class="tg2">缺人</span>':''}${e.wait?'<span class="tg2" style="background:#d97706">待確認</span>':''}</b>${esc(e.name)}・${esc(e.what)}${e.off?'（你不打）':''}</a>`).join('')+
+      ns.map(n=>`<span class="nt">${esc(n)}</span>`).join('')+(es.length?'':'<span class="empty">沒有排</span>')+'</div>'}
+  h+=`</div><div class="lg"><span><i style="background:#d97706"></i>固定團團練</span><span><i style="background:#0d9488"></i>揪團</span><span><i style="background:#dc2626"></i>缺人</span>${any?'':'<span>這週還沒有確定的場次</span>'}</div>`;
+  el.innerHTML=h;
+  el.onclick=e=>{const b=e.target.closest('[data-wk]');if(!b)return;const n=+b.dataset.wk;shown=n===0?mon(new Date()):addD(shown,7*n);render(el)}}
+function mount(){document.querySelectorAll('[data-mywk]').forEach(render)}
+return {mount,render};})();
 </script>
 <script>
 (()=>{
@@ -469,7 +579,7 @@ const today=new Date();today.setHours(0,0,0,0);
 const dLab=d=>`週${WD[wdi(d)]} ${d.getMonth()+1}/${d.getDate()}`;
 
 /* ===== 模擬資料 ===== */
-const KEY='raid-notes-pool-demo11';
+const KEY='raid-notes-pool-demo12';
 function seed(){
   const W=(...a)=>Object.fromEntries(a.map((x,k)=>[k,x?{on:true,from:x[0]*60,to:x[1]*60}:{on:false,from:1140,to:1380}]));
   const U=(ign,world,main,alts,tp,st,w)=>({prof:{ign,world,main,alts,tp:tp||'any',st},weekly:w,ov:{},now:0});
@@ -495,10 +605,11 @@ function seed(){
   const sun=iso(addD(today,(6-wdi(today)+7)%7));
   const ext={u1:[{date:sun,from:19*60,to:22*60,what:'極永恆黑暗 固定團・團練'}]};
   const wk={};['u2','u3','u5','u7','u9','u11','u10'].forEach(u=>{wk[u]=JSON.parse(JSON.stringify(users[u].weekly));wk[u][wdi(today)]={on:true,from:0,to:1560}});
-  const g2={name:'絕本練習（週末）',code:'ULT-77Q',owner:'u7',deps:[],raids:['rath','titania'],open:'staff',minExp:2,members:['u1','u2','u3','u5','u7','u9','u10','u12'],sess:[],plays:{}};
+  const sat=iso(addD(today,(5-wdi(today)+7)%7));
+  const g2={name:'絕本練習（週末）',code:'ULT-77Q',owner:'u7',deps:[],raids:['rath','titania'],open:'staff',minExp:2,members:['u1','u2','u3','u5','u7','u9','u10','u12'],sess:[{id:'s1',date:sat,from:21*60,raid:'titania',rn:'極 緹坦妮雅',lu:[{uid:'u1',job:'騎士'},{uid:'u2',job:'暗黑騎士'},{uid:'u3',job:'白魔法師'},{uid:'u5',job:'賢者'},{uid:'u7',job:'武士'},{uid:'u10',job:'忍者'},{uid:'u9',job:'機工士'},{uid:'u12',job:'赤魔法師'}],by:'u7',ok:['u7','u2'],no:[],state:'lock'}],plays:{}};
   return {me:'u1',users,ext,groups:{g2,g1:{wk,st:{u4:{k:'busy',until:''}},name:'週末刷坐騎小隊',code:'K7Q2-PX',owner:'u1',deps:['u2'],raids:['vali','zoraal','byakko','unreal'],unrealName:'幻 白虎征魂戰',open:'all',minExp:3,members:Object.keys(users),sess:[],plays:{u2:5,u4:4,u6:4,u12:5,u9:3}}},cur:'g1'};
 }
-let db; try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){} if(!db||!db.users) db=seed();
+let db; try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){} if(!db||!db.users){db=seed();try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
 const G=()=>db.groups[db.cur], me=()=>db.users[db.me], P=uid=>db.users[uid].prof;
 const staff=uid=>{const g=G();return g.owner===uid||(g.deps||[]).includes(uid)};
@@ -513,7 +624,11 @@ const jobsOf=uid=>{const p=P(uid);return [p.main,...(p.alts||[])].filter(Boolean
 /* 這個群組裡的補位順序（可以調前後、也可以先不打某職業）；沒調過就照主職、副職 */
 const ordOf=(uid,g)=>{g=g||G();const all=jobsOf(uid),o=(g.ord?.[uid]||[]).filter(j=>all.includes(j));return [...o,...all.filter(j=>!o.includes(j))]};
 const playJobs=uid=>{const off=G().joff?.[uid]||[];return ordOf(uid).filter(j=>!off.includes(j))};
-const st=(uid,r)=>{const v=P(uid).st?.[r]||'un';return v==='farm'?'need':v};
+const baseSt=(uid,r)=>{const v=P(uid).st?.[r]||'un';return v==='farm'?'need':v};
+const got=(uid,r)=>!!P(uid).got?.[r];
+/* 這週暫時改成陪打／不打，過了這週日自動恢復 */
+const wkOv=(uid,r)=>{const x=P(uid).wkov?.[r];return x&&x.until>=iso(today)?x.k:null};
+const st=(uid,r)=>{const v=baseSt(uid,r);if(v==='no'||v==='un')return v;const o=wkOv(uid,r);if(o)return o;if(v==='need'&&got(uid,r))return 'help';return v};
 const isExp=(uid,r)=>lv(uid,r)>=2;
 const LVN=['初見','微熟','半熟','全熟','糙灰搭'],LVD=['還沒過','過 1–2 場','過 3–9 場','過 10 場以上','熟到焦掉，閉眼都能打'];
 const lv=(uid,r)=>{const x=P(uid).lv?.[r];return x==null?(st(uid,r)==='help'?3:0):x};
@@ -521,11 +636,12 @@ function steak(l,sz){sz=sz||18;const C=[['#f0a3ad','#d6334f','#e85d74'],['#7a3b1
   return `<svg class="stk" width="${sz}" height="${Math.round(sz*.78)}" viewBox="0 0 24 19" aria-hidden="true">${l===4?'<path d="M8 4.5c-1-1.5 1-2.4 0-4M12.5 4.5c-1-1.5 1-2.4 0-4M17 4.5c-1-1.5 1-2.4 0-4" stroke="#9ca3af" stroke-width="1.2" fill="none" stroke-linecap="round"/>':''}<path d="M3 11.5C2 7.5 6 5 11 5.2c5.5.2 10.5 1.6 10.6 5.6.1 4-4.2 7.2-10 7.2C6.3 18 3.8 15.2 3 11.5z" fill="${C[0]}"/><path d="M5.2 11.6c-.6-2.8 2.4-4.6 6-4.4 4.1.2 7.9 1.3 8 4 .1 2.8-3 4.9-7.4 4.9-3.4 0-5.9-1.7-6.6-4.5z" fill="${C[1]}"/>${l===2?'<ellipse cx="12.6" cy="11.6" rx="4.2" ry="2.2" fill="#c81e3a"/>':''}${l<4?`<path d="M14.5 7.6c1.8.5 3 1.4 3.3 2.6" stroke="${l===0?'#fbe2e6':'#f3e6da'}" stroke-width=".9" fill="none" stroke-linecap="round" opacity=".8"/>`:'<path d="M7 12h3M12 9.5l2 1M15 13.5h2" stroke="#111" stroke-width=".9" stroke-linecap="round"/>'}</svg>`}
 const SUBN=RNT.SUBN;
 const SUB=j=>{const k=KIND(j);if(k!=='D')return k;return ['武僧','龍騎士','忍者','武士','釤鐮客','蝰蛇劍士'].includes(j)?'M':['吟遊詩人','機工士','舞者'].includes(j)?'R':'C'};
-const titlesOf=uid=>RNT.titlesOf(jobsOf(uid),P(uid).tp);
-const crysMiss=uid=>RNT.crysMiss(jobsOf(uid));
-const curTitle=uid=>RNT.titleOf(jobsOf(uid),P(uid).tp,RNT.idsOf(P(uid))[0]);
+const gTtl=uid=>{const x=G().ttl?.[uid];return Array.isArray(x)?x:RNT.idsOf(P(uid))};
+const titlesOf=uid=>RNT.titlesOf(playJobs(uid),P(uid).tp);
+const crysMiss=uid=>RNT.crysMiss(playJobs(uid));
+const curTitle=uid=>RNT.titleOf(playJobs(uid),P(uid).tp,gTtl(uid)[0]);
 const badge=RNT.badge;
-const crysTag=(uid,txt)=>RNT.tags(jobsOf(uid),P(uid).tp,RNT.idsOf(P(uid)),txt);
+const crysTag=(uid,txt)=>RNT.tags(playJobs(uid),P(uid).tp,gTtl(uid),txt);
 const lvTag=(uid,r)=>{const l=lv(uid,r);return `<span class="lvl l${l}" title="${LVN[l]}：${LVD[l]}">${steak(l,16)}${LVN[l]}</span>`};
 const dispNameIn=(r,g)=>r==='unreal'&&g.unrealName?g.unrealName:rName(r);
 const dispName=r=>r==='unreal'&&G().unrealName?G().unrealName:rName(r);
@@ -559,14 +675,19 @@ function match(cands,r,pinned){
   return top}
 const wants=(uid,r)=>stOf(uid)!=='busy'&&st(uid,r)!=='no'&&st(uid,r)!=='un';
 function suggestions(){
-  const g=G(),out=[],LEN=120;const busy=new Set(g.sess.filter(s=>s.state!=='cancel').map(s=>s.date));
-  for(let i=0;i<7;i++){const d=addD(today,i);if(busy.has(iso(d)))continue;let best=null;
+  /* 每天先挑最好的一場；同一天如果還有「不重疊」而且湊得到 7–8 人的時段，再多列一場（最多兩場）。
+     這群組已經定案的場次只擋住那段時間，不會整天都不排。 */
+  const g=G(),out=[],LEN=120,ov=(a,b,c,d)=>a<d&&c<b;
+  for(let i=0;i<7;i++){const d=addD(today,i),di=iso(d);const locked=g.sess.filter(s=>s.state==='lock'&&s.date===di);const all=[];
     for(const r of g.raids){for(let h=18*60;h<=23*60;h+=30){
       if(i===0&&h<=new Date().getHours()*60+new Date().getMinutes())continue;
+      if(locked.some(s=>ov(h,h+LEN,s.from,s.from+120)))continue;
       const c=g.members.filter(u=>wants(u,r)&&freeAt(u,d,h,LEN));if(c.length<7)continue;
       const m=match(c,r);if(m.n<7)continue;const need=m.a.filter(x=>x&&st(x.uid,r)==='need').length;
-      const sc=m.n*100+need*10-m.s/10;if(!best||sc>best.sc)best={sc,d,h,r,m,c,need}}}
-    if(best)out.push(best)}
+      all.push({sc:m.n*100+need*10-m.s/10,d,h,r,m,c,need})}}
+    all.sort((a,b)=>b.sc-a.sc);const picks=[];
+    for(const x of all){if(picks.length>=2)break;if(picks.some(p=>ov(x.h,x.h+LEN,p.h,p.h+LEN)))continue;picks.push(x)}
+    picks.sort((a,b)=>a.h-b.h).forEach(x=>out.push(x))}
   return out}
 
 /* ===== 畫面 ===== */
@@ -596,14 +717,15 @@ function sesCard(o){ // o:{key,d,h,r,lu,cands,kind:'sug'|'lock',sess}
   ${!isEd&&bench.length?`<div class="bench">候補：${bench.map(u=>`<b>${esc(P(u).ign)}</b>`).join('、')}</div>`:''}
   ${o.kind==='lock'&&!isEd&&s.by?`<div class="bench">開團：<b>${esc(P(s.by).ign)}</b>${s.no.length?'・不能來：'+s.no.map(u=>'<b>'+esc(P(u).ign)+'</b>').join('、'):''}</div>`:''}</div>`}
 
-let SUG=[],showAll=false;
+let SUG=[],showAll=false,openLv=null;
 let listMode=!/[#&]g=/.test(location.hash);
-const ST3={free:['有空','#0d9488'],today:['今天忙','#d97706'],week:['這週忙','#d97706'],busy:['忙碌','#dc2626']};
+const ST3={free:['有空','#0d9488'],today:['今天不排','#d97706'],week:['這週不排','#d97706'],busy:['暫停','#dc2626']};
 function renderList(){
+  if(window.RNWeek)RNWeek.mount();
   const c0=db.cur;
   $('#glGrid').innerHTML=Object.entries(db.groups).filter(([,g])=>g.members.includes(db.me)).map(([id,g])=>{db.cur=id;
     const L=(g.sess||[]).filter(x=>x.state==='lock'&&x.date>=iso(today)).sort((a,b)=>a.date<b.date?-1:1)[0];const stt=ST3[stOf(db.me)];
-    return `<button type="button" class="glc" data-open-g="${id}"><span class="n">${esc(g.name)}${g.owner===db.me?' <span class="crown">會長</span>':''}</span>
+    return `<button type="button" class="glc" data-open-g="${id}"><span class="n">${esc(g.name)}${g.owner===db.me?' <span class="crown">團主</span>':''}</span>
       <span class="row2"><span class="st3" style="background:${stt[1]}">${stt[0]}</span><span class="r">${g.members.length} 人</span>${g.raids.slice(0,4).map(r=>`<span class="chip3">${esc(dispNameIn(r,g))}</span>`).join('')}</span>
       ${L?`<span class="nx">下一場：${dLab(new Date(L.date+'T00:00'))} ${tl(L.from)}・${esc(dispNameIn(L.raid,g))}</span>`:'<span class="nx none">還沒有開團</span>'}</button>`}).join('')||'<p class="hint">還沒加入任何群組</p>';
   db.cur=c0;
@@ -619,7 +741,7 @@ function render(){
   $('#gSel').innerHTML=Object.entries(db.groups).map(([id,x])=>`<option value="${id}"${id===db.cur?' selected':''}>${esc(x.name)}</option>`).join('')+'<option value="+new">＋ 建立新群組</option><option value="+join">＋ 用加入碼加入</option>';
   $('#gSet').hidden=!staff(db.me);
   { const c=stOf(db.me),sun=sunday();
-    const S=[['free','有空','照「我在這群組的時間」排，直到你改掉'],['today','今天忙',`只有今天 ${dShort(today)}，明天自動變回有空`],['week','這週忙',`到這週日 ${dShort(sun)} 為止，${dShort(addD(sun,1))} 自動變回有空`],['busy','忙碌','不排你，直到你自己改回有空']];
+    const S=[['free','有空','照「我在這群組的時間」排，直到你改掉'],['today','今天不排',`只有今天 ${dShort(today)}，明天自動變回有空`],['week','這週不排',`到這週日 ${dShort(sun)} 為止，${dShort(addD(sun,1))} 自動變回有空`],['busy','暫停','不排你，直到你自己改回有空']];
     $('#sts').innerHTML=S.map(([k,t,d])=>`<button type="button" data-st2="${k}" class="${c===k?'on':''}" title="${d}"><i></i>${t}</button>`).join('');
     $('#stNote').textContent=S.find(x=>x[0]===c)[2]; }
   renderNow();renderMine();renderTpl();renderMem();
@@ -655,10 +777,14 @@ function renderMine(){
   { const o=ordOf(db.me),off=G().joff?.[db.me]||[];let n=0;
     $('#myJobs').innerHTML=o.map((j,i)=>{const isOff=off.includes(j);return `<div class="orow${isOff?' off':''}"><span class="n">${isOff?'–':++n}</span>${av(j)}<span class="nm2">${esc(j)}</span><span class="k ${KIND(j)}">${KN[KIND(j)]}</span><span class="bt"><button type="button" data-om="${i}|-1"${i?'':' disabled'} aria-label="往上">↑</button><button type="button" data-om="${i}|1"${i<o.length-1?'':' disabled'} aria-label="往下">↓</button><button type="button" data-joff="${esc(j)}">${isOff?'要打':'先不打'}</button></span></div>`}).join(''); }
   { const miss=crysMiss(db.me);
-    { const ids=RNT.idsOf(P(db.me));$('#myCrys').innerHTML=`<div class="ttls"><button type="button" data-ttl="" class="${ids.length?'':'on'}">不掛</button>${RNT.picker(jobsOf(db.me),P(db.me).tp,ids)}</div><div class="ttnext">最多掛 ${RNT.MAX} 個，第一個（主）會顯示文字，其他只顯示徽章${miss.length&&miss.length<6?'；再會 '+miss.join('、')+' 就是水晶公':''}</div>` } }
+    { const ids=gTtl(db.me),own=Array.isArray(G().ttl?.[db.me]);$('#myCrys').innerHTML=`<div class="ttls"><button type="button" data-ttl="" class="${ids.length?'':'on'}">不掛</button>${RNT.picker(playJobs(db.me),P(db.me).tp,ids)}</div><div class="ttnext">${own?'這群組自己挑過・<a href="#" data-ttlreset>改回跟個人設定一樣</a>':'目前跟個人設定一樣'}；最多 ${RNT.MAX} 個，第一個（主）會顯示文字${miss.length&&miss.length<6?'；再會 '+miss.join('、')+' 就是水晶公':''}</div>` } }
   $('#myTp').innerHTML=[['MT','想當 MT'],['ST','想當 ST'],['any','都可以']].map(([k,t])=>`<button type="button" data-tp="${k}" class="${(p.tp||'any')===k?'on':''}">${t}</button>`).join('');
-  $('#myRaids').innerHTML=g.raids.map(r=>{const R=RB[r];const v=st(db.me,r),l=lv(db.me,r);
-    return `<div class="rr"><div class="rt"><b>${esc(dispName(r))}</b><small>${R&&R.m?esc(R.m):''}</small></div><div class="seg">${[['need','想刷'],['help','陪打'],['no','不打']].map(([k,t])=>`<button type="button" data-st="${r}|${k}" class="${v===k?'on':''}">${t}</button>`).join('')}</div>${v==='no'?'':`<div class="lvs">${LVN.map((n,i)=>`<button type="button" data-lv="${r}|${i}" class="${l===i?'on':''}" title="${LVD[i]}">${steak(i,22)}${n}</button>`).join('')}</div>`}</div>`}).join('');
+  $('#myRaids').innerHTML=g.raids.map(r=>{const R=RB[r];const v=baseSt(db.me,r),l=lv(db.me,r),o=wkOv(db.me,r),hv=got(db.me,r);
+    return `<div class="rr"><div class="rt"><b>${esc(dispName(r))}</b><small>${R&&R.m?esc(R.m):''}</small></div>
+      <div class="rl2"><div class="seg sm">${[['need','想刷'],['help','陪打'],['no','不打']].map(([k,t])=>`<button type="button" data-st="${r}|${k}" class="${v===k?'on':''}">${t}</button>`).join('')}</div>
+      ${v==='no'?'':`<button type="button" class="lvchip" data-lvopen="${r}" title="${LVD[l]}">${steak(l,18)}<span>${LVN[l]}</span><i>▾</i></button>`}</div>
+      ${v==='no'?'':`<div class="rl3">${R&&R.m?`<button type="button" class="gotb${hv?' on':''}" data-got="${r}" title="已經有${esc(R.m)}，系統就不會優先排你去刷">${hv?'✓ ':''}已有坐騎</button>${hv?'':(()=>{const n=P(db.me).tot?.[r]||0;return `<label class="tot">圖騰<input type="number" min="0" max="99" value="${n}" data-tot="${r}">/99</label><small class="tl">${n>=99?'可以換了！':'最慢再 '+(99-n)+' 場'}</small>`})()}`:''}<label class="wko">這週<select data-wkov="${r}"><option value="">照常</option><option value="help"${o==='help'?' selected':''}>只陪打</option><option value="no"${o==='no'?' selected':''}>不打</option></select></label>${o?`<small>到 ${dShort(sunday())} 為止</small>`:''}</div>`}
+      ${openLv===r&&v!=='no'?`<div class="lvpop">${LVN.map((n,i)=>`<button type="button" data-lv="${r}|${i}" class="${l===i?'on':''}">${steak(i,16)}<span>${n}</span><small>${LVD[i]}</small></button>`).join('')}</div>`:''}</div>`}).join('');
 }
 const STN={need:'想刷',help:'陪打',no:'不打',un:'未設'};
 function renderMem(){
@@ -666,7 +792,7 @@ function renderMem(){
   $('#memHint').textContent='熟度是每個人自己選的';
   $('#mem').innerHTML=`<tr><th>成員</th><th>職業</th>${g.raids.map(r=>`<th title="${esc(dispName(r))}">${esc(r==='unreal'?'幻巧戰':(RB[r]?.n||r))}</th>`).join('')}</tr>`+
    g.members.map(u=>{const p=P(u);const other=p.world&&p.world!==P(db.me).world;
-     return `<tr class="${isBusy(u)?'bz':''}"><td><b>${esc(p.ign)}</b>${isBusy(u)?`<span class="bzt">${{busy:'忙碌',today:'今天忙',week:'這週忙'}[stOf(u)]}</span>`:''}${crysTag(u,1)}${u===g.owner?'<span class="crown">會長</span>':(g.deps||[]).includes(u)?'<span class="crown">幹部</span>':''}${p.tp&&p.tp!=='any'&&jobsOf(u).some(j=>KIND(j)==='T')?`<span class="tp">${p.tp}</span>`:''}${other?`<div class="hint" style="font-size:.66rem">${esc(p.world.split('・').slice(-2).join(' '))}</div>`:''}</td><td style="white-space:nowrap">${jobsOf(u).map(j=>av(j)).join('')}</td>${g.raids.map(r=>{const w=st(u,r);return `<td>${w==='no'||w==='un'?`<span class="rst ${w}">${STN[w]}</span>`:`${lvTag(u,r)}${w==='need'?'<span class="want need">想刷</span>':''}`}</td>`}).join('')}</tr>`}).join('');
+     return `<tr class="${isBusy(u)?'bz':''}"><td><b>${esc(p.ign)}</b>${isBusy(u)?`<span class="bzt">${{busy:'暫停',today:'今天不排',week:'這週不排'}[stOf(u)]}</span>`:''}${crysTag(u,1)}${u===g.owner?'<span class="crown">團主</span>':(g.deps||[]).includes(u)?'<span class="crown">幹部</span>':''}${p.tp&&p.tp!=='any'&&jobsOf(u).some(j=>KIND(j)==='T')?`<span class="tp">${p.tp}</span>`:''}${other?`<div class="hint" style="font-size:.66rem">${esc(p.world.split('・').slice(-2).join(' '))}</div>`:''}</td><td style="white-space:nowrap">${jobsOf(u).map(j=>av(j)).join('')}</td>${g.raids.map(r=>{const w=st(u,r);return `<td>${w==='no'&&wkOv(u,r)?'<span class="mtg w">這週不打</span>':''}${w==='no'||w==='un'?(wkOv(u,r)?'':`<span class="rst ${w}">${STN[w]}</span>`):`${lvTag(u,r)}${got(u,r)?'<span class="mtg g">已有</span>':(P(u).tot?.[r]?`<span class="mtg" title="圖騰">${P(u).tot[r]}/99</span>`:'')}${wkOv(u,r)==='help'?'<span class="mtg w">這週陪打</span>':''}${w==='need'?'<span class="want need">想刷</span>':''}`}</td>`}).join('')}</tr>`}).join('');
 }
 /* 時間條（同團練頁的拖曳方式） */
 function drawBar(el,w){const lo=17*60,hi=SPAN,n=(hi-lo)/STEP;let h='<div class="tb-cells" style="--n:'+n+'">';
@@ -678,14 +804,17 @@ function bindBar(el,k){let a=null,b=null;const lo=17*60,n=(SPAN-lo)/STEP;
   el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);a=b=idx(e);paint()});
   el.addEventListener('pointermove',e=>{if(a===null)return;const i=idx(e);if(i!==b){b=i;paint()}});
   el.addEventListener('pointerup',()=>{if(a===null)return;let s=Math.min(a,b),t=Math.max(a,b);const w=gWeek(db.me);
-    if(s===t){const m=lo+s*STEP;if(w[k].on&&m>=w[k].from&&m<w[k].to){w[k]={on:false,from:w[k].from,to:w[k].to}}else w[k]={on:true,from:m,to:Math.min(SPAN,m+240)}}
+    /* 只點一下：沒時段就從那格起 4 小時；有時段就延伸到那格；點在時段裡面不動（清掉用右邊的「清掉」） */
+    if(s===t){const m=lo+s*STEP,x=w[k];if(!x.on)w[k]={on:true,from:m,to:Math.min(SPAN,m+240)};else if(m<x.from)w[k]={on:true,from:m,to:x.to};else if(m>=x.to)w[k]={on:true,from:x.from,to:m+STEP};else{a=null;paint();return}}
     else w[k]={on:true,from:lo+s*STEP,to:lo+(t+1)*STEP};a=null;save();render()})}
 function renderTpl(){const w=gWeek(db.me);
-  { const same=JSON.stringify(w)===JSON.stringify(me().weekly);$('#tplHint').textContent=same?'跟個人設定一樣':'這群組自己調過';
+  { const same=JSON.stringify(w)===JSON.stringify(me().weekly);$('#tplHint').textContent=same?'跟個人設定一樣':'這群組自己調過';$('#reTpl').hidden=same;
     const cs=commits(db.me).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.from-b.from);
     $('#offList').innerHTML='';
     $('#clashList').innerHTML=cs.length?'<b>別的地方已經排了，這些時段自動不排你</b>'+cs.map(c=>{const d=new Date(c.date+'T00:00');return `<div>${dLab(d)} ${tl(c.from)}–${tl(c.to)}<span>${esc(c.what)}</span></div>`}).join(''):''; }
-  $('#tpl').innerHTML=WD.map((n,k)=>`<div class="tbr"><span class="d">週${n}</span><div class="tbar" data-bar="${k}"></div><span class="t">${w[k].on?tl(w[k].from)+'–'+tl(w[k].to):'沒空'}</span></div>`).join('')+'<div class="hint" style="margin-top:4px">拖曳選時段，點已選的部分可清掉</div>';
+  { const lo=17*60,n2=(SPAN-lo)/STEP;
+    $('#tplSum').innerHTML=WD.map((n,k)=>`<span class="r1${w[k].on?'':' off'}"><i>週${n}</i><span class="mb">${[...Array(n2)].map((_,i)=>{const m=lo+i*STEP;return `<s class="${w[k].on&&m>=w[k].from&&m<w[k].to?'on':''}${m%180===0?' h3':''}"></s>`}).join('')}</span><em>${w[k].on?tl(w[k].from)+'–'+tl(w[k].to):'沒空'}</em></span>`).join('')+`<span class="r1 ax"><i></i><span class="mbl">${[17,20,23,2].map((h,i)=>`<b style="left:${i*3*2/n2*100}%">${h}</b>`).join('')}</span><em></em></span>`; }$('#tplG').textContent=G().name;
+  $('#tpl').innerHTML=WD.map((n,k)=>`<div class="tbr"><div class="th"><span class="d">週${n}</span><span class="t${w[k].on?'':' off'}">${w[k].on?tl(w[k].from)+'–'+tl(w[k].to):'沒空'}</span>${w[k].on?`<button type="button" class="x" data-clrday="${k}">清掉</button>`:''}</div><div class="tbar" data-bar="${k}"></div></div>`).join('')+'<div class="hint" style="margin-top:6px">按住拖曳選時段；點一下時段外面可以延長</div>';
   WD.forEach((_,k)=>{const el=$(`[data-bar="${k}"]`);drawBar(el,w[k]);bindBar(el,k)})}
 
 /* ===== 群組設定 ===== */
@@ -703,7 +832,7 @@ function renderSet(){const cnt=memberWants();
 const LEN=120;
 function luOf(key){if(key[0]==='S'){const x=SUG[+key.slice(1)];return {d:x.d,h:x.h,r:x.r,lu:x.m.a.slice()}}
   const s=G().sess.find(s=>'L'+s.id===key);return {d:new Date(s.date+'T00:00'),h:s.from,r:s.raid,lu:s.lu.map(x=>x&&!s.no.includes(x.uid)?x:null),s}}
-document.addEventListener('click',e=>{const t=e.target.closest('button,[data-k],a#backG');if(!t||!t.closest('#pl'))return;const g=G();
+document.addEventListener('click',e=>{if(e.target.closest('[data-ttlreset]')){e.preventDefault();delete G().ttl[db.me];save();render();return}const t=e.target.closest('button,[data-k],a#backG');if(!t||!t.closest('#pl'))return;const g=G();
   {const og=t.closest('[data-open-g]');if(og){openG(og.dataset.openG);return}}
   if(t.id==='backG'){e.preventDefault();listMode=true;history.pushState(null,'',location.pathname);render();scrollTo({top:0});return}
   if(t.id==='glJoin'||t.id==='glMake'){toast('（預覽）建立／加入群組會在接上雲端後開放');return}
@@ -714,14 +843,19 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-k],
   if(t.dataset.ping){toast(`（預覽）會在 DC 發：${dispName(t.dataset.ping)} 現在缺人，有空的來`,1);return}
   if(t.dataset.tp){P(db.me).tp=t.dataset.tp;save();render();return}
   if(t.dataset.st){const [r,k]=t.dataset.st.split('|');(P(db.me).st||(P(db.me).st={}))[r]=k;save();render();return}
-  if(t.dataset.ttl!==undefined){const p=P(db.me);if(!t.dataset.ttl){p.titles=[];p.title='';save();render();return}const r=RNT.toggle(RNT.idsOf(p),t.dataset.ttl);if(r.full){toast('最多掛 '+RNT.MAX+' 個，先取消一個');return}p.titles=r.ids;p.title=r.ids[0]||'';save();render();return}
-  if(t.dataset.lv){const [r,k]=t.dataset.lv.split('|');(P(db.me).lv||(P(db.me).lv={}))[r]=+k;save();render();return}
+  if(t.dataset.ttl!==undefined){const g2=G();g2.ttl=g2.ttl||{};if(!t.dataset.ttl){g2.ttl[db.me]=[];save();render();return}const r=RNT.toggle(gTtl(db.me),t.dataset.ttl);if(r.full){toast('最多掛 '+RNT.MAX+' 個，先取消一個');return}g2.ttl[db.me]=r.ids;save();render();return}
+  if(t.dataset.got){const p=P(db.me);p.got=p.got||{};p.got[t.dataset.got]=!p.got[t.dataset.got];save();render();toast(p.got[t.dataset.got]?'已記下有坐騎，這個本改成陪打優先':'已取消',1);return}
+  if(t.dataset.lvopen){openLv=openLv===t.dataset.lvopen?null:t.dataset.lvopen;render();return}
+  if(t.dataset.lv){openLv=null;const [r,k]=t.dataset.lv.split('|');(P(db.me).lv||(P(db.me).lv={}))[r]=+k;save();render();return}
   if(t.dataset.om){const [i,d]=t.dataset.om.split('|').map(Number);const o=ordOf(db.me);const k=i+d;[o[i],o[k]]=[o[k],o[i]];(G().ord||(G().ord={}))[db.me]=o;save();render();return}
   if(t.dataset.joff){const g2=G();g2.joff=g2.joff||{};const l=g2.joff[db.me]||[];const j=t.dataset.joff;g2.joff[db.me]=l.includes(j)?l.filter(x=>x!==j):[...l,j];if(!playJobs(db.me).length){g2.joff[db.me]=l;toast('至少要留一個職業');return}save();render();return}
+  if(t.id==='tplOpen'){$('#tplDlg').showModal();return}
+  if(t.dataset.pre){const [f,to]=t.dataset.pre.split('|').map(Number);const w=gWeek(db.me);let any=false;Object.keys(w).forEach(k=>{if(w[k].on){w[k]={on:true,from:f,to};any=true}});if(!any)Object.keys(w).forEach(k=>w[k]={on:true,from:f,to});save();render();return}
+  if(t.dataset.clrday){const w=gWeek(db.me),k=+t.dataset.clrday;w[k]={on:false,from:w[k].from,to:w[k].to};save();render();return}
   if(t.id==='reTpl'){G().wk[db.me]=JSON.parse(JSON.stringify(me().weekly));save();render();toast('已套用個人設定的時間',1);return}
   if(t.dataset.st2){const k=t.dataset.st2,g2=G();g2.st=g2.st||{};
     g2.st[db.me]=k==='free'?undefined:{k,until:k==='today'?iso(today):k==='week'?iso(sunday()):''};
-    save();render();toast({free:'有空：照你在這群組的時間排',today:'今天忙，明天自動恢復',week:'這週忙，到 '+dShort(sunday())+' 為止',busy:'忙碌：要自己改回有空'}[k],1);return}
+    save();render();toast({free:'有空：照你在這群組的時間排',today:'今天不排你，明天自動恢復',week:'這週不排你，到 '+dShort(sunday())+' 為止',busy:'暫停：要自己改回有空'}[k],1);return}
   if(t.dataset.unoff){const o=gOff(db.me),k=t.dataset.unoff;if(k==='*')Object.keys(o).forEach(d=>{if(d>=iso(today))delete o[d]});else delete o[k];save();render();toast('已取消請假',1);return}
   if(t.dataset.open){const o=luOf(t.dataset.open);editing={key:t.dataset.open,lu:o.lu};pickK=null;render();return}
   if(t.dataset.adj){editing={key:'L'+t.dataset.adj,lu:luOf('L'+t.dataset.adj).lu};pickK=null;render();return}
@@ -730,7 +864,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-k],
   if(t.hasAttribute('data-ed-cancel')){editing=null;pickK=null;render();return}
   if(t.hasAttribute('data-ed-ok')){const o=luOf(editing.key);
     if(o.s){o.s.lu=editing.lu;o.s.no=o.s.no.filter(u=>!editing.lu.some(x=>x&&x.uid===u));o.s.ok=o.s.ok.filter(u=>editing.lu.some(x=>x&&x.uid===u));toast('名單已更新，換進來的人會收到通知',1)}
-    else{g.sess.push({id:Math.random().toString(36).slice(2,8),date:iso(o.d),from:o.h,raid:o.r,lu:editing.lu,by:db.me,ok:[db.me],no:[],state:'lock'});toast('已開團！（預覽）會在 DC 通知名單上的人確認',1)}
+    else{g.sess.push({id:Math.random().toString(36).slice(2,8),date:iso(o.d),from:o.h,raid:o.r,rn:dispName(o.r),lu:editing.lu,by:db.me,ok:[db.me],no:[],state:'lock'});toast('已開團！（預覽）會在 DC 通知名單上的人確認',1)}
     editing=null;pickK=null;save();render();return}
   if(t.dataset.yes){const s=g.sess.find(s=>s.id===t.dataset.yes);s.ok.push(db.me);save();render();toast('已確認',1);return}
   if(t.dataset.no){const s=g.sess.find(s=>s.id===t.dataset.no);s.no.push(db.me);save();render();toast('（預覽）會通知開團的人找候補',1);return}
@@ -740,6 +874,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-k],
   if(t.dataset.o){sDraft.open=t.dataset.o;renderSet();return}
 });
 document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.tot){const p=P(db.me);p.tot=p.tot||{};p.tot[t.dataset.tot]=Math.max(0,Math.min(99,+t.value||0));if(p.tot[t.dataset.tot]>=99)toast('圖騰滿了，可以去換坐騎！',1);save();render();return}
+  if(t.dataset.wkov){const p=P(db.me);p.wkov=p.wkov||{};if(t.value)p.wkov[t.dataset.wkov]={k:t.value,until:iso(sunday())};else delete p.wkov[t.dataset.wkov];save();render();return}
   if(t.dataset.pick){const r=t.dataset.pick;sDraft.raids=t.checked?[...sDraft.raids,r]:sDraft.raids.filter(x=>x!==r);renderSet()}
   if(t.id==='gSel'){if(t.value[0]==='+'){toast('（預覽）建立／加入群組會在接上雲端後開放');t.value=db.cur;return}db.cur=t.value;save();render()}
 });
@@ -966,7 +1102,8 @@ document.querySelectorAll('.rnu').forEach(function(box){
 })();
 </script><style>
 [data-cat="mine"]{--c:#a855f7}
-@media (max-width:1320px){.gn-nav .gn-nen,.nav .nen{display:none}}
+@media (max-width:1560px){.gn-nav .gn-nen,.nav .nen{display:none}}
+.nav .nzh,.nav .nen,.gn-nav .gn-nzh,.gn-nav .gn-nen,a.logo,.gn-logo{white-space:nowrap}
 @media (max-width:1040px){[data-cat="mine"] .nzh,[data-cat="mine"] .gn-nzh,[data-cat="mine"] .car,[data-cat="mine"] .gn-car{display:none}}
 .mn-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px 22px}
 .mn-sec h4{margin:0 0 6px;font-size:.8rem;letter-spacing:.06em;color:var(--muted);display:flex;align-items:center;gap:6px}
