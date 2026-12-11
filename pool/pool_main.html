@@ -127,6 +127,10 @@
 .pl .want{font-size:.66rem;font-weight:700;margin-left:2px}.pl .want.need{color:#e11d48}.pl .want.help{color:var(--muted)}
 .pl .crown{color:#d97706;font-size:.7rem;font-weight:800;margin-left:3px}
 /* 時間條（跟團練共用） */
+.pl dialog.wide{max-width:820px}
+.pl .tsum{display:flex!important;flex-direction:column;gap:2px;width:100%;text-align:left;padding:8px 10px!important;border-radius:10px!important}
+.pl .tsum .r1{display:flex;gap:8px;font-size:.8rem;font-variant-numeric:tabular-nums}.pl .tsum .r1 i{font-style:normal;font-weight:800;width:2.2em}.pl .tsum .r1.off{color:var(--muted)}
+.pl .tsum b{margin-top:6px;font-size:.8rem;color:var(--accent)}
 .pl .tbr{padding:4px 0 2px}
 .pl .tbr .th{display:flex;align-items:center;gap:8px;font-size:.8rem;margin-bottom:3px}
 .pl .tbr .d{font-weight:800;width:2.6em}.pl .tbr .t{font-variant-numeric:tabular-nums;color:var(--fg)}.pl .tbr .t.off{color:var(--muted)}
@@ -217,8 +221,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
     <div id="myRaids"></div>
   </div>
   <div class="card gcard"><h2>我在這群組的時間 <span class="hint" id="tplHint"></span></h2>
-    <div id="tpl"></div>
-    <div class="tbtools"><button type="button" id="reTpl">改回跟個人設定一樣</button></div>
+    <button type="button" class="tsum" id="tplOpen"><span id="tplSum"></span><b>點這裡編輯時間</b></button>
     <div class="offs" id="offList"></div>
     <div class="clash" id="clashList"></div>
   </div>
@@ -233,6 +236,13 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 </div>
 </div>
 </div>
+<dialog id="tplDlg" class="wide"><form method="dialog">
+  <h3>我在「<span id="tplG"></span>」的時間</h3>
+  <div class="hint" style="margin-bottom:8px">只影響這個群組；團練和其他群組不會變</div>
+  <div class="tbtools" style="margin:0 0 8px"><span class="hint">一次套用到有時段的日子：</span><button type="button" data-pre="1140|1380">19–23</button><button type="button" data-pre="1200|1440">20–24</button><button type="button" data-pre="1260|1560">21–02</button></div>
+  <div id="tpl"></div>
+  <div class="dact"><button type="button" id="reTpl">改回跟個人設定一樣</button><span style="flex:1"></span><button value="ok" class="pri">完成</button></div>
+</form></dialog>
 <dialog id="setDlg"><form method="dialog">
   <h3>群組設定</h3>
   <div class="row"><label>名稱 <input type="text" id="sName" maxlength="24"></label></div>
@@ -504,6 +514,7 @@ function renderTpl(){const w=gWeek(db.me);
     const cs=commits(db.me).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.from-b.from);
     $('#offList').innerHTML='';
     $('#clashList').innerHTML=cs.length?'<b>別的地方已經排了，這些時段自動不排你</b>'+cs.map(c=>{const d=new Date(c.date+'T00:00');return `<div>${dLab(d)} ${tl(c.from)}–${tl(c.to)}<span>${esc(c.what)}</span></div>`}).join(''):''; }
+  $('#tplSum').innerHTML=WD.map((n,k)=>`<span class="r1${w[k].on?'':' off'}"><i>週${n}</i>${w[k].on?tl(w[k].from)+'–'+tl(w[k].to):'沒空'}</span>`).join('');$('#tplG').textContent=G().name;
   $('#tpl').innerHTML=WD.map((n,k)=>`<div class="tbr"><div class="th"><span class="d">週${n}</span><span class="t${w[k].on?'':' off'}">${w[k].on?tl(w[k].from)+'–'+tl(w[k].to):'沒空'}</span>${w[k].on?`<button type="button" class="x" data-clrday="${k}">清掉</button>`:''}</div><div class="tbar" data-bar="${k}"></div></div>`).join('')+'<div class="hint" style="margin-top:6px">按住拖曳選時段；點一下時段外面可以延長</div>';
   WD.forEach((_,k)=>{const el=$(`[data-bar="${k}"]`);drawBar(el,w[k]);bindBar(el,k)})}
 
@@ -537,6 +548,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-k],
   if(t.dataset.lv){const [r,k]=t.dataset.lv.split('|');(P(db.me).lv||(P(db.me).lv={}))[r]=+k;save();render();return}
   if(t.dataset.om){const [i,d]=t.dataset.om.split('|').map(Number);const o=ordOf(db.me);const k=i+d;[o[i],o[k]]=[o[k],o[i]];(G().ord||(G().ord={}))[db.me]=o;save();render();return}
   if(t.dataset.joff){const g2=G();g2.joff=g2.joff||{};const l=g2.joff[db.me]||[];const j=t.dataset.joff;g2.joff[db.me]=l.includes(j)?l.filter(x=>x!==j):[...l,j];if(!playJobs(db.me).length){g2.joff[db.me]=l;toast('至少要留一個職業');return}save();render();return}
+  if(t.id==='tplOpen'){$('#tplDlg').showModal();return}
+  if(t.dataset.pre){const [f,to]=t.dataset.pre.split('|').map(Number);const w=gWeek(db.me);let any=false;Object.keys(w).forEach(k=>{if(w[k].on){w[k]={on:true,from:f,to};any=true}});if(!any)Object.keys(w).forEach(k=>w[k]={on:true,from:f,to});save();render();return}
   if(t.dataset.clrday){const w=gWeek(db.me),k=+t.dataset.clrday;w[k]={on:false,from:w[k].from,to:w[k].to};save();render();return}
   if(t.id==='reTpl'){G().wk[db.me]=JSON.parse(JSON.stringify(me().weekly));save();render();toast('已套用個人設定的時間',1);return}
   if(t.dataset.st2){const k=t.dataset.st2,g2=G();g2.st=g2.st||{};
