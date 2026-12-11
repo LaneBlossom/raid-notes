@@ -533,6 +533,10 @@ body.compact .mynote{font-size:12px;padding:2px 8px;flex-basis:100%}
 .setup .solo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
 .setup select{font:inherit;padding:4px 6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
 .setup.flash{animation:setupflash 1s ease 2}
+.setup.mini{padding:6px 10px;border-style:dashed;background:transparent}
+.setup.mini p{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12px;color:var(--muted)}
+.setup.mini .chip{font-weight:700;color:var(--fg);padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--st) 14%,transparent)}
+.bar #edit-btn.edit-cta:not([aria-pressed="true"]){background:var(--st);border-color:var(--st);color:var(--on-badge,#fff);font-weight:800;box-shadow:0 0 0 3px color-mix(in srgb,var(--st) 25%,transparent)}
 @keyframes setupflash{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--st) 40%,transparent)}}
 </style>
 
@@ -1428,9 +1432,17 @@ function askTpl(back){box.textContent="";box.append(mk("h3",null,"要從哪一�
   o.append(btn("空白自己寫","",'只有 Boss 技能時間軸和機制標籤',function(){var was=tget();tset("blank");if(was&&was!=="blank")location.reload();else ask()}));
   box.append(o);if(back)box.append(btn("取消","link",null,function(){done()}))}
 function tplLine(){var k=tget();if(!HAS||!k)return null;var p=mk("p");p.append(mk("b",null,"底稿"),document.createTextNode("："+(TPL[k]?TPL[k].name:"空白自己寫")+"（你改過的格子會保留）"));p.append(btn("換一版","link",null,function(){askTpl(true)}));return p}
-var _done=done;done=function(){_done();var l=tplLine();if(l)box.prepend(l)};
+done=function(){var m=get(),k=HAS?tget():null;box.textContent="";box.classList.add("mini");
+  var bn=document.querySelector(".blanknote");if(bn)bn.hidden=true;
+  var p=mk("p");
+  if(k)p.append(mk("span","chip",TPL[k]?TPL[k].name.replace("套用",""):"空白自己寫"),btn("換底稿","link",null,function(){box.classList.remove("mini");askTpl(true)}));
+  var me=role!=="team"?role.toUpperCase():"";
+  p.append(mk("span","chip",m==="solo"?"個人視角"+(me?"・"+me+" "+jobName(me):""):"全隊視角"),btn("重新設定","link",null,function(){box.classList.remove("mini");set(null);ask()}));
+  if(bn){p.append(btn("說明","link",null,function(){bn.hidden=!bn.hidden}))}
+  box.append(p)};
 if(HAS){var k0=tget();if(k0&&TPL[k0]){var h1=document.querySelector("h1");if(h1&&h1.firstChild&&h1.firstChild.nodeType===3)h1.firstChild.textContent=h1.firstChild.textContent.replace("空白筆記","時間軸小抄");
   var bn=document.querySelector(".blanknote");if(bn)bn.innerHTML=TPL[k0].note}}
+var EB=document.getElementById("edit-btn");if(EB){EB.classList.add("edit-cta");if(EB.textContent==="編輯減傷")EB.innerHTML="&#9998; 編輯減傷"}
 HAS&&!tget()?askTpl():get()?done():ask();
 var eb=document.getElementById("edit-btn"),old=eb.onclick;
 eb.onclick=function(e){if((!get()||(HAS&&!tget()))&&!editing){box.scrollIntoView({behavior:"smooth",block:"center"});box.classList.remove("flash");void box.offsetWidth;box.classList.add("flash");toastMsg(HAS&&!tget()?"先選要從哪一版開始":"先選要排全隊視角還是個人視角",2400);return}old.call(this,e)};
