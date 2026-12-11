@@ -1,46 +1,72 @@
-# Raid Notes 交接說明（2026-11-24）
+# Raid Notes 交接說明（2026-12-11）
 
-## 網站
-- Repo：https://github.com/LaneBlossom/raid-notes（main 分支＝GitHub Pages）
-- 網址：https://laneblossom.github.io/raid-notes/
-- 規則：**改完先給版主預覽，版主說「上傳」才 push**。更新紀錄寫精簡，不列感謝名單。
-- 版主：繁中服 ST 騎士（PLD）。隊伍：MT 槍刃、ST 騎士、H1 占星、H2 賢者、D1 忍者、D2 武士、D3 機工、D4 繪靈。
+給接手的人（或 AI）：先讀完這份再動手。
 
-## 原始檔（build-src 分支）
-網頁是由腳本產生的，原始檔放在 `build-src` 分支（不影響網站）。把它 clone 到 `/home/claude/work`，即可照下面流程重建：
+## 基本規則（版主要求）
+- 改完先給版主看預覽（截圖或本機網址），**版主說「上傳」才 push、才部署後端**。
+- 版主用繁體中文溝通，回覆也用繁中。
+- 介面不要用 emoji；說明文字越少越好，只留重點。
+- 版主：繁中服 ST 騎士。GitHub 帳號 LaneBlossom。
 
+## 網站與程式放在哪
+| 東西 | 位置 |
+|---|---|
+| 網站（GitHub Pages） | https://laneblossom.github.io/raid-notes/ ，repo `LaneBlossom/raid-notes` 的 **main** 分支（全是組好的 HTML，不要直接改） |
+| 原始檔 | 同一個 repo 的 **build-src** 分支（這份文件就在這裡） |
+| 後端 API | Cloudflare Worker `raid-notes-api`：https://raid-notes-api.laneblossom-dev.workers.dev |
+| 資料庫 | Cloudflare D1 `raid-notes`（id 寫在 `api/wrangler.toml`），帳號 laneblossom.dev@gmail.com |
+
+建議把兩個分支各 clone 一份：
 ```
-cd /home/claude/work
-cp m8s.before-nav.html m8s.html
-python3 tea/build.py          # m8s.html、tea.html（版主筆記）＋導覽列 RAIDS
-python3 tea/build_guide.py    # tea-guide.html（絕亞攻略整合，含 ST 一圖流、次元斷絕圖）
-python3 build_blank.py        # 全部空白筆記（M1S～M12S、絕本、極神）
-python3 necron/build.py       # necronx-guide.html（極永恆黑暗攻略）
-python3 assemble.py           # 組裝到 raid-notes repo（路徑在檔內 R=）
+git clone -b build-src https://github.com/LaneBlossom/raid-notes work
+git clone -b main      https://github.com/LaneBlossom/raid-notes raid-notes
 ```
-- `m8s.before-nav.html`：所有時間軸頁的共用模板（減傷編輯、站位／標籤／打法編輯、筆記圖、匯出檔案、主題）。
-- `gen_cb.py`、`gen2.py`：從 cactbot 時間軸（`cb/`）產生空白筆記資料；gen2 支援分支、分 P、PREFER（如極神選坦克分支）。
-- `tea/`：絕亞資料、提示、圖片（figimg、icons）、`stpaths.py`（P3／P4 ST 一圖流）、`dimpaths.py`（次元斷絕 1～8 號）。
-- `necron/necron.py`：極永恆黑暗攻略內容與示意圖（子言姐姐影片整理）。
-- `home.html`＝目前首頁；`home_build.py`＝版本 A（未來科技）；`home_b_build.py`＝版本 B（黑白像素 Y2K）。
-- `theme_head.html`／`theme_body.html`：全站共用主題選單（只剩 跟系統／淺色／深色，key＝`raid-notes-theme`）。
+`assemble.py` 裡的 `W=`（原始檔）和 `R=`（輸出到網站 repo）路徑要改成你自己的。
 
-## 進行中的工作
-1. **首頁改版（未上傳）**：做了兩版給版主挑
-   - A：未來科技（深藍黑、霓虹青／洋紅、網格、切角卡片）
-   - B：黑白電子像素＋Y2K（點陣、像素字、老電腦視窗、跑馬燈、✦）
-   - 兩版都是頂部導覽列＋hover 滑出大選單（mega menu），手機為右側抽屜。
-   - 版主想參考自己的素材：在 **DESKTOP-SSVFFFR 的 `D:\AI work sample`**（舊對話連到公司電腦 desktop-guanlin，讀不到）。
-   - 下一步：讀素材 → 版主選 A／B 或混搭 → 換掉 `home.html` → 視需要把風格延伸到其他頁。
-2. **主題**：舊的特別版主題（櫻花、手帳、武士道…）已從選單拿掉（未上傳）。
-3. **次元斷絕一圖流**：還沒對照 ぬけまる 影片後半各號碼視角（15:32～20:15）。
-4. **絕亞 P1／P1.5／P2** 還沒有 ST 一圖流和自繪示意圖。
-5. **P4 第一次死刑換 T 細節**、**籠子 T 的號碼**：待版主看影片確認。
+## 怎麼產生網站
+```
+cd work
+python3 build_blank.py   # 只有改到空白筆記／小抄引擎時才需要
+python3 assemble.py      # 組裝所有頁面到 raid-notes（main）資料夾
+```
+然後到 raid-notes 資料夾 `python3 -m http.server 8765`，開 http://127.0.0.1:8765/ 預覽。
+上傳：raid-notes 資料夾 commit 後 push 到 main；work 資料夾 push 到 build-src。
 
-## 已上傳的最新版本
-commit d76ef7c：極永恆黑暗攻略、P3／P4 ST 一圖流、攻略頁重排、零式分段、首頁手帳風（已被改版中）、各頁資料來源。
+## 主要檔案
+| 檔案 | 用途 |
+|---|---|
+| `sched/sched.html` | 團練喬時間（`sched.html`）＋ 個人設定（`me.html` 用同一份，`data-page="me"`）。`?demo` 是試用版假資料 |
+| `pool/pool_main.html` | 揪團頁（`pool.html`）。**目前是預覽版，資料全是模擬的，存在 localStorage，還沒接後端** |
+| `api/worker.js`、`api/schema.sql` | 後端（團隊、成員、時間、確定團練、Discord 看板與通知、行事曆訂閱 .ics） |
+| `titles.py` | 稱號（條件、名稱、徽章），揪團／團練／個人設定共用 |
+| `mywk.py` | 「我的這週」總表（團練＋揪團確定的場次） |
+| `userchip.py` | 右上角使用者選單 |
+| `mynotes.py` | 「我的筆記」選單、小抄的復原／放棄編輯 |
+| `gnav.py` | 上方導覽列 |
+| `img/jobs/`、`img/badges/` | 職業圖示、稱號徽章（DOT 畫的，96px webp） |
+| `m8s.before-nav.html` | 所有時間軸小抄頁的共用模板 |
 
-## 小技巧
-- Chrome 截圖若一直逾時：Chrome 視窗要在前景、不要最小化。
-- B 站字幕可在影片頁用 JS 抓 `api.bilibili.com/x/player/wbi/v2` 的 `ai-zh` 字幕。
-- git push 若 403：`git remote set-url origin https://github.com/LaneBlossom/raid-notes` 再推。
+## 後端部署
+- 用 Cloudflare 後台的線上編輯器：Workers → raid-notes-api → 編輯程式碼，把 `api/worker.js` 整份貼上 → 部署。
+- 或用 wrangler：`cd api && npx wrangler deploy`（需要 Cloudflare 登入或 API token）。
+- 資料表有變動時，要到 D1 主控台手動執行 SQL（例如之前加過 `ALTER TABLE teams ADD COLUMN deps TEXT NOT NULL DEFAULT '[]';`）。
+- 本機測試：`cd api && npx wrangler dev --local --port 8787`，網頁在 localStorage 設 `raid-notes-api` = `http://127.0.0.1:8787` 就會連本機後端。
+
+## 安全注意
+- 每個人用「同步碼」登入，網頁上要遮起來，只在自己按「顯示」時才看得到。不要放進 repo 或截圖。
+- Discord Webhook 網址只存在後端，前端拿不到。
+- 版主帳號的同步碼、Cloudflare 登入都不要寫進任何檔案。
+
+## 目前狀態（截至這份文件）
+已上線：團練（列表→各團、平常時間、週／月顯示、確定團練、缺人處理、Discord 看板、行事曆訂閱）、個人設定（稱號最多 3 個、坦位偏好）、稱號徽章、淺色主題調整。
+
+本機已做、**還沒上傳**的（在 build-src 最新 commit 裡）：
+- 揪團頁：狀態（有空／今天不排／這週不排／暫停）、時間摘要＋大視窗編輯、熟度下拉、已有坐騎、圖騰數量、這週只陪打、每個群組自己的稱號、同一天可排兩場不重疊、「我的這週」總表、團主（不叫會長）。
+- 首頁選單不換行修正。
+
+## 接下來要做
+1. **揪團接後端**（最重要）：建立／加入群組（加入碼、上限約 30 人、團主可踢人和換碼）、各群組的時間／狀態／補位順序／稱號、個人的坐騎進度、開團定案與確認、Discord 開團通知（可選填 Discord ID 來 @ 人）。排人在前端算，人多時每個位置只取分數最高的幾人。
+2. 「我的這週」接真實資料（固定團的確定團練＋揪團定案場次）。
+3. 「我的坐騎」完整清單頁（所有極本、圖騰）。
+4. 極本清單缺 6.0 終焉、7.2 澤蕾妮雅的繁中名稱（等版主確認）。
+5. 其他：網站快速導覽、貼文字自動辨識減傷軸、回報／建議信箱、筆記雲端同步、「版主做的其他工具」頁（ReFlo、Dressearch）、贊助按鈕（等版主給連結）。
