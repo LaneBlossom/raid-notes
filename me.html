@@ -240,14 +240,13 @@ body{background:var(--bg);color:var(--fg);margin:0}
 .sc .leadtag{display:inline-flex;align-items:center;gap:3px;font-size:.72rem;font-weight:700;padding:1px 8px;border-radius:999px;color:#b45309;background:color-mix(in srgb,#f59e0b 18%,transparent);border:1px solid color-mix(in srgb,#f59e0b 50%,transparent)}
 .sc .nm .ic-crown{color:#d97706;margin-left:3px;vertical-align:-2px}.sc .nm .ic-crown.dep{color:#8b5cf6;width:.85em;height:.85em}
 .sc .teamhead{display:grid;gap:7px;margin:5px 0 9px;min-width:0}
-.sc .tn-row{display:flex;align-items:center;flex-wrap:wrap;gap:7px 14px;min-width:0}
+.sc .tn-row{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 12px;min-width:0}
 .sc .tn-name{min-width:0;overflow-wrap:anywhere}
-.sc .tn-raid{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px 7px;box-sizing:border-box;max-width:100%;padding:5px 10px;border:1px solid color-mix(in srgb,var(--accent) 52%,var(--line));border-radius:var(--rn-ui-radius,10px);background:color-mix(in srgb,var(--accent) 13%,var(--surface));color:var(--fg);font-size:1rem;line-height:1.3}
-.sc .tn-raid .ic{color:var(--accent)}
-.sc .tn-raid-cat{font-size:.76rem;font-weight:700}
-.sc .tn-raid.is-unset{color:var(--muted);font-size:.82rem;background:var(--surface);border-color:var(--line)}
+.sc .tn-raid{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px 7px;box-sizing:border-box;max-width:100%;padding:0 0 0 12px;border-inline-start:1px solid var(--line);color:var(--fg);font-size:clamp(.92rem,1.2vw,1.08rem);line-height:1.35}
+
+.sc .tn-raid.is-unset{color:var(--muted);font-size:.82rem}
 .sc .tn-raid strong{min-width:0;overflow-wrap:anywhere}
-@media(max-width:600px){.sc .tn-row{flex-direction:column;align-items:flex-start}.sc .tn-row .tn{max-width:100%}.sc .tn-raid{font-size:.94rem}}
+@media(max-width:600px){.sc .tn-row{flex-direction:column;align-items:flex-start}.sc .tn-row .tn{max-width:100%}.sc .tn-raid{font-size:.94rem;padding:0;border:0}}
 
 .sc .teamhead .tn{margin:0;font-size:clamp(1.5rem,3.6vw,2.1rem);font-weight:800;letter-spacing:.02em;line-height:1.2;display:flex;align-items:center;flex-wrap:wrap;max-width:100%;gap:8px}
 .sc .teamhead .tn input{font:inherit;font-size:1.2rem;padding:2px 8px;max-width:min(14em,100%);box-sizing:border-box}
@@ -294,17 +293,38 @@ html[data-skin="future"] .sc .cf,html[data-skin="future"] .sc .srl{border-radius
 .sc .allics{flex:1 1 100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .sc .none{color:var(--muted,#9aa3b5);font-size:.9rem}
 /* 週表 */
-.sc .wk{display:grid;grid-template-columns:146px repeat(7,1fr);gap:3px;font-size:.78rem}
+.sc .wk{display:grid;grid-template-columns:clamp(190px,18vw,248px) repeat(7,minmax(0,1fr));gap:3px;font-size:.78rem}
 .sc .wk .hd{text-align:center;font-weight:700;padding:4px 0}
 .sc .wk .hd small{display:block;font-weight:400;color:var(--muted,#9aa3b5)}
 .sc .wk .hd.today{color:var(--accent,#c9a227)}
 .sc .wk .who{display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sc .wk .who.mine{font-weight:800}
+.sc .wk .who .tag,.sc #cMems .member-id .tag{flex:0 0 36px;width:36px;box-sizing:border-box;padding-inline:0;text-align:center}
+.sc .wk .who .jav,.sc #cMems .member-id .jav{flex:none;margin:0}
+.sc .wk .who .nm{min-width:0}
+.sc .wk .who .ic-crown{flex:none}
+.sc #compDlg{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(1060px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 22px);padding:clamp(12px,3vw,26px);overflow:auto}
+.sc #compDlg .comp-layout{display:grid;grid-template-columns:minmax(240px,.8fr) minmax(0,1.55fr);gap:20px}
+.sc #compDlg .comp-layout section,.sc #compDlg .comp-side{min-width:0}
+.sc #compDlg .comp-layout .row{flex-wrap:wrap}
+.sc #compDlg :is(#raidSel,#cLead,#savageProgress){max-width:100%;min-width:0}
+.sc #cMems .ml{display:grid;grid-template-columns:minmax(165px,1.35fr) minmax(88px,1fr) auto;gap:7px;padding:4px 0;border-bottom:1px solid var(--line)}
+.sc #cMems .member-id{display:flex;align-items:center;min-width:0;gap:6px}
+.sc #cMems .member-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc #cMems [data-seat-select]{min-width:0;max-width:100%;width:100%}
+.sc #cMems [data-seat]{grid-column:3;white-space:nowrap}
+.sc #cMems .member-tools{display:inline-flex;gap:3px;flex:none;margin-inline-start:auto}
+.sc #cMems .member-tool{display:inline-grid;place-items:center;padding:0;min-width:29px;min-height:30px}
+.sc #cMems .member-tool[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+@media(max-width:880px){.sc #compDlg .comp-layout{grid-template-columns:1fr;gap:12px}}
+@media(max-width:510px){.sc #cMems .ml{grid-template-columns:minmax(0,1fr) auto}.sc #cMems .member-id{grid-column:1/-1}.sc #cMems [data-seat]{grid-column:2}}
+
 .sc .cell{position:relative;height:26px;background:var(--surface,#232634);border-radius:5px;overflow:hidden}
 .sc .cell .on{position:absolute;top:3px;bottom:3px;background:color-mix(in srgb,var(--ok) 45%,transparent);border-radius:3px}
 .sc .cell.off{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--off) 35%,transparent) 0 5px,transparent 5px 10px)}
 .sc .cell.off::after{content:"請假";position:absolute;inset:0;display:grid;place-items:center;font-weight:700;color:var(--off)}
-.sc .cell .lb{position:absolute;inset:0;display:grid;place-items:center;font-size:.68rem;color:var(--fg);font-weight:600}
+.sc .cell .lb{position:absolute;inset:0;display:grid;place-items:center;font-size:.68rem;color:var(--fg);font-weight:600;text-align:center;line-height:1.12;overflow-wrap:anywhere;padding:0 2px}
+@media(max-width:640px){.sc .wk .cell .lb{font-size:.63rem}.sc .wk{min-width:680px}}
 .sc .cell.empty .lb{color:var(--muted,#9aa3b5);text-shadow:none}
 .sc button.cell{width:100%;padding:0;border:0;cursor:pointer;font:inherit;color:inherit}
 .sc .cell.mycell{outline:1px dashed var(--accent,#c9a227);outline-offset:-1px}
@@ -333,6 +353,7 @@ html[data-skin="future"] .sc .cf,html[data-skin="future"] .sc .srl{border-radius
 .sc .dy .s.pr{background:var(--accent,#c9a227);color:#fff;font-weight:800}
 .sc .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:.75rem;color:var(--muted,#9aa3b5);margin-top:6px}
 .sc .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.sc .legend .full-legend::before{background:#efac38;border:1px solid #965916;box-sizing:border-box}
 .sc .legend .a::before{background:color-mix(in srgb,var(--ok) 30%,transparent)}
 .sc .legend .b::before{background:color-mix(in srgb,var(--ok) 55%,transparent)}
 .sc .legend .c::before{background:color-mix(in srgb,var(--off) 45%,transparent)}
@@ -384,8 +405,7 @@ html[data-skin="future"] .sc .cf,html[data-skin="future"] .sc .srl{border-radius
 .sc .wkwrap{overflow-x:auto}.sc .wk{min-width:640px}
 @media (max-width:720px){
  .sc .sticky{position:static}
- .sc .wk{grid-template-columns:64px repeat(7,1fr);font-size:.7rem;min-width:560px}.sc .who .jav{display:none}
- .sc .wk .who .nm{display:none}
+ .sc .wk{grid-template-columns:154px repeat(7,minmax(52px,1fr));font-size:.7rem;min-width:560px}
 
  .sc .dy{min-height:58px;font-size:.66rem;padding:3px}
  .sc .me{margin-left:0}
@@ -468,6 +488,11 @@ html[data-skin="crystal"] .sc dialog::before{border-radius:22px 22px 0 0;backgro
 .sc .tpld[open] .tplgo{font-size:0}.sc .tpld[open] .tplgo::after{content:'收起';font-size:.8rem}
 .sc .tpld>:not(summary){margin:0 16px 14px}
 .sc[data-page=me] .tpld{display:none!important}
+.sc .sync-backup-alert{margin:0 0 16px;padding:15px 18px;border:2px solid #c47d22;border-left-width:5px;background:color-mix(in srgb,#e6a940 22%,var(--panel,#fff));color:var(--fg);border-radius:8px}
+.sc .sync-backup-alert[hidden]{display:none}
+.sc .sync-backup-alert h2{margin:0 0 6px;font-size:1.16rem}
+.sc .sync-backup-alert p{margin:5px 0}
+.sc .sync-backup-alert .row{margin-top:10px;gap:8px;flex-wrap:wrap}
 .sc .ttlpick{display:flex;flex-wrap:wrap;gap:5px}
 .sc .ttlpick button{display:inline-flex;align-items:center;gap:5px;font-size:.8rem;padding:3px 10px;border-radius:999px}
 .sc .ttlpick button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);font-weight:800}
@@ -517,11 +542,23 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
 .sc .loot-matrix :is(thead,tfoot) :is(th,td){background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
 .sc .loot-matrix tr>:first-child:is(th){position:sticky;left:0;background:var(--panel);z-index:1}
 .sc .loot-matrix td.planned{background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
-.sc .loot-matrix td.claimed{background:color-mix(in srgb,#2aa879 23%,var(--panel))}
+.sc .loot-matrix td.claimed{background:color-mix(in srgb,#7e8592 20%,var(--panel))}
 .sc .loot-matrix td.drop-ready{outline:2px dashed var(--accent);outline-offset:-2px}
 .sc .loot-matrix button{padding:3px 5px;min-height:29px}
-.sc .loot-matrix .matrix-tick{margin-left:2px;font-weight:700}
+ .sc :is(.loot-stickers button,.loot-matrix .matrix-slot){display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.sc :is(.loot-stickers .loot-role-tank,.loot-matrix .planned.loot-role-tank .matrix-slot){background:color-mix(in srgb,#3278df 25%,var(--panel));border-color:#6695d8}
+.sc :is(.loot-stickers .loot-role-heal,.loot-matrix .planned.loot-role-heal .matrix-slot){background:color-mix(in srgb,#26a66a 26%,var(--panel));border-color:#51aa82}
+.sc :is(.loot-stickers .loot-role-dps,.loot-matrix .planned.loot-role-dps .matrix-slot){background:color-mix(in srgb,#d94657 23%,var(--panel));border-color:#d27b85}
+.sc .loot-matrix .claimed :is(.matrix-slot,span){filter:grayscale(1)}
+.sc .loot-matrix .claimed .matrix-slot{background:color-mix(in srgb,#7e8592 26%,var(--panel));border-color:#8b929d}
+.sc .loot-suggest{display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:var(--muted)}
+.sc .loot-suggest small{flex:1 1 240px}
 .sc .loot-details{margin-bottom:10px}.sc .loot-details summary{cursor:pointer;font-weight:650}
+
+.sc .loot-matrix td{position:relative}
+.sc .loot-matrix .matrix-clear{display:inline-grid;place-items:center;min-width:22px;min-height:24px;margin-left:2px;padding:0 4px;font-size:.85rem;opacity:.78}
+.sc .loot-matrix .matrix-clear:is(:hover,:focus-visible){opacity:1}
+.sc :is(.loot-stickers .loot-roll,.loot-matrix .rolling .matrix-slot){color:var(--fg);background:color-mix(in srgb,#ac77db 28%,var(--panel));border-color:#9676bf;font-weight:700}
 </style><style>/* Shared schedule and party UI. Preserve special calendar cells and job actions. */
 main:is(.sc,.pl) {
   --rn-ui-font:system-ui,"Noto Sans TC",sans-serif;
@@ -620,6 +657,41 @@ header.gn .gn-nav,.bar .bari .nav{gap:4px;height:100%}
 }
 @media(max-width:860px){header.gn > .gn-in,.bar > .bari{height:64px;padding-inline-end:130px}}
 @media(prefers-reduced-motion:reduce){:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb)::after{transition:none}}
+
+/* Keep account, theme and mobile navigation in the same flex layout. */
+html :is(header.gn > .gn-in,.bar > .bari).rn-dock-ready{
+  padding-inline-end:clamp(10px,2vw,28px);
+}
+.rn-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-inline-start:auto;min-width:0}
+.rn-header-actions .rnu{min-width:0;margin:0;flex:0 1 auto}
+.rn-header-actions .rnu-b{max-width:min(185px,100%);min-width:36px}
+.rn-header-actions .rn-thm{position:relative;top:auto!important;right:auto!important;flex:none}
+.rn-header-actions .rn-thm>button{min-height:36px;white-space:nowrap}
+.rn-header-actions :is(.gn-burger,.burger){margin:0;flex:none}
+@media(max-width:1280px){
+ .rn-header-actions #rn-thm-name{display:none}
+ .rn-header-actions .rn-thm>button{width:36px;justify-content:center;padding:0}
+}
+@media(max-width:1040px){
+ .rn-dock-ready > :is(.gn-nav,.nav){display:none}
+ .rn-header-actions :is(.gn-burger,.burger){display:grid}
+}
+@media(max-width:420px){
+ html :is(header.gn > .gn-in,.bar > .bari).rn-dock-ready{gap:6px;padding-inline:8px}
+ .rn-header-actions{gap:5px}
+}
+
+@media(max-width:520px){.rn-header-actions .rnu-p{right:-82px;box-sizing:border-box;width:min(330px,calc(100vw - 24px))}}
+
+.rn-header-actions #rn-thm-name{display:none}
+.rn-header-actions .rn-thm>button{width:36px;justify-content:center;padding:0}
+/* Reserve real space for both right-side controls, even with a long character name. */
+html :is(header.gn > .gn-in,.bar > .bari).rn-dock-ready{max-width:1560px}
+.rn-header-actions{flex:0 0 auto}
+.rn-header-actions .rnu{flex:none;max-width:162px}
+@media(max-width:1500px){
+ .rn-dock-ready :is(.gn-nen,.nen){display:none}
+}
 </style></head>
 <body><style>
 /* ===== 全站選單列 gn- ===== */
@@ -749,7 +821,7 @@ html[data-skin="crystal"] .gn-mmi::before{content:"";position:absolute;inset:0 0
     <div class="card">
       <h2><i class="ic ic-users"></i> 全團時間 <span class="hint" id="wkRange"></span></h2>
       <div class="wkwrap"><div class="wk" id="wk"></div></div>
-      <div class="legend"><span class="a">有空</span><span class="c">請假</span></div>
+      <div class="legend"><span class="a">有空</span><span class="c">請假</span><span class="full-legend">全員到齊</span></div>
     </div>
   </section>
 
@@ -801,6 +873,12 @@ html[data-skin="crystal"] .gn-mmi::before{content:"";position:absolute;inset:0 0
   </form></dialog>
 
   <section id="meView" hidden>
+    <aside id="backupCodeAlert" class="sync-backup-alert" aria-labelledby="backupCodeTitle" hidden>
+      <h2 id="backupCodeTitle"><i class="ic ic-warn" aria-hidden="true"></i> 請把同步碼另外存好</h2>
+      <p>清除瀏覽器資料或換裝置後，這台記住的登入會消失。沒有同步碼，就可能找不回原本的團隊和排程。</p>
+      <p>把同步碼存到密碼管理器或其他只有你能看的地方。<b>不要貼到群組或傳給別人。</b></p>
+      <div class="row"><button class="pri" type="button" id="backupCopy">複製同步碼</button><button type="button" id="backupAck">我已另外存好</button><span id="backupStatus" role="status"></span></div>
+    </aside>
     <div class="card">
       <h2><i class="ic ic-user"></i> 個人資料 <span class="hint" id="pSaved" style="margin-left:auto"></span></h2>
       <p class="hint">填一次就好，改完按下面的「儲存」。加入新團時會自動帶入，還是可以在加入時改。</p>
@@ -923,6 +1001,7 @@ html[data-skin="crystal"] .gn-mmi::before{content:"";position:absolute;inset:0 0
   </form></dialog>
   <dialog id="compDlg"><form method="dialog">
     <h2><i class="ic ic-gear"></i> 隊伍設定</h2>
+    <div class="comp-layout"><div class="comp-side"><section class="comp-setup">
     <div class="row"><label for="raidSel">副本或零式組別</label><select id="raidSel"></select></div>
     <div class="row" id="savageProgressRow" hidden><label for="savageProgress">本團進度</label><select id="savageProgress"></select></div>
     <p class="hint">按「套用」後才會更換副本，已排的時間和站位會保留。</p>
@@ -932,13 +1011,10 @@ html[data-skin="crystal"] .gn-mmi::before{content:"";position:absolute;inset:0 0
       <label style="min-width:auto">補師</label><select id="cH"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
     <div class="row" id="cPrev"></div>
     <p class="hint" id="cWarn"></p>
+    </section></div><section class="comp-members">
     <h3 style="margin-top:14px"><i class="ic ic-users"></i> 成員</h3>
-    <p class="hint">選擇新站位後按「調整」。有團員占位時，可互換相符的站位，不必退團。</p><div id="cMems" class="memlist"></div>
-    <h3 style="margin-top:14px"><i class="ic ic-crown"></i> 團長與副團長</h3>
-    <p class="hint">團長和副團長都可以按「就這個時間」確定團練；隊伍配置、換副本、Discord 只有團長能改。副團長最多 3 位。</p>
-    <div id="cDeps" class="chips"></div>
-    <div class="row" style="margin-top:8px"><label>轉交團長</label><select id="cLead"></select><button type="button" id="cLeadGo">轉交</button></div>
-    <p class="hint" id="cLeadMsg"></p>
+    <p class="hint">選擇新站位後按「調整」。有團員占位時，可互換相符的站位，不必退團。</p><div id="cMems" class="memlist"></div><p class="hint">每列的圖示可設定副團長、轉交團長或移除成員。副團長最多 3 位。</p>
+    </section></div>
     <div class="dlgbtns"><button value="cancel">取消</button><button class="pri" id="cOk" value="ok">套用</button></div>
   </form></dialog>
 
@@ -996,7 +1072,7 @@ const WD=['一','二','三','四','五','六','日'];
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const wdi=d=>(d.getDay()+6)%7;
-const mon=d=>{const x=new Date(d);x.setHours(0,0,0,0);return addD(x,-wdi(x))};
+const resetWeek=d=>{const x=new Date(d);x.setHours(0,0,0,0);return addD(x,-((wdi(x)+6)%7))};
 // Dates/minutes in saved rows always mean Taipei, including minutes beyond 24:00.
 const Taipei='Asia/Taipei';
 const displayZone=()=>window.RNTimeZone?.zone||Intl.DateTimeFormat().resolvedOptions().timeZone||Taipei;
@@ -1012,7 +1088,7 @@ const viewNow=()=>parts(viewFormat(),Date.now());
 function dayAxis(date,m){const a=at(date,m); return (a.date===date?'':a.date>date?'隔日 ':'前日 ')+a.clock}
 const nowTaipei=(when=Date.now())=>parts(ft,when);
 const parseDay=date=>{const [y,m,d]=date.split('-').map(Number);return new Date(y,m-1,d)};
-const weeklyDay=n=>iso(addD(mon(parseDay(nowTaipei().date)),n));
+const weeklyDay=n=>iso(addD(resetWeek(parseDay(nowTaipei().date)),(n+6)%7));
 const weekText=date=>WD[wdi(parseDay(date))];
 const dateText=date=>{const d=parseDay(date);return `週${weekText(date)} ${d.getMonth()+1}/${d.getDate()}`};
 function clockEnd(a,b){return a.date===b.date?b.clock:`週${weekText(b.date)} ${b.clock}`}
@@ -1068,18 +1144,18 @@ function events(ws){const out={},put=(date,e)=>{(out[date]=out[date]||[]).push(e
         for(let i=0;i<7;i++){const d=iso(addD(ws,i));if(st.k==='busy'||d<=st.until&&(st.k!=='today'||d===st.until))(out['_n'+d]=out['_n'+d]||[]).push(lab+'（'+g.name+'）')}}})}
   return out}
 let shown=null;
-function render(el){const td=viewNow().date,now=mon(parseDay(td));if(!shown)shown=now;const ws=shown,ev=events(ws);
+function render(el){const td=viewNow().date,now=resetWeek(parseDay(td));if(!shown)shown=now;const ws=shown,ev=events(ws);
   const isNow=iso(ws)===iso(now);
   let h=`<div class="wh"><h2>我的這週</h2><span class="rg">${ws.getMonth()+1}/${ws.getDate()} – ${addD(ws,6).getMonth()+1}/${addD(ws,6).getDate()}</span><span class="sp"></span><small>${esc(zoneLabel())}</small>
     <button type="button" data-wk="-1">◀ 上一週</button><button type="button" class="now" data-wk="0"${isNow?' disabled':''}>回到這週</button><button type="button" data-wk="1">下一週 ▶</button></div><div class="wg">`;
   let any=false;
   for(let i=0;i<7;i++){const d=addD(ws,i),k=iso(d),es=(ev[k]||[]).sort((a,b)=>a.sort-b.sort),ns=ev['_n'+k]||[];if(es.length)any=true;
-    h+=`<div class="wd${k===td?' td':''}${k<td?' past':''}"><div class="dh"><span>週${WD[i]}</span><span>${d.getMonth()+1}/${d.getDate()}</span></div>`+
+    h+=`<div class="wd${k===td?' td':''}${k<td?' past':''}"><div class="dh"><span>週${WD[wdi(d)]}</span><span>${d.getMonth()+1}/${d.getDate()}</span></div>`+
       es.map(e=>`<a class="ev ${e.kind}${e.warn?' warn':''}${e.off?' off':''}" href="${e.href}"><b>${e.start}–${e.end}${e.warn?'<span class="tg2">缺人</span>':''}${e.wait?'<span class="tg2" style="background:#d97706">待確認</span>':''}</b>${esc(e.name)}・${esc(e.what)}${e.off?'（你不打）':''}</a>`).join('')+
       ns.map(n=>`<span class="nt">${esc(n)}</span>`).join('')+(es.length?'':'<span class="empty">沒有排</span>')+'</div>'}
   h+=`</div><div class="lg"><span><i style="background:#d97706"></i>固定團團練</span><span><i style="background:#0d9488"></i>揪團</span><span><i style="background:#dc2626"></i>缺人</span>${any?'':'<span>這週還沒有確定的場次</span>'}</div>`;
   el.innerHTML=h;
-  el.onclick=e=>{const b=e.target.closest('[data-wk]');if(!b)return;const n=+b.dataset.wk;shown=n===0?mon(parseDay(viewNow().date)):addD(shown,7*n);render(el)}}
+  el.onclick=e=>{const b=e.target.closest('[data-wk]');if(!b)return;const n=+b.dataset.wk;shown=n===0?resetWeek(parseDay(viewNow().date)):addD(shown,7*n);render(el)}}
 function mount(){const els=document.querySelectorAll('[data-mywk]');els.forEach(render);if(els.length)fetchWeek()}
 addEventListener('rn-time-zone-changed',()=>{shown=null;mount()});
 return {mount,render,time};})();
@@ -1107,10 +1183,14 @@ const dayClock=(d,m)=>TZ.dayAxis(d,m);
 const weekClock=(k,m)=>TZ.axis(k,m);
 const zoneHint=()=>TZ.label+(TZ.zone===TZ.Taipei?'':' · 日期欄按台灣日期分組');
 const zoneRange=(d,f,t)=>dayClock(d,f)+'–'+dayClock(d,t);
+const weekCellRange=(d,f,t)=>{
+  const a=TZ.at(d,f),b=TZ.at(d,t);
+  return (a.date===d?'':a.date>d?'隔日 ':'前日 ')+a.clock+'–'+(b.date===a.date?'':b.date>a.date?'隔日 ':'前日 ')+b.clock;
+};
 const isTwDay=(f,t)=>TZ.zone===TZ.Taipei&&f===0&&t>=1440;
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const wdi=d=>(d.getDay()+6)%7; // 週一=0
-const monday=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-wdi(x));return x};
+const resetWeek=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((wdi(x)+6)%7));return x};
 const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const md=d=>(d.getMonth()+1)+'/'+d.getDate();
 const rnd=n=>Array.from({length:n},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
@@ -1142,7 +1222,7 @@ function seed(){
     ['D2','龍騎士','Mika Lance',[1,1,0,1,1,1,1],[1140,1350]],['D3','吟遊詩人','Ren Arrow',[1,0,1,1,1,1,0],[1200,1440],'5'],
     ['D4','黑魔法師','Yuki Flare',[1,1,1,1,0,1,1],[1110,1380]]];
   const users={}, mem=[];
-  const base=monday(twDate());
+  const base=resetWeek(twDate());
   fake.forEach(([slot,job,ign,days,[f,t],offDay],i)=>{
     const id='u'+i; const weekly={};
     days.forEach((on,k)=>weekly[k]={on:!!on,from:f,to:t});
@@ -1244,19 +1324,27 @@ function dayOf(uid,d){
   return w&&w.on?{from:w.from,to:w.to}:{none:true};
 }
 
-/* ===== 建議時段：每 30 分鐘數人數，找連續 ≥90 分鐘的最大重疊 ===== */
-/* 某一天全團最多人能同時到的時段（至少 6 人、連續 90 分鐘），沒有就回傳 null */
+/* ===== 建議時段：以 30 分鐘為一飯 ===== */
+/* 某一天全團最多人能同時到的時段（至少 6 人、一飯起），沒有就回傳 null */
 const isSub=m=>m.slot==='SUB';
-const ttlOf=m=>{const mine=m.uid===db.me.id,p=prof();return RNT.tags(mine?[p.main,...(p.alts||[])]:(m.jobs||[]),mine?p.tp:m.tp,RNT.idsOf(mine?p:m))};
+const weekName=(m,t)=>{
+  const mine=m.uid===db.me.id,p=mine?prof():m;
+  const jobs=mine?[p.main,...(p.alts||[])]:m.jobs||[];
+  const titles=RNT.idsOf(p).map(id=>RNT.titleOf(jobs,p.tp,id)?.n).filter(Boolean);
+  const leader=m.uid===t.leader?'團長':(t.deps||[]).includes(m.uid)?'副團長':'';
+  const name=nameOf(m),tip=[name,...(titles.length?['稱號：'+titles.join('、')]:[])].join('｜');
+  return `<span class="nm" title="${esc(tip)}">${esc(name)}${isSub(m)?'<small class="cov">補 '+esc((m.covers||[]).join('/'))+'</small>':''}</span>`+
+    (leader?`<i class="ic ic-crown${leader==='副團長'?' dep':''}" role="img" aria-label="${leader}" title="${leader}"></i>`:'');
+};
 const nameOf=m=>{const n=m.ign||(m.uid===db.me.id?prof().ign:'')||m.job;const t=team(),lw=x=>String(x||'').trim().toLowerCase();
   /* 同團有人同名（不同伺服器）才在後面加伺服器 */
   if(m.ign&&m.world&&t&&t.members.some(x=>x.uid!==m.uid&&lw(x.ign)===lw(m.ign)))return n+' #'+String(m.world).split('・').pop().trim();return n};
-const free=(a,t)=>a.from!=null&&t>=a.from&&t+STEP<=a.to;
+const free=(a,t,duration=STEP)=>a.from!=null&&t>=a.from&&t+duration<=a.to;
 /* 某天某個半小時：正選誰能到、空位用替補補（每個替補只能補一個位置，取補最多的組合） */
-function fill(d,t){
-  const ms=team().members, avail=ms.filter(m=>comp().includes(m.slot)&&free(dayOf(m.uid,d),t)).map(m=>m.slot);
+function fill(d,t,duration=STEP){
+  const ms=team().members, avail=ms.filter(m=>comp().includes(m.slot)&&free(dayOf(m.uid,d),t,duration)).map(m=>m.slot);
   const miss=comp().filter(s=>!avail.includes(s));
-  const subs=ms.filter(m=>isSub(m)&&free(dayOf(m.uid,d),t));
+  const subs=ms.filter(m=>isSub(m)&&free(dayOf(m.uid,d),t,duration));
   let best=[];
   (function go(i,used,pairs){ if(pairs.length>best.length)best=pairs.slice(); if(i>=miss.length||best.length===subs.length)return;
     subs.forEach(sb=>{if(!used.has(sb.uid)&&(sb.covers||[]).includes(miss[i])){used.add(sb.uid);pairs.push({slot:miss[i],m:sb});go(i+1,used,pairs);pairs.pop();used.delete(sb.uid)}});
@@ -1266,30 +1354,47 @@ function fill(d,t){
 function confShort(c){const d=new Date(c.date+'T00:00');let n=99;const miss=new Set(),sb=new Map();
   for(let t=c.from;t<c.to;t+=STEP){const r=fill(d,t);n=Math.min(n,r.n);r.miss.forEach(x=>miss.add(x));r.subs.forEach(x=>sb.set(x.slot,x))}
   const ms=comp().filter(x=>miss.has(x)&&team().members.some(m=>m.slot===x)),sig=ms.join(',');return {n,total:comp().length,miss:ms,subs:[...sb.values()],sig,short:ms.length>0,warn:ms.length>0&&c.keep!==sig}}
-function bestOfDay(d){
-  const n=SPAN/STEP; const res=[]; for(let i=0;i<n;i++) res.push(fill(d,i*STEP));
-  const cnt=res.map(r=>r.n);
-  const best=Math.max(...cnt); if(best<Math.min(6,comp().length)) return null;
-  // 取人數最多的最長連續區段
-  let bi=-1,bl=0; for(let i=0;i<n;){ if(cnt[i]===best){let j=i;while(j<n&&cnt[j]===best)j++; if(j-i>bl){bl=j-i;bi=i} i=j}else i++; }
-  if(bl*STEP<90) return null;
-  return {date:iso(d),d,from:bi*STEP,to:(bi+bl)*STEP,n:best,total:comp().length,miss:res[bi].miss,subs:res[bi].subs};
+function bestOfDay(d,minDuration=30){
+  const total=comp().length, minimum=Math.min(6,total);
+  let best=null;
+  // Score a whole window, with the same lineup for all of it.
+  for(let from=0;from+minDuration<=SPAN;from+=STEP){
+    let fit=fill(d,from,minDuration);
+    if(fit.n<minimum||(best&&fit.n<best.n))continue;
+    let lo=minDuration/STEP,hi=(SPAN-from)/STEP;
+    while(lo<hi){
+      const mid=Math.ceil((lo+hi)/2),candidate=fill(d,from,mid*STEP);
+      if(candidate.n>=fit.n){lo=mid;fit=candidate}
+      else hi=mid-1;
+    }
+    const to=from+lo*STEP;
+    if(!best||fit.n>best.n||to-from>best.to-best.from)best={date:iso(d),d,from,to,n:fit.n,total,miss:fit.miss,subs:fit.subs};
+    if(best.n===total&&best.to===SPAN)return best;
+  }
+  return best;
 }
 const subTxt=b=>b.subs&&b.subs.length?'・'+b.subs.map(x=>`${x.slot} 由支援 ${nameOf(x.m)} 補`).join('、'):'';
 function suggest(weekStart){
-  const out=[]; for(let k=0;k<7;k++){const b=bestOfDay(addD(weekStart,k)); if(b) out.push(b)}
+  const out=[];
+  for(let k=0;k<7;k++){
+    const d=addD(weekStart,k),b=bestOfDay(d);
+    if(!b)continue;
+    out.push(b);
+    const long=bestOfDay(d,Math.max(60,b.to-b.from+30));
+    if(long)out.push(long);
+  }
   return out.sort((a,b)=>b.n-a.n||(b.to-b.from)-(a.to-a.from)||a.d-b.d);
 }
 
 /* ===== 畫面 ===== */
-let listMode=PAGE!=='me'&&!/[#&]t=|fill|join=/.test(location.hash+location.search), view=PAGE==='me'?'me':'week', wkStart=monday(twDate()), moCur=twDate(); moCur.setDate(1);
+let listMode=PAGE!=='me'&&!/[#&]t=|fill|join=/.test(location.hash+location.search), view=PAGE==='me'?'me':'week', wkStart=resetWeek(twDate()), moCur=twDate(); moCur.setDate(1);
 const today=TZ.nowTaipei().date;
 
 function renderTop(){
   {const t=team(),lead=t.leader===db.me.id,dep=(t.deps||[]).includes(db.me.id),ldr=t.members.find(m=>m.uid===t.leader);
    const r=raidOf(t.raid);
    const count=t.members.filter(m=>m.slot!=='SUB').length,support=t.members.length-count;
-   $('#teamHead').innerHTML=`<div class="tn-row"><h2 class="tn"><span class="tn-name">${esc(t.name)}</span>${lead?' <button type="button" class="tn-ed" id="tnEd" title="改團名" aria-label="改團名"><i class="ic ic-pen" aria-hidden="true"></i></button>':''}</h2>${t.savage?`<span class="tn-raid"><strong>${esc(planText(t.savage))}</strong></span>`:r?`<span class="tn-raid"><i class="ic ic-swords" aria-hidden="true"></i><span class="tn-raid-cat">${esc(r.cat)}</span><strong>${esc(r.name)}</strong></span>`:'<span class="tn-raid is-unset">尚未設定副本</span>'}</div>`
+   $('#teamHead').innerHTML=`<div class="tn-row"><h2 class="tn"><span class="tn-name">${esc(t.name)}</span>${lead?' <button type="button" class="tn-ed" id="tnEd" title="改團名" aria-label="改團名"><i class="ic ic-pen" aria-hidden="true"></i></button>':''}</h2>${t.savage?`<span class="tn-raid"><strong>${esc(planText(t.savage))}</strong></span>`:r?`<span class="tn-raid" title="${esc(r.cat)}"><strong>${esc(r.name)}</strong></span>`:'<span class="tn-raid is-unset">尚未設定副本</span>'}</div>`
     +`<div class="tn-sub"><span class="tn-code" title="新團員用這組加入碼加入">加入碼 <b>${esc(t.code)}</b><button type="button" class="tn-cp" data-cpcode="${esc(t.code)}" title="複製邀請連結" aria-label="複製邀請連結"><i class="ic ic-link" aria-hidden="true"></i></button></span>${lead?'<span class="leadtag"><i class="ic ic-crown"></i>你是團長</span>':dep?'<span class="leadtag dep"><i class="ic ic-crown"></i>你是副團長</span>':(ldr?`<span>團長：${esc(nameOf(ldr))}</span>`:'')}<span>${count}/${(t.comp||DEF_COMP).length} 人${support?'・支援 '+support:''}</span></div>`}
   const r=raidOf(team().raid), m0=myMem(), rk=m0?sheetRole(m0.slot):'team';
   $('#raidBar').innerHTML=(r?.sheet?`<a href="${r.sheet}#${rk}"><i class="ic ic-sheet"></i> 小抄${m0?'（'+m0.slot+' 視角）':''}</a>`:r?'<span class="hint">目前沒有本站小抄</span>':'')
@@ -1326,25 +1431,29 @@ function renderWeek(){
         const dec=b.warn&&!past?(lead?`<button type="button" class="pri sm" data-keep="${c.date}|${b.sig}">照樣打</button><button type="button" class="sm" data-unconf="${c.date}">取消這場</button>`:'<span class="hint">等團長決定</span>'):'';
         return `<div class="cf${past?' past':''}${b.warn?' warn':''}"><div class="cf-d">${dayT(TZ.parseDay(TZ.at(c.date,c.from).date))}</div><div class="cf-m"><div class="cf-t">${TZ.at(c.date,c.from).clock} – ${TZ.at(c.date,c.to).date===TZ.at(c.date,c.from).date?TZ.at(c.date,c.to).clock:'週'+WD[wdi(TZ.parseDay(TZ.at(c.date,c.to).date))]+' '+TZ.at(c.date,c.to).clock}</div><div class="cf-w">${who}${c.floors?.length?`・這場打 ${esc(floorsText(c.floors))}`: ''}</div></div><div class="cf-a">${MOBILE?`<button type="button" data-ics="${c.date}|${c.from}|${c.to}" title="加入手機行事曆"><i class="ic ic-calplus"></i></button>`:''}${dec||(lead?`<button type="button" class="lnk" data-unconf="${c.date}">取消</button>`:'')}</div></div>`}).join('')+'</div>';
   }
-  const rest=sg.filter(s=>!conf.some(c=>c.date===s.date)).slice(0,5);
+  const rest=sg.filter(s=>!conf.some(c=>c.date===s.date));
   if(rest.length){
-    h+=`<div class="cfl-h sub"><i class="ic ic-spark"></i> ${conf.length?'其他可以的時段':'大家都有空的時段'}${lead?'':'<span class="hint">由團長確定</span>'}</div><div class="srl">`
+    h+=`<div class="cfl-h sub"><i class="ic ic-spark"></i> ${conf.length?'其他可以的時段':'推薦時段'}<span class="hint">同一批人至少 6 位，1 飯＝30 分鐘</span>${lead?'':'<span class="hint">由團長確定</span>'}</div><div class="srl">`
       +rest.map(s=>{const full=s.n===s.total,sb=subs(s);
-        return `<div class="sr"><div class="sr-d">${dayT(TZ.parseDay(TZ.at(s.date,s.from).date))}</div><div class="sr-t">${TZ.at(s.date,s.from).clock} – ${TZ.at(s.date,s.to).date===TZ.at(s.date,s.from).date?TZ.at(s.date,s.to).clock:'週'+WD[wdi(TZ.parseDay(TZ.at(s.date,s.to).date))]+' '+TZ.at(s.date,s.to).clock}</div><div class="sr-n"><span class="pill ${full?'ok':'warn'}">${s.n}/${s.total}${full?' 全員':''}</span>${s.miss.length?`<span class="miss">缺 ${s.miss.join('、')}</span>`:''}${sb?`<span class="subs">支援 ${sb}</span>`:''}</div><div class="sr-a">${lead?`<button type="button" class="pri" data-conf="${s.date}|${s.from}|${s.to}">就這個時間</button>`:''}</div></div>`}).join('')+'</div>';
+        return `<div class="sr"><div class="sr-d">${dayT(TZ.parseDay(TZ.at(s.date,s.from).date))}</div><div class="sr-t">${TZ.at(s.date,s.from).clock} – ${TZ.at(s.date,s.to).date===TZ.at(s.date,s.from).date?TZ.at(s.date,s.to).clock:'週'+WD[wdi(TZ.parseDay(TZ.at(s.date,s.to).date))]+' '+TZ.at(s.date,s.to).clock}</div><div class="sr-n"><span class="pill ${full?'ok':'warn'}">${s.n}/${s.total}${full?' 全員':''}</span> <span class="pill" title="${s.to-s.from} 分鐘">${(s.to-s.from)/STEP} 飯</span>${s.miss.length?`<span class="miss">缺 ${s.miss.join('、')}</span>`:''}${sb?`<span class="subs">支援 ${sb}</span>`:''}</div><div class="sr-a">${lead?`<button type="button" class="pri" data-conf="${s.date}|${s.from}|${s.to}">就這個時間</button>`:''}</div></div>`}).join('')+'</div>';
   }
   $('#sug').innerHTML=h||'<p class="none">這週還湊不到 6 人，請大家先到「月顯示」填時間。</p>';
   // 週表
-  let g='<div></div>'; for(let k=0;k<7;k++){const d=addD(wkStart,k);const cfk=t.conf.find(c=>c.date===iso(d));g+=`<div class="hd${iso(d)===today?' today':''}${cfk?' cfd':''}">週${WD[k]}<small>${md(d)}</small>${cfk?`<span class="cfb${confShort(cfk).warn?' w':''}">${confShort(cfk).warn?'缺人':'團練 '+dayClock(iso(d),cfk.from)}</span>`:''}</div>`}
+  let g='<div></div>'; for(let k=0;k<7;k++){const d=addD(wkStart,k);const cfk=t.conf.find(c=>c.date===iso(d));g+=`<div class="hd${iso(d)===today?' today':''}${cfk?' cfd':''}">週${WD[wdi(d)]}<small>${md(d)}</small>${cfk?`<span class="cfb${confShort(cfk).warn?' w':''}">${confShort(cfk).warn?'缺人':'團練 '+dayClock(iso(d),cfk.from)}</span>`:''}</div>`}
   const mem=[...t.members].sort((a,b)=>(isSub(a)-isSub(b))||SLOTS.indexOf(a.slot)-SLOTS.indexOf(b.slot));
   mem.forEach(m=>{
-    if(isSub(m)){g+=`<div class="who${m.uid===db.me.id?' mine':''}"><span class="tag r-s">支援</span>${jav(m.job)}<span class="nm">${esc(nameOf(m))}${ttlOf(m)}${m.uid===t.leader?'<i class="ic ic-crown" title="團長"></i>':''}<small class="cov">補 ${(m.covers||[]).join('/')}</small></span></div>`}
-    else g+=`<div class="who${m.uid===db.me.id?' mine':''}"><span class="tag r-${comp().includes(m.slot)?ROLE(m.slot):'x'}" title="${comp().includes(m.slot)?'':'這個位置不在目前配置，請重新選'}">${comp().includes(m.slot)?m.slot:m.slot+'?'}</span>${jav(m.job)}<span class="nm">${esc(nameOf(m))}${ttlOf(m)}${m.uid===t.leader?'<i class="ic ic-crown" title="團長"></i>':(t.deps||[]).includes(m.uid)?'<i class="ic ic-crown dep" title="副團長"></i>':''}</span></div>`;
+    const role=isSub(m)?'s':comp().includes(m.slot)?ROLE(m.slot):'x';
+    const label=isSub(m)?'支援':comp().includes(m.slot)?m.slot:m.slot+'?';
+    g+=`<div class="who${m.uid===db.me.id?' mine':''}"><span class="tag r-${role}"${role==='x'?' title="這個位置不在目前配置，請重新選"':''}>${esc(label)}</span>${jav(m.job)}${weekName(m,t)}</div>`;
     const me=m.uid===db.me.id;
     for(let k=0;k<7;k++){const dd=addD(wkStart,k),a=dayOf(m.uid,dd);
-      const tg=me?`button type="button" data-day="${iso(dd)}" title="點一下：請假或改這天的時間"`:'div', ct=me?'button':'div', my=me?' mycell':'';
+      const time=a.off?'請假':a.from==null?'沒填時間':isTwDay(a.from,a.to)?'整天':weekCellRange(iso(dd),a.from,a.to);
+      const tip=esc(time+(me?'｜可點擊請假或改這天的時間':''));
+      const tg=me?`button type="button" data-day="${iso(dd)}" title="${tip}" aria-label="${tip}"`:`div title="${tip}"`, ct=me?'button':'div', my=me?' mycell':'';
+
       if(a.off) g+=`<${tg} class="cell off${my}"></${ct}>`;
       else if(a.from==null) g+=`<${tg} class="cell empty${my}"><span class="lb">${me?'＋':'—'}</span></${ct}>`;
-      else g+=`<${tg} class="cell${a.custom?' cu':''}${my}"><span class="on" style="left:${(Math.max(a.from,RG[0])-RG[0])/RS*100}%;width:${(Math.min(a.to,RG[1])-Math.max(a.from,RG[0]))/RS*100}%"></span><span class="lb">${isTwDay(a.from,a.to)?'整天':dayClock(iso(dd),a.from)+'～'}</span></${ct}>`;}
+      else g+=`<${tg} class="cell${a.custom?' cu':''}${my}"><span class="on" style="left:${(Math.max(a.from,RG[0])-RG[0])/RS*100}%;width:${(Math.min(a.to,RG[1])-Math.max(a.from,RG[0]))/RS*100}%"></span><span class="lb">${esc(time)}</span></${ct}>`;}
   });
   comp().filter(sl=>!mem.some(m=>m.slot===sl)).forEach(sl=>{
     g+=`<div class="who"><span class="tag r-${ROLE(sl)}">${sl}</span><span class="nm hint">空位</span></div>`+'<div class="cell empty"><span class="lb">待加入</span></div>'.repeat(7)});
@@ -1352,7 +1461,7 @@ function renderWeek(){
   g+='<div class="who"><b>能到人數</b></div>';
   for(let k=0;k<7;k++){const d=addD(wkStart,k);let cells='';
     for(let t=RG[0];t<RG[1];t+=STEP){const i=t/STEP;const c=fill(d,t).n;
-      const N=comp().length,p=c/N; cells+=`<i title="${dayClock(iso(d),i*STEP)} ${c}/${N}" style="background:${c>=N?'var(--ok)':`color-mix(in srgb,var(--ok) ${Math.round(p*70)}%,transparent)`}"></i>`}
+      const N=comp().length,p=c/N; cells+=`<i title="${dayClock(iso(d),i*STEP)} ${c}/${N}${c>=N?' 全員到齊':''}" style="background:${c>=N?'#efac38':`color-mix(in srgb,var(--ok) ${Math.round(p*70)}%,transparent)`}"></i>`}
     g+=`<div class="cnt"><div class="cell"><div class="heat">${cells}</div></div></div>`}
   const hh=(k,m)=>dayClock(iso(addD(wkStart,k)),m).replace(':00','');
   g+='<div></div>'+Array.from({length:7},(_,k)=>`<div class="axis"><span>${hh(k,RG[0])}</span><span>${hh(k,(RG[0]+RG[1])/2)}</span><span>${hh(k,RG[1])}</span></div>`).join('');
@@ -1410,7 +1519,7 @@ function renderMonth(){
     const a=dayOf(db.me.id,d); const c=conf[iso(d)];
     let s=''; if(a.off) s='<span class="s of">請假</span>'; else if(a.from!=null) s=`<span class="s ${a.custom?'cu':'ok'}">${isTwDay(a.from,a.to)?'整天':zoneRange(iso(d),a.from,a.to)}</span>`;
     if(c) s+=`<span class="s pr"><i class="ic ic-swords"></i> 團練 ${dayClock(iso(d),c.from)}</span>`;
-    else if(showTeam&&d>=new Date(today+'T00:00')){const b=bestOfDay(d); if(b) s+=`<span class="s tm ${b.n>=b.total?'t8':'t7'}" title="${b.miss.length?'缺 '+b.miss.join('、'):'全員到齊'}${subTxt(b)}"><i class="ic ic-users"></i>${b.n}/${b.total} ${dayClock(iso(d),b.from)}～</span>`}
+    else if(showTeam&&d>=new Date(today+'T00:00')){const b=bestOfDay(d); if(b) s+=`<span class="s tm ${b.n>=b.total?'t8':'t7'}" title="${b.miss.length?'缺 '+b.miss.join('、'):'全員到齊'}${subTxt(b)}"><i class="ic ic-users"></i>${b.n}/${b.total} ${dayClock(iso(d),b.from)}・${(b.to-b.from)/STEP} 飯</span>`}
     h+=`<button type="button" class="dy${d.getMonth()!==m?' out':''}${iso(d)===today?' today':''}" data-day="${iso(d)}"><span class="n">${d.getDate()}</span>${s}</button>`}
   $('#mo').innerHTML=h;
 }
@@ -1615,7 +1724,27 @@ async function loadMyPools(force=false){
   renderMyPools(mePool.data,mePool.status);
 }
 function isGoogleCredential(code){return typeof code==='string'&&/^rnG\.[A-Za-z0-9_-]{43}$/.test(code)}
+const backupKey=()=>KEY+':backup-ack:'+db.me.id;
+function renderBackupAlert(){
+  const google=isGoogleCredential(db.me.code),code=!!db.me.code&&!google;
+  let ack=false;
+  try{ack=localStorage.getItem(backupKey())==='1'}catch{}
+  $('#backupCodeAlert').hidden=google||ack;
+  $('#backupCopy').hidden=$('#backupAck').hidden=!code;
+}
+$('#backupCopy').addEventListener('click',async()=>{
+  if(!db.me.code||isGoogleCredential(db.me.code))return;
+  try{await navigator.clipboard.writeText(db.me.code);$('#backupStatus').textContent='已複製。記得貼到安全的地方保存。'}
+  catch{$('#backupStatus').textContent='無法複製，可以到底下「登入與裝置」按顯示，再手動另存。'}
+});
+$('#backupAck').addEventListener('click',()=>{
+  if(!db.me.code||isGoogleCredential(db.me.code))return;
+  try{localStorage.setItem(backupKey(),'1')}catch{}
+  $('#backupStatus').textContent='';
+  $('#backupCodeAlert').hidden=true;
+});
 function renderMe(){
+  renderBackupAlert();
   const p=pDraft||prof();
   $('#pIgn').value=p.ign||''; worldUI();
   $('#pMain').innerHTML='<option value="">（還沒選）</option>'+Object.entries(JOBS).map(([r,js])=>`<optgroup label="${RN[r]}">${js.map(j=>`<option${j===p.main?' selected':''}>${j}</option>`).join('')}</optgroup>`).join('');
@@ -1786,7 +1915,7 @@ function compPrev(){const c=makeComp(+$('#cT').value,+$('#cH').value);
   $('#cPrev').innerHTML=c.map(x=>`<span class="tag r-${ROLE(x)}">${x}</span>`).join(' ');
   const lost=team().members.filter(m=>!c.includes(m.slot)).map(m=>m.slot+(m.ign?'（'+m.ign+'）':''));
   $('#cWarn').innerHTML=lost.length?'<i class="ic ic-warn"></i> 這些人的位置會消失，要請他們重新選：'+esc(lost.join('、')):''}
-function renderLeadMgmt(){const t=team(),others=t.members.filter(m=>m.uid!==t.leader);
+function renderLeadMgmt(){const t=team();
   const slots=t.comp||DEF_COMP;
   const fits=(m,pos)=>pos==='SUB'||JOB_ROLE[m.job]===ROLE(pos);
   const seatLabel=s=>s==='SUB'?'支援':s;
@@ -1800,11 +1929,15 @@ function renderLeadMgmt(){const t=team(),others=t.members.filter(m=>m.uid!==t.le
       const n=pos==='SUB'?null:t.members.find(x=>x.slot===pos);
       return `<option value="${esc(pos)}" data-with="${esc(n?.uid||'')}">${esc(seatLabel(pos)+(n?'（與 '+nameOf(n)+' 互換）':''))}</option>`;
     }).join('');
-    return `<div class="ml"><span class="tag r-${m.slot==='SUB'?'s':ROLE(m.slot)}">${esc(seatLabel(m.slot))}</span>${jav(m.job)}<span>${esc(nameOf(m))}</span><span class="sp"></span>${pick?`<select data-seat-select aria-label="${esc(nameOf(m))}的新站位"><option value="">新站位…</option>${pick}</select><button type="button" data-seat="${esc(m.uid)}">調整</button>`:''}${m.uid!==t.leader?`<button type="button" class="lnk" data-kick="${esc(m.uid)}">移除</button>`:''}</div>`;
+    const dep=(t.deps||[]).includes(m.uid);
+    const icons={deputy:'<path d="M6 17v-3m6 3V7m6 10v-6"/>',transfer:'<path d="M4 12h15m-5-5l5 5-5 5"/>',remove:'<path d="M8 8l8 8m0-8l-8 8"/>'};
+    const ctl=(attr,icon,label,extra='')=>`<button type="button" class="member-tool" ${attr}="${esc(m.uid)}" title="${esc(label)}" aria-label="${esc(label+'：'+nameOf(m))}"${extra}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[icon]}</svg></button>`;
+    const memberTools=m.uid===t.leader?'<i class="ic ic-crown" role="img" aria-label="團長" title="團長"></i>':
+      '<span class="member-tools">'+ctl('data-dep','deputy',dep?'取消副團長':'指定副團長',' aria-pressed="'+dep+'"')+
+       ctl('data-transfer','transfer','轉交團長')+ctl('data-kick','remove','移除團員')+'</span>';
+    return `<div class="ml"><span class="member-id"><span class="tag r-${m.slot==='SUB'?'s':ROLE(m.slot)}">${esc(seatLabel(m.slot))}</span>${jav(m.job)}<span class="member-label" title="${esc(nameOf(m))}">${esc(nameOf(m))}</span>${memberTools}</span>${pick?`<select data-seat-select aria-label="${esc(nameOf(m))}的新站位"><option value="">新站位…</option>${pick}</select><button type="button" data-seat="${esc(m.uid)}">調整</button>`:''}</div>`;
   }).join(''):'<span class="hint">還沒有團員。</span>';
-  $('#cDeps').innerHTML=others.length?others.map(m=>`<label><input type="checkbox" data-dep="${m.uid}"${(t.deps||[]).includes(m.uid)?' checked':''}>${esc(m.slot==='SUB'?'支援':m.slot)} ${esc(nameOf(m))}</label>`).join(''):'<span class="hint">團員加入後就可以指定。</span>';
-  $('#cLead').innerHTML='<option value="">選團員…</option>'+others.map(m=>`<option value="${m.uid}">${esc(m.slot==='SUB'?'支援':m.slot)} ${esc(nameOf(m))}</option>`).join('');
-  $('#cLeadGo').textContent='轉交';$('#cLeadGo').dataset.arm='';$('#cLeadMsg').textContent=''}
+}
 $('#cMems').addEventListener('click',async e=>{
   const b=e.target.closest('[data-seat]');if(!b||b.disabled)return;
   const t=team(),m=t.members.find(x=>x.uid===b.dataset.seat),select=b.parentElement.querySelector('[data-seat-select]');
@@ -1829,17 +1962,28 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-leav
   const ent=Object.entries(db.teams).find(([,t])=>t.code===b.dataset.leave);if(!ent)return;
   if(!CLOUD){ent[1].members=ent[1].members.filter(m=>m.uid!==db.me.id);save();render();return}
   try{await api('DELETE','/api/teams/'+ent[0]+'/members/'+db.me.id);await loadState(true);toast('已退出 '+ent[1].name,true)}catch(err){toast(err.message)}});
-$('#cDeps').addEventListener('change',async e=>{const x=e.target.closest('[data-dep]');if(!x)return;const t=team();
-  let d=[...(t.deps||[])];d=x.checked?[...new Set([...d,x.dataset.dep])]:d.filter(u=>u!==x.dataset.dep);
-  if(d.length>3){x.checked=false;toast('副團長最多 3 位');return}
-  if(!CLOUD){t.deps=d;save();render();return}
-  try{await api('PATCH','/api/teams/'+db.cur,{deps:d});await loadState(true);renderLeadMgmt();toast('✓ 已更新副團長',true)}catch(err){x.checked=!x.checked;toast(err.message)}});
-$('#cLeadGo').addEventListener('click',async()=>{const uid=$('#cLead').value,b=$('#cLeadGo');if(!uid){$('#cLeadMsg').textContent='先選要交給誰';return}
-  const m=team().members.find(x=>x.uid===uid);
-  if(!b.dataset.arm){b.dataset.arm='1';b.textContent='確定轉交';$('#cLeadMsg').innerHTML=`要把團長交給 <b>${esc(nameOf(m))}</b> 嗎？交出去之後你會變成副團長，還是可以確定團練時間，但不能改配置和 Discord。再按一次「確定轉交」。`;return}
-  if(!CLOUD){const t=team();t.deps=[...new Set([t.leader,...(t.deps||[]).filter(x=>x!==uid)])].slice(0,3);t.leader=uid;save();$('#compDlg').close();render();return}
-  try{await api('PATCH','/api/teams/'+db.cur,{leader:uid});await loadState(true);$('#compDlg').close();toast('✓ 團長已交給 '+nameOf(m),true)}catch(err){$('#cLeadMsg').textContent='❌ '+err.message}});
-$('#cLead').addEventListener('change',()=>{$('#cLeadGo').textContent='轉交';$('#cLeadGo').dataset.arm='';$('#cLeadMsg').textContent=''});
+let roleBusy=false;
+$('#cMems').addEventListener('click',async e=>{
+  const x=e.target.closest('[data-dep],[data-transfer]'),t=team();
+  if(!x||roleBusy||t.leader!==db.me.id)return;
+  const uid=x.dataset.dep||x.dataset.transfer,m=t.members.find(m=>m.uid===uid);
+  if(!m||uid===t.leader)return;
+  const transferring=!!x.dataset.transfer;
+  const deps=t.deps||[],next=deps.includes(uid)?deps.filter(u=>u!==uid):[...deps,uid];
+  if(!transferring&&next.length>3){toast('副團長最多 3 位');return}
+  if(transferring&&!confirm('把團長轉交給 '+nameOf(m)+'？你會改為副團長，可以確定團練時間，但不能改隊伍配置和 Discord。'))return;
+  roleBusy=true;x.disabled=true;
+  try{
+    if(CLOUD){await api('PATCH','/api/teams/'+db.cur,transferring?{leader:uid}:{deps:next});await loadState(true)}
+    else{
+      if(transferring){t.deps=[...new Set([t.leader,...deps.filter(u=>u!==uid)])].slice(0,3);t.leader=uid}
+      else t.deps=next;
+      save();render();
+    }
+    if(transferring){$('#compDlg').close();toast('團長已交給 '+nameOf(m),true)}
+    else {renderLeadMgmt();$('#cMems button[data-dep="'+uid+'"]')?.focus();toast('已更新副團長',true)}
+  }catch(err){toast(err.message)}finally{roleBusy=false;x.disabled=false}
+});
 let planSession=null;
 function confirmPlanSession(c){
   team().conf.push(c);save();
@@ -1903,18 +2047,18 @@ function boardPayload(){
   const sg=suggest(ws).filter(x=>!conf.some(c=>c.date===x.date)).slice(0,4);
   const day=d=>`週${WD[wdi(d)]} ${md(d)}`;
   let desc=conf.length?conf.map(c=>{const d=new Date(c.date+'T00:00');const b=bestOfDay(d);return `⚔️ **已確定團練：${day(d)}　${tlabel(c.from)} – ${tlabelL(c.to)}**${b?`　${b.n}/${b.total}`:''}`}).join('\n'):'還沒確定團練時間';
-  const cand=sg.map(x=>`${x.n>=x.total?'🟢':'🟡'} ${day(x.d)}　${tlabel(x.from)}–${tlabelL(x.to)}　${x.n}/${x.total}${x.miss.length?'・缺 '+x.miss.join('、'):''}${subTxt(x)}`).join('\n')||'這週還湊不到 6 人以上';
+  const cand=sg.map(x=>`${x.n>=x.total?'🟢':'🟡'} ${day(x.d)}　${tlabel(x.from)}–${tlabelL(x.to)}　${(x.to-x.from)/STEP} 飯・${x.n}/${x.total}${x.miss.length?'・缺 '+x.miss.join('、'):''}${subTxt(x)}`).join('\n')||'這週還湊不到 6 人以上';
   const mains=comp(); const byS={}; t.members.forEach(m=>{if(!isSub(m))byS[m.slot]=m});
   const days=Array.from({length:7},(_,i)=>addD(ws,i));
   const row=(title,cells)=>title.padEnd(4)+' '+cells.map(x=>String(x).length===1?' '+x+' ':String(x).padStart(3)).join(' ')+'\n';
-  let grid=row('', ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']);
+  let grid=row('', ['Tue','Wed','Thu','Fri','Sat','Sun','Mon']);
   for(const sl of mains){const m=byS[sl];grid+=row(sl,days.map(d=>{if(!m)return '-';const a=dayOf(m.uid,d);return a.off?'X':a.from==null?'.':'O'}))}
   grid+=row('#',days.map(d=>bestOfDay(d)?.n||0));
   grid+=row('*',days.map(d=>conf.some(c=>c.date===iso(d))?'*':'-'));
   const subs=t.members.filter(isSub);
-  return {username:'Raid Notes 團練',embeds:[{title:`📅 ${t.name}｜本週 ${md(ws)}（一）– ${md(we)}（日）`,color:conf.length?0x23a55a:0xf0b232,
+  return {username:'Raid Notes 團練',embeds:[{title:`📅 ${t.name}｜本週 ${md(ws)}（二）– ${md(we)}（一）`,color:conf.length?0x23a55a:0xf0b232,
     description:desc+(r?`\n📋 ${r.cat}・${r.name}`:''),
-    fields:[{name:'✨ 可以打的時段',value:cand},{name:'👥 這週誰有空',value:'```\n'+grid+'```週一至週日｜O 有空・X 請假・. 沒空／沒填・- 空位\n# 可打人數・* 已排團練'+(subs.length?`\n替補：${subs.map(m=>nameOf(m)+'（'+(m.covers||[]).join('/')+'）').join('、')}`:'')}],
+    fields:[{name:'✨ 可以打的時段',value:cand},{name:'👥 這週誰有空',value:'```\n'+grid+'```週二至下週一｜O 有空・X 請假・. 沒空／沒填・- 空位\n# 可打人數・* 已排團練'+(subs.length?`\n替補：${subs.map(m=>nameOf(m)+'（'+(m.covers||[]).join('/')+'）').join('、')}`:'')}],
     footer:{text:'Raid Notes 團練喬時間・最後更新'},timestamp:new Date().toISOString()}]};
 }
 async function dcPost(body,editId){
@@ -2072,7 +2216,7 @@ function drawLoot(){
     .sort((a,b)=>b.week-a.week||a.floor-b.floor);
   $('#lootList').innerHTML=show.map(r=>`<div class="loot-row">
     <span class="loot-item"><b>${esc(r.item)}</b><small>第 ${r.week} 週・${lootFloorName(r.floor)}${r.note?'・'+esc(r.note):''}</small></span>
-    <span class="loot-to"><small>預定給誰</small><span>${esc(lootName(r.plan,r.planName)||'未安排')}</span></span>
+    <span class="loot-to"><small>預定給誰</small><span>${esc(lootName(r.plan,r.planName)||(r.roll?'Roll':'未安排'))}</span></span>
     <span class="loot-to"><small>實際誰拿</small><span class="${r.got?'loot-got':'loot-none'}">${esc(lootName(r.got,r.gotName)||'尚未領取')}</span></span>
     ${d.canEdit?`<span class="loot-actions"><button type="button" data-loot-edit="${esc(r.id)}">編輯</button><button type="button" data-loot-delete="${esc(r.id)}">移除</button></span>`:''}
   </div>`).join('')||'<p class="hint">沒有符合這個篩選條件的紀錄。</p>';
@@ -2139,10 +2283,11 @@ $('#lootForm').addEventListener('submit',async e=>{
   const plan=$('#lootPlan').value,got=$('#lootGot').value;
   const record={id:edit.id||crypto.randomUUID(),item,week:+$('#lootEntryWeek').value,floor:+$('#lootEntryFloor').value,
     plan,got,planName:plan?$('#lootPlan').selectedOptions[0]?.textContent||'':'',gotName:got?$('#lootGot').selectedOptions[0]?.textContent||'':'',
-    note:$('#lootNote').value.trim()};
+    note:$('#lootNote').value.trim(),...(!plan&&lootUI.data.entries.find(r=>r.id===edit.id)?.roll?{roll:true}:{})};
   if(edit.id&&!lootUI.data.entries.some(r=>r.id===edit.id)){$('#lootFormStatus').textContent='這筆紀錄已被移除，請關閉後重新新增。';return}
+  const old=lootUI.data.entries.find(r=>r.id===edit.id);
   const entries=edit.id?lootUI.data.entries.map(r=>r.id===edit.id?record:r):[...lootUI.data.entries,record];
-  if(await saveLoot(entries))$('#lootDlg').close();
+  if(await saveLoot(afterWeaponDrop(entries,record,old)))$('#lootDlg').close();
 });
 
 // First matrix template follows the four columns of the user's M5–M8 sheet.
@@ -2153,8 +2298,29 @@ const LOOT_MATRIX_M5=[
   ['武器','直武','坐騎']
 ];
 const matrixColumns=()=>lootUI.tier==='m5'?LOOT_MATRIX_M5:null;
-const matrixMembers=()=>team()?.members||[];
+const matrixOrder=['MT','ST','H1','H2','D1','D2','D3','D4'];
+const matrixRank=m=>{const i=matrixOrder.indexOf(m.slot);return i>=0?i:90+Math.max(0,comp().indexOf(m.slot))};
+const matrixMembers=()=>[...(team()?.members||[])].sort((a,b)=>matrixRank(a)-matrixRank(b)||nameOf(a).localeCompare(nameOf(b),'zh-TW'));
+const matrixRole=m=>({t:'tank',h:'heal',d:'dps'}[ROLE(m?.slot||'SUB')]||'other');
 function matrixRecord(rows,w,f,item){return rows.find(r=>r.week===w&&r.floor===f&&r.item===item)}
+const weaponBox=r=>r.floor===4&&['武器','武器箱'].includes(r.item);
+const directWeapon=r=>r.floor===4&&r.item==='直武';
+const rosterForWeapons=()=>matrixMembers().filter(m=>['t','h','d'].includes(ROLE(m.slot))).sort((a,b)=>Number(ROLE(b.slot)==='d')-Number(ROLE(a.slot)==='d')||matrixRank(a)-matrixRank(b));
+function afterWeaponDrop(rows,record,old){
+  if(lootUI.tier!=='m5'||!directWeapon(record)||!record.got||record.got===old?.got)return rows;
+  const upcoming=rows.filter(r=>weaponBox(r)&&r.week>=record.week&&r.plan&&!r.got&&!r.roll).sort((a,b)=>a.week-b.week);
+  if(!upcoming.some(r=>r.plan===record.got))return rows;
+  const blocked=new Set(rows.flatMap(r=>weaponBox(r)?[r.got||(r.week<record.week?r.plan:'')]:directWeapon(r)?[r.got]:[]).filter(Boolean));
+  const names=new Map(rosterForWeapons().map(m=>[m.uid,nameOf(m)]));
+  const queue=[];
+  for(const uid of [...upcoming.map(r=>r.plan),...names.keys()]){if(!blocked.has(uid)&&names.has(uid)&&!queue.includes(uid))queue.push(uid)}
+  const moved=new Map(upcoming.map((r,i)=>[r.id,queue[i]||'']));
+  return rows.flatMap(r=>{
+    if(!moved.has(r.id))return [r];
+    const uid=moved.get(r.id);
+    return uid||r.note?[{...r,plan:uid,planName:names.get(uid)||''}]:[];
+  });
+}
 function drawLootMatrix(){
   const el=$('#lootMatrix'), cols=matrixColumns(),d=lootUI.data;
   if(!cols){el.innerHTML='<p class="hint">固定掉落格目前先提供 M5～M8。其他組別仍可新增掉落與查看詳細紀錄。</p>';return}
@@ -2163,15 +2329,18 @@ function drawLootMatrix(){
     const r=matrixRecord(d.entries,w,f,item), attr=w+'|'+f+'|'+item;
     const m=matrixMembers().find(m=>m.uid===(r?.got||r?.plan));
     const who=lootName(r?.got||r?.plan,r?.gotName||r?.planName)||'';
-    const status=r?.got?'已領取':'預定';
-    return '<td data-loot-cell="'+esc(attr)+'" class="'+(r?.got?'claimed':r?.plan?'planned':'')+'">'+
-      (d.canEdit?'<button type="button" class="matrix-slot" data-matrix-slot="'+esc(attr)+'" title="'+esc(who?who+'・'+status:'第 '+w+' 週・'+item)+'" aria-label="'+esc('第 '+w+' 週 '+lootFloorName(f)+' '+item+(who?' '+who+' '+status:''))+'">'+
-        (who?jav(m?.job)+esc(m?.slot||who):'—')+'</button>':(who?'<span title="'+esc(who+'・'+status)+'">'+jav(m?.job)+esc(m?.slot||who)+(r?.got?' ✓':'')+'</span>':'—'))+
-      (d.canEdit&&r&&(r.plan||r.got)?'<button type="button" class="matrix-tick" data-matrix-check="'+esc(r.id)+'" aria-label="'+(r.got?'取消已領取':'標記已領取')+'" aria-pressed="'+!!r.got+'" title="'+(r.got?'取消已領取':'標記已領取')+'">'+(r.got?'✓':'○')+'</button>':'')+'</td>';
+    const status=r?.got?'已領取':r?.roll?'Roll':'預定';
+    const cls=(r?.got?'claimed':r?.roll?'rolling':r?.plan?'planned':'')+' loot-role-'+matrixRole(m);
+    const content=who?jav(m?.job)+esc(m?.slot||who):r?.roll?'Roll':'—';
+    const tip=who?who+'・'+status+(d.canEdit?'（點一下'+(r.got?'取消已領':'標記已領')+'）':''):r?.roll?'Roll，點一下記錄誰拿到':'第 '+w+' 週・'+item;
+    return '<td data-loot-cell="'+esc(attr)+'" class="'+cls+'">'+
+      (d.canEdit?'<button type="button" class="matrix-slot" data-matrix-slot="'+esc(attr)+'" title="'+esc(tip)+'" aria-label="'+esc('第 '+w+' 週 '+lootFloorName(f)+' '+item+' '+tip)+'"'+(who?' aria-pressed="'+!!r.got+'"':'')+'>'+content+'</button>':
+        who||r?.roll?'<span title="'+esc(tip)+'">'+content+'</span>':'—')+
+      (d.canEdit&&!r?.got&&(r?.plan||r?.roll)?'<button type="button" class="matrix-clear" data-matrix-clear="'+esc(r.id)+'" aria-label="移除第 '+w+' 週 '+esc(item)+' 的預定" title="移除預定">×</button>':'')+'</td>';
   };
   const left=el.querySelector('.loot-matrix-scroll')?.scrollLeft||0;
-  el.innerHTML=(d.canEdit?'<p class="hint">拖團員名牌進物品格，或先點名牌再點格子。分配後點圓圈確認已領取。</p><div class="loot-stickers" role="group" aria-label="團員名牌">'+
-    matrixMembers().map(m=>'<button type="button" draggable="true" data-loot-sticker="'+esc(m.uid)+'" aria-pressed="'+(lootUI.sticker===m.uid)+'">'+jav(m.job)+'<strong>'+esc(m.slot)+'</strong> '+esc(nameOf(m))+'</button>').join('')+'</div>':'')+
+  el.innerHTML=(d.canEdit?'<p class="hint">拖團員名牌進物品格，或先點名牌再點格子。點格內名牌可標記已領（反灰），再點恢復。點 × 拿掉未領名牌；Roll 可記錄得主。直武請標記已領，武器箱才會遞補。</p><div class="loot-stickers" role="group" aria-label="團員名牌">'+
+    matrixMembers().map(m=>'<button type="button" draggable="true" class="loot-role-'+matrixRole(m)+'" data-loot-sticker="'+esc(m.uid)+'" aria-pressed="'+(lootUI.sticker===m.uid)+'">'+jav(m.job)+'<strong>'+esc(m.slot)+'</strong> '+esc(nameOf(m))+'</button>').join('')+'<button type="button" draggable="true" class="loot-roll" data-loot-sticker="roll" aria-pressed="'+(lootUI.sticker==='roll')+'">Roll</button></div><div class="loot-suggest"><button type="button" class="pri" data-matrix-suggest>套用建議分配</button><small>只填這 8 週的空格：先排拿得較少的人；武器箱獨立排序，DD 優先。坐騎用 Roll，直武手填。</small></div>':'')+
     '<div class="loot-matrix-pager"><button type="button" data-matrix-page="-1"'+(!lootUI.matrixPage?' disabled':'')+'>前 8 週</button><b>第 '+start+'～'+end+' 週</b><button type="button" data-matrix-page="1"'+(end>=99?' disabled':'')+'>後 8 週</button></div>'+
     '<div class="loot-matrix-scroll" tabindex="0" aria-label="逐週裝備表，可左右捲動"><table class="loot-matrix"><thead><tr><th rowspan="2" scope="col">週次</th>'+
     cols.map((items,i)=>'<th colspan="'+items.length+'" scope="colgroup">'+lootFloorName(i+1)+'</th>').join('')+
@@ -2183,12 +2352,23 @@ function drawLootMatrix(){
 async function matrixAssign(attr,uid){
   const [w,f,item]=attr.split('|'),week=Number(w),floor=Number(f);
   const d=lootUI.data,m=matrixMembers().find(m=>m.uid===uid);
-  if(!d?.canEdit||!m||!Number.isInteger(week)||week<1||week>99||!matrixColumns()?.[floor-1]?.includes(item))return;
+  if(!d?.canEdit||(!m&&uid!=='roll')||!Number.isInteger(week)||week<1||week>99||!matrixColumns()?.[floor-1]?.includes(item))return;
   const r=matrixRecord(d.entries,week,floor,item);
-  if(r?.got){toast('這格已領取。要改預定人選，請先取消勾選或用詳細紀錄更正。');return}
-  if(r?.plan===uid)return;
-  if(r?.plan&&!confirm('把「'+item+'」改預定給 '+nameOf(m)+'？'))return;
-  const n={...(r||{id:crypto.randomUUID(),week,floor,item,note:'',got:'',gotName:''}),plan:uid,planName:nameOf(m)};
+  if(r?.got){toast('這格已領取。要改預定人選，請先取消已領或用詳細紀錄更正。');return}
+  if(uid==='roll'&&r?.roll)return;
+  if(uid!=='roll'&&r?.plan===uid)return;
+  if(uid!=='roll'&&weaponBox({floor,item})&&d.entries.some(x=>directWeapon(x)&&x.got===uid)){
+    toast(nameOf(m)+' 已有直武，不再排武器箱。');return
+  }
+  const base=r||{id:crypto.randomUUID(),week,floor,item,note:'',got:'',gotName:''};
+  if(r?.roll&&uid!=='roll'){
+    if(!confirm('記錄 '+nameOf(m)+' Roll 到「'+item+'」？'))return;
+    const result={...base,got:uid,gotName:nameOf(m)};
+    if(await saveLoot(afterWeaponDrop(d.entries.map(x=>x.id===r.id?result:x),result,r))){lootUI.sticker='';drawLootMatrix()}
+    return;
+  }
+  if(r?.plan&&!confirm('要把「'+item+'」改成 '+(uid==='roll'?'Roll':nameOf(m))+'？'))return;
+  const n=uid==='roll'?{...base,plan:'',planName:'',roll:true}:{...base,plan:uid,planName:nameOf(m),roll:false};
   if(await saveLoot(r?d.entries.map(x=>x.id===r.id?n:x):[...d.entries,n])){lootUI.sticker='';drawLootMatrix()}
 }
 const matrix=$('#lootMatrix');
@@ -2215,19 +2395,46 @@ matrix.addEventListener('click',async e=>{
     matrix.querySelectorAll('[data-loot-sticker]').forEach(n=>n.setAttribute('aria-pressed',String(n.dataset.lootSticker===lootUI.sticker)));
     return;
   }
+  if(b.dataset.matrixClear){
+    const d=lootUI.data,r=d.entries.find(x=>x.id===b.dataset.matrixClear);
+    if(r&&!r.got)await saveLoot(d.entries.flatMap(x=>x.id!==r.id?[x]:x.note?[{...x,plan:'',planName:'',roll:false}]:[]));
+    return;
+  }
   if(b.dataset.matrixSlot){
     const [w,f,item]=b.dataset.matrixSlot.split('|');
     if(lootUI.sticker){matrixAssign(b.dataset.matrixSlot,lootUI.sticker);return}
     const r=matrixRecord(lootUI.data.entries,+w,+f,item);
-    if(r)editLoot(r);else toast('先選上方的團員名牌，再點這一格。');
-    return;
+    if(!r?.got&&!r?.plan){if(r)editLoot(r);else toast('先選上方的團員名牌，再點這一格。');return}
+    const n={...r,got:r.got?'':r.plan,gotName:r.got?'':lootName(r.plan,r.planName)};
+    await saveLoot(afterWeaponDrop(lootUI.data.entries.map(x=>x.id===r.id?n:x),n,r));return;
   }
-  const r=lootUI.data.entries.find(r=>r.id===b.dataset.matrixCheck);
-  if(!r)return;
-  if(r.got&&!confirm('取消這筆「已領取」？預定人選會保留。'))return;
-  const n={...r,got:r.got?'':r.plan,gotName:r.got?'':lootName(r.plan,r.planName)};
-  if(n.got||r.got)await saveLoot(lootUI.data.entries.map(x=>x.id===r.id?n:x));
+  if(b.hasAttribute('data-matrix-suggest'))await matrixSuggest();
 });
+async function matrixSuggest(){
+  const d=lootUI.data,cols=matrixColumns(),members=matrixMembers().filter(m=>['t','h','d'].includes(ROLE(m.slot)));
+  if(!d?.canEdit||!cols||!members.length)return toast('還沒有可分配的正式站位。');
+  const rows=d.entries.slice(),start=1+lootUI.matrixPage*8,end=Math.min(99,start+7),add=[];
+  const given=(r,uid)=>(r.got||r.plan)===uid;
+  for(let w=start;w<=end;w++)for(let f=1;f<=cols.length;f++)for(const item of cols[f-1]){
+    if(item==='直武'||matrixRecord(rows,w,f,item)||rows.length>=480)continue;
+    if(item==='坐騎'){
+      const r={id:crypto.randomUUID(),week:w,floor:f,item,plan:'',planName:'',note:'',got:'',gotName:'',roll:true};
+      add.push(r);rows.push(r);continue;
+    }
+    const coffer=weaponBox({floor:f,item});
+    const pool=coffer?rosterForWeapons().filter(m=>!rows.some(r=>(weaponBox(r)&&given(r,m.uid))||(directWeapon(r)&&r.got===m.uid))):
+      members.filter(m=>!rows.some(r=>r.floor===f&&r.item===item&&given(r,m.uid)));
+    if(!pool.length)continue;
+    const gear=r=>r.item!=='坐騎';
+    const weight=m=>rows.filter(r=>given(r,m.uid)&&(item==='坐騎'?!gear(r):gear(r))).length;
+    if(!coffer)pool.sort((a,b)=>weight(a)-weight(b)||(item==='坐騎'?0:Number(ROLE(b.slot)==='d')-Number(ROLE(a.slot)==='d'))||matrixRank(a)-matrixRank(b));
+    const m=pool[0],r={id:crypto.randomUUID(),week:w,floor:f,item,plan:m.uid,planName:nameOf(m),note:'',got:'',gotName:''};
+    add.push(r);rows.push(r);
+  }
+  if(!add.length)return toast('這 8 週沒有需要再排的空格。');
+  if(!confirm('套用第 '+start+'～'+end+' 週的 '+add.length+' 筆建議？已有的分配不會改，也不會標記已領。'))return;
+  if(await saveLoot(rows)){lootUI.sticker='';drawLootMatrix()}
+}
 
 render();
 (function(){const q=new URLSearchParams(location.search);const tm=q.get('team');
@@ -2379,6 +2586,17 @@ if(CLOUD&&PAGE==='me'){
 ts=[].slice.call(menu.querySelectorAll("[data-thm]")),ss=[].slice.call(menu.querySelectorAll("[data-skin]")),
 F={future:"Orbitron:wght@500;700;800",pixel:"DotGothic16&family=Press+Start+2P",crystal:"Cinzel:wght@500;700&family=Noto+Serif+TC:wght@600;700"},
 HP={std:"index.html",future:"index.html",pixel:"index-b.html",crystal:"index-c.html"},cur={t:"auto",k:"future"};
+var header=document.querySelector('header.gn > .gn-in, header.bar > .bari');
+if(header&&btn.parentElement.classList.contains('rn-thm')){
+  var dock=document.createElement('div');dock.className='rn-header-actions';
+  var profile=header.querySelector('.rnu')||document.querySelector('.rnu-fixed');
+  var burger=header.querySelector('.gn-burger, .burger');
+  if(profile){profile.classList.remove('rnu-fixed');dock.append(profile)}
+  dock.append(btn.parentElement);
+  if(burger)dock.append(burger);
+  header.append(dock);
+  header.classList.add('rn-dock-ready');
+}
 function get(n,d){try{return localStorage.getItem(n)||d}catch(e){return d}}
 function put(n,v){try{localStorage.setItem(n,v)}catch(e){}}
 function label(){var a=menu.querySelector('[data-skin="'+cur.k+'"]').textContent,b=menu.querySelector('[data-thm="'+cur.t+'"]').textContent;nm.textContent=cur.t==="auto"?a:a+"・"+b}
@@ -2564,7 +2782,7 @@ document.querySelectorAll('.rnu').forEach(function(box){
   document.addEventListener('keydown',function(e){if(e.key==='Escape'){box.classList.remove('open');b.setAttribute('aria-expanded','false')}});
   addEventListener('storage',function(){render(box)});
   addEventListener('rn-user-changed',function(){if(!box.contains(document.activeElement))render(box)});
-  function gap(){var th=document.querySelector('.rn-thm');var shown=th&&getComputedStyle(th).display!=='none'&&th.getBoundingClientRect().width>0;
+  function gap(){if(box.closest('.rn-header-actions'))return;var th=document.querySelector('.rn-thm');var shown=th&&getComputedStyle(th).display!=='none'&&th.getBoundingClientRect().width>0;
     if(box.classList.contains('rnu-fixed')){if(shown)box.style.right=(th.getBoundingClientRect().width+22)+'px';var bu=document.querySelector('header .burger:not(.dclose)');if(bu&&bu.getBoundingClientRect().width>0){var B=bu.getBoundingClientRect(),C=box.getBoundingClientRect();if(C.left<B.right+6&&C.right>B.left)box.style.right=(innerWidth-B.left+8)+'px'}return}
     var gn=box.closest('.gn');if(!gn)return;var bg=gn.querySelector('.gn-burger');
     box.style.marginRight='';if(bg)bg.style.marginRight='';if(!shown)return;
