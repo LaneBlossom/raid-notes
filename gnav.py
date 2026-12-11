@@ -92,6 +92,14 @@ html[data-skin="crystal"] .gn-logo{font-family:Cinzel,"Noto Serif TC",serif;lett
 html[data-skin="crystal"] .gn-logo i{border-radius:3px;border:0;background:linear-gradient(135deg,#8ea6ff,#b9a3ff,#f5a8d6)}
 html[data-skin="crystal"] .gn-mmi{border-radius:20px;border-top:1px solid var(--line);position:relative;overflow:hidden}
 html[data-skin="crystal"] .gn-mmi::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#8ea6ff,var(--c),#f5a8d6)}
+@media (max-width:860px){
+  html:root .gn{--gn-mobile:#f8fafc;background:var(--gn-mobile);backdrop-filter:none}
+  html:root[data-theme="dark"] .gn{--gn-mobile:#141e30}
+  html:root .gn .gn-burger,html:root .gn .rnu-b,html:root .gn .rnu-p{background:var(--gn-mobile);color:var(--fg);border-color:color-mix(in srgb,var(--fg) 32%,var(--gn-mobile))}
+  html:root .gn-drawer{background:var(--gn-mobile,#f8fafc)}
+  html:root[data-theme="dark"] .gn-drawer{background:#141e30}
+  html:root .gn .gn-burger:focus-visible,html:root .gn .rnu-b:focus-visible{outline:2px solid var(--gn-a);outline-offset:2px}
+}
 @media (prefers-reduced-motion:reduce){.gn,.gn-mm,.gn-drawer{transition:none}}
 </style>'''
 

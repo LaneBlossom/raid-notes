@@ -1,0 +1,19 @@
+/* Shared personal/team weekly editor. */
+html body main .rn-av-day{padding:9px 0;border-bottom:1px solid var(--line);display:grid;gap:6px;min-width:0}
+html body main .rn-av-title{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+html body main .rn-av-title span{color:var(--muted)}
+html body main .rn-av-title button{margin-left:auto}
+html body main .rn-av-inputs,html body main .rn-av-copy{display:flex;gap:6px;align-items:end;flex-wrap:wrap}
+html body main .rn-av-day label{display:grid;gap:3px;min-width:0;font-size:.8rem;margin:0}
+html body main .rn-av-day :is(select,button){min-height:44px!important;font-size:16px!important;max-width:100%;box-sizing:border-box}
+html body main .rn-av-range{position:relative;height:31px;margin:0 12px}
+html body main .rn-av-rail{position:absolute;inset:10px -9px;height:10px;background:var(--chip,var(--surface));border:1px solid var(--line);border-radius:10px}
+html body main .rn-av-rail span{position:absolute;left:var(--av-f);right:calc(100% - var(--av-t));inset-block:0;background:var(--accent);border-radius:10px}
+html body main .rn-av-day[data-off]:not([data-preview]) .rn-av-rail span{opacity:.25}
+html body main .rn-av-range input[type=range]{appearance:none;position:absolute;inset:0 -9px;width:calc(100% + 18px);margin:0;padding:0;height:31px;border:0;background:transparent;pointer-events:none;box-shadow:none;clip-path:none;min-height:0}
+html body main .rn-av-range input[type=range]:focus-visible{outline:1px solid var(--accent)}
+html body main .rn-av-range input[type=range]::-webkit-slider-thumb{appearance:none;pointer-events:auto;cursor:ew-resize;width:18px;height:26px;background:var(--panel,#fff);border:2px solid var(--accent);border-radius:5px}
+html body main .rn-av-range input[type=range]::-moz-range-thumb{pointer-events:auto;cursor:ew-resize;width:14px;height:22px;background:var(--panel,#fff);border:2px solid var(--accent);border-radius:5px}
+html body main .rn-av-switch{display:flex;flex-wrap:wrap;gap:6px;margin-block:8px}
+html body main .rn-av-switch button[aria-pressed=true]{background:var(--st-bg,var(--chip));border-color:var(--accent);box-shadow:inset 0 -3px var(--accent);font-weight:800}
+@media(max-width:650px),(hover:none) and (pointer:coarse){html body main .rn-av-range{display:none}html body main .rn-av-copy{flex-basis:100%}}

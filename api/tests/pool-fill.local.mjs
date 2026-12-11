@@ -97,4 +97,95 @@ assert.deepEqual(legacy.raids,capRaids.slice(1));
 console.log('PASS: group raid cap; legacy settings retained');
 
 
+
+// Local webhook capture only: never contact Discord.
+const noticeGroup=await group('週末刷坐騎小隊',false,[a,b,c]);
+const hook='https://discord.com/api/webhooks/example/not-a-real-hook';
+sql.prepare('UPDATE pool_groups SET webhook=? WHERE id=?').run(hook,noticeGroup);
+for(const [user,notify,discordId] of [[owner,true,'111111111111111111'],[a,true,'222222222222222222'],[b,false,'333333333333333333'],[c,true,'444444444444444444']]){
+ sql.prepare('UPDATE pool_members SET prefs=? WHERE gid=? AND uid=?').run(JSON.stringify({notify}),noticeGroup,user.id);
+ sql.prepare('INSERT OR REPLACE INTO pool_progress(uid,data) VALUES(?,?)').run(user.id,JSON.stringify({discordId}));
+}
+const messages=[],originalFetch=globalThis.fetch;
+try{
+ globalThis.fetch=async(url,options)=>{
+  assert.equal(url,hook+'?wait=true');
+  messages.push(JSON.parse(options.body));
+  return new Response('{}');
+ };
+ await call('POST',root+'/groups/'+noticeGroup+'/sessions',owner,{
+  date,from:1050,raid:'necron',
+  lu:[{uid:owner.id,job:'騎士'},null,null,null,{uid:a.id,job},{uid:b.id,job},null,null]
+ });
+ await Promise.all(background);
+ assert.equal(messages.length,1);
+ const msg=messages[0];
+ assert.match(msg.content,/待確認（2 人）：<@222222222222222222>、B/);
+ assert.match(msg.content,/到揪團頁回覆是否能到/);
+ assert.match(msg.content,new RegExp('#g='+noticeGroup));
+ assert.doesNotMatch(msg.content,/Owner|111111111111111111|333333333333333333|444444444444444444/);
+ assert.deepEqual(msg.allowed_mentions,{parse:[],users:['222222222222222222']});
+}finally{globalThis.fetch=originalFetch}
+console.log('PASS: open notice identifies only pending roster members; mentions stay opt-in');
+
+const titlePath=root+'/groups/'+g+'/titles/'+a.id;
+const memberChanges=async()=>await call('GET',root,a);
+await call('PUT',titlePath,a,{title:'不能自己發'},403);
+await call('PUT',root+'/groups/'+g+'/titles/'+outsider.id,owner,{title:'不存在的團員'},404);
+await call('PUT',titlePath,owner,{title:'甲'.repeat(25)},400);
+await call('PUT',titlePath,owner,{title:'#1脾氣'});
+await call('PUT',root+'/groups/'+g+'/prefs',a,{customTitle:'不能冒領',ttl:['one-mch','one-pld']});
+let titleState=await memberChanges();
+assert.equal(titleState.groups[g].customTitle[a.id],'#1脾氣');
+assert.equal(titleState.groups[auto].customTitle[a.id],undefined);
+assert.equal(titleState.users[a.id].prof.customTitle,undefined);
+assert.deepEqual(titleState.groups[g].ttl[a.id],['one-mch','one-pld']);
+await call('PUT',titlePath,owner,{title:''});
+assert.equal((await memberChanges()).groups[g].customTitle[a.id],undefined);
+console.log('PASS: owner-only group titles, member cannot override, no cross-group leak, revoke, job IDs retained');
+
+const baseWeek={0:{on:true,from:1200,to:1440}};
+const onlyTeam={0:{on:true,from:1260,to:1380}};
+await call('PUT',root+'/weekly',a,{weekly:baseWeek});
+async function fixedTeam(name){
+ const x=await call('POST','/api/teams',owner,{name,raid:'tea'});
+ await call('POST','/api/join',a,{code:x.code,slot:'D3',job:'機工士',ign:'A'});
+ return x.id;
+}
+const fixedA=await fixedTeam('Fixed A'),fixedB=await fixedTeam('Fixed B');
+await call('PUT','/api/teams/'+fixedA+'/avail',outsider,{weekly:onlyTeam},404);
+await call('PUT','/api/teams/'+fixedA+'/avail',a,{weekly:onlyTeam,ov:{[date]:{off:true}}});
+await call('PUT',root+'/groups/'+g+'/prefs',a,{wk:{0:{on:true,from:1170,to:1320}}});
+await call('PUT',root+'/groups/'+auto+'/prefs',a,{notify:false});
+let fixedState=await call('GET','/api/state',a);
+assert.equal(fixedState.users[a.id].weekly[0].from,1200);
+assert.equal(fixedState.teams[fixedA].avail[a.id].weekly[0].from,1260);
+assert.deepEqual(fixedState.teams[fixedA].avail[a.id].ov[date],{off:true});
+assert.deepEqual(fixedState.teams[fixedB].avail[a.id],{});
+const poolTimeState=await memberChanges();
+assert.equal(poolTimeState.groups[g].wk[a.id][0].from,1170);
+assert.equal(poolTimeState.groups[auto].wk[a.id],undefined);
+await call('PUT','/api/teams/'+fixedA+'/avail',a,{weekly:null});
+fixedState=await call('GET','/api/state',a);
+assert.equal(fixedState.teams[fixedA].avail[a.id].weekly,undefined);
+assert.deepEqual(fixedState.teams[fixedA].avail[a.id].ov[date],{off:true});
+await call('PUT',root+'/groups/'+g+'/prefs',a,{wk:null});
+assert.equal((await memberChanges()).groups[g].wk[a.id],undefined);
+await Promise.all(background);
+console.log('PASS: availability isolated by account, fixed team, and pickup group; reset preserves date exceptions');
+
+const toggled=await call('PUT','/api/raid-status',a,{kind:'busy'});
+assert.equal(toggled.status.kind,'busy');
+assert.equal((await call('GET','/api/raid-status',a)).status.kind,'busy');
+assert.equal((await call('GET','/api/state',a)).users[a.id].status.kind,'busy');
+assert.equal((await memberChanges()).users[a.id].status.kind,'busy');
+await call('POST',root+'/groups/'+noticeGroup+'/sessions',owner,{
+ date,from:1200,raid:'necron',lu:[{uid:owner.id,job:'騎士'},null,null,null,{uid:a.id,job},null,null,null]
+},409);
+assert.equal((await call('GET','/api/state',a)).teams[fixedA].avail[a.id].ov[date].off,true);
+await call('PUT','/api/raid-status',a,{kind:'free'});
+assert.deepEqual((await call('GET','/api/raid-status',a)).status,{});
+assert.equal((await memberChanges()).users[a.id].weekly[0].from,1200);
+await Promise.all(background);
+console.log('PASS: site-wide status reaches fixed and pickup teams, blocks new assignments, resumes without replacing schedules');
 sql.close();

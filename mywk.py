@@ -98,9 +98,9 @@ async function fetchWeek(){
 function events(ws){const out={},put=(date,e)=>{(out[date]=out[date]||[]).push(e)},we=iso(addD(ws,6)),wsI=iso(ws);
   const addEvent=(date,e)=>{const a=at(date,e.from),b=at(date,e.to);if(a.date>=wsI&&a.date<=we)put(a.date,{...e,start:a.clock,end:clockEnd(a,b),sort:a.minutes})};
   const T=teamData();
-  if(T){const me=T.me.id,ov=(T.users?.[me]?.ov)||{};
+  if(T){const me=T.me.id;
     Object.entries(T.teams).forEach(([id,t])=>{if(!(t.members||[]).some(m=>m.uid===me))return;
-      (t.conf||[]).forEach(c=>{const off=ov[c.date]&&ov[c.date].off;
+      (t.conf||[]).forEach(c=>{const off=t.avail?.[me]?.ov?.[c.date]?.off;
         addEvent(c.date,{from:c.from,to:c.to,name:t.name,what:'團練',kind:'tm',off,warn:!!c.warn,href:'sched.html#t='+id})})})}
   const Pd=poolData();
   if(Pd){const me=Pd.me;

@@ -189,6 +189,13 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
     open(R+dst,'w',encoding='utf8').write(h)
 shutil.copy(W+'necronx-reap.html',R+'necronx-reap.html')
 # 固定團排時間（試用版）
+def with_week_editor(html):
+    js=Path(W+'weekly_editor.js').read_text(encoding='utf-8-sig')
+    css=Path(W+'weekly_editor.css').read_text(encoding='utf-8-sig')
+    assert '</head>' in html
+    return html.replace('</head>','<style>'+css+'</style><script>'+js+'</script></head>',1)
+
+
 def with_loot(html):
     js=Path(W+'sched_loot.js').read_text(encoding='utf8')
     css=Path(W+'sched_loot.css').read_text(encoding='utf8')
@@ -200,7 +207,7 @@ _s=_s.replace('<head>','<head>\n'+open(W+'theme_head.html',encoding='utf8').read
 _i=_s.rindex('</body>'); _s=_s[:_i]+open(W+'theme_body.html',encoding='utf8').read()+_s[_i:]
 _s=_s.replace('<script>/*RNT*/</script>','<script>'+titles.JS+'</script>').replace('<script>/*RNWK*/</script>','<script>'+mywk.JS+'</script>').replace('</style>',titles.CSS+mywk.CSS+'</style>',1)
 _s=gnav.bar(_s,'sched.html')
-open(R+'sched.html','w',encoding='utf8').write(shared_sched_ui(with_loot(fixed_extremes(_s))))  # 青藍連魂記錄器（小工具）
+open(R+'sched.html','w',encoding='utf8').write(with_week_editor(shared_sched_ui(with_loot(fixed_extremes(_s)))))  # 青藍連魂記錄器（小工具）
 # 個人設定（同一套程式，只顯示個人資料、團隊、登入）
 _m=open(W+'sched/sched.html',encoding='utf8').read()
 for _a,_b in [('<main class="sc" id="app">','<main class="sc" id="app" data-page="me">'),('<title>固定團排時間｜Raid Notes</title>','<title>個人設定｜Raid Notes</title>'),
@@ -211,7 +218,10 @@ _m=_m.replace('<head>','<head>\n'+open(W+'theme_head.html',encoding='utf8').read
 _i=_m.rindex('</body>'); _m=_m[:_i]+open(W+'theme_body.html',encoding='utf8').read()+_m[_i:]
 _m=_m.replace('<script>/*RNT*/</script>','<script>'+titles.JS+'</script>').replace('<script>/*RNWK*/</script>','<script>'+mywk.JS+'</script>').replace('</style>',titles.CSS+mywk.CSS+'</style>',1)
 _m=gnav.bar(_m,'me.html')
-open(R+'me.html','w',encoding='utf8').write(shared_sched_ui(with_loot(fixed_extremes(_m))))
+_qr_reader=Path(W+'sched/vendor/jsQR-1.4.0.js').read_text(encoding='utf8')
+_qr_license=Path(W+'sched/vendor/jsQR-LICENSE.txt').read_text(encoding='utf8')
+_m=_m.replace('<script>/* qrcode-generator', '<script>/*! jsQR 1.4.0, cozmo/jsQR (Apache-2.0)\n'+_qr_license+'*/\n'+_qr_reader+'</script>\n<script>/* qrcode-generator',1)
+open(R+'me.html','w',encoding='utf8').write(with_week_editor(shared_sched_ui(with_loot(fixed_extremes(_m)))))
 shutil.copyfile(W+'google-privacy.html',R+'google-privacy.html')
 # 揪團（預覽）
 _s=open(W+'sched/sched.html',encoding='utf8').read()
@@ -223,7 +233,7 @@ _p=_p.replace('<head>','<head>\n'+open(W+'theme_head.html',encoding='utf8').read
 _i=_p.rindex('</body>'); _p=_p[:_i]+open(W+'theme_body.html',encoding='utf8').read()+_p[_i:]
 _p=_p.replace('<script>/*RNT*/</script>','<script>'+titles.JS+'</script>').replace('<script>/*RNWK*/</script>','<script>'+mywk.JS+'</script>').replace('</style>',titles.CSS+mywk.CSS+'</style>',1)
 _p=gnav.bar(_p,'pool.html')
-open(R+'pool.html','w',encoding='utf8').write(shared_sched_ui(_p))
+open(R+'pool.html','w',encoding='utf8').write(with_week_editor(shared_sched_ui(_p)))
 if os.path.exists(R+'img/home'): shutil.rmtree(R+'img/home')
 shutil.copytree(W+'img/home',R+'img/home')
 os.makedirs(R+'LICENSES',exist_ok=True)

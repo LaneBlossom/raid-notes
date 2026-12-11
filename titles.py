@@ -10,7 +10,7 @@ const ONE={'騎士':'給你一對翅膀','戰士':'自己奶自己','暗黑騎�
 function titlesOf(js,tp){js=[...new Set((js||[]).filter(Boolean))];const k={};js.forEach(j=>{const x=SUB(j);k[x]=(k[x]||0)+1});const p={tp},out=[];
   const add=(id,n,c,d,top,f)=>out.push({id,n,c,d,top:!!top,f:f||id});
   add('sprout','豆芽初見','N','新手、剛開始打，請多指教');
-  if(js.length===1)add('one',ONE[js[0]]||js[0]+'一筋','J','只玩'+js[0],0,JCO[js[0]]?'one-'+JCO[js[0]]:'');
+  js.forEach(j=>{const id=oneId(j);if(id)add(id,ONE[j]||j,'J','已登記職業：'+j,0,id)});
   if((k.T||0)===4){add('tank','護國神盾','T','四坦都會');if(p.tp==='any')add('tank2','真・護國神盾','T','四坦都會，MT、ST 都敢打',1)}
   const P2=(k.P||0)===2,B2=(k.B||0)===2;
   if(P2)add('pure','血條保母','H','白魔、占星都會');if(B2)add('shield','預防勝於治療','H','學者、賢者都會');
@@ -22,9 +22,12 @@ function titlesOf(js,tp){js=[...new Set((js||[]).filter(Boolean))];const k={};js
   if(['T','P','B','M','R','C'].every(x=>k[x]))add('crys','水晶公','A','坦、純補、盾補、近戰、遠程、法系全都會',1);else if(k.T&&H&&D)add('crys1','小水晶公','A','坦、補、輸出都會');
   return out}
 const crysMiss=js=>{const k=new Set((js||[]).map(SUB));return ['T','P','B','M','R','C'].filter(x=>!k.has(x)).map(x=>SUBN[x])};
-const titleOf=(js,tp,id)=>id?titlesOf(js,tp).find(t=>t.id===id)||null:null;
+const titleOf=(js,tp,id)=>id?titlesOf(js,tp).find(t=>t.id===resolve(id,js))||null:null;
 const TC={T:'#2563eb',H:'#16a34a',D:'#dc2626',A:'#eab308',J:'#7c3aed',N:'#65a30d'};
 const JCO={'騎士':'pld','戰士':'war','暗黑騎士':'drk','絕槍戰士':'gnb','白魔法師':'whm','學者':'sch','占星術士':'ast','賢者':'sge','武僧':'mnk','龍騎士':'drg','忍者':'nin','武士':'sam','釤鐮客':'rpr','蝰蛇劍士':'vpr','吟遊詩人':'brd','機工士':'mch','舞者':'dnc','黑魔法師':'blm','召喚師':'smn','赤魔法師':'rdm','繪靈法師':'pct'};
+const oneId=j=>Object.hasOwn(JCO,j)?'one-'+JCO[j]:null;
+const resolve=(id,js)=>id==='one'?oneId(js?.[0])||'one':id;
+const normalize=(ids,js)=>[...new Set((ids||[]).map(id=>resolve(id,js)))].slice(0,MAX);
 /* 有畫好的徽章圖就用圖，沒有才用簡易向量 */
 function badge(t,sz){sz=sz||19;if(t.f)return `<img class="bdg" src="img/badges/${t.f}.webp" width="${sz}" height="${sz}" alt="" loading="lazy">`;return vbadge(t,sz)}
 function vbadge(t,sz){const c=TC[t.c];
@@ -34,12 +37,12 @@ function vbadge(t,sz){const c=TC[t.c];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tag=(t,txt)=>t?`<span class="ttl" title="${esc(t.n)}：${esc(t.d)}"${txt?'':` role="img" aria-label="${esc(t.n)}"`}>${badge(t)}${txt?`<span class="ttx ${t.c}">${esc(t.n)}</span>`:''}</span>`:'';
 const MAX=3;
-const idsOf=p=>(Array.isArray(p&&p.titles)?p.titles:(p&&p.title?[p.title]:[])).slice(0,MAX);
-const tags=(js,tp,ids,txt)=>{const ts=(ids||[]).map(id=>titleOf(js,tp,id)).filter(Boolean);return ts.map((t,i)=>tag(t,txt&&(i===0||t.id==='one'))).join('')};
+const idsOf=p=>normalize(Array.isArray(p&&p.titles)?p.titles:(p&&p.title?[p.title]:[]),p?.main?[p.main]:p?.jobs);
+const tags=(js,tp,ids,txt)=>{const ts=(ids||[]).map(id=>titleOf(js,tp,id)).filter(Boolean);return ts.map((t,i)=>tag(t,txt&&(i===0||t.id.startsWith('one-')))).join('')};
 const toggle=(ids,id)=>{ids=(ids||[]).slice();const i=ids.indexOf(id);if(i>=0){ids.splice(i,1);return {ids}}if(ids.length>=MAX)return {ids,full:true};ids.push(id);return {ids}};
 /* 挑稱號的按鈕：已選的標 1、2、3，第一個是主要稱號 */
-const picker=(js,tp,ids)=>{const all=titlesOf(js,tp);ids=(ids||[]).filter(id=>all.some(t=>t.id===id));return all.map(t=>{const n=ids.indexOf(t.id);return `<button type="button" data-ttl="${t.id}" title="${esc(t.d)}" class="${n>=0?'on':''}">${n>=0?`<b class="tn">${n===0?'主':n+1}</b>`:''}${badge(t,22)}${esc(t.n)}</button>`}).join('')};
-return {titlesOf,titleOf,crysMiss,badge,tag,tags,idsOf,toggle,picker,MAX,SUBN};})();
+const picker=(js,tp,ids)=>{const all=titlesOf(js,tp);ids=normalize(ids,js).filter(id=>all.some(t=>t.id===id));return all.map(t=>{const n=ids.indexOf(t.id);return `<button type="button" data-ttl="${t.id}" title="${esc(t.d)}" class="${n>=0?'on':''}">${n>=0?`<b class="tn">${n===0?'主':n+1}</b>`:''}${badge(t,22)}${esc(t.n)}</button>`}).join('')};
+return {titlesOf,titleOf,crysMiss,badge,tag,tags,idsOf,normalize,toggle,picker,MAX,SUBN};})();
 """
 CSS = r""".bdg{display:inline-block;vertical-align:middle;border-radius:50%}
 .ttl{display:inline-flex;align-items:center;gap:2px;vertical-align:-3px;margin-left:3px;flex:none}

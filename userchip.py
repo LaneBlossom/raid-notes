@@ -23,6 +23,13 @@ CSS = r'''<style>
 .rnu-av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:.68rem;font-weight:800;color:#fff;background:#6b7280;flex:none}
 .rnu-av.job{background:#0b0e1f center/cover no-repeat;box-shadow:0 0 0 1px color-mix(in srgb,#8b5cf6 40%,transparent)}
 .rnu-av.t{background:#3b82f6}.rnu-av.h{background:#22c55e}.rnu-av.d{background:#ef4444}
+.rnu[data-raid-state=normal] .rnu-b .rnu-av,.rnu[data-raid-state=normal] .rnu-h .rnu-av{outline:2px solid #22a05e;outline-offset:1px}
+.rnu[data-raid-state=paused] .rnu-b .rnu-av,.rnu[data-raid-state=paused] .rnu-h .rnu-av{outline:2px solid #ef4762;outline-offset:1px}
+.rnu-raid-label{display:inline-block;margin-inline-start:6px;padding:1px 5px;border-radius:5px;border:1px solid #22a05e;font-size:.68rem;vertical-align:2px;font-weight:700}
+.rnu[data-raid-state=paused] .rnu-raid-label{border-color:#ef4762}
+.rnu-status-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.rnu-status-actions button{min-height:36px;border:1px solid var(--line);border-radius:6px;background:var(--surface,var(--panel));color:var(--fg);font:inherit;cursor:pointer}
+.rnu-status-actions button[aria-pressed=true]{border-color:var(--accent,#0891b2);box-shadow:inset 0 -2px var(--accent,#0891b2);font-weight:800}
 .rnu-nm{overflow:hidden;text-overflow:ellipsis;font-weight:700}
 .rnu-p{position:absolute;right:0;top:calc(100% + 8px);width:min(92vw,330px);background:var(--panel,var(--surface,#fff));border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.25);padding:12px;display:none;z-index:80}
 .rnu.open .rnu-p{display:block}
@@ -51,6 +58,8 @@ CSS = r'''<style>
 .rnu-sec .ic{color:var(--accent,#3b6fd8)}
 .rnu-f{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .rnu-demo{font-size:.7rem;color:var(--muted);margin-top:8px}
+html.rn-sync-handheld .rnu-qr{display:none!important}
+@media(max-width:600px),(hover:none) and (pointer:coarse){.rnu-qr{display:none!important}}
 .gn .rnu{margin-left:auto;margin-right:0}
 .gn .rnu+.gn-burger{margin-left:0}
 .gn.gn-pad .rnu{margin-right:0}
@@ -63,6 +72,8 @@ html[data-skin="pixel"] .rnu-b,html[data-skin="pixel"] .rnu-p,html[data-skin="pi
 JS = r'''<script>
 (function(){
 var RAIDS=__RAIDS__;
+if(navigator.userAgentData?.mobile===true||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+  ||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('rn-sync-handheld');
 var API=(function(){try{return localStorage.getItem('raid-notes-api')||'https://raid-notes-api.laneblossom-dev.workers.dev'}catch(e){return 'https://raid-notes-api.laneblossom-dev.workers.dev'}})();
 var KEY='raid-notes-sched';   // 跟團練喬時間共用的本機快取；正式資料在 Cloudflare
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
@@ -76,7 +87,37 @@ function jr(j){for(var r in JOBS)if(JOBS[r].indexOf(j)>=0)return r;return ''}
 var JC={'騎士':'PLD','戰士':'WAR','暗黑騎士':'DRK','絕槍戰士':'GNB','白魔法師':'WHM','學者':'SCH','占星術士':'AST','賢者':'SGE','武僧':'MNK','龍騎士':'DRG','忍者':'NIN','武士':'SAM','釤鐮客':'RPR','蝰蛇劍士':'VPR','吟遊詩人':'BRD','機工士':'MCH','舞者':'DNC','黑魔法師':'BLM','召喚師':'SMN','赤魔法師':'RDM','繪靈法師':'PCT'};
 window.RN_JOBCODE=JC;
 var shown=false;
-var pt=null;
+var pt=null,raidPending=false,raidRevision=0;
+var raidLabels={free:'正常排團',today:'今天不排',week:'這週不排',busy:'暫停排團'};
+function raidK(s){
+  var today=new Date(Date.now()+28800000).toISOString().slice(0,10);
+  return s&&s.from&&today>=s.from&&(s.kind==='busy'||(['today','week'].includes(s.kind)&&today<=s.until))?s.kind:'free';
+}
+function paintRaidStatus(box,me){
+  if(!me){delete box.dataset.raidState;return}
+  var k=raidK(me.raidStatus),label=raidLabels[k],pill=box.querySelector('.rnu-raid-label');
+  box.dataset.raidState=k==='free'?'normal':'paused';
+  box.querySelector('.rnu-b').setAttribute('aria-label','使用者設定與同步碼｜'+label);
+  if(pill)pill.textContent=label;
+  box.querySelectorAll('[data-raid-mode]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.raidMode===k));b.disabled=raidPending});
+}
+async function requestRaidStatus(box,kind){
+  var db=load(),token=db?.me?.code;if(!token||raidPending)return;
+  var btnStatus=box.querySelector('.rnu-status-feedback');
+  if(kind){raidPending=true;raidRevision++;paintRaidStatus(box,db.me)}
+  var revision=raidRevision;
+  try{
+    var r=await fetch(API+'/api/raid-status',{method:kind?'PUT':'GET',cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:kind?JSON.stringify({kind}):undefined});
+    var j=await r.json();
+    if(!r.ok||!j.status||typeof j.status!=='object')throw new Error(j.error||'狀態沒有更新');
+    var cur=load();if(cur?.me?.code!==token||revision!==raidRevision)return;
+    var changed=JSON.stringify(cur.me.raidStatus||{})!==JSON.stringify(j.status);
+    cur.me.raidStatus=j.status;localStorage.setItem(KEY,JSON.stringify(cur));paintRaidStatus(box,cur.me);
+    if(changed||kind)dispatchEvent(new CustomEvent('rn-raid-status-changed',{detail:j.status}));
+    if(kind&&btnStatus)btnStatus.textContent='已套用到全站';
+  }catch(e){if(kind&&btnStatus)btnStatus.textContent=e.message||'狀態沒有更新'}
+  finally{if(kind){raidPending=false;paintRaidStatus(box,load()?.me)}}
+}
 function saveDb(db){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}dispatchEvent(new Event('rn-user-changed'));
   if(db&&db.me&&db.me.code){clearTimeout(pt);pt=setTimeout(function(){fetch(API+'/api/me',{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+db.me.code},body:JSON.stringify({prof:db.me.prof})}).catch(function(){})},300)}}
 function render(box){
@@ -92,7 +133,8 @@ function render(box){
   } else {
     var opts='<option value="">（還沒選）</option>'+['t','h','d'].map(function(k){return '<optgroup label="'+RN[k]+'">'+JOBS[k].map(function(j){return '<option'+(j===p.main?' selected':'')+'>'+j+'</option>'}).join('')+'</optgroup>'}).join('');
     var code=me.code||'', mask=code.replace(/[A-Z0-9]/gi,'•');
-    h='<div class="rnu-h">'+avH+'<div><b>'+esc(p.ign||'還沒填遊戲 ID')+'</b><small>'+(p.main?esc(p.main)+(r?'・'+RN[r]:''):'還沒選主職')+(p.world?'・'+esc(p.world):'')+'</small></div></div>'
+    h='<div class="rnu-h">'+avH+'<div><b>'+esc(p.ign||'還沒填遊戲 ID')+' <span class="rnu-raid-label"></span></b><small>'+(p.main?esc(p.main)+(r?'・'+RN[r]:''):'還沒選主職')+(p.world?'・'+esc(p.world):'')+'</small></div></div>'
+     +'<div class="rnu-sec"><i class="ic ic-cal"></i> 全站出團狀態</div><div class="rnu-status-actions" aria-label="全站出團狀態">'+Object.keys(raidLabels).map(function(k){return '<button type="button" data-act="raid-status" data-raid-mode="'+k+'">'+raidLabels[k]+'</button>'}).join('')+'</div><p class="rnu-demo">適用所有固定團和揪團，不會取消已排好的場次。<span class="rnu-status-feedback" role="status"></span></p>'
      +'<div class="rnu-sec"><i class="ic ic-user"></i> 使用者設定</div>'
      +'<label class="rnu-fl">遊戲 ID<input type="text" data-k="ign" value="'+esc(p.ign||'')+'" placeholder="角色名稱"></label>'
      +'<label class="rnu-fl">主職<select data-k="main">'+opts+'</select></label>'
@@ -103,10 +145,11 @@ function render(box){
      +'<div class="rnu-sec"><i class="ic ic-key"></i> 同步碼</div>'
      +'<div class="rnu-code"><code>'+(shown?esc(code):mask)+'</code><button type="button" data-act="eye">'+(shown?'隱藏':'顯示')+'</button><button type="button" data-act="copy">複製</button></div>'
      +'<p class="rnu-demo">在另一台裝置輸入同步碼，就是同一個人、資料同步。只有你自己看得到，<b>不要分享給別人</b>。</p>'
-     +'<div class="rnu-f"><a class="rnu-a" href="me.html#qr"><i class="ic ic-phone"></i> 用手機掃 QR 登入</a><a class="rnu-a" href="me.html#login"><i class="ic ic-key"></i> 輸入同步碼</a></div>'
+     +'<div class="rnu-f"><a class="rnu-a rnu-qr" href="me.html#qr"><i class="ic ic-phone"></i> 讓另一台手機掃 QR 碼</a><a class="rnu-a" href="me.html#login"><i class="ic ic-key"></i> 輸入同步碼</a></div>'
      +'';
   }
   box.querySelector('.rnu-p').innerHTML=h;
+  paintRaidStatus(box,me);
 }
 function bind(box){
   var pnl=box.querySelector('.rnu-p'), t=null;
@@ -114,6 +157,7 @@ function bind(box){
   pnl.addEventListener('input',function(e){if(e.target.dataset&&e.target.dataset.k)dirty()});
   pnl.addEventListener('change',function(e){if(e.target.dataset&&e.target.dataset.k)dirty()});
   pnl.addEventListener('click',function(e){var a=e.target.closest('[data-act]');if(!a)return;e.stopPropagation();
+    if(a.dataset.act==='raid-status'){requestRaidStatus(box,a.dataset.raidMode);return}
     if(a.dataset.act==='save'){var db=load();if(!db||!db.me)return;db.me.prof=db.me.prof||{};pnl.querySelectorAll('[data-k]').forEach(function(x){db.me.prof[x.dataset.k]=x.value.trim()});saveDb(db);render(box);var ok=box.querySelector('.rnu-saved');if(ok){ok.hidden=false;setTimeout(function(){ok.hidden=true},1500)};return}
     if(a.dataset.act==='cancel'){render(box);return}
     if(a.dataset.act==='eye'){shown=!shown;render(box)}
@@ -122,7 +166,7 @@ function bind(box){
 document.querySelectorAll('.rnu').forEach(function(box){
   render(box); bind(box);
   var b=box.querySelector('.rnu-b');
-  b.addEventListener('click',function(e){e.stopPropagation();shown=false;render(box);var o=box.classList.toggle('open');b.setAttribute('aria-expanded',o)});
+  b.addEventListener('click',function(e){e.stopPropagation();shown=false;render(box);var o=box.classList.toggle('open');b.setAttribute('aria-expanded',o);if(o)requestRaidStatus(box)});
   document.addEventListener('click',function(e){if(!box.contains(e.target)){box.classList.remove('open');b.setAttribute('aria-expanded','false')}});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'){box.classList.remove('open');b.setAttribute('aria-expanded','false')}});
   addEventListener('storage',function(){render(box)});
@@ -134,6 +178,7 @@ document.querySelectorAll('.rnu').forEach(function(box){
     var last=(bg&&bg.getBoundingClientRect().width>0)?bg:box;
     var T=th.getBoundingClientRect(),L=last.getBoundingClientRect(),need=L.right-(T.left-10);
     if(need>0&&T.top<L.bottom&&T.bottom>L.top)last.style.marginRight=need+'px'}
+  requestRaidStatus(box);addEventListener('rn-raid-status-changed',function(){paintRaidStatus(box,load()?.me)});
   gap(); addEventListener('resize',gap); setTimeout(gap,500); setTimeout(gap,1500);
 });
 })();

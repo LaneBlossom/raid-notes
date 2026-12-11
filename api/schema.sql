@@ -7,7 +7,8 @@ CREATE TABLE IF NOT EXISTS users (
   weekly TEXT NOT NULL DEFAULT '{}',-- 每週固定時段
   ov TEXT NOT NULL DEFAULT '{}',    -- 單日請假／改時間
   created INTEGER NOT NULL,
-  seen INTEGER NOT NULL
+  seen INTEGER NOT NULL,
+  raid_status TEXT NOT NULL DEFAULT '{}'
 );
 CREATE TABLE IF NOT EXISTS teams (
   id TEXT PRIMARY KEY,
@@ -28,6 +29,7 @@ CREATE TABLE IF NOT EXISTS members (
   job TEXT NOT NULL DEFAULT '',
   ign TEXT NOT NULL DEFAULT '',
   covers TEXT NOT NULL DEFAULT '[]',-- 替補可以補的位置
+  team_avail TEXT NOT NULL DEFAULT '{}', -- 個別固定團時段
   joined INTEGER NOT NULL,
   PRIMARY KEY (team_id, user_id)
 );
