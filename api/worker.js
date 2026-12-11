@@ -118,17 +118,17 @@ function boardPayload(T) {
   const desc = conf.length ? conf.map(c => { const d = new Date(c.date + 'T00:00Z'); const b = bestOfDay(T, d); const sh = confShort(T, c); return `${sh.warn ? '⚠️' : '⚔️'} **已確定團練：${dayName(d)}　${tl(c.from)} – ${tlL(c.to)}**　${sh.short ? `${sh.n}/${sh.total}・缺 ${sh.miss.join('、')}${sh.warn ? '（等團長決定）' : '（照樣打）'}` : `${sh.total}/${sh.total}`}`; }).join('\n') : '還沒確定團練時間';
   const cand = sg.slice(0, 4).map(x => `${x.n >= x.total ? '🟢' : '🟡'} ${dayName(x.d)}　${tl(x.from)}–${tlL(x.to)}　${x.n}/${x.total}${x.miss.length ? '・缺 ' + x.miss.join('、') : ''}${subTxt(x)}`).join('\n') || '這週還湊不到 6 人以上';
   const byS = {}; T.members.forEach(m => { if (m.slot !== 'SUB') byS[m.slot] = m; });
-  let grid = '      ' + T.comp.map(s => s.padEnd(3, ' ')).join('') + '\n';
-  for (let k = 0; k < 7; k++) {
-    const d = addD(ws, k);
-    const cells = T.comp.map(sl => { const m = byS[sl]; if (!m) return '➖ '; const a = dayOf(T.users[m.uid], d); return (a.off ? '🟥' : a.from == null ? '⬛' : '🟩') + ' '; }).join('');
-    const b = bestOfDay(T, d), c = conf.find(x => x.date === iso(d));
-    grid += `${WD[k]} ${String(d.getUTCDate()).padStart(2, ' ')} ${cells} ${b ? b.n + '/' + b.total : '  - '}${c ? ' ⚔️' : ''}\n`;
-  }
+  // 跟網站一樣：橫軸是星期、縱軸是每個人
+  const days = []; for (let k = 0; k < 7; k++) days.push(addD(ws, k));
+  let grid = '    ' + WD.map(w => w + ' ').join('') + '\n';
+  T.comp.forEach(sl => { const m = byS[sl];
+    grid += sl.padEnd(4, ' ') + days.map(d => { if (!m) return '➖ '; const a = dayOf(T.users[m.uid], d); return (a.off ? '🟥' : a.from == null ? '⬛' : '🟩') + ' '; }).join('') + '\n'; });
+  grid += '人數' + days.map(d => { const b = bestOfDay(T, d); return String(b ? b.n : 0).padStart(2, ' ') + ' '; }).join('') + '\n';
+  grid += '團練' + days.map(d => { const c = conf.find(x => x.date === iso(d)); return c ? (confShort(T, c).warn ? '⚠️ ' : '⚔️ ') : '　 '; }).join('') + '\n';
   const subs = T.members.filter(m => m.slot === 'SUB');
   return { username: 'Raid Notes 團練', allowed_mentions: { parse: [] }, embeds: [{ title: `📅 ${T.name}｜本週 ${md(ws)}（一）– ${md(we)}（日）`, color: conf.length ? 0x23a55a : 0xf0b232,
     description: desc, url: 'https://laneblossom.github.io/raid-notes/sched.html',
-    fields: [{ name: '✨ 可以打的時段', value: cand }, { name: '👥 這週誰有空', value: '```\n' + grid + '```🟩 有空　🟥 請假　⬛ 沒空／沒填' + (subs.length ? `\n支援組：${subs.map(m => nameOf(m) + '（' + (m.covers || []).join('/') + '）').join('、')}` : '') }],
+    fields: [{ name: conf.length ? '✨ 其他可以打的時段' : '✨ 可以打的時段', value: cand }, { name: '👥 這週誰有空', value: '```\n' + grid + '```🟩 有空　🟥 請假　⬛ 沒空／沒填　⚔️ 團練' + (subs.length ? `\n支援組：${subs.map(m => nameOf(m) + '（' + (m.covers || []).join('/') + '）').join('、')}` : '') }],
     footer: { text: 'Raid Notes 團練喬時間・自動更新' }, timestamp: new Date().toISOString() }] };
 }
 async function dcCall(url, body, msgId) {
