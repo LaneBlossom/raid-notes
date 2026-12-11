@@ -725,6 +725,28 @@ async function handle(req, env, ctx) {
   if(p.startsWith('/api/google/'))return googleRoute(req,env,body,auth,sha,bad);
   const ip = req.headers.get('CF-Connecting-IP') || 'x';
 
+  // First-time pickup invite: create the account and membership together, or neither.
+  if(p==='/api/pool/invite/register' && M==='POST'){
+    const invite=typeof body?.invite==='string'?body.invite.trim().toUpperCase():'';
+    const ign=typeof body?.ign==='string'?body.ign.trim():'';
+    const main=body?.main;
+    if(!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(invite))bad(400,'加入碼格式不正確');
+    if(!ign||ign.length>40||/[\u0000-\u001f\u007f-\u009f]/.test(ign))bad(400,'請輸入 1～40 字的遊戲名稱');
+    if(!POOL_ROLES.some(jobs=>jobs.includes(main)))bad(400,'請選擇主職');
+    const target=await env.DB.prepare('SELECT id FROM pool_groups WHERE code=?').bind(invite).first();
+    if(!target)bad(404,'找不到這組加入碼，請向團主確認');
+    const id='u'+rnd(10), code=newCode(), at=now(), prof=cleanProf({ign,main});
+    const [,seat]=await env.DB.batch([
+      env.DB.prepare(`INSERT INTO users(id,code_hash,cal,prof,weekly,ov,created,seen)
+        SELECT ?,?,?,?,'{}','{}',?,? FROM pool_groups g WHERE g.id=? AND g.code=?
+        AND (SELECT count(*) FROM pool_members WHERE gid=g.id)<30`)
+        .bind(id,await sha(code),rnd(20),JSON.stringify(prof),at,at,target.id,invite),
+      env.DB.prepare('INSERT INTO pool_members(gid,uid,joined) SELECT ?,id,? FROM users WHERE id=?').bind(target.id,at,id)
+    ]);
+    if(!seat.meta.changes)bad(409,'群組已滿，或加入碼已更換');
+    return {id:target.id,userId:id,code,prof,joined:true};
+  }
+
   // 建立新身分
   if (p === '/api/register' && M === 'POST') {
     const code = newCode(), id = 'u' + rnd(10), cal = rnd(20);
