@@ -631,7 +631,7 @@ function dayOf(uid,d){
 /* ===== 建議時段：每 30 分鐘數人數，找連續 ≥90 分鐘的最大重疊 ===== */
 /* 某一天全團最多人能同時到的時段（至少 6 人、連續 90 分鐘），沒有就回傳 null */
 const isSub=m=>m.slot==='SUB';
-const ttlOf=m=>{const mine=m.uid===db.me.id,p=prof();return RNT.tag(RNT.titleOf(mine?[p.main,...(p.alts||[])]:(m.jobs||[]),mine?p.tp:m.tp,mine?p.title:m.title))};
+const ttlOf=m=>{const mine=m.uid===db.me.id,p=prof();return RNT.tags(mine?[p.main,...(p.alts||[])]:(m.jobs||[]),mine?p.tp:m.tp,RNT.idsOf(mine?p:m))};
 const nameOf=m=>{const n=m.ign||(m.uid===db.me.id?prof().ign:'')||m.job;const t=team(),lw=x=>String(x||'').trim().toLowerCase();
   /* 同團有人同名（不同伺服器）才在後面加伺服器 */
   if(m.ign&&m.world&&t&&t.members.some(x=>x.uid!==m.uid&&lw(x.ign)===lw(m.ign)))return n+' #'+String(m.world).split('・').pop().trim();return n};
@@ -838,8 +838,8 @@ function renderMe(){
   $('#pAlts').innerHTML=Object.entries(JOBS).map(([r,js])=>`<div class="grp">${RN[r]}</div>`+js.filter(j=>j!==p.main).map(j=>`<label><input type="checkbox" data-alt="${j}"${p.alts.includes(j)?' checked':''}>${j}</label>`).join('')).join('');
   $('#pTp').value=p.tp||'any';
   { const js=[p.main,...(p.alts||[])],ts2=RNT.titlesOf(js,p.tp||'any'),miss=RNT.crysMiss(js.filter(Boolean));
-    $('#pTitle').innerHTML=`<button type="button" data-ttl=""${p.title?'':' class="on"'}>不掛</button>`+ts2.map(t=>`<button type="button" data-ttl="${t.id}" title="${esc(t.d)}"${p.title===t.id?' class="on"':''}>${RNT.badge(t,16)}${esc(t.n)}</button>`).join('');
-    $('#pTitleHint').textContent=ts2.length?'照會的職業自動解鎖，掛上的會顯示在團練和揪團的名字旁':'多登記幾個職業就會解鎖稱號'+(miss.length&&miss.length<6?'（再會 '+miss.join('、')+' 就是水晶公）':''); }
+    { const ids=RNT.idsOf(p);$('#pTitle').innerHTML=`<button type="button" data-ttl=""${ids.length?'':' class="on"'}>不掛</button>`+RNT.picker(js,p.tp||'any',ids); }
+    $('#pTitleHint').textContent=ts2.length?'可以掛 '+RNT.MAX+' 個，第一個是主要稱號；會顯示在團練和揪團的名字旁':'多登記幾個職業就會解鎖稱號'+(miss.length&&miss.length<6?'（再會 '+miss.join('、')+' 就是水晶公）':''); }
   const ts=Object.values(db.teams).filter(t=>t.members.some(m=>m.uid===db.me.id));
   $('#pTeams').innerHTML=ts.length?ts.map(t=>{const m=t.members.find(x=>x.uid===db.me.id);return `<div class="tm"><b>${esc(t.name)}</b><span class="tag r-${(t.comp||DEF_COMP).includes(m.slot)?ROLE(m.slot):'x'}">${m.slot}</span><span>${esc(m.job)}${m.ign?'・'+esc(m.ign):''}</span><span class="sp"></span>${t.leader===db.me.id?'<span class="hint">團長</span>':''}<button type="button" data-edit="${t.code}">修改</button>${t.leader===db.me.id?'':`<button type="button" class="lnk" data-leave="${t.code}">退出</button>`}</div>`}).join(''):'<p class="none">還沒加入任何團。</p>';
   renderSub();
@@ -1099,7 +1099,7 @@ $('#pDc').addEventListener('change',e=>{worldUI.st.d=e.target.value;worldUI.st.w
 $('#pWld').addEventListener('change',e=>{worldUI.st.w=e.target.value;worldUI();if(e.target.value==='__other')$('#pWorld').focus();worldSave()});
 $('#pMain').addEventListener('change',e=>{const p=PD();p.main=e.target.value;p.alts=p.alts.filter(j=>j!==p.main);profDirty();renderMe()});
 $('#pAlts').addEventListener('change',e=>{const j=e.target.dataset.alt;if(!j)return;const p=PD();p.alts=e.target.checked?[...new Set([...p.alts,j])]:p.alts.filter(x=>x!==j);profDirty()});
-document.addEventListener('click',e=>{const b=e.target.closest('#pTitle [data-ttl]');if(!b)return;PD().title=b.dataset.ttl;profDirty();renderMe()});
+document.addEventListener('click',e=>{const b=e.target.closest('#pTitle [data-ttl]');if(!b)return;const d=PD();if(!b.dataset.ttl){d.titles=[];d.title=''}else{const r=RNT.toggle(RNT.idsOf(d),b.dataset.ttl);if(r.full){toast('最多掛 '+RNT.MAX+' 個，先取消一個');return}d.titles=r.ids;d.title=r.ids[0]||''}profDirty();renderMe()});
 $('#pTp').addEventListener('change',e=>{PD().tp=e.target.value;profDirty();renderMe()});
 $('#pSave').addEventListener('click',()=>{if(!pDraft)return;Object.assign(prof(),pDraft);pDraft=null;$('#pSaveBar').hidden=true;profSaved();renderMe();toast('✓ 個人資料已儲存',true)});
 $('#pCancel').addEventListener('click',()=>{pDraft=null;worldUI.st=null;$('#pSaveBar').hidden=true;renderMe()});

@@ -30,9 +30,16 @@ function badge(t,sz){sz=sz||15;const c=TC[t.c];
     :`<svg width="${sz}" height="${sz}" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.9" fill="#fff" stroke="${c}" stroke-width="1.2"/><g fill="${c}">${g}</g></svg>`}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tag=(t,txt)=>t?`<span class="ttl" title="${esc(t.n)}：${esc(t.d)}">${badge(t)}${txt?`<span class="ttx ${t.c}">${esc(t.n)}</span>`:''}</span>`:'';
-return {titlesOf,titleOf,crysMiss,badge,tag,SUBN};})();
+const MAX=3;
+const idsOf=p=>(Array.isArray(p&&p.titles)?p.titles:(p&&p.title?[p.title]:[])).slice(0,MAX);
+const tags=(js,tp,ids,txt)=>{const ts=(ids||[]).map(id=>titleOf(js,tp,id)).filter(Boolean);return ts.map((t,i)=>tag(t,txt&&i===0)).join('')};
+const toggle=(ids,id)=>{ids=(ids||[]).slice();const i=ids.indexOf(id);if(i>=0){ids.splice(i,1);return {ids}}if(ids.length>=MAX)return {ids,full:true};ids.push(id);return {ids}};
+/* 挑稱號的按鈕：已選的標 1、2、3，第一個是主要稱號 */
+const picker=(js,tp,ids)=>{const all=titlesOf(js,tp);return all.map(t=>{const n=ids.indexOf(t.id);return `<button type="button" data-ttl="${t.id}" title="${esc(t.d)}" class="${n>=0?'on':''}">${n>=0?`<b class="tn">${n===0?'主':n+1}</b>`:''}${badge(t,16)}${esc(t.n)}</button>`}).join('')};
+return {titlesOf,titleOf,crysMiss,badge,tag,tags,idsOf,toggle,picker,MAX,SUBN};})();
 """
 CSS = r""".ttl{display:inline-flex;align-items:center;gap:2px;vertical-align:-3px;margin-left:3px;flex:none}
 .ttx{font-size:.66rem;font-weight:800;padding:0 5px;border-radius:5px;white-space:nowrap;margin-left:4px;vertical-align:1px}
-.ttx.T{color:#1d4ed8;background:color-mix(in srgb,#2563eb 12%,transparent)}.ttx.H{color:#15803d;background:color-mix(in srgb,#16a34a 12%,transparent)}.ttx.D{color:#b91c1c;background:color-mix(in srgb,#dc2626 11%,transparent)}.ttx.A{color:#a16207;background:color-mix(in srgb,#eab308 18%,transparent)}.ttx.J{color:#6d28d9;background:color-mix(in srgb,#7c3aed 11%,transparent)}.ttx.N{color:#4d7c0f;background:color-mix(in srgb,#65a30d 14%,transparent)}
+.ttx.T{color:#1d4ed8;background:color-mix(in srgb,#2563eb 12%,transparent)}.ttx.H{color:#15803d;background:color-mix(in srgb,#16a34a 12%,transparent)}.ttx.D{color:#b91c1c;background:color-mix(in srgb,#dc2626 11%,transparent)}.ttx.A{color:#a16207;background:color-mix(in srgb,#eab308 18%,transparent)}.ttx.J{color:#6d28d9;background:color-mix(in srgb,#7c3aed 11%,transparent)}.tn{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;border-radius:8px;background:var(--accent,#3b6fd8);color:#fff;font-size:.62rem;padding:0 3px}
+.ttx.N{color:#4d7c0f;background:color-mix(in srgb,#65a30d 14%,transparent)}
 """

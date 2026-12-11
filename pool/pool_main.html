@@ -263,7 +263,7 @@ const today=new Date();today.setHours(0,0,0,0);
 const dLab=d=>`週${WD[wdi(d)]} ${d.getMonth()+1}/${d.getDate()}`;
 
 /* ===== 模擬資料 ===== */
-const KEY='raid-notes-pool-demo9';
+const KEY='raid-notes-pool-demo10';
 function seed(){
   const W=(...a)=>Object.fromEntries(a.map((x,k)=>[k,x?{on:true,from:x[0]*60,to:x[1]*60}:{on:false,from:1140,to:1380}]));
   const U=(ign,world,main,alts,tp,st,w)=>({prof:{ign,world,main,alts,tp:tp||'any',st},weekly:w,ov:{},now:0});
@@ -283,7 +283,7 @@ function seed(){
   };
   const LVS={u1:{vali:0,zoraal:3,byakko:2,unreal:3},u2:{vali:4,zoraal:1,byakko:3,unreal:4},u3:{vali:0,zoraal:0,byakko:1,unreal:2},u4:{vali:2,zoraal:0,byakko:3},u5:{vali:0,zoraal:2,byakko:2,unreal:3},u6:{vali:3,byakko:0,unreal:3},u7:{vali:0,zoraal:1,byakko:4,unreal:2},u8:{vali:3,zoraal:0,byakko:0,unreal:2},u9:{vali:2,zoraal:0,byakko:3},u10:{vali:0,zoraal:3,byakko:1,unreal:3},u11:{vali:1,zoraal:0,byakko:3,unreal:2},u12:{vali:4,zoraal:0,byakko:3,unreal:3}};
   Object.entries(LVS).forEach(([u,x])=>users[u].prof.lv=x);
-  users.u11.prof.title='crys';users.u1.prof.title='crys1';users.u3.prof.title='one';users.u6.prof.title='both';users.u2.prof.title='one';users.u8.prof.title='one';
+  users.u11.prof.titles=['crys','dps3','both'];users.u1.prof.titles=['crys1','sprout'];users.u3.prof.title='one';users.u6.prof.title='both';users.u2.prof.title='one';users.u8.prof.title='one';
   const NOW={u2:90,u3:100,u7:110,u9:80,u11:60,u5:70};
   users.u2.now=Date.now()+90*60e3;users.u3.now=Date.now()+100*60e3;users.u7.now=Date.now()+110*60e3;users.u9.now=Date.now()+80*60e3;users.u11.now=Date.now()+60*60e3;users.u5.now=Date.now()+70*60e3;
   const sun=iso(addD(today,(6-wdi(today)+7)%7));
@@ -315,9 +315,9 @@ function steak(l,sz){sz=sz||18;const C=[['#f0a3ad','#d6334f','#e85d74'],['#7a3b1
 const SUBN=RNT.SUBN;
 const titlesOf=uid=>RNT.titlesOf(jobsOf(uid),P(uid).tp);
 const crysMiss=uid=>RNT.crysMiss(jobsOf(uid));
-const curTitle=uid=>RNT.titleOf(jobsOf(uid),P(uid).tp,P(uid).title);
+const curTitle=uid=>RNT.titleOf(jobsOf(uid),P(uid).tp,RNT.idsOf(P(uid))[0]);
 const badge=RNT.badge;
-const crysTag=(uid,txt)=>{const t=curTitle(uid);return t?`<span class="ttl" title="${esc(t.n)}：${esc(t.d)}">${badge(t)}${txt?`<span class="ttx ${t.c}">${esc(t.n)}</span>`:''}</span>`:''};
+const crysTag=(uid,txt)=>RNT.tags(jobsOf(uid),P(uid).tp,RNT.idsOf(P(uid)),txt);
 const lvTag=(uid,r)=>{const l=lv(uid,r);return `<span class="lvl l${l}" title="${LVN[l]}：${LVD[l]}">${steak(l,16)}${LVN[l]}</span>`};
 const dispNameIn=(r,g)=>r==='unreal'&&g.unrealName?g.unrealName:rName(r);
 const dispName=r=>r==='unreal'&&G().unrealName?G().unrealName:rName(r);
@@ -429,8 +429,8 @@ function renderMine(){
   const p=P(db.me),g=G();$('#meName').textContent=p.ign;$('#sideG').textContent=g.name;
   { const o=ordOf(db.me),off=G().joff?.[db.me]||[];let n=0;
     $('#myJobs').innerHTML=o.map((j,i)=>{const isOff=off.includes(j);return `<div class="orow${isOff?' off':''}"><span class="n">${isOff?'–':++n}</span>${av(j)}<span class="nm2">${esc(j)}</span><span class="k ${KIND(j)}">${KN[KIND(j)]}</span><span class="bt"><button type="button" data-om="${i}|-1"${i?'':' disabled'} aria-label="往上">↑</button><button type="button" data-om="${i}|1"${i<o.length-1?'':' disabled'} aria-label="往下">↓</button><button type="button" data-joff="${esc(j)}">${isOff?'要打':'先不打'}</button></span></div>`}).join(''); }
-  { const ts=titlesOf(db.me),cur=P(db.me).title,miss=crysMiss(db.me);
-    $('#myCrys').innerHTML=`<div class="ttls"><button type="button" data-ttl="" class="${cur?'':'on'}">不掛</button>${ts.map(t=>`<button type="button" data-ttl="${t.id}" class="${cur===t.id?'on':''}" title="${esc(t.d)}">${badge(t,16)}${esc(t.n)}</button>`).join('')}</div>${miss.length&&miss.length<6?`<div class="ttnext">再會 ${miss.join('、')} 就是水晶公</div>`:''}` }
+  { const miss=crysMiss(db.me);
+    { const ids=RNT.idsOf(P(db.me));$('#myCrys').innerHTML=`<div class="ttls"><button type="button" data-ttl="" class="${ids.length?'':'on'}">不掛</button>${RNT.picker(jobsOf(db.me),P(db.me).tp,ids)}</div><div class="ttnext">最多掛 ${RNT.MAX} 個，第一個（主）會顯示文字，其他只顯示徽章${miss.length&&miss.length<6?'；再會 '+miss.join('、')+' 就是水晶公':''}</div>` } }
   $('#myTp').innerHTML=[['MT','想當 MT'],['ST','想當 ST'],['any','都可以']].map(([k,t])=>`<button type="button" data-tp="${k}" class="${(p.tp||'any')===k?'on':''}">${t}</button>`).join('');
   $('#myRaids').innerHTML=g.raids.map(r=>{const R=RB[r];const v=st(db.me,r),l=lv(db.me,r);
     return `<div class="rr"><div class="rt"><b>${esc(dispName(r))}</b><small>${R&&R.m?esc(R.m):''}</small></div><div class="seg">${[['need','想刷'],['help','陪打'],['no','不打']].map(([k,t])=>`<button type="button" data-st="${r}|${k}" class="${v===k?'on':''}">${t}</button>`).join('')}</div>${v==='no'?'':`<div class="lvs">${LVN.map((n,i)=>`<button type="button" data-lv="${r}|${i}" class="${l===i?'on':''}" title="${LVD[i]}">${steak(i,22)}${n}</button>`).join('')}</div>`}</div>`}).join('');
@@ -486,7 +486,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-k]'
   if(t.dataset.ping){toast(`（預覽）會在 DC 發：${dispName(t.dataset.ping)} 現在缺人，有空的來`,1);return}
   if(t.dataset.tp){P(db.me).tp=t.dataset.tp;save();render();return}
   if(t.dataset.st){const [r,k]=t.dataset.st.split('|');(P(db.me).st||(P(db.me).st={}))[r]=k;save();render();return}
-  if(t.dataset.ttl!==undefined){P(db.me).title=t.dataset.ttl;save();render();const c=curTitle(db.me);if(c)toast('已掛上稱號：'+c.n,1);return}
+  if(t.dataset.ttl!==undefined){const p=P(db.me);if(!t.dataset.ttl){p.titles=[];p.title='';save();render();return}const r=RNT.toggle(RNT.idsOf(p),t.dataset.ttl);if(r.full){toast('最多掛 '+RNT.MAX+' 個，先取消一個');return}p.titles=r.ids;p.title=r.ids[0]||'';save();render();return}
   if(t.dataset.lv){const [r,k]=t.dataset.lv.split('|');(P(db.me).lv||(P(db.me).lv={}))[r]=+k;save();render();return}
   if(t.dataset.om){const [i,d]=t.dataset.om.split('|').map(Number);const o=ordOf(db.me);const k=i+d;[o[i],o[k]]=[o[k],o[i]];(G().ord||(G().ord={}))[db.me]=o;save();render();return}
   if(t.dataset.joff){const g2=G();g2.joff=g2.joff||{};const l=g2.joff[db.me]||[];const j=t.dataset.joff;g2.joff[db.me]=l.includes(j)?l.filter(x=>x!==j):[...l,j];if(!playJobs(db.me).length){g2.joff[db.me]=l;toast('至少要留一個職業');return}save();render();return}

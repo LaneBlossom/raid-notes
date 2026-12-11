@@ -99,7 +99,7 @@ async function loadTeam(env, id) {
   ms.forEach(m => { users[m.user_id] = { weekly: J(m.weekly, {}), ov: J(m.ov, {}) }; });
   const mids = new Set(ms.map(m => m.user_id));
   return { id: t.id, name: t.name, raid: t.raid, code: t.code, leader: t.leader, deps: J(t.deps || '[]', []).filter(x => mids.has(x) && x !== t.leader), comp: J(t.comp, DEF_COMP), conf: J(t.conf, []), dc: J(t.dc, {}),
-    members: ms.map(m => { const pf = J(m.prof, {}); return { uid: m.user_id, slot: m.slot, job: m.job, ign: m.ign, world: clip(pf.world, 30), jobs: [pf.main, ...(pf.alts || [])].filter(Boolean), tp: pf.tp || 'any', title: pf.title || '', covers: J(m.covers, []) }; }).map((m, _, all) => (m.ign && m.world && all.some(x => x.uid !== m.uid && lc(x.ign) === lc(m.ign)) ? Object.assign(m, { disp: m.ign + ' #' + wShort(m.world) }) : m)), users };
+    members: ms.map(m => { const pf = J(m.prof, {}); return { uid: m.user_id, slot: m.slot, job: m.job, ign: m.ign, world: clip(pf.world, 30), jobs: [pf.main, ...(pf.alts || [])].filter(Boolean), tp: pf.tp || 'any', title: pf.title || '', titles: Array.isArray(pf.titles) ? pf.titles : [], covers: J(m.covers, []) }; }).map((m, _, all) => (m.ign && m.world && all.some(x => x.uid !== m.uid && lc(x.ign) === lc(m.ign)) ? Object.assign(m, { disp: m.ign + ' #' + wShort(m.world) }) : m)), users };
 }
 const teamOut = T => ({ name: T.name, raid: T.raid, code: T.code, leader: T.leader, deps: T.deps, comp: T.comp, conf: T.conf, members: T.members,
   dc: { on: !!T.dc.url, notify: T.dc.notify !== false } });
@@ -208,7 +208,7 @@ function cleanAvail(b) {
   return { weekly, ov };
 }
 const cleanProf = p => ({ ign: clip(p.ign, 40), world: clip(p.world, 30), main: clip(p.main, 12), alts: (Array.isArray(p.alts) ? p.alts : []).slice(0, 25).map(x => clip(x, 12)),
-  tp: ['MT', 'ST'].includes(p.tp) ? p.tp : 'any', title: clip(p.title, 12) });
+  tp: ['MT', 'ST'].includes(p.tp) ? p.tp : 'any', title: clip(p.title, 12), titles: (Array.isArray(p.titles) ? p.titles : []).slice(0, 3).map(x => clip(x, 12)) });
 function cleanComp(c) { if (!Array.isArray(c) || c.length !== 8 || !c.every(okSlot)) bad(400, '配置不正確'); return c; }
 
 /* ---------- 路由 ---------- */
