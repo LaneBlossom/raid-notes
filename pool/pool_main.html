@@ -404,14 +404,19 @@ function match(cands,r,pinned){
   return top}
 const wants=(uid,r)=>stOf(uid)!=='busy'&&st(uid,r)!=='no'&&st(uid,r)!=='un';
 function suggestions(){
-  const g=G(),out=[],LEN=120;const busy=new Set(g.sess.filter(s=>s.state!=='cancel').map(s=>s.date));
-  for(let i=0;i<7;i++){const d=addD(today,i);if(busy.has(iso(d)))continue;let best=null;
+  /* 每天先挑最好的一場；同一天如果還有「不重疊」而且湊得到 7–8 人的時段，再多列一場（最多兩場）。
+     這群組已經定案的場次只擋住那段時間，不會整天都不排。 */
+  const g=G(),out=[],LEN=120,ov=(a,b,c,d)=>a<d&&c<b;
+  for(let i=0;i<7;i++){const d=addD(today,i),di=iso(d);const locked=g.sess.filter(s=>s.state==='lock'&&s.date===di);const all=[];
     for(const r of g.raids){for(let h=18*60;h<=23*60;h+=30){
       if(i===0&&h<=new Date().getHours()*60+new Date().getMinutes())continue;
+      if(locked.some(s=>ov(h,h+LEN,s.from,s.from+120)))continue;
       const c=g.members.filter(u=>wants(u,r)&&freeAt(u,d,h,LEN));if(c.length<7)continue;
       const m=match(c,r);if(m.n<7)continue;const need=m.a.filter(x=>x&&st(x.uid,r)==='need').length;
-      const sc=m.n*100+need*10-m.s/10;if(!best||sc>best.sc)best={sc,d,h,r,m,c,need}}}
-    if(best)out.push(best)}
+      all.push({sc:m.n*100+need*10-m.s/10,d,h,r,m,c,need})}}
+    all.sort((a,b)=>b.sc-a.sc);const picks=[];
+    for(const x of all){if(picks.length>=2)break;if(picks.some(p=>ov(x.h,x.h+LEN,p.h,p.h+LEN)))continue;picks.push(x)}
+    picks.sort((a,b)=>a.h-b.h).forEach(x=>out.push(x))}
   return out}
 
 /* ===== 畫面 ===== */
