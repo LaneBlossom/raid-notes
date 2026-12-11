@@ -100,7 +100,39 @@ body{background:var(--bg);color:var(--fg);margin:0}
 .sc .tbr:not(.on) .tbar{opacity:.75}
 @media (max-width:640px){.sc .tbr{grid-template-columns:3.6em 1fr auto;row-gap:0;padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 50%,transparent)}.sc .tbr .tbar{grid-column:2/4}.sc .tbr .tb-t{grid-column:2;font-size:.78rem}.sc .tbr .tb-cp{grid-column:3}.sc .tbr .tb-d{grid-row:span 2}.sc .tb-full{margin-left:0}}
 .sc .leadtag{display:inline-flex;align-items:center;gap:3px;font-size:.72rem;font-weight:700;padding:1px 8px;border-radius:999px;color:#b45309;background:color-mix(in srgb,#f59e0b 18%,transparent);border:1px solid color-mix(in srgb,#f59e0b 50%,transparent)}
-.sc .nm .ic-crown{color:#d97706;margin-left:3px;vertical-align:-2px}
+.sc .nm .ic-crown{color:#d97706;margin-left:3px;vertical-align:-2px}.sc .nm .ic-crown.dep{color:#8b5cf6;width:.85em;height:.85em}
+.sc .teamhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:6px 0 4px}
+.sc .teamhead .tn{margin:0;font-size:clamp(1.5rem,3.6vw,2.1rem);font-weight:800;letter-spacing:.02em;line-height:1.2;display:flex;align-items:center;gap:8px}
+.sc .teamhead .tn input{font:inherit;font-size:1.2rem;padding:2px 8px;max-width:14em}
+.sc .teamhead .tn-ed{all:unset;cursor:pointer;opacity:.5;font-size:1rem}.sc .teamhead .tn-ed:hover{opacity:1}
+.sc .teamhead .tn-sub{font-size:.85rem;color:var(--muted);display:inline-flex;align-items:center;gap:8px}
+.sc .leadtag.dep{color:#7c3aed;background:color-mix(in srgb,#8b5cf6 15%,transparent);border-color:color-mix(in srgb,#8b5cf6 45%,transparent)}
+.sc[data-page=me] .teamhead{display:none}
+.sc .sug{display:block}
+.sc .cfl-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-weight:800;font-size:.92rem;margin:2px 0 8px}
+.sc .cfl-h .ic{color:var(--ok,#16a34a)}.sc .cfl-h.sub{margin-top:16px}.sc .cfl-h.sub .ic{color:var(--accent,#3b82f6)}
+.sc .cfl-h .hint{font-weight:400;font-size:.78rem}.sc .cfl-h .sm{font-size:.78rem;padding:3px 10px;margin-left:auto}
+.sc .cfl{display:grid;gap:8px}
+.sc .cf{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:10px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--ok,#16a34a) 55%,transparent);background:linear-gradient(90deg,color-mix(in srgb,var(--ok,#16a34a) 16%,transparent),color-mix(in srgb,var(--ok,#16a34a) 4%,transparent))}
+.sc .cf.past{opacity:.55}
+.sc .cf-d,.sc .sr-d{display:flex;flex-direction:column;align-items:center;min-width:3.4em;line-height:1.15}
+.sc .cf-d .dw,.sc .sr-d .dw{font-size:.75rem;color:var(--muted)}.sc .cf-d .dd{font-size:1.25rem;font-weight:800}.sc .sr-d .dd{font-weight:800}
+.sc .cf-t{font-size:1.35rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.sc .cf-w{font-size:.78rem;color:var(--muted)}
+.sc .cf-a{display:flex;gap:6px;align-items:center}
+.sc .cf-a .lnk{all:unset;cursor:pointer;font-size:.78rem;color:var(--muted);text-decoration:underline}.sc .cf-a .lnk:hover{color:#dc2626}
+.sc .srl{display:grid;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.sc .sr{display:grid;grid-template-columns:auto 9.5em 1fr auto;gap:12px;align-items:center;padding:8px 14px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.sc .sr:first-child{border-top:0}.sc .sr:hover{background:color-mix(in srgb,var(--accent) 5%,transparent)}
+.sc .sr-t{font-weight:800;font-variant-numeric:tabular-nums;font-size:1.02rem}
+.sc .sr-n{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:.78rem;color:var(--muted)}
+.sc .pill{font-size:.74rem;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.sc .pill.ok{color:#15803d;background:color-mix(in srgb,#22c55e 18%,transparent)}.sc .pill.warn{color:#b45309;background:color-mix(in srgb,#f59e0b 18%,transparent)}
+.sc .wk .hd.cfd{background:color-mix(in srgb,var(--ok,#16a34a) 14%,transparent);border-radius:8px 8px 0 0}
+.sc .wk .hd .cfb{display:block;font-size:.66rem;font-weight:800;color:var(--ok,#16a34a);margin-top:1px}
+@media (max-width:640px){.sc .sr{grid-template-columns:auto 1fr auto;row-gap:2px}.sc .sr-n{grid-column:2/4;grid-row:2}.sc .sr-a{grid-column:3;grid-row:1}.sc .cf{gap:10px;padding:8px 10px}.sc .cf-t{font-size:1.15rem}}
+html[data-skin="pixel"] .sc .cf,html[data-skin="pixel"] .sc .srl{border-radius:0;border-width:2px}
+html[data-skin="future"] .sc .cf,html[data-skin="future"] .sc .srl{border-radius:0}
 .sc .allics{flex:1 1 100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .sc .none{color:var(--muted,#9aa3b5);font-size:.9rem}
 /* 週表 */
@@ -253,11 +285,12 @@ html[data-skin="crystal"] .sc dialog::before{border-radius:22px 22px 0 0;backgro
   <p class="lede">每個人填自己哪幾天可以打、幾點後有空、哪天請假；切到週顯示就會算出這週全團都能到的時段。</p>
   <p class="demo"><i class="ic ic-flask"></i> 試用版：目前用假資料，只存在這台瀏覽器。正式版會接雲端，所有團員同步。</p>
 
+  <div class="teamhead" id="teamHead"></div>
   <div class="raidbar" id="raidBar"></div>
   <div class="bar sticky">
     <select id="teamSel" aria-label="切換團隊"></select>
     <button id="joinBtn" type="button">＋ 加入／建立團隊</button>
-    <button id="compBtn" type="button" hidden><i class="ic ic-gear"></i> 隊伍配置</button>
+    <button id="compBtn" type="button" hidden><i class="ic ic-gear"></i> 隊伍設定</button>
     <button id="invBtn" type="button"><i class="ic ic-link"></i> 邀請連結</button>
     <button id="dcBtn" type="button"><i class="ic ic-chat"></i> Discord 看板</button>
     <button id="subBtn" type="button" hidden><i class="ic ic-calplus"></i> 訂閱行事曆</button>
@@ -395,12 +428,17 @@ html[data-skin="crystal"] .sc dialog::before{border-radius:22px 22px 0 0;backgro
   </form></dialog>
 
   <dialog id="compDlg"><form method="dialog">
-    <h3><i class="ic ic-gear"></i> 隊伍配置</h3>
+    <h3><i class="ic ic-gear"></i> 隊伍配置（幾坦幾補）</h3>
     <p class="hint">不一定是 2 坦 2 奶。例如絕龍詩打 3 奶，就選 2 坦、3 奶，自動變成 MT ST H1 H2 H3 D1 D2 D3。</p>
     <div class="row"><label>坦克</label><select id="cT"><option>1</option><option selected>2</option><option>3</option></select>
       <label style="min-width:auto">補師</label><select id="cH"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
     <div class="row" id="cPrev"></div>
     <p class="hint" id="cWarn"></p>
+    <h3 style="margin-top:14px"><i class="ic ic-crown"></i> 團長與副團長</h3>
+    <p class="hint">團長和副團長都可以按「就這個時間」確定團練；隊伍配置、換副本、Discord 只有團長能改。副團長最多 3 位。</p>
+    <div id="cDeps" class="chips"></div>
+    <div class="row" style="margin-top:8px"><label>轉交團長</label><select id="cLead"></select><button type="button" id="cLeadGo">轉交</button></div>
+    <p class="hint" id="cLeadMsg"></p>
     <div class="dlgbtns"><button value="cancel">取消</button><button class="pri" id="cOk" value="ok">套用</button></div>
   </form></dialog>
 
@@ -489,7 +527,7 @@ async function api(m,p,body,anon){
   return j;
 }
 let snap=null, syncT=null, pendingNote=null, syncing=false;
-function snapOf(){const t={};Object.entries(db.teams).forEach(([id,x])=>{if(x.leader===db.me.id)t[id]={name:x.name,raid:x.raid,comp:x.comp||DEF_COMP,conf:x.conf}});
+function snapOf(){const t={};Object.entries(db.teams).forEach(([id,x])=>{if(canConf(x))t[id]={lead:x.leader===db.me.id,name:x.name,raid:x.raid,comp:x.comp||DEF_COMP,conf:x.conf}});
   const u=db.users[db.me.id]||{};return {p:db.me.prof,a:{weekly:u.weekly,ov:u.ov},t}}
 async function ensureUser(){
   if(db.me.code) return;
@@ -506,7 +544,7 @@ async function sync(){
     if(JSON.stringify(cur.p)!==JSON.stringify(old.p)) await api('PUT','/api/me',{prof:cur.p});
     if(JSON.stringify(cur.a)!==JSON.stringify(old.a)){const note=pendingNote;pendingNote=null;await api('PUT','/api/avail',{...cur.a,note})}
     for(const [id,t] of Object.entries(cur.t)){const o=old.t[id]; if(!o) continue;
-      if(t.name!==o.name||t.raid!==o.raid||JSON.stringify(t.comp)!==JSON.stringify(o.comp)) await api('PATCH','/api/teams/'+id,{name:t.name,raid:t.raid,comp:t.comp});
+      if(t.lead&&(t.name!==o.name||t.raid!==o.raid||JSON.stringify(t.comp)!==JSON.stringify(o.comp))) await api('PATCH','/api/teams/'+id,{name:t.name,raid:t.raid,comp:t.comp});
       if(JSON.stringify(t.conf)!==JSON.stringify(o.conf)) await api('PUT','/api/teams/'+id+'/conf',{conf:t.conf});}
     snap=JSON.stringify(cur); setStatus('ok');
   }catch(e){setStatus('err',e.message); if(e.status===401){toast('同步碼失效了，請重新登入');} else {toast('沒存到雲端：'+e.message+'（等一下會再試）'); syncT=setTimeout(sync,15000)}}
@@ -523,7 +561,11 @@ async function loadState(force){
   }catch(e){ if(e.status===401){toast('同步碼不正確或已重設，請重新登入');} else setStatus('err',e.message) }
 }
 function setStatus(k,msg){const el=document.getElementById('cloudSt');if(!el)return;el.dataset.k=k;el.title=msg||(k==='ok'?'點一下抓最新的':'');el.textContent=k==='ok'?'已同步 ↻':k==='err'?'離線（會再試）':'同步中…'}
-document.addEventListener('click',e=>{if(e.target.closest('#cloudSt')&&CLOUD&&db.me.code&&!syncing){setStatus('busy');loadState(true).then(()=>toast('已更新到最新',true))}});
+document.addEventListener('click',e=>{
+  if(e.target.closest('#tnEd')){const h=$('#teamHead .tn');h.innerHTML=`<input id="tnIn" maxlength="30" value="${esc(team().name)}"> <button type="button" class="pri" id="tnOk">儲存</button> <button type="button" id="tnNo">取消</button>`;$('#tnIn').focus();$('#tnIn').select();return}
+  if(e.target.closest('#tnOk')){const v=$('#tnIn').value.trim();if(!v){toast('團名不能空白');return}team().name=v;save();render();return}
+  if(e.target.closest('#tnNo')){render();return}
+if(e.target.closest('#cloudSt')&&CLOUD&&db.me.code&&!syncing){setStatus('busy');loadState(true).then(()=>toast('已更新到最新',true))}});
 async function loginWith(code){
   code=String(code||'').trim().toUpperCase(); if(!code) return;
   try{await api('POST','/api/login',{code},true); db.me.code=code; db.cur=null; await loadState(true); toast('✓ 已登入：'+(db.me.prof.ign||'你的身分'),true)}
@@ -533,6 +575,7 @@ let lastLoad=0; function maybeLoad(min){if(!document.hidden&&Date.now()-lastLoad
 if(CLOUD){ setInterval(()=>maybeLoad(5*60000-5000),5*60000); document.addEventListener('visibilitychange',()=>maybeLoad(30000)); addEventListener('focus',()=>maybeLoad(30000)); }
 
 const team=()=>db.teams[db.cur];
+const canConf=t=>!!t&&(t.leader===db.me.id||(t.deps||[]).includes(db.me.id));
 const myMem=()=>team().members.find(m=>m.uid===db.me.id);
 const mine=()=>db.users[db.me.id];
 
@@ -581,13 +624,16 @@ let view=PAGE==='me'?'me':'week', wkStart=monday(new Date()), moCur=new Date(); 
 const today=iso(new Date());
 
 function renderTop(){
+  {const t=team(),lead=t.leader===db.me.id,dep=(t.deps||[]).includes(db.me.id),ldr=t.members.find(m=>m.uid===t.leader);
+   $('#teamHead').innerHTML=`<h2 class="tn">${esc(t.name)}${lead?' <button type="button" class="tn-ed" id="tnEd" title="改團名"><i class="ic ic-pen"></i></button>':''}</h2>`
+    +`<span class="tn-sub">${lead?'<span class="leadtag"><i class="ic ic-crown"></i>你是團長</span>':dep?'<span class="leadtag dep"><i class="ic ic-crown"></i>你是副團長</span>':(ldr?`團長：${esc(nameOf(ldr))}`:'')}　${t.members.filter(m=>m.slot!=='SUB').length}/${(t.comp||DEF_COMP).length} 人${t.members.some(m=>m.slot==='SUB')?'・替補 '+t.members.filter(m=>m.slot==='SUB').length:''}</span>`}
   const r=raidOf(team().raid), m0=myMem(), rk=m0?sheetRole(m0.slot):'team';
   $('#raidBar').innerHTML=`<span><i class="ic ic-swords"></i> 這團要打：</span>`+(r?`<span class="rn">${esc(r.cat)}・${esc(r.name)}</span><a href="${r.sheet}#${rk}"><i class="ic ic-sheet"></i> 小抄${m0?'（'+m0.slot+' 視角）':''}</a>${r.guide?`<a href="${r.guide}#${rk}"><i class="ic ic-book"></i> 攻略</a>`:''}`:'<span class="hint">還沒設定副本</span>')
     +(team().leader===db.me.id?` <select id="raidSel" aria-label="設定這團要打的副本"><option value="">更換副本…</option>${[...new Set(RAIDS.map(x=>x.cat))].map(c=>`<optgroup label="${esc(c)}">${RAIDS.filter(x=>x.cat===c).map(x=>`<option value="${x.id}">${esc(x.code)} ${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}</select>`:'');
   const sel=$('#teamSel'); sel.innerHTML=Object.entries(db.teams).filter(([,t])=>t.members.some(m=>m.uid===db.me.id)).map(([id,t])=>`<option value="${id}"${id===db.cur?' selected':''}>${esc(t.name)}</option>`).join('');
   $('#compBtn').hidden=team().leader!==db.me.id;
   const m=myMem();
-  $('#meTag').innerHTML=m?`<span class="tag r-${ROLE(m.slot)}">${m.slot}</span> ${esc(m.job)}${m.ign?'・'+esc(m.ign):''}${team().leader===db.me.id?' <span class="leadtag"><i class="ic ic-crown"></i>團長</span>':''}`:'<span class="hint">還沒加入這團</span>';
+  $('#meTag').innerHTML=m?`<span class="tag r-${ROLE(m.slot)}">${m.slot}</span> ${esc(m.job)}${m.ign?'・'+esc(m.ign):''}`:'<span class="hint">還沒加入這團</span>';
 }
 
 let RG=[1080,1560];
@@ -603,19 +649,30 @@ function renderWeek(){
   const t=team(); const end=addD(wkStart,6);
   $('#wkLabel').textContent=md(wkStart)+' – '+md(end);
   // 建議
-  const sg=suggest(wkStart); const lead=t.leader===db.me.id;
+  const sg=suggest(wkStart); const lead=canConf(t);
   const conf=t.conf.filter(c=>c.date>=iso(wkStart)&&c.date<=iso(end)).sort((x,y)=>x.date<y.date?-1:1);
-  let h=conf.map(c=>{const d=new Date(c.date+'T00:00');return `<div class="sg conf full"><div class="d"><i class="ic ic-check"></i> 已確定團練｜週${WD[wdi(d)]} ${md(d)}</div><div class="t">${tlabel(c.from)} – ${tlabel(c.to)}</div><div class="acts"><button type="button" data-ics="${c.date}|${c.from}|${c.to}"><i class="ic ic-calplus"></i> 加入手機行事曆</button>${lead?`<button type="button" data-unconf="${c.date}">取消</button>`:''}</div></div>`}).join('');
-  h+=sg.filter(s=>!conf.some(c=>c.date===s.date)).slice(0,4).map(s=>`<div class="sg${s.n===s.total?' full':''}"><div class="d">週${WD[wdi(s.d)]} ${md(s.d)}</div><div class="t">${tlabel(s.from)} – ${tlabelL(s.to)}</div><div class="n">${s.n}/${s.total} 人${s.miss.length?'・缺 '+s.miss.join('、'):'・全員到齊 <i class="ic ic-star"></i>'}${subTxt(s)}</div><div class="acts">${lead?`<button type="button" class="pri" data-conf="${s.date}|${s.from}|${s.to}">就這個時間</button>`:'<span class="hint"><i class="ic ic-crown"></i> 等團長確定</span>'}</div></div>`).join('');
-  if(conf.length&&!MOBILE) h=`<div class="allics"><span class="phonehint"><i class="ic ic-phone"></i> 想把團練加進手機行事曆？要用手機打開這一頁才會有「加入手機行事曆」（可以一次加整週）。</span><button type="button" data-phone><i class="ic ic-phone"></i> 用手機掃描登入</button></div>`+h;
-  else if(conf.length>1) h=`<div class="allics"><button type="button" class="pri" data-icsall="week"><i class="ic ic-calplus"></i> 這週 ${conf.length} 場全部加入手機行事曆</button><span class="hint">一次匯入，每場都會在開打前 30 分鐘提醒</span></div>`+h;
+  const subs=b=>b&&b.subs&&b.subs.length?b.subs.map(x=>`${x.slot}←${esc(nameOf(x.m))}`).join('、'):'';
+  const dayT=d=>`<span class="dw">週${WD[wdi(d)]}</span><span class="dd">${md(d)}</span>`;
+  let h='';
+  if(conf.length){
+    h+=`<div class="cfl-h"><i class="ic ic-check"></i> 已確定的團練<span class="hint">${MOBILE?'':'用手機打開這頁可以加入行事曆，或在上方「訂閱行事曆」'}</span>${MOBILE&&conf.length>1?`<button type="button" class="pri sm" data-icsall="week"><i class="ic ic-calplus"></i> 這週 ${conf.length} 場全部加入行事曆</button>`:''}</div><div class="cfl">`
+      +conf.map(c=>{const d=new Date(c.date+'T00:00'),b=bestOfDay(d),past=c.date<today;
+        const who=b?`${b.n}/${b.total} 人${b.miss.length?'・缺 '+b.miss.join('、'):''}${subs(b)?'・替補 '+subs(b):''}`:'';
+        return `<div class="cf${past?' past':''}"><div class="cf-d">${dayT(d)}</div><div class="cf-m"><div class="cf-t">${tlabel(c.from)} – ${tlabelL(c.to)}</div><div class="cf-w">${who}</div></div><div class="cf-a">${MOBILE?`<button type="button" data-ics="${c.date}|${c.from}|${c.to}" title="加入手機行事曆"><i class="ic ic-calplus"></i></button>`:''}${lead?`<button type="button" class="lnk" data-unconf="${c.date}">取消</button>`:''}</div></div>`}).join('')+'</div>';
+  }
+  const rest=sg.filter(s=>!conf.some(c=>c.date===s.date)).slice(0,5);
+  if(rest.length){
+    h+=`<div class="cfl-h sub"><i class="ic ic-spark"></i> ${conf.length?'其他':'這週'}大家都有空的時段${lead?'<span class="hint">選一個按「就這個時間」</span>':'<span class="hint"><i class="ic ic-crown"></i> 由團長或副團長確定</span>'}</div><div class="srl">`
+      +rest.map(s=>{const full=s.n===s.total,sb=subs(s);
+        return `<div class="sr"><div class="sr-d">${dayT(s.d)}</div><div class="sr-t">${tlabel(s.from)} – ${tlabelL(s.to)}</div><div class="sr-n"><span class="pill ${full?'ok':'warn'}">${s.n}/${s.total}${full?' 全員':''}</span>${s.miss.length?`<span class="miss">缺 ${s.miss.join('、')}</span>`:''}${sb?`<span class="subs">替補 ${sb}</span>`:''}</div><div class="sr-a">${lead?`<button type="button" class="pri" data-conf="${s.date}|${s.from}|${s.to}">就這個時間</button>`:''}</div></div>`}).join('')+'</div>';
+  }
   $('#sug').innerHTML=h||'<p class="none">這週還找不到 6 人以上能同時到的時段，請大家先到「月顯示」填時間。</p>';
   // 週表
-  let g='<div></div>'; for(let k=0;k<7;k++){const d=addD(wkStart,k);g+=`<div class="hd${iso(d)===today?' today':''}">週${WD[k]}<small>${md(d)}</small></div>`}
+  let g='<div></div>'; for(let k=0;k<7;k++){const d=addD(wkStart,k);const cfk=t.conf.find(c=>c.date===iso(d));g+=`<div class="hd${iso(d)===today?' today':''}${cfk?' cfd':''}">週${WD[k]}<small>${md(d)}</small>${cfk?`<span class="cfb">團練 ${tlabel(cfk.from)}</span>`:''}</div>`}
   const mem=[...t.members].sort((a,b)=>(isSub(a)-isSub(b))||SLOTS.indexOf(a.slot)-SLOTS.indexOf(b.slot));
   mem.forEach(m=>{
     if(isSub(m)){g+=`<div class="who${m.uid===db.me.id?' mine':''}"><span class="tag r-s">替補</span><span class="nm">${esc(nameOf(m))}${m.uid===t.leader?'<i class="ic ic-crown" title="團長"></i>':''}<small class="cov">補 ${(m.covers||[]).join('/')}</small></span></div>`}
-    else g+=`<div class="who${m.uid===db.me.id?' mine':''}"><span class="tag r-${comp().includes(m.slot)?ROLE(m.slot):'x'}" title="${comp().includes(m.slot)?'':'這個位置不在目前配置，請重新選'}">${comp().includes(m.slot)?m.slot:m.slot+'?'}</span><span class="nm">${esc(m.ign||(m.uid===db.me.id?prof().ign:'')||m.job)}${m.uid===t.leader?'<i class="ic ic-crown" title="團長"></i>':''}</span></div>`;
+    else g+=`<div class="who${m.uid===db.me.id?' mine':''}"><span class="tag r-${comp().includes(m.slot)?ROLE(m.slot):'x'}" title="${comp().includes(m.slot)?'':'這個位置不在目前配置，請重新選'}">${comp().includes(m.slot)?m.slot:m.slot+'?'}</span><span class="nm">${esc(m.ign||(m.uid===db.me.id?prof().ign:'')||m.job)}${m.uid===t.leader?'<i class="ic ic-crown" title="團長"></i>':(t.deps||[]).includes(m.uid)?'<i class="ic ic-crown dep" title="副團長"></i>':''}</span></div>`;
     const me=m.uid===db.me.id;
     for(let k=0;k<7;k++){const dd=addD(wkStart,k),a=dayOf(m.uid,dd);
       const tg=me?`button type="button" data-day="${iso(dd)}" title="點一下：請假或改這天的時間"`:'div', ct=me?'button':'div', my=me?' mycell':'';
@@ -691,7 +748,7 @@ function renderMonth(){
 function render(){
   const has=!!team(); $('#noTeam').hidden=has||view==='me';
   if(!has){ ['#raidBar','#compBtn','#invBtn','#dcBtn'].forEach(s=>{const e=$(s);if(e)e.hidden=true});
-    $('#teamSel').innerHTML='<option>（還沒有團隊）</option>'; $('#meTag').innerHTML=''; $('#weekView').hidden=true; $('#monthView').hidden=true;
+    $('#teamSel').innerHTML='<option>（還沒有團隊）</option>';$('#teamHead').innerHTML=''; $('#meTag').innerHTML=''; $('#weekView').hidden=true; $('#monthView').hidden=true;
     $('#meView').hidden=view!=='me'; if(view==='me')renderMe(); return }
   ['#raidBar','#invBtn'].forEach(s=>{const e=$(s);if(e)e.hidden=false});
   $('#weekView').hidden=view!=='week'; $('#monthView').hidden=view!=='month'; $('#meView').hidden=view!=='me';
@@ -782,7 +839,7 @@ function openDay(k){
   dayKey=k; const d=new Date(k+'T00:00'); const o=mine().ov[k]; const a=dayOf(db.me.id,d);
   $('#dayTitle').textContent=`${md(d)}（週${WD[wdi(d)]}）`;
   timeOpts($('#dFrom'),a.from!=null?a.from:1140); timeOpts($('#dTo'),a.to!=null?a.to:1380,STEP);
-  const b=bestOfDay(d), c=team().conf.find(x=>x.date===k), lead=team().leader===db.me.id;
+  const b=bestOfDay(d), c=team().conf.find(x=>x.date===k), lead=canConf(team());
   $('#dayTeam').innerHTML=c?`<span class="hint"><i class="ic ic-swords"></i> 這天已確定團練 ${tlabel(c.from)}–${tlabelL(c.to)}</span>`
     :b?`<span class="hint"><i class="ic ic-users"></i> 全團：${tlabel(b.from)}–${tlabelL(b.to)}，${b.n}/${b.total} 人${b.miss.length?'（缺 '+b.miss.join('、')+'）':'，全員到齊'}${subTxt(b)}</span>${lead?` <button type="button" data-conf="${k}|${b.from}|${b.to}">就這個時間</button>`:''}`
     :'<span class="hint"><i class="ic ic-users"></i> 這天全團湊不到 6 人以上</span>';
@@ -883,7 +940,22 @@ function compPrev(){const c=makeComp(+$('#cT').value,+$('#cH').value);
   $('#cPrev').innerHTML=c.map(x=>`<span class="tag r-${ROLE(x)}">${x}</span>`).join(' ');
   const lost=team().members.filter(m=>!c.includes(m.slot)).map(m=>m.slot+(m.ign?'（'+m.ign+'）':''));
   $('#cWarn').innerHTML=lost.length?'<i class="ic ic-warn"></i> 這些人的位置會消失，要請他們重新選：'+esc(lost.join('、')):''}
-$('#compBtn').addEventListener('click',()=>{const c=comp();$('#cT').value=c.filter(x=>ROLE(x)==='t').length;$('#cH').value=c.filter(x=>ROLE(x)==='h').length;compPrev();$('#compDlg').showModal()});
+function renderLeadMgmt(){const t=team(),others=t.members.filter(m=>m.uid!==t.leader);
+  $('#cDeps').innerHTML=others.length?others.map(m=>`<label><input type="checkbox" data-dep="${m.uid}"${(t.deps||[]).includes(m.uid)?' checked':''}>${esc(m.slot==='SUB'?'替補':m.slot)} ${esc(nameOf(m))}</label>`).join(''):'<span class="hint">團員加入後就可以指定。</span>';
+  $('#cLead').innerHTML='<option value="">選團員…</option>'+others.map(m=>`<option value="${m.uid}">${esc(m.slot==='SUB'?'替補':m.slot)} ${esc(nameOf(m))}</option>`).join('');
+  $('#cLeadGo').textContent='轉交';$('#cLeadGo').dataset.arm='';$('#cLeadMsg').textContent=''}
+$('#cDeps').addEventListener('change',async e=>{const x=e.target.closest('[data-dep]');if(!x)return;const t=team();
+  let d=[...(t.deps||[])];d=x.checked?[...new Set([...d,x.dataset.dep])]:d.filter(u=>u!==x.dataset.dep);
+  if(d.length>3){x.checked=false;toast('副團長最多 3 位');return}
+  if(!CLOUD){t.deps=d;save();render();return}
+  try{await api('PATCH','/api/teams/'+db.cur,{deps:d});await loadState(true);renderLeadMgmt();toast('✓ 已更新副團長',true)}catch(err){x.checked=!x.checked;toast(err.message)}});
+$('#cLeadGo').addEventListener('click',async()=>{const uid=$('#cLead').value,b=$('#cLeadGo');if(!uid){$('#cLeadMsg').textContent='先選要交給誰';return}
+  const m=team().members.find(x=>x.uid===uid);
+  if(!b.dataset.arm){b.dataset.arm='1';b.textContent='確定轉交';$('#cLeadMsg').innerHTML=`要把團長交給 <b>${esc(nameOf(m))}</b> 嗎？交出去之後你會變成副團長，還是可以確定團練時間，但不能改配置和 Discord。再按一次「確定轉交」。`;return}
+  if(!CLOUD){const t=team();t.deps=[...new Set([t.leader,...(t.deps||[]).filter(x=>x!==uid)])].slice(0,3);t.leader=uid;save();$('#compDlg').close();render();return}
+  try{await api('PATCH','/api/teams/'+db.cur,{leader:uid});await loadState(true);$('#compDlg').close();toast('✓ 團長已交給 '+nameOf(m),true)}catch(err){$('#cLeadMsg').textContent='❌ '+err.message}});
+$('#cLead').addEventListener('change',()=>{$('#cLeadGo').textContent='轉交';$('#cLeadGo').dataset.arm='';$('#cLeadMsg').textContent=''});
+$('#compBtn').addEventListener('click',()=>{renderLeadMgmt();const c=comp();$('#cT').value=c.filter(x=>ROLE(x)==='t').length;$('#cH').value=c.filter(x=>ROLE(x)==='h').length;compPrev();$('#compDlg').showModal()});
 $('#cT').addEventListener('change',compPrev);$('#cH').addEventListener('change',compPrev);
 $('#cOk').addEventListener('click',()=>{team().comp=makeComp(+$('#cT').value,+$('#cH').value);save();render()});
 

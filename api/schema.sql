@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS teams (
   comp TEXT NOT NULL,               -- 隊伍配置 ["MT","ST",...]
   conf TEXT NOT NULL DEFAULT '[]',  -- 已確定團練 [{date,from,to}]
   dc TEXT NOT NULL DEFAULT '{}',    -- Discord：{url, notify, msg}（網址只存在伺服器）
+  deps TEXT NOT NULL DEFAULT '[]',  -- 副團長 [uid]（可以確定團練時間）
   created INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS members (

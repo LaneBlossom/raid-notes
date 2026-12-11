@@ -86,18 +86,19 @@ async function loadTeam(env, id) {
   const { results: ms } = await env.DB.prepare('SELECT m.*, u.weekly, u.ov FROM members m JOIN users u ON u.id=m.user_id WHERE m.team_id=? ORDER BY m.joined').bind(id).all();
   const users = {};
   ms.forEach(m => { users[m.user_id] = { weekly: J(m.weekly, {}), ov: J(m.ov, {}) }; });
-  return { id: t.id, name: t.name, raid: t.raid, code: t.code, leader: t.leader, comp: J(t.comp, DEF_COMP), conf: J(t.conf, []), dc: J(t.dc, {}),
+  const mids = new Set(ms.map(m => m.user_id));
+  return { id: t.id, name: t.name, raid: t.raid, code: t.code, leader: t.leader, deps: J(t.deps || '[]', []).filter(x => mids.has(x) && x !== t.leader), comp: J(t.comp, DEF_COMP), conf: J(t.conf, []), dc: J(t.dc, {}),
     members: ms.map(m => ({ uid: m.user_id, slot: m.slot, job: m.job, ign: m.ign, covers: J(m.covers, []) })), users };
 }
-const teamOut = T => ({ name: T.name, raid: T.raid, code: T.code, leader: T.leader, comp: T.comp, conf: T.conf, members: T.members,
+const teamOut = T => ({ name: T.name, raid: T.raid, code: T.code, leader: T.leader, deps: T.deps, comp: T.comp, conf: T.conf, members: T.members,
   dc: { on: !!T.dc.url, notify: T.dc.notify !== false } });
 async function myTeamIds(env, uid) {
   const { results } = await env.DB.prepare('SELECT team_id FROM members WHERE user_id=?').bind(uid).all();
   return results.map(r => r.team_id);
 }
-async function requireLeader(env, u, id) {
+async function requireLeader(env, u, id, dep) {
   const T = await loadTeam(env, id); if (!T) bad(404, '找不到團隊');
-  if (T.leader !== u.id) bad(403, '只有團長可以改');
+  if (T.leader !== u.id && !(dep && T.deps.includes(u.id))) bad(403, dep ? '只有團長或副團長可以確定時間' : '只有團長可以改');
   return T;
 }
 
@@ -287,16 +288,23 @@ async function handle(req, env, ctx) {
       const T = await requireLeader(env, u, id);
       const name = body.name != null ? clip(body.name, 30).trim() || T.name : T.name, raid = body.raid != null ? clip(body.raid, 30) : T.raid;
       const comp = body.comp ? cleanComp(body.comp) : T.comp;
-      await env.DB.prepare('UPDATE teams SET name=?, raid=?, comp=? WHERE id=?').bind(name, raid, JSON.stringify(comp), id).run();
+      const isMem = x => T.members.some(m => m.uid === x);
+      let leader = T.leader, deps = T.deps;
+      if (body.deps !== undefined) deps = [...new Set((Array.isArray(body.deps) ? body.deps : []).filter(x => typeof x === 'string' && isMem(x) && x !== leader))].slice(0, 3);
+      if (body.leader !== undefined && body.leader !== T.leader) {   // 轉交團長：原團長自動變副團長
+        if (!isMem(body.leader)) bad(400, '只能交給這團的成員');
+        leader = body.leader; deps = [...new Set([T.leader, ...deps.filter(x => x !== leader)])].slice(0, 3);
+      }
+      await env.DB.prepare('UPDATE teams SET name=?, raid=?, comp=?, leader=?, deps=? WHERE id=?').bind(name, raid, JSON.stringify(comp), leader, JSON.stringify(deps), id).run();
       ctx.waitUntil(dcNotifyFn(env, [id], null));
       return { ok: true };
     }
     if (sub === '/conf' && M === 'PUT') {
-      const T = await requireLeader(env, u, id);
+      const T = await requireLeader(env, u, id, true);
       const conf = (Array.isArray(body.conf) ? body.conf : []).filter(c => /^\d{4}-\d\d-\d\d$/.test(c.date)).slice(-200).map(c => ({ date: c.date, ...cleanTime(c) }));
       await env.DB.prepare('UPDATE teams SET conf=? WHERE id=?').bind(JSON.stringify(conf), id).run();
       const added = conf.filter(c => !T.conf.some(o => o.date === c.date));
-      const note = added.length ? { uid: 'leader', lines: added.map(c => ({ k: 'c' + c.date, t: `✅ 團長確定 **${dayName(new Date(c.date + 'T00:00Z'))} ${tl(c.from)}–${tlL(c.to)}** 團練` })) } : null;
+      const note = added.length ? { uid: 'leader', lines: added.map(c => ({ k: 'c' + c.date, t: `✅ ${T.leader === u.id ? '團長' : '副團長'}確定 **${dayName(new Date(c.date + 'T00:00Z'))} ${tl(c.from)}–${tlL(c.to)}** 團練` })) } : null;
       ctx.waitUntil(dcNotifyFn(env, [id], note));
       return { ok: true };
     }
