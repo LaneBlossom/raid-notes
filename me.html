@@ -105,6 +105,12 @@ html[data-rn-light-grid][data-skin] .pl #mem td {border-top-color:var(--rn-grid-
 .ttx.T{color:#1d4ed8;background:color-mix(in srgb,#2563eb 12%,transparent)}.ttx.H{color:#15803d;background:color-mix(in srgb,#16a34a 12%,transparent)}.ttx.D{color:#b91c1c;background:color-mix(in srgb,#dc2626 11%,transparent)}.ttx.A{color:#a16207;background:color-mix(in srgb,#eab308 18%,transparent)}.ttx.J{color:#6d28d9;background:color-mix(in srgb,#7c3aed 11%,transparent)}.tn{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;border-radius:8px;background:var(--accent,#3b6fd8);color:#fff;font-size:.62rem;padding:0 3px}
 .ttx.N{color:#4d7c0f;background:color-mix(in srgb,#65a30d 14%,transparent)}
 
+main.sc:not([data-page="me"]),main.pl{box-sizing:border-box;width:100%;max-width:1180px;padding-inline:14px}
+main.sc .rn-hub-head,main.pl .rn-hub-head{margin:0 0 14px;min-width:0}
+main.sc .rn-hub-head h1,main.pl .rn-hub-head h1{display:flex;align-items:center;gap:8px;margin:0 0 5px;font-size:1.35rem;line-height:1.35;color:var(--fg)}
+main.sc .rn-hub-head p,main.pl .rn-hub-head p{margin:0;color:var(--muted);font-size:.9rem;line-height:1.55}
+.mywk[data-mywk]{box-sizing:border-box;min-width:0;width:100%;max-width:100%}
+.mywk .wd,.mywk .ev,.mywk .nt{min-width:0;overflow-wrap:anywhere}
 .mywk{border:1px solid color-mix(in srgb,var(--line) 50%,var(--fg) 25%);border-radius:14px;background:var(--surface,#fff);padding:12px 14px;margin:0 0 16px}
 .mywk .wh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .mywk .wh h2{margin:0;font-size:1.1rem;display:flex;align-items:center;gap:6px}
@@ -233,13 +239,25 @@ body{background:var(--bg);color:var(--fg);margin:0}
 @media (max-width:640px){.sc .tbr{grid-template-columns:3.6em 1fr auto;row-gap:0;padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 50%,transparent)}.sc .tbr .tbar{grid-column:2/4}.sc .tbr .tb-t{grid-column:2;font-size:.78rem}.sc .tbr .tb-cp{grid-column:3}.sc .tbr .tb-d{grid-row:span 2}.sc .tb-full{margin-left:0}}
 .sc .leadtag{display:inline-flex;align-items:center;gap:3px;font-size:.72rem;font-weight:700;padding:1px 8px;border-radius:999px;color:#b45309;background:color-mix(in srgb,#f59e0b 18%,transparent);border:1px solid color-mix(in srgb,#f59e0b 50%,transparent)}
 .sc .nm .ic-crown{color:#d97706;margin-left:3px;vertical-align:-2px}.sc .nm .ic-crown.dep{color:#8b5cf6;width:.85em;height:.85em}
-.sc .teamhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:6px 0 4px}
-.sc .teamhead .tn{margin:0;font-size:clamp(1.5rem,3.6vw,2.1rem);font-weight:800;letter-spacing:.02em;line-height:1.2;display:flex;align-items:center;gap:8px}
-.sc .teamhead .tn input{font:inherit;font-size:1.2rem;padding:2px 8px;max-width:14em}
+.sc .teamhead{display:grid;gap:7px;margin:5px 0 9px;min-width:0}
+.sc .tn-row{display:flex;align-items:center;flex-wrap:wrap;gap:7px 14px;min-width:0}
+.sc .tn-name{min-width:0;overflow-wrap:anywhere}
+.sc .tn-raid{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px 7px;box-sizing:border-box;max-width:100%;padding:5px 10px;border:1px solid color-mix(in srgb,var(--accent) 52%,var(--line));border-radius:var(--rn-ui-radius,10px);background:color-mix(in srgb,var(--accent) 13%,var(--surface));color:var(--fg);font-size:1rem;line-height:1.3}
+.sc .tn-raid .ic{color:var(--accent)}
+.sc .tn-raid-cat{font-size:.76rem;font-weight:700}
+.sc .tn-raid.is-unset{color:var(--muted);font-size:.82rem;background:var(--surface);border-color:var(--line)}
+.sc .tn-raid strong{min-width:0;overflow-wrap:anywhere}
+@media(max-width:600px){.sc .tn-row{flex-direction:column;align-items:flex-start}.sc .tn-row .tn{max-width:100%}.sc .tn-raid{font-size:.94rem}}
+
+.sc .teamhead .tn{margin:0;font-size:clamp(1.5rem,3.6vw,2.1rem);font-weight:800;letter-spacing:.02em;line-height:1.2;display:flex;align-items:center;flex-wrap:wrap;max-width:100%;gap:8px}
+.sc .teamhead .tn input{font:inherit;font-size:1.2rem;padding:2px 8px;max-width:min(14em,100%);box-sizing:border-box}
 .sc .teamhead .tn-ed{all:unset;cursor:pointer;opacity:.5;font-size:1rem}.sc .teamhead .tn-ed:hover{opacity:1}
-.sc .teamhead .tn-sub{font-size:.85rem;color:var(--muted);display:inline-flex;align-items:center;gap:8px}
+.sc .teamhead .tn-sub{font-size:.78rem;color:var(--muted);display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px}
 .sc .tn-code{display:inline-flex;align-items:center;gap:6px}.sc .tn-code b{font-family:ui-monospace,monospace;letter-spacing:.08em;color:var(--fg)}
-.sc .tn-cp{font-size:.75rem;padding:2px 9px}
+.sc .tn-code .tn-cp{display:inline-grid;place-items:center;box-sizing:border-box;width:28px;height:28px;padding:0;border-radius:var(--rn-ui-radius,8px);clip-path:none;box-shadow:none;color:var(--fg)}
+.sc .tn-cp .ic{width:14px;height:14px;pointer-events:none}
+.sc .raidbar:empty{display:none}
+.sc #raidSel{max-width:100%}
 .sc .leadtag.dep{color:#7c3aed;background:color-mix(in srgb,#8b5cf6 15%,transparent);border-color:color-mix(in srgb,#8b5cf6 45%,transparent)}
 .sc[data-page=me] .teamhead{display:none}
 .sc .sug{display:block}
@@ -471,7 +489,73 @@ html:not([data-theme="dark"]) .sc .vtabs{border-bottom-color:color-mix(in srgb,v
 html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
 .sc[data-page=me] #teamList,.sc[data-page=me] .backl{display:none!important}
 </style>
-<style>.gn-logo i,.logo>i{width:48px!important;height:34px!important;transform:none!important;border:0!important;border-radius:0!important;background:url(img/brand/rn-logo.png) center/contain no-repeat!important;box-shadow:none!important;filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}.gn-logo i::before,.gn-logo i::after,.logo>i::before,.logo>i::after{display:none!important}.gn-logo,.logo{gap:8px!important}html:not([data-theme="dark"]) .gn-logo i,html:not([data-theme="dark"]) .logo>i{filter:drop-shadow(0 0 .6px #1e1b4b) drop-shadow(0 0 .6px #1e1b4b) drop-shadow(0 2px 4px rgba(76,29,149,.35))}@media (prefers-color-scheme:dark){html:not([data-theme]) .gn-logo i,html:not([data-theme]) .logo>i{filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}}</style></head>
+<style>/* Shared schedule and party UI. Preserve special calendar cells and job actions. */
+main:is(.sc,.pl) {
+  --rn-ui-font:system-ui,"Noto Sans TC",sans-serif;
+  --rn-ui-heading:var(--rn-ui-font);
+  --rn-ui-border:color-mix(in srgb,var(--line) 60%,var(--fg) 24%);
+  --rn-ui-button:color-mix(in srgb,var(--accent) 8%,var(--surface));
+  --rn-ui-hover:color-mix(in srgb,var(--accent) 16%,var(--surface));
+  --rn-ui-primary:#17618b; --rn-ui-primary-ink:#fff;
+  --rn-ui-radius:10px; --rn-ui-card-radius:14px;
+  font-family:var(--rn-ui-font);
+  font-size:.94rem;
+}
+html[data-skin="future"] main:is(.sc,.pl) {
+  --rn-ui-heading:Orbitron,"Noto Sans TC",sans-serif;
+  --rn-ui-primary:#72ceff; --rn-ui-primary-ink:#102033;
+  --rn-ui-radius:2px; --rn-ui-card-radius:4px;
+}
+html[data-skin="pixel"] main:is(.sc,.pl) {
+  --rn-ui-heading:"DotGothic16","Noto Sans TC",monospace;
+  --rn-ui-primary:var(--fg); --rn-ui-primary-ink:var(--bg);
+  --rn-ui-radius:3px; --rn-ui-card-radius:5px;
+}
+html[data-skin="crystal"] main:is(.sc,.pl) {
+  --rn-ui-heading:"Noto Serif TC",serif;
+  --rn-ui-radius:999px; --rn-ui-card-radius:20px;
+}
+main:is(.sc,.pl) :is(.rn-hub-head h1,.tlh h2,.glh h2,.mywk .wh h2,.card h2,dialog h2,dialog h3) {
+  font-family:var(--rn-ui-heading); letter-spacing:.02em; line-height:1.35;
+}
+main:is(.sc,.pl) :is(.tlh h2,.glh h2,.mywk .wh h2,.card h2,dialog h2) {font-size:1.08rem}
+main:is(.sc,.pl) :is(.card,dialog,.mywk[data-mywk]) {
+  background:var(--surface); border:1px solid var(--rn-ui-border);
+  border-radius:var(--rn-ui-card-radius);
+}
+main:is(.sc,.pl) :is(.rn-hub-head,.tlh,.glh,.mywk) {min-width:0}
+main:is(.sc,.pl) :is(.tlh,.glh) {display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+main:is(.sc,.pl) :is(.tlh,.glh) h2 {margin:0}
+main:is(.sc,.pl) :is(.tlh,.glh) .sp {flex:1}
+main:is(.sc,.pl) :is(.tlh button,.glh button,.mywk button,.bar button,dialog button,.gh .rt button,.card button):not(.cell,.lnk,.lk,.invite-action,.order-grip,.danger,.ttls button,.seg button,.lvbar button,.lvpop button) {
+  box-sizing:border-box;min-height:34px;padding:5px 10px;border:1px solid var(--rn-ui-border);
+  border-radius:var(--rn-ui-radius);background:var(--rn-ui-button);color:var(--fg);
+  font:inherit;font-size:.86rem;line-height:1.25;white-space:nowrap;clip-path:none;box-shadow:none;
+}
+main:is(.sc,.pl) :is(.tlh button,.glh button,.mywk button,.bar button,dialog button,.gh .rt button,.card button):not(.cell,.lnk,.lk,.invite-action,.order-grip,.danger,.ttls button,.seg button,.lvbar button,.lvpop button):hover:enabled {
+  border-color:var(--accent);background:var(--rn-ui-hover)
+}
+main:is(.sc,.pl) :is(.tlh,.glh,.mywk,.bar,dialog,.gh,.card) :is(button.pri,button.now):not(.danger),
+main:is(.sc,.pl) :is(.tlh,.glh,.mywk,.bar,dialog,.gh,.card) :is(button.pri,button.now):not(.danger):hover:enabled {
+  background:var(--rn-ui-primary);border-color:var(--rn-ui-primary);color:var(--rn-ui-primary-ink);font-weight:700;
+}
+main:is(.sc,.pl) :is(button,select,input):focus-visible {
+  outline:2px solid var(--accent);outline-offset:2px;
+}
+main:is(.sc,.pl) :is(.tlh,.glh,.mywk,dialog,.gh,.bar) :is(select,input[type=text],input:not([type])) {
+  box-sizing:border-box;max-width:100%;min-height:34px;font:inherit;font-size:.86rem;color:var(--fg);
+  border:1px solid var(--rn-ui-border);border-radius:var(--rn-ui-radius);background-color:var(--surface);
+}
+main:is(.sc,.pl) .rn-hub-head h1 .ic {width:1em;height:1em;flex:none}
+main:is(.sc,.pl) :is(.tlh button,.glh button,.mywk button,.bar button,dialog button,.gh .rt button,.card button):not(.cell,.lnk,.lk,.invite-action,.order-grip,.danger,.ttls button,.seg button,.lvbar button,.lvpop button):is(.pri,.now) {
+  background:var(--rn-ui-primary);border-color:var(--rn-ui-primary);color:var(--rn-ui-primary-ink);font-weight:700;
+}
+main.sc .memlist .ml {flex-wrap:wrap}
+@media (max-width:600px) {
+  main:is(.sc,.pl) :is(.tlh,.glh) h2 {flex-basis:100%}
+  main:is(.sc,.pl) :is(.tlh,.glh) .sp {display:none}
+}
+</style><style>.gn-logo i,.logo>i{width:48px!important;height:34px!important;transform:none!important;border:0!important;border-radius:0!important;background:url(img/brand/rn-logo.png) center/contain no-repeat!important;box-shadow:none!important;filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}.gn-logo i::before,.gn-logo i::after,.logo>i::before,.logo>i::after{display:none!important}.gn-logo,.logo{gap:8px!important}html:not([data-theme="dark"]) .gn-logo i,html:not([data-theme="dark"]) .logo>i{filter:drop-shadow(0 0 .6px #1e1b4b) drop-shadow(0 0 .6px #1e1b4b) drop-shadow(0 2px 4px rgba(76,29,149,.35))}@media (prefers-color-scheme:dark){html:not([data-theme]) .gn-logo i,html:not([data-theme]) .logo>i{filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}}</style></head>
 <body><style>
 /* ===== 全站選單列 gn- ===== */
 .gn{--gn-bg:var(--panel,var(--surface,#fff));--gn-a:var(--accent,var(--st,#3b6fd8));--gn-sv:#e2559a;--gn-ex:#14a89a;--gn-ul:#7c5cf0;
@@ -485,7 +569,15 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
 .gn-nav{display:flex;gap:2px;list-style:none;margin:0;padding:0;height:100%}
 .gn-ni{display:flex;align-items:center;height:100%}
 .gn-ni[data-cat="team"]{--c:#f59e0b}
-.gn-team{text-decoration:none;color:inherit}.gn-team .ic{color:var(--c)}.gn-team[aria-current]{background:color-mix(in srgb,var(--c) 16%,transparent)}
+.gn-ni[data-cat="pool"]{--c:#72ceff}
+.gn-team{text-decoration:none;color:inherit}.gn-team .ic{color:var(--c)}
+.gn-nb.gn-team[aria-current="page"],.gn-dteam[aria-current="page"]{position:relative;background:var(--c,#72ceff);color:#102033;box-shadow:0 0 0 1px #102033}
+.gn-dteam[href="sched.html"]{--c:#f59e0b}
+.gn-nb.gn-team[aria-current="page"]::after,.gn-dteam[aria-current="page"]::after{content:"";position:absolute;left:30%;right:30%;bottom:3px;height:2px;border-radius:2px;background:currentColor;animation:gn-current-enter .24s ease-out}
+.gn-team[aria-current="page"] .ic,.gn-team[aria-current="page"] .gn-nen,.gn-dteam[aria-current="page"] :is(.ic,small){color:inherit}
+.gn-nb.gn-team[aria-current="page"]:focus-visible,.gn-dteam[aria-current="page"]:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
+@keyframes gn-current-enter{from{transform:scaleX(.45)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.gn-team[aria-current="page"]::after,.gn-dteam[aria-current="page"]::after{animation:none}}
 .gn-dteam{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;text-decoration:none;color:var(--fg);border:1px solid color-mix(in srgb,#f59e0b 45%,var(--line));border-radius:12px;padding:10px 14px;margin:44px 0 10px}
 .gn-dteam .ic{grid-row:span 2;width:1.6em;height:1.6em;color:#f59e0b}.gn-dteam small{color:var(--muted);font-size:.75rem}
 .gn-ni[data-cat="savage"]{--c:var(--gn-sv)}.gn-ni[data-cat="ex"]{--c:var(--gn-ex)}.gn-ni[data-cat="ult"]{--c:var(--gn-ul)}
@@ -546,10 +638,11 @@ html[data-skin="crystal"] .gn-mmi{border-radius:20px;border-top:1px solid var(--
 html[data-skin="crystal"] .gn-mmi::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#8ea6ff,var(--c),#f5a8d6)}
 html[data-skin="crystal"] .gn-nb{border-radius:999px}
 @media (prefers-reduced-motion:reduce){.gn,.gn-mm,.gn-drawer{transition:none}}
-</style><header class="gn"><div class="gn-in"><a class="gn-logo" href="index.html" aria-label="Raid Notes 首頁"><i aria-hidden="true"></i>RAID NOTES</a><ul class="gn-nav" aria-label="副本分類"><li class="gn-ni" data-cat="savage"><button type="button" class="gn-nb" aria-expanded="false" aria-controls="gn-mm-savage"><span class="gn-nzh">零式</span><span class="gn-nen">SAVAGE</span><span class="gn-car" aria-hidden="true"></span></button><div class="gn-mm" id="gn-mm-savage" role="region" aria-label="零式"><div class="gn-mmi"><div class="gn-mmh"><span class="gn-hud">// SAVAGE</span><b>零式</b></div><div class="gn-cols"><div class="gn-col"><div class="gn-colh"><b>輕重量級</b><small>LIGHT-HEAVYWEIGHT</small></div><ul><li><span class="gn-code">M1S</span><span class="gn-nm">黑貓</span><span class="gn-lk"><a href="m1s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M2S</span><span class="gn-nm">蜂蜂小甜心</span><span class="gn-lk"><a href="m2s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M3S</span><span class="gn-nm">野蠻炸彈</span><span class="gn-lk"><a href="m3s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M4S</span><span class="gn-nm">狡雷</span><span class="gn-lk"><a href="m4s.html" class="">空白筆記</a></span></li></ul></div><div class="gn-col"><div class="gn-colh"><b>中重量級</b><small>CRUISERWEIGHT</small></div><ul><li><span class="gn-code">M5S</span><span class="gn-nm">青蛙舞者</span><span class="gn-lk"><a href="m5s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M6S</span><span class="gn-nm">糖彩狂潮</span><span class="gn-lk"><a href="m6s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M7S</span><span class="gn-nm">野蠻憎惡</span><span class="gn-lk"><a href="m7s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M8S</span><span class="gn-nm">呼嘯之劍</span><span class="gn-lk"><a href="m8s-blank.html" class="">空白筆記</a></span></li></ul></div><div class="gn-col"><div class="gn-colh"><b>重量級</b><small>HEAVYWEIGHT</small></div><ul><li><span class="gn-code">M9S</span><span class="gn-nm">致命美人</span><span class="gn-lk"><a href="m9s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M10S</span><span class="gn-nm">極限兄弟</span><span class="gn-lk"><a href="m10s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M11S</span><span class="gn-nm">霸王</span><span class="gn-lk"><a href="m11s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M12S</span><span class="gn-nm">林德布魯姆</span><span class="gn-lk"><a href="m12s.html" class="">空白筆記</a></span></li></ul></div></div></div></div></li><li class="gn-ni" data-cat="ex"><button type="button" class="gn-nb" aria-expanded="false" aria-controls="gn-mm-ex"><span class="gn-nzh">極神</span><span class="gn-nen">EXTREME</span><span class="gn-car" aria-hidden="true"></span></button><div class="gn-mm" id="gn-mm-ex" role="region" aria-label="極神"><div class="gn-mmi"><div class="gn-mmh"><span class="gn-hud">// EXTREME</span><b>極神</b></div><div class="gn-cols"><div class="gn-col"><div class="gn-colh"><b>7.3</b><small>DAWNTRAIL</small></div><ul><li><span class="gn-code">EX</span><span class="gn-nm">極永恆黑暗</span><span class="gn-lk"><a href="necronx.html" class="">時間軸小抄</a><a href="necronx-guide.html" class="gn-own">攻略整合</a></span></li></ul></div></div></div></div></li><li class="gn-ni" data-cat="ult"><button type="button" class="gn-nb" aria-expanded="false" aria-controls="gn-mm-ult"><span class="gn-nzh">絕境戰</span><span class="gn-nen">ULTIMATE</span><span class="gn-car" aria-hidden="true"></span></button><div class="gn-mm" id="gn-mm-ult" role="region" aria-label="絕境戰"><div class="gn-mmi"><div class="gn-mmh"><span class="gn-hud">// ULTIMATE</span><b>絕境戰</b></div><div class="gn-cols"><div class="gn-col"><div class="gn-colh"><b>紅蓮・漆黑</b><small>SB / ShB</small></div><ul><li><span class="gn-code">UCOB</span><span class="gn-nm">絕巴哈</span><span class="gn-lk"><a href="ucob.html" class="">空白筆記</a></span></li><li><span class="gn-code">UWU</span><span class="gn-nm">絕神兵</span><span class="gn-lk"><a href="uwu.html" class="">空白筆記</a></span></li><li><span class="gn-code">TEA</span><span class="gn-nm">絕亞歷山大</span><span class="gn-lk"><a href="tea-blank.html" class="">空白筆記</a><a href="tea-guide.html" class="gn-own">攻略整合</a></span></li></ul></div><div class="gn-col"><div class="gn-colh"><b>曉月・金曦</b><small>EW / DT</small></div><ul><li><span class="gn-code">DSR</span><span class="gn-nm">絕龍詩</span><span class="gn-lk"><a href="dsr.html" class="">空白筆記</a></span></li><li><span class="gn-code">TOP</span><span class="gn-nm">絕歐米茄</span><span class="gn-lk"><a href="top.html" class="">空白筆記</a></span></li><li><span class="gn-code">FRU</span><span class="gn-nm">絕伊甸</span><span class="gn-lk"><a href="fru.html" class="">空白筆記</a></span></li><li><span class="gn-code">DMU</span><span class="gn-nm">Dancing Mad</span><span class="gn-lk"><a href="dmu.html" class="">空白筆記</a></span></li></ul></div></div></div></div></li><li class="gn-ni" data-cat="team"><a class="gn-nb gn-team" href="sched.html"><i class="ic ic-cal"></i><span class="gn-nzh">團練</span><span class="gn-nen">TEAM</span></a></li><li class="gn-ni" data-cat="pool"><a class="gn-nb gn-team" href="pool.html"><i class="ic ic-users"></i><span class="gn-nzh">揪團</span><span class="gn-nen">PARTY</span></a></li><li class="gn-ni" data-cat="mine"><button type="button" class="gn-nb" aria-expanded="false" aria-controls="gn-mm-mine"><i class="ic ic-book"></i><span class="gn-nzh">我的筆記</span><span class="gn-nen">MINE</span><span class="gn-car" aria-hidden="true"></span></button><div class="gn-mm" id="gn-mm-mine" role="region" aria-label="我的筆記"><div class="gn-mmi"><div class="mn-body"></div></div></div></li></ul><div class="rnu"><button type="button" class="rnu-b" aria-haspopup="true" aria-expanded="false" aria-label="使用者設定與同步碼"></button><div class="rnu-p" role="menu"></div></div><button type="button" class="gn-burger" aria-label="開啟副本選單" aria-expanded="false" aria-controls="gn-drawer"><span></span></button></div></header><div class="gn-scrim" aria-hidden="true"></div><nav class="gn-drawer" id="gn-drawer" aria-label="副本選單"><button type="button" class="gn-dclose" aria-label="關閉選單">✕</button><a class="gn-dteam" href="sched.html"><i class="ic ic-cal"></i><b>團練喬時間</b><small>跟團員喬這週什麼時候打</small></a><a class="gn-dteam" href="pool.html"><i class="ic ic-users"></i><b>揪團刷坐騎</b><small>大家選會的職業，系統自動湊 8 人</small></a><details class="mn-dr"><summary><i class="ic ic-book"></i> 我的筆記</summary><div class="mn-body"></div></details><details class="gn-dc gn-savage"><summary><span class="gn-nzh">零式</span><span class="gn-nen">SAVAGE</span></summary><div class="gn-dg"><div class="gn-dgh">輕重量級<small>LIGHT-HEAVYWEIGHT</small></div><div class="gn-dr"><span class="gn-code">M1S</span><span class="gn-nm">黑貓</span><span class="gn-lk"><a href="m1s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M2S</span><span class="gn-nm">蜂蜂小甜心</span><span class="gn-lk"><a href="m2s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M3S</span><span class="gn-nm">野蠻炸彈</span><span class="gn-lk"><a href="m3s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M4S</span><span class="gn-nm">狡雷</span><span class="gn-lk"><a href="m4s.html" class="">空白筆記</a></span></div></div><div class="gn-dg"><div class="gn-dgh">中重量級<small>CRUISERWEIGHT</small></div><div class="gn-dr"><span class="gn-code">M5S</span><span class="gn-nm">青蛙舞者</span><span class="gn-lk"><a href="m5s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M6S</span><span class="gn-nm">糖彩狂潮</span><span class="gn-lk"><a href="m6s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M7S</span><span class="gn-nm">野蠻憎惡</span><span class="gn-lk"><a href="m7s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M8S</span><span class="gn-nm">呼嘯之劍</span><span class="gn-lk"><a href="m8s-blank.html" class="">空白筆記</a></span></div></div><div class="gn-dg"><div class="gn-dgh">重量級<small>HEAVYWEIGHT</small></div><div class="gn-dr"><span class="gn-code">M9S</span><span class="gn-nm">致命美人</span><span class="gn-lk"><a href="m9s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M10S</span><span class="gn-nm">極限兄弟</span><span class="gn-lk"><a href="m10s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M11S</span><span class="gn-nm">霸王</span><span class="gn-lk"><a href="m11s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M12S</span><span class="gn-nm">林德布魯姆</span><span class="gn-lk"><a href="m12s.html" class="">空白筆記</a></span></div></div></details><details class="gn-dc gn-ex"><summary><span class="gn-nzh">極神</span><span class="gn-nen">EXTREME</span></summary><div class="gn-dg"><div class="gn-dgh">7.3<small>DAWNTRAIL</small></div><div class="gn-dr"><span class="gn-code">EX</span><span class="gn-nm">極永恆黑暗</span><span class="gn-lk"><a href="necronx.html" class="">時間軸小抄</a><a href="necronx-guide.html" class="gn-own">攻略整合</a></span></div></div></details><details class="gn-dc gn-ult"><summary><span class="gn-nzh">絕境戰</span><span class="gn-nen">ULTIMATE</span></summary><div class="gn-dg"><div class="gn-dgh">紅蓮・漆黑<small>SB / ShB</small></div><div class="gn-dr"><span class="gn-code">UCOB</span><span class="gn-nm">絕巴哈</span><span class="gn-lk"><a href="ucob.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">UWU</span><span class="gn-nm">絕神兵</span><span class="gn-lk"><a href="uwu.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">TEA</span><span class="gn-nm">絕亞歷山大</span><span class="gn-lk"><a href="tea-blank.html" class="">空白筆記</a><a href="tea-guide.html" class="gn-own">攻略整合</a></span></div></div><div class="gn-dg"><div class="gn-dgh">曉月・金曦<small>EW / DT</small></div><div class="gn-dr"><span class="gn-code">DSR</span><span class="gn-nm">絕龍詩</span><span class="gn-lk"><a href="dsr.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">TOP</span><span class="gn-nm">絕歐米茄</span><span class="gn-lk"><a href="top.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">FRU</span><span class="gn-nm">絕伊甸</span><span class="gn-lk"><a href="fru.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">DMU</span><span class="gn-nm">Dancing Mad</span><span class="gn-lk"><a href="dmu.html" class="">空白筆記</a></span></div></div></details></nav>
+</style><header class="gn"><div class="gn-in"><a class="gn-logo" href="index.html" aria-label="Raid Notes 首頁"><i aria-hidden="true"></i>RAID NOTES</a><ul class="gn-nav" aria-label="副本分類"><li class="gn-ni" data-cat="savage"><button type="button" class="gn-nb" aria-expanded="false" aria-controls="gn-mm-savage"><span class="gn-nzh">零式</span><span class="gn-nen">SAVAGE</span><span class="gn-car" aria-hidden="true"></span></button><div class="gn-mm" id="gn-mm-savage" role="region" aria-label="零式"><div class="gn-mmi"><div class="gn-mmh"><span class="gn-hud">// SAVAGE</span><b>零式</b></div><div class="gn-cols"><div class="gn-col"><div class="gn-colh"><b>輕重量級</b><small>LIGHT-HEAVYWEIGHT</small></div><ul><li><span class="gn-code">M1S</span><span class="gn-nm">黑貓</span><span class="gn-lk"><a href="m1s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M2S</span><span class="gn-nm">蜂蜂小甜心</span><span class="gn-lk"><a href="m2s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M3S</span><span class="gn-nm">野蠻炸彈</span><span class="gn-lk"><a href="m3s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M4S</span><span class="gn-nm">狡雷</span><span class="gn-lk"><a href="m4s.html" class="">空白筆記</a></span></li></ul></div><div class="gn-col"><div class="gn-colh"><b>中重量級</b><small>CRUISERWEIGHT</small></div><ul><li><span class="gn-code">M5S</span><span class="gn-nm">青蛙舞者</span><span class="gn-lk"><a href="m5s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M6S</span><span class="gn-nm">糖彩狂潮</span><span class="gn-lk"><a href="m6s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M7S</span><span class="gn-nm">野蠻憎惡</span><span class="gn-lk"><a href="m7s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M8S</span><span class="gn-nm">呼嘯之劍</span><span class="gn-lk"><a href="m8s-blank.html" class="">空白筆記</a></span></li></ul></div><div class="gn-col"><div class="gn-colh"><b>重量級</b><small>HEAVYWEIGHT</small></div><ul><li><span class="gn-code">M9S</span><span class="gn-nm">致命美人</span><span class="gn-lk"><a href="m9s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M10S</span><span class="gn-nm">極限兄弟</span><span class="gn-lk"><a href="m10s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M11S</span><span class="gn-nm">霸王</span><span class="gn-lk"><a href="m11s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M12S</span><span class="gn-nm">林德布魯姆</span><span class="gn-lk"><a href="m12s.html" class="">空白筆記</a></span></li></ul></div></div></div></div></li><li class="gn-ni" data-cat="ex"><button type="button" class="gn-nb" aria-expanded="false" aria-controls="gn-mm-ex"><span class="gn-nzh">極神</span><span class="gn-nen">EXTREME</span><span class="gn-car" aria-hidden="true"></span></button><div class="gn-mm" id="gn-mm-ex" role="region" aria-label="極神"><div class="gn-mmi"><div class="gn-mmh"><span class="gn-hud">// EXTREME</span><b>極神</b></div><div class="gn-cols"><div class="gn-col"><div class="gn-colh"><b>7.3</b><small>DAWNTRAIL</small></div><ul><li><span class="gn-code">EX</span><span class="gn-nm">極永恆黑暗</span><span class="gn-lk"><a href="necronx.html" class="">時間軸小抄</a><a href="necronx-guide.html" class="gn-own">攻略整合</a></span></li></ul></div></div></div></div></li><li class="gn-ni" data-cat="ult"><button type="button" class="gn-nb" aria-expanded="false" aria-controls="gn-mm-ult"><span class="gn-nzh">絕境戰</span><span class="gn-nen">ULTIMATE</span><span class="gn-car" aria-hidden="true"></span></button><div class="gn-mm" id="gn-mm-ult" role="region" aria-label="絕境戰"><div class="gn-mmi"><div class="gn-mmh"><span class="gn-hud">// ULTIMATE</span><b>絕境戰</b></div><div class="gn-cols"><div class="gn-col"><div class="gn-colh"><b>紅蓮・漆黑</b><small>SB / ShB</small></div><ul><li><span class="gn-code">UCOB</span><span class="gn-nm">絕巴哈</span><span class="gn-lk"><a href="ucob.html" class="">空白筆記</a></span></li><li><span class="gn-code">UWU</span><span class="gn-nm">絕神兵</span><span class="gn-lk"><a href="uwu.html" class="">空白筆記</a></span></li><li><span class="gn-code">TEA</span><span class="gn-nm">絕亞歷山大</span><span class="gn-lk"><a href="tea-blank.html" class="">空白筆記</a><a href="tea-guide.html" class="gn-own">攻略整合</a></span></li></ul></div><div class="gn-col"><div class="gn-colh"><b>曉月・金曦</b><small>EW / DT</small></div><ul><li><span class="gn-code">DSR</span><span class="gn-nm">絕龍詩</span><span class="gn-lk"><a href="dsr.html" class="">空白筆記</a></span></li><li><span class="gn-code">TOP</span><span class="gn-nm">絕歐米茄</span><span class="gn-lk"><a href="top.html" class="">空白筆記</a></span></li><li><span class="gn-code">FRU</span><span class="gn-nm">絕伊甸</span><span class="gn-lk"><a href="fru.html" class="">空白筆記</a></span></li><li><span class="gn-code">DMU</span><span class="gn-nm">Dancing Mad</span><span class="gn-lk"><a href="dmu.html" class="">空白筆記</a></span></li></ul></div></div></div></div></li><li class="gn-ni" data-cat="team"><a class="gn-nb gn-team" href="sched.html"><i class="ic ic-cal"></i><span class="gn-nzh">固定團</span><span class="gn-nen">TEAM</span></a></li><li class="gn-ni" data-cat="pool"><a class="gn-nb gn-team" href="pool.html"><i class="ic ic-users"></i><span class="gn-nzh">揪團</span><span class="gn-nen">PARTY</span></a></li><li class="gn-ni" data-cat="mine"><button type="button" class="gn-nb" aria-expanded="false" aria-controls="gn-mm-mine"><i class="ic ic-book"></i><span class="gn-nzh">我的筆記</span><span class="gn-nen">MINE</span><span class="gn-car" aria-hidden="true"></span></button><div class="gn-mm" id="gn-mm-mine" role="region" aria-label="我的筆記"><div class="gn-mmi"><div class="mn-body"></div></div></div></li></ul><div class="rnu"><button type="button" class="rnu-b" aria-haspopup="true" aria-expanded="false" aria-label="使用者設定與同步碼"></button><div class="rnu-p" role="menu"></div></div><button type="button" class="gn-burger" aria-label="開啟副本選單" aria-expanded="false" aria-controls="gn-drawer"><span></span></button></div></header><div class="gn-scrim" aria-hidden="true"></div><nav class="gn-drawer" id="gn-drawer" aria-label="副本選單"><button type="button" class="gn-dclose" aria-label="關閉選單">✕</button><a class="gn-dteam" href="sched.html"><i class="ic ic-cal"></i><b>固定團</b><small>固定隊友一起練，缺人再找支援。</small></a><a class="gn-dteam" href="pool.html"><i class="ic ic-users"></i><b>揪團</b><small>群組裡看誰有空，每場再湊隊。</small></a><details class="mn-dr"><summary><i class="ic ic-book"></i> 我的筆記</summary><div class="mn-body"></div></details><details class="gn-dc gn-savage"><summary><span class="gn-nzh">零式</span><span class="gn-nen">SAVAGE</span></summary><div class="gn-dg"><div class="gn-dgh">輕重量級<small>LIGHT-HEAVYWEIGHT</small></div><div class="gn-dr"><span class="gn-code">M1S</span><span class="gn-nm">黑貓</span><span class="gn-lk"><a href="m1s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M2S</span><span class="gn-nm">蜂蜂小甜心</span><span class="gn-lk"><a href="m2s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M3S</span><span class="gn-nm">野蠻炸彈</span><span class="gn-lk"><a href="m3s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M4S</span><span class="gn-nm">狡雷</span><span class="gn-lk"><a href="m4s.html" class="">空白筆記</a></span></div></div><div class="gn-dg"><div class="gn-dgh">中重量級<small>CRUISERWEIGHT</small></div><div class="gn-dr"><span class="gn-code">M5S</span><span class="gn-nm">青蛙舞者</span><span class="gn-lk"><a href="m5s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M6S</span><span class="gn-nm">糖彩狂潮</span><span class="gn-lk"><a href="m6s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M7S</span><span class="gn-nm">野蠻憎惡</span><span class="gn-lk"><a href="m7s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M8S</span><span class="gn-nm">呼嘯之劍</span><span class="gn-lk"><a href="m8s-blank.html" class="">空白筆記</a></span></div></div><div class="gn-dg"><div class="gn-dgh">重量級<small>HEAVYWEIGHT</small></div><div class="gn-dr"><span class="gn-code">M9S</span><span class="gn-nm">致命美人</span><span class="gn-lk"><a href="m9s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M10S</span><span class="gn-nm">極限兄弟</span><span class="gn-lk"><a href="m10s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M11S</span><span class="gn-nm">霸王</span><span class="gn-lk"><a href="m11s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M12S</span><span class="gn-nm">林德布魯姆</span><span class="gn-lk"><a href="m12s.html" class="">空白筆記</a></span></div></div></details><details class="gn-dc gn-ex"><summary><span class="gn-nzh">極神</span><span class="gn-nen">EXTREME</span></summary><div class="gn-dg"><div class="gn-dgh">7.3<small>DAWNTRAIL</small></div><div class="gn-dr"><span class="gn-code">EX</span><span class="gn-nm">極永恆黑暗</span><span class="gn-lk"><a href="necronx.html" class="">時間軸小抄</a><a href="necronx-guide.html" class="gn-own">攻略整合</a></span></div></div></details><details class="gn-dc gn-ult"><summary><span class="gn-nzh">絕境戰</span><span class="gn-nen">ULTIMATE</span></summary><div class="gn-dg"><div class="gn-dgh">紅蓮・漆黑<small>SB / ShB</small></div><div class="gn-dr"><span class="gn-code">UCOB</span><span class="gn-nm">絕巴哈</span><span class="gn-lk"><a href="ucob.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">UWU</span><span class="gn-nm">絕神兵</span><span class="gn-lk"><a href="uwu.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">TEA</span><span class="gn-nm">絕亞歷山大</span><span class="gn-lk"><a href="tea-blank.html" class="">空白筆記</a><a href="tea-guide.html" class="gn-own">攻略整合</a></span></div></div><div class="gn-dg"><div class="gn-dgh">曉月・金曦<small>EW / DT</small></div><div class="gn-dr"><span class="gn-code">DSR</span><span class="gn-nm">絕龍詩</span><span class="gn-lk"><a href="dsr.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">TOP</span><span class="gn-nm">絕歐米茄</span><span class="gn-lk"><a href="top.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">FRU</span><span class="gn-nm">絕伊甸</span><span class="gn-lk"><a href="fru.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">DMU</span><span class="gn-nm">Dancing Mad</span><span class="gn-lk"><a href="dmu.html" class="">空白筆記</a></span></div></div></details></nav>
 <nav class="sitenav" hidden></nav>
 <main class="sc" id="app" data-page="me">
-  <h1><i class="ic ic-user"></i> 個人設定</h1>
+  <header class="rn-hub-head"><h1><i class="ic ic-user"></i> 個人設定</h1>
+    <p class="lede">遊戲 ID、主職、伺服器填一次，加入團隊、開小抄都會自動帶入。下面也能看你在哪些團、換裝置登入。</p></header>
   <p class="demo"><i class="ic ic-flask"></i> 試用版：目前用假資料，只存在這台瀏覽器。正式版會接雲端，所有團員同步。</p>
 
   <section id="teamList" hidden>
@@ -630,7 +723,7 @@ html[data-skin="crystal"] .gn-nb{border-radius:999px}
       <section class="team-section" aria-labelledby="myFixedHeading">
         <h3 id="myFixedHeading">固定團</h3>
         <ul class="team-entry-list" id="pTeams"></ul>
-        <div class="row"><button type="button" class="pri" id="meJoin"><i class="ic ic-link"></i> 用加入碼加入固定團</button><button type="button" id="meMake"><i class="ic ic-plus"></i> 建立固定團</button><a class="btnlink" id="meGo" href="sched.html"><i class="ic ic-cal"></i> 到團練排時間</a></div>
+        <div class="row"><button type="button" class="pri" id="meJoin"><i class="ic ic-link"></i> 用加入碼加入固定團</button><button type="button" id="meMake"><i class="ic ic-plus"></i> 建立固定團</button><a class="btnlink" id="meGo" href="sched.html"><i class="ic ic-cal"></i> 到固定團排時間</a></div>
       </section>
       <section class="team-section team-section-pool" aria-labelledby="myPoolsHeading">
         <h3 id="myPoolsHeading">揪團群組</h3>
@@ -715,14 +808,17 @@ html[data-skin="crystal"] .gn-nb{border-radius:999px}
   </form></dialog>
 
   <dialog id="compDlg"><form method="dialog">
-    <h3><i class="ic ic-gear"></i> 隊伍配置（幾坦幾補）</h3>
+    <h2><i class="ic ic-gear"></i> 隊伍設定</h2>
+    <div class="row"><label for="raidSel">更換副本</label><select id="raidSel"></select></div>
+    <p class="hint">按「套用」後才會更換副本，已排的時間和站位會保留。</p>
+    <h3><i class="ic ic-users"></i> 隊伍配置（幾坦幾補）</h3>
     <p class="hint">不一定是 2 坦 2 奶。例如絕龍詩打 3 奶，就選 2 坦、3 奶，自動變成 MT ST H1 H2 H3 D1 D2 D3。</p>
     <div class="row"><label>坦克</label><select id="cT"><option>1</option><option selected>2</option><option>3</option></select>
       <label style="min-width:auto">補師</label><select id="cH"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
     <div class="row" id="cPrev"></div>
     <p class="hint" id="cWarn"></p>
     <h3 style="margin-top:14px"><i class="ic ic-users"></i> 成員</h3>
-    <div id="cMems" class="memlist"></div>
+    <p class="hint">選擇新站位後按「調整」。有團員占位時，可互換相符的站位，不必退團。</p><div id="cMems" class="memlist"></div>
     <h3 style="margin-top:14px"><i class="ic ic-crown"></i> 團長與副團長</h3>
     <p class="hint">團長和副團長都可以按「就這個時間」確定團練；隊伍配置、換副本、Discord 只有團長能改。副團長最多 3 位。</p>
     <div id="cDeps" class="chips"></div>
@@ -914,7 +1010,7 @@ const KEY=CLOUD?'raid-notes-sched':'raid-notes-sched-demo6';
 if(CLOUD) window.RN_API=API;
 const MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(matchMedia('(pointer:coarse)').matches&&matchMedia('(max-width:1024px)').matches)||new URLSearchParams(location.search).has('mobile');
 if(!MOBILE)document.documentElement.classList.add('rn-desk');
-const RAIDS=[{"id": "m1s", "code": "M1S", "name": "黑貓", "cat": "零式", "sheet": "m1s.html", "guide": ""}, {"id": "m2s", "code": "M2S", "name": "蜂蜂小甜心", "cat": "零式", "sheet": "m2s.html", "guide": ""}, {"id": "m3s", "code": "M3S", "name": "野蠻炸彈", "cat": "零式", "sheet": "m3s.html", "guide": ""}, {"id": "m4s", "code": "M4S", "name": "狡雷", "cat": "零式", "sheet": "m4s.html", "guide": ""}, {"id": "m5s", "code": "M5S", "name": "青蛙舞者", "cat": "零式", "sheet": "m5s.html", "guide": ""}, {"id": "m6s", "code": "M6S", "name": "糖彩狂潮", "cat": "零式", "sheet": "m6s.html", "guide": ""}, {"id": "m7s", "code": "M7S", "name": "野蠻憎惡", "cat": "零式", "sheet": "m7s.html", "guide": ""}, {"id": "m8s", "code": "M8S", "name": "呼嘯之劍", "cat": "零式", "sheet": "m8s-blank.html", "guide": ""}, {"id": "m9s", "code": "M9S", "name": "致命美人", "cat": "零式", "sheet": "m9s.html", "guide": ""}, {"id": "m10s", "code": "M10S", "name": "極限兄弟", "cat": "零式", "sheet": "m10s.html", "guide": ""}, {"id": "m11s", "code": "M11S", "name": "霸王", "cat": "零式", "sheet": "m11s.html", "guide": ""}, {"id": "m12s", "code": "M12S", "name": "林德布魯姆", "cat": "零式", "sheet": "m12s.html", "guide": ""}, {"id": "necronx", "code": "EX", "name": "極永恆黑暗", "cat": "極神", "sheet": "necronx.html", "guide": "necronx-guide.html"}, {"id": "ucob", "code": "UCOB", "name": "絕巴哈", "cat": "絕境戰", "sheet": "ucob.html", "guide": ""}, {"id": "uwu", "code": "UWU", "name": "絕神兵", "cat": "絕境戰", "sheet": "uwu.html", "guide": ""}, {"id": "tea", "code": "TEA", "name": "絕亞歷山大", "cat": "絕境戰", "sheet": "tea-blank.html", "guide": "tea-guide.html"}, {"id": "dsr", "code": "DSR", "name": "絕龍詩", "cat": "絕境戰", "sheet": "dsr.html", "guide": ""}, {"id": "top", "code": "TOP", "name": "絕歐米茄", "cat": "絕境戰", "sheet": "top.html", "guide": ""}, {"id": "fru", "code": "FRU", "name": "絕伊甸", "cat": "絕境戰", "sheet": "fru.html", "guide": ""}, {"id": "dmu", "code": "DMU", "name": "Dancing Mad", "cat": "絕境戰", "sheet": "dmu.html", "guide": ""}];
+const RAIDS=[{"id": "m1s", "code": "M1S", "name": "黑貓", "cat": "零式", "sheet": "m1s.html", "guide": ""}, {"id": "m2s", "code": "M2S", "name": "蜂蜂小甜心", "cat": "零式", "sheet": "m2s.html", "guide": ""}, {"id": "m3s", "code": "M3S", "name": "野蠻炸彈", "cat": "零式", "sheet": "m3s.html", "guide": ""}, {"id": "m4s", "code": "M4S", "name": "狡雷", "cat": "零式", "sheet": "m4s.html", "guide": ""}, {"id": "m5s", "code": "M5S", "name": "青蛙舞者", "cat": "零式", "sheet": "m5s.html", "guide": ""}, {"id": "m6s", "code": "M6S", "name": "糖彩狂潮", "cat": "零式", "sheet": "m6s.html", "guide": ""}, {"id": "m7s", "code": "M7S", "name": "野蠻憎惡", "cat": "零式", "sheet": "m7s.html", "guide": ""}, {"id": "m8s", "code": "M8S", "name": "呼嘯之劍", "cat": "零式", "sheet": "m8s-blank.html", "guide": ""}, {"id": "m9s", "code": "M9S", "name": "致命美人", "cat": "零式", "sheet": "m9s.html", "guide": ""}, {"id": "m10s", "code": "M10S", "name": "極限兄弟", "cat": "零式", "sheet": "m10s.html", "guide": ""}, {"id": "m11s", "code": "M11S", "name": "霸王", "cat": "零式", "sheet": "m11s.html", "guide": ""}, {"id": "m12s", "code": "M12S", "name": "林德布魯姆", "cat": "零式", "sheet": "m12s.html", "guide": ""}, {"id": "necronx", "code": "EX", "name": "極永恆黑暗", "cat": "極本", "sheet": "necronx.html", "guide": "necronx-guide.html"}, {"id": "ucob", "code": "UCOB", "name": "絕巴哈", "cat": "絕境戰", "sheet": "ucob.html", "guide": ""}, {"id": "uwu", "code": "UWU", "name": "絕神兵", "cat": "絕境戰", "sheet": "uwu.html", "guide": ""}, {"id": "tea", "code": "TEA", "name": "絕亞歷山大", "cat": "絕境戰", "sheet": "tea-blank.html", "guide": "tea-guide.html"}, {"id": "dsr", "code": "DSR", "name": "絕龍詩", "cat": "絕境戰", "sheet": "dsr.html", "guide": ""}, {"id": "top", "code": "TOP", "name": "絕歐米茄", "cat": "絕境戰", "sheet": "top.html", "guide": ""}, {"id": "fru", "code": "FRU", "name": "絕伊甸", "cat": "絕境戰", "sheet": "fru.html", "guide": ""}, {"id": "dmu", "code": "DMU", "name": "Dancing Mad", "cat": "絕境戰", "sheet": "dmu.html", "guide": ""}];
 const raidOf=id=>RAIDS.find(r=>r.id===id);
 const sheetRole=s=>/^(MT|ST|H1|H2|D1|D2|D3|D4)$/.test(s)?s.toLowerCase():'team';
 let db;
@@ -1072,11 +1168,14 @@ const today=TZ.nowTaipei().date;
 
 function renderTop(){
   {const t=team(),lead=t.leader===db.me.id,dep=(t.deps||[]).includes(db.me.id),ldr=t.members.find(m=>m.uid===t.leader);
-   $('#teamHead').innerHTML=`<h2 class="tn">${esc(t.name)}${lead?' <button type="button" class="tn-ed" id="tnEd" title="改團名"><i class="ic ic-pen"></i></button>':''}</h2>`
-    +`<span class="tn-sub"><span class="tn-code" title="新團員用這組加入碼加入">加入碼 <b>${esc(t.code)}</b><button type="button" class="tn-cp" data-cpcode="${esc(t.code)}">複製邀請連結</button></span>${lead?'<span class="leadtag"><i class="ic ic-crown"></i>你是團長</span>':dep?'<span class="leadtag dep"><i class="ic ic-crown"></i>你是副團長</span>':(ldr?`團長：${esc(nameOf(ldr))}`:'')}　${t.members.filter(m=>m.slot!=='SUB').length}/${(t.comp||DEF_COMP).length} 人${t.members.some(m=>m.slot==='SUB')?'・支援 '+t.members.filter(m=>m.slot==='SUB').length:''}</span>`}
+   const r=raidOf(t.raid);
+   const count=t.members.filter(m=>m.slot!=='SUB').length,support=t.members.length-count;
+   $('#teamHead').innerHTML=`<div class="tn-row"><h2 class="tn"><span class="tn-name">${esc(t.name)}</span>${lead?' <button type="button" class="tn-ed" id="tnEd" title="改團名" aria-label="改團名"><i class="ic ic-pen" aria-hidden="true"></i></button>':''}</h2>${r?`<span class="tn-raid"><i class="ic ic-swords" aria-hidden="true"></i><span class="tn-raid-cat">${esc(r.cat)}</span><strong>${esc(r.name)}</strong></span>`:'<span class="tn-raid is-unset">尚未設定副本</span>'}</div>`
+    +`<div class="tn-sub"><span class="tn-code" title="新團員用這組加入碼加入">加入碼 <b>${esc(t.code)}</b><button type="button" class="tn-cp" data-cpcode="${esc(t.code)}" title="複製邀請連結" aria-label="複製邀請連結"><i class="ic ic-link" aria-hidden="true"></i></button></span>${lead?'<span class="leadtag"><i class="ic ic-crown"></i>你是團長</span>':dep?'<span class="leadtag dep"><i class="ic ic-crown"></i>你是副團長</span>':(ldr?`<span>團長：${esc(nameOf(ldr))}</span>`:'')}<span>${count}/${(t.comp||DEF_COMP).length} 人${support?'・支援 '+support:''}</span></div>`}
   const r=raidOf(team().raid), m0=myMem(), rk=m0?sheetRole(m0.slot):'team';
-  $('#raidBar').innerHTML=`<span><i class="ic ic-swords"></i> 這團要打：</span>`+(r?`<span class="rn">${esc(r.cat)}・${esc(r.name)}</span><a href="${r.sheet}#${rk}"><i class="ic ic-sheet"></i> 小抄${m0?'（'+m0.slot+' 視角）':''}</a>${r.guide?`<a href="${r.guide}#${rk}"><i class="ic ic-book"></i> 攻略</a>`:''}`:'<span class="hint">還沒設定副本</span>')
-    +(team().leader===db.me.id?` <select id="raidSel" aria-label="設定這團要打的副本"><option value="">更換副本…</option>${[...new Set(RAIDS.map(x=>x.cat))].map(c=>`<optgroup label="${esc(c)}">${RAIDS.filter(x=>x.cat===c).map(x=>`<option value="${x.id}">${esc(x.code)} ${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}</select>`:'');
+  $('#raidBar').innerHTML=(r?.sheet?`<a href="${r.sheet}#${rk}"><i class="ic ic-sheet"></i> 小抄${m0?'（'+m0.slot+' 視角）':''}</a>`:r?'<span class="hint">目前沒有本站小抄</span>':'')
+    +(r?.guide?`<a href="${r.guide}#${rk}"><i class="ic ic-book"></i> 攻略</a>`:'');
+
   const sel=$('#teamSel'); sel.innerHTML=Object.entries(db.teams).filter(([,t])=>t.members.some(m=>m.uid===db.me.id)).map(([id,t])=>`<option value="${id}"${id===db.cur?' selected':''}>${esc(t.name)}</option>`).join('');
   $('#compBtn').hidden=team().leader!==db.me.id;
   const m=myMem();
@@ -1445,7 +1544,6 @@ document.addEventListener('change',e=>{
   else if(t.dataset.tt!=null){w[t.dataset.tt].to=+t.value}
   else if(t.id==='teamSel'){db.cur=t.value;save();render();return}
   else if(t.id==='moTeam'){showTeam=t.checked;renderMonth();return}
-  else if(t.id==='raidSel'){if(t.value){team().raid=t.value;save();render()}return}
   else return;
   save(); render(); dcAuto(null);
 });
@@ -1538,6 +1636,7 @@ $('#jOk').addEventListener('click',()=>{
   if(empty||!$('#jWelcome').hidden){view='month';document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view==='month'));$('#weekView').hidden=true;$('#monthView').hidden=false;$('#meView').hidden=true;$('#tplNudge').hidden=false;$('#tplCard').open=true;}
   render(); if(!$('#tplNudge').hidden){const bar=document.querySelector('.sc .sticky');const off=(getComputedStyle(bar).position==='sticky'?bar.offsetHeight:0)+70;window.scrollTo({top:$('#tplCard').getBoundingClientRect().top+scrollY-off,behavior:'smooth'})}});
 $('#mkTeam').addEventListener('click',()=>{$('#joinDlg').close();$('#mkName').value='';mkCat(RAIDS[0].cat);$('#mkDlg').showModal()});
+RAIDS.push(...([{"id": "ifrit", "code": "2.0", "name": "伊弗利特", "cat": "極本", "sheet": "", "guide": ""}, {"id": "garuda", "code": "2.0", "name": "迦樓羅", "cat": "極本", "sheet": "", "guide": ""}, {"id": "titan", "code": "2.0", "name": "泰坦", "cat": "極本", "sheet": "", "guide": ""}, {"id": "levi", "code": "2.0", "name": "利維坦", "cat": "極本", "sheet": "", "guide": ""}, {"id": "ramuh", "code": "2.0", "name": "拉姆", "cat": "極本", "sheet": "", "guide": ""}, {"id": "shiva", "code": "2.0", "name": "濕婆", "cat": "極本", "sheet": "", "guide": ""}, {"id": "bism", "code": "3.0", "name": "俾斯麥", "cat": "極本", "sheet": "", "guide": ""}, {"id": "ravana", "code": "3.0", "name": "羅波那", "cat": "極本", "sheet": "", "guide": ""}, {"id": "sephi", "code": "3.0", "name": "魔神賽菲羅特", "cat": "極本", "sheet": "", "guide": ""}, {"id": "nidhogg", "code": "3.0", "name": "尼德霍格", "cat": "極本", "sheet": "", "guide": ""}, {"id": "sophia", "code": "3.0", "name": "女神索菲亞", "cat": "極本", "sheet": "", "guide": ""}, {"id": "zurvan", "code": "3.0", "name": "鬼神祖爾宛", "cat": "極本", "sheet": "", "guide": ""}, {"id": "susano", "code": "4.0", "name": "須佐之男", "cat": "極本", "sheet": "", "guide": ""}, {"id": "lakshmi", "code": "4.0", "name": "吉祥天女", "cat": "極本", "sheet": "", "guide": ""}, {"id": "shinryu", "code": "4.0", "name": "神龍", "cat": "極本", "sheet": "", "guide": ""}, {"id": "byakko", "code": "4.0", "name": "白虎", "cat": "極本", "sheet": "", "guide": ""}, {"id": "tsuku", "code": "4.0", "name": "月讀", "cat": "極本", "sheet": "", "guide": ""}, {"id": "suzaku", "code": "4.0", "name": "朱雀", "cat": "極本", "sheet": "", "guide": ""}, {"id": "seiryu", "code": "4.0", "name": "青龍", "cat": "極本", "sheet": "", "guide": ""}, {"id": "rath", "code": "4.0", "name": "火龍", "cat": "極本", "sheet": "", "guide": ""}, {"id": "titania", "code": "5.0", "name": "緹坦妮雅", "cat": "極本", "sheet": "", "guide": ""}, {"id": "innoc", "code": "5.0", "name": "無瑕靈君", "cat": "極本", "sheet": "", "guide": ""}, {"id": "hades", "code": "5.0", "name": "黑迪斯", "cat": "極本", "sheet": "", "guide": ""}, {"id": "ruby", "code": "5.0", "name": "紅寶石武器", "cat": "極本", "sheet": "", "guide": ""}, {"id": "wol", "code": "5.0", "name": "光之戰士", "cat": "極本", "sheet": "", "guide": ""}, {"id": "emerald", "code": "5.0", "name": "綠寶石武器", "cat": "極本", "sheet": "", "guide": ""}, {"id": "diamond", "code": "5.0", "name": "鑽石武器", "cat": "極本", "sheet": "", "guide": ""}, {"id": "zodiark", "code": "6.0", "name": "佐狄亞克", "cat": "極本", "sheet": "", "guide": ""}, {"id": "hydae", "code": "6.0", "name": "海德林", "cat": "極本", "sheet": "", "guide": ""}, {"id": "barba", "code": "6.0", "name": "巴爾巴莉希亞", "cat": "極本", "sheet": "", "guide": ""}, {"id": "rubi", "code": "6.0", "name": "盧比坎特", "cat": "極本", "sheet": "", "guide": ""}, {"id": "golbez", "code": "6.0", "name": "高貝扎", "cat": "極本", "sheet": "", "guide": ""}, {"id": "zeromus", "code": "6.0", "name": "澤羅姆斯", "cat": "極本", "sheet": "", "guide": ""}, {"id": "vali", "code": "7.0", "name": "艷翼蛇鳥", "cat": "極本", "sheet": "", "guide": ""}, {"id": "zoraal", "code": "7.0", "name": "佐拉加", "cat": "極本", "sheet": "", "guide": ""}, {"id": "queen", "code": "7.0", "name": "永恆女王", "cat": "極本", "sheet": "", "guide": ""}]));
 const CATS=[...new Set(RAIDS.map(x=>x.cat))];
 function mkCat(c){$('#mkCat').innerHTML=CATS.map(k=>`<button type="button" data-mc="${esc(k)}" aria-pressed="${k===c}">${esc(k)}</button>`).join('');
   $('#mkRaid').innerHTML=RAIDS.filter(x=>x.cat===c).map(x=>`<option value="${x.id}">${esc(x.code)} ${esc(x.name)}</option>`).join('')}
@@ -1562,10 +1661,39 @@ function compPrev(){const c=makeComp(+$('#cT').value,+$('#cH').value);
   const lost=team().members.filter(m=>!c.includes(m.slot)).map(m=>m.slot+(m.ign?'（'+m.ign+'）':''));
   $('#cWarn').innerHTML=lost.length?'<i class="ic ic-warn"></i> 這些人的位置會消失，要請他們重新選：'+esc(lost.join('、')):''}
 function renderLeadMgmt(){const t=team(),others=t.members.filter(m=>m.uid!==t.leader);
-  $('#cMems').innerHTML=others.length?others.map(m=>`<div class="ml"><span class="tag r-${m.slot==='SUB'?'s':ROLE(m.slot)}">${m.slot==='SUB'?'支援':m.slot}</span>${jav(m.job)}<span>${esc(nameOf(m))}</span><span class="sp"></span><button type="button" class="lnk" data-kick="${m.uid}">移除</button></div>`).join(''):'<span class="hint">還沒有其他團員。</span>';
+  const slots=t.comp||DEF_COMP;
+  const fits=(m,pos)=>pos==='SUB'||JOB_ROLE[m.job]===ROLE(pos);
+  const seatLabel=s=>s==='SUB'?'支援':s;
+  $('#cMems').innerHTML=t.members.length?t.members.map(m=>{
+    const destinations=[...slots,'SUB'].filter(pos=>{
+      if(pos===m.slot||!fits(m,pos))return false;
+      const taken=pos==='SUB'?[]:t.members.filter(x=>x.slot===pos);
+      return taken.length===0||(taken.length===1&&slots.includes(m.slot)&&fits(taken[0],m.slot));
+    });
+    const pick=destinations.map(pos=>{
+      const n=pos==='SUB'?null:t.members.find(x=>x.slot===pos);
+      return `<option value="${esc(pos)}" data-with="${esc(n?.uid||'')}">${esc(seatLabel(pos)+(n?'（與 '+nameOf(n)+' 互換）':''))}</option>`;
+    }).join('');
+    return `<div class="ml"><span class="tag r-${m.slot==='SUB'?'s':ROLE(m.slot)}">${esc(seatLabel(m.slot))}</span>${jav(m.job)}<span>${esc(nameOf(m))}</span><span class="sp"></span>${pick?`<select data-seat-select aria-label="${esc(nameOf(m))}的新站位"><option value="">新站位…</option>${pick}</select><button type="button" data-seat="${esc(m.uid)}">調整</button>`:''}${m.uid!==t.leader?`<button type="button" class="lnk" data-kick="${esc(m.uid)}">移除</button>`:''}</div>`;
+  }).join(''):'<span class="hint">還沒有團員。</span>';
   $('#cDeps').innerHTML=others.length?others.map(m=>`<label><input type="checkbox" data-dep="${m.uid}"${(t.deps||[]).includes(m.uid)?' checked':''}>${esc(m.slot==='SUB'?'支援':m.slot)} ${esc(nameOf(m))}</label>`).join(''):'<span class="hint">團員加入後就可以指定。</span>';
   $('#cLead').innerHTML='<option value="">選團員…</option>'+others.map(m=>`<option value="${m.uid}">${esc(m.slot==='SUB'?'支援':m.slot)} ${esc(nameOf(m))}</option>`).join('');
   $('#cLeadGo').textContent='轉交';$('#cLeadGo').dataset.arm='';$('#cLeadMsg').textContent=''}
+$('#cMems').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-seat]');if(!b||b.disabled)return;
+  const t=team(),m=t.members.find(x=>x.uid===b.dataset.seat),select=b.parentElement.querySelector('[data-seat-select]');
+  if(!m||!select?.value){toast('先選要移到的位置');return}
+  const slot=select.value,withUid=select.selectedOptions[0].dataset.with||null,n=t.members.find(x=>x.uid===withUid);
+  const label=x=>x==='SUB'?'支援':x;
+  if(!confirm(nameOf(m)+'：'+label(m.slot)+' → '+label(slot)+(n?'\n'+nameOf(n)+'：'+label(n.slot)+' → '+label(m.slot):'')))return;
+  b.disabled=true;
+  try{
+    if(CLOUD){await api('PATCH','/api/teams/'+db.cur+'/members/'+encodeURIComponent(m.uid),{slot,from:m.slot,withUid});await loadState(true)}
+    else {const from=m.slot;m.slot=slot;m.covers=slot==='SUB'?[from]:[];if(n){n.slot=from;n.covers=[]}save();render()}
+    renderLeadMgmt();compPrev();toast('已調整站位',true);
+  }catch(err){if(CLOUD){try{await loadState(true);renderLeadMgmt()}catch{}}toast(err.message)}
+  finally{b.disabled=false}
+});
 $('#cMems').addEventListener('click',async e=>{const b=e.target.closest('[data-kick]');if(!b)return;
   if(!b.dataset.arm){b.dataset.arm='1';b.textContent='確定移除？';b.classList.add('danger');return}
   if(!CLOUD){const t=team();t.members=t.members.filter(m=>m.uid!==b.dataset.kick);t.deps=(t.deps||[]).filter(x=>x!==b.dataset.kick);save();renderLeadMgmt();render();return}
@@ -1586,9 +1714,22 @@ $('#cLeadGo').addEventListener('click',async()=>{const uid=$('#cLead').value,b=$
   if(!CLOUD){const t=team();t.deps=[...new Set([t.leader,...(t.deps||[]).filter(x=>x!==uid)])].slice(0,3);t.leader=uid;save();$('#compDlg').close();render();return}
   try{await api('PATCH','/api/teams/'+db.cur,{leader:uid});await loadState(true);$('#compDlg').close();toast('✓ 團長已交給 '+nameOf(m),true)}catch(err){$('#cLeadMsg').textContent='❌ '+err.message}});
 $('#cLead').addEventListener('change',()=>{$('#cLeadGo').textContent='轉交';$('#cLeadGo').dataset.arm='';$('#cLeadMsg').textContent=''});
-$('#compBtn').addEventListener('click',()=>{renderLeadMgmt();const c=comp();$('#cT').value=c.filter(x=>ROLE(x)==='t').length;$('#cH').value=c.filter(x=>ROLE(x)==='h').length;compPrev();$('#compDlg').showModal()});
+$('#compBtn').addEventListener('click',()=>{
+  if(team()?.leader!==db.me.id)return;
+  const raid=team().raid||'',sel=$('#raidSel');
+  sel.innerHTML=(raidOf(raid)?'':`<option value="${esc(raid)}">${raid?'保留目前副本':'尚未設定副本'}</option>`)
+    +CATS.map(c=>`<optgroup label="${esc(c)}">${RAIDS.filter(r=>r.cat===c).map(r=>`<option value="${esc(r.id)}">${esc(r.code)} ${esc(r.name)}</option>`).join('')}</optgroup>`).join('');
+  sel.value=raid;
+  renderLeadMgmt();const c=comp();$('#cT').value=c.filter(x=>ROLE(x)==='t').length;$('#cH').value=c.filter(x=>ROLE(x)==='h').length;compPrev();$('#compDlg').showModal()});
 $('#cT').addEventListener('change',compPrev);$('#cH').addEventListener('change',compPrev);
-$('#cOk').addEventListener('click',()=>{team().comp=makeComp(+$('#cT').value,+$('#cH').value);save();render()});
+$('#cOk').addEventListener('click',e=>{
+  const t=team();
+  if(t?.leader!==db.me.id){e.preventDefault();return}
+  const chosen=$('#raidSel').value;
+  if(raidOf(chosen))t.raid=chosen;
+  t.comp=makeComp(+$('#cT').value,+$('#cH').value);
+  save();render();
+});
 
 /* ===== Discord 看板（試用版：從瀏覽器直接呼叫 Webhook） ===== */
 const DCK='raid-notes-sched-dc';
