@@ -76,7 +76,7 @@ Output one PNG per icon, same lighting and same angle for all.
 | 賢者 | 浮游炮駕駛員 | `one-sge.png` | Four floating crystal blades orbiting around a small steering wheel. |
 | 武僧 | 拳拳到肉 | `one-mnk.png` | A clenched fist punching with a big comic impact star. |
 | 龍騎士 | 跳跳虎 | `one-drg.png` | A spear jumping high into the sky leaving a long motion trail, cartoon "boing" spring under it. |
-| 忍者 | 手指結印到抽筋 | `one-nin.png` | Two hands making a ninja hand seal, with little sweat drops and cramp lines. |
+| 忍者 | 結印到抽筋 | `one-nin.png` | Two hands making a ninja hand seal, with little sweat drops and cramp lines. |
 | 武士 | Hasaki! | `one-sam.png` | A katana mid-slash releasing a swirling wind blade. No character. |
 | 釤鐮客 | 死神本人 | `one-rpr.png` | A large scythe with a ghostly skull-shaped wisp floating behind it. |
 | 蝰蛇劍士 | もっと速く！ | `one-vpr.png` | Twin blades crossed, with heavy speed lines and a coiled snake silhouette. |
