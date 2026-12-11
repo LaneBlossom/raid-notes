@@ -129,3 +129,24 @@ shutil.copytree(W+'img/home',R+'img/home')
 os.makedirs(R+'LICENSES',exist_ok=True)
 shutil.copy(W+'cb/LICENSE',R+'LICENSES/cactbot-LICENSE.txt')
 print('assembled')
+
+# ---- 網站圖示（favicon、手機主畫面、分享預覽）
+if os.path.exists(R+'img/brand'): shutil.rmtree(R+'img/brand')
+shutil.copytree(W+'img/brand',R+'img/brand')
+_BR=('<link rel="icon" type="image/png" sizes="32x32" href="img/brand/favicon-32.png">'
+     '<link rel="icon" href="img/brand/favicon.ico" sizes="any">'
+     '<link rel="apple-touch-icon" href="img/brand/apple-touch-icon.png">'
+     '<meta property="og:site_name" content="Raid Notes">'
+     '<meta property="og:image" content="https://laneblossom.github.io/raid-notes/img/brand/rn-512.png">'
+     '<meta name="theme-color" content="#05070d">')
+_LOGO=('<style>.gn-logo i,.logo>i{width:26px!important;height:26px!important;transform:none!important;border:0!important;'
+       'border-radius:7px;background:url(img/brand/rn-64.png) center/cover no-repeat!important;box-shadow:0 0 0 1px color-mix(in srgb,#8b5cf6 35%,transparent),0 4px 12px -4px rgba(91,33,182,.45)}'
+       '.gn-logo i::before,.gn-logo i::after,.logo>i::before,.logo>i::after{display:none!important}'
+       'html[data-skin="pixel"] .gn-logo i,html[data-skin="pixel"] .logo>i{border-radius:0}</style>')
+import glob as _g
+for _f in _g.glob(R+'*.html'):
+    _t=open(_f,encoding='utf8').read()
+    if 'img/brand/favicon' in _t: continue
+    _t=re.sub(r'(<head[^>]*>)',lambda m_:m_.group(1)+_BR,_t,count=1)
+    _t=_t.replace('</head>',_LOGO+'</head>',1) if '</head>' in _t else _LOGO+_t
+    open(_f,'w',encoding='utf8').write(_t)
