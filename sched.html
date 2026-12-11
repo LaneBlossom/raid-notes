@@ -167,6 +167,8 @@ html[data-skin="pixel"] .sc .cf,html[data-skin="pixel"] .sc .srl{border-radius:0
 html[data-skin="future"] .sc .cf,html[data-skin="future"] .sc .srl{border-radius:0}
 .sc .jav{width:20px;height:20px;border-radius:50%;flex:none;vertical-align:middle}
 .sc .who .jav{margin-right:2px}
+.sc .memlist{display:grid;gap:4px}.sc .memlist .ml{display:flex;align-items:center;gap:6px;font-size:.88rem}.sc .memlist .sp,.sc .tm .sp{flex:1}
+.sc button.lnk{all:unset;cursor:pointer;font-size:.78rem;color:var(--muted);text-decoration:underline;padding:2px 4px}.sc button.lnk:hover{color:#dc2626}.sc button.lnk.danger{color:#fff;background:#dc2626;border-radius:6px;text-decoration:none;padding:2px 8px;font-weight:700}
 .sc .allics{flex:1 1 100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .sc .none{color:var(--muted,#9aa3b5);font-size:.9rem}
 /* 週表 */
@@ -540,6 +542,8 @@ html[data-skin="crystal"] .gn-nb{border-radius:999px}
       <label style="min-width:auto">補師</label><select id="cH"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
     <div class="row" id="cPrev"></div>
     <p class="hint" id="cWarn"></p>
+    <h3 style="margin-top:14px"><i class="ic ic-users"></i> 成員</h3>
+    <div id="cMems" class="memlist"></div>
     <h3 style="margin-top:14px"><i class="ic ic-crown"></i> 團長與副團長</h3>
     <p class="hint">團長和副團長都可以按「就這個時間」確定團練；隊伍配置、換副本、Discord 只有團長能改。副團長最多 3 位。</p>
     <div id="cDeps" class="chips"></div>
@@ -899,7 +903,7 @@ function renderMe(){
   $('#pMain').innerHTML='<option value="">（還沒選）</option>'+Object.entries(JOBS).map(([r,js])=>`<optgroup label="${RN[r]}">${js.map(j=>`<option${j===p.main?' selected':''}>${j}</option>`).join('')}</optgroup>`).join('');
   $('#pAlts').innerHTML=Object.entries(JOBS).map(([r,js])=>`<div class="grp">${RN[r]}</div>`+js.filter(j=>j!==p.main).map(j=>`<label><input type="checkbox" data-alt="${j}"${p.alts.includes(j)?' checked':''}>${j}</label>`).join('')).join('');
   const ts=Object.values(db.teams).filter(t=>t.members.some(m=>m.uid===db.me.id));
-  $('#pTeams').innerHTML=ts.length?ts.map(t=>{const m=t.members.find(x=>x.uid===db.me.id);return `<div class="tm"><b>${esc(t.name)}</b><span class="tag r-${(t.comp||DEF_COMP).includes(m.slot)?ROLE(m.slot):'x'}">${m.slot}</span><span>${esc(m.job)}${m.ign?'・'+esc(m.ign):''}</span><span class="sp"></span>${t.leader===db.me.id?'<span class="hint">團長</span>':''}<button type="button" data-edit="${t.code}">修改</button></div>`}).join(''):'<p class="none">還沒加入任何團。</p>';
+  $('#pTeams').innerHTML=ts.length?ts.map(t=>{const m=t.members.find(x=>x.uid===db.me.id);return `<div class="tm"><b>${esc(t.name)}</b><span class="tag r-${(t.comp||DEF_COMP).includes(m.slot)?ROLE(m.slot):'x'}">${m.slot}</span><span>${esc(m.job)}${m.ign?'・'+esc(m.ign):''}</span><span class="sp"></span>${t.leader===db.me.id?'<span class="hint">團長</span>':''}<button type="button" data-edit="${t.code}">修改</button>${t.leader===db.me.id?'':`<button type="button" class="lnk" data-leave="${t.code}">退出</button>`}</div>`}).join(''):'<p class="none">還沒加入任何團。</p>';
   renderSub();
   if(!db.me.code){$('#myCode').textContent='（加入團隊或填好資料後產生）';$('#codeEye').hidden=$('#codeCopy').hidden=true;return}
   $('#codeEye').hidden=$('#codeCopy').hidden=false;
@@ -1055,9 +1059,19 @@ function compPrev(){const c=makeComp(+$('#cT').value,+$('#cH').value);
   const lost=team().members.filter(m=>!c.includes(m.slot)).map(m=>m.slot+(m.ign?'（'+m.ign+'）':''));
   $('#cWarn').innerHTML=lost.length?'<i class="ic ic-warn"></i> 這些人的位置會消失，要請他們重新選：'+esc(lost.join('、')):''}
 function renderLeadMgmt(){const t=team(),others=t.members.filter(m=>m.uid!==t.leader);
+  $('#cMems').innerHTML=others.length?others.map(m=>`<div class="ml"><span class="tag r-${m.slot==='SUB'?'s':ROLE(m.slot)}">${m.slot==='SUB'?'支援':m.slot}</span>${jav(m.job)}<span>${esc(nameOf(m))}</span><span class="sp"></span><button type="button" class="lnk" data-kick="${m.uid}">移除</button></div>`).join(''):'<span class="hint">還沒有其他團員。</span>';
   $('#cDeps').innerHTML=others.length?others.map(m=>`<label><input type="checkbox" data-dep="${m.uid}"${(t.deps||[]).includes(m.uid)?' checked':''}>${esc(m.slot==='SUB'?'支援':m.slot)} ${esc(nameOf(m))}</label>`).join(''):'<span class="hint">團員加入後就可以指定。</span>';
   $('#cLead').innerHTML='<option value="">選團員…</option>'+others.map(m=>`<option value="${m.uid}">${esc(m.slot==='SUB'?'支援':m.slot)} ${esc(nameOf(m))}</option>`).join('');
   $('#cLeadGo').textContent='轉交';$('#cLeadGo').dataset.arm='';$('#cLeadMsg').textContent=''}
+$('#cMems').addEventListener('click',async e=>{const b=e.target.closest('[data-kick]');if(!b)return;
+  if(!b.dataset.arm){b.dataset.arm='1';b.textContent='確定移除？';b.classList.add('danger');return}
+  if(!CLOUD){const t=team();t.members=t.members.filter(m=>m.uid!==b.dataset.kick);t.deps=(t.deps||[]).filter(x=>x!==b.dataset.kick);save();renderLeadMgmt();render();return}
+  try{await api('DELETE','/api/teams/'+db.cur+'/members/'+b.dataset.kick);await loadState(true);renderLeadMgmt();toast('已移除',true)}catch(err){toast(err.message)}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-leave]');if(!b)return;
+  if(!b.dataset.arm){b.dataset.arm='1';b.textContent='確定退出？';b.classList.add('danger');return}
+  const ent=Object.entries(db.teams).find(([,t])=>t.code===b.dataset.leave);if(!ent)return;
+  if(!CLOUD){ent[1].members=ent[1].members.filter(m=>m.uid!==db.me.id);save();render();return}
+  try{await api('DELETE','/api/teams/'+ent[0]+'/members/'+db.me.id);await loadState(true);toast('已退出 '+ent[1].name,true)}catch(err){toast(err.message)}});
 $('#cDeps').addEventListener('change',async e=>{const x=e.target.closest('[data-dep]');if(!x)return;const t=team();
   let d=[...(t.deps||[])];d=x.checked?[...new Set([...d,x.dataset.dep])]:d.filter(u=>u!==x.dataset.dep);
   if(d.length>3){x.checked=false;toast('副團長最多 3 位');return}
