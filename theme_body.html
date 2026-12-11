@@ -13,8 +13,8 @@
 .rn-thm li.sep{height:1px;margin:6px 4px;background:rgba(128,128,128,.25)}
 @media (max-width:520px){.rn-thm #rn-thm-name{display:none}}
 </style>
-<div class="rn-thm"><button type="button" id="rn-thm-btn" aria-haspopup="true" aria-expanded="false" aria-controls="rn-thm-menu" aria-label="風格與明暗">🎨 <span id="rn-thm-name">標準</span></button>
-<ul id="rn-thm-menu" role="menu" aria-label="風格與明暗" hidden>
+<div class="rn-thm"><button type="button" id="rn-thm-btn" aria-haspopup="true" aria-expanded="false" aria-controls="rn-thm-menu" aria-label="外觀與時間設定"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M11 3h2l.8 2.8 2 .8 2.5-1.4 1.5 1.5-1.4 2.5.8 2L22 12v2l-2.8.8-.8 2 1.4 2.5-1.5 1.5-2.5-1.4-2 .8L13 23h-2l-.8-2.8-2-.8-2.5 1.4-1.5-1.5 1.4-2.5-.8-2L2 14v-2l2.8-.8.8-2-1.4-2.5 1.5-1.5 2.5 1.4 2-.8z" transform="translate(1 0) scale(.92)"/><circle cx="12" cy="12" r="3"/></svg> <span id="rn-thm-name">標準</span></button>
+<ul id="rn-thm-menu" role="menu" aria-label="外觀與時間設定" hidden>
 <li role="presentation"><small>風格（全站）</small></li>
 
 <li><button type="button" role="menuitemradio" data-skin="future" aria-checked="false"><span class="sw" style="background:#05070d;box-shadow:inset -9px 0 0 #5ee7ff,inset -12px 0 0 #ff4fd8"></span>未來科技</button></li>
@@ -25,6 +25,11 @@
 <li><button type="button" role="menuitemradio" data-thm="auto" aria-checked="false"><span class="sw" style="background:linear-gradient(90deg,#f3f4f8 50%,#1b1e29 50%)"></span>跟系統</button></li>
 <li><button type="button" role="menuitemradio" data-thm="light" aria-checked="false"><span class="sw" style="background:#f6f7fb"></span>淺色</button></li>
 <li><button type="button" role="menuitemradio" data-thm="dark" aria-checked="false"><span class="sw" style="background:#15171f"></span>深色</button></li>
+<li class="sep" role="separator"></li>
+<li role="presentation"><small>顯示時間（此裝置）<br><span data-rn-detected></span></small></li>
+<li><button type="button" role="menuitemradio" data-rn-zone="auto" aria-checked="false">跟隨裝置</button></li>
+<li><button type="button" role="menuitemradio" data-rn-zone="tw" aria-checked="false">台灣時間（UTC+8）</button></li>
+<li><button type="button" role="menuitemradio" data-rn-zone="jp" aria-checked="false">日本時間（UTC+9）</button></li>
 </ul></div>
 <script>(function(){var R=document.documentElement,home=R.hasAttribute("data-home"),btn=document.getElementById("rn-thm-btn"),menu=document.getElementById("rn-thm-menu"),nm=document.getElementById("rn-thm-name"),
 ts=[].slice.call(menu.querySelectorAll("[data-thm]")),ss=[].slice.call(menu.querySelectorAll("[data-skin]")),
@@ -39,11 +44,22 @@ function setK(k,save){if(!HP[k]||k==="std")k="future";cur.k=k;ss.forEach(functio
 if(save)put("raid-notes-skin",k);
 if(home){var want=HP[k],here=(location.pathname.split("/").pop()||"index.html");if(save&&want!==here)location.href=want;return}
 if(k==="std")R.removeAttribute("data-skin");else{R.setAttribute("data-skin",k);if(!document.getElementById("rn-f-"+k)){var l=document.createElement("link");l.id="rn-f-"+k;l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family="+F[k]+"&display=swap";document.head.appendChild(l)}}}
-function open(o){menu.hidden=!o;btn.setAttribute("aria-expanded",o);if(o){var c=menu.querySelector('[aria-checked="true"]');if(c)c.focus()}}
+var zbs=[].slice.call(menu.querySelectorAll("[data-rn-zone]")),tz=window.RNTimeZone;
+btn.setAttribute("aria-label","外觀與時間設定");btn.title="外觀與時間設定";
+menu.setAttribute("aria-label","外觀與時間設定");
+function updateZones(){
+  if(!tz)return;
+  var dt=menu.querySelector("[data-rn-detected]");
+  if(dt)dt.textContent="偵測到："+tz.label(tz.detected);
+  zbs.forEach(function(b){b.setAttribute("aria-checked",b.dataset.rnZone===tz.mode)});
+}
+updateZones();window.addEventListener("rn-time-zone-changed",updateZones);
+zbs.forEach(function(b){b.onclick=function(){if(tz)tz.set(b.dataset.rnZone);open(false);btn.focus()}});
+function open(o){if(o)updateZones();menu.hidden=!o;btn.setAttribute("aria-expanded",o);if(o){var c=menu.querySelector('[aria-checked="true"]');if(c)c.focus()}}
 btn.onclick=function(e){e.stopPropagation();open(menu.hidden)};
 ts.forEach(function(b){b.onclick=function(){setT(b.dataset.thm,true);open(false);btn.focus()}});
 ss.forEach(function(b){b.onclick=function(){setK(b.dataset.skin,true);open(false);btn.focus()}});
-menu.addEventListener("keydown",function(e){var all=ts.length?ss.concat(ts):ss,i=all.indexOf(document.activeElement);if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();all[(i+(e.key==="ArrowDown"?1:-1)+all.length)%all.length].focus()}});
+menu.addEventListener("keydown",function(e){var all=ss.concat(ts,zbs),i=all.indexOf(document.activeElement);if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();all[i<0?(e.key==="ArrowDown"?0:all.length-1):(i+(e.key==="ArrowDown"?1:-1)+all.length)%all.length]?.focus()}});
 document.addEventListener("click",function(e){if(!menu.hidden&&!menu.contains(e.target))open(false)});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!menu.hidden){open(false);btn.focus()}});
 window.addEventListener("storage",function(e){if(e.key==="raid-notes-theme")setT(e.newValue,false);if(e.key==="raid-notes-skin"&&!home)setK(e.newValue,false)});

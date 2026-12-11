@@ -7,7 +7,7 @@ const ONE={'騎士':'給你一對翅膀','戰士':'自己奶自己','暗黑騎�
  '武僧':'阿就打不到','龍騎士':'跳跳虎','忍者':'結印到抽筋','武士':'Hasaki!','釤鐮客':'死神本人','蝰蛇劍士':'魔豆嗨壓酷！','吟遊詩人':'街頭藝人','機工士':'窩檸！窩檸！','舞者':'舞伴死了就改嫁',
  '黑魔法師':'移動是什麼','召喚師':'我的蠻神有點大','赤魔法師':'赤菩薩','繪靈法師':'慧玲法師'};
 /* 稱號：c=類別(T坦 H補 D輸出 A全能 J單一職業)、top=最高級 */
-function titlesOf(js,tp){js=(js||[]).filter(Boolean);const k={};js.forEach(j=>{const x=SUB(j);k[x]=(k[x]||0)+1});const p={tp},out=[];
+function titlesOf(js,tp){js=[...new Set((js||[]).filter(Boolean))];const k={};js.forEach(j=>{const x=SUB(j);k[x]=(k[x]||0)+1});const p={tp},out=[];
   const add=(id,n,c,d,top,f)=>out.push({id,n,c,d,top:!!top,f:f||id});
   add('sprout','豆芽初見','N','新手、剛開始打，請多指教');
   if(js.length===1)add('one',ONE[js[0]]||js[0]+'一筋','J','只玩'+js[0],0,JCO[js[0]]?'one-'+JCO[js[0]]:'');
@@ -32,10 +32,10 @@ function vbadge(t,sz){const c=TC[t.c];
   return t.top?`<svg width="${sz}" height="${sz}" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.5" fill="${c}"/><g fill="#fff">${g}</g></svg>`
     :`<svg width="${sz}" height="${sz}" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.9" fill="#fff" stroke="${c}" stroke-width="1.2"/><g fill="${c}">${g}</g></svg>`}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const tag=(t,txt)=>t?`<span class="ttl" title="${esc(t.n)}：${esc(t.d)}">${badge(t)}${txt?`<span class="ttx ${t.c}">${esc(t.n)}</span>`:''}</span>`:'';
+const tag=(t,txt)=>t?`<span class="ttl" title="${esc(t.n)}：${esc(t.d)}"${txt?'':` role="img" aria-label="${esc(t.n)}"`}>${badge(t)}${txt?`<span class="ttx ${t.c}">${esc(t.n)}</span>`:''}</span>`:'';
 const MAX=3;
 const idsOf=p=>(Array.isArray(p&&p.titles)?p.titles:(p&&p.title?[p.title]:[])).slice(0,MAX);
-const tags=(js,tp,ids,txt)=>{const ts=(ids||[]).map(id=>titleOf(js,tp,id)).filter(Boolean);return ts.map((t,i)=>tag(t,txt&&i===0)).join('')};
+const tags=(js,tp,ids,txt)=>{const ts=(ids||[]).map(id=>titleOf(js,tp,id)).filter(Boolean);return ts.map((t,i)=>tag(t,txt&&(i===0||t.id==='one'))).join('')};
 const toggle=(ids,id)=>{ids=(ids||[]).slice();const i=ids.indexOf(id);if(i>=0){ids.splice(i,1);return {ids}}if(ids.length>=MAX)return {ids,full:true};ids.push(id);return {ids}};
 /* 挑稱號的按鈕：已選的標 1、2、3，第一個是主要稱號 */
 const picker=(js,tp,ids)=>{const all=titlesOf(js,tp);ids=(ids||[]).filter(id=>all.some(t=>t.id===id));return all.map(t=>{const n=ids.indexOf(t.id);return `<button type="button" data-ttl="${t.id}" title="${esc(t.d)}" class="${n>=0?'on':''}">${n>=0?`<b class="tn">${n===0?'主':n+1}</b>`:''}${badge(t,22)}${esc(t.n)}</button>`}).join('')};

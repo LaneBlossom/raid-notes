@@ -228,6 +228,7 @@ function poolPrefs(b) {
   const jobs=POOL_ROLES.flat();
   const r={
     st:{k:st,until:st==='today'?iso(twNow()):st==='week'?iso(addD(monday(twNow()),6)):''},
+    notify:b.notify===true,
     ord:poolList(b.ord,21,j=>jobs.includes(j)), joff:poolList(b.joff,21,j=>jobs.includes(j)),
     off:poolMap(b.off,(k,v)=>poolDay(k)&&k>=iso(addD(twNow(),-1))&&k<=iso(addD(twNow(),120))&&v===true,()=>true)
   };
@@ -284,10 +285,11 @@ async function poolState(env,u) {
   }
   for(const gr of gs) {
     const ms=peopleByGroup[gr.id]||[], members=ms.map(m=>m.uid), allowed=new Set(members);
-    const g=groups[gr.id]={name:gr.name,owner:gr.owner,code:gr.code,dcOn:!!gr.webhook,deps:[],...poolSetting(J(gr.settings,{})),members,sess:[],plays:{},wk:{},ttl:{},st:{},ord:{},off:{},joff:{}};
+    const g=groups[gr.id]={name:gr.name,owner:gr.owner,code:gr.code,dcOn:!!gr.webhook,notifyMe:false,deps:[],...poolSetting(J(gr.settings,{})),members,sess:[],plays:{},wk:{},ttl:{},st:{},ord:{},off:{},joff:{}};
     for(const m of ms){
       if(!users[m.uid])users[m.uid]={prof:poolProfile(m,false),weekly:J(m.weekly,{}),ov:{}};
-      const p=J(m.prefs,{});
+      const p=J(m.prefs,{})||{};
+      if(m.uid===u.id)g.notifyMe=p.notify===true;
       for(const k of ['wk','ttl','st','ord','off','joff'])if(p[k]!=null)g[k][m.uid]=p[k];
     }
     const ss=sessionsByGroup[gr.id]||[];
@@ -307,7 +309,7 @@ async function poolState(env,u) {
       for(const b of results)if(b.kind==='team'||!groups[b.gid]) (ext[b.uid]||=[]).push({date:b.day,from:b.start,to:b.start+b.len,what:'其他場次'});
     }
   }
-  return {me:u.id,users,groups,ext};
+  return {me:u.id,users,groups,ext,discordLinkAvailable:dcLinkEnabled(env)};
 }
 function poolLineup(body,ms) {
   if(!Array.isArray(body.lu)||body.lu.length!==8||!body.lu.some(Boolean))bad(400,'名單格式不正確');
@@ -319,11 +321,14 @@ function poolLineup(body,ms) {
     seen.add(x.uid);return {uid:x.uid,job:x.job};
   });
 }
+export function poolDiscordMentions(ms,ids) {
+  const targets=new Set(ids);
+  return [...new Set(ms.filter(m=>targets.has(m.uid)&&(J(m.prefs,{})||{}).notify===true)
+    .map(m=>poolProgress(J(m.progress,{})||{}).discordId).filter(Boolean))];
+}
 async function poolPing(env,g,label,ids=[]) {
   if(!g.webhook)return false;
-  const list=[...new Set(ids)];
-  const ms=await poolRows(env,g.id);
-  const mentions=[...new Set(ms.filter(m=>list.includes(m.uid)).map(m=>poolProgress(J(m.progress,{}) || {}).discordId).filter(Boolean))];
+  const mentions=ids.length?poolDiscordMentions(await poolRows(env,g.id),ids):[];
   const r=await fetch(g.webhook+'?wait=true',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({
     username:'Raid Notes 揪團',allowed_mentions:{parse:[],users:mentions},content:clip(label,1300)+'\n'+mentions.map(x=>'<@'+x+'>').join(' ')
   })});
@@ -333,9 +338,80 @@ async function poolPing(env,g,label,ids=[]) {
 async function poolPersist(stmt){
   try{return await stmt.run()}catch(e){if(String(e.message).includes('pool_time_conflict'))bad(409,'時間重疊，請更新名單或改時段');throw e}
 }
+/* Discord identify only. Sync code remains the Raid Notes login. */
+const DC_LINK_PATH='/api/pool/discord/';
+const DC_REDIRECT='https://raid-notes-api.laneblossom-dev.workers.dev'+DC_LINK_PATH+'callback';
+const DC_RETURN='https://laneblossom.github.io/raid-notes/me.html';
+const DC_ID=/^\d{17,20}$/;
+const dcLinkEnabled=env=>DC_ID.test(env.DISCORD_CLIENT_ID||'');
+const dcProof=/^[A-Z2-9]{56}$/;
+async function dcChallenge(verifier){
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));
+  return btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function discordCallback(url){
+  const q=url.searchParams;
+  const state=q.get('state')||'',code=q.get('code')||'',issuer=q.get('iss');
+  const view=new URL(DC_RETURN);
+  const data=new URLSearchParams();
+  if(dcProof.test(state))data.set('state',state);
+  if(q.has('error'))data.set('result','cancelled');
+  else if(dcProof.test(state)&&code&&code.length<=512&&(!issuer||issuer==='https://discord.com'))data.set('code',code);
+  else data.set('result','invalid');
+  view.hash='discord-return&'+data.toString();
+  return new Response(null,{status:303,headers:{Location:view.href,'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
+}
+async function discordStart(env,u){
+  if(!dcLinkEnabled(env))bad(503,'網站還沒開放 Discord 連結，可以先手動填 ID');
+  const state=rnd(56),proof=rnd(56), until=now()+10*60000;
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM discord_link_states WHERE expires<=?').bind(now()),
+    env.DB.prepare(`INSERT INTO discord_link_states(uid,state_hash,proof_hash,expires) VALUES(?,?,?,?)
+      ON CONFLICT(uid) DO UPDATE SET state_hash=excluded.state_hash,proof_hash=excluded.proof_hash,expires=excluded.expires`)
+      .bind(u.id,await sha(state),await sha(proof),until)
+  ]);
+  const url=new URL('https://discord.com/oauth2/authorize');
+  url.search=new URLSearchParams({
+    client_id:env.DISCORD_CLIENT_ID,response_type:'code',redirect_uri:DC_REDIRECT,scope:'identify',state,
+    code_challenge:await dcChallenge(proof),code_challenge_method:'S256'
+  });
+  return {url:url.href,state,proof,until};
+}
+async function discordFinish(env,u,b){
+  if(!dcLinkEnabled(env))bad(503,'網站還沒開放 Discord 連結');
+  if(typeof b.state!=='string'||typeof b.proof!=='string'||!dcProof.test(b.state)||!dcProof.test(b.proof)||
+     typeof b.code!=='string'||!b.code||b.code.length>512)bad(400,'連結資料不正確，請重試');
+  const match=await env.DB.prepare('DELETE FROM discord_link_states WHERE uid=? AND state_hash=? AND proof_hash=? AND expires>? RETURNING uid')
+    .bind(u.id,await sha(b.state),await sha(b.proof),now()).first();
+  if(!match)bad(400,'這次連結已失效，請回個人設定重試');
+  const params=new URLSearchParams({grant_type:'authorization_code',client_id:env.DISCORD_CLIENT_ID,
+    code:b.code,redirect_uri:DC_REDIRECT,code_verifier:b.proof});
+  // PKCE does not require a shared secret. If the app has one configured, keep it server-side.
+  if(env.DISCORD_CLIENT_SECRET)params.set('client_secret',env.DISCORD_CLIENT_SECRET);
+  const token=await fetch('https://discord.com/api/v10/oauth2/token',{method:'POST',body:params,redirect:'error',signal:AbortSignal.timeout(10000)});
+  if(!token.ok)bad(502,'Discord 沒有完成授權，請再試一次');
+  const t=await token.json();
+  if(typeof t.access_token!=='string'||String(t.token_type).toLowerCase()!=='bearer')bad(502,'Discord 授權回應不完整');
+  const r=await fetch('https://discord.com/api/v10/users/@me',{headers:{Authorization:'Bearer '+t.access_token},redirect:'error',signal:AbortSignal.timeout(10000)});
+  if(!r.ok)bad(502,'Discord 沒有回傳帳號資料，請再試一次');
+  const profile=await r.json();
+  if(typeof profile.id!=='string'||!DC_ID.test(profile.id))bad(502,'無法辨識 Discord 使用者');
+  await env.DB.prepare(`INSERT INTO pool_progress(uid,data) VALUES(?,?)
+    ON CONFLICT(uid) DO UPDATE SET data=json_set(data,'$.discordId',?)`)
+    .bind(u.id,JSON.stringify({discordId:profile.id}),profile.id).run();
+  // Access/refresh tokens, username, guilds and other data are never saved.
+  return {ok:true,discordId:profile.id};
+}
+
 async function handlePool(p,M,b,u,env,ctx) {
+  if(p===DC_LINK_PATH+'start'&&M==='POST')return discordStart(env,u);
+  if(p===DC_LINK_PATH+'finish'&&M==='POST')return discordFinish(env,u,b);
   if(p==='/api/pool'&&M==='GET')return poolState(env,u);
   if(p==='/api/pool/progress'&&M==='PUT'){
+    if(Object.hasOwn(b,'discordId')){
+      if(typeof b.discordId!=='string'||(b.discordId.trim()&&!/^\d{17,20}$/.test(b.discordId.trim())))bad(400,'Discord 使用者 ID 必須是 17～20 位數字');
+      b.discordId=b.discordId.trim();
+    }
     const valid=poolProgress(b), partial=Object.fromEntries(Object.keys(valid).filter(k=>Object.hasOwn(b,k)).map(k=>[k,valid[k]]));
     const keys=Object.keys(partial);
     if(keys.length)await env.DB.prepare(`INSERT INTO pool_progress(uid,data) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET data=json_set(data,${keys.map(()=> '?,json(?)').join(',')})`)
@@ -367,11 +443,18 @@ async function handlePool(p,M,b,u,env,ctx) {
   if(!path)bad(404,'沒有這個功能');
   const [,id,act,arg]=path, g=await poolMember(env,id,u.id), owner=g.owner===u.id, settings=poolSetting(J(g.settings,{}));
   if(act==='prefs'&&M==='PUT'){
-    const old=J((await env.DB.prepare('SELECT prefs FROM pool_members WHERE gid=? AND uid=?').bind(id,u.id).first())?.prefs,{});
-    const value={...old};
     const clean=poolPrefs(b);
-    for(const k of ['st','off','wk','ord','joff','ttl'])if(Object.hasOwn(b,k)){if(clean[k]===undefined)delete value[k];else value[k]=clean[k]}
-    await env.DB.prepare('UPDATE pool_members SET prefs=? WHERE gid=? AND uid=?').bind(JSON.stringify(value),id,u.id).run();
+    const set=[],remove=[];
+    for(const k of ['st','off','wk','ord','joff','ttl','notify'])if(Object.hasOwn(b,k)){
+      if(clean[k]===undefined)remove.push('$.'+k);
+      else set.push('$.'+k,JSON.stringify(clean[k]));
+    }
+    if(set.length||remove.length){
+      let sql='prefs';
+      if(set.length)sql=`json_set(${sql},${Array(set.length/2).fill('?,json(?)').join(',')})`;
+      if(remove.length)sql=`json_remove(${sql},${remove.map(()=>'?').join(',')})`;
+      await env.DB.prepare(`UPDATE pool_members SET prefs=${sql} WHERE gid=? AND uid=?`).bind(...set,...remove,id,u.id).run();
+    }
     return {ok:true};
   }
   if(act==='settings'&&M==='PATCH'){
@@ -449,6 +532,7 @@ async function handlePool(p,M,b,u,env,ctx) {
 /* ---------- 路由 ---------- */
 async function handle(req, env, ctx) {
   const url = new URL(req.url), p = url.pathname, M = req.method;
+  if(p===DC_LINK_PATH+'callback'&&M==='GET')return discordCallback(url);
   if (p.startsWith('/cal/') && M === 'GET') return icsFeed(env, p.slice(5).replace(/\.ics$/, ''));
   if (!p.startsWith('/api/')) return new Response('Raid Notes API', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   const body = (M === 'GET' || M === 'DELETE') ? {} : await req.json().catch(() => ({}));

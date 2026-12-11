@@ -1,6 +1,32 @@
+<script>
+(function(){
+  'use strict';
+  const key='raid-notes-display-zone', options={auto:'',tw:'Asia/Taipei',jp:'Asia/Tokyo'};
+  function detect(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Taipei'}catch{return 'Asia/Taipei'}}
+  const valid=v=>Object.hasOwn(options,v)?v:'auto';
+  let mode='auto', detected=detect();try{mode=valid(localStorage.getItem(key))}catch{}
+  const label=z=>z==='Asia/Taipei'?'台灣時間':['Asia/Tokyo','Japan'].includes(z)?'日本時間':'當地時間（'+z+'）';
+  const changed=()=>window.dispatchEvent(new Event('rn-time-zone-changed'));
+  window.RNTimeZone={
+    get mode(){return mode},
+    get detected(){return detected},
+    get zone(){return options[mode]||detected},
+    label,
+    set(v){mode=valid(v);try{localStorage.setItem(key,mode)}catch{}changed()}
+  };
+  addEventListener('focus',()=>{const z=detect();if(z!==detected){detected=z;changed()}});
+  addEventListener('storage',e=>{if(e.key===key||e.key===null){mode=valid(e.key===null?null:e.newValue);changed()}});
+})();
+</script>
 <script>(function(){var R=document.documentElement,t="auto",k="std";try{t=localStorage.getItem("raid-notes-theme")||"auto";k=localStorage.getItem("raid-notes-skin")||"";if(!k){var h=localStorage.getItem("raid-notes-home");k={a:"future",b:"pixel",c:"crystal"}[h]||"future"}}catch(e){}
 if(t!=="light"&&t!=="dark")t="auto";if(!/^(future|pixel|crystal)$/.test(k))k="future";
 if(t!=="auto")R.setAttribute("data-theme",t);
+if(!R.hasAttribute("data-home")){
+  const scheme=matchMedia("(prefers-color-scheme: dark)");
+  const sync=()=>{const pick=R.getAttribute("data-theme");R.toggleAttribute("data-rn-light-grid",pick==="light"||(!pick&&!scheme.matches))};
+  sync();scheme.addEventListener("change",sync);
+  new MutationObserver(sync).observe(R,{attributes:true,attributeFilter:["data-theme"]});
+}
 if(k!=="std"&&!R.hasAttribute("data-home")){R.setAttribute("data-skin",k);var F={future:"Orbitron:wght@500;700;800",pixel:"DotGothic16&family=Press+Start+2P",crystal:"Cinzel:wght@500;700&family=Noto+Serif+TC:wght@600;700"}[k];document.write('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family='+F+'&display=swap">')}})();</script>
 <style>
 /* ===== 全站風格（首頁三版以外的頁面）：future 未來科技／pixel 像素 Y2K／crystal 冰藍羽翼，各有淺色與深色 ===== */
@@ -24,4 +50,50 @@ html[data-skin="crystal"]:not([data-home]) body{background-image:radial-gradient
 html[data-skin="crystal"]:not([data-home]) h1,html[data-skin="crystal"]:not([data-home]) h2{font-family:"Noto Serif TC",serif}
 html[data-skin="future"]:not([data-home]) h1{letter-spacing:.04em}
 html[data-skin]:not([data-home]) body:not(:has(#tl)) .st{color:var(--on-badge)}
+/* Light schedule grids: contrast only on data surfaces, not the entire theme. */
+html:root[data-rn-light-grid][data-skin]{
+  --rn-grid-fill:#eaf1f9;--rn-grid-cell:#dce8f4;--rn-grid-line:#94abc4;--rn-grid-tick:#809dbb;
+  --rn-grid-on:#a1dbb4;--rn-grid-preview:#9ed9e7;
+  --rn-grid-off:repeating-linear-gradient(135deg,#e3a9b6 0 5px,#f7dbe2 5px 10px);
+}
+html:root[data-rn-light-grid][data-skin="pixel"]{
+  --rn-grid-fill:#efefe8;--rn-grid-cell:#e4e4db;--rn-grid-line:#a4a49a;--rn-grid-tick:#818177;
+  --rn-grid-preview:#bbbbaf;
+}
+html:root[data-rn-light-grid][data-skin="crystal"]{
+  --rn-grid-fill:#efedfb;--rn-grid-cell:#e5e0f7;--rn-grid-line:#a6a0c8;--rn-grid-tick:#8c84b4;
+  --rn-grid-preview:#c3b8f3;
+}
+html[data-rn-light-grid][data-skin] :is(.sc,.pl) .tb-cells {
+  background:var(--rn-grid-cell);
+}
+html[data-rn-light-grid][data-skin] .sc .tb-cells {border-color:var(--rn-grid-tick)}
+html[data-rn-light-grid][data-skin] .pl .tb-cells {border-color:var(--rn-grid-tick)}
+html[data-rn-light-grid][data-skin] .sc .tb-c:not(:first-child) {border-left-color:var(--rn-grid-line)}
+html[data-rn-light-grid][data-skin] .pl .tb-c:not(:first-child) {border-left-color:var(--rn-grid-line)}
+html[data-rn-light-grid][data-skin] .sc .tb-c.hr:not(:first-child) {border-left-color:var(--rn-grid-tick)}
+html[data-rn-light-grid][data-skin] .pl .tb-c.hr:not(:first-child) {border-left-color:var(--rn-grid-tick)}
+html[data-rn-light-grid][data-skin] .sc .tb-c.mid:not(:first-child) {border-left-color:var(--rn-grid-tick)}
+html[data-rn-light-grid][data-skin] :is(.sc,.pl) .tb-c.on {background:var(--rn-grid-on)}
+html[data-rn-light-grid][data-skin] .sc .tb-c.pv {background:var(--rn-grid-preview)}
+html[data-rn-light-grid][data-skin] .pl .tb-c.pv {background:var(--rn-grid-preview)}
+html[data-rn-light-grid][data-skin] .pl .tsum .mb {
+  background:var(--rn-grid-cell);
+  box-shadow:inset 0 0 0 1px var(--rn-grid-line);
+}
+html[data-rn-light-grid][data-skin] .pl .tsum .mb s.h3 {box-shadow:inset 1px 0 0 var(--rn-grid-tick)}
+html[data-rn-light-grid][data-skin] .pl .tsum .r1.off .mb {background:var(--rn-grid-off)}
+html[data-rn-light-grid][data-skin] .sc .wk>.cell {
+  background:var(--rn-grid-fill);
+  box-shadow:inset 0 0 0 1px var(--rn-grid-line);
+}
+html[data-rn-light-grid][data-skin] .sc .wk>.cell .on {background:var(--rn-grid-on)}
+html[data-rn-light-grid][data-skin] .sc .wk>.cell.off {background:var(--rn-grid-off)}
+html[data-rn-light-grid][data-skin] .sc .mo .dy:not(.today) {border-color:var(--rn-grid-line)}
+html[data-rn-light-grid][data-skin] .sc .mo .dy {background:var(--rn-grid-fill)}
+html[data-rn-light-grid][data-skin] .sc .mo .dy.out {background:var(--rn-grid-cell)}
+html[data-rn-light-grid][data-skin] .mywk .wg .wd:not(.td) {border-color:var(--rn-grid-line)}
+html[data-rn-light-grid][data-skin] .mywk .wg .wd {background:var(--rn-grid-fill)}
+html[data-rn-light-grid][data-skin] .pl #mem tr:nth-child(even) {background:var(--rn-grid-fill)}
+html[data-rn-light-grid][data-skin] .pl #mem td {border-top-color:var(--rn-grid-line)}
 </style>

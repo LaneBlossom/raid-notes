@@ -36,14 +36,18 @@ const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const wdi=d=>(d.getDay()+6)%7;
 const mon=d=>{const x=new Date(d);x.setHours(0,0,0,0);return addD(x,-wdi(x))};
 // Dates/minutes in saved rows always mean Taipei, including minutes beyond 24:00.
-const Taipei='Asia/Taipei',zone=Intl.DateTimeFormat().resolvedOptions().timeZone||Taipei;
-const label=zone===Taipei?'台灣時間':['Asia/Tokyo','Japan'].includes(zone)?'日本時間':`當地時間（${zone}）`;
+const Taipei='Asia/Taipei';
+const displayZone=()=>window.RNTimeZone?.zone||Intl.DateTimeFormat().resolvedOptions().timeZone||Taipei;
+const zoneLabel=()=>window.RNTimeZone?.label(displayZone())||'台灣時間';
 const fmt=z=>new Intl.DateTimeFormat('en-CA',{timeZone:z,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-const ft=fmt(Taipei),fv=zone===Taipei?ft:fmt(zone);
+const ft=fmt(Taipei),fmts=new Map([[Taipei,ft]]);
+function viewFormat(){const z=displayZone();if(!fmts.has(z))fmts.set(z,fmt(z));return fmts.get(z)}
 function parts(f,when){const o=Object.fromEntries(f.formatToParts(when).map(p=>[p.type,p.value]));
   return {date:`${o.year}-${o.month}-${o.day}`,clock:`${o.hour}:${o.minute}`,minutes:+o.hour*60+(+o.minute)}}
 const instant=(date,m)=>Date.parse(date+'T00:00:00+08:00')+m*60000;
-const at=(date,m)=>parts(fv,instant(date,m));
+const at=(date,m)=>parts(viewFormat(),instant(date,m));
+const viewNow=()=>parts(viewFormat(),Date.now());
+function dayAxis(date,m){const a=at(date,m); return (a.date===date?'':a.date>date?'隔日 ':'前日 ')+a.clock}
 const nowTaipei=(when=Date.now())=>parts(ft,when);
 const parseDay=date=>{const [y,m,d]=date.split('-').map(Number);return new Date(y,m-1,d)};
 const weeklyDay=n=>iso(addD(mon(parseDay(nowTaipei().date)),n));
@@ -53,8 +57,8 @@ function clockEnd(a,b){return a.date===b.date?b.clock:`週${weekText(b.date)} ${
 function range(date,from,to){const a=at(date,from),b=at(date,to);return `${dateText(a.date)} ${a.clock}–${clockEnd(a,b)}`}
 function weekRange(n,from,to){const date=weeklyDay(n),a=at(date,from),b=at(date,to);
   return `${a.date===date?'':`週${weekText(a.date)} `}${a.clock}–${clockEnd(a,b)}`}
-function axis(n,m){const date=weeklyDay(n),a=at(date,m);return (a.date===date?'':a.date>date?'隔日 ':'前日 ')+a.clock;}
-const time={label,zone,Taipei,at,instant,nowTaipei,parseDay,range,weekRange,axis};
+function axis(n,m){return dayAxis(weeklyDay(n),m)}
+const time={get label(){return zoneLabel()},get zone(){return displayZone()},Taipei,at,instant,nowTaipei,parseDay,range,weekRange,axis,dayAxis};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const J=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const demo=new URLSearchParams(location.search).has('demo');
@@ -102,9 +106,9 @@ function events(ws){const out={},put=(date,e)=>{(out[date]=out[date]||[]).push(e
         for(let i=0;i<7;i++){const d=iso(addD(ws,i));if(st.k==='busy'||d<=st.until&&(st.k!=='today'||d===st.until))(out['_n'+d]=out['_n'+d]||[]).push(lab+'（'+g.name+'）')}}})}
   return out}
 let shown=null;
-function render(el){const now=mon(new Date());if(!shown)shown=now;const ws=shown,ev=events(ws),td=iso(new Date());
+function render(el){const td=viewNow().date,now=mon(parseDay(td));if(!shown)shown=now;const ws=shown,ev=events(ws);
   const isNow=iso(ws)===iso(now);
-  let h=`<div class="wh"><h2>我的這週</h2><span class="rg">${ws.getMonth()+1}/${ws.getDate()} – ${addD(ws,6).getMonth()+1}/${addD(ws,6).getDate()}</span><span class="sp"></span><small>${esc(label)}</small>
+  let h=`<div class="wh"><h2>我的這週</h2><span class="rg">${ws.getMonth()+1}/${ws.getDate()} – ${addD(ws,6).getMonth()+1}/${addD(ws,6).getDate()}</span><span class="sp"></span><small>${esc(zoneLabel())}</small>
     <button type="button" data-wk="-1">◀ 上一週</button><button type="button" class="now" data-wk="0"${isNow?' disabled':''}>回到這週</button><button type="button" data-wk="1">下一週 ▶</button></div><div class="wg">`;
   let any=false;
   for(let i=0;i<7;i++){const d=addD(ws,i),k=iso(d),es=(ev[k]||[]).sort((a,b)=>a.sort-b.sort),ns=ev['_n'+k]||[];if(es.length)any=true;
@@ -113,7 +117,8 @@ function render(el){const now=mon(new Date());if(!shown)shown=now;const ws=shown
       ns.map(n=>`<span class="nt">${esc(n)}</span>`).join('')+(es.length?'':'<span class="empty">沒有排</span>')+'</div>'}
   h+=`</div><div class="lg"><span><i style="background:#d97706"></i>固定團團練</span><span><i style="background:#0d9488"></i>揪團</span><span><i style="background:#dc2626"></i>缺人</span>${any?'':'<span>這週還沒有確定的場次</span>'}</div>`;
   el.innerHTML=h;
-  el.onclick=e=>{const b=e.target.closest('[data-wk]');if(!b)return;const n=+b.dataset.wk;shown=n===0?mon(new Date()):addD(shown,7*n);render(el)}}
+  el.onclick=e=>{const b=e.target.closest('[data-wk]');if(!b)return;const n=+b.dataset.wk;shown=n===0?mon(parseDay(viewNow().date)):addD(shown,7*n);render(el)}}
 function mount(){const els=document.querySelectorAll('[data-mywk]');els.forEach(render);if(els.length)fetchWeek()}
+addEventListener('rn-time-zone-changed',()=>{shown=null;mount()});
 return {mount,render,time};})();
 """

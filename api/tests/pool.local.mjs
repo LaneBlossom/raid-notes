@@ -1,5 +1,9 @@
 /* Run only against a disposable Wrangler --local database. */
 import assert from 'node:assert/strict';
+import {poolDiscordMentions} from '../worker.js';
+const idA='111222333444555666', idB='222444666888111333';
+const row=(uid,id,prefs)=>({uid,progress:JSON.stringify({discordId:id}),prefs:JSON.stringify(prefs)});
+assert.deepEqual(poolDiscordMentions([row('no',idB,{notify:false}),row('yes',idA,{notify:true}),row('legacy',idB,{}),row('bad','nickname',{notify:true}),row('out',idB,{notify:true})],['no','yes','legacy','bad']),[idA]);
 const origin='http://127.0.0.1:8787';
 async function req(method,path,code,body,expected=200){
  const r=await fetch(origin+'/api'+path,{method,headers:{'Content-Type':'application/json',...(code?{Authorization:'Bearer '+code}:{})},body:body===undefined?undefined:JSON.stringify(body)});
@@ -41,6 +45,19 @@ await call('POST',G+'/sessions',a,{...session,date:day(2),from:0},409); // cross
 await call('POST',G+'/sessions',a,{...session,date:day(2),from:90}); // exact end is okay
 const {id:g2}=await call('POST','/groups',a,{name:'另一個群組',raids:['vali']});
 const G2='/groups/'+g2;
+await call('POST','/join',b,{code:(await call('GET','',a)).groups[g2].code});
+assert.equal((await call('GET','',b)).groups[id].notifyMe,false);
+await call('PUT',G+'/prefs',b,{notify:true});
+assert.equal((await call('GET','',b)).groups[id].notifyMe,true);
+assert.equal((await call('GET','',b)).groups[g2].notifyMe,false);
+assert.equal((await call('GET','',a)).groups[id].notifyMe,false);
+await Promise.all([call('PUT',G+'/prefs',b,{notify:false}),call('PUT',G+'/prefs',b,{ord:['暗黑騎士']})]);
+const preferences=(await call('GET','',b)).groups[id];
+assert.equal(preferences.notifyMe,false);
+assert.deepEqual(preferences.ord[b.id],['暗黑騎士']);
+await call('PUT','/progress',b,{discordId:'not-a-number'},400);
+assert.equal((await call('GET','',b)).users[b.id].prof.discordId,'123456789012345678');
+
 await call('POST',G2+'/sessions',a,{...session,lu:[session.lu[0],...Array(7).fill(null)]},409);
 await call('PATCH',S,b,{action:'yes',revision:1});
 await call('PATCH',S,c,{action:'yes',revision:1},409);
