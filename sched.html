@@ -104,7 +104,7 @@ body{background:var(--bg);color:var(--fg);margin:0}
 .sc .code.sm{font-size:.85rem;padding:1px 6px;letter-spacing:.06em}
 .sctoast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:90;background:#b91c1c;color:#fff;padding:9px 16px;border-radius:10px;font-size:.88rem;box-shadow:0 8px 24px rgba(0,0,0,.3);transition:.25s}
 .sctoast[data-ok='1']{background:#15803d}.sctoast.on{opacity:1;transform:translate(-50%,0)}
-.sc .cloudst{font-size:.75rem;color:var(--muted);display:inline-flex;align-items:center;gap:4px;margin-right:8px}.sc .cloudst::before{content:'';width:7px;height:7px;border-radius:50%;background:#16a34a}
+.sc .cloudst{cursor:pointer;font-size:.75rem;color:var(--muted);display:inline-flex;align-items:center;gap:4px;margin-right:8px}.sc .cloudst::before{content:'';width:7px;height:7px;border-radius:50%;background:#16a34a}
 .sc .cloudst[data-k=err]::before{background:#dc2626}.sc .cloudst[data-k=busy]::before{background:#eab308}
 .sc a.btnlink{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--fg);border:1px solid color-mix(in srgb,var(--accent) 22%,var(--line));background:color-mix(in srgb,var(--accent) 7%,transparent);border-radius:10px;padding:6px 10px;font-size:.9rem}
 .sc[data-page=me] .raidbar,.sc[data-page=me] .bar.sticky,.sc[data-page=me] #noTeam,.sc[data-page=me] #weekView,.sc[data-page=me] #monthView,.sc[data-page=me] .demo{display:none!important}
@@ -599,16 +599,18 @@ async function loadState(force){
     db.me.id=s.me.id; db.me.prof=Object.assign({ign:'',world:'',main:'',alts:[]},s.me.prof); db.me.cal=s.me.cal; db.users=s.users; db.teams=s.teams;
     if(!db.users[db.me.id]) db.users[db.me.id]={weekly:{},ov:{}};
     if(!db.teams[db.cur]) db.cur=Object.keys(db.teams)[0]||null;
-    snap=JSON.stringify(snapOf()); cacheSave(); setStatus('ok'); render();
+    lastLoad=Date.now(); snap=JSON.stringify(snapOf()); cacheSave(); setStatus('ok'); render();
   }catch(e){ if(e.status===401){toast('同步碼不正確或已重設，請重新登入');} else setStatus('err',e.message) }
 }
-function setStatus(k,msg){const el=document.getElementById('cloudSt');if(!el)return;el.dataset.k=k;el.title=msg||'';el.textContent=k==='ok'?'已同步':k==='err'?'離線（會再試）':'同步中…'}
+function setStatus(k,msg){const el=document.getElementById('cloudSt');if(!el)return;el.dataset.k=k;el.title=msg||(k==='ok'?'點一下抓最新的':'');el.textContent=k==='ok'?'已同步 ↻':k==='err'?'離線（會再試）':'同步中…'}
+document.addEventListener('click',e=>{if(e.target.closest('#cloudSt')&&CLOUD&&db.me.code&&!syncing){setStatus('busy');loadState(true).then(()=>toast('已更新到最新',true))}});
 async function loginWith(code){
   code=String(code||'').trim().toUpperCase(); if(!code) return;
   try{await api('POST','/api/login',{code},true); db.me.code=code; db.cur=null; await loadState(true); toast('✓ 已登入：'+(db.me.prof.ign||'你的身分'),true)}
   catch(e){toast(e.message)}
 }
-if(CLOUD){ setInterval(()=>{if(!document.hidden)loadState(false)},60000); document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadState(false)}); }
+let lastLoad=0; function maybeLoad(min){if(!document.hidden&&Date.now()-lastLoad>min)loadState(false)}
+if(CLOUD){ setInterval(()=>maybeLoad(5*60000-5000),5*60000); document.addEventListener('visibilitychange',()=>maybeLoad(30000)); addEventListener('focus',()=>maybeLoad(30000)); }
 
 const team=()=>db.teams[db.cur];
 const myMem=()=>team().members.find(m=>m.uid===db.me.id);
@@ -1035,7 +1037,7 @@ render();
   const m=(location.hash+location.search).match(/join=([A-Za-z0-9-]+)/);
   const inAny=Object.values(db.teams).some(t=>t.members.some(x=>x.uid===db.me.id));
   if(m) openJoin(m[1],true); else if(!inAny&&!CLOUD) openJoin('',true);
-  if(CLOUD){ $('#cloudSt').hidden=false; document.querySelector('.sc .demo').innerHTML='<i class="ic ic-check"></i> 資料存在雲端，團員改了時間每分鐘自動更新。'; if(db.me.code) loadState(true); else setStatus('ok'); }
+  if(CLOUD){ $('#cloudSt').hidden=false; document.querySelector('.sc .demo').innerHTML='<i class="ic ic-check"></i> 資料存在雲端。團員的更新每 5 分鐘、或切回這個分頁時自動抓；想馬上看按右邊的「已同步 ↻」。'; if(db.me.code) loadState(true); else setStatus('ok'); }
   $('#ntJoin').addEventListener('click',()=>openJoin('',false)); $('#ntMake').addEventListener('click',()=>$('#mkTeam').click()); $('#ntLogin').addEventListener('click',()=>{location.href='me.html#login'});
   $('#meJoin').addEventListener('click',()=>openJoin('',false)); $('#meMake').addEventListener('click',()=>$('#mkTeam').click());})();
 })();
