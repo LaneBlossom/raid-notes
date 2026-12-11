@@ -608,7 +608,7 @@ async function loginWith(code){
   try{await api('POST','/api/login',{code},true); db.me.code=code; db.cur=null; await loadState(true); toast('✓ 已登入：'+(db.me.prof.ign||'你的身分'),true)}
   catch(e){toast(e.message)}
 }
-if(CLOUD){ setInterval(()=>loadState(false),60000); document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadState(false)}); }
+if(CLOUD){ setInterval(()=>{if(!document.hidden)loadState(false)},60000); document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadState(false)}); }
 
 const team=()=>db.teams[db.cur];
 const myMem=()=>team().members.find(m=>m.uid===db.me.id);
