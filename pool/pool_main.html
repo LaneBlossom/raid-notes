@@ -315,6 +315,21 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 .pl #myGroupDlg .group-prog-fields :is(input[type=number],select){width:100%;min-width:0;box-sizing:border-box;font-size:16px;min-height:44px;padding-inline:4px}
 .pl #myGroupDlg .group-prog-row .seg button{min-height:44px;padding-inline:9px}
 .pl .group-prog-fields.no-mount{grid-template-columns:minmax(0,190px)}
+/* Discord shows saved status without exposing the webhook token. */
+.pl #poolHook{margin-block:10px}
+.pl .pool-quick{max-width:43rem;padding:10px 12px;margin:8px 0;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.pl .pool-quick :is(textarea,input[type=text]){display:block;width:100%;box-sizing:border-box;margin:5px 0;font-size:16px}
+.pl .pool-quick textarea{resize:vertical}
+.pl .pool-quick :is(p,div,label)[hidden],.pl .pool-quick[hidden]{display:none}
+.pl #poolMonthGrid .pool-month-preview{outline:2px dashed #e48d26;outline-offset:-3px}
+.pl #tpl .rn-av-mini-week button[data-av-changed]{background:var(--chip);border-color:var(--accent);color:var(--fg);opacity:1}
+@media(max-width:650px),(pointer:coarse){.pl .pool-quick button,.pl #poolLeaveOpen,.pl #poolWeekTextOpen,.pl #poolGoMonth{min-height:44px}}
+.pl .pool-hook-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pl #poolHookState{border:1px solid var(--line);color:var(--muted);border-radius:20px;padding:3px 9px;font-size:.85rem;font-weight:700}
+.pl #poolHookState[data-saved=true]{color:var(--fg);border-color:#2fa876;background:color-mix(in srgb,#2fa876 23%,var(--panel))}
+.pl #poolHookFields{margin-top:6px}
+.pl #poolHookEdit{width:38px;min-height:36px;padding:4px}
+@media(pointer:coarse),(max-width:650px){.pl #poolHookEdit{width:44px;min-height:44px}}
 .pl #groupProgressVer button[aria-pressed=true]{font-weight:800;background:var(--st-bg,var(--chip));color:var(--st-fg,var(--fg));border-color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
 .pl #groupProgressStatus{margin-inline-end:auto;min-width:0}
 @media(max-width:650px){.pl .group-prog-top{display:grid;justify-content:stretch}.pl .group-prog-top .seg{width:max-content;max-width:100%}}
@@ -440,7 +455,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 </div>
 <div class="gh">
   <div class="g-identity"><div class="g-heading"><h1 id="gName"></h1><div id="gRaidLine" aria-label="這團會刷的副本"></div></div><div class="sub" id="gSub"></div></div>
-  <div class="rt"><select class="gsel" id="gSel" aria-label="切換群組"></select><button type="button" id="myGroupOpen"><i class="ic ic-gear" aria-hidden="true"></i> 揪團設定</button><button type="button" id="groupAllOpen">坐騎與熟練度</button></div>
+  <div class="rt"><select class="gsel" id="gSel" aria-label="切換群組"></select><button type="button" id="myGroupOpen"><i class="ic ic-gear" aria-hidden="true"></i> 揪團設定</button></div>
 </div>
 <div class="stbar" id="stBar"><span class="stl" id="stBarLabel">我在這群組的狀態</span><div class="sts" id="sts" role="group" aria-labelledby="stBarLabel"></div><span class="stn" id="stNote"></span></div>
 <div class="cols">
@@ -475,7 +490,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
   <p id="myGroupIntro" class="hint"></p>
   <div class="pool-prefs-tabs" role="group" aria-label="設定分頁">
     <button type="button" data-pool-tab="raids" aria-controls="poolPrefsBody" aria-pressed="true">副本與通知</button>
-    <button type="button" data-pool-tab="allraids" aria-controls="poolAllRaids" aria-pressed="false">全部副本</button>
+    <button type="button" data-pool-tab="allraids" aria-controls="poolAllRaids" aria-pressed="false">坐騎、圖騰與熟練度</button>
     <button type="button" data-pool-tab="time" aria-controls="tplDlg" aria-pressed="false">可參團時段</button>
     <button type="button" data-pool-tab="jobs" aria-controls="poolPrefsJobs" aria-pressed="false">職業</button>
     <button type="button" data-pool-tab="admin" aria-controls="poolAdminPanel" aria-pressed="false" hidden>群組管理</button>
@@ -499,7 +514,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 
   </div>
   <div id="poolAllRaids" hidden>
-    <div class="card gcard"><h2>全部副本</h2>
+    <div class="card gcard"><h2>坐騎、圖騰與熟練度</h2>
       <p class="hint">選一個版本，直接填各副本的坐騎、圖騰與熟練度。這些會沿用到其他群組；按「完成」儲存。</p>
       <div class="progress-versions" id="groupProgressVer" aria-label="選擇副本版本"></div>
       <div id="groupProgressAll"></div>
@@ -522,15 +537,35 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
     </div>
     <div id="poolTimeGroup">
       <h3>我在「<span id="tplG"></span>」可參團的時間</h3>
-      <div class="rn-av-switch"><button type="button" id="reTpl">套用平常可玩時間</button><button type="button" id="poolGoMonth">請假</button></div>
+      <div class="rn-av-switch"><button type="button" id="reTpl">套用平常可玩時間</button><button type="button" id="poolGoMonth">快速請假</button><button type="button" id="poolWeekTextOpen" aria-expanded="false" aria-controls="poolWeekText">用一句話排整週</button></div>
       <p class="hint"><span id="poolTimeMode"></span> 平常可玩時間可到 <a href="me.html#availability">個人設定</a> 修改。</p>
+      <p class="hint"><span id="tplTZ"></span>。點一列就能調整時間，或複製到其他天。</p>
+      <section class="pool-quick" id="poolWeekText" aria-label="一句話排整週" hidden>
+        <label for="poolWeekPhrase">想怎麼排？</label>
+        <textarea id="poolWeekPhrase" rows="2" maxlength="360" placeholder="平日晚上九點到凌晨一點，週五改晚上十點半到隔日 00:00，週日不排"></textarea>
+        <p class="hint">可打字或用瀏覽器語音輸入（可能送到瀏覽器的語音服務）。沒提到的日期不變。</p>
+        <div class="rn-av-switch"><button type="button" id="poolWeekSpeak">開始說話</button><button type="button" id="poolWeekPreview" class="pri">預覽週表</button><button type="button" id="poolWeekSave" class="pri" hidden>確認儲存</button><button type="button" id="poolWeekDiscard" hidden>取消預覽</button></div>
+        <p class="hint" id="poolWeekFeedback" role="status"></p>
+      </section>
       <div id="tpl"></div>
-      <p class="hint"><span id="tplTZ"></span>。用時間軸或下拉選單調整後按「套用」。</p>
     </div>
     <div id="poolTimeMonth" hidden>
       <div class="card gcard" id="poolDateOff"><h3 id="poolLeaveTitle" tabindex="-1">這團請假月曆</h3>
-        <p class="hint">點日期就請假，再點一次可取消。只影響這個群組，日期以台灣時間為準。</p>
+        <p class="hint">點日期可切換請假。用快速請假時，虛線是尚未儲存的預覽。只影響這個群組，日期以台灣時間為準。</p>
         <div class="pool-month-head"><button type="button" data-pool-month-move="-1" aria-label="上個月">‹</button><strong id="poolMonthLabel"></strong><button type="button" data-pool-month-move="1" aria-label="下個月">›</button></div>
+        <button type="button" id="poolLeaveOpen" aria-expanded="false" aria-controls="poolLeaveQuick">快速請假</button>
+        <section class="pool-quick" id="poolLeaveQuick" aria-label="快速請假" hidden>
+          <label for="poolLeavePhrase">哪一天不能來？</label>
+          <input id="poolLeavePhrase" type="text" maxlength="100" placeholder="12 月 19 日請假，或這週禮拜五不能打">
+          <p class="hint">語音可能送到瀏覽器的語音服務，也可以直接打字。</p>
+          <div class="rn-av-switch"><button type="button" id="poolLeaveSpeak">開始說話</button><button type="button" id="poolLeaveParse" class="pri">預覽請假</button></div>
+          <div id="poolLeaveRepeat" class="rn-av-switch" hidden>
+            <label>適用範圍 <select id="poolLeaveScope"><option value="once">只限這週</option><option value="repeat">連續幾週</option><option value="always">每週固定不排</option></select></label>
+            <label id="poolLeaveWeeksLabel" hidden>連續週數 <input id="poolLeaveWeeks" type="number" min="2" max="16" value="2"></label>
+          </div>
+          <p id="poolLeaveFeedback" class="hint" role="status"></p>
+          <div class="rn-av-switch" id="poolLeaveActions" hidden><button type="button" id="poolLeaveSave" class="pri">確認儲存</button><button type="button" id="poolLeaveDiscard">取消預覽</button></div>
+        </section>
         <div id="poolMonthGrid" aria-label="請假月曆"></div>
         <ul id="poolDateOffList" aria-label="本群請假清單"></ul>
       </div>
@@ -539,7 +574,10 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 <div id="poolAdminPanel" hidden><form id="poolAdminForm">
   <h3>群組管理</h3><p class="hint">這裡的副本清單、開團權限和 Discord 通知會套用到整個群組。</p>
   <div class="row"><label>名稱 <input type="text" id="sName" maxlength="24"></label></div>
-  <div class="row" id="poolHook"><label>Discord 通知 <small id="poolHookState"></small> <input id="poolWebhook" type="password" placeholder="貼上新的 Webhook 網址" autocomplete="off" maxlength="240"></label><label><input id="poolClearHook" type="checkbox">停用通知</label></div><p class="hint">開團通知會在 Webhook 頻道顯示待確認成員的名稱。只有在本群組開啟通知且綁定 Discord 的成員會被 @。請使用僅團員可見的頻道。</p>
+  <div id="poolHook">
+    <div class="pool-hook-head"><strong>Discord 通知</strong><span id="poolHookState" role="status"></span><button type="button" id="poolHookEdit" aria-controls="poolHookFields" aria-expanded="false" title="編輯 Discord Webhook" aria-label="編輯 Discord Webhook"><i class="ic ic-pen" aria-hidden="true"></i></button></div>
+    <div id="poolHookFields" hidden><div class="row"><label>Webhook 網址 <input id="poolWebhook" type="password" placeholder="貼上新的 Webhook 網址" autocomplete="off" maxlength="240"></label><label id="poolClearHookLabel"><input id="poolClearHook" type="checkbox">停用通知</label><button type="button" id="poolHookCancel">取消編輯</button></div><small class="hint">更換或停用後，請儲存群組設定。</small></div>
+  </div><p class="hint">開團通知會在 Webhook 頻道顯示待確認成員的名稱。只有在本群組開啟通知且綁定 Discord 的成員會被 @。請使用僅團員可見的頻道。</p>
   <div class="lbl">在刷的本</div>
   <div class="sugg" id="sSugg"></div>
   <p class="hint" id="sCount" aria-live="polite"></p><div class="chips" id="sChips"></div>
@@ -1089,6 +1127,7 @@ $$('[data-pool-tab]').forEach(b=>b.addEventListener('click',()=>selectPoolPrefs(
 function openMyPoolPrefs(first=false,tab='raids'){
   if(!G()||$('#myGroupDlg').open)return;
   poolPrefsFirst=first;sDraft=null;groupDraft={got:{},tot:{},lv:{}};
+  resetPoolQuick();
   groupProgressStatus();
   $('#myGroupTitle').textContent=first?'剛加入：'+G().name:'揪團設定';
   $('[data-pool-tab=admin]').hidden=!canManagePool();
@@ -1097,7 +1136,6 @@ function openMyPoolPrefs(first=false,tab='raids'){
   $('#myGroupDlg').showModal();
 }
 $('#myGroupOpen').addEventListener('click',()=>openMyPoolPrefs());
-$('#groupAllOpen').addEventListener('click',()=>openMyPoolPrefs(false,'allraids'));
 $('#mem').addEventListener('click',e=>{
   const id=e.target.closest('[data-mem-raid]')?.dataset.memRaid;
   if(!id)return;
@@ -1418,7 +1456,7 @@ function selectPoolTime(scope){
   renderTpl();
 }
 $$('[data-pool-time]').forEach(b=>b.addEventListener('click',()=>selectPoolTime(b.dataset.poolTime)));
-$('#poolGoMonth').addEventListener('click',()=>{selectPoolTime('month');$('#poolLeaveTitle').focus()});
+$('#poolGoMonth').addEventListener('click',()=>{selectPoolTime('month');togglePoolQuick('Leave',true);$('#poolLeavePhrase').focus()});
 let poolMonth=null;
 function renderPoolMonth(){
   if($('#poolTimeMonth').hidden||!G())return;
@@ -1430,7 +1468,7 @@ function renderPoolMonth(){
   $('[data-pool-month-move="1"]').disabled=iso(new Date(y,m+1,1))>max;
   $('#poolMonthGrid').innerHTML=[1,2,3,4,5,6,0].map(k=>'<span class="pool-month-weekday">'+WD[k]+'</span>').join('')+Array.from({length:count},(_,i)=>{
     const d=addD(first,i),date=iso(d);
-    return `<button type="button" class="${off[date]?'pool-month-off ':''}${d.getMonth()!==m?'pool-month-out':''}" data-pool-month-day="${date}" aria-pressed="${!!off[date]}" aria-label="${esc(dShort(d)+(off[date]?' 已請假':''))}" ${date<min||date>max?'disabled':''}>${d.getDate()}${off[date]?'<small>請假</small>':''}</button>`;
+    return `<button type="button" class="${off[date]?'pool-month-off ':''}${leaveDraft?.dates?.includes(date)?'pool-month-preview ':''}${d.getMonth()!==m?'pool-month-out':''}" data-pool-month-day="${date}" aria-pressed="${!!off[date]}" aria-label="${esc(dShort(d)+(off[date]?' 已請假':''))}" ${date<min||date>max?'disabled':''}>${d.getDate()}${off[date]?'<small>請假</small>':''}</button>`;
   }).join('');
   if(focused)$('#poolMonthGrid [data-pool-month-day="'+CSS.escape(focused)+'"]')?.focus({preventScroll:true});
 }
@@ -1439,7 +1477,7 @@ $$('[data-pool-month-move]').forEach(b=>b.addEventListener('click',()=>{
 }));
 $('#poolMonthGrid').addEventListener('click',e=>{
   const date=e.target.closest('[data-pool-month-day]')?.dataset.poolMonthDay;
-  if(!date||pending||!G()||date<iso(today)||date>iso(addD(today,120)))return;
+  if(!date||pending||leaveDraft||!G()||date<iso(today)||date>iso(addD(today,120)))return;
   const off={...(G().off?.[db.me]||{})},had=!!off[date];
   if(had)delete off[date];else off[date]=true;
   const msg=had?'已取消這天請假':'已在這個群組請假';
@@ -1447,7 +1485,7 @@ $('#poolMonthGrid').addEventListener('click',e=>{
   (G().off||={})[db.me]=off;save();render();toast(msg,1);
 });
 
-const poolWeekUI=RNAvailability.mount($('#tpl'),{TZ,get:()=>gWeek(db.me),commit:async(w,msg)=>{
+const poolWeekUI=RNAvailability.mount($('#tpl'),{TZ,overview:true,get:()=>gWeek(db.me),commit:async(w,msg)=>{
   const g=G(),gid=db.cur,uid=db.me;if(!g||pending)return false;
   if(DEMO){(g.wk||={})[uid]=w;save();render();toast(msg,1);return true}
   try{
@@ -1456,6 +1494,139 @@ const poolWeekUI=RNAvailability.mount($('#tpl'),{TZ,get:()=>gWeek(db.me),commit:
     toast(msg,1);return true;
   }catch(e){toast(e.message||'沒有存成功');return false}
 }});
+const SpeechAPI=window.SpeechRecognition||window.webkitSpeechRecognition;
+let quickSpeech=null,weekQuick=null,leaveParsed=null,leaveDraft=null,quickBusy=false;
+function speakPool(kind){
+  const btn=$('#pool'+kind+'Speak'),input=$('#pool'+kind+'Phrase'),feedback=$('#pool'+kind+'Feedback');
+  if(!SpeechAPI)return;
+  if(quickSpeech){quickSpeech.abort();return}
+  let rec;
+  try{rec=new SpeechAPI()}catch{feedback.textContent='無法啟動語音輸入，可以直接打字。';return}
+  quickSpeech=rec;rec.lang='zh-TW';rec.interimResults=false;rec.continuous=false;
+  const gid=db.cur;
+  rec.onresult=e=>{
+    if(!$('#myGroupDlg').open||gid!==db.cur||$('#pool'+(kind==='Week'?'WeekText':'LeaveQuick')).hidden)return;
+    input.value=Array.from(e.results).map(x=>x[0].transcript).join('，').slice(0,input.maxLength);
+    input.dispatchEvent(new Event('input'));
+    feedback.textContent='已轉成文字，可以先改字，再按預覽。';
+  };
+  rec.onerror=()=>{feedback.textContent='沒能收到語音，可以再試一次或直接打字。'};
+  rec.onend=()=>{if(quickSpeech===rec)quickSpeech=null;btn.textContent='開始說話'};
+  try{rec.start();btn.textContent='停止收音';feedback.textContent='正在聽…'}
+  catch{rec.onend();feedback.textContent='無法啟動語音輸入，可以直接打字。'}
+}
+for(const kind of ['Week','Leave']){
+  const btn=$('#pool'+kind+'Speak');
+  btn.hidden=!SpeechAPI;
+  btn.addEventListener('click',()=>speakPool(kind));
+}
+function togglePoolQuick(kind,show){
+  const week=kind==='Week',node=$(week?'#poolWeekText':'#poolLeaveQuick');
+  node.hidden=!show;
+  $(week?'#poolWeekTextOpen':'#poolLeaveOpen').setAttribute('aria-expanded',String(show));
+  if(!show){quickSpeech?.abort();if(week)clearWeekPreview();else clearLeavePreview()}
+}
+function clearWeekPreview(){
+  weekQuick=null;poolWeekUI.cancelPreview();
+  $('#poolWeekSave').hidden=$('#poolWeekDiscard').hidden=true;
+  $('#poolWeekFeedback').textContent='';
+}
+function clearLeavePreview(){
+  leaveParsed=leaveDraft=null;
+  $('#poolLeaveRepeat').hidden=$('#poolLeaveActions').hidden=true;
+  $('#poolLeaveFeedback').textContent='';
+  renderPoolMonth();
+}
+function resetPoolQuick(){
+  togglePoolQuick('Week',false);togglePoolQuick('Leave',false);
+  $('#poolWeekPhrase').value=$('#poolLeavePhrase').value='';
+  poolWeekUI.collapse();
+}
+$('#myGroupDlg').addEventListener('close',resetPoolQuick);
+$('#poolWeekTextOpen').addEventListener('click',()=>togglePoolQuick('Week',$('#poolWeekText').hidden));
+$('#poolLeaveOpen').addEventListener('click',()=>togglePoolQuick('Leave',$('#poolLeaveQuick').hidden));
+$('#poolWeekDiscard').addEventListener('click',clearWeekPreview);
+$('#poolWeekPhrase').addEventListener('input',clearWeekPreview);
+$('#poolWeekPreview').addEventListener('click',()=>{
+  if(quickBusy||pending)return;
+  const r=poolWeekUI.previewText($('#poolWeekPhrase').value);
+  if(!r)return;
+  weekQuick=r.error?null:db.cur;
+  $('#poolWeekSave').hidden=$('#poolWeekDiscard').hidden=!!r.error;
+  $('#poolWeekFeedback').textContent=r.error||'已在下方標出預覽的日期，尚未儲存。';
+});
+$('#poolWeekSave').addEventListener('click',async()=>{
+  if(quickBusy||pending||!weekQuick||weekQuick!==db.cur)return;
+  quickBusy=true;$('#poolWeekSave').disabled=true;
+  try{
+    if(await poolWeekUI.applyPreview()){clearWeekPreview();$('#poolWeekFeedback').textContent='整週時段已儲存。'}
+    else $('#poolWeekFeedback').textContent='還沒儲存成功。請再預覽確認。';
+  }finally{quickBusy=false;$('#poolWeekSave').disabled=false}
+});
+function parsePoolLeave(raw){
+  const src=raw.normalize('NFKC').replace(/禮拜|星期|周/g,'週').replace(/每個週/g,'每週').replace(/[\s，,。！!?？]/g,'')
+    .replace(/[零〇一二兩三四五六七八九十]+(?=[月日號])/g,(n,i,full)=>full[i-1]==='週'?n:String(RNAvailability.zhNum(n)));
+  const date=src.match(/^(?:我(?:想|要|會|在|希望)?|幫我|請幫我|預計)*(?:(\d{4})[年\/-])?(\d{1,2})(?:月|[\/-])(\d{1,2})(?:日|號)?(?:我|會|要|想|要在這團|請假|不排|不能打|不能參團|沒空)*$/);
+  if(date){
+    const [,y,m,d]=date;let year=y?+y:today.getFullYear(),dt=new Date(year,+m-1,+d);
+    if(!y&&dt<today&&dt.getMonth()===+m-1&&dt.getDate()===+d)dt=new Date(++year,+m-1,+d);
+    if(dt.getFullYear()!==year||dt.getMonth()!==+m-1||dt.getDate()!==+d)return null;
+    return {date:iso(dt)};
+  }
+  const weekday=src.match(/^(?:(?:這|本|下|每)週)?(?:我|幫我|我想|我會|我要|把)?週?([一二三四五六日天])(?:設定成|設成|設定為|固定|我|會|要|就|都|請假|不排|不能打|不能參團|沒空)*$/);
+  if(!weekday||!src.includes('週'))return null;
+  return {weekday:weekday[1]==='天'?6:WD.indexOf(weekday[1]),next:src.startsWith('下週'),fixed:src.startsWith('每週')};
+}
+function previewPoolLeave(){
+  if(!leaveParsed)return;
+  const r=leaveParsed,scope=r.date?'once':$('#poolLeaveScope').value;
+  $('#poolLeaveWeeksLabel').hidden=scope!=='repeat';
+  const n=scope==='repeat'?Number($('#poolLeaveWeeks').value):1;
+  let day=r.date?null:addD(addD(today,-((wdi(today)+6)%7)+(r.next?7:0)),(r.weekday+6)%7);
+  if(scope==='repeat'&&day&&day<today)day=addD(day,7);
+  const dates=scope==='always'?[]:r.date?[r.date]:Array.from({length:Number.isInteger(n)&&n>=1&&n<=16?n:0},(_,i)=>iso(addD(day,i*7)));
+  if(scope!=='always'&&(!dates.length||scope==='repeat'&&n<2||dates.some(d=>d<iso(today)||d>iso(addD(today,120))))){
+    leaveDraft=null;$('#poolLeaveActions').hidden=true;$('#poolLeaveFeedback').textContent='請選今天起 120 天內的日期。若本週該日已過，可以改說「下週」。';renderPoolMonth();return;
+  }
+  leaveDraft={gid:db.cur,dates,day:scope==='always'?r.weekday:null};
+  $('#poolLeaveActions').hidden=false;
+  $('#poolLeaveFeedback').textContent=scope==='always'?'預覽：這團以後固定週'+WD[r.weekday]+'不排（改的是每週時段）。尚未儲存。':'預覽：'+dates.map(d=>dShort(TZ.parseDay(d))).join('、')+'請假。尚未儲存。';
+  if(dates.length){const first=TZ.parseDay(dates[0]);poolMonth=new Date(first.getFullYear(),first.getMonth(),1)}
+  renderPoolMonth();
+}
+$('#poolLeavePhrase').addEventListener('input',clearLeavePreview);
+$('#poolLeaveDiscard').addEventListener('click',clearLeavePreview);
+$('#poolLeaveParse').addEventListener('click',()=>{
+  if(quickBusy||pending)return;
+  clearLeavePreview();leaveParsed=parsePoolLeave($('#poolLeavePhrase').value);
+  if(!leaveParsed){$('#poolLeaveFeedback').textContent='請輸入日期或星期，例如「12 月 19 日請假」或「這週禮拜五不能打」。';return}
+  $('#poolLeaveScope').value=leaveParsed.fixed?'always':'once';
+  $('#poolLeaveScope').options[0].textContent=leaveParsed.next?'只限下週':'只限這週';
+  $('#poolLeaveRepeat').hidden=!!leaveParsed.date;
+  previewPoolLeave();
+});
+$('#poolLeaveScope').addEventListener('change',previewPoolLeave);
+$('#poolLeaveWeeks').addEventListener('input',previewPoolLeave);
+$('#poolLeaveSave').addEventListener('click',async()=>{
+  const draft=leaveDraft,g=G(),uid=db.me;
+  if(quickBusy||pending||!g||!draft||draft.gid!==db.cur)return;
+  quickBusy=true;$('#poolLeaveSave').disabled=true;
+  try{
+    if(draft.day!==null){
+      const w=RNAvailability.clone(gWeek(uid,g));
+      w[draft.day]={...w[draft.day],on:false};
+      if(!DEMO)await poolApi('PUT',gp(draft.gid,'prefs'),{wk:w});
+      (g.wk||={})[uid]=w;
+    }else{
+      const off={...(g.off?.[uid]||{}),...Object.fromEntries(draft.dates.map(d=>[d,true]))};
+      if(!DEMO)await poolApi('PUT',gp(draft.gid,'prefs'),{off});
+      (g.off||={})[uid]=off;
+    }
+    if(DEMO)save();
+    if(g===G()){clearLeavePreview();render();$('#poolLeaveFeedback').textContent='這個群組的請假設定已儲存。'}
+  }catch(e){$('#poolLeaveFeedback').textContent=e.message||'沒有存成功，可以再試一次。'}
+  finally{quickBusy=false;$('#poolLeaveSave').disabled=false}
+});
 $('#reTpl').addEventListener('click',()=>{
   const g=G();if(!g||pending||!g.wk?.[db.me])return;
   if(!confirm('改用平常能玩的時間？會清除這個群組自己的每週時段，不會改帳號設定。'))return;
@@ -1500,12 +1671,33 @@ let sDraft=null,sVer='7.0';
 function resetGroupAdmin(){
   if(!canManagePool())return;
   const g=G();
-  $('#poolWebhook').value='';$('#poolClearHook').checked=false;
-  $('#poolHookState').textContent=g.dcOn?'通知已啟用':'未設定通知';
+  resetPoolHook(g);
   sDraft={raids:g.raids.slice(),open:g.open};
   $('#sSelfFill').checked=!!g.selfFill;$('#sName').value=g.name;$('#sExp').value=g.minExp||0;
   renderSet();
 }
+function editPoolHook(open,focus=false){
+  $('#poolHookFields').hidden=!open;
+  $('#poolHookEdit').setAttribute('aria-expanded',String(open));
+  if(!open){
+    $('#poolWebhook').value='';$('#poolWebhook').disabled=false;$('#poolClearHook').checked=false;
+  }
+  if(focus)(open?$('#poolWebhook'):$('#poolHookEdit')).focus();
+}
+function resetPoolHook(g){
+  const saved=!!g.dcOn,state=$('#poolHookState');
+  state.dataset.saved=String(saved);
+  state.textContent=saved?'已設定':'未設定';
+  state.title=saved?'已儲存 Webhook，未即時確認 Discord 是否仍有效。':'尚未儲存 Discord Webhook';
+  $('#poolClearHookLabel').hidden=!saved;
+  $('#poolHookCancel').hidden=!saved;
+  $('#poolHookEdit').hidden=!saved;
+  editPoolHook(false);
+  if(!saved)editPoolHook(true);
+}
+$('#poolHookEdit').addEventListener('click',()=>editPoolHook($('#poolHookFields').hidden,true));
+$('#poolHookCancel').addEventListener('click',()=>editPoolHook(false,true));
+$('#poolClearHook').addEventListener('change',e=>{$('#poolWebhook').disabled=e.target.checked});
 $('#sReset').addEventListener('click',resetGroupAdmin);
 function memberWants(){const g=G();const cnt={};g.members.forEach(u=>Object.keys(P(u).st||{}).forEach(r=>{if(st(u,r)==='need')cnt[r]=(cnt[r]||0)+1}));return cnt}
 function renderSet(){const cnt=memberWants();
@@ -1749,15 +1941,17 @@ $('#poolAdminForm').addEventListener('submit',e=>{
   e.preventDefault();
   if(pending||!sDraft||!canManagePool())return;
   const g=G(),change={name:$('#sName').value.trim()||g.name,raids:sDraft.raids,open:sDraft.open,selfFill:$('#sSelfFill').checked,minExp:Math.max(0,Math.min(8,Math.floor(+$('#sExp').value)||0))};
+  const hook=$('#poolClearHook').checked?'':$('#poolWebhook').value.trim();
+  const updatesHook=!$('#poolHookFields').hidden&&(!!hook||$('#poolClearHook').checked);
   if(!DEMO){
-    const hook=$('#poolWebhook').value.trim();
-    if(hook||$('#poolClearHook').checked)change.webhook=hook;
     poolCommand(async()=>{
-      await poolApi('PATCH',gp(db.cur,'settings'),change);
-      Object.assign(G(),change);
+      await poolApi('PATCH',gp(db.cur,'settings'),updatesHook?{...change,webhook:hook}:change);
+      Object.assign(g,change);
+      if(updatesHook)g.dcOn=!!hook;
       resetGroupAdmin();
     },'群組設定已儲存');return;
   }
+  if(updatesHook)g.dcOn=!!hook;
   Object.assign(g,change);save();render();resetGroupAdmin();toast('群組設定已儲存',1);
 });
 addEventListener('rn-raid-status-changed',e=>{
