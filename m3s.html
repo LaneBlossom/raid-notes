@@ -69,6 +69,31 @@ html :is(header.gn > .gn-in,.bar > .bari).rn-dock-ready{max-width:1560px}
 </style></head>
 <body>
 <style>.rn-mit-dialog{box-sizing:border-box;width:min(860px,calc(100vw - 22px));max-height:calc(100dvh - 32px);overflow:auto;padding:clamp(14px,3vw,28px);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px}.rn-mit-dialog::backdrop{background:#111a2aaa}.rn-mit-dialog h2{margin-top:0}.rn-mit-dialog textarea,.rn-mit-dialog select{width:100%;box-sizing:border-box;color:var(--fg);background:var(--bg);border:1px solid var(--line);padding:7px;border-radius:4px;font:inherit}.rn-mit-dialog textarea{resize:vertical;min-height:100px}.rn-mit-help{color:var(--muted);display:block}.rn-mit-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:15px}.rn-mit-actions button{padding:.55em .8em}.rn-mit-row{border:1px solid var(--line);padding:10px;margin-bottom:9px;border-radius:5px;overflow-wrap:anywhere}.rn-mit-row.needs-review{border-left:3px solid #e4a62d}.rn-mit-fields{display:grid;grid-template-columns:2fr 1fr 1.5fr;gap:8px;margin:6px 0}.rn-mit-fields label,.rn-mit-fields select{min-width:0}.rn-mit-fields span{display:block;font-size:.88em}.rn-mit-keep{display:inline-flex;align-items:center;gap:6px;margin-top:4px}.rn-mit-status{min-height:1em}.rn-mit-raw{font-weight:600}@media(max-width:560px){.rn-mit-fields{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}.rn-mit-fields label:first-child{grid-column:1/-1}}
+
+.rn-edit-entry{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap;margin:10px 0;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--fg)}
+.rn-edit-entry-label{display:grid;gap:2px}.rn-edit-entry-label small{color:var(--muted);font-size:.8em}
+.rn-edit-entry-actions{display:flex;flex-wrap:wrap;gap:6px}
+.rn-edit-entry-actions button{min-height:36px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg);padding:5px 10px;font:inherit;cursor:pointer}
+html body .rn-edit-entry-actions .rn-mit-launch{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--panel));color:var(--fg);font-weight:800}
+html body .rn-edit-entry-actions #edit-btn[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:-2px;font-weight:700}
+#edbar .edtxt{flex-basis:100%}
+#edbar .rn-ed-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;width:100%;gap:8px}
+.rn-ed-group{min-width:0;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg)}
+.rn-ed-group strong{display:block;margin-bottom:5px;font-size:12px;color:var(--muted)}
+.rn-ed-actions,.rn-ed-actions .edhist{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+#edbar .rn-ed-actions #ed-reset{border-style:dashed}
+#edbar .rn-ed-finish #ed-done{max-width:100%;white-space:normal}
+.rn-mit-input-actions{display:flex;justify-content:flex-start;margin:8px 0}
+.rn-mit-dialog .rn-mit-actions{position:sticky;bottom:0;padding:8px 0 3px;border-top:1px solid var(--line);background:var(--panel)}
+.rn-mit-dialog .rn-mit-actions button,.rn-mit-dialog .rn-mit-input-actions button{min-height:38px}
+.rn-mit-dialog [hidden]{display:none!important}
+@media(max-width:650px){
+  .rn-edit-entry-actions{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);width:100%}
+  .rn-edit-entry-actions button{min-height:44px}
+  #edbar .rn-ed-groups{grid-template-columns:1fr}
+  #edbar .rn-ed-actions button:not(.qbtn),.rn-mit-dialog .rn-mit-actions button,.rn-mit-dialog .rn-mit-input-actions button{min-height:44px}
+  #edbar .qbtn{width:40px;height:40px}
+}
 </style><style>
 .rn-mech-tag{border:1px solid var(--line);border-radius:4px!important}
 .rn-hide-mech-tags .rn-mech-tag{display:none!important}
@@ -1481,22 +1506,63 @@ const MitText=(()=>{
   const sec=s=>{const m=String(s).match(/(\d{1,2}):([0-5]\d)(?!\d)/);return m?+m[1]*60 + +m[2]:null};
   const trim=s=>s.replace(/^[\s:：→⇒➜➡,、;|—–-]+|[\s:：→⇒➜➡,、;|—–-]+$/g,'');
   const names=r=>[r.name,r.full].filter(Boolean);
-  function rowsFor(label,rows){
-    const phase=label.match(/^(P\d+(?:\.\d+)?)(?=\s|:|$)/i);
-    if(phase)label=trim(label.slice(phase[0].length));
-    const time=sec(label), title=key(trim(label.replace(/[\[(]?\d{1,2}:[0-5]\d[\])]?/,'')));
-    let pool=phase?rows.filter(r=>r.part?.split(/\s/)[0].toLowerCase()===phase[1].toLowerCase()):rows;
-    if(title){
-      const exact=pool.filter(r=>names(r).some(n=>key(n)===title));
-      pool=exact.length?exact:pool.filter(r=>names(r).some(n=>key(n).includes(title)));
-      if(!pool.length)return {id:'',choices:[]};
+  // Colloquial names verified against each duty's own timeline; never applied to another duty.
+  const tea=[
+    ['P2','一龍捲',['龍捲風 ①']],['P2','一水雷或二水雷',['水雷分攤 ①','水雷分攤 ②']],
+    ['P2','二龍捲覆蓋三水雷',['龍捲風 ②'],'在二龍捲下，覆蓋三水雷'],
+    ['P2','雙坦死刑',['雙重火箭飛拳']],['P2','三四龍捲',['龍捲風 ③'],'在三龍捲下，覆蓋四龍捲'],
+    ['P3','一運撞球',['結晶＋撞球']],['P3','二運結束分攤',['淨化熱線']],
+    ['P3','百萬神聖',['超級神聖'],'時間軸寫「超級神聖」，請確認是不是這一招。',true],
+    ['P4','制導',['制導 ①','制導 ②']],
+    ['P4','一測結束對坦死刑',['加重誅罰'],'',false,true],
+    ['P4','二測中間分攤分散',['二測判定'],'時間軸未單列二測中間的分攤／分散，請確認。',true],
+    ['P4','二地火結束站定位後誅連讀條結束前',['株連 ②'],'站定位後、株連讀條結束前下']
+  ];
+  const m8Aliases={'大地之喚':'大地的呼喚','光狼地烈波':'光狼陣','土之魔技 or 風之魔技':'土之魔技','狂暴前連震擊+空間斬':'連震擊'};
+  const plain=s=>key(String(s).replace(/\([^()]*\)/g,''));
+  const heading=r=>r.part?.split(/\s/)[0].toLowerCase();
+  function rowsFor(label,rows,{phase='',half='',fight='',time=null,skill=''}={}){
+    const p=label.match(/^(P\d+(?:\.\d+)?)(?=\s|:|$)/i);
+    if(p){phase=p[1].toUpperCase();label=trim(label.slice(p[0].length))}
+    if(time===null)time=sec(label);
+    const title=trim(label.replace(/[\[(]?\d{1,2}:[0-5]\d[\])]?/,''));
+    const phaseRows=phase?rows.filter(r=>heading(r)===phase.toLowerCase()):rows;
+    const pool=half?phaseRows.filter(r=>r.part?.startsWith(half)):phaseRows;
+    const has=(r,t)=>names(r).some(n=>key(n).includes(key(t)));
+    const found=(matches,opts={})=>({id:matches.length===1&&!opts.review?matches[0].id:'',choices:matches,...opts});
+    if(fight==='tea'){
+      const t=tea.find(([p,l])=>p===phase&&(plain(title)===key(l)||(l.startsWith('二地火結束')&&key(title).startsWith(key('二地火結束站定位後')))));
+      if(t){
+        let matched=pool.filter(r=>t[2].some(k=>has(r,k)));
+        if(t[5])matched=matched.filter(r=>sec(r.time)===99);
+        return found(matched,{hint:t[3]||'',review:!!t[4]});
+      }
+      if(phase==='P4'&&/神聖大審判.*(?:誅連|株連)/.test(title)&&/[一二]地火/.test(title)){
+        const ordinal=title.includes('二地火')?'②':'①';
+        const field=/^(光之心|策動)$/.test(plain(skill)), explicit=/\([^)]*(?:誅連|株連)[^)]*\)/.test(skill);
+        const first=pool.filter(r=>has(r,'神聖大審判')&&has(r,ordinal));
+        const second=pool.filter(r=>has(r,'株連 '+ordinal));
+        return found(field&&!explicit?first:second,{hint:field&&!explicit?'場地減：神聖大審判讀條後':'株連讀條結束前'});
+      }
     }
-    if(time===null)return {id:pool.length===1?pool[0].id:'',choices:pool};
-    pool=pool.map(r=>({r,delta:sec(r.time)===null?Infinity:Math.abs(sec(r.time)-time)})).filter(x=>x.delta<=8).sort((a,b)=>a.delta-b.delta);
-    const near=pool.length?pool.filter(x=>x.delta===pool[0].delta):[];
-    return {id:near.length===1?near[0].r.id:'',choices:near.map(x=>x.r),approx:near.length===1&&near[0].delta!==0};
+    if(fight==='m8s'&&time===3&&key(title)===key('AA+空間斬')){
+      return found(pool.filter(r=>sec(r.time)===15&&has(r,'空間斬')),{approx:true,hint:'00:03 是按鍵時間，覆蓋 00:15 空間斬'});
+    }
+    const alias=fight==='m8s'?m8Aliases[title]:null;
+    const k=key(alias||title),short=plain(title);
+    let matches=pool;
+    if(k){
+      const exact=pool.filter(r=>names(r).some(n=>key(n)===k));
+      matches=exact.length?exact:pool.filter(r=>has(r,k));
+      if(!matches.length&&short&&short!==k)matches=pool.filter(r=>key(r.full||r.name).includes(short));
+    }
+    if(time===null)return found(matches);
+    const near=matches.map(r=>({r,d:sec(r.time)===null?Infinity:Math.abs(sec(r.time)-time)})).filter(x=>x.d<=8).sort((a,b)=>a.d-b.d);
+    if(near.length)return found(near.filter(x=>x.d===near[0].d).map(x=>x.r),{approx:near[0].d!==0});
+    // A name/time disagreement must not silently select the nearest unrelated mechanic.
+    return found(matches.length?matches:pool.filter(r=>sec(r.time)!==null&&Math.abs(sec(r.time)-time)<=8),{review:true,hint:'招式名稱和時間對不上，請選正確的時間軸項目。'});
   }
-  const alias={reprise:'雪仇',reprisal:'雪仇',addle:'昏亂',feint:'牽制',rampart:'鐵壁',幕簾:'聖光幕簾',幕帘:'聖光幕簾',铁壁:'鐵壁',昏乱:'昏亂',牵制:'牽制',行吟:'行吟',桑巴:'防守之桑巴',罩子:'野戰治療陣'};
+  const alias={聖光:'聖光幕簾',解除:'武裝解除',武裝:'武裝戍衛',桑巴:'防守之桑巴',reprise:'雪仇',reprisal:'雪仇',addle:'昏亂',feint:'牽制',rampart:'鐵壁',幕簾:'聖光幕簾',幕帘:'聖光幕簾',铁壁:'鐵壁',昏乱:'昏亂',牵制:'牽制',行吟:'行吟',桑巴:'防守之桑巴',罩子:'野戰治療陣'};
   const skillFor=(input,skills)=>{
     const k=key(input),target=key(Object.hasOwn(alias,k)?alias[k]:input);
     if(!k)return null;
@@ -1506,41 +1572,63 @@ const MitText=(()=>{
     const short=skills.filter(a=>key(a[0]).includes(target));
     return short.length===1?short[0]:null;
   };
-  function parse(text,rows,slots,skillsFor){
-    const out=[];let prev='',truncated=false;
-    const add=(raw,label,s,name)=>{
+  const rolePattern=()=>/(?<![A-Za-z0-9])(MT|ST|H[12]|D[1-4])(?![A-Za-z0-9])/gi;
+  function parse(text,rows,slots,skillsFor,{fight=''}={}){
+    const out=[];const notes=[];let last=null,phase='',half='',truncated=false;
+    const split=s=>trim(s).split(/[+、,;|/]/).map(trim).filter(Boolean);
+    const add=(raw,label,time,s,input)=>{
       if(out.length>=160){truncated=true;return}
-      const match=label?rowsFor(label,rows):{id:'',choices:[]};
+      const remarks=[...input.matchAll(/\(([^()]*)\)/g)].map(m=>m[1]);
+      const name=trim(input.replace(/\([^()]*\)/g,''));
+      const match=label||time!==null?rowsFor(label,rows,{phase:last?.phase||phase,half,fight,time,skill:input}):{id:'',choices:[]};
       let k=s?skillFor(name,skillsFor(s)):null;
       if(!s&&name){
         const eligible=slots.map(slot=>[slot,skillFor(name,skillsFor(slot))]).filter(x=>x[1]);
         if(eligible.length===1)[s,k]=eligible[0];
       }
-      out.push({raw,label,id:match.id,choices:match.choices,approx:match.approx,s,k:k?.[0]||'',typed:name});
+      out.push({raw,label,id:match.id,choices:match.choices,approx:match.approx,hint:match.hint||'',s,k:k?.[0]||'',typed:name,remarks,time});
     };
     for(const line of String(text).split(/\r?\n/)){
-      const raw=clean(line).replace(/^(?:[-*•>]+\s*)+/,''); if(!raw)continue;
-      const roles=[...raw.matchAll(/(?<![A-Za-z0-9])(MT|ST|H[12]|D[1-4])(?![A-Za-z0-9])/gi)];
-      const split=s=>trim(s).split(/[+、,;|/]/).map(trim).filter(Boolean);
-      if(roles.length){
-        const label=trim(raw.slice(0,roles[0].index)); if(label)prev=label;
-        roles.forEach((r,i)=>{
-          const skills=split(raw.slice(r.index+r[0].length,roles[i+1]?.index??raw.length));
-          for(const n of (skills.length?skills:['']))add(raw,label||prev,r[0].toUpperCase(),n);
-        });
-      }else{
-        const arrow=raw.match(/[→⇒➜➡]|->/);
-        const time=raw.match(/^(?:P\d+(?:\.\d+)?\s+)?\[?\d{1,2}:[0-5]\d\]?/i);
-        const colon=!time&&raw.match(/^([^:]+):(.+)$/);
-        const target=arrow?trim(raw.slice(0,arrow.index)):time?time[0]:colon?trim(colon[1]):'';
-        const remainder=arrow?trim(raw.slice(arrow.index+arrow[0].length)):time?trim(raw.slice(time[0].length)):colon?trim(colon[2]):'';
-        if(target){prev=target;if(remainder)for(const n of split(remainder))add(raw,prev,'',n);}
-        else if(rowsFor(raw,rows).choices.length){prev=raw;}
-        else {const parts=split(raw);for(const n of (parts.length?parts:[raw]))add(raw,prev,'',n);}
+      const raw=clean(line).replace(/^(?:[-*•>]+\s*)+/,'');if(!raw)continue;
+      const header=raw.match(/^(P\d+(?:\.\d+)?)\s*(?::)?$/i);
+      if(header){phase=header[1].toUpperCase();last=null;continue}
+      if(/^◆/.test(raw)){
+        if(fight==='m8s'){half=/前半|門神/.test(raw)?'前半':/後半|本體/.test(raw)?'後半':half}
+        last=null;continue;
       }
+      if(/^(?:\(|🔶|✨|↑|※)/u.test(raw)){notes.push(line.trim());continue}
+      let txt=raw;
+      const start=txt.match(/^(?:(P\d+(?:\.\d+)?)\s+)?\[?(\d{1,2}:[0-5]\d)\]?(?=\s|:|$)\s*:?\s*/i);
+      const time=start?sec(start[2]):null;
+      if(start)txt=txt.slice(start[0].length);
+      let label='',body=txt;
+      // Split label from assignments before looking for roles, particularly when a label's annotation mentions MT/ST.
+      const sep=txt.match(/^.+?(?::|→|->)/);
+      if(sep){label=trim(sep[0].replace(/(?::|→|->)$/,''));body=txt.slice(sep[0].length)}
+      else{
+        const r=[...txt.matchAll(rolePattern())][0];
+        if(r){label=trim(txt.slice(0,r.index));body=txt.slice(r.index)}
+      }
+      const searchable=body.replace(/\([^()]*\)/g,s=>' '.repeat(s.length));
+      const roles=[...searchable.matchAll(rolePattern())];
+      if(label||time!==null){last={label,time,phase:start?.[1]?.toUpperCase()||phase}}
+      if(roles.length){
+        roles.forEach((r,i)=>{
+          const span=body.slice(r.index+r[0].length,roles[i+1]?.index??body.length);
+          // Never split commas which are part of a timing annotation.
+          const parts=span.split(/[+、,;|/](?![^()]*\))/).map(trim).filter(Boolean);
+          for(const n of(parts.length?parts:['']))add(raw,last?.label||'',last?.time??null,r[0].toUpperCase(),n);
+        });
+      }else if(sep||start){
+        if(body.trim())for(const n of split(body))add(raw,label,time,'',n);
+      }else if(rowsFor(raw,rows,{phase,half,fight}).choices.length){
+        last={label:raw,time:null,phase};
+      }else if(split(raw).some(n=>slots.some(s=>skillFor(n,skillsFor(s))))){
+        for(const n of split(raw))add(raw,last?.label||'',last?.time??null,'',n);
+      }else notes.push(line.trim());
       if(truncated)break;
     }
-    out.truncated=truncated;return out;
+    out.truncated=truncated;out.notes=notes;return out;
   }
   function merge(picks,current){
     const changes=new Map();let count=0;
@@ -1551,7 +1639,7 @@ const MitText=(()=>{
     }
     return {changes,count};
   }
-  return {parse,merge};
+  return {parse,merge,skillFor};
 })();
 if(typeof module==='object'&&module.exports)module.exports=MitText;
 
@@ -1559,26 +1647,40 @@ if(typeof module==='object'&&module.exports)module.exports=MitText;
 (function mountMitText(){
   const anchor=document.getElementById("ed-import");
   if(!anchor)return;
-  const launch=el("button",null,"貼文字排減傷");launch.type="button";launch.id="rn-mit-text";anchor.before(launch);
+  const launch=el("button","rn-mit-launch","貼文字排減傷");launch.type="button";launch.id="rn-mit-text";launch.setAttribute("aria-haspopup","dialog");
+  const editButton=document.getElementById("edit-btn"),displayControls=editButton?.closest(".controls");
+  if(displayControls&&editButton){
+    const entry=el("section","rn-edit-entry");entry.setAttribute("aria-label","減傷筆記");
+    const header=el("div","rn-edit-entry-label");header.append(el("strong",null,"減傷筆記"),el("small",null,"貼整段排程，或逐招手動編輯"));
+    const methods=el("div","rn-edit-entry-actions");methods.append(launch,editButton);
+    entry.append(header,methods);displayControls.before(entry);
+  }else anchor.before(launch);
   const dialog=el("dialog","rn-mit-dialog");dialog.setAttribute("aria-labelledby","rn-mit-title");document.body.append(dialog);
   const title=el("h2",null,"貼文字排減傷");title.id="rn-mit-title";
-  const help=el("p",null,"每行先寫時間或王的招式，再寫站位和減傷技能。同一招可加多個站位，技能用「＋」分開。");
+  const help=el("p",null,"每行先寫時間或王的招式，再寫站位和減傷技能。可用 P2、P3 分段；同一招可寫多個站位。括號和補充說明會保留給你對照。");
   const example=el("p","rn-mit-help");
   const input=el("textarea");input.setAttribute("aria-label","貼上減傷文字");input.maxLength=20000;input.rows=6;
   const status=el("p","rn-mit-status");status.setAttribute("aria-live","polite");
   const review=el("div","rn-mit-review");review.hidden=true;
+  const extra=el("details","rn-mit-help");extra.hidden=true;
+  const pressOption=el("label","rn-mit-keep");const press=el("input");press.type="checkbox";
+  pressOption.append(press,document.createTextNode("帶入原文按鍵時間（不覆蓋既有）"));pressOption.hidden=true;
   const actions=el("div","rn-mit-actions");
   const btn=(text,fn,cls)=>{const b=el("button",cls,text);b.type="button";b.onclick=fn;return b};
   const cancel=btn("取消",()=>dialog.close()),read=btn("辨識並預覽",preview,"primary"),apply=btn("確定套用",commit,"primary");apply.disabled=true;
-  actions.append(cancel,read,apply);dialog.append(title,help,example,input,status,review,actions);
+  const inputActions=el("div","rn-mit-input-actions");inputActions.append(read);
+  actions.append(cancel,apply);dialog.append(title,help,example,input,inputActions,status,extra,review,pressOption,actions);
   let rows=[],controls=[],truncated=false;
+  const file=location.pathname.split('/').pop()||'';
+  const fight=/^tea(?:-blank)?\.html$/.test(file)?'tea':/^m8s(?:-blank|-tour)?\.html$/.test(file)?'m8s':'';
+  const fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
   const skills=s=>skillsOf(jobOf(s));
   const label=r=>r.part+" · "+r.time+" "+r.name;
   function field(lbl){
     const lab=el("label"),sel=el("select");lab.append(el("span",null,lbl),sel);return [lab,sel];
   }
   function option(sel,value,text){const o=el("option",null,text);o.value=value;sel.append(o);}
-  function empty(){controls=[];review.replaceChildren();review.hidden=true;status.textContent="";apply.disabled=true;}
+  function empty(){controls=[];review.replaceChildren();review.hidden=true;extra.hidden=true;pressOption.hidden=true;press.checked=false;status.textContent="";apply.disabled=true;}
   input.addEventListener("input",empty);
   launch.onclick=()=>{
     let part='';
@@ -1592,7 +1694,9 @@ if(typeof module==='object'&&module.exports)module.exports=MitText;
   function preview(){
     empty();
     if(!input.value.trim()){status.textContent="先貼上要整理的文字。";return;}
-    const parsed=MitText.parse(input.value,rows,SLOTS,skills);truncated=parsed.truncated;
+    const parsed=MitText.parse(input.value,rows,SLOTS,skills,{fight});truncated=parsed.truncated;
+    if(parsed.notes.length){extra.replaceChildren(el("summary",null,"原文補充說明（"+parsed.notes.length+" 則，不自動套用）"),...parsed.notes.map(x=>el("p",null,x)));extra.hidden=false}
+    pressOption.hidden=!parsed.some(x=>x.time!==null);
     if(!parsed.length){status.textContent="還沒有讀到減傷技能，請在時間或招式後面加上站位與技能。";return;}
     for(const p of parsed){
       const block=el("div","rn-mit-row"),line=el("div","rn-mit-raw",p.raw),fields=el("div","rn-mit-fields");
@@ -1616,16 +1720,22 @@ if(typeof module==='object'&&module.exports)module.exports=MitText;
         if(!ready)keep.checked=false;
         else if(reset)keep.checked=true;
         const notes=[];
-        if(!row.value)notes.push(p.choices.length>1?"有多個相符的招式，請選要套用哪一個":"找不到時間或招式，請手動選");
+        if(!row.value)notes.push(p.choices.length?"請確認並選要套用的招式":"找不到時間或招式，請手動選");
         else if(p.approx&&row.value===p.id)notes.push("對應到附近的時間，請確認");
         if(!slot.value)notes.push("請選站位");
-        if(!skill.value)notes.push(p.typed?"未辨識「"+p.typed+"」，請選技能":"請選技能");
+        if(!skill.value){
+          const other=p.typed&&typeof JOBS==='object'?Object.keys(JOBS).filter(j=>MitText.skillFor(p.typed,skillsOf(j))):[];
+          notes.push(other.length&&slot.value?"「"+p.typed+"」屬於"+other.map(j=>JOBS[j].n).join("／")+"，與 "+slot.value+" 的隊伍職業不符；請先核對隊伍職業。":p.typed?"未辨識「"+p.typed+"」，請選技能":"請選技能");
+        }
+        if(p.hint)notes.push(p.hint);
+        if(p.time!==null)notes.push("原文時間 "+fmt(p.time));
+        if(p.remarks.length)notes.push(p.remarks.join("；"));
         guidance.textContent=notes.join("；");
         block.classList.toggle("needs-review",!ready);update();
       }
       const keepLabel=el("label","rn-mit-keep");keepLabel.append(keep,document.createTextNode("套用這筆"));
       fields.append(rl,sl,kl);block.append(line,fields,guidance,keepLabel);review.append(block);
-      controls.push({row,slot,skill,keep});
+      controls.push({row,slot,skill,keep,time:p.time});
       setSkills(p.k);check(true);
       row.onchange=skill.onchange=()=>check(true);
       slot.onchange=()=>{const prev=skill.value;setSkills(prev||p.k);check(true)};
@@ -1640,18 +1750,26 @@ if(typeof module==='object'&&module.exports)module.exports=MitText;
     apply.disabled=!selected;
   }
   function commit(){
-    const picks=[];
+    const picks=[],times=new Map();
     for(const x of controls){
       if(!x.keep.checked||!Object.hasOwn(ROWBYID,x.row.value)||!SLOTS.includes(x.slot.value))continue;
       const k=skills(x.slot.value).find(s=>s[0]===x.skill.value);
-      if(k)picks.push({id:x.row.value,s:x.slot.value,k:k[0],t:k[2]});
+      if(k){
+        picks.push({id:x.row.value,s:x.slot.value,k:k[0],t:k[2]});
+        if(press.checked&&x.time!==null){
+          if(!times.has(x.row.value))times.set(x.row.value,new Set());
+          times.get(x.row.value).add(fmt(x.time));
+        }
+      }
     }
     const {changes,count}=MitText.merge(picks,id=>assignOf(ROWBYID[id]));
-    if(count){
+    let pressCount=0;
+    for(const [id,t] of times)if(t.size===1&&!Object.hasOwn(custom.press,id)&&!ROWBYID[id].press){custom.press[id]=[...t][0];pressCount++}
+    if(count||pressCount){
       for(const [id,list] of changes)if(list.length!==assignOf(ROWBYID[id]).length)custom.rows[id]=list;
       saveCustom();applyAssign();render();
     }
-    dialog.close();toastMsg(count?"已新增 "+count+" 筆減傷":"勾選的減傷已存在，沒有重複加",3000);
+    dialog.close();toastMsg(count||pressCount?"已新增 "+count+" 筆減傷"+(pressCount?"，帶入 "+pressCount+" 個按鍵時間":""):"勾選的減傷已存在，沒有重複加",3000);
   }
 })();
 
@@ -2092,6 +2210,12 @@ html[data-skin="pixel"] .mn-it,html[data-skin="pixel"] .mn-it .mn-cd{border-radi
 .mn-dr{border:1px solid color-mix(in srgb,#a855f7 40%,var(--line));border-radius:12px;padding:8px 12px;margin:0 0 10px}.mn-dr summary{cursor:pointer;font-weight:700}.mn-dr summary .ic{color:#a855f7}.mn-dr .mn-body{margin-top:8px;grid-template-columns:1fr}
 .edhist{display:inline-flex;gap:6px;align-items:center}
 .edhist small{color:var(--muted);font-size:11px}
+.rn-note-sync-dialog{box-sizing:border-box;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;color:var(--fg);background:var(--panel,var(--surface));border:1px solid var(--line);padding:16px;border-radius:12px}
+.rn-note-sync-dialog [hidden]{display:none!important}.rn-note-sync-dialog::backdrop{background:#0007}
+.rn-note-sync-dialog button,[data-note-sync-open]{font:inherit;min-height:32px;color:var(--fg);background:var(--chip,var(--surface));border:1px solid var(--line);border-radius:6px;padding:5px 8px;cursor:pointer}
+.rn-sync-actions,.rn-sync-conflict{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.rn-sync-conflict{padding:8px 0;border-top:1px solid var(--line)}.rn-sync-conflict strong{flex-basis:100%}
+@media(max-width:650px){.rn-note-sync-dialog button,[data-note-sync-open]{min-height:44px}}
 </style><script>
 (function(){
 var P=[{"k": "m1sb-", "h": "m1s.html", "c": "M1S", "n": "黑貓", "id": "m1s"}, {"k": "m2sb-", "h": "m2s.html", "c": "M2S", "n": "蜂蜂小甜心", "id": "m2s"}, {"k": "m3sb-", "h": "m3s.html", "c": "M3S", "n": "野蠻炸彈", "id": "m3s"}, {"k": "m4sb-", "h": "m4s.html", "c": "M4S", "n": "狡雷", "id": "m4s"}, {"k": "m5sb-", "h": "m5s.html", "c": "M5S", "n": "青蛙舞者", "id": "m5s"}, {"k": "m6sb-", "h": "m6s.html", "c": "M6S", "n": "糖彩狂潮", "id": "m6s"}, {"k": "m7sb-", "h": "m7s.html", "c": "M7S", "n": "野蠻憎惡", "id": "m7s"}, {"k": "m8sb-", "h": "m8s-blank.html", "c": "M8S", "n": "呼嘯之劍", "id": "m8s"}, {"k": "m9sb-", "h": "m9s.html", "c": "M9S", "n": "致命美人", "id": "m9s"}, {"k": "m10sb-", "h": "m10s.html", "c": "M10S", "n": "極限兄弟", "id": "m10s"}, {"k": "m11sb-", "h": "m11s.html", "c": "M11S", "n": "霸王", "id": "m11s"}, {"k": "m12sb-", "h": "m12s.html", "c": "M12S", "n": "林德布魯姆", "id": "m12s"}, {"k": "necronxb-", "h": "necronx.html", "c": "EX", "n": "極永恆黑暗", "id": "necronx"}, {"k": "necronempty-", "h": "necronx-blank.html", "c": "EX", "n": "極永恆黑暗", "id": "necronx"}, {"k": "seiryuun-", "h": "seiryu-un.html", "c": "幻", "n": "青龍征魂戰", "id": "seiryu-un"}, {"k": "cloudofdarknesschaotic-", "h": "cloud-of-darkness-chaotic.html", "c": "滅", "n": "黑暗之雲激鬥戰", "id": "cloud-of-darkness-chaotic"}, {"k": "forkedtowerblood-", "h": "forked-tower-blood.html", "c": "力之塔", "n": "兩歧塔・新月島", "id": "forked-tower-blood"}, {"k": "ucobb-", "h": "ucob.html", "c": "UCOB", "n": "絕巴哈", "id": "ucob"}, {"k": "uwub-", "h": "uwu.html", "c": "UWU", "n": "絕神兵", "id": "uwu"}, {"k": "teab-", "h": "tea-blank.html", "c": "TEA", "n": "絕亞歷山大", "id": "tea"}, {"k": "dsrb-", "h": "dsr.html", "c": "DSR", "n": "絕龍詩", "id": "dsr"}, {"k": "topb-", "h": "top.html", "c": "TOP", "n": "絕歐米茄", "id": "top"}, {"k": "frub-", "h": "fru.html", "c": "FRU", "n": "絕伊甸", "id": "fru"}, {"k": "dmub-", "h": "dmu.html", "c": "DMU", "n": "Dancing Mad（國際服 7.51）", "id": "dmu"}, {"k": "m8s-", "h": "m8s.html", "c": "M8S", "n": "呼嘯之劍（版主筆記）", "id": "m8s"}, {"k": "tea-", "h": "tea.html", "c": "TEA", "n": "絕亞歷山大（版主筆記）", "id": "tea"}];
@@ -2119,15 +2243,15 @@ function fill(box){
   h+='</div><div class="mn-sec"><h4><i class="ic ic-user"></i>個人筆記</h4>';
   if(ms.length)ms.slice(0,12).forEach(function(x){h+='<div class="mn-row"><a class="mn-it" href="'+x.p.h+(x.role!=='team'?'#'+x.role:'')+'"><span class="mn-cd">'+esc(x.p.c)+'</span><b>'+esc(x.p.n)+'</b><span class="mn-tg">'+(SL[x.role]||'全隊')+'</span><small>'+esc(x.bits.join('・'))+(x.t?'・'+ago(x.t):'')+'</small></a><button type="button" class="mn-del" data-del="'+x.p.k+'" title="刪除這份筆記">&times;</button></div>'});
   else h+='<p class="mn-empty">還沒有編輯過的筆記。打開任一副本的小抄按「編輯減傷」，改過的就會出現在這裡（常用的排前面）。</p>';
-  h+='<p class="mn-soon">按 &times; 可以刪除；筆記存在這台瀏覽器。</p></div>';
+  h+='<p class="mn-soon">按 &times; 可以刪除；未啟用同步時，筆記只存在這台瀏覽器。'+(new URLSearchParams(location.search).has("demo")||location.pathname.endsWith("/m8s-tour.html")?"":' <button type="button" data-note-sync-open>筆記同步</button>')+'</p></div>';
   box.innerHTML=h}
 function del(k){try{Object.keys(localStorage).filter(function(x){return x.indexOf(k)===0}).forEach(function(x){localStorage.removeItem(x)})}catch(e){}
   try{var q=indexedDB.open('raid-notes',1);q.onsuccess=function(){try{q.result.transaction('imgs','readwrite').objectStore('imgs').delete(k+'img')}catch(e){}}}catch(e){}}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.mn-del');if(!b)return;e.preventDefault();e.stopPropagation();
   if(!b.classList.contains('arm')){document.querySelectorAll('.mn-del.arm').forEach(function(x){x.classList.remove('arm');x.innerHTML='&times;'});b.classList.add('arm');b.textContent='確定刪除？';return}
-  del(b.dataset.del);all();if(location.pathname.indexOf(P.filter(function(p){return p.k===b.dataset.del})[0].h)>=0)location.reload()},true);
+  del(b.dataset.del);dispatchEvent(new CustomEvent("rn-note-delete",{detail:b.dataset.del}));all();if(location.pathname.indexOf(P.filter(function(p){return p.k===b.dataset.del})[0].h)>=0)location.reload()},true);
 function all(){document.querySelectorAll('.mn-body').forEach(fill)}
-all();addEventListener('storage',all);addEventListener('rn-user-changed',all);addEventListener('rn-notes-changed',all);
+all();addEventListener('storage',all);addEventListener('rn-user-changed',all);addEventListener('rn-notes-changed',all);addEventListener('rn-notes-synced',all);
 document.querySelectorAll('[data-cat="mine"] > button').forEach(function(b){b.addEventListener('mouseenter',all);b.addEventListener('click',all)});
 })();
 </script><script>
@@ -2142,7 +2266,21 @@ var bx=document.querySelector("#edbar .edbtns"),dn=document.getElementById("ed-d
 var w=document.createElement("span");w.className="edhist";
 var u=document.createElement("button");u.type="button";u.textContent="↶ 復原";u.title="復原上一步（Ctrl+Z）";
 var d=document.createElement("button");d.type="button";d.textContent="放棄這次編輯";
-w.append(u,d);bx.insertBefore(w,bx.firstChild);
+w.append(u,d);
+function editGroup(label,items,cls){
+  var group=document.createElement("div");group.className="rn-ed-group "+(cls||"");group.setAttribute("role","group");group.setAttribute("aria-label",label);
+  var h=document.createElement("strong");h.textContent=label;
+  var tools=document.createElement("div");tools.className="rn-ed-actions";items.filter(Boolean).forEach(function(x){tools.append(x)});
+  group.append(h,tools);return group;
+}
+var importButton=document.getElementById("ed-import"),exportButton=document.getElementById("ed-export"),reset=document.getElementById("ed-reset"),q=document.getElementById("sop-q");
+bx.append(
+  editGroup("分享與備份",[importButton,exportButton,q?.closest(".sophelp")||q],"rn-ed-share"),
+  editGroup("復原與重設",[w,reset],"rn-ed-history"),
+  editGroup("結束編輯",[dn],"rn-ed-finish")
+);bx.classList.add("rn-ed-groups");
+var editorText=document.querySelector("#edbar .edtxt");
+if(editorText)for(var child of editorText.childNodes)if(child.nodeType===Node.TEXT_NODE)child.textContent=child.textContent.replace("改動只存在你自己的瀏覽器。","改動會先存到這台瀏覽器。");
 var tip=document.createElement("small");tip.style.cssText="display:block;margin-top:4px;color:var(--muted)";tip.textContent="每改一格都會自動存。改錯按「↶ 復原」，整個不要按「放棄這次編輯」。";
 document.querySelector("#edbar .edtxt").append(tip);
 function ui(){u.disabled=!stack.length;d.disabled=snap===null||snap===cur;u.style.opacity=u.disabled?.45:1;d.style.opacity=d.disabled?.45:1}
@@ -2152,7 +2290,160 @@ var eb=document.getElementById("edit-btn");
 new MutationObserver(function(){var on=eb.getAttribute("aria-pressed")==="true";if(on&&snap===null){snap=cur;stack=[];ui()}if(!on)snap=null}).observe(eb,{attributes:true,attributeFilter:["aria-pressed"]});
 document.addEventListener("keydown",function(e){if(!editing)return;var t=e.target;if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable))return;
   if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==="z"||e.key==="Z")){e.preventDefault();u.click()}});
+addEventListener("rn-note-reload",function(e){if(PFX!==e.detail||editing)return;location.reload()});
 dn.textContent="儲存並結束編輯";ui();
+})();
+</script><script>/* Account sync with one-time confirmation for legacy local notes. */
+(()=>{
+'use strict';
+const pages=[{"k": "m1sb-", "h": "m1s.html", "c": "M1S", "n": "黑貓", "id": "m1s"}, {"k": "m2sb-", "h": "m2s.html", "c": "M2S", "n": "蜂蜂小甜心", "id": "m2s"}, {"k": "m3sb-", "h": "m3s.html", "c": "M3S", "n": "野蠻炸彈", "id": "m3s"}, {"k": "m4sb-", "h": "m4s.html", "c": "M4S", "n": "狡雷", "id": "m4s"}, {"k": "m5sb-", "h": "m5s.html", "c": "M5S", "n": "青蛙舞者", "id": "m5s"}, {"k": "m6sb-", "h": "m6s.html", "c": "M6S", "n": "糖彩狂潮", "id": "m6s"}, {"k": "m7sb-", "h": "m7s.html", "c": "M7S", "n": "野蠻憎惡", "id": "m7s"}, {"k": "m8sb-", "h": "m8s-blank.html", "c": "M8S", "n": "呼嘯之劍", "id": "m8s"}, {"k": "m9sb-", "h": "m9s.html", "c": "M9S", "n": "致命美人", "id": "m9s"}, {"k": "m10sb-", "h": "m10s.html", "c": "M10S", "n": "極限兄弟", "id": "m10s"}, {"k": "m11sb-", "h": "m11s.html", "c": "M11S", "n": "霸王", "id": "m11s"}, {"k": "m12sb-", "h": "m12s.html", "c": "M12S", "n": "林德布魯姆", "id": "m12s"}, {"k": "necronxb-", "h": "necronx.html", "c": "EX", "n": "極永恆黑暗", "id": "necronx"}, {"k": "necronempty-", "h": "necronx-blank.html", "c": "EX", "n": "極永恆黑暗", "id": "necronx"}, {"k": "seiryuun-", "h": "seiryu-un.html", "c": "幻", "n": "青龍征魂戰", "id": "seiryu-un"}, {"k": "cloudofdarknesschaotic-", "h": "cloud-of-darkness-chaotic.html", "c": "滅", "n": "黑暗之雲激鬥戰", "id": "cloud-of-darkness-chaotic"}, {"k": "forkedtowerblood-", "h": "forked-tower-blood.html", "c": "力之塔", "n": "兩歧塔・新月島", "id": "forked-tower-blood"}, {"k": "ucobb-", "h": "ucob.html", "c": "UCOB", "n": "絕巴哈", "id": "ucob"}, {"k": "uwub-", "h": "uwu.html", "c": "UWU", "n": "絕神兵", "id": "uwu"}, {"k": "teab-", "h": "tea-blank.html", "c": "TEA", "n": "絕亞歷山大", "id": "tea"}, {"k": "dsrb-", "h": "dsr.html", "c": "DSR", "n": "絕龍詩", "id": "dsr"}, {"k": "topb-", "h": "top.html", "c": "TOP", "n": "絕歐米茄", "id": "top"}, {"k": "frub-", "h": "fru.html", "c": "FRU", "n": "絕伊甸", "id": "fru"}, {"k": "dmub-", "h": "dmu.html", "c": "DMU", "n": "Dancing Mad（國際服 7.51）", "id": "dmu"}, {"k": "m8s-", "h": "m8s.html", "c": "M8S", "n": "呼嘯之劍（版主筆記）", "id": "m8s"}, {"k": "tea-", "h": "tea.html", "c": "TEA", "n": "絕亞歷山大（版主筆記）", "id": "tea"}];
+if(new URLSearchParams(location.search).has('demo')||location.pathname.endsWith('/m8s-tour.html'))return;
+const byKey=new Map(pages.map(p=>[p.k,p]));
+const ownerKey='rn-note-sync-owner';
+const read=k=>{try{return localStorage.getItem(k)}catch{return null}};
+const parse=s=>{try{return JSON.parse(s)}catch{return null}};
+const session=()=>parse(read('raid-notes-sched'))?.me;
+const enabled=()=>{const a=session();return !!(a?.code&&a.id&&read(ownerKey)===a.id)};
+const paused=a=>!!(a?.id&&read('rn-note-sync-paused:'+a.id));
+const metaKey=(id,k)=>'rn-note-sync:'+id+':'+k;
+const edit=()=>document.getElementById('edit-btn')?.getAttribute('aria-pressed')==='true';
+const pageHere=()=>pages.find(p=>p.h===location.pathname.split('/').pop());
+const canon=x=>!x||typeof x!=='object'?x:Array.isArray(x)?x.map(canon):Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])]));
+const fingerprint=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(canon(x))))),x=>x.toString(16).padStart(2,'0')).join('');
+const note=k=>{
+ const c=parse(read(k+'custom')),tpl=read(k+'tpl');
+ if(c?.v!==1||!(['party','rows','press','notes','pos','tags'].some(x=>Object.keys(c[x]||{}).length)||typeof c.strat==='string'))return null;
+ return {custom:c,tpl:['blank','author','empty'].includes(tpl)?tpl:null};
+};
+function bindEmptyBrowser(){
+ const a=session();
+ if(!a?.id||!a.code||read(ownerKey)||pages.some(p=>note(p.k)))return;
+ // Install the account binding before any new edit can be treated as a legacy note.
+ try{localStorage.setItem(ownerKey,a.id)}catch{}
+}
+let busy=false,timer,conflicts=new Map(),msg='',draw=()=>{};
+function status(s){msg=s;draw()}
+function still(a){return enabled()&&session()?.code===a.code&&session()?.id===a.id}
+async function api(a,method,k='',body){
+ const root=['localhost','127.0.0.1'].includes(location.hostname)?'http://127.0.0.1:8787':'https://raid-notes-api.laneblossom-dev.workers.dev';
+ const r=await fetch(root+'/api/personal-notes'+(k?'/'+encodeURIComponent(k):''),{method,headers:{Authorization:'Bearer '+a.code,...(body?{'Content-Type':'application/json'}:{})},cache:'no-store',body:body?JSON.stringify(body):undefined});
+ const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||'暫時無法同步');e.status=r.status;throw e}return j;
+}
+function saveMeta(a,k,rev,hash){localStorage.setItem(metaKey(a.id,k),JSON.stringify({rev,hash}))}
+function adopt(k,p,updated){
+ if(!p){localStorage.removeItem(k+'custom');localStorage.removeItem(k+'tpl');localStorage.removeItem(k+'mt')}
+ else {localStorage.setItem(k+'custom',JSON.stringify(p.custom));if(p.tpl)localStorage.setItem(k+'tpl',p.tpl);else localStorage.removeItem(k+'tpl');localStorage.setItem(k+'mt',String(updated||Date.now()))}
+ dispatchEvent(new Event('rn-notes-synced'));
+ if(pageHere()?.k===k)setTimeout(()=>{if(!edit())dispatchEvent(new CustomEvent('rn-note-reload',{detail:k}))},700);
+}
+async function run(){
+ if(busy||edit()||!enabled()||paused(session()))return;
+ const a=session();busy=true;conflicts=new Map();status('正在同步…');
+ let failed=0;
+ try{
+  const index=await api(a,'GET');if(!still(a)||edit())return;
+  const remote=new Map(index.notes.map(n=>[n.key,n]));
+  for(const [k] of byKey){
+   if(!still(a)||edit())return;
+   const l=note(k),rm=remote.get(k),m=parse(read(metaKey(a.id,k)));
+   const intentionalEmpty=!!m&&(!!m.deleted||(!l&&parse(read(k+'custom'))?.v===1));
+   if(!l&&!rm)continue;
+   const hash=await fingerprint(l);if(!still(a)||edit())return;
+   try{
+    if(!rm){
+     if(!l)continue;
+     const x=await api(a,'PUT',k,{base:0,payload:l});if(still(a))saveMeta(a,k,x.rev,hash);continue;
+    }
+    if(m?.rev===rm.rev&&m.hash===hash&&!intentionalEmpty)continue;
+    if(m?.rev===rm.rev&&(l||intentionalEmpty)){
+     const x=await api(a,'PUT',k,{base:rm.rev,payload:l});if(still(a))saveMeta(a,k,x.rev,hash);continue;
+    }
+    const cloud=await api(a,'GET',k), cloudHash=await fingerprint(cloud.payload);
+    if(!still(a)||edit())return;
+    if(await fingerprint(note(k))!==hash)continue;
+    if(hash===cloudHash){saveMeta(a,k,cloud.rev,hash);continue}
+    if((!l&&!intentionalEmpty)||m?.hash===hash){
+     // A missing local record might be a cleared browser, not a deletion instruction.
+     if(l&&cloud.payload===null)localStorage.setItem(metaKey(a.id,k)+':backup',JSON.stringify(l));
+     adopt(k,cloud.payload,cloud.updated);saveMeta(a,k,cloud.rev,cloudHash);continue;
+    }
+    conflicts.set(k,{cloud,local:l,hash});
+   }catch(e){failed++}
+  }
+  if(still(a))status(conflicts.size?'有不同版本，還沒有互相覆蓋。':failed?'部分筆記未同步。可再試一次；本機內容還在。':'筆記已同步');
+ }catch(e){if(still(a))status('暫時無法同步，筆記仍在此瀏覽器。')}
+ finally{busy=false;draw()}
+}
+function schedule(){clearTimeout(timer);if(enabled())timer=setTimeout(run,500)}
+const dialog=document.createElement('dialog');
+dialog.className='rn-note-sync-dialog';
+dialog.innerHTML='<h2>個人筆記同步</h2><p>用同一組同步碼，可同步個人筆記文字、減傷軸和自訂設定。圖片仍在原瀏覽器，請另外匯出備份。</p><p>登入後隨帳號同步，不會分享給團員。若此瀏覽器已有舊筆記，會等你確認才加進帳號。</p><p class="rn-sync-status" role="status"></p><div class="rn-sync-conflicts"></div><div class="rn-sync-actions"><button type="button" data-enable>把舊筆記加入帳號</button><button type="button" data-run>立即同步</button><button type="button" data-stop>暫停這台同步</button><button type="button" data-close>關閉</button></div>';
+document.body.append(dialog);
+const $=s=>dialog.querySelector(s);
+draw=()=>{
+ const a=session(),owner=read(ownerKey),other=owner&&a?.id!==owner;
+ $('[data-enable]').hidden=!a?.code||enabled()||!!other;
+ const paused=!!(a?.id&&read('rn-note-sync-paused:'+a.id));
+ $('[data-stop]').hidden=!enabled()||paused;$('[data-run]').hidden=!enabled();
+ $('[data-run]').textContent=paused?'恢復這台同步':'立即同步';
+ dialog.querySelectorAll('[data-run],[data-enable],[data-stop]').forEach(b=>b.disabled=busy||edit());
+ $('.rn-sync-status').textContent=!a?.code?'請先到個人設定登入同步碼。':other?'這個瀏覽器的筆記已綁定另一個帳號。請用另一個瀏覽器同步，避免把筆記混在一起。':enabled()?(edit()?'請先結束編輯再同步。':msg):'這個瀏覽器有尚未加入帳號的舊筆記。確認是你的筆記後，再把它們加入目前的帳號。';
+ const list=$('.rn-sync-conflicts');list.replaceChildren();
+ if(!enabled())return;
+ for(const [k,c] of conflicts){
+  const row=document.createElement('div');row.className='rn-sync-conflict';
+  const title=document.createElement('strong');title.textContent=byKey.get(k).n;row.append(title);
+  for(const [take,label] of [['local','保留這台版本'],['cloud','取用雲端版本'],['save-local','下載本機版'],['save-cloud','下載雲端版']]){
+   const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=busy||edit();
+   b.onclick=()=>resolve(k,c,take);row.append(b);
+  }
+  list.append(row);
+ }
+};
+async function resolve(k,c,take){
+ if(!enabled()||busy||edit())return;
+ const a=session(),l=note(k);
+ if(take.startsWith('save-')){
+  const copy=take==='save-local'?l:c.cloud.payload;
+  if(!copy){status('這一版沒有筆記內容。');return}
+  const url=URL.createObjectURL(new Blob([JSON.stringify({app:'raid-notes',data:copy.custom,tpl:copy.tpl},null,2)],{type:'application/json'}));
+  const b=document.createElement('a');b.href=url;b.download=k+(take==='save-local'?'本機版':'雲端版')+'.json';b.click();setTimeout(()=>URL.revokeObjectURL(url),5000);return;
+ }
+ if(!confirm('確定'+(take==='local'?'保留這台版本並更新雲端':'取用雲端版本並更新這台')+'？建議先下載兩份備份。'))return;
+ busy=true;draw();
+ try{
+  const cloud=await api(a,'GET',k);
+  if(!still(a)||edit()||cloud.rev!==c.cloud.rev||await fingerprint(note(k))!==c.hash)throw new Error('版本又改了，請先重新同步。');
+  if(take==='local'){const x=await api(a,'PUT',k,{base:cloud.rev,payload:l});if(still(a))saveMeta(a,k,x.rev,c.hash)}
+  else {localStorage.setItem(metaKey(a.id,k)+':backup',JSON.stringify(l));const h=await fingerprint(cloud.payload);if(!still(a)||edit())return;adopt(k,cloud.payload,cloud.updated);saveMeta(a,k,cloud.rev,h)}
+  conflicts.delete(k);status('已處理這份筆記。');
+ }catch(e){status(e.message||'暫時無法更新')}
+ finally{busy=false;draw()}
+}
+$('[data-enable]').onclick=()=>{
+ const a=session();if(!a?.id||!a.code||edit()||(read(ownerKey)&&read(ownerKey)!==a.id))return;
+ try{localStorage.setItem(ownerKey,a.id);localStorage.removeItem('rn-note-sync-paused:'+a.id)}catch{status('這個瀏覽器無法儲存設定。');return}
+ run();
+};
+$('[data-run]').onclick=()=>{const a=session();if(a)localStorage.removeItem('rn-note-sync-paused:'+a.id);run()};
+$('[data-stop]').onclick=()=>{const a=session();if(a){localStorage.setItem('rn-note-sync-paused:'+a.id,'1');clearTimeout(timer);status('這台的自動同步已暫停；筆記仍保留。')}};
+$('[data-close]').onclick=()=>dialog.close();
+document.addEventListener('click',e=>{
+ if(!e.target.closest('[data-note-sync-open]'))return;e.preventDefault();
+ draw();if(!dialog.open)dialog.showModal();
+ if(enabled()&&!read('rn-note-sync-paused:'+session().id))schedule();
+});
+addEventListener('rn-note-delete',e=>{
+ if(!enabled()||!byKey.has(e.detail))return;
+ const a=session(),k=metaKey(a.id,e.detail),m=parse(read(k));
+ if(m?.rev)localStorage.setItem(k,JSON.stringify({...m,deleted:true}));
+ scheduleIfRunning();
+});
+function scheduleIfRunning(){bindEmptyBrowser();if(enabled()&&!paused(session()))schedule();if(dialog.open)draw()}
+['rn-notes-changed','rn-user-changed','focus','online'].forEach(e=>addEventListener(e,scheduleIfRunning));
+addEventListener('storage',e=>{if(e.key==='raid-notes-sched'||e.key?.endsWith('-custom'))scheduleIfRunning()});
+const editor=document.getElementById('edit-btn');if(editor)new MutationObserver(()=>{if(!edit())scheduleIfRunning()}).observe(editor,{attributes:true,attributeFilter:['aria-pressed']});
+scheduleIfRunning();
 })();
 </script><style>
 .rn-thm{position:fixed;top:12px;right:12px;z-index:60;font:13px/1.4 "Noto Sans TC",system-ui,sans-serif}
