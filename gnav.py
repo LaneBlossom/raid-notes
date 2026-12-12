@@ -152,5 +152,5 @@ def bar(s, cur, guide=False):
     b = s.index('>', b) + 1 if b >= 0 else s.rindex('<div class="wrap">', 0, i)
     s = s[:b] + html + s[b:]
     j = s.rfind('</body>')
-    U = _uc().CSS + _uc().JS + _mn().CSS + _mn().JS + _mn().EDIT_JS
+    U = _uc().CSS + _uc().JS + _mn().CSS + _mn().JS + _mn().EDIT_JS + _mn().SYNC_JS
     return s + JS + U if j < 0 else s[:j] + JS + U + s[j:]

@@ -3,6 +3,7 @@
 - 編輯：每次改動自動存；加「↶ 復原」「放棄這次編輯」，Ctrl+Z 也能復原。"""
 import json
 import gnav
+from pathlib import Path
 
 PAGES = []
 for k, z, e, groups in gnav.CAT:
@@ -39,6 +40,12 @@ html[data-skin="pixel"] .mn-it,html[data-skin="pixel"] .mn-it .mn-cd{border-radi
 .mn-dr{border:1px solid color-mix(in srgb,#a855f7 40%,var(--line));border-radius:12px;padding:8px 12px;margin:0 0 10px}.mn-dr summary{cursor:pointer;font-weight:700}.mn-dr summary .ic{color:#a855f7}.mn-dr .mn-body{margin-top:8px;grid-template-columns:1fr}
 .edhist{display:inline-flex;gap:6px;align-items:center}
 .edhist small{color:var(--muted);font-size:11px}
+.rn-note-sync-dialog{box-sizing:border-box;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;color:var(--fg);background:var(--panel,var(--surface));border:1px solid var(--line);padding:16px;border-radius:12px}
+.rn-note-sync-dialog [hidden]{display:none!important}.rn-note-sync-dialog::backdrop{background:#0007}
+.rn-note-sync-dialog button,[data-note-sync-open]{font:inherit;min-height:32px;color:var(--fg);background:var(--chip,var(--surface));border:1px solid var(--line);border-radius:6px;padding:5px 8px;cursor:pointer}
+.rn-sync-actions,.rn-sync-conflict{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.rn-sync-conflict{padding:8px 0;border-top:1px solid var(--line)}.rn-sync-conflict strong{flex-basis:100%}
+@media(max-width:650px){.rn-note-sync-dialog button,[data-note-sync-open]{min-height:44px}}
 </style>'''
 
 
@@ -76,15 +83,15 @@ function fill(box){
   h+='</div><div class="mn-sec"><h4><i class="ic ic-user"></i>個人筆記</h4>';
   if(ms.length)ms.slice(0,12).forEach(function(x){h+='<div class="mn-row"><a class="mn-it" href="'+x.p.h+(x.role!=='team'?'#'+x.role:'')+'"><span class="mn-cd">'+esc(x.p.c)+'</span><b>'+esc(x.p.n)+'</b><span class="mn-tg">'+(SL[x.role]||'全隊')+'</span><small>'+esc(x.bits.join('・'))+(x.t?'・'+ago(x.t):'')+'</small></a><button type="button" class="mn-del" data-del="'+x.p.k+'" title="刪除這份筆記">&times;</button></div>'});
   else h+='<p class="mn-empty">還沒有編輯過的筆記。打開任一副本的小抄按「編輯減傷」，改過的就會出現在這裡（常用的排前面）。</p>';
-  h+='<p class="mn-soon">按 &times; 可以刪除；筆記存在這台瀏覽器。</p></div>';
+  h+='<p class="mn-soon">按 &times; 可以刪除；未啟用同步時，筆記只存在這台瀏覽器。'+(new URLSearchParams(location.search).has("demo")||location.pathname.endsWith("/m8s-tour.html")?"":' <button type="button" data-note-sync-open>筆記同步</button>')+'</p></div>';
   box.innerHTML=h}
 function del(k){try{Object.keys(localStorage).filter(function(x){return x.indexOf(k)===0}).forEach(function(x){localStorage.removeItem(x)})}catch(e){}
   try{var q=indexedDB.open('raid-notes',1);q.onsuccess=function(){try{q.result.transaction('imgs','readwrite').objectStore('imgs').delete(k+'img')}catch(e){}}}catch(e){}}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.mn-del');if(!b)return;e.preventDefault();e.stopPropagation();
   if(!b.classList.contains('arm')){document.querySelectorAll('.mn-del.arm').forEach(function(x){x.classList.remove('arm');x.innerHTML='&times;'});b.classList.add('arm');b.textContent='確定刪除？';return}
-  del(b.dataset.del);all();if(location.pathname.indexOf(P.filter(function(p){return p.k===b.dataset.del})[0].h)>=0)location.reload()},true);
+  del(b.dataset.del);dispatchEvent(new CustomEvent("rn-note-delete",{detail:b.dataset.del}));all();if(location.pathname.indexOf(P.filter(function(p){return p.k===b.dataset.del})[0].h)>=0)location.reload()},true);
 function all(){document.querySelectorAll('.mn-body').forEach(fill)}
-all();addEventListener('storage',all);addEventListener('rn-user-changed',all);addEventListener('rn-notes-changed',all);
+all();addEventListener('storage',all);addEventListener('rn-user-changed',all);addEventListener('rn-notes-changed',all);addEventListener('rn-notes-synced',all);
 document.querySelectorAll('[data-cat="mine"] > button').forEach(function(b){b.addEventListener('mouseenter',all);b.addEventListener('click',all)});
 })();
 </script>'''.replace('__PAGES__', json.dumps(PAGES, ensure_ascii=False))
@@ -102,7 +109,21 @@ var bx=document.querySelector("#edbar .edbtns"),dn=document.getElementById("ed-d
 var w=document.createElement("span");w.className="edhist";
 var u=document.createElement("button");u.type="button";u.textContent="↶ 復原";u.title="復原上一步（Ctrl+Z）";
 var d=document.createElement("button");d.type="button";d.textContent="放棄這次編輯";
-w.append(u,d);bx.insertBefore(w,bx.firstChild);
+w.append(u,d);
+function editGroup(label,items,cls){
+  var group=document.createElement("div");group.className="rn-ed-group "+(cls||"");group.setAttribute("role","group");group.setAttribute("aria-label",label);
+  var h=document.createElement("strong");h.textContent=label;
+  var tools=document.createElement("div");tools.className="rn-ed-actions";items.filter(Boolean).forEach(function(x){tools.append(x)});
+  group.append(h,tools);return group;
+}
+var importButton=document.getElementById("ed-import"),exportButton=document.getElementById("ed-export"),reset=document.getElementById("ed-reset"),q=document.getElementById("sop-q");
+bx.append(
+  editGroup("分享與備份",[importButton,exportButton,q?.closest(".sophelp")||q],"rn-ed-share"),
+  editGroup("復原與重設",[w,reset],"rn-ed-history"),
+  editGroup("結束編輯",[dn],"rn-ed-finish")
+);bx.classList.add("rn-ed-groups");
+var editorText=document.querySelector("#edbar .edtxt");
+if(editorText)for(var child of editorText.childNodes)if(child.nodeType===Node.TEXT_NODE)child.textContent=child.textContent.replace("改動只存在你自己的瀏覽器。","改動會先存到這台瀏覽器。");
 var tip=document.createElement("small");tip.style.cssText="display:block;margin-top:4px;color:var(--muted)";tip.textContent="每改一格都會自動存。改錯按「↶ 復原」，整個不要按「放棄這次編輯」。";
 document.querySelector("#edbar .edtxt").append(tip);
 function ui(){u.disabled=!stack.length;d.disabled=snap===null||snap===cur;u.style.opacity=u.disabled?.45:1;d.style.opacity=d.disabled?.45:1}
@@ -112,6 +133,9 @@ var eb=document.getElementById("edit-btn");
 new MutationObserver(function(){var on=eb.getAttribute("aria-pressed")==="true";if(on&&snap===null){snap=cur;stack=[];ui()}if(!on)snap=null}).observe(eb,{attributes:true,attributeFilter:["aria-pressed"]});
 document.addEventListener("keydown",function(e){if(!editing)return;var t=e.target;if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable))return;
   if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==="z"||e.key==="Z")){e.preventDefault();u.click()}});
+addEventListener("rn-note-reload",function(e){if(PFX!==e.detail||editing)return;location.reload()});
 dn.textContent="儲存並結束編輯";ui();
 })();
 </script>'''
+
+SYNC_JS = "<script>" + Path(__file__).with_name("notes_sync.js").read_text(encoding="utf-8").replace("__RN_SYNC_PAGES__", json.dumps(PAGES, ensure_ascii=False)) + "</script>"

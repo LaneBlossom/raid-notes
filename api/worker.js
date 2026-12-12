@@ -772,6 +772,43 @@ async function handle(req, env, ctx) {
   }
 
   const u = await auth(req, env);
+  // Private note rows are always scoped to the authenticated account.
+  if(p==='/api/personal-notes'&&M==='GET'){
+    return {notes:(await env.DB.prepare('SELECT note_key AS key,rev,updated,payload IS NULL AS deleted FROM personal_notes WHERE uid=?').bind(u.id).all()).results};
+  }
+  const notePath=p.match(/^\/api\/personal-notes\/([a-z0-9-]{2,40})$/);
+  if(notePath){
+    const key=notePath[1];
+    if(key==='m8stour-'||!key.endsWith('-'))bad(404,'這個筆記無法同步');
+    if(M==='GET'){
+      const row=await env.DB.prepare('SELECT rev,payload,updated FROM personal_notes WHERE uid=? AND note_key=?').bind(u.id,key).first();
+      if(!row)bad(404,'雲端還沒有這份筆記');
+      return {rev:row.rev,payload:row.payload===null?null:JSON.parse(row.payload),updated:row.updated};
+    }
+    if(M==='PUT'){
+      if(!body||!Number.isSafeInteger(body.base)||body.base<0||body.base>2147483646||!Object.hasOwn(body,'payload'))bad(400,'筆記版本不正確');
+      let payload=null;
+      if(body.payload!==null){
+        const v=body.payload,c=v?.custom;
+        if(!v||typeof v!=='object'||Array.isArray(v)||!c||c.v!==1||Array.isArray(c)||![null,'author','blank','empty'].includes(v.tpl))bad(400,'筆記格式不正確');
+        const map=k=>c[k]===undefined||(c[k]&&typeof c[k]==='object'&&!Array.isArray(c[k]));
+        if(!['party','rows','press','notes','pos','tags'].every(map)||(c.strat!==undefined&&typeof c.strat!=='string'))bad(400,'筆記欄位格式不正確');
+        const valid=(o,depth=0)=>depth<12&&(!o||typeof o!=='object'||Object.entries(o).every(([k,x])=>!['__proto__','constructor','prototype'].includes(k)&&valid(x,depth+1)));
+        if(!valid(c)||Object.keys(c).some(k=>!['v','party','rows','press','notes','pos','tags','strat'].includes(k)))bad(400,'筆記內有不支援的欄位');
+        const all=(value,predicate)=>Object.values(value||{}).every(predicate), str=x=>typeof x==='string';
+        if(!all(c.rows,entries=>Array.isArray(entries)&&entries.every(x=>x&&str(x.s)&&str(x.k)&&(x.t==null||str(x.t))))||
+           !['party','press','notes','pos'].every(k=>all(c[k],str))||!all(c.tags,x=>Array.isArray(x)&&x.every(str)))bad(400,'筆記內容格式不正確');
+        payload=JSON.stringify({custom:c,tpl:v.tpl});
+        if(new TextEncoder().encode(payload).length>96*1024)bad(413,'這份筆記太大，請先匯出備份');
+      }
+      const at=now();
+      const wrote=body.base===0?
+        await env.DB.prepare('INSERT OR IGNORE INTO personal_notes(uid,note_key,rev,payload,updated) SELECT ?,?,1,?,? WHERE (SELECT COUNT(*) FROM personal_notes WHERE uid=?)<80').bind(u.id,key,payload,at,u.id).run():
+        await env.DB.prepare('UPDATE personal_notes SET rev=rev+1,payload=?,updated=? WHERE uid=? AND note_key=? AND rev=?').bind(payload,at,u.id,key,body.base).run();
+      if(!wrote.meta.changes)bad(409,'這份筆記已有另一個版本，或已達同步上限');
+      return {rev:body.base+1,updated:at};
+    }
+  }
   if (p === '/api/pool' || p.startsWith('/api/pool/')) {
     if(!body || typeof body!=='object' || Array.isArray(body)) bad(400,'資料格式不正確');
     return handlePool(p,M,body,u,env,ctx);
