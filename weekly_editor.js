@@ -12,7 +12,7 @@ window.RNAvailability=(()=>{
       const name='週'+WD[k],f=w.from,t=w.to>f?w.to:Math.min(MAX,f+STEP),lo=Math.min(960,f);
       const buttons='<option value="">選日期</option><option value="wd">平日</option><option value="we">週末</option><option value="all">每天</option>'+WD.map((n,i)=>i===k?'':'<option value="'+i+'">週'+n+'</option>').join('');
       const h=['from','to'].map((d,i)=>'<input type="range" data-av-handle="'+d+'" min="'+lo+'" max="'+MAX+'" step="'+STEP+'" value="'+(i?t:f)+'" aria-label="'+name+(i?' 結束時間':' 開始時間')+'">').join('');
-      return '<div class="rn-av-day" data-av-row="'+k+'"><div class="rn-av-title"><b>'+name+'</b><span data-av-summary>'+esc(w.on?range(k,f,t):'不排時段')+'</span><button type="button" data-av-off '+(w.on?'':'disabled')+'>不排這天</button></div>'+
+      return '<div class="rn-av-day" data-av-row="'+k+'"><div class="rn-av-title"><div class="rn-av-when"><b>'+name+'</b><span data-av-summary>'+esc(w.on?range(k,f,t):'不排時段')+'</span></div><button type="button" data-av-off '+(w.on?'':'disabled')+'>不排這天</button></div>'+
        '<div class="rn-av-range" data-lo="'+lo+'"><div class="rn-av-rail"><span></span></div>'+h+'</div>'+
        '<div class="rn-av-inputs"><label>開始<select data-av-from aria-label="'+name+' 開始">'+opt(k,f,0,MAX-STEP)+'</select></label>'+
        '<label>結束<select data-av-to aria-label="'+name+' 結束">'+opt(k,t,f+STEP,MAX)+'</select></label><button type="button" data-av-apply>套用</button>'+

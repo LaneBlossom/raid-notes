@@ -26,6 +26,17 @@ main.pl{--pl-line:color-mix(in srgb,var(--line) 55%,var(--fg) 25%);--tk:#2563eb;
 .pl .sts button.on[data-st2=free]{background:#0d9488}
 .pl .sts button.on[data-st2=today],.pl .sts button.on[data-st2=week]{background:#d97706}.pl .sts button.on[data-st2=busy]{background:#dc2626}
 .pl .stn{font-size:.8rem;color:var(--muted)}.pl .stn b{color:var(--fg)}
+.pl .sts button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+@media(max-width:650px){
+  .pl .stbar{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  .pl #sts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;border:0;border-radius:0;overflow:visible}
+  .pl #sts button,.pl #sts button:first-child{justify-content:center;min-width:0;min-height:44px;padding:4px 6px;white-space:nowrap;border:1px solid var(--pl-line)!important;border-radius:8px!important;color:var(--fg)}
+  .pl #sts button i{flex:none;width:7px;height:7px}
+  .pl #sts button.on{color:#fff}
+  .pl #sts button.on[data-st2=free]{background:#0f766e}
+  .pl #sts button.on[data-st2=today],.pl #sts button.on[data-st2=week]{background:#92400e}
+  .pl #sts button.on[data-st2=busy]{background:#b91c1c}
+}
 .pl .busy{display:inline-flex;border:1px solid var(--pl-line);border-radius:999px;overflow:hidden;background:var(--surface)}
 .pl .busy button{border:0!important;border-radius:0!important;padding:6px 14px;font-size:.86rem;font-weight:700;display:flex;align-items:center;gap:6px;color:var(--muted)}
 .pl .busy button i{width:9px;height:9px;border-radius:50%;background:currentColor;display:inline-block}
@@ -222,7 +233,11 @@ main.pl{--pl-line:color-mix(in srgb,var(--line) 55%,var(--fg) 25%);--tk:#2563eb;
 .pl .glc .nx{padding:6px 10px;border-radius:9px;background:color-mix(in srgb,var(--accent) 10%,transparent);font-size:.86rem}
 .pl .glc .nx.none{background:color-mix(in srgb,var(--fg) 5%,transparent);color:var(--muted)}
 .pl .glc .st3{font-size:.74rem;font-weight:800;padding:1px 8px;border-radius:999px;color:#fff}
-.pl .backl{display:inline-block;margin:0 0 4px;font-size:.86rem;color:var(--accent);text-decoration:none;font-weight:700}
+.pl .group-topline{display:flex;align-items:center;justify-content:space-between;gap:2px 12px;flex-wrap:wrap;margin:-4px 0 14px}
+.pl .group-topline #poolTZ{margin-inline-start:auto;text-align:right}
+.pl .backl{display:inline-flex;align-items:center;min-height:34px;font-size:.86rem;color:var(--accent);text-decoration:none;font-weight:700}
+.pl .backl:hover{text-decoration:underline}
+@media(max-width:650px){.pl .backl{min-height:44px}.pl .group-topline{margin-bottom:12px}}
 html:not([data-theme="dark"]) .pl button{background-color:color-mix(in srgb,var(--fg) 5%,var(--surface,#fff))}
 html:not([data-theme="dark"]) .pl button:not(.on):not(.pri):not(.nowb):hover{background-color:color-mix(in srgb,var(--accent) 12%,var(--surface,#fff))}
 html:not([data-theme="dark"]) .pl button.pri{background:var(--fg);color:var(--bg)}
@@ -419,13 +434,15 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 </section>
 <div class="pv" id="poolNotice" hidden aria-live="polite"></div>
 <div id="gView">
-<div id="poolTZ" class="hint" style="text-align:right;margin:6px 0 10px"></div>
-<a class="backl" id="backG" href="#">← 我的揪團群組</a>
+<div class="group-topline">
+  <a class="backl" id="backG" href="#">← 我的揪團群組</a>
+  <div id="poolTZ" class="hint"></div>
+</div>
 <div class="gh">
   <div class="g-identity"><div class="g-heading"><h1 id="gName"></h1><div id="gRaidLine" aria-label="這團會刷的副本"></div></div><div class="sub" id="gSub"></div></div>
   <div class="rt"><select class="gsel" id="gSel" aria-label="切換群組"></select><button type="button" id="myGroupOpen"><i class="ic ic-gear" aria-hidden="true"></i> 揪團設定</button><button type="button" id="groupAllOpen">坐騎與熟練度</button></div>
 </div>
-<div class="stbar" id="stBar"><span class="stl">我在這群組的狀態</span><div class="sts" id="sts"></div><span class="stn" id="stNote"></span></div>
+<div class="stbar" id="stBar"><span class="stl" id="stBarLabel">我在這群組的狀態</span><div class="sts" id="sts" role="group" aria-labelledby="stBarLabel"></div><span class="stn" id="stNote"></span></div>
 <div class="cols">
 <div>
   <div class="card"><h2>現在就能打 <span class="hint" id="nowHint"></span></h2><div class="rbars" id="rBars"></div>
@@ -459,7 +476,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
   <div class="pool-prefs-tabs" role="group" aria-label="設定分頁">
     <button type="button" data-pool-tab="raids" aria-controls="poolPrefsBody" aria-pressed="true">副本與通知</button>
     <button type="button" data-pool-tab="allraids" aria-controls="poolAllRaids" aria-pressed="false">全部副本</button>
-    <button type="button" data-pool-tab="time" aria-controls="tplDlg" aria-pressed="false">可打時間</button>
+    <button type="button" data-pool-tab="time" aria-controls="tplDlg" aria-pressed="false">可參團時段</button>
     <button type="button" data-pool-tab="jobs" aria-controls="poolPrefsJobs" aria-pressed="false">職業</button>
     <button type="button" data-pool-tab="admin" aria-controls="poolAdminPanel" aria-pressed="false" hidden>群組管理</button>
   </div>
@@ -499,32 +516,25 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
   </div>
   </div>
   <div id="tplDlg" hidden>
-    <div class="rn-av-switch" role="group" aria-label="時間設定範圍">
-      <button type="button" data-pool-time="group" aria-pressed="true">本群週表</button>
-      <button type="button" data-pool-time="month" aria-pressed="false">本群月曆・請假</button>
-      <button type="button" data-pool-time="account" aria-pressed="false">平常能玩的時間</button>
+    <div class="rn-av-switch" role="group" aria-label="可參團時段顯示方式">
+      <button type="button" data-pool-time="group" aria-pressed="true" aria-controls="poolTimeGroup">週顯示</button>
+      <button type="button" data-pool-time="month" aria-pressed="false" aria-controls="poolTimeMonth">月顯示</button>
     </div>
     <div id="poolTimeGroup">
       <h3>我在「<span id="tplG"></span>」可參團的時間</h3>
-      <p class="hint" id="poolTimeMode"></p><button type="button" id="poolGoMonth">去本群月曆請假</button>
-      <button type="button" id="reTpl">套用平常能玩的時間</button>
+      <div class="rn-av-switch"><button type="button" id="reTpl">套用平常可玩時間</button><button type="button" id="poolGoMonth">請假</button></div>
+      <p class="hint"><span id="poolTimeMode"></span> 平常可玩時間可到 <a href="me.html#availability">個人設定</a> 修改。</p>
       <div id="tpl"></div>
+      <p class="hint"><span id="tplTZ"></span>。用時間軸或下拉選單調整後按「套用」。</p>
     </div>
     <div id="poolTimeMonth" hidden>
-      <div class="card gcard" id="poolDateOff"><h3>本群月曆・請假</h3>
+      <div class="card gcard" id="poolDateOff"><h3 id="poolLeaveTitle" tabindex="-1">這團請假月曆</h3>
+        <p class="hint">點日期就請假，再點一次可取消。只影響這個群組，日期以台灣時間為準。</p>
         <div class="pool-month-head"><button type="button" data-pool-month-move="-1" aria-label="上個月">‹</button><strong id="poolMonthLabel"></strong><button type="button" data-pool-month-move="1" aria-label="下個月">›</button></div>
         <div id="poolMonthGrid" aria-label="請假月曆"></div>
-        <p class="hint">只會讓你那天不被排進這個群組，不改每週時段或其他團。日期以台灣為準。</p>
-        <form id="poolDateOffForm"><div class="row"><label>請假日期 <input type="date" id="poolDateOffInput" required></label><button type="submit" id="poolDateOffSubmit">這天請假</button></div></form>
         <ul id="poolDateOffList" aria-label="本群請假清單"></ul>
       </div>
     </div>
-    <div id="poolTimeAccount" hidden>
-      <h3>平常能玩的時間</h3>
-      <p class="hint">全站共用；還沒個別設定的固定團與揪團會跟著更新。也可在<a href="me.html#availability">個人設定</a>修改。</p>
-      <div id="poolAccountWeek"></div>
-    </div>
-    <p class="hint"><span id="tplTZ"></span>。桌機可以拉左右把手；也可從下拉選時段，再按「套用」。</p>
   </div>
 <div id="poolAdminPanel" hidden><form id="poolAdminForm">
   <h3>群組管理</h3><p class="hint">這裡的副本清單、開團權限和 Discord 通知會套用到整個群組。</p>
@@ -1277,7 +1287,7 @@ function render(){
   }
   { const c=localStOf(db.me),endOfWeek=weekEnd();
     const S=[['free','有空','照「我在這群組的時間」排，直到你改掉'],['today','今天不排',`只有今天 ${dShort(today)}，明天自動變回有空`],['week','這週不排',`到週一 ${dShort(endOfWeek)} 為止，${dShort(addD(endOfWeek,1))} 自動變回有空`],['busy','暫停','不排你，直到你自己改回有空']];
-    $('#sts').innerHTML=S.map(([k,t,d])=>`<button type="button" data-st2="${k}" class="${c===k?'on':''}" title="${d}"><i></i>${t}</button>`).join('');
+    $('#sts').innerHTML=S.map(([k,t,d])=>`<button type="button" data-st2="${k}" class="${c===k?'on':''}" aria-pressed="${c===k}" title="${d}"><i aria-hidden="true"></i>${t}</button>`).join('');
     $('#stNote').textContent=S.find(x=>x[0]===c)[2]; }
     if(accountRaidAt(db.me)!=='free')$('#stNote').textContent+=' · 全站狀態不排團，可從右上角調整';
   renderNow();renderMine();renderTpl();renderMem();
@@ -1403,16 +1413,16 @@ $('#groupTitleCancel').addEventListener('click',()=>$('#groupTitleDlg').close())
 $('#groupTitleRemove').addEventListener('click',()=>saveGroupTitle(''));
 /* Account defaults and per-group availability are edited independently. */
 function selectPoolTime(scope){
-  $('#poolTimeGroup').hidden=scope!=='group';$('#poolTimeAccount').hidden=scope!=='account';$('#poolTimeMonth').hidden=scope!=='month';
+  $('#poolTimeGroup').hidden=scope!=='group';$('#poolTimeMonth').hidden=scope!=='month';
   $$('[data-pool-time]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.poolTime===scope)));
   renderTpl();
 }
 $$('[data-pool-time]').forEach(b=>b.addEventListener('click',()=>selectPoolTime(b.dataset.poolTime)));
-$('#poolGoMonth').addEventListener('click',()=>selectPoolTime('month'));
+$('#poolGoMonth').addEventListener('click',()=>{selectPoolTime('month');$('#poolLeaveTitle').focus()});
 let poolMonth=null;
 function renderPoolMonth(){
   if($('#poolTimeMonth').hidden||!G())return;
-  const min=iso(today),max=iso(addD(today,120)),off=G().off?.[db.me]||{},picked=$('#poolDateOffInput').value;
+  const min=iso(today),max=iso(addD(today,120)),off=G().off?.[db.me]||{},focused=document.activeElement?.dataset.poolMonthDay;
   if(!poolMonth)poolMonth=new Date(today.getFullYear(),today.getMonth(),1);
   const y=poolMonth.getFullYear(),m=poolMonth.getMonth(),offset=(wdi(poolMonth)+6)%7,first=addD(poolMonth,-offset),count=Math.ceil((offset+new Date(y,m+1,0).getDate())/7)*7;
   $('#poolMonthLabel').textContent=y+' 年 '+(m+1)+' 月';
@@ -1420,20 +1430,21 @@ function renderPoolMonth(){
   $('[data-pool-month-move="1"]').disabled=iso(new Date(y,m+1,1))>max;
   $('#poolMonthGrid').innerHTML=[1,2,3,4,5,6,0].map(k=>'<span class="pool-month-weekday">'+WD[k]+'</span>').join('')+Array.from({length:count},(_,i)=>{
     const d=addD(first,i),date=iso(d);
-    return `<button type="button" class="${off[date]?'pool-month-off ':''}${d.getMonth()!==m?'pool-month-out':''}" data-pool-month-day="${date}" aria-pressed="${date===picked}" aria-label="${esc(dShort(d)+(off[date]?' 已請假':''))}" ${date<min||date>max?'disabled':''}>${d.getDate()}${off[date]?'<small>請假</small>':''}</button>`;
+    return `<button type="button" class="${off[date]?'pool-month-off ':''}${d.getMonth()!==m?'pool-month-out':''}" data-pool-month-day="${date}" aria-pressed="${!!off[date]}" aria-label="${esc(dShort(d)+(off[date]?' 已請假':''))}" ${date<min||date>max?'disabled':''}>${d.getDate()}${off[date]?'<small>請假</small>':''}</button>`;
   }).join('');
-  $('#poolDateOffSubmit').textContent=picked&&off[picked]?'取消這天請假':'這天請假';
+  if(focused)$('#poolMonthGrid [data-pool-month-day="'+CSS.escape(focused)+'"]')?.focus({preventScroll:true});
 }
 $$('[data-pool-month-move]').forEach(b=>b.addEventListener('click',()=>{
   if(!poolMonth)return;poolMonth=new Date(poolMonth.getFullYear(),poolMonth.getMonth()+Number(b.dataset.poolMonthMove),1);renderPoolMonth();
 }));
 $('#poolMonthGrid').addEventListener('click',e=>{
-  const date=e.target.closest('[data-pool-month-day]')?.dataset.poolMonthDay;if(!date)return;
-  $('#poolDateOffInput').value=date;renderPoolMonth();$('#poolDateOffSubmit').focus();
-});
-$('#poolDateOffInput').addEventListener('change',e=>{
-  if(!e.target.value)return;
-  const d=TZ.parseDay(e.target.value);poolMonth=new Date(d.getFullYear(),d.getMonth(),1);renderPoolMonth();
+  const date=e.target.closest('[data-pool-month-day]')?.dataset.poolMonthDay;
+  if(!date||pending||!G()||date<iso(today)||date>iso(addD(today,120)))return;
+  const off={...(G().off?.[db.me]||{})},had=!!off[date];
+  if(had)delete off[date];else off[date]=true;
+  const msg=had?'已取消這天請假':'已在這個群組請假';
+  if(!DEMO){poolCommand(()=>poolApi('PUT',gp(db.cur,'prefs'),{off}),msg);return}
+  (G().off||={})[db.me]=off;save();render();toast(msg,1);
 });
 
 const poolWeekUI=RNAvailability.mount($('#tpl'),{TZ,get:()=>gWeek(db.me),commit:async(w,msg)=>{
@@ -1445,36 +1456,20 @@ const poolWeekUI=RNAvailability.mount($('#tpl'),{TZ,get:()=>gWeek(db.me),commit:
     toast(msg,1);return true;
   }catch(e){toast(e.message||'沒有存成功');return false}
 }});
-const poolAccountUI=RNAvailability.mount($('#poolAccountWeek'),{TZ,get:()=>me()?.weekly,commit:async(w,msg)=>{
-  if(!me()||pending)return false;
-  if(DEMO){me().weekly=w;save();render();toast(msg,1);return true}
-  try{
-    const data=await poolApi('PUT','/weekly',{weekly:w});
-    me().weekly=data.weekly;render();toast(msg,1);return true;
-  }catch(e){toast(e.message||'沒有存成功');return false}
-}});
 $('#reTpl').addEventListener('click',()=>{
   const g=G();if(!g||pending||!g.wk?.[db.me])return;
   if(!confirm('改用平常能玩的時間？會清除這個群組自己的每週時段，不會改帳號設定。'))return;
   if(DEMO){delete g.wk[db.me];save();render();toast('已套用平常能玩的時間',1);return}
   poolCommand(()=>poolApi('PUT',gp(db.cur,'prefs'),{wk:null}),'已套用平常能玩的時間');
 });
-$('#poolDateOffForm').addEventListener('submit',e=>{
-  e.preventDefault();const field=$('#poolDateOffInput'),date=field.value;
-  if(!date||date<field.min||date>field.max||pending)return;
-  const off=gOff(db.me),had=!!off[date];if(had)delete off[date];else off[date]=true;
-  field.value='';save();render();toast(had?'已取消這天請假':'已在這個群組請假',1);
-});
 function renderTpl(){
   const g=G();if(!g)return;
   const w=RNAvailability.clone(gWeek(db.me)),own=!!g.wk?.[db.me];
   const lo=Math.max(0,Math.min(960,...Object.values(w).filter(x=>x.on).map(x=>x.from)));
   $('#tplHint').textContent=own?'本群自訂':'沿用平常時間';
-  $('#poolTimeMode').textContent=own?'本群已自訂，修改不會影響帳號或其他團。':'目前沿用平常能玩的時間；先沿用，需要時再縮短或停用某天。';
+  $('#poolTimeMode').textContent=own?'已自訂這團的每週時段。固定不能參團的日子可按「不排這天」。':'目前沿用平常可玩時間。固定不能參團的日子可按「不排這天」。';
   $('#reTpl').disabled=!own;
   const cs=commits(db.me).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.from-b.from);
-  const dateInput=$('#poolDateOffInput');
-  dateInput.min=iso(today);dateInput.max=iso(addD(today,120));
   const off=g.off?.[db.me]||{},leaves=Object.keys(off).filter(date=>date>=iso(today)).sort();
   $('#poolDateOffList').innerHTML=leaves.length?leaves.map(date=>`<li><span>${dShort(TZ.parseDay(date))}</span><button type="button" data-unoff="${esc(date)}">取消請假</button></li>`).join(''):'<li class="hint">還沒有預排請假。</li>';
   $('#offList').innerHTML=leaves.length?'已請假：'+leaves.slice(0,3).map(x=>dShort(TZ.parseDay(x))).join('、')+(leaves.length>3?' 等 '+leaves.length+' 天':''):'';
@@ -1496,7 +1491,7 @@ function renderTpl(){
     return `<span class="r1${!a.on?' off':''}${whole||overlap?' blocked':''}" title="${esc(dShort(d)+'：'+display)}"><i>週${WD[k]}<small>${d.getMonth()+1}/${d.getDate()}</small></i><span class="mb" style="--n:${n2}">${cells}</span><em>${esc(display)}</em></span>`;
   }).join('')+'<small>綠色可參團；紅色為撞團、請假或暫停排團。</small>';
   $('#tplG').textContent=g.name;
-  poolWeekUI.render();poolAccountUI.render();renderPoolMonth();
+  poolWeekUI.render();renderPoolMonth();
 }
 
 /* ===== 群組管理 ===== */
