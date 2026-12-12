@@ -304,6 +304,18 @@ h2.sec img{width:22px;filter:invert(var(--inv))}
 .rn-tour button,.rn-tour a,.rn-start-links>*{padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--fg);text-decoration:none;cursor:pointer}
 .rn-tour button[aria-current]{box-shadow:0 0 0 2px var(--accent);font-weight:700}.rn-tour [role=status]{margin-block:10px 0;min-height:1.4em}
 .rn-home-start details{margin-top:8px}.rn-home-start summary{cursor:pointer;font-weight:700}.rn-home-start ul{padding-inline-start:1.4em;margin-block:6px 0}
+
+.rn-tour-start{font-weight:800;border-color:var(--accent)!important}
+.rn-tour-example{margin:14px 0 6px;scroll-margin-top:var(--rn-tour-clear,235px)}
+.rn-tour-example h2{margin:0 0 4px;font-size:1.15rem}.rn-tour-example p{margin:0;color:var(--muted);font-size:.86rem}
+.rn-walk[hidden]{display:none!important}
+.rn-walk{position:fixed;inset:auto;z-index:65;box-sizing:border-box;width:min(340px,calc(100vw - 16px));max-height:min(265px,42dvh);overflow:auto;padding:11px 12px;color:var(--fg);background:var(--panel);border:2px solid var(--accent);border-radius:10px;box-shadow:0 8px 30px #0005;font-size:14px;line-height:1.45}
+.rn-walk-count{color:var(--muted)}.rn-walk h2{margin:2px 0;font-size:16px;color:var(--fg)}.rn-walk p{margin:4px 0 8px}
+.rn-walk-tools{display:flex;flex-wrap:wrap;gap:5px}
+.rn-walk-tools button{min-height:32px;padding:3px 7px;border:1px solid var(--line);border-radius:5px;background:var(--chip,var(--panel));color:var(--fg);font:inherit;cursor:pointer}
+.rn-walk-tools button:disabled{opacity:.5;cursor:default}
+html body .rn-walk-target{outline:3px solid var(--accent)!important;outline-offset:2px!important;box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 25%,transparent)!important;scroll-margin-top:90px}
+@media(max-width:650px){.rn-walk{max-height:min(245px,42dvh)}.rn-walk-tools button{min-height:38px}.rn-tour-example{--rn-tour-clear:260px}}
 </style><style>.gn-logo i,.logo>i{width:48px!important;height:34px!important;transform:none!important;border:0!important;border-radius:0!important;background:url(img/brand/rn-logo.png) center/contain no-repeat!important;box-shadow:none!important;filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}.gn-logo i::before,.gn-logo i::after,.logo>i::before,.logo>i::after{display:none!important}.gn-logo,.logo{gap:8px!important}html:not([data-theme="dark"]) .gn-logo i,html:not([data-theme="dark"]) .logo>i{filter:drop-shadow(0 0 .6px #1e1b4b) drop-shadow(0 0 .6px #1e1b4b) drop-shadow(0 2px 4px rgba(76,29,149,.35))}@media (prefers-color-scheme:dark){html:not([data-theme]) .gn-logo i,html:not([data-theme]) .logo>i{filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}}</style><style>/* Match the homepage navigation across all pages. */
 header.gn > .gn-in,.bar > .bari{box-sizing:border-box;max-width:1280px;height:64px;gap:18px;padding-inline-start:clamp(14px,3vw,36px);align-items:center}
 header.gn > .gn-in{padding-inline-end:clamp(14px,3vw,36px)}

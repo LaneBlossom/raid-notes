@@ -266,39 +266,29 @@ html body main .rn-av-switch button[aria-pressed=true]{background:var(--st-bg,va
 @media(max-width:650px),(hover:none) and (pointer:coarse){html body main .rn-av-range{display:none}html body main .rn-av-copy{flex-basis:100%}}
 
 html body main .rn-av-when{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 7px}
-/* Pickup settings fit the full week on a mouse/keyboard viewport. */
-@media(min-width:800px) and (pointer:fine){
-  html body .pl #myGroupDlg .rn-av-day{
-    grid-template-columns:minmax(112px,1fr) minmax(50px,1.4fr) auto 76px;grid-template-areas:"when rail inputs off";
-    align-items:center;column-gap:8px;row-gap:0;padding:4px 0;
-  }
-  html body .pl #myGroupDlg .rn-av-title{display:contents}
-  html body .pl #myGroupDlg .rn-av-when{grid-area:when;font-size:13px}
-  html body .pl #myGroupDlg [data-av-off]{grid-area:off;justify-self:end;margin:0}
-  html body .pl #myGroupDlg .rn-av-range{grid-area:rail;min-width:0;margin-inline:9px}
-  html body .pl #myGroupDlg .rn-av-inputs{grid-area:inputs;flex-wrap:nowrap}
-  html body .pl #myGroupDlg .rn-av-copy{flex-wrap:nowrap}
-  html body .pl #myGroupDlg .rn-av-day label{display:flex;gap:4px;align-items:center;font-size:12px;white-space:nowrap}
-  html body .pl #myGroupDlg .rn-av-day :is(select,button){min-height:29px!important;font-size:13px!important;padding:3px 6px;white-space:nowrap}
-  html body .pl #myGroupDlg .rn-av-switch{margin-block:2px 7px}
+
+/* Compact weekly overview: all seven days share a short, comparable scale. */
+html body .pl #tpl.rn-av-overview{max-width:43rem}
+html body .pl #tpl .rn-av-mini-week{list-style:none;display:grid;gap:3px;padding:0;margin:0}
+html body .pl #tpl .rn-av-mini-week button{
+  display:grid;grid-template-columns:2.3em minmax(2.3em,1fr) minmax(9em,auto) 1em;
+  align-items:center;gap:.6em;width:100%;min-height:30px;padding:3px 8px;text-align:start;
+  font-size:13px;line-height:1.2;background:var(--panel);color:var(--fg);border:1px solid var(--line);
 }
-@media(min-width:800px) and (max-width:979px) and (pointer:fine){
-  html body .pl #myGroupDlg .rn-av-inputs,html body .pl #myGroupDlg .rn-av-copy{gap:4px}
-  html body .pl #myGroupDlg .rn-av-day :is(select,button){padding-inline:4px}
-  html body .pl #myGroupDlg [data-av-from]{width:67px}
-  html body .pl #myGroupDlg [data-av-to]{width:87px}
-  html body .pl #myGroupDlg [data-av-dest]{width:66px}
+html body .pl #tpl .rn-av-mini-week button[aria-expanded=true]{border-color:var(--accent);background:var(--chip)}
+html body .pl #tpl .rn-av-mini-week button:hover{border-color:var(--accent)}
+html body .pl #tpl .rn-av-mini{position:relative;height:7px;border-radius:6px;background:var(--chip,var(--surface));box-shadow:inset 0 0 0 1px var(--line)}
+html body .pl #tpl .rn-av-mini i{position:absolute;inset-block:0;border-radius:inherit;background:var(--accent)}
+html body .pl #tpl .rn-av-mini-label{justify-self:start;font-variant-numeric:tabular-nums}
+html body .pl #tpl .rn-av-mini-pen{color:var(--accent)}
+html body .pl #tpl .rn-av-day{padding:9px 10px;margin-top:7px;border:1px solid var(--line);background:var(--panel);border-radius:8px}
+html body .pl #tpl .rn-av-range{max-width:30rem}
+@media (min-width:700px) and (pointer:fine){
+  html body .pl #tpl .rn-av-day :is(select,button){min-height:32px!important;font-size:14px!important}
 }
-@media(min-width:800px) and (max-height:660px) and (pointer:fine){
-  html body .pl #myGroupDlg .rn-av-day{padding-block:2px}
-  html body .pl #myGroupDlg .rn-av-when{font-size:12px;line-height:1.16;gap:0 5px}
-  html body .pl #myGroupDlg #tplDlg .hint{margin-block:3px 4px}
-}
-@media(min-width:980px) and (pointer:fine){
-  html body .pl #myGroupDlg .rn-av-day{
-    grid-template-columns:minmax(150px,1.12fr) minmax(0,2fr) auto 76px;
-    grid-template-areas:"when rail inputs off";row-gap:0;padding:5px 0;
-  }
+@media (max-width:650px),(pointer:coarse){
+  html body .pl #tpl .rn-av-mini-week button{min-height:44px}
+  html body .pl #tpl .rn-av-range{display:none}
 }
 </style><script>/* Shared weekly editor for account defaults and individual group overrides. */
 window.RNAvailability=(()=>{
@@ -306,15 +296,72 @@ window.RNAvailability=(()=>{
   const empty=()=>({on:false,from:1200,to:1440});
   const clone=w=>Object.fromEntries(WD.map((_,i)=>[i,{...empty(),...w?.[i]}]));
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  function mount(el,{get,commit,TZ}){
-    let prev='',busy=false;
+  const fullday={'一':0,'二':1,'三':2,'四':3,'五':4,'六':5,'日':6,'天':6};
+  function zhNum(s){
+    if(/^\d+$/.test(s))return +s;
+    const n=c=>c==='兩'?2:({零:0,〇:0,一:1,二:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9})[c];
+    if(s.includes('十')){const [a,b]=s.split('十');return (a?n(a):1)*10+(b?n(b):0)}
+    return s.length===1?n(s):NaN;
+  }
+  function readClock(raw,carry=''){
+    const m=raw.match(/^(隔天|隔日|次日)?(凌晨|早上|上午|中午|下午|晚上|晚間)?([\d零〇一二兩三四五六七八九十]{1,3})(?:\s*:\s*(\d{2})|(?:點|時)(半|[\d零〇一二兩三四五六七八九十]{1,3}分?)?)$/);
+    if(!m)return null;
+    const [,next,period,h,num,spoken]=m;
+    let hour=zhNum(h),minute=num?+num:spoken==='半'?30:spoken?zhNum(spoken.replace(/分$/,'')):0;
+    const zone=period||carry;
+    if(hour>24||(hour===24&&minute)||![0,30].includes(minute)||!(hour>=0))return null;
+    if(period&&hour>12)return null;
+    if(!period&&!num&&!zone&&hour>0&&hour<=12)return null;
+    if(hour<12&&hour>0&&['下午','晚上','晚間','中午'].includes(zone))hour+=12;
+    if(hour===12&&zone==='凌晨')hour=0;
+    if(hour===12&&['晚上','晚間'].includes(zone))hour=24;
+    if(next&&hour>=24)return null;
+    return {minute:(next?1440:0)+hour*60+minute,period:period||carry};
+  }
+  function parseWeek(text,base,TZ){
+    const src=text.normalize('NFKC').replace(/禮拜|星期|周/g,'週').replace(/週\s+/g,'週').trim();
+    const tok=[...src.matchAll(/平日|週末|每天|每日|全週|週[一二三四五六日天]/g)];
+    if(!tok.length||src.slice(0,tok[0].index).trim())return {error:'請先說要設定哪幾天，例如「平日 21:00 到隔日 01:00」。'};
+    const rows=clone(base), changed=new Set();
+    for(let i=0;i<tok.length;i++){
+      const word=tok[i][0],from=tok[i].index+word.length,end=tok[i+1]?.index??src.length;
+      const body=src.slice(from,end).replace(/[，、,。；;：:]\s*$/g,'').replace(/[，、,。；;：:\s]+(?:然後|但|但是|而|另外|跟|和)?\s*$/,'').replace(/^[\s,:]*(?:(?:例外|則|改成|改為|改|會|是|從|都|可以|有空)\s*)*/,'').replace(/\s+/g,'');
+      const days=word==='平日'?[0,1,2,3,4]:word==='週末'?[5,6]:word.length===2&&word[0]==='週'?[fullday[word[1]]]:ORDER;
+      const off=/^(?:不排(?:這天|團|時段)?|不能(?:打|參團)?|沒空|休息)$/.test(body);
+      let f,t;
+      if(!off){
+        const times=body.replace(/(?:可以(?:打|玩)?|能打|有空)$/,'').split(/到|至|[–—~～-]/);
+        if(times.length===2){f=readClock(times[0]);if(f)t=readClock(times[1],f.period)}
+        if(!f||!t)return {error:'「'+word+'」的時間看不懂。請說清楚早上或晚上，或直接填 21:00；時間以整點或半點為單位。'};
+        if(f.minute===t.minute)return {error:'「'+word+'」的開始和結束不能一樣。'};
+        if(t.minute<f.minute&&t.minute<1440)t.minute+=1440;
+      }
+      for(const k of days){
+        if(off){rows[k]={...rows[k],on:false};changed.add(k);continue}
+        const axis=m=>{
+          const a=TZ.axis(k,m), clock=a.match(/(\d{2}):(\d{2})$/);
+          if(!clock)return NaN;
+          return +clock[1]*60+(+clock[2])+(a.startsWith('隔日 ')?1440:a.startsWith('前日 ')?-1440:0);
+        };
+        let start=-1,stop=-1;
+        for(let m=0;m<=MAX;m+=STEP){const v=axis(m);if(v===f.minute&&start<0)start=m;if(v===t.minute&&stop<0)stop=m;}
+        if(start<0||stop<=start)return {error:'「'+word+'」的時間超出這週表可填的範圍，請調整後再預覽。'};
+        rows[k]={on:true,from:start,to:stop};changed.add(k);
+      }
+    }
+    return {rows,changed:[...changed]};
+  }
+  function mount(el,{get,commit,TZ,overview=false}){
+    let prev='',busy=false,openDay=null,preview=null;
+    const panelId=el.id+'-day-editor';
+    if(overview)el.classList.add('rn-av-overview');
     const opt=(k,v,from,to)=>{let s='';for(let m=from;m<=to;m+=STEP)s+='<'+'option value="'+m+'"'+(m===v?' selected':'')+'>'+esc(TZ.axis(k,m))+'</option>';return s};
     const range=(k,f,t)=>TZ.weekRange(k,f,t);
     function make(k,w){
       const name='週'+WD[k],f=w.from,t=w.to>f?w.to:Math.min(MAX,f+STEP),lo=Math.min(960,f);
       const buttons='<option value="">選日期</option><option value="wd">平日</option><option value="we">週末</option><option value="all">每天</option>'+WD.map((n,i)=>i===k?'':'<option value="'+i+'">週'+n+'</option>').join('');
       const h=['from','to'].map((d,i)=>'<input type="range" data-av-handle="'+d+'" min="'+lo+'" max="'+MAX+'" step="'+STEP+'" value="'+(i?t:f)+'" aria-label="'+name+(i?' 結束時間':' 開始時間')+'">').join('');
-      return '<div class="rn-av-day" data-av-row="'+k+'"><div class="rn-av-title"><div class="rn-av-when"><b>'+name+'</b><span data-av-summary>'+esc(w.on?range(k,f,t):'不排時段')+'</span></div><button type="button" data-av-off '+(w.on?'':'disabled')+'>不排這天</button></div>'+
+      return '<div class="rn-av-day" data-av-row="'+k+'"'+(overview?' id="'+panelId+'"':'')+'><div class="rn-av-title"><div class="rn-av-when"><b>'+(overview?'編輯 ':'')+name+'</b><span data-av-summary>'+esc(w.on?range(k,f,t):'不排時段')+'</span></div><button type="button" data-av-off '+(w.on?'':'disabled')+'>不排這天</button></div>'+
        '<div class="rn-av-range" data-lo="'+lo+'"><div class="rn-av-rail"><span></span></div>'+h+'</div>'+
        '<div class="rn-av-inputs"><label>開始<select data-av-from aria-label="'+name+' 開始">'+opt(k,f,0,MAX-STEP)+'</select></label>'+
        '<label>結束<select data-av-to aria-label="'+name+' 結束">'+opt(k,t,f+STEP,MAX)+'</select></label><button type="button" data-av-apply>套用</button>'+
@@ -331,9 +378,21 @@ window.RNAvailability=(()=>{
       if(preview){row.dataset.preview='1';row.querySelector('[data-av-summary]').textContent=range(k,f,t)+'（未套用）'}
     }
     function render(force=false){
-      const w=clone(get()),key=JSON.stringify([w,TZ.zone]);
+      const saved=clone(get()),key=JSON.stringify([saved,TZ.zone]);
+      if(prev&&key!==prev)preview=null;
+      const w=preview?.rows??saved;
       if(!force&&key===prev)return;
-      prev=key;el.innerHTML=ORDER.map(k=>make(k,w[k])).join('');
+      prev=key;
+      if(overview){
+        const lo=Math.min(960,...ORDER.filter(k=>w[k].on).map(k=>w[k].from));
+        const bars=ORDER.map(k=>{
+          const {on,from,to}=w[k],pct=m=>Math.max(0,Math.min(100,(m-lo)/(MAX-lo)*100));
+          const label=on?range(k,from,to):'不排時段';
+          const selected=openDay===k;
+          return `<li><button type="button" data-av-day="${k}" aria-expanded="${selected}" aria-controls="${panelId}"${preview?' disabled':''}${preview?.changed.includes(k)?' data-av-changed':''}><b>週${WD[k]}</b><span class="rn-av-mini" aria-hidden="true">${on?`<i style="left:${pct(from)}%;right:${100-pct(to)}%"></i>`:''}</span><span class="rn-av-mini-label">${esc(label)}</span><span class="rn-av-mini-pen" aria-hidden="true"><i class="ic ic-pen"></i></span></button></li>`;
+        }).join('');
+        el.innerHTML='<ul class="rn-av-mini-week" aria-label="整週可參團時段">'+bars+'</ul>'+(openDay===null?'<div id="'+panelId+'" hidden></div>':make(openDay,w[openDay]));
+      }else el.innerHTML=ORDER.map(k=>make(k,w[k])).join('');
       el.querySelectorAll('[data-av-row]').forEach(row=>{const i=+row.dataset.avRow;if(!w[i].on)row.dataset.off='1';draw(row,w[i].from,w[i].to,false)});
     }
     function syncInputs(e){
@@ -353,6 +412,18 @@ window.RNAvailability=(()=>{
       if(e.target.matches('[data-av-dest]'))e.target.closest('.rn-av-copy').querySelector('button').disabled=!e.target.value;
     });
     el.addEventListener('click',async e=>{
+      const day=e.target.closest('[data-av-day]');
+      if(day&&!busy){
+        const k=+day.dataset.avDay;
+        if(el.querySelector('[data-preview]')&&!confirm('這天的時間還沒套用，要放棄這次修改嗎？'))return;
+        openDay=openDay===k?null:k;render(true);
+        if(openDay!==null){
+          const editor=el.querySelector('[data-av-row]');
+          editor.querySelector('[data-av-from]').focus({preventScroll:true});
+          editor.scrollIntoView({block:'nearest'});
+        }else el.querySelector('[data-av-day="'+k+'"]').focus({preventScroll:true});
+        return;
+      }
       const b=e.target.closest('[data-av-apply],[data-av-copy],[data-av-off]'),row=b?.closest('[data-av-row]');
       if(!row||busy)return;
       const k=+row.dataset.avRow,w=clone(get());let msg='';
@@ -365,17 +436,40 @@ window.RNAvailability=(()=>{
       }else{
         const dest=row.querySelector('[data-av-dest]').value;
         if(!w[k].on||!dest)return;
+        if(overview&&row.dataset.preview&&!confirm('這天還有未套用的修改。要放棄這次修改，複製原本已儲存的時間嗎？'))return;
         const ks=({wd:[0,1,2,3,4],we:[5,6],all:[0,1,2,3,4,5,6]})[dest]??[+dest];
         ks.filter(x=>x!==k).forEach(x=>w[x]={...w[k]});msg='已複製週'+WD[k]+'的時間';
       }
       busy=true;b.disabled=true;
-      try{if(await commit(w,msg)!==false)render(true);else b.disabled=false}
+      try{
+        if(await commit(w,msg)!==false){
+          if(overview&&!b.matches('[data-av-copy]'))openDay=null;
+          render(true);
+          if(overview)el.querySelector('[data-av-day="'+k+'"]').focus({preventScroll:true});
+        }else b.disabled=false;
+      }
       catch(_){b.disabled=false}
       finally{busy=false}
     });
-    return {render};
+    return {render,collapse(){if(overview){openDay=null;render(true)}},
+      previewText(text){
+        if(!overview||busy)return false;
+        const result=parseWeek(text,get(),TZ);
+        preview=result.error?null:result;openDay=null;render(true);return result;
+      },
+      cancelPreview(){preview=null;render(true)},
+      async applyPreview(){
+        if(!preview||busy)return false;
+        const {rows}=preview;busy=true;
+        try{
+          if(await commit(rows,'已套用整週時段')===false)return false;
+          preview=null;render(true);return true;
+        }catch{return false}
+        finally{busy=false}
+      }
+    };
   }
-  return {mount,clone};
+  return {mount,clone,parseWeek,zhNum};
 })();
 </script><style>.gn-logo i,.logo>i{width:48px!important;height:34px!important;transform:none!important;border:0!important;border-radius:0!important;background:url(img/brand/rn-logo.png) center/contain no-repeat!important;box-shadow:none!important;filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}.gn-logo i::before,.gn-logo i::after,.logo>i::before,.logo>i::after{display:none!important}.gn-logo,.logo{gap:8px!important}html:not([data-theme="dark"]) .gn-logo i,html:not([data-theme="dark"]) .logo>i{filter:drop-shadow(0 0 .6px #1e1b4b) drop-shadow(0 0 .6px #1e1b4b) drop-shadow(0 2px 4px rgba(76,29,149,.35))}@media (prefers-color-scheme:dark){html:not([data-theme]) .gn-logo i,html:not([data-theme]) .logo>i{filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}}</style><style>/* Match the homepage navigation across all pages. */
 header.gn > .gn-in,.bar > .bari{box-sizing:border-box;max-width:1280px;height:64px;gap:18px;padding-inline-start:clamp(14px,3vw,36px);align-items:center}
@@ -841,6 +935,21 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 .pl #myGroupDlg .group-prog-fields :is(input[type=number],select){width:100%;min-width:0;box-sizing:border-box;font-size:16px;min-height:44px;padding-inline:4px}
 .pl #myGroupDlg .group-prog-row .seg button{min-height:44px;padding-inline:9px}
 .pl .group-prog-fields.no-mount{grid-template-columns:minmax(0,190px)}
+/* Discord shows saved status without exposing the webhook token. */
+.pl #poolHook{margin-block:10px}
+.pl .pool-quick{max-width:43rem;padding:10px 12px;margin:8px 0;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.pl .pool-quick :is(textarea,input[type=text]){display:block;width:100%;box-sizing:border-box;margin:5px 0;font-size:16px}
+.pl .pool-quick textarea{resize:vertical}
+.pl .pool-quick :is(p,div,label)[hidden],.pl .pool-quick[hidden]{display:none}
+.pl #poolMonthGrid .pool-month-preview{outline:2px dashed #e48d26;outline-offset:-3px}
+.pl #tpl .rn-av-mini-week button[data-av-changed]{background:var(--chip);border-color:var(--accent);color:var(--fg);opacity:1}
+@media(max-width:650px),(pointer:coarse){.pl .pool-quick button,.pl #poolLeaveOpen,.pl #poolWeekTextOpen,.pl #poolGoMonth{min-height:44px}}
+.pl .pool-hook-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pl #poolHookState{border:1px solid var(--line);color:var(--muted);border-radius:20px;padding:3px 9px;font-size:.85rem;font-weight:700}
+.pl #poolHookState[data-saved=true]{color:var(--fg);border-color:#2fa876;background:color-mix(in srgb,#2fa876 23%,var(--panel))}
+.pl #poolHookFields{margin-top:6px}
+.pl #poolHookEdit{width:38px;min-height:36px;padding:4px}
+@media(pointer:coarse),(max-width:650px){.pl #poolHookEdit{width:44px;min-height:44px}}
 .pl #groupProgressVer button[aria-pressed=true]{font-weight:800;background:var(--st-bg,var(--chip));color:var(--st-fg,var(--fg));border-color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
 .pl #groupProgressStatus{margin-inline-end:auto;min-width:0}
 @media(max-width:650px){.pl .group-prog-top{display:grid;justify-content:stretch}.pl .group-prog-top .seg{width:max-content;max-width:100%}}
@@ -966,7 +1075,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 </div>
 <div class="gh">
   <div class="g-identity"><div class="g-heading"><h1 id="gName"></h1><div id="gRaidLine" aria-label="這團會刷的副本"></div></div><div class="sub" id="gSub"></div></div>
-  <div class="rt"><select class="gsel" id="gSel" aria-label="切換群組"></select><button type="button" id="myGroupOpen"><i class="ic ic-gear" aria-hidden="true"></i> 揪團設定</button><button type="button" id="groupAllOpen">坐騎與熟練度</button></div>
+  <div class="rt"><select class="gsel" id="gSel" aria-label="切換群組"></select><button type="button" id="myGroupOpen"><i class="ic ic-gear" aria-hidden="true"></i> 揪團設定</button></div>
 </div>
 <div class="stbar" id="stBar"><span class="stl" id="stBarLabel">我在這群組的狀態</span><div class="sts" id="sts" role="group" aria-labelledby="stBarLabel"></div><span class="stn" id="stNote"></span></div>
 <div class="cols">
@@ -1001,7 +1110,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
   <p id="myGroupIntro" class="hint"></p>
   <div class="pool-prefs-tabs" role="group" aria-label="設定分頁">
     <button type="button" data-pool-tab="raids" aria-controls="poolPrefsBody" aria-pressed="true">副本與通知</button>
-    <button type="button" data-pool-tab="allraids" aria-controls="poolAllRaids" aria-pressed="false">全部副本</button>
+    <button type="button" data-pool-tab="allraids" aria-controls="poolAllRaids" aria-pressed="false">坐騎、圖騰與熟練度</button>
     <button type="button" data-pool-tab="time" aria-controls="tplDlg" aria-pressed="false">可參團時段</button>
     <button type="button" data-pool-tab="jobs" aria-controls="poolPrefsJobs" aria-pressed="false">職業</button>
     <button type="button" data-pool-tab="admin" aria-controls="poolAdminPanel" aria-pressed="false" hidden>群組管理</button>
@@ -1025,7 +1134,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 
   </div>
   <div id="poolAllRaids" hidden>
-    <div class="card gcard"><h2>全部副本</h2>
+    <div class="card gcard"><h2>坐騎、圖騰與熟練度</h2>
       <p class="hint">選一個版本，直接填各副本的坐騎、圖騰與熟練度。這些會沿用到其他群組；按「完成」儲存。</p>
       <div class="progress-versions" id="groupProgressVer" aria-label="選擇副本版本"></div>
       <div id="groupProgressAll"></div>
@@ -1048,15 +1157,35 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
     </div>
     <div id="poolTimeGroup">
       <h3>我在「<span id="tplG"></span>」可參團的時間</h3>
-      <div class="rn-av-switch"><button type="button" id="reTpl">套用平常可玩時間</button><button type="button" id="poolGoMonth">請假</button></div>
+      <div class="rn-av-switch"><button type="button" id="reTpl">套用平常可玩時間</button><button type="button" id="poolGoMonth">快速請假</button><button type="button" id="poolWeekTextOpen" aria-expanded="false" aria-controls="poolWeekText">用一句話排整週</button></div>
       <p class="hint"><span id="poolTimeMode"></span> 平常可玩時間可到 <a href="me.html#availability">個人設定</a> 修改。</p>
+      <p class="hint"><span id="tplTZ"></span>。點一列就能調整時間，或複製到其他天。</p>
+      <section class="pool-quick" id="poolWeekText" aria-label="一句話排整週" hidden>
+        <label for="poolWeekPhrase">想怎麼排？</label>
+        <textarea id="poolWeekPhrase" rows="2" maxlength="360" placeholder="平日晚上九點到凌晨一點，週五改晚上十點半到隔日 00:00，週日不排"></textarea>
+        <p class="hint">可打字或用瀏覽器語音輸入（可能送到瀏覽器的語音服務）。沒提到的日期不變。</p>
+        <div class="rn-av-switch"><button type="button" id="poolWeekSpeak">開始說話</button><button type="button" id="poolWeekPreview" class="pri">預覽週表</button><button type="button" id="poolWeekSave" class="pri" hidden>確認儲存</button><button type="button" id="poolWeekDiscard" hidden>取消預覽</button></div>
+        <p class="hint" id="poolWeekFeedback" role="status"></p>
+      </section>
       <div id="tpl"></div>
-      <p class="hint"><span id="tplTZ"></span>。用時間軸或下拉選單調整後按「套用」。</p>
     </div>
     <div id="poolTimeMonth" hidden>
       <div class="card gcard" id="poolDateOff"><h3 id="poolLeaveTitle" tabindex="-1">這團請假月曆</h3>
-        <p class="hint">點日期就請假，再點一次可取消。只影響這個群組，日期以台灣時間為準。</p>
+        <p class="hint">點日期可切換請假。用快速請假時，虛線是尚未儲存的預覽。只影響這個群組，日期以台灣時間為準。</p>
         <div class="pool-month-head"><button type="button" data-pool-month-move="-1" aria-label="上個月">‹</button><strong id="poolMonthLabel"></strong><button type="button" data-pool-month-move="1" aria-label="下個月">›</button></div>
+        <button type="button" id="poolLeaveOpen" aria-expanded="false" aria-controls="poolLeaveQuick">快速請假</button>
+        <section class="pool-quick" id="poolLeaveQuick" aria-label="快速請假" hidden>
+          <label for="poolLeavePhrase">哪一天不能來？</label>
+          <input id="poolLeavePhrase" type="text" maxlength="100" placeholder="12 月 19 日請假，或這週禮拜五不能打">
+          <p class="hint">語音可能送到瀏覽器的語音服務，也可以直接打字。</p>
+          <div class="rn-av-switch"><button type="button" id="poolLeaveSpeak">開始說話</button><button type="button" id="poolLeaveParse" class="pri">預覽請假</button></div>
+          <div id="poolLeaveRepeat" class="rn-av-switch" hidden>
+            <label>適用範圍 <select id="poolLeaveScope"><option value="once">只限這週</option><option value="repeat">連續幾週</option><option value="always">每週固定不排</option></select></label>
+            <label id="poolLeaveWeeksLabel" hidden>連續週數 <input id="poolLeaveWeeks" type="number" min="2" max="16" value="2"></label>
+          </div>
+          <p id="poolLeaveFeedback" class="hint" role="status"></p>
+          <div class="rn-av-switch" id="poolLeaveActions" hidden><button type="button" id="poolLeaveSave" class="pri">確認儲存</button><button type="button" id="poolLeaveDiscard">取消預覽</button></div>
+        </section>
         <div id="poolMonthGrid" aria-label="請假月曆"></div>
         <ul id="poolDateOffList" aria-label="本群請假清單"></ul>
       </div>
@@ -1065,7 +1194,10 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 <div id="poolAdminPanel" hidden><form id="poolAdminForm">
   <h3>群組管理</h3><p class="hint">這裡的副本清單、開團權限和 Discord 通知會套用到整個群組。</p>
   <div class="row"><label>名稱 <input type="text" id="sName" maxlength="24"></label></div>
-  <div class="row" id="poolHook"><label>Discord 通知 <small id="poolHookState"></small> <input id="poolWebhook" type="password" placeholder="貼上新的 Webhook 網址" autocomplete="off" maxlength="240"></label><label><input id="poolClearHook" type="checkbox">停用通知</label></div><p class="hint">開團通知會在 Webhook 頻道顯示待確認成員的名稱。只有在本群組開啟通知且綁定 Discord 的成員會被 @。請使用僅團員可見的頻道。</p>
+  <div id="poolHook">
+    <div class="pool-hook-head"><strong>Discord 通知</strong><span id="poolHookState" role="status"></span><button type="button" id="poolHookEdit" aria-controls="poolHookFields" aria-expanded="false" title="編輯 Discord Webhook" aria-label="編輯 Discord Webhook"><i class="ic ic-pen" aria-hidden="true"></i></button></div>
+    <div id="poolHookFields" hidden><div class="row"><label>Webhook 網址 <input id="poolWebhook" type="password" placeholder="貼上新的 Webhook 網址" autocomplete="off" maxlength="240"></label><label id="poolClearHookLabel"><input id="poolClearHook" type="checkbox">停用通知</label><button type="button" id="poolHookCancel">取消編輯</button></div><small class="hint">更換或停用後，請儲存群組設定。</small></div>
+  </div><p class="hint">開團通知會在 Webhook 頻道顯示待確認成員的名稱。只有在本群組開啟通知且綁定 Discord 的成員會被 @。請使用僅團員可見的頻道。</p>
   <div class="lbl">在刷的本</div>
   <div class="sugg" id="sSugg"></div>
   <p class="hint" id="sCount" aria-live="polite"></p><div class="chips" id="sChips"></div>
@@ -1752,6 +1884,7 @@ $$('[data-pool-tab]').forEach(b=>b.addEventListener('click',()=>selectPoolPrefs(
 function openMyPoolPrefs(first=false,tab='raids'){
   if(!G()||$('#myGroupDlg').open)return;
   poolPrefsFirst=first;sDraft=null;groupDraft={got:{},tot:{},lv:{}};
+  resetPoolQuick();
   groupProgressStatus();
   $('#myGroupTitle').textContent=first?'剛加入：'+G().name:'揪團設定';
   $('[data-pool-tab=admin]').hidden=!canManagePool();
@@ -1760,7 +1893,6 @@ function openMyPoolPrefs(first=false,tab='raids'){
   $('#myGroupDlg').showModal();
 }
 $('#myGroupOpen').addEventListener('click',()=>openMyPoolPrefs());
-$('#groupAllOpen').addEventListener('click',()=>openMyPoolPrefs(false,'allraids'));
 $('#mem').addEventListener('click',e=>{
   const id=e.target.closest('[data-mem-raid]')?.dataset.memRaid;
   if(!id)return;
@@ -2081,7 +2213,7 @@ function selectPoolTime(scope){
   renderTpl();
 }
 $$('[data-pool-time]').forEach(b=>b.addEventListener('click',()=>selectPoolTime(b.dataset.poolTime)));
-$('#poolGoMonth').addEventListener('click',()=>{selectPoolTime('month');$('#poolLeaveTitle').focus()});
+$('#poolGoMonth').addEventListener('click',()=>{selectPoolTime('month');togglePoolQuick('Leave',true);$('#poolLeavePhrase').focus()});
 let poolMonth=null;
 function renderPoolMonth(){
   if($('#poolTimeMonth').hidden||!G())return;
@@ -2093,7 +2225,7 @@ function renderPoolMonth(){
   $('[data-pool-month-move="1"]').disabled=iso(new Date(y,m+1,1))>max;
   $('#poolMonthGrid').innerHTML=[1,2,3,4,5,6,0].map(k=>'<span class="pool-month-weekday">'+WD[k]+'</span>').join('')+Array.from({length:count},(_,i)=>{
     const d=addD(first,i),date=iso(d);
-    return `<button type="button" class="${off[date]?'pool-month-off ':''}${d.getMonth()!==m?'pool-month-out':''}" data-pool-month-day="${date}" aria-pressed="${!!off[date]}" aria-label="${esc(dShort(d)+(off[date]?' 已請假':''))}" ${date<min||date>max?'disabled':''}>${d.getDate()}${off[date]?'<small>請假</small>':''}</button>`;
+    return `<button type="button" class="${off[date]?'pool-month-off ':''}${leaveDraft?.dates?.includes(date)?'pool-month-preview ':''}${d.getMonth()!==m?'pool-month-out':''}" data-pool-month-day="${date}" aria-pressed="${!!off[date]}" aria-label="${esc(dShort(d)+(off[date]?' 已請假':''))}" ${date<min||date>max?'disabled':''}>${d.getDate()}${off[date]?'<small>請假</small>':''}</button>`;
   }).join('');
   if(focused)$('#poolMonthGrid [data-pool-month-day="'+CSS.escape(focused)+'"]')?.focus({preventScroll:true});
 }
@@ -2102,7 +2234,7 @@ $$('[data-pool-month-move]').forEach(b=>b.addEventListener('click',()=>{
 }));
 $('#poolMonthGrid').addEventListener('click',e=>{
   const date=e.target.closest('[data-pool-month-day]')?.dataset.poolMonthDay;
-  if(!date||pending||!G()||date<iso(today)||date>iso(addD(today,120)))return;
+  if(!date||pending||leaveDraft||!G()||date<iso(today)||date>iso(addD(today,120)))return;
   const off={...(G().off?.[db.me]||{})},had=!!off[date];
   if(had)delete off[date];else off[date]=true;
   const msg=had?'已取消這天請假':'已在這個群組請假';
@@ -2110,7 +2242,7 @@ $('#poolMonthGrid').addEventListener('click',e=>{
   (G().off||={})[db.me]=off;save();render();toast(msg,1);
 });
 
-const poolWeekUI=RNAvailability.mount($('#tpl'),{TZ,get:()=>gWeek(db.me),commit:async(w,msg)=>{
+const poolWeekUI=RNAvailability.mount($('#tpl'),{TZ,overview:true,get:()=>gWeek(db.me),commit:async(w,msg)=>{
   const g=G(),gid=db.cur,uid=db.me;if(!g||pending)return false;
   if(DEMO){(g.wk||={})[uid]=w;save();render();toast(msg,1);return true}
   try{
@@ -2119,6 +2251,139 @@ const poolWeekUI=RNAvailability.mount($('#tpl'),{TZ,get:()=>gWeek(db.me),commit:
     toast(msg,1);return true;
   }catch(e){toast(e.message||'沒有存成功');return false}
 }});
+const SpeechAPI=window.SpeechRecognition||window.webkitSpeechRecognition;
+let quickSpeech=null,weekQuick=null,leaveParsed=null,leaveDraft=null,quickBusy=false;
+function speakPool(kind){
+  const btn=$('#pool'+kind+'Speak'),input=$('#pool'+kind+'Phrase'),feedback=$('#pool'+kind+'Feedback');
+  if(!SpeechAPI)return;
+  if(quickSpeech){quickSpeech.abort();return}
+  let rec;
+  try{rec=new SpeechAPI()}catch{feedback.textContent='無法啟動語音輸入，可以直接打字。';return}
+  quickSpeech=rec;rec.lang='zh-TW';rec.interimResults=false;rec.continuous=false;
+  const gid=db.cur;
+  rec.onresult=e=>{
+    if(!$('#myGroupDlg').open||gid!==db.cur||$('#pool'+(kind==='Week'?'WeekText':'LeaveQuick')).hidden)return;
+    input.value=Array.from(e.results).map(x=>x[0].transcript).join('，').slice(0,input.maxLength);
+    input.dispatchEvent(new Event('input'));
+    feedback.textContent='已轉成文字，可以先改字，再按預覽。';
+  };
+  rec.onerror=()=>{feedback.textContent='沒能收到語音，可以再試一次或直接打字。'};
+  rec.onend=()=>{if(quickSpeech===rec)quickSpeech=null;btn.textContent='開始說話'};
+  try{rec.start();btn.textContent='停止收音';feedback.textContent='正在聽…'}
+  catch{rec.onend();feedback.textContent='無法啟動語音輸入，可以直接打字。'}
+}
+for(const kind of ['Week','Leave']){
+  const btn=$('#pool'+kind+'Speak');
+  btn.hidden=!SpeechAPI;
+  btn.addEventListener('click',()=>speakPool(kind));
+}
+function togglePoolQuick(kind,show){
+  const week=kind==='Week',node=$(week?'#poolWeekText':'#poolLeaveQuick');
+  node.hidden=!show;
+  $(week?'#poolWeekTextOpen':'#poolLeaveOpen').setAttribute('aria-expanded',String(show));
+  if(!show){quickSpeech?.abort();if(week)clearWeekPreview();else clearLeavePreview()}
+}
+function clearWeekPreview(){
+  weekQuick=null;poolWeekUI.cancelPreview();
+  $('#poolWeekSave').hidden=$('#poolWeekDiscard').hidden=true;
+  $('#poolWeekFeedback').textContent='';
+}
+function clearLeavePreview(){
+  leaveParsed=leaveDraft=null;
+  $('#poolLeaveRepeat').hidden=$('#poolLeaveActions').hidden=true;
+  $('#poolLeaveFeedback').textContent='';
+  renderPoolMonth();
+}
+function resetPoolQuick(){
+  togglePoolQuick('Week',false);togglePoolQuick('Leave',false);
+  $('#poolWeekPhrase').value=$('#poolLeavePhrase').value='';
+  poolWeekUI.collapse();
+}
+$('#myGroupDlg').addEventListener('close',resetPoolQuick);
+$('#poolWeekTextOpen').addEventListener('click',()=>togglePoolQuick('Week',$('#poolWeekText').hidden));
+$('#poolLeaveOpen').addEventListener('click',()=>togglePoolQuick('Leave',$('#poolLeaveQuick').hidden));
+$('#poolWeekDiscard').addEventListener('click',clearWeekPreview);
+$('#poolWeekPhrase').addEventListener('input',clearWeekPreview);
+$('#poolWeekPreview').addEventListener('click',()=>{
+  if(quickBusy||pending)return;
+  const r=poolWeekUI.previewText($('#poolWeekPhrase').value);
+  if(!r)return;
+  weekQuick=r.error?null:db.cur;
+  $('#poolWeekSave').hidden=$('#poolWeekDiscard').hidden=!!r.error;
+  $('#poolWeekFeedback').textContent=r.error||'已在下方標出預覽的日期，尚未儲存。';
+});
+$('#poolWeekSave').addEventListener('click',async()=>{
+  if(quickBusy||pending||!weekQuick||weekQuick!==db.cur)return;
+  quickBusy=true;$('#poolWeekSave').disabled=true;
+  try{
+    if(await poolWeekUI.applyPreview()){clearWeekPreview();$('#poolWeekFeedback').textContent='整週時段已儲存。'}
+    else $('#poolWeekFeedback').textContent='還沒儲存成功。請再預覽確認。';
+  }finally{quickBusy=false;$('#poolWeekSave').disabled=false}
+});
+function parsePoolLeave(raw){
+  const src=raw.normalize('NFKC').replace(/禮拜|星期|周/g,'週').replace(/每個週/g,'每週').replace(/[\s，,。！!?？]/g,'')
+    .replace(/[零〇一二兩三四五六七八九十]+(?=[月日號])/g,(n,i,full)=>full[i-1]==='週'?n:String(RNAvailability.zhNum(n)));
+  const date=src.match(/^(?:我(?:想|要|會|在|希望)?|幫我|請幫我|預計)*(?:(\d{4})[年\/-])?(\d{1,2})(?:月|[\/-])(\d{1,2})(?:日|號)?(?:我|會|要|想|要在這團|請假|不排|不能打|不能參團|沒空)*$/);
+  if(date){
+    const [,y,m,d]=date;let year=y?+y:today.getFullYear(),dt=new Date(year,+m-1,+d);
+    if(!y&&dt<today&&dt.getMonth()===+m-1&&dt.getDate()===+d)dt=new Date(++year,+m-1,+d);
+    if(dt.getFullYear()!==year||dt.getMonth()!==+m-1||dt.getDate()!==+d)return null;
+    return {date:iso(dt)};
+  }
+  const weekday=src.match(/^(?:(?:這|本|下|每)週)?(?:我|幫我|我想|我會|我要|把)?週?([一二三四五六日天])(?:設定成|設成|設定為|固定|我|會|要|就|都|請假|不排|不能打|不能參團|沒空)*$/);
+  if(!weekday||!src.includes('週'))return null;
+  return {weekday:weekday[1]==='天'?6:WD.indexOf(weekday[1]),next:src.startsWith('下週'),fixed:src.startsWith('每週')};
+}
+function previewPoolLeave(){
+  if(!leaveParsed)return;
+  const r=leaveParsed,scope=r.date?'once':$('#poolLeaveScope').value;
+  $('#poolLeaveWeeksLabel').hidden=scope!=='repeat';
+  const n=scope==='repeat'?Number($('#poolLeaveWeeks').value):1;
+  let day=r.date?null:addD(addD(today,-((wdi(today)+6)%7)+(r.next?7:0)),(r.weekday+6)%7);
+  if(scope==='repeat'&&day&&day<today)day=addD(day,7);
+  const dates=scope==='always'?[]:r.date?[r.date]:Array.from({length:Number.isInteger(n)&&n>=1&&n<=16?n:0},(_,i)=>iso(addD(day,i*7)));
+  if(scope!=='always'&&(!dates.length||scope==='repeat'&&n<2||dates.some(d=>d<iso(today)||d>iso(addD(today,120))))){
+    leaveDraft=null;$('#poolLeaveActions').hidden=true;$('#poolLeaveFeedback').textContent='請選今天起 120 天內的日期。若本週該日已過，可以改說「下週」。';renderPoolMonth();return;
+  }
+  leaveDraft={gid:db.cur,dates,day:scope==='always'?r.weekday:null};
+  $('#poolLeaveActions').hidden=false;
+  $('#poolLeaveFeedback').textContent=scope==='always'?'預覽：這團以後固定週'+WD[r.weekday]+'不排（改的是每週時段）。尚未儲存。':'預覽：'+dates.map(d=>dShort(TZ.parseDay(d))).join('、')+'請假。尚未儲存。';
+  if(dates.length){const first=TZ.parseDay(dates[0]);poolMonth=new Date(first.getFullYear(),first.getMonth(),1)}
+  renderPoolMonth();
+}
+$('#poolLeavePhrase').addEventListener('input',clearLeavePreview);
+$('#poolLeaveDiscard').addEventListener('click',clearLeavePreview);
+$('#poolLeaveParse').addEventListener('click',()=>{
+  if(quickBusy||pending)return;
+  clearLeavePreview();leaveParsed=parsePoolLeave($('#poolLeavePhrase').value);
+  if(!leaveParsed){$('#poolLeaveFeedback').textContent='請輸入日期或星期，例如「12 月 19 日請假」或「這週禮拜五不能打」。';return}
+  $('#poolLeaveScope').value=leaveParsed.fixed?'always':'once';
+  $('#poolLeaveScope').options[0].textContent=leaveParsed.next?'只限下週':'只限這週';
+  $('#poolLeaveRepeat').hidden=!!leaveParsed.date;
+  previewPoolLeave();
+});
+$('#poolLeaveScope').addEventListener('change',previewPoolLeave);
+$('#poolLeaveWeeks').addEventListener('input',previewPoolLeave);
+$('#poolLeaveSave').addEventListener('click',async()=>{
+  const draft=leaveDraft,g=G(),uid=db.me;
+  if(quickBusy||pending||!g||!draft||draft.gid!==db.cur)return;
+  quickBusy=true;$('#poolLeaveSave').disabled=true;
+  try{
+    if(draft.day!==null){
+      const w=RNAvailability.clone(gWeek(uid,g));
+      w[draft.day]={...w[draft.day],on:false};
+      if(!DEMO)await poolApi('PUT',gp(draft.gid,'prefs'),{wk:w});
+      (g.wk||={})[uid]=w;
+    }else{
+      const off={...(g.off?.[uid]||{}),...Object.fromEntries(draft.dates.map(d=>[d,true]))};
+      if(!DEMO)await poolApi('PUT',gp(draft.gid,'prefs'),{off});
+      (g.off||={})[uid]=off;
+    }
+    if(DEMO)save();
+    if(g===G()){clearLeavePreview();render();$('#poolLeaveFeedback').textContent='這個群組的請假設定已儲存。'}
+  }catch(e){$('#poolLeaveFeedback').textContent=e.message||'沒有存成功，可以再試一次。'}
+  finally{quickBusy=false;$('#poolLeaveSave').disabled=false}
+});
 $('#reTpl').addEventListener('click',()=>{
   const g=G();if(!g||pending||!g.wk?.[db.me])return;
   if(!confirm('改用平常能玩的時間？會清除這個群組自己的每週時段，不會改帳號設定。'))return;
@@ -2163,12 +2428,33 @@ let sDraft=null,sVer='7.0';
 function resetGroupAdmin(){
   if(!canManagePool())return;
   const g=G();
-  $('#poolWebhook').value='';$('#poolClearHook').checked=false;
-  $('#poolHookState').textContent=g.dcOn?'通知已啟用':'未設定通知';
+  resetPoolHook(g);
   sDraft={raids:g.raids.slice(),open:g.open};
   $('#sSelfFill').checked=!!g.selfFill;$('#sName').value=g.name;$('#sExp').value=g.minExp||0;
   renderSet();
 }
+function editPoolHook(open,focus=false){
+  $('#poolHookFields').hidden=!open;
+  $('#poolHookEdit').setAttribute('aria-expanded',String(open));
+  if(!open){
+    $('#poolWebhook').value='';$('#poolWebhook').disabled=false;$('#poolClearHook').checked=false;
+  }
+  if(focus)(open?$('#poolWebhook'):$('#poolHookEdit')).focus();
+}
+function resetPoolHook(g){
+  const saved=!!g.dcOn,state=$('#poolHookState');
+  state.dataset.saved=String(saved);
+  state.textContent=saved?'已設定':'未設定';
+  state.title=saved?'已儲存 Webhook，未即時確認 Discord 是否仍有效。':'尚未儲存 Discord Webhook';
+  $('#poolClearHookLabel').hidden=!saved;
+  $('#poolHookCancel').hidden=!saved;
+  $('#poolHookEdit').hidden=!saved;
+  editPoolHook(false);
+  if(!saved)editPoolHook(true);
+}
+$('#poolHookEdit').addEventListener('click',()=>editPoolHook($('#poolHookFields').hidden,true));
+$('#poolHookCancel').addEventListener('click',()=>editPoolHook(false,true));
+$('#poolClearHook').addEventListener('change',e=>{$('#poolWebhook').disabled=e.target.checked});
 $('#sReset').addEventListener('click',resetGroupAdmin);
 function memberWants(){const g=G();const cnt={};g.members.forEach(u=>Object.keys(P(u).st||{}).forEach(r=>{if(st(u,r)==='need')cnt[r]=(cnt[r]||0)+1}));return cnt}
 function renderSet(){const cnt=memberWants();
@@ -2412,15 +2698,17 @@ $('#poolAdminForm').addEventListener('submit',e=>{
   e.preventDefault();
   if(pending||!sDraft||!canManagePool())return;
   const g=G(),change={name:$('#sName').value.trim()||g.name,raids:sDraft.raids,open:sDraft.open,selfFill:$('#sSelfFill').checked,minExp:Math.max(0,Math.min(8,Math.floor(+$('#sExp').value)||0))};
+  const hook=$('#poolClearHook').checked?'':$('#poolWebhook').value.trim();
+  const updatesHook=!$('#poolHookFields').hidden&&(!!hook||$('#poolClearHook').checked);
   if(!DEMO){
-    const hook=$('#poolWebhook').value.trim();
-    if(hook||$('#poolClearHook').checked)change.webhook=hook;
     poolCommand(async()=>{
-      await poolApi('PATCH',gp(db.cur,'settings'),change);
-      Object.assign(G(),change);
+      await poolApi('PATCH',gp(db.cur,'settings'),updatesHook?{...change,webhook:hook}:change);
+      Object.assign(g,change);
+      if(updatesHook)g.dcOn=!!hook;
       resetGroupAdmin();
     },'群組設定已儲存');return;
   }
+  if(updatesHook)g.dcOn=!!hook;
   Object.assign(g,change);save();render();resetGroupAdmin();toast('群組設定已儲存',1);
 });
 addEventListener('rn-raid-status-changed',e=>{
