@@ -498,7 +498,14 @@ html[data-skin="crystal"] .sc dialog::before{border-radius:22px 22px 0 0;backgro
 .sc .vtabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin:4px 0 12px}
 .sc .vtabs button{border:0!important;background:none!important;box-shadow:none!important;clip-path:none!important;border-radius:0!important;padding:8px 16px 7px;margin-bottom:-2px;border-bottom:3px solid transparent!important;color:var(--muted);font-weight:700;font-size:.98rem;display:flex;align-items:center;gap:6px}
 .sc .vtabs button small{font-weight:400;font-size:.74rem;color:var(--muted)}
-.sc .vtabs button[aria-pressed=true]{color:var(--fg);border-bottom-color:var(--accent)!important}
+html:root .sc .vtabs button[aria-pressed=true]{color:var(--fg)!important;background:color-mix(in srgb,var(--accent) 12%,var(--surface,var(--bg)))!important;border-bottom-color:var(--accent)!important}
+.sc .vtabs button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+@media(max-width:650px){
+  .sc .vtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+  .sc .vtabs button{justify-content:center;min-width:0;min-height:44px;padding:5px 2px;font-size:13px;gap:4px;white-space:nowrap}
+  .sc .vtabs button .ic{flex:none;width:14px;height:14px}
+  .sc .vtabs button small{display:none}
+}
 .sc .vtabs button[aria-pressed=true] .ic{color:var(--accent)}
 .sc[data-page=me] .vtabs{display:none!important}
 .sc .tpld{padding:0;margin:0 0 10px}
@@ -527,12 +534,13 @@ html[data-skin="crystal"] .sc dialog::before{border-radius:22px 22px 0 0;backgro
 .sc .tlc .row2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.84rem}
 .sc .tlc .nx{padding:6px 10px;border-radius:9px;background:color-mix(in srgb,var(--accent) 10%,transparent);font-size:.86rem}
 .sc .tlc .nx.w{background:color-mix(in srgb,#f59e0b 16%,transparent)}.sc .tlc .nx.none{background:color-mix(in srgb,var(--fg) 5%,transparent);color:var(--muted)}
-.sc .backl{display:inline-block;margin:4px 0 2px;font-size:.86rem;color:var(--accent);text-decoration:none;font-weight:700}
+.sc .backl:not([hidden]){display:inline-flex;align-items:center;min-height:34px;margin:-4px 0 14px;font-size:.86rem;color:var(--accent);text-decoration:none;font-weight:700}
+.sc .backl:hover{text-decoration:underline}
+@media(max-width:650px){.sc .backl:not([hidden]){min-height:44px;margin-bottom:12px}}
 .sc .teamhead .tn{background:none!important;-webkit-text-fill-color:currentColor!important;color:var(--fg)!important;text-shadow:none!important}
 html:not([data-theme="dark"]) .sc button,html:not([data-theme="dark"]) .sc select{background-color:color-mix(in srgb,var(--fg) 5%,var(--surface,#fff));border-color:color-mix(in srgb,var(--line) 45%,var(--fg) 30%)}
 html:not([data-theme="dark"]) .sc button:not(.pri):not(.on):not([aria-pressed=true]):hover{background-color:color-mix(in srgb,var(--accent) 12%,var(--surface,#fff))}
 html:not([data-theme="dark"]) .sc button.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
-html:not([data-theme="dark"]) .sc .vtabs button[aria-pressed=true]{color:var(--accent)!important;background:color-mix(in srgb,var(--accent) 10%,transparent)!important;border-bottom-width:4px!important}
 html:not([data-theme="dark"]) .sc .vtabs{border-bottom-color:color-mix(in srgb,var(--line) 45%,var(--fg) 30%)}
 html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
 .sc[data-page=me] #teamList,.sc[data-page=me] .backl{display:none!important}
@@ -672,6 +680,42 @@ html body main .rn-av-range input[type=range]::-moz-range-thumb{pointer-events:a
 html body main .rn-av-switch{display:flex;flex-wrap:wrap;gap:6px;margin-block:8px}
 html body main .rn-av-switch button[aria-pressed=true]{background:var(--st-bg,var(--chip));border-color:var(--accent);box-shadow:inset 0 -3px var(--accent);font-weight:800}
 @media(max-width:650px),(hover:none) and (pointer:coarse){html body main .rn-av-range{display:none}html body main .rn-av-copy{flex-basis:100%}}
+
+html body main .rn-av-when{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 7px}
+/* Pickup settings fit the full week on a mouse/keyboard viewport. */
+@media(min-width:800px) and (pointer:fine){
+  html body .pl #myGroupDlg .rn-av-day{
+    grid-template-columns:minmax(112px,1fr) minmax(50px,1.4fr) auto 76px;grid-template-areas:"when rail inputs off";
+    align-items:center;column-gap:8px;row-gap:0;padding:4px 0;
+  }
+  html body .pl #myGroupDlg .rn-av-title{display:contents}
+  html body .pl #myGroupDlg .rn-av-when{grid-area:when;font-size:13px}
+  html body .pl #myGroupDlg [data-av-off]{grid-area:off;justify-self:end;margin:0}
+  html body .pl #myGroupDlg .rn-av-range{grid-area:rail;min-width:0;margin-inline:9px}
+  html body .pl #myGroupDlg .rn-av-inputs{grid-area:inputs;flex-wrap:nowrap}
+  html body .pl #myGroupDlg .rn-av-copy{flex-wrap:nowrap}
+  html body .pl #myGroupDlg .rn-av-day label{display:flex;gap:4px;align-items:center;font-size:12px;white-space:nowrap}
+  html body .pl #myGroupDlg .rn-av-day :is(select,button){min-height:29px!important;font-size:13px!important;padding:3px 6px;white-space:nowrap}
+  html body .pl #myGroupDlg .rn-av-switch{margin-block:2px 7px}
+}
+@media(min-width:800px) and (max-width:979px) and (pointer:fine){
+  html body .pl #myGroupDlg .rn-av-inputs,html body .pl #myGroupDlg .rn-av-copy{gap:4px}
+  html body .pl #myGroupDlg .rn-av-day :is(select,button){padding-inline:4px}
+  html body .pl #myGroupDlg [data-av-from]{width:67px}
+  html body .pl #myGroupDlg [data-av-to]{width:87px}
+  html body .pl #myGroupDlg [data-av-dest]{width:66px}
+}
+@media(min-width:800px) and (max-height:660px) and (pointer:fine){
+  html body .pl #myGroupDlg .rn-av-day{padding-block:2px}
+  html body .pl #myGroupDlg .rn-av-when{font-size:12px;line-height:1.16;gap:0 5px}
+  html body .pl #myGroupDlg #tplDlg .hint{margin-block:3px 4px}
+}
+@media(min-width:980px) and (pointer:fine){
+  html body .pl #myGroupDlg .rn-av-day{
+    grid-template-columns:minmax(150px,1.12fr) minmax(0,2fr) auto 76px;
+    grid-template-areas:"when rail inputs off";row-gap:0;padding:5px 0;
+  }
+}
 </style><script>/* Shared weekly editor for account defaults and individual group overrides. */
 window.RNAvailability=(()=>{
   const WD=['一','二','三','四','五','六','日'],ORDER=[1,2,3,4,5,6,0],STEP=30,MAX=1680;
@@ -686,7 +730,7 @@ window.RNAvailability=(()=>{
       const name='週'+WD[k],f=w.from,t=w.to>f?w.to:Math.min(MAX,f+STEP),lo=Math.min(960,f);
       const buttons='<option value="">選日期</option><option value="wd">平日</option><option value="we">週末</option><option value="all">每天</option>'+WD.map((n,i)=>i===k?'':'<option value="'+i+'">週'+n+'</option>').join('');
       const h=['from','to'].map((d,i)=>'<input type="range" data-av-handle="'+d+'" min="'+lo+'" max="'+MAX+'" step="'+STEP+'" value="'+(i?t:f)+'" aria-label="'+name+(i?' 結束時間':' 開始時間')+'">').join('');
-      return '<div class="rn-av-day" data-av-row="'+k+'"><div class="rn-av-title"><b>'+name+'</b><span data-av-summary>'+esc(w.on?range(k,f,t):'不排時段')+'</span><button type="button" data-av-off '+(w.on?'':'disabled')+'>不排這天</button></div>'+
+      return '<div class="rn-av-day" data-av-row="'+k+'"><div class="rn-av-title"><div class="rn-av-when"><b>'+name+'</b><span data-av-summary>'+esc(w.on?range(k,f,t):'不排時段')+'</span></div><button type="button" data-av-off '+(w.on?'':'disabled')+'>不排這天</button></div>'+
        '<div class="rn-av-range" data-lo="'+lo+'"><div class="rn-av-rail"><span></span></div>'+h+'</div>'+
        '<div class="rn-av-inputs"><label>開始<select data-av-from aria-label="'+name+' 開始">'+opt(k,f,0,MAX-STEP)+'</select></label>'+
        '<label>結束<select data-av-to aria-label="'+name+' 結束">'+opt(k,t,f+STEP,MAX)+'</select></label><button type="button" data-av-apply>套用</button>'+
@@ -887,11 +931,11 @@ html[data-skin="crystal"] .gn-logo i{border-radius:3px;border:0;background:linea
 html[data-skin="crystal"] .gn-mmi{border-radius:20px;border-top:1px solid var(--line);position:relative;overflow:hidden}
 html[data-skin="crystal"] .gn-mmi::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#8ea6ff,var(--c),#f5a8d6)}
 @media (max-width:860px){
-  html:root .gn{--gn-mobile:#f8fafc;background:var(--gn-mobile);backdrop-filter:none}
-  html:root[data-theme="dark"] .gn{--gn-mobile:#141e30}
+  /* Use the resolved palette, including automatic OS color scheme and each skin. */
+  html:root{--gn-mobile:color-mix(in srgb,var(--panel,var(--surface,Canvas)) 96%,var(--fg,CanvasText))}
+  html:root .gn{background:var(--gn-mobile);backdrop-filter:none}
   html:root .gn .gn-burger,html:root .gn .rnu-b,html:root .gn .rnu-p{background:var(--gn-mobile);color:var(--fg);border-color:color-mix(in srgb,var(--fg) 32%,var(--gn-mobile))}
-  html:root .gn-drawer{background:var(--gn-mobile,#f8fafc)}
-  html:root[data-theme="dark"] .gn-drawer{background:#141e30}
+  html:root .gn-drawer{background:var(--gn-mobile)}
   html:root .gn .gn-burger:focus-visible,html:root .gn .rnu-b:focus-visible{outline:2px solid var(--gn-a);outline-offset:2px}
 }
 @media (prefers-reduced-motion:reduce){.gn,.gn-mm,.gn-drawer{transition:none}}
