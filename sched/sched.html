@@ -406,6 +406,14 @@ html:not([data-theme="dark"]) .sc button.pri{background:var(--accent);color:#fff
 html:not([data-theme="dark"]) .sc .vtabs{border-bottom-color:color-mix(in srgb,var(--line) 45%,var(--fg) 30%)}
 html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
 .sc[data-page=me] #teamList,.sc[data-page=me] .backl{display:none!important}
+
+#planSessionDlg{width:min(92vw,460px)}
+#planSessionDlg .plan-time-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#planSessionDlg .plan-time-fields label{display:grid;gap:6px;min-width:0}
+#planSessionDlg .plan-time-fields select{width:100%;min-height:42px;font-size:1rem}
+#planSessionDlg #planSessionWhen,#planSessionDlg #planSessionPreview{margin:8px 0}
+#planSessionDlg #planSessionPreview[data-short="true"]{color:var(--warn,#b66a10)}
+#planSessionDlg #planSessionSavage h3{margin:.6rem 0 .25rem;font-size:1rem}
 </style>
 </head>
 <body>
@@ -505,11 +513,21 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
 </div><div id="lootList" class="loot-list"></div></details>
     <section class="loot-history"><h3>每人拿過什麼</h3><label>團員 <select id="lootMember"><option value="">請選團員</option></select></label><div id="lootHistory" class="hint"></div></section>
   </section>
-  <dialog id="planSessionDlg"><form id="planSessionForm">
-    <h2>這場打哪些樓？</h2><p id="planSessionWhen"></p>
-    <p class="hint">開荒進度和這場要打的樓層分開。前幾層要一起消化再勾。</p>
-    <div id="planSessionFloors"></div><p class="hint" role="status" id="planSessionMsg"></p>
-    <div class="dlgbtns"><button type="button" id="planSessionClose">取消</button><button class="pri" type="submit">確定這場</button></div>
+  <dialog id="planSessionDlg" aria-labelledby="planSessionTitle"><form id="planSessionForm">
+    <h2 id="planSessionTitle">確認團練時段</h2>
+    <p class="hint" id="planSessionWhen"></p>
+    <div class="plan-time-fields">
+      <label for="planSessionFrom">開始時間<select id="planSessionFrom"></select></label>
+      <label for="planSessionTo">結束時間<select id="planSessionTo"></select></label>
+    </div>
+    <p id="planSessionPreview" role="status" aria-live="polite"></p>
+    <section id="planSessionSavage" hidden>
+      <h3>這場打哪些樓？</h3>
+      <p class="hint">開荒進度和這場要打的樓層分開。前幾層要一起消化再勾。</p>
+      <div id="planSessionFloors"></div>
+    </section>
+    <p class="hint" role="status" id="planSessionMsg"></p>
+    <div class="dlgbtns"><button type="button" id="planSessionClose">取消</button><button class="pri" id="planSessionSave" type="submit">確認排程</button></div>
   </form></dialog>
   <dialog id="lootDlg"><form id="lootForm">
     <h2 id="lootFormTitle">新增掉落</h2>
@@ -1017,13 +1035,13 @@ function renderWeek(){
         const who=past?(done?'已完成':'時段已過・未標記完成'):`${b.short?`<b class="cf-miss">缺 ${b.miss.join('、')}</b>　${b.n}/${b.total} 人`:`${b.total}/${b.total} 人到齊`}${subs(b)?'・支援 '+subs(b):''}${b.short&&!b.warn?'・照樣打':''}`;
         const history=lead&&confStarted(c)?`<button type="button" class="${done?'lnk':'sm'}" data-conf-done="${c.date}">${done?'取消完成標記':'練完了'}</button>`:'';
         const dec=b.warn&&!past?(lead?`<button type="button" class="pri sm" data-keep="${c.date}|${b.sig}">照樣打</button><button type="button" class="sm" data-unconf="${c.date}">取消這場</button>`:'<span class="hint">等團長決定</span>'):'';
-        return `<div class="cf${past?' past':''}${b.warn&&!past?' warn':''}${done?' done':''}"><div class="cf-d">${dayT(TZ.parseDay(TZ.at(c.date,c.from).date))}</div><div class="cf-m"><div class="cf-t">${TZ.at(c.date,c.from).clock} – ${TZ.at(c.date,c.to).date===TZ.at(c.date,c.from).date?TZ.at(c.date,c.to).clock:'週'+WD[wdi(TZ.parseDay(TZ.at(c.date,c.to).date))]+' '+TZ.at(c.date,c.to).clock}</div><div class="cf-w">${who}${c.floors?.length?`・這場打 ${esc(floorsText(c.floors))}`: ''}</div></div><div class="cf-a">${history}${!past&&MOBILE?`<button type="button" data-ics="${c.date}|${c.from}|${c.to}" title="加入手機行事曆"><i class="ic ic-calplus"></i></button>`:''}${dec||(!past&&lead?`<button type="button" class="lnk" data-unconf="${c.date}">取消</button>`:'')}</div></div>`}).join('')+'</div>';
+        return `<div class="cf${past?' past':''}${b.warn&&!past?' warn':''}${done?' done':''}"><div class="cf-d">${dayT(TZ.parseDay(TZ.at(c.date,c.from).date))}</div><div class="cf-m"><div class="cf-t">${TZ.at(c.date,c.from).clock} – ${TZ.at(c.date,c.to).date===TZ.at(c.date,c.from).date?TZ.at(c.date,c.to).clock:'週'+WD[wdi(TZ.parseDay(TZ.at(c.date,c.to).date))]+' '+TZ.at(c.date,c.to).clock}</div><div class="cf-w">${who}${c.floors?.length?`・這場打 ${esc(floorsText(c.floors))}`: ''}</div></div><div class="cf-a">${history}${!past&&MOBILE?`<button type="button" data-ics="${c.date}|${c.from}|${c.to}" title="加入手機行事曆"><i class="ic ic-calplus"></i></button>`:''}${!past&&lead&&!confStarted(c)?`<button type="button" class="sm" data-conf-edit="${c.date}">改時間</button>`:''}${dec||(!past&&lead?`<button type="button" class="lnk" data-unconf="${c.date}">取消</button>`:'')}</div></div>`}).join('')+'</div>';
   }
   const rest=sg.filter(s=>!conf.some(c=>c.date===s.date));
   if(rest.length){
     h+=`<div class="cfl-h sub"><i class="ic ic-spark"></i> ${conf.length?'其他可以的時段':'推薦時段'}<span class="hint">同一批人至少 6 位，1 飯＝30 分鐘</span>${lead?'':'<span class="hint">由團長確定</span>'}</div><div class="srl">`
       +rest.map(s=>{const full=s.n===s.total,sb=subs(s);
-        return `<div class="sr"><div class="sr-d">${dayT(TZ.parseDay(TZ.at(s.date,s.from).date))}</div><div class="sr-t">${TZ.at(s.date,s.from).clock} – ${TZ.at(s.date,s.to).date===TZ.at(s.date,s.from).date?TZ.at(s.date,s.to).clock:'週'+WD[wdi(TZ.parseDay(TZ.at(s.date,s.to).date))]+' '+TZ.at(s.date,s.to).clock}</div><div class="sr-n"><span class="pill ${full?'ok':'warn'}">${s.n}/${s.total}${full?' 全員':''}</span> <span class="pill" title="${s.to-s.from} 分鐘">${(s.to-s.from)/STEP} 飯</span>${s.miss.length?`<span class="miss">缺 ${s.miss.join('、')}</span>`:''}${sb?`<span class="subs">支援 ${sb}</span>`:''}</div><div class="sr-a">${lead?`<button type="button" class="pri" data-conf="${s.date}|${s.from}|${s.to}">就這個時間</button>`:''}</div></div>`}).join('')+'</div>';
+        return `<div class="sr"><div class="sr-d">${dayT(TZ.parseDay(TZ.at(s.date,s.from).date))}</div><div class="sr-t">${TZ.at(s.date,s.from).clock} – ${TZ.at(s.date,s.to).date===TZ.at(s.date,s.from).date?TZ.at(s.date,s.to).clock:'週'+WD[wdi(TZ.parseDay(TZ.at(s.date,s.to).date))]+' '+TZ.at(s.date,s.to).clock}</div><div class="sr-n"><span class="pill ${full?'ok':'warn'}">${s.n}/${s.total}${full?' 全員':''}</span> <span class="pill" title="${s.to-s.from} 分鐘">${(s.to-s.from)/STEP} 飯</span>${s.miss.length?`<span class="miss">缺 ${s.miss.join('、')}</span>`:''}${sb?`<span class="subs">支援 ${sb}</span>`:''}</div><div class="sr-a">${lead?`<button type="button" class="pri" data-conf="${s.date}|${s.from}|${s.to}">調整並確認</button>`:''}</div></div>`}).join('')+'</div>';
   }
   $('#sug').innerHTML=h||'<p class="none">這週沒有還能預約的推薦時段。</p>';
   // 週表
@@ -1418,9 +1436,10 @@ document.addEventListener('click',e=>{
   const v=e.target.closest('[data-view]'); if(v){view=v.dataset.view;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b===v));$('#weekView').hidden=view!=='week';$('#monthView').hidden=view!=='month';$('#meView').hidden=view!=='me';render();return}
   const w=e.target.closest('[data-wk]'); if(w){wkStart=addD(wkStart,7*+w.dataset.wk);renderWeek();return}
   const mo=e.target.closest('[data-mo]'); if(mo){moCur.setMonth(moCur.getMonth()+ +mo.dataset.mo);renderMonth();return}
-  const cf=e.target.closest('[data-conf]'); if(cf){const [date,f,t]=cf.dataset.conf.split('|');const c={date,from:+f,to:+t};
+  const cf=e.target.closest('[data-conf]'); if(cf&&canConf(team())){const [date,f,t]=cf.dataset.conf.split('|');const c={date,from:+f,to:+t};
     if(cf.closest('dialog'))cf.closest('dialog').close();
-    if(team().savage)openPlanSession(c);else confirmPlanSession(c);return}
+    openPlanSession(c);return}
+  const edit=e.target.closest('[data-conf-edit]');if(edit){const c=team()?.conf.find(x=>x.date===edit.dataset.confEdit);if(!c||!canConf(team())||confStarted(c)||confEnded(c))return;if(edit.closest('dialog'))edit.closest('dialog').close();openPlanSession(c,true);return}
 
   const kp=e.target.closest('[data-keep]'); if(kp){const [dt,sig]=kp.dataset.keep.split('|');const c=team().conf.find(x=>x.date===dt);if(c){c.keep=sig;save();renderWeek();toast('好，這場照樣打',true)}return}
   const finish=e.target.closest('[data-conf-done]');if(finish){
@@ -1454,8 +1473,8 @@ function openDay(k){
   $('#dayTitle').textContent=`${md(d)}（週${WD[wdi(d)]}） · ${zoneHint()}`;
   timeOpts($('#dFrom'),a.from!=null?a.from:1140); timeOpts($('#dTo'),a.to!=null?a.to:1380,STEP);
   const b=bestOfDay(d,STEP,nextSlot(d,Date.now())), c=team().conf.find(x=>x.date===k), lead=canConf(team());
-  $('#dayTeam').innerHTML=c?`<span class="hint"><i class="ic ic-swords"></i> 這天已確定團練 ${zoneRange(k,c.from,c.to)}</span>`
-    :b?`<span class="hint"><i class="ic ic-users"></i> 全團：${zoneRange(k,b.from,b.to)}，${b.n}/${b.total} 人${b.miss.length?'（缺 '+b.miss.join('、')+'）':'，全員到齊'}${subTxt(b)}</span>${lead?` <button type="button" data-conf="${k}|${b.from}|${b.to}">就這個時間</button>`:''}`
+  $('#dayTeam').innerHTML=c?`<span class="hint"><i class="ic ic-swords"></i> 這天已確定團練 ${zoneRange(k,c.from,c.to)}</span>${lead&&!confStarted(c)&&!confEnded(c)?` <button type="button" data-conf-edit="${k}">改時間</button>`:''}`
+    :b?`<span class="hint"><i class="ic ic-users"></i> 全團：${zoneRange(k,b.from,b.to)}，${b.n}/${b.total} 人${b.miss.length?'（缺 '+b.miss.join('、')+'）':'，全員到齊'}${subTxt(b)}</span>${lead?` <button type="button" data-conf="${k}|${b.from}|${b.to}">調整並確認</button>`:''}`
     :'<span class="hint"><i class="ic ic-users"></i> 這天沒有還能預約的推薦時段</span>';
   setDayMode(o?(o.off?'off':'custom'):'tpl'); if((a.from!=null&&a.from<17*60))barFull=true; drawDayBar(); $('#dayDlg').showModal();
 }
@@ -1624,27 +1643,64 @@ $('#cMems').addEventListener('click',async e=>{
   }catch(err){toast(err.message)}finally{roleBusy=false;x.disabled=false}
 });
 let planSession=null;
-function confirmPlanSession(c){
-  team().conf.push(c);save();
+function confirmPlanSession(c,previous){
+  const t=team();
+  if(previous)t.conf=t.conf.map(x=>x===previous?c:x);else t.conf.push(c);
+  save();
   const d=new Date(c.date+'T00:00');
-  dcAuto('團長確定週'+WD[wdi(d)]+' '+md(d)+' '+tlabel(c.from)+'–'+tlabelL(c.to)+' 團練'+(c.floors?'｜這場打 '+floorsText(c.floors):''));
+  dcAuto('團長'+(previous?'調整為':'確定')+'週'+WD[wdi(d)]+' '+md(d)+' '+tlabel(c.from)+'–'+tlabelL(c.to)+' 團練'+(c.floors?'｜這場打 '+floorsText(c.floors):''));
   if(view==='week')renderWeek();else renderMonth();
+  toast(previous?'已更新團練時間':'已確定團練時間',true);
 }
-function openPlanSession(c){
-  const plan=team().savage;
-  planSession={c,id:db.cur,plan:JSON.stringify(plan)};
-  $('#planSessionWhen').textContent=zoneRange(c.date,c.from,c.to);
+function openPlanSession(c,editing=false){
+  const t=team(),plan=t?.savage;
+  if(!canConf(t))return;
+  planSession={date:c.date,id:db.cur,plan:JSON.stringify(plan),previous:editing?JSON.stringify(c):null};
+  $('#planSessionTitle').textContent=editing?'調整團練時段':'確認團練時段';
+  $('#planSessionSave').textContent=editing?'儲存新時間':'確認排程';
+  $('#planSessionWhen').textContent=zoneHint()+'・30 分鐘一格。'+(editing?'原時段：':'推薦時段：')+zoneRange(c.date,c.from,c.to);
+  const fromOpts=(lo,hi,selected)=>Array.from({length:(hi-lo)/STEP+1},(_,i)=>lo+i*STEP).map(m=>'<option value="'+m+'"'+(m===selected?' selected':'')+'>'+dayClock(c.date,m)+'</option>').join('');
+  $('#planSessionFrom').innerHTML=fromOpts(0,SPAN-STEP,c.from);
+  $('#planSessionTo').innerHTML=fromOpts(STEP,SPAN,c.to);
+  $('#planSessionSavage').hidden=!plan;
+  $('#planSessionFloors').innerHTML=plan?tierFloors(plan.tier).map(id=>'<label><input type="checkbox" name="floor" value="'+esc(id)+'"'+((editing&&c.floors?.length?c.floors.includes(id):id===plan.progress)?' checked':'')+'> '+id.toUpperCase()+(id===plan.progress?'（主開荒）':'')+'</label> ').join(''):'';
   $('#planSessionMsg').textContent='';
-  $('#planSessionFloors').innerHTML=tierFloors(plan.tier).map(id=>'<p><label><input type="checkbox" name="floor" value="'+esc(id)+'"'+(id===plan.progress?' checked':'')+'> '+id.toUpperCase()+(id===plan.progress?'（主開荒）':'')+'</label></p>').join('');
+  updatePlanPreview();
   $('#planSessionDlg').showModal();
 }
+function getPlanDraft(){
+  if(!planSession||planSession.id!==db.cur||!canConf(team())||planSession.plan!==JSON.stringify(team()?.savage))return {error:'團隊設定已改變，請關閉重開。'};
+  const {date,previous}=planSession,t=team(),current=t.conf.find(x=>x.date===date);
+  if(previous?(JSON.stringify(current)!==previous||confStarted(current)||confEnded(current)):!!current)return {error:'這天的排程已變動，請關閉重開。'};
+  const from=Number($('#planSessionFrom').value),to=Number($('#planSessionTo').value);
+  if(!Number.isInteger(from)||!Number.isInteger(to)||from%STEP||to%STEP||from<0||to>SPAN||to-from<STEP)return {error:'結束要比開始晚至少 30 分鐘。'};
+  if(confStarted({date,from}))return {error:'請選還沒開始的時間。'};
+  if(t.conf.some(x=>x!==current&&TZ.instant(x.date,x.from)<TZ.instant(date,to)&&TZ.instant(date,from)<TZ.instant(x.date,x.to)))return {error:'和另一場已排的團練時間重疊。'};
+  return {c:{date,from,to},current};
+}
+function updatePlanPreview(){
+  const {c,error}=getPlanDraft(),el=$('#planSessionPreview');
+  $('#planSessionSave').disabled=!!error;
+  el.dataset.short='false';
+  if(error){el.textContent=error;return;}
+  const fit=fill(new Date(c.date+'T00:00'),c.from,c.to-c.from),total=comp().length;
+  el.dataset.short=String(fit.n<total);
+  el.textContent=zoneRange(c.date,c.from,c.to)+'｜'+(c.to-c.from)/STEP+' 飯｜全程可到 '+fit.n+'/'+total+' 人'+(fit.miss.length?'・缺 '+fit.miss.join('、'):'')+subTxt(fit);
+}
+for(const id of ['planSessionFrom','planSessionTo'])$('#'+id).addEventListener('change',()=>{$('#planSessionMsg').textContent='';updatePlanPreview()});
+$('#planSessionDlg').addEventListener('close',()=>{planSession=null});
 $('#planSessionClose').onclick=()=>$('#planSessionDlg').close();
 $('#planSessionForm').onsubmit=e=>{
   e.preventDefault();
-  if(!planSession||planSession.id!==db.cur||planSession.plan!==JSON.stringify(team()?.savage)||!canConf(team()))return;
-  const floors=new FormData(e.target).getAll('floor');
-  if(!floors.length){$('#planSessionMsg').textContent='至少勾選一層';return}
-  confirmPlanSession({...planSession.c,floors});$('#planSessionDlg').close();
+  const {c,current,error}=getPlanDraft();
+  if(error){updatePlanPreview();return;}
+  if(team().savage){
+    const floors=new FormData(e.target).getAll('floor');
+    if(!floors.length){$('#planSessionMsg').textContent='至少勾選一層';return;}
+    c.floors=floors;
+  }
+  confirmPlanSession(c,current);
+  $('#planSessionDlg').close();
 };
 function showSavageProgress(preferred){
   const tier=$('#raidSel').value.replace(/^tier:/,'');
