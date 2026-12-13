@@ -16,48 +16,108 @@ window.RNAvailability=(()=>{
     if(!m)return null;
     const [,next,period,h,num,spoken]=m;
     let hour=zhNum(h),minute=num?+num:spoken==='半'?30:spoken?zhNum(spoken.replace(/分$/,'')):0;
-    const zone=period||carry;
+    const zone=period||(next||num?'':carry);
     if(hour>24||(hour===24&&minute)||![0,30].includes(minute)||!(hour>=0))return null;
     if(period&&hour>12)return null;
-    if(!period&&!num&&!zone&&hour>0&&hour<=12)return null;
+    if(!next&&!num&&!zone&&hour>0&&hour<=12)return null;
     if(hour<12&&hour>0&&['下午','晚上','晚間','中午'].includes(zone))hour+=12;
     if(hour===12&&zone==='凌晨')hour=0;
     if(hour===12&&['晚上','晚間'].includes(zone))hour=24;
     if(next&&hour>=24)return null;
-    return {minute:(next?1440:0)+hour*60+minute,period:period||carry};
+    return {minute:(next?1440:0)+hour*60+minute,period:zone};
+  }
+  const normalizeSpeech=raw=>raw.normalize('NFKC').replace(/禮拜|星期|周/g,'週').replace(/週\s+/g,'週')
+    .replace(/(?:這|本)(?:一個|個|一)?週/g,'這週').replace(/下(?:一個|個|一)?週/g,'下週')
+    .replace(/(?:再下|下下)\s*(?:一個|個|一)?\s*週/g,'下下週')
+    .replace(/((?:這|下下|下)週)\s*的\s*(?=週?\s*[一二三四五六日天1-7])/g,'$1')
+    .replace(/(?:每個|每一個)週/g,'每週').replace(/隔天|第二天|第二日/g,'隔日')
+    .replace(/週([1-7])/g,(_,n)=>'週'+'一二三四五六日'[+n-1]);
+  const clockText=/(?:隔日|次日)?(?:凌晨|早上|上午|中午|下午|晚上|晚間)?[\d零〇一二兩三四五六七八九十]{1,3}(?::\d{2}|(?:點|時)(?:半|[\d零〇一二兩三四五六七八九十]{1,3}分?)?)/g;
+  const absence=/(?:不(?:會|能|想|用)?(?:打|玩|排|參加|參團)|沒(?:有)?空|休息|請假|有事|不行|不在)/;
+  function startOnlyClock(body, token){
+    if(!token)return false;
+    const tail=body.slice(token.index+token[0].length).replace(/[，、,。；;：:\s]/g,'');
+    return /^(?:(?:以|之)?後|起|開始)/.test(tail)&&!/(?:到|至|最晚|結束|截止|多|左右|大概)/.test(tail);
+  }
+  function axisMinute(TZ,k,m){
+    const label=TZ.axis(k,m),clock=label.match(/(\d{2}):(\d{2})$/);
+    return clock?+clock[1]*60+(+clock[2])+(label.startsWith('隔日 ')?1440:label.startsWith('前日 ')?-1440:0):NaN;
   }
   function parseWeek(text,base,TZ){
-    const src=text.normalize('NFKC').replace(/禮拜|星期|周/g,'週').replace(/週\s+/g,'週').trim();
-    const tok=[...src.matchAll(/平日|週末|每天|每日|全週|週[一二三四五六日天]/g)];
-    if(!tok.length||src.slice(0,tok[0].index).trim())return {error:'請先說要設定哪幾天，例如「平日 21:00 到隔日 01:00」。'};
-    const rows=clone(base), changed=new Set();
+    const src=normalizeSpeech(text).replace(/\s+/g,'').replace(/禮拜/g,'週');
+    if(/(?:這|下)週/.test(src))return {error:'這句有指定哪一週。只影響那一次的話，請用「快速請假」，不要改到每週。'};
+    if(/或是|或者|說不定|不打的話|不排的話/.test(src))return {error:'這句有不同選項或條件。請先選定要改的日子，再預覽。'};
+    const tok=[...src.matchAll(/平日|平常|平時|上班日|工作日|週末|每天|每日|全週|週[一二三四五六日天](?:(?:到|至|[~–-])週?[一二三四五六日天]|(?:[、及]|跟|和|還有)週[一二三四五六日天])*/g)];
+    if(!tok.length)return {error:'你想改哪幾天？例如說「週六不打」，或先點週表選日期。'};
+    const rows=clone(base),changes=new Map(),periodByDay=new Map(),unresolved=[];
+    const lead=src.slice(0,tok[0].index);
+    if(/除了|除外|不要改|不是/.test(lead))unresolved.push('「'+lead+'」的例外範圍不清楚，請把原則和例外分開說。');
     for(let i=0;i<tok.length;i++){
       const word=tok[i][0],from=tok[i].index+word.length,end=tok[i+1]?.index??src.length;
-      const body=src.slice(from,end).replace(/[，、,。；;：:]\s*$/g,'').replace(/[，、,。；;：:\s]+(?:然後|但|但是|而|另外|跟|和)?\s*$/,'').replace(/^[\s,:]*(?:(?:例外|則|改成|改為|改|會|是|從|都|可以|有空)\s*)*/,'').replace(/\s+/g,'');
-      const days=word==='平日'?[0,1,2,3,4]:word==='週末'?[5,6]:word.length===2&&word[0]==='週'?[fullday[word[1]]]:ORDER;
-      const off=/^(?:不排(?:這天|團|時段)?|不能(?:打|參團)?|沒空|休息)$/.test(body);
-      let f,t;
-      if(!off){
-        const times=body.replace(/(?:可以(?:打|玩)?|能打|有空)$/,'').split(/到|至|[–—~～-]/);
-        if(times.length===2){f=readClock(times[0]);if(f)t=readClock(times[1],f.period)}
-        if(!f||!t)return {error:'「'+word+'」的時間看不懂。請說清楚早上或晚上，或直接填 21:00；時間以整點或半點為單位。'};
-        if(f.minute===t.minute)return {error:'「'+word+'」的開始和結束不能一樣。'};
-        if(t.minute<f.minute&&t.minute<1440)t.minute+=1440;
+      let body=src.slice(from,end);
+      if(i===0&&/^(?:我|幫我|麻煩我?)*(?:不打|不排|沒空|不能打|有事|想請假|要請假|請假)$/.test(lead))body=lead+body;
+      const dayMatch=word.startsWith('週')?[...word.matchAll(/[一二三四五六日天]/g)].map(x=>fullday[x[0]]):[];
+      let days=/^(平日|上班日|工作日)$/.test(word)?[0,1,2,3,4]:word==='週末'?[5,6]:dayMatch.length?dayMatch:ORDER;
+      if(dayMatch.length===2&&/(?:到|至|[~–-])/.test(word)){const [a,b]=dayMatch;days=Array.from({length:(b-a+7)%7+1},(_,j)=>(a+j)%7)}
+      if(word==='平常'||word==='平時'){
+        if(!body.replace(/[，、,。；;]/g,''))continue;
+        unresolved.push('「'+word+'」是平日還是每天？請補要套用的日期。');continue;
       }
-      for(const k of days){
-        if(off){rows[k]={...rows[k],on:false};changed.add(k);continue}
-        const axis=m=>{
-          const a=TZ.axis(k,m), clock=a.match(/(\d{2}):(\d{2})$/);
-          if(!clock)return NaN;
-          return +clock[1]*60+(+clock[2])+(a.startsWith('隔日 ')?1440:a.startsWith('前日 ')?-1440:0);
-        };
-        let start=-1,stop=-1;
-        for(let m=0;m<=MAX;m+=STEP){const v=axis(m);if(v===f.minute&&start<0)start=m;if(v===t.minute&&stop<0)stop=m;}
-        if(start<0||stop<=start)return {error:'「'+word+'」的時間超出這週表可填的範圍，請調整後再預覽。'};
-        rows[k]={on:true,from:start,to:stop};changed.add(k);
+      const unsure=msg=>{
+        unresolved.push(word+'：'+msg);
+        for(const k of days){rows[k]={...clone(base)[k]};changes.delete(k);periodByDay.delete(k)}
+      };
+      if(/^(?:照舊|維持不變|跟原本一樣|先不動)[，、,。；;]*$/.test(body))continue;
+      const times=[...body.matchAll(clockText)],noTimes=times.length===0;
+      if(/除了|除外|不要改|不是|不確定|不知道|還沒決定/.test(body)){unsure('例外或時段還不確定，請把要改的時間說清楚。');continue}
+      if(noTimes&&absence.test(body)&&!/(?:幾點|半|前|之後|以前|早點|晚點|提早|晚一點|比較晚|比較早)/.test(body)){
+        for(const k of days){rows[k]={...rows[k],on:false};changes.set(k,true);periodByDay.delete(k)}
+        continue;
       }
+      if(times.length===1&&startOnlyClock(body,times[0])&&!absence.test(body)){
+        const f=readClock(times[0][0]);
+        if(!f){unsure('請補早上或晚上，時間要是整點或半點。');continue}
+        for(const k of days){
+          const original=rows[k];
+          const start=Array.from({length:MAX/STEP},(_,i)=>i*STEP).find(m=>axisMinute(TZ,k,m)===f.minute);
+          const name='週'+WD[k];
+          if(start===undefined){unresolved.push(name+'：開始時間超出週表範圍。');rows[k]=clone(base)[k];changes.delete(k);periodByDay.delete(k);continue}
+          if(!original?.on||!Number.isInteger(original.to)||original.to<=start){
+            unresolved.push(name+(original?.on&&Number.isInteger(original.to)?'：原本的結束時間不晚於新開始時間，最晚到幾點？':'：沒有設過結束時間，最晚到幾點？'));
+            rows[k]=clone(base)[k];changes.delete(k);periodByDay.delete(k);continue;
+          }
+          rows[k]={on:true,from:start,to:original.to};changes.set(k,true);periodByDay.set(k,f.period);
+        }
+        continue;
+      }
+      if(times.length<2){
+        const missing=times.length?'還要補開始或結束時間。':/早|晚/.test(body)?'要改成幾點到幾點？':'幾點開始、幾點結束？';
+        unsure(missing);continue;
+      }
+      const [first,last]=times;
+      const between=body.slice(first.index+first[0].length,last.index);
+      if(times.length!==2||!/(?:到|至|直到|[~–—-]|最晚|結束)/.test(between)||/(?:多|左右|可能)/.test(between)||body.slice(last.index+last[0].length).startsWith('多')||absence.test(body)){
+        unsure('範圍還不夠明確，請補一段確切的開始和結束。');continue;
+      }
+      const prior=days.length===1&&/(?:例外|改成|改為|改)/.test(body.slice(0,first.index))?periodByDay.get(days[0]):'';
+      const f=readClock(first[0],prior),t=f&&readClock(last[0],f.period);
+      if(!f||!t){unsure('請補早上或晚上，時間要是整點或半點。');continue}
+      if(f.minute===t.minute){unsure('開始和結束不能一樣。');continue}
+      if(t.minute<f.minute&&t.minute<1440)t.minute+=1440;
+      const resolved=days.map(k=>{
+        let from=-1,to=-1;
+        for(let m=0;m<=MAX;m+=STEP){
+          const a=TZ.axis(k,m),clock=a.match(/(\d{2}):(\d{2})$/);if(!clock)continue;
+          const v=+clock[1]*60+(+clock[2])+(a.startsWith('隔日 ')?1440:a.startsWith('前日 ')?-1440:0);
+          if(v===f.minute&&from<0)from=m;if(v===t.minute&&to<0)to=m;
+        }
+        return {k,on:true,from,to};
+      });
+      if(resolved.some(x=>x.from<0||x.to<=x.from)){unsure('這段時間超出週表可填範圍。');continue}
+      for(const {k,...value} of resolved){rows[k]=value;changes.set(k,true);periodByDay.set(k,f.period)}
     }
-    return {rows,changed:[...changed]};
+    if(!changes.size)return {error:unresolved.join(' ')||'請補要改的日期，和幾點到幾點。'};
+    return {rows,changed:[...changes.keys()],unresolved};
   }
   function mount(el,{get,commit,TZ,overview=false}){
     let prev='',busy=false,openDay=null,preview=null;
@@ -167,7 +227,7 @@ window.RNAvailability=(()=>{
       },
       cancelPreview(){preview=null;render(true)},
       async applyPreview(){
-        if(!preview||busy)return false;
+        if(!preview||preview.unresolved?.length||busy)return false;
         const {rows}=preview;busy=true;
         try{
           if(await commit(rows,'已套用整週時段')===false)return false;
@@ -177,5 +237,5 @@ window.RNAvailability=(()=>{
       }
     };
   }
-  return {mount,clone,parseWeek,zhNum};
+  return {mount,clone,parseWeek,zhNum,normalizeSpeech,readClock,startOnlyClock,clockTokens:txt=>[...txt.matchAll(clockText)]};
 })();

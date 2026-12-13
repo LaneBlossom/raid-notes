@@ -340,13 +340,15 @@ async function poolState(env,u) {
   }
   for(const gr of gs) {
     const ms=peopleByGroup[gr.id]||[], members=ms.map(m=>m.uid), allowed=new Set(members);
-    const g=groups[gr.id]={name:gr.name,owner:gr.owner,code:gr.code,dcOn:!!gr.webhook,notifyMe:false,deps:[],...poolSetting(J(gr.settings,{})),members,sess:[],plays:{},wk:{},ttl:{},customTitle:{},st:{},ord:{},off:{},joff:{},interest:{}};
+    const g=groups[gr.id]={name:gr.name,owner:gr.owner,code:gr.code,dcOn:!!gr.webhook,notifyMe:false,deps:[],...poolSetting(J(gr.settings,{})),members,sess:[],plays:{},wk:{},ttl:{},customTitle:{},st:{},ord:{},off:{},dateSlots:{},joff:{},interest:{}};
     for(const m of ms){
       if(!users[m.uid])users[m.uid]={prof:poolProfile(m,false),weekly:J(m.weekly,{}),ov:{},status:raidStatus(m)};
       const p=J(m.prefs,{})||{};
       if(m.uid===u.id)g.notifyMe=p.notify===true;
       if(typeof p.customTitle==='string'&&p.customTitle)g.customTitle[m.uid]=p.customTitle;
       for(const k of ['wk','ttl','st','ord','off','joff','interest'])if(p[k]!=null)g[k][m.uid]=p[k];
+      const dateSlots=poolMap(p.dateSlots,(date,slot)=>poolDay(date)&&date>=iso(addD(twNow(),-1))&&date<=iso(addD(twNow(),120))&&slot?.on===true,x=>x);
+      if(Object.keys(dateSlots).length)g.dateSlots[m.uid]=dateSlots;
     }
     const ss=sessionsByGroup[gr.id]||[];
     g.sess=ss.filter(r=>r.state!=='done'||gr.owner===u.id||r.by_uid===u.id||(J(r.lineup,[]).some(x=>x?.uid===u.id)&&!J(r.no,[]).includes(u.id))).map(r=>{const s=poolSess(r);s.lu=s.lu.map(x=>x&&allowed.has(x.uid)?x:null);s.no=s.no.filter(x=>allowed.has(x));s.fills=(fillsBySession[s.id]||[]).filter(f=>(!s.lu[f.slot]||s.no.includes(s.lu[f.slot].uid))&&!s.lu.some(x=>x?.uid===f.uid&&!s.no.includes(f.uid))).map(f=>({uid:f.uid,slot:f.slot,job:f.job}));s.rn=(s.raid==='unreal'&&g.unrealName)||POOL_NAMES[s.raid]||s.raid;return s});
@@ -609,6 +611,20 @@ async function handlePool(p,M,b,u,env,ctx) {
   if(act==='prefs'&&M==='PUT'){
     const clean=poolPrefs(b);
     const set=[],remove=[];
+    if(Object.hasOwn(b,'dateChanges')){
+      if(!b.dateChanges||typeof b.dateChanges!=='object'||Array.isArray(b.dateChanges)||Object.hasOwn(b,'off'))bad(400,'單日時段格式不正確');
+      const edits=Object.entries(b.dateChanges),today=twNow();
+      if(!edits.length||edits.length>16)bad(400,'一次最多更改 16 天');
+      for(const [date,slot] of edits){
+        if(!poolDay(date)||date<iso(today)||date>iso(addD(today,120)))bad(400,'只能調整今天起 120 天內的日期');
+        const path='$.dateSlots."'+date+'"';
+        if(slot===null){remove.push(path);continue}
+        const from=slot?.from,to=slot?.to;
+        if(!Number.isInteger(from)||!Number.isInteger(to)||from%STEP||to%STEP||from<0||to>SPAN||to<=from)bad(400,'單日時段需要有效的開始與結束');
+        set.push(path,JSON.stringify({on:true,from,to}));
+        remove.push('$.off."'+date+'"');
+      }
+    }
     for(const k of ['st','off','wk','ord','joff','ttl','notify','interest'])if(Object.hasOwn(b,k)){
       if(clean[k]===undefined)remove.push('$.'+k);
       else set.push('$.'+k,JSON.stringify(clean[k]));
