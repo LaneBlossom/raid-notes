@@ -308,48 +308,108 @@ window.RNAvailability=(()=>{
     if(!m)return null;
     const [,next,period,h,num,spoken]=m;
     let hour=zhNum(h),minute=num?+num:spoken==='半'?30:spoken?zhNum(spoken.replace(/分$/,'')):0;
-    const zone=period||carry;
+    const zone=period||(next||num?'':carry);
     if(hour>24||(hour===24&&minute)||![0,30].includes(minute)||!(hour>=0))return null;
     if(period&&hour>12)return null;
-    if(!period&&!num&&!zone&&hour>0&&hour<=12)return null;
+    if(!next&&!num&&!zone&&hour>0&&hour<=12)return null;
     if(hour<12&&hour>0&&['下午','晚上','晚間','中午'].includes(zone))hour+=12;
     if(hour===12&&zone==='凌晨')hour=0;
     if(hour===12&&['晚上','晚間'].includes(zone))hour=24;
     if(next&&hour>=24)return null;
-    return {minute:(next?1440:0)+hour*60+minute,period:period||carry};
+    return {minute:(next?1440:0)+hour*60+minute,period:zone};
+  }
+  const normalizeSpeech=raw=>raw.normalize('NFKC').replace(/禮拜|星期|周/g,'週').replace(/週\s+/g,'週')
+    .replace(/(?:這|本)(?:一個|個|一)?週/g,'這週').replace(/下(?:一個|個|一)?週/g,'下週')
+    .replace(/(?:再下|下下)\s*(?:一個|個|一)?\s*週/g,'下下週')
+    .replace(/((?:這|下下|下)週)\s*的\s*(?=週?\s*[一二三四五六日天1-7])/g,'$1')
+    .replace(/(?:每個|每一個)週/g,'每週').replace(/隔天|第二天|第二日/g,'隔日')
+    .replace(/週([1-7])/g,(_,n)=>'週'+'一二三四五六日'[+n-1]);
+  const clockText=/(?:隔日|次日)?(?:凌晨|早上|上午|中午|下午|晚上|晚間)?[\d零〇一二兩三四五六七八九十]{1,3}(?::\d{2}|(?:點|時)(?:半|[\d零〇一二兩三四五六七八九十]{1,3}分?)?)/g;
+  const absence=/(?:不(?:會|能|想|用)?(?:打|玩|排|參加|參團)|沒(?:有)?空|休息|請假|有事|不行|不在)/;
+  function startOnlyClock(body, token){
+    if(!token)return false;
+    const tail=body.slice(token.index+token[0].length).replace(/[，、,。；;：:\s]/g,'');
+    return /^(?:(?:以|之)?後|起|開始)/.test(tail)&&!/(?:到|至|最晚|結束|截止|多|左右|大概)/.test(tail);
+  }
+  function axisMinute(TZ,k,m){
+    const label=TZ.axis(k,m),clock=label.match(/(\d{2}):(\d{2})$/);
+    return clock?+clock[1]*60+(+clock[2])+(label.startsWith('隔日 ')?1440:label.startsWith('前日 ')?-1440:0):NaN;
   }
   function parseWeek(text,base,TZ){
-    const src=text.normalize('NFKC').replace(/禮拜|星期|周/g,'週').replace(/週\s+/g,'週').trim();
-    const tok=[...src.matchAll(/平日|週末|每天|每日|全週|週[一二三四五六日天]/g)];
-    if(!tok.length||src.slice(0,tok[0].index).trim())return {error:'請先說要設定哪幾天，例如「平日 21:00 到隔日 01:00」。'};
-    const rows=clone(base), changed=new Set();
+    const src=normalizeSpeech(text).replace(/\s+/g,'').replace(/禮拜/g,'週');
+    if(/(?:這|下)週/.test(src))return {error:'這句有指定哪一週。只影響那一次的話，請用「快速請假」，不要改到每週。'};
+    if(/或是|或者|說不定|不打的話|不排的話/.test(src))return {error:'這句有不同選項或條件。請先選定要改的日子，再預覽。'};
+    const tok=[...src.matchAll(/平日|平常|平時|上班日|工作日|週末|每天|每日|全週|週[一二三四五六日天](?:(?:到|至|[~–-])週?[一二三四五六日天]|(?:[、及]|跟|和|還有)週[一二三四五六日天])*/g)];
+    if(!tok.length)return {error:'你想改哪幾天？例如說「週六不打」，或先點週表選日期。'};
+    const rows=clone(base),changes=new Map(),periodByDay=new Map(),unresolved=[];
+    const lead=src.slice(0,tok[0].index);
+    if(/除了|除外|不要改|不是/.test(lead))unresolved.push('「'+lead+'」的例外範圍不清楚，請把原則和例外分開說。');
     for(let i=0;i<tok.length;i++){
       const word=tok[i][0],from=tok[i].index+word.length,end=tok[i+1]?.index??src.length;
-      const body=src.slice(from,end).replace(/[，、,。；;：:]\s*$/g,'').replace(/[，、,。；;：:\s]+(?:然後|但|但是|而|另外|跟|和)?\s*$/,'').replace(/^[\s,:]*(?:(?:例外|則|改成|改為|改|會|是|從|都|可以|有空)\s*)*/,'').replace(/\s+/g,'');
-      const days=word==='平日'?[0,1,2,3,4]:word==='週末'?[5,6]:word.length===2&&word[0]==='週'?[fullday[word[1]]]:ORDER;
-      const off=/^(?:不排(?:這天|團|時段)?|不能(?:打|參團)?|沒空|休息)$/.test(body);
-      let f,t;
-      if(!off){
-        const times=body.replace(/(?:可以(?:打|玩)?|能打|有空)$/,'').split(/到|至|[–—~～-]/);
-        if(times.length===2){f=readClock(times[0]);if(f)t=readClock(times[1],f.period)}
-        if(!f||!t)return {error:'「'+word+'」的時間看不懂。請說清楚早上或晚上，或直接填 21:00；時間以整點或半點為單位。'};
-        if(f.minute===t.minute)return {error:'「'+word+'」的開始和結束不能一樣。'};
-        if(t.minute<f.minute&&t.minute<1440)t.minute+=1440;
+      let body=src.slice(from,end);
+      if(i===0&&/^(?:我|幫我|麻煩我?)*(?:不打|不排|沒空|不能打|有事|想請假|要請假|請假)$/.test(lead))body=lead+body;
+      const dayMatch=word.startsWith('週')?[...word.matchAll(/[一二三四五六日天]/g)].map(x=>fullday[x[0]]):[];
+      let days=/^(平日|上班日|工作日)$/.test(word)?[0,1,2,3,4]:word==='週末'?[5,6]:dayMatch.length?dayMatch:ORDER;
+      if(dayMatch.length===2&&/(?:到|至|[~–-])/.test(word)){const [a,b]=dayMatch;days=Array.from({length:(b-a+7)%7+1},(_,j)=>(a+j)%7)}
+      if(word==='平常'||word==='平時'){
+        if(!body.replace(/[，、,。；;]/g,''))continue;
+        unresolved.push('「'+word+'」是平日還是每天？請補要套用的日期。');continue;
       }
-      for(const k of days){
-        if(off){rows[k]={...rows[k],on:false};changed.add(k);continue}
-        const axis=m=>{
-          const a=TZ.axis(k,m), clock=a.match(/(\d{2}):(\d{2})$/);
-          if(!clock)return NaN;
-          return +clock[1]*60+(+clock[2])+(a.startsWith('隔日 ')?1440:a.startsWith('前日 ')?-1440:0);
-        };
-        let start=-1,stop=-1;
-        for(let m=0;m<=MAX;m+=STEP){const v=axis(m);if(v===f.minute&&start<0)start=m;if(v===t.minute&&stop<0)stop=m;}
-        if(start<0||stop<=start)return {error:'「'+word+'」的時間超出這週表可填的範圍，請調整後再預覽。'};
-        rows[k]={on:true,from:start,to:stop};changed.add(k);
+      const unsure=msg=>{
+        unresolved.push(word+'：'+msg);
+        for(const k of days){rows[k]={...clone(base)[k]};changes.delete(k);periodByDay.delete(k)}
+      };
+      if(/^(?:照舊|維持不變|跟原本一樣|先不動)[，、,。；;]*$/.test(body))continue;
+      const times=[...body.matchAll(clockText)],noTimes=times.length===0;
+      if(/除了|除外|不要改|不是|不確定|不知道|還沒決定/.test(body)){unsure('例外或時段還不確定，請把要改的時間說清楚。');continue}
+      if(noTimes&&absence.test(body)&&!/(?:幾點|半|前|之後|以前|早點|晚點|提早|晚一點|比較晚|比較早)/.test(body)){
+        for(const k of days){rows[k]={...rows[k],on:false};changes.set(k,true);periodByDay.delete(k)}
+        continue;
       }
+      if(times.length===1&&startOnlyClock(body,times[0])&&!absence.test(body)){
+        const f=readClock(times[0][0]);
+        if(!f){unsure('請補早上或晚上，時間要是整點或半點。');continue}
+        for(const k of days){
+          const original=rows[k];
+          const start=Array.from({length:MAX/STEP},(_,i)=>i*STEP).find(m=>axisMinute(TZ,k,m)===f.minute);
+          const name='週'+WD[k];
+          if(start===undefined){unresolved.push(name+'：開始時間超出週表範圍。');rows[k]=clone(base)[k];changes.delete(k);periodByDay.delete(k);continue}
+          if(!original?.on||!Number.isInteger(original.to)||original.to<=start){
+            unresolved.push(name+(original?.on&&Number.isInteger(original.to)?'：原本的結束時間不晚於新開始時間，最晚到幾點？':'：沒有設過結束時間，最晚到幾點？'));
+            rows[k]=clone(base)[k];changes.delete(k);periodByDay.delete(k);continue;
+          }
+          rows[k]={on:true,from:start,to:original.to};changes.set(k,true);periodByDay.set(k,f.period);
+        }
+        continue;
+      }
+      if(times.length<2){
+        const missing=times.length?'還要補開始或結束時間。':/早|晚/.test(body)?'要改成幾點到幾點？':'幾點開始、幾點結束？';
+        unsure(missing);continue;
+      }
+      const [first,last]=times;
+      const between=body.slice(first.index+first[0].length,last.index);
+      if(times.length!==2||!/(?:到|至|直到|[~–—-]|最晚|結束)/.test(between)||/(?:多|左右|可能)/.test(between)||body.slice(last.index+last[0].length).startsWith('多')||absence.test(body)){
+        unsure('範圍還不夠明確，請補一段確切的開始和結束。');continue;
+      }
+      const prior=days.length===1&&/(?:例外|改成|改為|改)/.test(body.slice(0,first.index))?periodByDay.get(days[0]):'';
+      const f=readClock(first[0],prior),t=f&&readClock(last[0],f.period);
+      if(!f||!t){unsure('請補早上或晚上，時間要是整點或半點。');continue}
+      if(f.minute===t.minute){unsure('開始和結束不能一樣。');continue}
+      if(t.minute<f.minute&&t.minute<1440)t.minute+=1440;
+      const resolved=days.map(k=>{
+        let from=-1,to=-1;
+        for(let m=0;m<=MAX;m+=STEP){
+          const a=TZ.axis(k,m),clock=a.match(/(\d{2}):(\d{2})$/);if(!clock)continue;
+          const v=+clock[1]*60+(+clock[2])+(a.startsWith('隔日 ')?1440:a.startsWith('前日 ')?-1440:0);
+          if(v===f.minute&&from<0)from=m;if(v===t.minute&&to<0)to=m;
+        }
+        return {k,on:true,from,to};
+      });
+      if(resolved.some(x=>x.from<0||x.to<=x.from)){unsure('這段時間超出週表可填範圍。');continue}
+      for(const {k,...value} of resolved){rows[k]=value;changes.set(k,true);periodByDay.set(k,f.period)}
     }
-    return {rows,changed:[...changed]};
+    if(!changes.size)return {error:unresolved.join(' ')||'請補要改的日期，和幾點到幾點。'};
+    return {rows,changed:[...changes.keys()],unresolved};
   }
   function mount(el,{get,commit,TZ,overview=false}){
     let prev='',busy=false,openDay=null,preview=null;
@@ -459,7 +519,7 @@ window.RNAvailability=(()=>{
       },
       cancelPreview(){preview=null;render(true)},
       async applyPreview(){
-        if(!preview||busy)return false;
+        if(!preview||preview.unresolved?.length||busy)return false;
         const {rows}=preview;busy=true;
         try{
           if(await commit(rows,'已套用整週時段')===false)return false;
@@ -469,7 +529,7 @@ window.RNAvailability=(()=>{
       }
     };
   }
-  return {mount,clone,parseWeek,zhNum};
+  return {mount,clone,parseWeek,zhNum,normalizeSpeech,readClock,startOnlyClock,clockTokens:txt=>[...txt.matchAll(clockText)]};
 })();
 </script><style>.gn-logo i,.logo>i{width:48px!important;height:34px!important;transform:none!important;border:0!important;border-radius:0!important;background:url(img/brand/rn-logo.png) center/contain no-repeat!important;box-shadow:none!important;filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}.gn-logo i::before,.gn-logo i::after,.logo>i::before,.logo>i::after{display:none!important}.gn-logo,.logo{gap:8px!important}html:not([data-theme="dark"]) .gn-logo i,html:not([data-theme="dark"]) .logo>i{filter:drop-shadow(0 0 .6px #1e1b4b) drop-shadow(0 0 .6px #1e1b4b) drop-shadow(0 2px 4px rgba(76,29,149,.35))}@media (prefers-color-scheme:dark){html:not([data-theme]) .gn-logo i,html:not([data-theme]) .logo>i{filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}}</style><style>/* Match the homepage navigation across all pages. */
 header.gn > .gn-in,.bar > .bari{box-sizing:border-box;max-width:1280px;height:64px;gap:18px;padding-inline-start:clamp(14px,3vw,36px);align-items:center}
@@ -1162,7 +1222,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
       <p class="hint"><span id="tplTZ"></span>。點一列就能調整時間，或複製到其他天。</p>
       <section class="pool-quick" id="poolWeekText" aria-label="一句話排整週" hidden>
         <label for="poolWeekPhrase">想怎麼排？</label>
-        <textarea id="poolWeekPhrase" rows="2" maxlength="360" placeholder="平日晚上九點到凌晨一點，週五改晚上十點半到隔日 00:00，週日不排"></textarea>
+        <textarea id="poolWeekPhrase" rows="2" maxlength="360" placeholder="我平日晚上九點到凌晨一點有空，週六不打"></textarea>
         <p class="hint">可打字或用瀏覽器語音輸入（可能送到瀏覽器的語音服務）。沒提到的日期不變。</p>
         <div class="rn-av-switch"><button type="button" id="poolWeekSpeak">開始說話</button><button type="button" id="poolWeekPreview" class="pri">預覽週表</button><button type="button" id="poolWeekSave" class="pri" hidden>確認儲存</button><button type="button" id="poolWeekDiscard" hidden>取消預覽</button></div>
         <p class="hint" id="poolWeekFeedback" role="status"></p>
@@ -1175,19 +1235,19 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
         <div class="pool-month-head"><button type="button" data-pool-month-move="-1" aria-label="上個月">‹</button><strong id="poolMonthLabel"></strong><button type="button" data-pool-month-move="1" aria-label="下個月">›</button></div>
         <button type="button" id="poolLeaveOpen" aria-expanded="false" aria-controls="poolLeaveQuick">快速請假</button>
         <section class="pool-quick" id="poolLeaveQuick" aria-label="快速請假" hidden>
-          <label for="poolLeavePhrase">哪一天不能來？</label>
+          <label for="poolLeavePhrase">哪一天請假或改時間？</label>
           <input id="poolLeavePhrase" type="text" maxlength="100" placeholder="12 月 19 日請假，或這週禮拜五不能打">
           <p class="hint">語音可能送到瀏覽器的語音服務，也可以直接打字。</p>
-          <div class="rn-av-switch"><button type="button" id="poolLeaveSpeak">開始說話</button><button type="button" id="poolLeaveParse" class="pri">預覽請假</button></div>
+          <div class="rn-av-switch"><button type="button" id="poolLeaveSpeak">開始說話</button><button type="button" id="poolLeaveParse" class="pri">預覽</button></div>
           <div id="poolLeaveRepeat" class="rn-av-switch" hidden>
             <label>適用範圍 <select id="poolLeaveScope"><option value="once">只限這週</option><option value="repeat">連續幾週</option><option value="always">每週固定不排</option></select></label>
             <label id="poolLeaveWeeksLabel" hidden>連續週數 <input id="poolLeaveWeeks" type="number" min="2" max="16" value="2"></label>
           </div>
-          <p id="poolLeaveFeedback" class="hint" role="status"></p>
+          <p id="poolLeaveFeedback" class="hint" role="status"></p><div id="poolDateFields" hidden></div>
           <div class="rn-av-switch" id="poolLeaveActions" hidden><button type="button" id="poolLeaveSave" class="pri">確認儲存</button><button type="button" id="poolLeaveDiscard">取消預覽</button></div>
         </section>
         <div id="poolMonthGrid" aria-label="請假月曆"></div>
-        <ul id="poolDateOffList" aria-label="本群請假清單"></ul>
+        <ul id="poolDateOffList" aria-label="本群請假清單"></ul><ul id="poolDateSlotList" aria-label="單日時間調整"></ul>
       </div>
     </div>
   </div>
@@ -1726,7 +1786,7 @@ const dispName=r=>r==='unreal'&&G().unrealName?G().unrealName:rName(r);
 
 const gWeek=(uid,g=G())=>g?.wk?.[uid]??db.users[uid]?.weekly??{};
 const gOff=(uid,g)=>{g=g||G();g.off=g.off||{};return g.off[uid]||(g.off[uid]={})};
-function dayOf(uid,d){if(gOff(uid)[iso(d)]||busyOn(uid,d))return null;const w=gWeek(uid)[wdi(d)];return w&&w.on?w:null}
+function dayOf(uid,d){const date=iso(d);if(gOff(uid)[date]||busyOn(uid,d))return null;const w=G()?.dateSlots?.[uid]?.[date]??gWeek(uid)[wdi(d)];return w&&w.on?w:null}
 /* 這個人在「別的群組」或固定團已經排定的時段：這裡自動不排他 */
 function commits(uid){const out=[];const cur=db.cur;
   Object.entries(db.groups).forEach(([id,g])=>{if(id===cur)return;(g.sess||[]).forEach(s=>{if(s.state==='lock'&&s.lu.some(x=>x&&x.uid===uid)&&!s.no.includes(uid))out.push({date:s.date,from:s.from,to:s.from+120,what:g.name+'・'+dispNameIn(s.raid,g)})})});
@@ -2217,7 +2277,7 @@ $('#poolGoMonth').addEventListener('click',()=>{selectPoolTime('month');togglePo
 let poolMonth=null;
 function renderPoolMonth(){
   if($('#poolTimeMonth').hidden||!G())return;
-  const min=iso(today),max=iso(addD(today,120)),off=G().off?.[db.me]||{},focused=document.activeElement?.dataset.poolMonthDay;
+  const min=iso(today),max=iso(addD(today,120)),off=G().off?.[db.me]||{},slots=G().dateSlots?.[db.me]||{},focused=document.activeElement?.dataset.poolMonthDay;
   if(!poolMonth)poolMonth=new Date(today.getFullYear(),today.getMonth(),1);
   const y=poolMonth.getFullYear(),m=poolMonth.getMonth(),offset=(wdi(poolMonth)+6)%7,first=addD(poolMonth,-offset),count=Math.ceil((offset+new Date(y,m+1,0).getDate())/7)*7;
   $('#poolMonthLabel').textContent=y+' 年 '+(m+1)+' 月';
@@ -2225,7 +2285,7 @@ function renderPoolMonth(){
   $('[data-pool-month-move="1"]').disabled=iso(new Date(y,m+1,1))>max;
   $('#poolMonthGrid').innerHTML=[1,2,3,4,5,6,0].map(k=>'<span class="pool-month-weekday">'+WD[k]+'</span>').join('')+Array.from({length:count},(_,i)=>{
     const d=addD(first,i),date=iso(d);
-    return `<button type="button" class="${off[date]?'pool-month-off ':''}${leaveDraft?.dates?.includes(date)?'pool-month-preview ':''}${d.getMonth()!==m?'pool-month-out':''}" data-pool-month-day="${date}" aria-pressed="${!!off[date]}" aria-label="${esc(dShort(d)+(off[date]?' 已請假':''))}" ${date<min||date>max?'disabled':''}>${d.getDate()}${off[date]?'<small>請假</small>':''}</button>`;
+    return `<button type="button" class="${off[date]?'pool-month-off ':''}${leaveDraft?.dates?.includes(date)||dateDraft?.some(x=>x.date===date)?'pool-month-preview ':''}${d.getMonth()!==m?'pool-month-out':''}" data-pool-month-day="${date}" aria-pressed="${!!off[date]}" aria-label="${esc(dShort(d)+(off[date]?' 已請假':''))}" ${date<min||date>max?'disabled':''}>${d.getDate()}${off[date]?'<small>請假</small>':slots[date]?'<small>改時間</small>':''}</button>`;
   }).join('');
   if(focused)$('#poolMonthGrid [data-pool-month-day="'+CSS.escape(focused)+'"]')?.focus({preventScroll:true});
 }
@@ -2234,7 +2294,7 @@ $$('[data-pool-month-move]').forEach(b=>b.addEventListener('click',()=>{
 }));
 $('#poolMonthGrid').addEventListener('click',e=>{
   const date=e.target.closest('[data-pool-month-day]')?.dataset.poolMonthDay;
-  if(!date||pending||leaveDraft||!G()||date<iso(today)||date>iso(addD(today,120)))return;
+  if(!date||pending||leaveDraft||dateDraft||!G()||date<iso(today)||date>iso(addD(today,120)))return;
   const off={...(G().off?.[db.me]||{})},had=!!off[date];
   if(had)delete off[date];else off[date]=true;
   const msg=had?'已取消這天請假':'已在這個群組請假';
@@ -2252,7 +2312,7 @@ const poolWeekUI=RNAvailability.mount($('#tpl'),{TZ,overview:true,get:()=>gWeek(
   }catch(e){toast(e.message||'沒有存成功');return false}
 }});
 const SpeechAPI=window.SpeechRecognition||window.webkitSpeechRecognition;
-let quickSpeech=null,weekQuick=null,leaveParsed=null,leaveDraft=null,quickBusy=false;
+let quickSpeech=null,weekQuick=null,leaveParsed=null,leaveDraft=null,dateDraft=null,quickBusy=false;
 function speakPool(kind){
   const btn=$('#pool'+kind+'Speak'),input=$('#pool'+kind+'Phrase'),feedback=$('#pool'+kind+'Feedback');
   if(!SpeechAPI)return;
@@ -2265,7 +2325,7 @@ function speakPool(kind){
     if(!$('#myGroupDlg').open||gid!==db.cur||$('#pool'+(kind==='Week'?'WeekText':'LeaveQuick')).hidden)return;
     input.value=Array.from(e.results).map(x=>x[0].transcript).join('，').slice(0,input.maxLength);
     input.dispatchEvent(new Event('input'));
-    feedback.textContent='已轉成文字，可以先改字，再按預覽。';
+    $('#pool'+(kind==='Week'?'WeekPreview':'LeaveParse')).click();
   };
   rec.onerror=()=>{feedback.textContent='沒能收到語音，可以再試一次或直接打字。'};
   rec.onend=()=>{if(quickSpeech===rec)quickSpeech=null;btn.textContent='開始說話'};
@@ -2289,7 +2349,8 @@ function clearWeekPreview(){
   $('#poolWeekFeedback').textContent='';
 }
 function clearLeavePreview(){
-  leaveParsed=leaveDraft=null;
+  leaveParsed=leaveDraft=dateDraft=null;
+  $('#poolDateFields').hidden=true;$('#poolDateFields').replaceChildren();
   $('#poolLeaveRepeat').hidden=$('#poolLeaveActions').hidden=true;
   $('#poolLeaveFeedback').textContent='';
   renderPoolMonth();
@@ -2306,11 +2367,18 @@ $('#poolWeekDiscard').addEventListener('click',clearWeekPreview);
 $('#poolWeekPhrase').addEventListener('input',clearWeekPreview);
 $('#poolWeekPreview').addEventListener('click',()=>{
   if(quickBusy||pending)return;
-  const r=poolWeekUI.previewText($('#poolWeekPhrase').value);
+  const raw=$('#poolWeekPhrase').value,leave=parsePoolLeave(raw);
+  if((leave&&(leave.date||leave.relative)&&poolSaysOff(raw))||parsePoolDateSlots(raw)){
+    selectPoolTime('month');togglePoolQuick('Leave',true);
+    $('#poolLeavePhrase').value=raw;$('#poolLeaveParse').click();$('#poolLeaveFeedback').scrollIntoView({block:'nearest'});return;
+  }
+  const r=poolWeekUI.previewText(raw);
   if(!r)return;
-  weekQuick=r.error?null:db.cur;
-  $('#poolWeekSave').hidden=$('#poolWeekDiscard').hidden=!!r.error;
-  $('#poolWeekFeedback').textContent=r.error||'已在下方標出預覽的日期，尚未儲存。';
+  const missing=r.unresolved?.join(' ');
+  weekQuick=r.error||missing?null:db.cur;
+  $('#poolWeekSave').hidden=!weekQuick;
+  $('#poolWeekDiscard').hidden=!!r.error;
+  $('#poolWeekFeedback').textContent=r.error||(missing?'看得懂的先標在週表，還沒儲存。'+missing:'已在下方標出預覽的日期，尚未儲存。');
 });
 $('#poolWeekSave').addEventListener('click',async()=>{
   if(quickBusy||pending||!weekQuick||weekQuick!==db.cur)return;
@@ -2320,33 +2388,133 @@ $('#poolWeekSave').addEventListener('click',async()=>{
     else $('#poolWeekFeedback').textContent='還沒儲存成功。請再預覽確認。';
   }finally{quickBusy=false;$('#poolWeekSave').disabled=false}
 });
+const poolWeekAhead=phrase=>phrase.startsWith('下下週')?2:phrase.startsWith('下週')?1:0;
+const poolRelativeWeekday=(weekday,weeksAhead)=>addD(today,-((wdi(today)+6)%7)+weeksAhead*7+(weekday+6)%7);
+const poolSaysOff=raw=>/請假|不排|不打|不會打|不能打|不能參團|沒空|有事|不行|休息/.test(raw);
 function parsePoolLeave(raw){
-  const src=raw.normalize('NFKC').replace(/禮拜|星期|周/g,'週').replace(/每個週/g,'每週').replace(/[\s，,。！!?？]/g,'')
+  const src=RNAvailability.normalizeSpeech(raw).replace(/[\s，,。！!?？]/g,'')
     .replace(/[零〇一二兩三四五六七八九十]+(?=[月日號])/g,(n,i,full)=>full[i-1]==='週'?n:String(RNAvailability.zhNum(n)));
-  const date=src.match(/^(?:我(?:想|要|會|在|希望)?|幫我|請幫我|預計)*(?:(\d{4})[年\/-])?(\d{1,2})(?:月|[\/-])(\d{1,2})(?:日|號)?(?:我|會|要|想|要在這團|請假|不排|不能打|不能參團|沒空)*$/);
+  const natural=src.replace(/^(?:(?:嗨|不好意思|那個|嗯|呃|麻煩|幫我|請幫我|我想|我要|我會|我|想|要|會|在))+/, '').replace(/(?:了|啦|喔|哦|一下|謝謝)+$/,'');
+  const short=natural.match(/^(今天|明天|後天)(?:我|這團|想|要|會|先|就|大概)*(?:請假|不打|不能打|沒空|有事|不排|不行)$/);
+  if(short)return {date:iso(addD(today,['今天','明天','後天'].indexOf(short[1]))),relative:true};
+  const date=natural.match(/^(?:我(?:想|要|會|在|希望)?|幫我|請幫我|預計)*(?:(\d{4})[年\/-])?(\d{1,2})(?:月|[\/-])(\d{1,2})(?:日|號)?(?:我|會|要|想|先|這團|要在這團|請假|不排|不打|不會打|不能打|不能參團|沒空|有事|不行|休息)*$/);
   if(date){
     const [,y,m,d]=date;let year=y?+y:today.getFullYear(),dt=new Date(year,+m-1,+d);
     if(!y&&dt<today&&dt.getMonth()===+m-1&&dt.getDate()===+d)dt=new Date(++year,+m-1,+d);
     if(dt.getFullYear()!==year||dt.getMonth()!==+m-1||dt.getDate()!==+d)return null;
     return {date:iso(dt)};
   }
-  const weekday=src.match(/^(?:(?:這|本|下|每)週)?(?:我|幫我|我想|我會|我要|把)?週?([一二三四五六日天])(?:設定成|設成|設定為|固定|我|會|要|就|都|請假|不排|不能打|不能參團|沒空)*$/);
+  const weekday=natural.match(/^(?:(?:這|本|下下|下|每)週)?(?:我|幫我|我想|我會|我要|把)?週?([一二三四五六日天])(?:設定成|設成|設定為|固定|我|會|要|就|都|這團|想|先|請假|不排|不打|不會打|不能打|不能參團|沒空|有事|不行|休息)*$/);
   if(!weekday||!src.includes('週'))return null;
-  return {weekday:weekday[1]==='天'?6:WD.indexOf(weekday[1]),next:src.startsWith('下週'),fixed:src.startsWith('每週')};
+  return {weekday:weekday[1]==='天'?6:WD.indexOf(weekday[1]),weeksAhead:poolWeekAhead(natural),fixed:natural.startsWith('每週'),relative:/^(?:這|下下|下)週/.test(natural)};
 }
+function parsePoolDateSlots(raw){
+  const src=RNAvailability.normalizeSpeech(raw).replace(/[\s，,。！!?？]/g,'')
+    .replace(/^(?:(?:不好意思|那個|嗯|呃|麻煩|幫我|請幫我|我想|我要|我會|我|想|要|在))+/, '');
+  if(poolSaysOff(src)||/或是|或者|可能|不確定/.test(src))return null;
+  const m=src.match(/^(明後(?:兩|二|2)天|明天(?:和|跟|及)?後天|今天|明天|後天|(?:這|下下|下)週(?:我)?週?[一二三四五六日天](?:(?:[、及跟和與]|還有)?週?[一二三四五六日天])*)(.+)$/);
+  if(!m)return null;
+  const [,when,body]=m,times=RNAvailability.clockTokens(body);
+  if(!times.length&&!/(?:能|可以|可)(?:打|玩|參團)|有空|能來|可以來/.test(body))return null;
+  if(times.length>2||/(?:以?前|以前|之前)才|之後就沒/.test(body))return null;
+  const weekdays=/^(?:這|下下|下)週/.test(when) ? [...new Set([...when.matchAll(/[一二三四五六日天]/g)].map(([w])=>w==='天'?6:WD.indexOf(w)))] : [];
+  const dates=weekdays.length?weekdays.map(w=>poolRelativeWeekday(w,poolWeekAhead(when))).sort((a,b)=>a-b):when.includes('明')&&when.includes('後')?[addD(today,1),addD(today,2)]:[addD(today,['今天','明天','後天'].indexOf(when))];
+  let start=null,end=null;
+  if(times.length){
+    const first=RNAvailability.readClock(times[0][0]);
+    if(first&&!/^(?:前|以前|之前)/.test(body.slice(times[0].index+times[0][0].length)))start=first.minute;
+    else if(first&&times.length===1)end=first.minute;
+    if(times[1]){
+      const last=RNAvailability.readClock(times[1][0],first?.period);
+      if(last)end=last.minute+(start!==null&&last.minute<start?1440:0);
+    }
+  }
+  return {dates:dates.map(iso),start,end,hasTimes:!!times.length,reuseEnd:times.length===1&&start!==null&&RNAvailability.startOnlyClock(body,times[0])};
+}
+function dateClockToSlot(date,target){
+  if(target===null)return null;
+  for(let m=0;m<=SPAN;m+=STEP){
+    const a=TZ.dayAxis(date,m),match=a.match(/(\d{2}):(\d{2})$/);if(!match)continue;
+    const v=+match[1]*60+(+match[2])+(a.startsWith('隔日 ')?1440:a.startsWith('前日 ')?-1440:0);
+    if(v===target)return m;
+  }
+  return null;
+}
+function showPoolDatePreview({dates,start,end,hasTimes,reuseEnd}){
+  if(dates.some(date=>date<iso(today)||date>iso(addD(today,120)))){
+    $('#poolLeaveFeedback').textContent='只能調整今天起 120 天內的日期。';return;
+  }
+  const gid=db.cur,uid=db.me,g=G();
+  dateDraft=dates.map(date=>{
+    const usual=g.dateSlots?.[uid]?.[date]??gWeek(uid,g)[wdi(TZ.parseDay(date))];
+    const from=hasTimes?dateClockToSlot(date,start):usual?.on?usual.from:null;
+    const savedEnd=usual?.on&&Number.isInteger(usual.to)?usual.to:null;
+    const endConflict=reuseEnd&&from!==null&&savedEnd!==null&&savedEnd<=from;
+    const to=hasTimes?(reuseEnd&&from!==null?savedEnd!==null&&savedEnd>from?savedEnd:null:dateClockToSlot(date,end)):savedEnd;
+    return {gid,date,from,to,endConflict};
+  });
+  const first=TZ.parseDay(dates[0]);poolMonth=new Date(first.getFullYear(),first.getMonth(),1);
+  const fields=$('#poolDateFields');fields.hidden=false;
+  const options=(date,limit,value)=>'<option value="">請選時間</option>'+Array.from({length:limit/STEP+1},(_,n)=>n*STEP).map(m=>`<option value="${m}" ${m===value?'selected':''}>${esc(TZ.dayAxis(date,m))}</option>`).join('');
+  fields.innerHTML=dateDraft.map(({date,from,to},i)=>`<div class="rn-av-switch" data-date-preview="${i}"><strong>${esc(dShort(TZ.parseDay(date)))}</strong><label>開始 <select data-date-from>${options(date,SPAN-STEP,from)}</select></label><label>結束 <select data-date-to>${options(date,SPAN,to)}</select></label></div>`).join('');
+  refreshPoolDatePreview();renderPoolMonth();
+}
+function refreshPoolDatePreview(){
+  if(!dateDraft)return;
+  const ok=dateDraft.every(({from,to})=>from!==null&&to!==null&&from<to);
+  $('#poolLeaveActions').hidden=false;
+  $('#poolLeaveSave').hidden=!ok;
+  const what=dateDraft.map(({date,from,to,endConflict})=>{
+    const name=dShort(TZ.parseDay(date));
+    if(endConflict&&to===null)return name+' 原本的結束時間不晚於新開始時間，請選新的結束時間。';
+    if(from!==null&&to===null)return name+' '+TZ.dayAxis(date,from)+' 開始，最晚到幾點？';
+    if(from===null&&to!==null)return name+' 最晚 '+TZ.dayAxis(date,to)+'，幾點開始？';
+    if(from===null||to===null||from>=to)return name+' 請選有效的開始與結束。';
+    return TZ.range(date,from,to)+(G()?.off?.[db.me]?.[date]?'（會取消這天原有的請假）':'');
+  });
+  $('#poolLeaveFeedback').textContent=what.join('；')+'。只改標出的日期，尚未儲存。';
+}
+$('#poolDateFields').addEventListener('change',e=>{
+  const row=e.target.closest('[data-date-preview]');
+  if(!row||!dateDraft)return;
+  const n=e.target.value===''?null:Number(e.target.value),item=dateDraft[Number(row.dataset.datePreview)];
+  if(e.target.matches('[data-date-from]'))item.from=n;
+  if(e.target.matches('[data-date-to]'))item.to=n;
+  refreshPoolDatePreview();
+});
+async function savePoolDatePreview(){
+  const g=G(),uid=db.me,gid=db.cur,draft=dateDraft;
+  if(!g||quickBusy||pending||!draft?.length||!draft.every(x=>x.gid===gid&&x.from!==null&&x.to>x.from))return;
+  quickBusy=true;$('#poolLeaveSave').disabled=true;
+  const slots=Object.fromEntries(draft.map(({date,from,to})=>[date,{on:true,from,to}]));
+  try{
+    if(!DEMO)await poolApi('PUT',gp(gid,'prefs'),{dateChanges:slots});
+    Object.assign(((g.dateSlots||={})[uid]||={}),slots);
+    for(const date of Object.keys(slots))if(g.off?.[uid])delete g.off[uid][date];
+    if(DEMO)save();
+    if(g===G()){clearLeavePreview();render();$('#poolLeaveFeedback').textContent='已儲存指定日期的時段，每週時段沒有變。'}
+  }catch(e){$('#poolLeaveFeedback').textContent=e.message||'沒有存成功，可以再試一次。'}
+  finally{quickBusy=false;$('#poolLeaveSave').disabled=false}
+}
+$('#poolDateSlotList').addEventListener('click',e=>{
+  const date=e.target.closest('[data-clear-date-slot]')?.dataset.clearDateSlot,g=G(),uid=db.me;
+  if(!date||!g||pending||quickBusy||!confirm('恢復這一天原本的每週時段？'))return;
+  if(!DEMO){poolCommand(()=>poolApi('PUT',gp(db.cur,'prefs'),{dateChanges:{[date]:null}}),'已恢復每週時段');return}
+  delete g.dateSlots?.[uid]?.[date];save();render();toast('已恢復每週時段',1);
+});
 function previewPoolLeave(){
   if(!leaveParsed)return;
   const r=leaveParsed,scope=r.date?'once':$('#poolLeaveScope').value;
   $('#poolLeaveWeeksLabel').hidden=scope!=='repeat';
   const n=scope==='repeat'?Number($('#poolLeaveWeeks').value):1;
-  let day=r.date?null:addD(addD(today,-((wdi(today)+6)%7)+(r.next?7:0)),(r.weekday+6)%7);
+  let day=r.date?null:poolRelativeWeekday(r.weekday,r.weeksAhead);
   if(scope==='repeat'&&day&&day<today)day=addD(day,7);
   const dates=scope==='always'?[]:r.date?[r.date]:Array.from({length:Number.isInteger(n)&&n>=1&&n<=16?n:0},(_,i)=>iso(addD(day,i*7)));
   if(scope!=='always'&&(!dates.length||scope==='repeat'&&n<2||dates.some(d=>d<iso(today)||d>iso(addD(today,120))))){
     leaveDraft=null;$('#poolLeaveActions').hidden=true;$('#poolLeaveFeedback').textContent='請選今天起 120 天內的日期。若本週該日已過，可以改說「下週」。';renderPoolMonth();return;
   }
   leaveDraft={gid:db.cur,dates,day:scope==='always'?r.weekday:null};
-  $('#poolLeaveActions').hidden=false;
+  $('#poolLeaveActions').hidden=false;$('#poolLeaveSave').hidden=false;
   $('#poolLeaveFeedback').textContent=scope==='always'?'預覽：這團以後固定週'+WD[r.weekday]+'不排（改的是每週時段）。尚未儲存。':'預覽：'+dates.map(d=>dShort(TZ.parseDay(d))).join('、')+'請假。尚未儲存。';
   if(dates.length){const first=TZ.parseDay(dates[0]);poolMonth=new Date(first.getFullYear(),first.getMonth(),1)}
   renderPoolMonth();
@@ -2355,16 +2523,21 @@ $('#poolLeavePhrase').addEventListener('input',clearLeavePreview);
 $('#poolLeaveDiscard').addEventListener('click',clearLeavePreview);
 $('#poolLeaveParse').addEventListener('click',()=>{
   if(quickBusy||pending)return;
-  clearLeavePreview();leaveParsed=parsePoolLeave($('#poolLeavePhrase').value);
-  if(!leaveParsed){$('#poolLeaveFeedback').textContent='請輸入日期或星期，例如「12 月 19 日請假」或「這週禮拜五不能打」。';return}
+  clearLeavePreview();
+  const text=$('#poolLeavePhrase').value;
+  const slots=parsePoolDateSlots(text);
+  if(slots){showPoolDatePreview(slots);return}
+  leaveParsed=parsePoolLeave(text);
+  if(!leaveParsed){$('#poolLeaveFeedback').textContent='請說想改哪天，例如「下禮拜二請假」或「明後兩天可以打」。';return}
   $('#poolLeaveScope').value=leaveParsed.fixed?'always':'once';
-  $('#poolLeaveScope').options[0].textContent=leaveParsed.next?'只限下週':'只限這週';
+  $('#poolLeaveScope').options[0].textContent=['只限這週','只限下週','只限下下週'][leaveParsed.weeksAhead??0];
   $('#poolLeaveRepeat').hidden=!!leaveParsed.date;
   previewPoolLeave();
 });
 $('#poolLeaveScope').addEventListener('change',previewPoolLeave);
 $('#poolLeaveWeeks').addEventListener('input',previewPoolLeave);
 $('#poolLeaveSave').addEventListener('click',async()=>{
+  if(dateDraft){await savePoolDatePreview();return}
   const draft=leaveDraft,g=G(),uid=db.me;
   if(quickBusy||pending||!g||!draft||draft.gid!==db.cur)return;
   quickBusy=true;$('#poolLeaveSave').disabled=true;
@@ -2393,7 +2566,7 @@ $('#reTpl').addEventListener('click',()=>{
 function renderTpl(){
   const g=G();if(!g)return;
   const w=RNAvailability.clone(gWeek(db.me)),own=!!g.wk?.[db.me];
-  const lo=Math.max(0,Math.min(960,...Object.values(w).filter(x=>x.on).map(x=>x.from)));
+  const lo=Math.max(0,Math.min(960,...[...Object.values(w),...Object.values(g.dateSlots?.[db.me]||{})].filter(x=>x.on).map(x=>x.from)));
   $('#tplHint').textContent=own?'本群自訂':'沿用平常時間';
   $('#poolTimeMode').textContent=own?'已自訂這團的每週時段。固定不能參團的日子可按「不排這天」。':'目前沿用平常可玩時間。固定不能參團的日子可按「不排這天」。';
   $('#reTpl').disabled=!own;
@@ -2405,7 +2578,7 @@ function renderTpl(){
   const n2=(SPAN-lo)/STEP,start=addD(today,-((wdi(today)+6)%7));
   const blockedTimes=cs.map(c=>[TZ.instant(c.date,c.from),TZ.instant(c.date,c.to)]);
   $('#tplSum').innerHTML=Array.from({length:7},(_,i)=>{
-    const d=addD(start,i),key=iso(d),k=wdi(d),a=w[k],status=stOf(db.me);
+    const d=addD(start,i),key=iso(d),k=wdi(d),a=g.dateSlots?.[db.me]?.[key]??w[k],status=stOf(db.me);
     const whole=off[key]?'請假':busyOn(db.me,d)?({today:'今天不排',week:'這週不排',busy:'暫停排團'}[status]):'';
     let overlap=false,free=0;
     const cells=Array.from({length:n2},(_,j)=>{
@@ -2419,6 +2592,8 @@ function renderTpl(){
     return `<span class="r1${!a.on?' off':''}${whole||overlap?' blocked':''}" title="${esc(dShort(d)+'：'+display)}"><i>週${WD[k]}<small>${d.getMonth()+1}/${d.getDate()}</small></i><span class="mb" style="--n:${n2}">${cells}</span><em>${esc(display)}</em></span>`;
   }).join('')+'<small>綠色可參團；紅色為撞團、請假或暫停排團。</small>';
   $('#tplG').textContent=g.name;
+  const overrides=Object.entries(g.dateSlots?.[db.me]||{}).filter(([date])=>date>=iso(today)).sort(([a],[b])=>a.localeCompare(b));
+  $('#poolDateSlotList').innerHTML=overrides.map(([date,slot])=>`<li><span>${esc(TZ.range(date,slot.from,slot.to))}（單日調整）</span> <button type="button" data-clear-date-slot="${esc(date)}">恢復每週時段</button></li>`).join('');
   poolWeekUI.render();renderPoolMonth();
 }
 
