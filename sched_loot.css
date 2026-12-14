@@ -103,9 +103,16 @@
 .sc .bis-order{grid-column:1/-1}
 .sc .bis-controls{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
 .sc .bis-pieces{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px}
-.sc .bis-pieces>div,.sc .bis-roster>div{display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:5px 0}
+.sc .bis-pieces>div{display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:5px 0}
 .sc .bis-pieces dd{margin:0;text-align:right}.sc .bis-raid{color:var(--accent);font-weight:700}
-.sc .bis-roster{margin:6px 0 12px}.sc .bis-roster b{min-width:90px;overflow-wrap:anywhere}.sc .bis-roster select{max-width:45%}
+.sc .bis-roster{margin:6px 0 12px}
+.sc .bis-roster>div{display:grid;grid-template-columns:minmax(0,1fr) 5em minmax(0,10.5em);gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:5px 0}
+.sc .bis-roster>div>*{min-width:0;text-align:left}
+.sc .bis-roster b,.sc .bis-roster small{overflow-wrap:anywhere}
+.sc .bis-roster select{width:100%;max-width:100%;margin:0}
+.sc .bis-roster .bis-roster-head{color:var(--muted);font-size:inherit}
+.sc .bis-roster-head span{font-size:.82em}
+@media(max-width:550px){.sc .bis-roster>div{grid-template-columns:minmax(0,1fr) 4.8em minmax(0,1fr);gap:6px}}
 .sc .bis-order-list{margin-top:10px}.sc .bis-plan{columns:2;padding-inline-start:20px}.sc .bis-plan>li{break-inside:avoid}
 @media(max-width:780px){.sc .bis-layout{grid-template-columns:1fr}.sc .bis-plan{columns:1}}
 

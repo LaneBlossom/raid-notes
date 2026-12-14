@@ -787,7 +787,7 @@ function renderBisPage(){
     '<section class="bis-card"><h2>整隊配裝</h2>'+
     (teamOptions?'<label>團隊 <select id="bisTeam">'+lootOption('','不顯示團隊',tid)+teamOptions+'</select></label>':'')+
     (!t?'<p class="hint">加入固定團後，可以看整隊採用的套裝。</p>':!d?'<p class="hint">正在讀取團隊配裝…</p>':
-    '<div class="bis-roster">'+people.map(m=>{
+    '<div class="bis-roster"><div class="bis-roster-head" aria-hidden="true"><span>隊員</span><span>職業</span><span>畢業套裝</span></div>'+people.map(m=>{
       const sets=LOOT_M5_BIS[m.job],v=lootProfile(m,{profiles:draft});
       return '<div><b>'+esc(m.slot+' '+nameOf(m))+'</b><span>'+esc(m.job||'未填職業')+'</span>'+
         (sets&&d.canEdit?'<select aria-label="'+esc(nameOf(m)+' 的畢業套裝')+'" data-bis-profile="'+esc(m.uid)+'">'+
