@@ -203,7 +203,7 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
         '<div class="rn-home-tools">'
         '<section class="rn-home-search" aria-label="副本搜尋">'+_search+'</section>'
         '<section class="rn-home-clock" aria-labelledby="homeResetTitle">'
-        '<h2 id="homeResetTitle">FF14 重置倒數</h2>'+_clock+'</section></div>'
+        '<h2 id="homeResetTitle">繁中服重置倒數 <small>台灣時間（UTC+8）</small></h2>'+_clock+'</section></div>'
     )
     assert h.count('<!--RN_PORTAL_TOOLS-->')==1,src_
     _links=(

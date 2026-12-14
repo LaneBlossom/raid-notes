@@ -26,6 +26,7 @@
 .rn-home-tools{display:grid;gap:10px;margin-block:14px 0;min-width:0}
 .rn-home-search,.rn-home-clock{min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:10px 12px}
 .rn-home-search .cpl,.rn-home-clock h2{font-size:.85rem;font-weight:700;margin:0 0 6px;color:var(--fg)}
+.rn-home-clock h2 small{display:inline-block;margin-inline-start:4px;color:var(--muted);font-size:.73rem;font-weight:400}
 .rn-home-search .srch{margin:0}
 .rn-home-search .srch input{width:100%;min-width:0}
 .rn-home-search #res:empty{display:none}
