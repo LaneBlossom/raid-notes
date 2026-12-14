@@ -407,6 +407,25 @@ html:not([data-theme="dark"]) .sc .vtabs{border-bottom-color:color-mix(in srgb,v
 html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
 .sc[data-page=me] #teamList,.sc[data-page=me] .backl{display:none!important}
 
+#weeklyStart{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;padding:11px 16px;margin-bottom:8px;border-left:3px solid var(--accent)}
+#weeklyStart[hidden]{display:none}
+#weeklyStart>div{flex:1 1 210px;min-width:0}
+#weeklyStart .hint{display:block;margin-top:2px}
+#tplCard .tpls{width:100%}
+.sc .practice-clock{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.sc .practice-steps{display:inline-flex;flex-direction:column}
+#sug .practice-steps button{min-width:28px;min-height:24px;padding:0 3px;font-size:.63rem;line-height:1;border-radius:3px}
+#sug .practice-steps button[aria-disabled="true"]{opacity:.38;cursor:default}
+.sc .practice-time{display:flex;flex-wrap:wrap;gap:3px 7px;align-items:center}
+.sc .practice-save{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:5px}
+.sc .practice-help{font-size:.78rem;color:var(--muted)}
+.sc .practice-help.bad{color:var(--warn,#b66a10)}
+.sc .day-weekly-note button{margin-top:4px}
+@media(max-width:640px){
+  .sc .cf:has(.practice-time){grid-template-columns:auto minmax(0,1fr)}
+  .sc .cf:has(.practice-time) .cf-a{grid-column:2;flex-wrap:wrap}
+  #sug .practice-steps button{min-width:34px;min-height:28px}
+}
 #planSessionDlg{width:min(92vw,460px)}
 #planSessionDlg .plan-time-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 #planSessionDlg .plan-time-fields label{display:grid;gap:6px;min-width:0}
@@ -444,13 +463,17 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
     </div>
     <span class="me"><span id="cloudSt" class="cloudst" hidden></span><span id="meTag"></span></span>
   </div>
+  <section class="card" id="weeklyStart" aria-label="固定團時間設定提醒" hidden>
+    <div><b id="weeklyStartTitle">先設定平常能玩的時間</b><span class="hint" id="weeklyStartCopy">填一次就會自動帶入每週。點週表的日期只改當天。</span></div>
+    <button type="button" class="pri" data-open-weekly id="weeklyStartBtn">設定平常能玩的時間</button>
+  </section>
   <details class="card tpld" id="tplCard">
-    <summary><i class="ic ic-clock"></i> 本團可參團時間 <span id="tplSum"></span></summary>
+    <summary><i class="ic ic-clock"></i> 每週可玩時間 <span class="tplgo">展開設定</span><span id="tplSum"></span></summary>
     <div class="rn-av-switch" role="group" aria-label="時間設定範圍">
       <button type="button" data-fixed-time="team" aria-pressed="true">本團可參團時間</button>
       <button type="button" data-fixed-time="account" aria-pressed="false">平常能玩的時間</button>
     </div>
-    <p class="demo" id="tplNudge" hidden>已加入。可先沿用平常能玩的時間，再設定這一團的時段。</p>
+    <p class="demo" id="tplNudge" hidden>先填平常哪幾天能玩，存好後每週會自動帶入；臨時有事，再到週表點那一天。</p>
     <div id="fixedTimeTeam">
       <p class="hint" id="fixedTimeMode"></p>
       <button type="button" id="fixedUseDefault">套用平常能玩的時間</button>
@@ -660,6 +683,7 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
   <dialog id="dayDlg"><form method="dialog">
     <h3 id="dayTitle"></h3>
     <div class="row" id="dayTeam"></div>
+    <p class="hint day-weekly-note">這裡只改這一天，不會套用到下週。<br><button type="button" class="sm" data-open-weekly id="dayOpenWeekly">設定平常能玩的時間</button></p>
     <div class="row"><label>這天</label>
       <span class="seg" role="group"><button type="button" data-dm="tpl">照平常</button><button type="button" data-dm="custom">改時間</button><button type="button" data-dm="off">請假</button></span></div>
     <div id="dayTimes"><div class="row"><label>時間</label><b id="dLab"></b><span class="sp"></span><button type="button" id="dAll">整天</button><label class="tb-full" style="margin-left:6px"><input type="checkbox" id="dFull"> 顯示整天</label></div><div class="tbar" id="dBar"></div><select id="dFrom" hidden></select><select id="dTo" hidden></select></div>
@@ -1020,7 +1044,7 @@ function weekRange(){let lo=1e9,hi=-1;const mem=team().members;
   return [lo,hi]}
 function renderWeek(){
   RG=weekRange(); const RS=RG[1]-RG[0];
-  $('#wkRange').textContent=zoneHint()+' · 點自己那一列可以請假';
+  $('#wkRange').textContent=zoneHint()+' · 點自己的格子只改當天或請假';
   const t=team(); const end=addD(wkStart,6);
   $('#wkLabel').textContent=md(wkStart)+' – '+md(end);
   // 建議
@@ -1035,7 +1059,10 @@ function renderWeek(){
         const who=past?(done?'已完成':'時段已過・未標記完成'):`${b.short?`<b class="cf-miss">缺 ${b.miss.join('、')}</b>　${b.n}/${b.total} 人`:`${b.total}/${b.total} 人到齊`}${subs(b)?'・支援 '+subs(b):''}${b.short&&!b.warn?'・照樣打':''}`;
         const history=lead&&confStarted(c)?`<button type="button" class="${done?'lnk':'sm'}" data-conf-done="${c.date}">${done?'取消完成標記':'練完了'}</button>`:'';
         const dec=b.warn&&!past?(lead?`<button type="button" class="pri sm" data-keep="${c.date}|${b.sig}">照樣打</button><button type="button" class="sm" data-unconf="${c.date}">取消這場</button>`:'<span class="hint">等團長決定</span>'):'';
-        return `<div class="cf${past?' past':''}${b.warn&&!past?' warn':''}${done?' done':''}"><div class="cf-d">${dayT(TZ.parseDay(TZ.at(c.date,c.from).date))}</div><div class="cf-m"><div class="cf-t">${TZ.at(c.date,c.from).clock} – ${TZ.at(c.date,c.to).date===TZ.at(c.date,c.from).date?TZ.at(c.date,c.to).clock:'週'+WD[wdi(TZ.parseDay(TZ.at(c.date,c.to).date))]+' '+TZ.at(c.date,c.to).clock}</div><div class="cf-w">${who}${c.floors?.length?`・這場打 ${esc(floorsText(c.floors))}`: ''}</div></div><div class="cf-a">${history}${!past&&MOBILE?`<button type="button" data-ics="${c.date}|${c.from}|${c.to}" title="加入手機行事曆"><i class="ic ic-calplus"></i></button>`:''}${!past&&lead&&!confStarted(c)?`<button type="button" class="sm" data-conf-edit="${c.date}">改時間</button>`:''}${dec||(!past&&lead?`<button type="button" class="lnk" data-unconf="${c.date}">取消</button>`:'')}</div></div>`}).join('')+'</div>';
+        const editable=!past&&lead&&!confStarted(c);
+        const draft=editable&&practiceDraft?.teamId===db.cur&&practiceDraft.before===JSON.stringify(c)?practiceDraft:null;
+        const times=editable?practiceTimeMarkup(c,draft):practiceDisplayTime(c);
+        return `<div class="cf${past?' past':''}${b.warn&&!past?' warn':''}${done?' done':''}"><div class="cf-d">${dayT(TZ.parseDay(TZ.at(c.date,c.from).date))}</div><div class="cf-m"><div class="cf-t">${times}</div><div class="cf-w">${who}${c.floors?.length?`・這場打 ${esc(floorsText(c.floors))}`: ''}</div>${draft?practiceDraftMarkup(c,draft):''}</div><div class="cf-a">${history}${!past&&MOBILE?`<button type="button" data-ics="${c.date}|${c.from}|${c.to}" title="加入手機行事曆"><i class="ic ic-calplus"></i></button>`:''}${dec||(!past&&lead?`<button type="button" class="lnk" data-unconf="${c.date}">取消</button>`:'')}</div></div>`}).join('')+'</div>';
   }
   const rest=sg.filter(s=>!conf.some(c=>c.date===s.date));
   if(rest.length){
@@ -1129,6 +1156,17 @@ async function commitFixedAvailability(data,msg){
   }catch(e){toast(e.message||'本團時間沒有存成功');return false}
   finally{savingFixedWeek=false}
 }
+const hasWeekly=w=>Object.values(w||{}).some(x=>x?.on);
+function openWeekly(){
+  const panel=$('#tplCard'), scope=ownTeamAvail().weekly==null?'account':'team';
+  panel.open=true;switchFixedTime(scope);
+  panel.scrollIntoView({behavior:'smooth',block:'start'});
+  panel.querySelector('[data-fixed-time="'+scope+'"]').focus({preventScroll:true});
+}
+document.querySelectorAll('[data-open-weekly]').forEach(b=>b.addEventListener('click',()=>{
+  const dlg=b.closest('dialog');if(dlg?.open)dlg.close();
+  openWeekly();
+}));
 function switchFixedTime(scope){
   $('#fixedTimeTeam').hidden=scope!=='team';$('#fixedTimeAccount').hidden=scope!=='account';
   document.querySelectorAll('[data-fixed-time]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fixedTime===scope)));
@@ -1149,6 +1187,13 @@ function renderTpl(){
   const own=ownTeamAvail(),w=RNAvailability.clone(own.weekly??mine().weekly),el=$('#tplSum'),on=WD.map((n,k)=>[n,w[k],k]).filter(x=>x[1].on);
   el.textContent=on.length?on.map(([n,x,k])=>'週'+n+' '+TZ.weekRange(k,x.from,x.to)).join('・'):'還沒填';
   el.className=on.length?'tpls':'tpls empty';
+  const teamOverride=own.weekly!=null,hasRoutine=hasWeekly(w);
+  $('#weeklyStart').hidden=hasRoutine;
+  $('#weeklyStartTitle').textContent=teamOverride?'先設定本團的每週可玩時間':'先設定平常能玩的時間';
+  $('#weeklyStartCopy').textContent=teamOverride?'本團有自己的每週設定。點週表的日期只改當天，不會帶到下週。':'填一次就會自動帶入每週。點週表的日期只改當天，不會帶到下週。';
+  $('#weeklyStartBtn').textContent=teamOverride?'設定本團的每週時間':'設定平常能玩的時間';
+  $('#dayOpenWeekly').hidden=hasRoutine;
+  $('#dayOpenWeekly').textContent=$('#weeklyStartBtn').textContent;
   $('#fixedTimeMode').textContent=own.weekly?'本團已自訂；不影響帳號或其他團。':'目前沿用平常能玩的時間；可在這裡縮短或停用某天。';
   $('#fixedUseDefault').disabled=!own.weekly;
   $('#fixedWeekTZ').textContent='顯示與填寫：'+zoneHint()+'。桌機可拉左右把手；手機請用下拉。';
@@ -1201,6 +1246,7 @@ function render(){
   $('#lootView').hidden=inList||PAGE==='me'||view!=='loot'||!team();
   $('#teamList').hidden=!inList; $('#backList').hidden=inList||PAGE==='me';
   ['#teamHead','#raidBar','.bar.sticky'].forEach(q=>{const e=$(q);if(e)e.style.display=inList?'none':''});
+  $('#weeklyStart').hidden=true;
   if(inList){$('.vtabs').hidden=true;$('#tplCard').hidden=true;$('#weekView').hidden=true;$('#monthView').hidden=true;$('#noTeam').hidden=true;renderList();return}
   const has=!!team(); $('#noTeam').hidden=has||view==='me'; $('.vtabs').hidden=!has; $('#tplCard').hidden=!has; { const g=$('#dcBtn').closest('.grp'); if(g) g.hidden=!has; }
   if(!has){ ['#raidBar','#compBtn','#invBtn','#dcBtn'].forEach(s=>{const e=$(s);if(e)e.hidden=true});
@@ -1434,13 +1480,15 @@ function profSaved(){save();$('#pSaved').textContent='✓ 已儲存';clearTimeou
 /* ===== 互動 ===== */
 document.addEventListener('click',e=>{
   const v=e.target.closest('[data-view]'); if(v){view=v.dataset.view;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b===v));$('#weekView').hidden=view!=='week';$('#monthView').hidden=view!=='month';$('#meView').hidden=view!=='me';render();return}
-  const w=e.target.closest('[data-wk]'); if(w){wkStart=addD(wkStart,7*+w.dataset.wk);renderWeek();return}
+  const w=e.target.closest('[data-wk]'); if(w){practiceDraft=null;wkStart=addD(wkStart,7*+w.dataset.wk);renderWeek();return}
   const mo=e.target.closest('[data-mo]'); if(mo){moCur.setMonth(moCur.getMonth()+ +mo.dataset.mo);renderMonth();return}
   const cf=e.target.closest('[data-conf]'); if(cf&&canConf(team())){const [date,f,t]=cf.dataset.conf.split('|');const c={date,from:+f,to:+t};
     if(cf.closest('dialog'))cf.closest('dialog').close();
     openPlanSession(c);return}
   const edit=e.target.closest('[data-conf-edit]');if(edit){const c=team()?.conf.find(x=>x.date===edit.dataset.confEdit);if(!c||!canConf(team())||confStarted(c)||confEnded(c))return;if(edit.closest('dialog'))edit.closest('dialog').close();openPlanSession(c,true);return}
 
+  const practice=e.target.closest('[data-practice-step],[data-practice-save],[data-practice-reset]');
+  if(practice){handlePracticeTime(practice);return}
   const kp=e.target.closest('[data-keep]'); if(kp){const [dt,sig]=kp.dataset.keep.split('|');const c=team().conf.find(x=>x.date===dt);if(c){c.keep=sig;save();renderWeek();toast('好，這場照樣打',true)}return}
   const finish=e.target.closest('[data-conf-done]');if(finish){
     const t=team(),c=t?.conf.find(x=>x.date===finish.dataset.confDone);
@@ -1538,7 +1586,7 @@ $('#jOk').addEventListener('click',()=>{
       db.cur=r.id; await loadState(true); const p=prof(); if(!p.ign&&ign)p.ign=ign; if(!p.main)p.main=job; save(); render();
       history.replaceState(null,'',location.pathname); toast(($('#jOk').textContent==='完成'?'✓ 團隊建立完成：':'✓ 已加入 ')+(team()?team().name:''),true);
       if(PAGE==='me'){clearTimeout(syncT);syncT=null;await sync();location.href='sched.html'+(Object.values(mine().weekly).some(x=>x.on)?'':'#fill');return}
-      const w=mine().weekly; if(!Object.values(w).some(x=>x.on)||welcome){$('#tplCard').open=true;$('#tplNudge').hidden=false;$('#tplCard').scrollIntoView({behavior:'smooth',block:'start'})}
+      const w=mine().weekly; if(!Object.values(w).some(x=>x.on)||welcome){$('#tplNudge').hidden=false;openWeekly()}
     }catch(e){toast(e.message)}})(); return}
   const t=db.teams[jTeam];t.members=t.members.filter(m=>m.uid!==db.me.id);
   const job=$('#jJob').value.replace(/（.*）$/,''), ign=$('#jIgn').value.trim(), p=prof();
@@ -1546,7 +1594,7 @@ $('#jOk').addEventListener('click',()=>{
   t.members.push(mem); if(!p.ign&&ign)p.ign=ign; if(!p.main)p.main=job; db.cur=jTeam;listMode=false;save();
   history.replaceState(null,'',location.pathname);
   const w=mine().weekly; const empty=!Object.values(w).some(x=>x.on);
-  if(empty||!$('#jWelcome').hidden){view='month';document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view==='month'));$('#weekView').hidden=true;$('#monthView').hidden=false;$('#meView').hidden=true;$('#tplNudge').hidden=false;$('#tplCard').open=true;}
+  if(empty||!$('#jWelcome').hidden){view='month';document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view==='month'));$('#weekView').hidden=true;$('#monthView').hidden=false;$('#meView').hidden=true;$('#tplNudge').hidden=false;openWeekly();}
   render(); if(!$('#tplNudge').hidden){const bar=document.querySelector('.sc .sticky');const off=(getComputedStyle(bar).position==='sticky'?bar.offsetHeight:0)+70;window.scrollTo({top:$('#tplCard').getBoundingClientRect().top+scrollY-off,behavior:'smooth'})}});
 $('#mkTeam').addEventListener('click',()=>{$('#joinDlg').close();$('#mkName').value='';mkCat(RAIDS[0].cat);$('#mkDlg').showModal()});
 RAIDS.push(...(/*FIXED_EXTREMES*/ []));
@@ -1642,7 +1690,58 @@ $('#cMems').addEventListener('click',async e=>{
     else {renderLeadMgmt();$('#cMems button[data-dep="'+uid+'"]')?.focus();toast('已更新副團長',true)}
   }catch(err){toast(err.message)}finally{roleBusy=false;x.disabled=false}
 });
-let planSession=null;
+let planSession=null,practiceDraft=null;
+function practiceDisplayTime(c){
+  const f=TZ.at(c.date,c.from),t=TZ.at(c.date,c.to);
+  return f.clock+' – '+(f.date===t.date?t.clock:'週'+WD[wdi(TZ.parseDay(t.date))]+' '+t.clock);
+}
+function practiceTimeMarkup(c,draft){
+  const {from,to}=draft||c, f=TZ.at(c.date,from),t=TZ.at(c.date,to);
+  const clock=(key,label,value,lo,hi)=>`<span class="practice-clock"><span>${value}</span><span class="practice-steps">${[1,-1].map(n=>{
+    const m=(key==='from'?from:to)+n*STEP;
+    const title=label+(n>0?'延後':'提前')+' 30 分鐘';
+    return `<button type="button" data-practice-step="${key}|${n}" aria-label="${title}" title="${title}" aria-disabled="${m<lo||m>hi}">${n>0?'▲':'▼'}</button>`;
+  }).join('')}</span></span>`;
+  return `<div class="practice-time" data-practice-date="${c.date}">${clock('from','開始時間',f.clock,0,to-STEP)}<span aria-hidden="true">–</span>${clock('to','結束時間',f.date===t.date?t.clock:'週'+WD[wdi(TZ.parseDay(t.date))]+' '+t.clock,from+STEP,SPAN)}</div>`;
+}
+function practiceDraftMarkup(c,draft){
+  const error=validatePracticeTime(c.date,draft.from,draft.to,c);
+  const fit=error?null:fill(new Date(c.date+'T00:00'),draft.from,draft.to-draft.from);
+  const message=error||`預覽：全程可到 ${fit.n}/${comp().length} 人${fit.miss.length?'・缺 '+fit.miss.join('、'):''}${subTxt(fit)}`;
+  return `<div class="practice-save" data-practice-date="${c.date}"><span class="practice-help${error||fit?.miss.length?' bad':''}" role="status">${esc(message)}</span><button type="button" class="pri sm" data-practice-save${error?' disabled':''}>儲存時間</button><button type="button" class="sm" data-practice-reset>不變更</button></div>`;
+}
+function handlePracticeTime(b){
+  const t=team(),date=b.closest('[data-practice-date]').dataset.practiceDate;
+  const c=t?.conf.find(x=>x.date===date);
+  if(!c||!canConf(t)||confStarted(c))return;
+  const before=JSON.stringify(c),same=practiceDraft?.teamId===db.cur&&practiceDraft.before===before;
+  const draft=same?practiceDraft:{teamId:db.cur,before,from:c.from,to:c.to};
+  const step=b.dataset.practiceStep;
+  if(b.hasAttribute('data-practice-save')){
+    if(!same||validatePracticeTime(date,draft.from,draft.to,c))return;
+    const next={...c,from:draft.from,to:draft.to};
+    delete next.keep;
+    practiceDraft=null;
+    confirmPlanSession(next,c);
+  }else{
+    if(step){
+      if(b.getAttribute('aria-disabled')==='true')return;
+      const [key,n]=step.split('|');
+      if(!['from','to'].includes(key)||!['1','-1'].includes(n))return;
+      draft[key]+=Number(n)*STEP;
+      practiceDraft=draft.from===c.from&&draft.to===c.to?null:draft;
+    }else practiceDraft=null;
+    renderWeek();
+  }
+  const sel=step?'[data-practice-step="'+step+'"]':'[data-practice-step="from|1"]';
+  $('#sug').querySelector('.practice-time[data-practice-date="'+date+'"] '+sel)?.focus({preventScroll:true});
+}
+function validatePracticeTime(date,from,to,current){
+  if(!Number.isInteger(from)||!Number.isInteger(to)||from%STEP||to%STEP||from<0||to>SPAN||to-from<STEP)return '結束要比開始晚至少 30 分鐘。';
+  if(confStarted({date,from}))return '請選還沒開始的時間。';
+  if(team().conf.some(x=>x!==current&&TZ.instant(x.date,x.from)<TZ.instant(date,to)&&TZ.instant(date,from)<TZ.instant(x.date,x.to)))return '和另一場已排的團練時間重疊。';
+  return '';
+}
 function confirmPlanSession(c,previous){
   const t=team();
   if(previous)t.conf=t.conf.map(x=>x===previous?c:x);else t.conf.push(c);
@@ -1673,10 +1772,8 @@ function getPlanDraft(){
   const {date,previous}=planSession,t=team(),current=t.conf.find(x=>x.date===date);
   if(previous?(JSON.stringify(current)!==previous||confStarted(current)||confEnded(current)):!!current)return {error:'這天的排程已變動，請關閉重開。'};
   const from=Number($('#planSessionFrom').value),to=Number($('#planSessionTo').value);
-  if(!Number.isInteger(from)||!Number.isInteger(to)||from%STEP||to%STEP||from<0||to>SPAN||to-from<STEP)return {error:'結束要比開始晚至少 30 分鐘。'};
-  if(confStarted({date,from}))return {error:'請選還沒開始的時間。'};
-  if(t.conf.some(x=>x!==current&&TZ.instant(x.date,x.from)<TZ.instant(date,to)&&TZ.instant(date,from)<TZ.instant(x.date,x.to)))return {error:'和另一場已排的團練時間重疊。'};
-  return {c:{date,from,to},current};
+  const error=validatePracticeTime(date,from,to,current);
+  return error?{error}:{c:{date,from,to},current};
 }
 function updatePlanPreview(){
   const {c,error}=getPlanDraft(),el=$('#planSessionPreview');
@@ -1975,7 +2072,7 @@ render();
   if(location.hash==='#teams'){setTimeout(()=>$('#teams').scrollIntoView({behavior:'smooth',block:'start'}),300)}
   if(location.hash==='#qr'){history.replaceState(null,'',location.pathname);setTimeout(openPhone,200)}
   if(location.hash==='#login'){switchPersonalTime(false);history.replaceState(null,'',location.pathname);setTimeout(focusSyncInput,200)}
-  if(PAGE!=='me'&&location.hash==='#fill'&&team()){history.replaceState(null,'',location.pathname);$('#tplCard').open=true;$('#tplNudge').hidden=false;setTimeout(()=>$('#tplCard').scrollIntoView({behavior:'smooth',block:'start'}),200)}
+  if(PAGE!=='me'&&location.hash==='#fill'&&team()){history.replaceState(null,'',location.pathname);$('#tplNudge').hidden=false;setTimeout(()=>openWeekly(),200)}
   const lg=location.hash.match(/login=([A-Z0-9-]+)/i);
   if(lg){history.replaceState(null,'',location.pathname);
     if(lg[1].toUpperCase()===db.me.code) {} else if(CLOUD) loginWith(lg[1]); else setTimeout(()=>alert('✅ 已用同步碼 '+lg[1]+' 登入。\n\n（試用版：資料還沒上雲端，所以手機這邊看不到電腦上填的內容；正式版掃完就會載入你的資料。）'),300)}
