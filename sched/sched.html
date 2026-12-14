@@ -98,6 +98,7 @@ body{background:var(--bg);color:var(--fg);margin:0}
 .sc .tb-c.pv{background:color-mix(in srgb,var(--accent,#3b82f6) 55%,transparent)}
 .sc .tb-lab{position:absolute;left:0;right:0;bottom:0;height:12px;font-size:.62rem;color:var(--muted)}.sc .tb-lab span{position:absolute;transform:translateX(-50%)}
 .sc .tbr:not(.on) .tbar{opacity:.75}
+.sc .tbar .tb-edge{position:absolute;z-index:1;top:0;width:13px;height:26px;transform:translateX(-50%);background:var(--panel);border:2px solid var(--accent);border-radius:4px;cursor:ew-resize;box-sizing:border-box}
 @media (max-width:640px){.sc .tbr{grid-template-columns:3.6em 1fr auto;row-gap:0;padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 50%,transparent)}.sc .tbr .tbar{grid-column:2/4}.sc .tbr .tb-t{grid-column:2;font-size:.78rem}.sc .tbr .tb-cp{grid-column:3}.sc .tbr .tb-d{grid-row:span 2}.sc .tb-full{margin-left:0}}
 .sc .leadtag{display:inline-flex;align-items:center;gap:3px;font-size:.72rem;font-weight:700;padding:1px 8px;border-radius:999px;color:#b45309;background:color-mix(in srgb,#f59e0b 18%,transparent);border:1px solid color-mix(in srgb,#f59e0b 50%,transparent)}
 .sc .nm .ic-crown{color:#d97706;margin-left:3px;vertical-align:-2px}.sc .nm .ic-crown.dep{color:var(--crown-silver);width:.85em;height:.85em}
@@ -1116,20 +1117,9 @@ function drawBar(el,on,from,to,label){const [lo,hi]=barRange(),n=(hi-lo)/STEP;
   h+='</div><div class="tb-lab" style="--n:'+n+'">';
   const every=barFull?240:120;
   for(let m=lo;m<=hi;m+=60){if((m-lo)%every===0)h+=`<span style="left:${(m-lo)/(hi-lo)*100}%">${label(m).replace(':00','')}</span>`}
-  h+='</div>';el.innerHTML=h;el.dataset.on=on?'1':'';el.dataset.from=from;el.dataset.to=to}
-/* 綁一次：pointer 拖曳 → cb(from,to) */
-function bindBar(el,cb){let a=null,b=null;
-  const idx=e=>{const c=el.querySelector('.tb-cells').getBoundingClientRect();const [lo,hi]=barRange(),n=(hi-lo)/STEP;
-    return Math.max(0,Math.min(n-1,Math.floor((e.clientX-c.left)/c.width*n)))};
-  const paint=()=>{const lo=Math.min(a,b),hi=Math.max(a,b);el.querySelectorAll('.tb-c').forEach((c,i)=>c.classList.toggle('pv',i>=lo&&i<=hi))};
-  el.addEventListener('pointerdown',e=>{if(!e.target.closest('.tb-cells'))return;e.preventDefault();el.setPointerCapture(e.pointerId);a=b=idx(e);paint()});
-  el.addEventListener('pointermove',e=>{if(a===null)return;const i=idx(e);if(i!==b){b=i;paint()}});
-  const end=e=>{if(a===null)return;const [lo]=barRange();let s=Math.min(a,b),t=Math.max(a,b);
-    // 只點一下：已經有時段就往那格延伸，沒有就從那格起算 4 小時
-    if(s===t){const on=el.dataset.on==='1',f=+el.dataset.from,to=+el.dataset.to,m=lo+s*STEP;
-      if(on){if(m<f)cb(m,to);else if(m>=to)cb(f,m+STEP);else{a=null;paint();return}}else cb(m,Math.min(SPAN,m+240))}
-    else cb(lo+s*STEP,lo+(t+1)*STEP);a=null};
-  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',()=>{a=null;paint()})}
+  h+='</div>';
+  h+=[['from',from],['to',to]].map(([edge,m])=>`<span class="tb-edge" data-time-edge="${edge}" style="left:${Math.max(0,Math.min(100,(m-lo)/(hi-lo)*100))}%" aria-hidden="true"></span>`).join('');
+  el.innerHTML=h}
 const fixedTeamWeekUI=RNAvailability.mount($('#fixedTeamEditor'),{TZ,overview:true,inlineDay:true,context:()=>db.cur,get:()=>ownTeamAvail().weekly??mine().weekly,commit:(w,msg)=>commitFixedAvailability({weekly:w},msg)});
 const fixedAccountWeekUI=RNAvailability.mount($('#fixedAccountEditor'),{TZ,overview:true,inlineDay:true,get:()=>mine().weekly,commit:commitAccountWeekly});
 const personalWeekUI=RNAvailability.mount($('#personalWeeklyEditor'),{TZ,overview:true,inlineDay:true,get:()=>mine().weekly,commit:commitAccountWeekly});
@@ -1525,7 +1515,16 @@ document.addEventListener('change',e=>{
 let dayKey=null, dayMode='tpl';
 function setDayMode(m){dayMode=m;document.querySelectorAll('[data-dm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dm===m));$('#dayTimes').hidden=m!=='custom'}
 function drawDayBar(){const f=+$('#dFrom').value,t=+$('#dTo').value;$('#dFull').checked=barFull;drawBar($('#dBar'),true,f,t,m=>dayClock(dayKey,m));$('#dLab').textContent=zoneRange(dayKey,f,t)}
-bindBar($('#dBar'),(f,t)=>{$('#dFrom').value=f;$('#dTo').value=t;drawDayBar()});
+RNAvailability.bindRange($('#dBar'),{
+  read(e){
+    if(!e.target.closest('.tb-cells,[data-time-edge]'))return;
+    const [lo,hi]=barRange(),bar=$('#dBar');
+    return {rect:bar.querySelector('.tb-cells').getBoundingClientRect(),lo,hi,from:+$('#dFrom').value,to:+$('#dTo').value,handle:e.target.dataset.timeEdge};
+  },
+  paint(_,f,t){drawBar($('#dBar'),true,f,t,m=>dayClock(dayKey,m));$('#dLab').textContent=zoneRange(dayKey,f,t)},
+  finish(_,f,t){$('#dFrom').value=f;$('#dTo').value=t;drawDayBar()},
+  cancel(){drawDayBar()}
+});
 $('#dFull').addEventListener('change',e=>{barFull=e.target.checked;drawDayBar()});
 function openDay(k){
   dayKey=k; const d=new Date(k+'T00:00'); const o=ownTeamAvail().ov?.[k]; const a=dayOf(db.me.id,d);

@@ -1485,12 +1485,12 @@ $('#poolMonthGrid').addEventListener('click',e=>{
   (G().off||={})[db.me]=off;save();render();toast(msg,1);
 });
 
-const poolWeekUI=RNAvailability.mount($('#tpl'),{TZ,overview:true,get:()=>gWeek(db.me),commit:async(w,msg)=>{
-  const g=G(),gid=db.cur,uid=db.me;if(!g||pending)return false;
-  if(DEMO){(g.wk||={})[uid]=w;save();render();toast(msg,1);return true}
+const poolWeekUI=RNAvailability.mount($('#tpl'),{TZ,overview:true,inlinePlace:true,autoCommit:true,context:()=>db.cur,get:()=>gWeek(db.me),commit:async(w,msg,gid=db.cur)=>{
+  const g=db.groups[gid],uid=db.me;if(!g||pending)return false;
+  if(DEMO){(g.wk||={})[uid]=w;save();if(db.cur===gid)render();toast(msg,1);return true}
   try{
     await poolApi('PUT',gp(gid,'prefs'),{wk:w});
-    if(G()===g){(g.wk||={})[uid]=w;render()}
+    const updated=db.groups[gid];if(updated)(updated.wk||={})[uid]=w;if(db.cur===gid)render();
     toast(msg,1);return true;
   }catch(e){toast(e.message||'沒有存成功');return false}
 }});
@@ -1741,6 +1741,7 @@ $('#poolLeaveSave').addEventListener('click',async()=>{
   finally{quickBusy=false;$('#poolLeaveSave').disabled=false}
 });
 $('#reTpl').addEventListener('click',()=>{
+  if(poolWeekUI.pendingWrite()){toast('請先等目前的時間儲存完成');return}
   const g=G();if(!g||pending||!g.wk?.[db.me])return;
   if(!confirm('改用平常能玩的時間？會清除這個群組自己的每週時段，不會改帳號設定。'))return;
   if(DEMO){delete g.wk[db.me];save();render();toast('已套用平常能玩的時間',1);return}

@@ -12,8 +12,8 @@ html body main .rn-av-rail span{position:absolute;left:var(--av-f);right:calc(10
 html body main .rn-av-day[data-off]:not([data-preview]) .rn-av-rail span{opacity:.25}
 html body main .rn-av-range input[type=range]{appearance:none;position:absolute;inset:0 -9px;width:calc(100% + 18px);margin:0;padding:0;height:31px;border:0;background:transparent;pointer-events:none;box-shadow:none;clip-path:none;min-height:0}
 html body main .rn-av-range input[type=range]:focus-visible{outline:1px solid var(--accent)}
-html body main .rn-av-range input[type=range]::-webkit-slider-thumb{appearance:none;pointer-events:auto;cursor:ew-resize;width:18px;height:26px;background:var(--panel,#fff);border:2px solid var(--accent);border-radius:5px}
-html body main .rn-av-range input[type=range]::-moz-range-thumb{pointer-events:auto;cursor:ew-resize;width:14px;height:22px;background:var(--panel,#fff);border:2px solid var(--accent);border-radius:5px}
+html body main .rn-av-range input[type=range]::-webkit-slider-thumb{appearance:none;pointer-events:none;cursor:ew-resize;width:18px;height:26px;background:var(--panel,#fff);border:2px solid var(--accent);border-radius:5px}
+html body main .rn-av-range input[type=range]::-moz-range-thumb{pointer-events:none;cursor:ew-resize;width:14px;height:22px;background:var(--panel,#fff);border:2px solid var(--accent);border-radius:5px}
 html body main .rn-av-switch{display:flex;flex-wrap:wrap;gap:6px;margin-block:8px}
 html body main .rn-av-switch button[aria-pressed=true]{background:var(--st-bg,var(--chip));border-color:var(--accent);box-shadow:inset 0 -3px var(--accent);font-weight:800}
 @media(max-width:650px),(hover:none) and (pointer:coarse){html body main .rn-av-range{display:none}html body main .rn-av-copy{flex-basis:100%}}
@@ -46,7 +46,7 @@ html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-range{max-width:30rem}
 
 html body .sc .rn-av-inline .rn-av-mini-week > li{min-width:0}
 html body .sc .rn-av-inline .rn-av-mini-week > li > button{grid-template-columns:2.3em minmax(1.4em,1fr) minmax(0,auto) 1em}
-html body .sc .rn-av-inline .rn-av-day{margin:4px 0}
+html body main .rn-av-inline .rn-av-day{margin:4px 0}
 
 html body .sc .rn-av-inline .rn-av-savebar{
   display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 6px;
@@ -57,13 +57,22 @@ html body .sc .rn-av-inline [data-av-week-status]:empty,
 html body .sc .rn-av-inline [data-av-discard][hidden]{display:none}
 html body .sc .rn-av-inline [data-av-discard]{grid-column:2}
 html body .sc .rn-av-inline [data-av-save-week]{grid-column:3}
-html body .sc .rn-av-inline .rn-av-day .rn-av-inputs{gap:6px 8px}
-html body .sc .rn-av-inline .rn-av-day :is(select,button),
+html body main .rn-av-inline .rn-av-day .rn-av-inputs{gap:6px 8px}
+html body main .rn-av-inline .rn-av-day :is(select,button),
 html body .sc .rn-av-inline .rn-av-savebar button{min-height:30px!important;padding:2px 6px;font-size:14px!important}
 html body .sc .rn-av-inline .rn-av-mini-week > li > button[data-av-changed] .rn-av-mini-pen::before{content:"";display:inline-block;width:.42em;height:.42em;border-radius:50%;background:currentColor;vertical-align:middle}
 html body .sc .rn-av-inline [data-av-changed] .rn-av-mini-pen .ic{display:none}
 @media(max-width:650px),(pointer:coarse){
-  html body .sc .rn-av-inline .rn-av-day select{font-size:16px!important}
-  html body .sc .rn-av-inline .rn-av-day :is(select,button),
+  html body main .rn-av-inline .rn-av-day select{font-size:16px!important}
+  html body main .rn-av-inline .rn-av-day :is(select,button),
   html body .sc .rn-av-inline .rn-av-savebar button{min-height:36px!important}
 }
+
+html body main .rn-av-range{cursor:ew-resize;touch-action:pan-y;user-select:none}
+html body main .rn-av-autosave{color:var(--muted);font-size:.78rem;margin:2px 0}
+html body main .rn-av-autosave:has([data-av-auto-status]:empty){display:none}
+html body main .rn-av-autosave [data-av-retry][hidden]{display:none}
+
+html body main .rn-av-range [data-av-hit]{position:absolute;top:0;bottom:0;width:20px;transform:translateX(-50%);cursor:ew-resize}
+html body main .rn-av-range [data-av-hit="from"]{left:var(--av-f)}
+html body main .rn-av-range [data-av-hit="to"]{left:var(--av-t)}
