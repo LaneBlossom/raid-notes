@@ -105,6 +105,28 @@ html[data-rn-light-grid][data-skin] .pl #mem td {border-top-color:var(--rn-grid-
 .ttx.T{color:#1d4ed8;background:color-mix(in srgb,#2563eb 12%,transparent)}.ttx.H{color:#15803d;background:color-mix(in srgb,#16a34a 12%,transparent)}.ttx.D{color:#b91c1c;background:color-mix(in srgb,#dc2626 11%,transparent)}.ttx.A{color:#a16207;background:color-mix(in srgb,#eab308 18%,transparent)}.ttx.J{color:#6d28d9;background:color-mix(in srgb,#7c3aed 11%,transparent)}.tn{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;border-radius:8px;background:var(--accent,#3b6fd8);color:#fff;font-size:.62rem;padding:0 3px}
 .ttx.N{color:#4d7c0f;background:color-mix(in srgb,#65a30d 14%,transparent)}
 
+.rn-member-name-wrap{display:inline-block;max-width:100%;vertical-align:middle;min-width:0}
+html body main :is(#wk,#mem) button.rn-member-name,
+html body main :is(#wk,#mem) button.rn-member-name:hover{
+  all:unset;box-sizing:border-box;display:block;max-width:100%;min-height:28px;padding:2px 1px;
+  border-radius:4px;cursor:pointer;color:var(--fg);text-align:start;
+}
+main button.rn-member-name:is(:hover,:focus-visible,[aria-expanded=true]) .rn-member-name-label{text-decoration:underline;text-underline-offset:2px}
+main button.rn-member-name:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.rn-member-name-label{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.rn-member-primary{display:block;color:var(--muted);font-size:.69rem;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+#rn-badge-card[hidden]{display:none}
+#rn-badge-card{
+  position:fixed;z-index:2147483000;box-sizing:border-box;width:max-content;max-width:min(260px,calc(100vw - 16px));
+  border:1px solid var(--accent);border-radius:8px;background:var(--surface);color:var(--fg);
+  box-shadow:0 5px 18px #0004;padding:9px 12px;font-size:.8rem;line-height:1.35;overflow-wrap:anywhere;
+}
+#rn-badge-card ul{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:4px}
+#rn-badge-card li{display:flex;align-items:center;gap:6px;min-height:20px}
+#rn-badge-card li img{flex:none}
+.rn-badge-group{font-size:.68rem;color:var(--muted);flex:none}
+@media(pointer:coarse){html body main :is(#wk,#mem) button.rn-member-name{min-height:36px}}
+
 main.sc:not([data-page="me"]),main.pl{box-sizing:border-box;width:100%;max-width:1180px;padding-inline:14px}
 main.sc .rn-hub-head,main.pl .rn-hub-head{margin:0 0 14px;min-width:0}
 main.sc .rn-hub-head h1,main.pl .rn-hub-head h1{display:flex;align-items:center;gap:8px;margin:0 0 5px;font-size:1.35rem;line-height:1.35;color:var(--fg)}
@@ -552,6 +574,8 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
 #tplCard .weekly-summary-text .hint:not([hidden]){display:block;margin-top:2px}
 #tplCard[data-needs-weekly]:not([open]) .tplgo{background:var(--accent);color:var(--bg);padding:5px 8px;border-radius:4px;white-space:nowrap}
 #tplCard .tpls{width:100%}
+#tplCard[open] .tpls{display:none}
+#tplCard [data-fixed-time][aria-pressed="true"]{color:var(--fg);background:color-mix(in srgb,var(--accent) 14%,var(--surface));border-color:var(--accent);box-shadow:inset 0 -2px var(--accent);font-weight:800}
 .sc .practice-clock{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
 .sc .practice-steps{display:inline-flex;flex-direction:column}
 #sug .practice-steps button{min-width:28px;min-height:24px;padding:0 3px;font-size:.63rem;line-height:1;border-radius:3px}
@@ -713,27 +737,51 @@ html body main .rn-av-switch button[aria-pressed=true]{background:var(--st-bg,va
 html body main .rn-av-when{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 7px}
 
 /* Compact weekly overview: all seven days share a short, comparable scale. */
-html body .pl #tpl.rn-av-overview{max-width:43rem}
-html body .pl #tpl .rn-av-mini-week{list-style:none;display:grid;gap:3px;padding:0;margin:0}
-html body .pl #tpl .rn-av-mini-week button{
+html body :is(.pl #tpl,.sc .rn-av-inline).rn-av-overview{max-width:43rem}
+html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-mini-week{list-style:none;display:grid;gap:3px;padding:0;margin:0}
+html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-mini-week > li > button{
   display:grid;grid-template-columns:2.3em minmax(2.3em,1fr) minmax(9em,auto) 1em;
   align-items:center;gap:.6em;width:100%;min-height:30px;padding:3px 8px;text-align:start;
   font-size:13px;line-height:1.2;background:var(--panel);color:var(--fg);border:1px solid var(--line);
 }
-html body .pl #tpl .rn-av-mini-week button[aria-expanded=true]{border-color:var(--accent);background:var(--chip)}
-html body .pl #tpl .rn-av-mini-week button:hover{border-color:var(--accent)}
-html body .pl #tpl .rn-av-mini{position:relative;height:7px;border-radius:6px;background:var(--chip,var(--surface));box-shadow:inset 0 0 0 1px var(--line)}
-html body .pl #tpl .rn-av-mini i{position:absolute;inset-block:0;border-radius:inherit;background:var(--accent)}
-html body .pl #tpl .rn-av-mini-label{justify-self:start;font-variant-numeric:tabular-nums}
-html body .pl #tpl .rn-av-mini-pen{color:var(--accent)}
-html body .pl #tpl .rn-av-day{padding:9px 10px;margin-top:7px;border:1px solid var(--line);background:var(--panel);border-radius:8px}
-html body .pl #tpl .rn-av-range{max-width:30rem}
+html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-mini-week > li > button[aria-expanded=true]{border-color:var(--accent);background:var(--chip)}
+html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-mini-week > li > button:hover{border-color:var(--accent)}
+html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-mini{position:relative;height:7px;border-radius:6px;background:var(--chip,var(--surface));box-shadow:inset 0 0 0 1px var(--line)}
+html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-mini i{position:absolute;inset-block:0;border-radius:inherit;background:var(--accent)}
+html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-mini-label{justify-self:start;font-variant-numeric:tabular-nums}
+html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-mini-pen{color:var(--accent)}
+html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-day{padding:9px 10px;margin-top:7px;border:1px solid var(--line);background:var(--panel);border-radius:8px}
+html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-range{max-width:30rem}
 @media (min-width:700px) and (pointer:fine){
-  html body .pl #tpl .rn-av-day :is(select,button){min-height:32px!important;font-size:14px!important}
+  html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-day :is(select,button){min-height:32px!important;font-size:14px!important}
 }
 @media (max-width:650px),(pointer:coarse){
-  html body .pl #tpl .rn-av-mini-week button{min-height:44px}
-  html body .pl #tpl .rn-av-range{display:none}
+  html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-mini-week > li > button{min-height:44px}
+  html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-range{display:none}
+}
+
+html body .sc .rn-av-inline .rn-av-mini-week > li{min-width:0}
+html body .sc .rn-av-inline .rn-av-mini-week > li > button{grid-template-columns:2.3em minmax(1.4em,1fr) minmax(0,auto) 1em}
+html body .sc .rn-av-inline .rn-av-day{margin:4px 0}
+
+html body .sc .rn-av-inline .rn-av-savebar{
+  display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 6px;
+  align-items:center;margin:2px 0 6px;min-width:0;color:var(--muted);font-size:.8rem;
+}
+html body .sc .rn-av-inline .rn-av-savebar [data-av-week-status]{grid-column:1/-1;color:var(--accent)}
+html body .sc .rn-av-inline [data-av-week-status]:empty,
+html body .sc .rn-av-inline [data-av-discard][hidden]{display:none}
+html body .sc .rn-av-inline [data-av-discard]{grid-column:2}
+html body .sc .rn-av-inline [data-av-save-week]{grid-column:3}
+html body .sc .rn-av-inline .rn-av-day .rn-av-inputs{gap:6px 8px}
+html body .sc .rn-av-inline .rn-av-day :is(select,button),
+html body .sc .rn-av-inline .rn-av-savebar button{min-height:30px!important;padding:2px 6px;font-size:14px!important}
+html body .sc .rn-av-inline .rn-av-mini-week > li > button[data-av-changed] .rn-av-mini-pen::before{content:"";display:inline-block;width:.42em;height:.42em;border-radius:50%;background:currentColor;vertical-align:middle}
+html body .sc .rn-av-inline [data-av-changed] .rn-av-mini-pen .ic{display:none}
+@media(max-width:650px),(pointer:coarse){
+  html body .sc .rn-av-inline .rn-av-day select{font-size:16px!important}
+  html body .sc .rn-av-inline .rn-av-day :is(select,button),
+  html body .sc .rn-av-inline .rn-av-savebar button{min-height:36px!important}
 }
 </style><script>/* Shared weekly editor for account defaults and individual group overrides. */
 window.RNAvailability=(()=>{
@@ -856,21 +904,38 @@ window.RNAvailability=(()=>{
     if(!changes.size)return {error:unresolved.join(' ')||'請補要改的日期，和幾點到幾點。'};
     return {rows,changed:[...changes.keys()],unresolved};
   }
-  function mount(el,{get,commit,TZ,overview=false}){
+  function mount(el,{get,commit,TZ,overview=false,inlineDay=false,context=()=>''}){
     let prev='',busy=false,openDay=null,preview=null;
     const panelId=el.id+'-day-editor';
     if(overview)el.classList.add('rn-av-overview');
+    if(overview&&inlineDay)el.classList.add('rn-av-inline');
+    const pendingByScope=new Map();
+    function pending(){const id=context();if(!pendingByScope.has(id))pendingByScope.set(id,new Map());return pendingByScope.get(id)}
+    const same=(a,b)=>a.on===b.on&&a.from===b.from&&a.to===b.to;
+    const withDraft=(saved=clone(get()),changes=pending())=>Object.assign(saved,Object.fromEntries([...changes].map(([k,x])=>[k,x.value])));
+    function setDraft(k,value){
+      const saved=clone(get())[k],changes=pending();
+      if(same(saved,value))changes.delete(k);
+      else changes.set(k,{value,base:changes.get(k)?.base??saved});
+    }
     const opt=(k,v,from,to)=>{let s='';for(let m=from;m<=to;m+=STEP)s+='<'+'option value="'+m+'"'+(m===v?' selected':'')+'>'+esc(TZ.axis(k,m))+'</option>';return s};
     const range=(k,f,t)=>TZ.weekRange(k,f,t);
     function make(k,w){
       const name='週'+WD[k],f=w.from,t=w.to>f?w.to:Math.min(MAX,f+STEP),lo=Math.min(960,f);
       const buttons='<option value="">選日期</option><option value="wd">平日</option><option value="we">週末</option><option value="all">每天</option>'+WD.map((n,i)=>i===k?'':'<option value="'+i+'">週'+n+'</option>').join('');
       const h=['from','to'].map((d,i)=>'<input type="range" data-av-handle="'+d+'" min="'+lo+'" max="'+MAX+'" step="'+STEP+'" value="'+(i?t:f)+'" aria-label="'+name+(i?' 結束時間':' 開始時間')+'">').join('');
-      return '<div class="rn-av-day" data-av-row="'+k+'"'+(overview?' id="'+panelId+'"':'')+'><div class="rn-av-title"><div class="rn-av-when"><b>'+(overview?'編輯 ':'')+name+'</b><span data-av-summary>'+esc(w.on?range(k,f,t):'不排時段')+'</span></div><button type="button" data-av-off '+(w.on?'':'disabled')+'>不排這天</button></div>'+
-       '<div class="rn-av-range" data-lo="'+lo+'"><div class="rn-av-rail"><span></span></div>'+h+'</div>'+
-       '<div class="rn-av-inputs"><label>開始<select data-av-from aria-label="'+name+' 開始">'+opt(k,f,0,MAX-STEP)+'</select></label>'+
+      const rail='<div class="rn-av-range" data-lo="'+lo+'"><div class="rn-av-rail"><span></span></div>'+h+'</div>';
+      const inputs='<div class="rn-av-inputs"><label>開始<select data-av-from aria-label="'+name+' 開始">'+opt(k,f,0,MAX-STEP)+'</select></label>'+
        '<label>結束<select data-av-to aria-label="'+name+' 結束">'+opt(k,t,f+STEP,MAX)+'</select></label><button type="button" data-av-apply>套用</button>'+
-       '<div class="rn-av-copy"><label>複製到<select data-av-dest aria-label="'+name+' 複製到其他天" '+(w.on?'':'disabled')+'>'+buttons+'</select></label><button type="button" data-av-copy disabled>複製</button></div></div></div>';
+       '<div class="rn-av-copy"><label>複製到<select data-av-dest aria-label="'+name+' 複製到其他天" '+(w.on?'':'disabled')+'>'+buttons+'</select></label><button type="button" data-av-copy disabled>複製</button></div></div>';
+      if(inlineDay)return `<div class="rn-av-day" data-av-row="${k}" id="${panelId}"><div class="rn-av-inputs">
+        <label>開始<select data-av-from aria-label="${name} 開始">${opt(k,f,0,MAX-STEP)}</select></label>
+        <label>結束<select data-av-to aria-label="${name} 結束">${opt(k,t,f+STEP,MAX)}</select></label>
+        <button type="button" data-av-toggle aria-pressed="${w.on}">${w.on?'不排這天':'排這天'}</button>
+        <label>複製到<select data-av-dest aria-label="${name} 複製到其他天"${w.on?'':' disabled'}>${buttons}</select></label>
+      </div>${rail}</div>`;
+      return '<div class="rn-av-day" data-av-row="'+k+'"'+(overview?' id="'+panelId+'"':'')+'><div class="rn-av-title"><div class="rn-av-when"><b>'+(overview?'編輯 ':'')+name+'</b><span data-av-summary>'+esc(w.on?range(k,f,t):'不排時段')+'</span></div><button type="button" data-av-off '+(w.on?'':'disabled')+'>不排這天</button></div>'+
+       (inlineDay?inputs+rail:rail+inputs)+'</div>';
     }
     function draw(row,f,t,preview){
       const k=+row.dataset.avRow,rail=row.querySelector('.rn-av-range'),hs=rail.querySelectorAll('input');
@@ -880,27 +945,54 @@ window.RNAvailability=(()=>{
       rail.style.setProperty('--av-t',(t-lo)/(MAX-lo)*100+'%');
       hs[0].value=f;hs[1].value=t;
       hs[0].setAttribute('aria-valuetext',TZ.axis(k,f));hs[1].setAttribute('aria-valuetext',TZ.axis(k,t));
-      if(preview){row.dataset.preview='1';row.querySelector('[data-av-summary]').textContent=range(k,f,t)+'（未套用）'}
+      if(preview&&!inlineDay){row.dataset.preview='1';row.querySelector('[data-av-summary]').textContent=range(k,f,t)+'（未套用）'}
     }
     function render(force=false){
       const saved=clone(get()),key=JSON.stringify([saved,TZ.zone]);
       if(prev&&key!==prev)preview=null;
-      const w=preview?.rows??saved;
+      const w=inlineDay?withDraft(saved):preview?.rows??saved;
       if(!force&&key===prev)return;
       prev=key;
       if(overview){
         const lo=Math.min(960,...ORDER.filter(k=>w[k].on).map(k=>w[k].from));
         const bars=ORDER.map(k=>{
           const {on,from,to}=w[k],pct=m=>Math.max(0,Math.min(100,(m-lo)/(MAX-lo)*100));
-          const label=on?range(k,from,to):'不排時段';
+          const label=inlineDay&&openDay===k?'編輯中':on?range(k,from,to):'不排時段';
           const selected=openDay===k;
-          return `<li><button type="button" data-av-day="${k}" aria-expanded="${selected}" aria-controls="${panelId}"${preview?' disabled':''}${preview?.changed.includes(k)?' data-av-changed':''}><b>週${WD[k]}</b><span class="rn-av-mini" aria-hidden="true">${on?`<i style="left:${pct(from)}%;right:${100-pct(to)}%"></i>`:''}</span><span class="rn-av-mini-label">${esc(label)}</span><span class="rn-av-mini-pen" aria-hidden="true"><i class="ic ic-pen"></i></span></button></li>`;
+          return `<li><button type="button" data-av-day="${k}" aria-expanded="${selected}" aria-controls="${panelId}"${preview?' disabled':''}${(inlineDay?pending().has(k):preview?.changed.includes(k))?' data-av-changed':''}><b>週${WD[k]}</b><span class="rn-av-mini" aria-hidden="true">${on?`<i style="left:${pct(from)}%;right:${100-pct(to)}%"></i>`:''}</span><span class="rn-av-mini-label">${esc(label)}</span><span class="rn-av-mini-pen" aria-hidden="true"><i class="ic ic-pen"></i></span></button>${inlineDay&&selected?make(k,w[k]):''}</li>`;
         }).join('');
-        el.innerHTML='<ul class="rn-av-mini-week" aria-label="整週可參團時段">'+bars+'</ul>'+(openDay===null?'<div id="'+panelId+'" hidden></div>':make(openDay,w[openDay]));
+        const toolbar=inlineDay?'<div class="rn-av-savebar"><span>每週時段</span><button type="button" data-av-discard hidden>放棄變更</button><button type="button" class="pri" data-av-save-week>儲存</button><span data-av-week-status role="status"></span></div>':'';
+        el.innerHTML=toolbar+'<ul class="rn-av-mini-week" aria-label="整週可參團時段"'+(inlineDay&&busy?' inert':'')+'>'+bars+'</ul>'+(openDay===null?'<div id="'+panelId+'" hidden></div>':inlineDay?'':make(openDay,w[openDay]));
       }else el.innerHTML=ORDER.map(k=>make(k,w[k])).join('');
       el.querySelectorAll('[data-av-row]').forEach(row=>{const i=+row.dataset.avRow;if(!w[i].on)row.dataset.off='1';draw(row,w[i].from,w[i].to,false)});
+      if(inlineDay)paintToolbar();
+    }
+    function paintToolbar(){
+      const n=pending().size;
+      el.querySelector('[data-av-save-week]').disabled=!n||busy;
+      el.querySelector('[data-av-discard]').hidden=!n;
+      el.querySelector('[data-av-discard]').disabled=busy;
+      el.querySelector('[data-av-save-week]').textContent=busy?'儲存中…':'儲存';
+      el.querySelector('[data-av-week-status]').textContent=n?'有 '+n+' 天尚未儲存':'';
+    }
+    function paintInlineDay(row,k,f,t){
+      setDraft(k,{on:true,from:f,to:t});
+      delete row.dataset.off;
+      const toggle=row.querySelector('[data-av-toggle]');
+      toggle.textContent='不排這天';toggle.setAttribute('aria-pressed','true');
+      row.querySelector('[data-av-dest]').disabled=false;
+      const btn=el.querySelector('[data-av-day="'+k+'"]');
+      btn.toggleAttribute('data-av-changed',pending().has(k));
+      const w=withDraft(),lo=Math.min(960,...ORDER.filter(d=>w[d].on).map(d=>w[d].from));
+      const pct=m=>Math.max(0,Math.min(100,(m-lo)/(MAX-lo)*100));
+      ORDER.forEach(d=>{
+        const bar=el.querySelector('[data-av-day="'+d+'"] .rn-av-mini'),v=w[d];
+        bar.innerHTML=v.on?`<i style="left:${pct(v.from)}%;right:${100-pct(v.to)}%"></i>`:'';
+      });
+      paintToolbar();
     }
     function syncInputs(e){
+      if(busy)return;
       const t=e.target,row=t.closest('[data-av-row]');
       if(!row)return;
       const k=+row.dataset.avRow, f=row.querySelector('[data-av-from]'),e2=row.querySelector('[data-av-to]');
@@ -910,13 +1002,49 @@ window.RNAvailability=(()=>{
       b=Math.max(b,a+STEP);
       e2.innerHTML=opt(k,b,a+STEP,MAX);
       draw(row,a,b,true);
+      if(inlineDay)paintInlineDay(row,k,a,b);
     }
     el.addEventListener('input',e=>{if(e.target.matches('[data-av-handle]'))syncInputs(e)});
     el.addEventListener('change',e=>{
       if(e.target.matches('[data-av-from],[data-av-to]'))syncInputs(e);
-      if(e.target.matches('[data-av-dest]'))e.target.closest('.rn-av-copy').querySelector('button').disabled=!e.target.value;
+      if(e.target.matches('[data-av-dest]')){
+        if(inlineDay){
+          const select=e.target, row=select.closest('[data-av-row]'),k=+row.dataset.avRow,v=select.value,w=withDraft();
+          if(!v||!w[k].on||busy)return;
+          const days=({wd:[0,1,2,3,4],we:[5,6],all:[0,1,2,3,4,5,6]})[v]??[+v];
+          days.filter(d=>d!==k).forEach(d=>setDraft(d,{...w[k]}));
+          render(true);el.querySelector('[data-av-dest]').focus({preventScroll:true});
+        }else e.target.closest('.rn-av-copy').querySelector('button').disabled=!e.target.value;
+      }
     });
     el.addEventListener('click',async e=>{
+      if(inlineDay){
+        if(busy)return;
+        const action=e.target.closest('[data-av-save-week],[data-av-discard],[data-av-toggle]');
+        if(action){
+          const changes=pending(),scope=context();
+          if(action.matches('[data-av-discard]')){changes.clear();render(true);return}
+          if(action.matches('[data-av-toggle]')){
+            const k=+action.closest('[data-av-row]').dataset.avRow,w=withDraft();
+            setDraft(k,{...w[k],on:!w[k].on});render(true);
+            el.querySelector('[data-av-toggle]').focus({preventScroll:true});return;
+          }
+          if(!changes.size)return;
+          const latest=clone(get());
+          if([...changes].some(([k,x])=>!same(x.base,latest[k]))&&!confirm('有些日期在別處更新過。要儲存這裡修改的時段嗎？'))return;
+          busy=true;render(true);
+          let saved=false;
+          try{saved=await commit(withDraft(latest,changes),'每週時段已儲存')!==false;if(saved)changes.clear()}
+          catch(_){}
+          finally{
+            busy=false;
+            if(saved&&scope===context())openDay=null;
+            render(true);
+            if(!saved&&scope===context())el.querySelector('[data-av-save-week]').focus({preventScroll:true});
+          }
+          return;
+        }
+      }
       const day=e.target.closest('[data-av-day]');
       if(day&&!busy){
         const k=+day.dataset.avDay;
@@ -1474,11 +1602,66 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const tag=(t,txt)=>t?`<span class="ttl" title="${esc(t.n)}：${esc(t.d)}"${txt?'':` role="img" aria-label="${esc(t.n)}"`}>${badge(t)}${txt?`<span class="ttx ${t.c}">${esc(t.n)}</span>`:''}</span>`:'';
 const MAX=3;
 const idsOf=p=>normalize(Array.isArray(p&&p.titles)?p.titles:(p&&p.title?[p.title]:[]),p?.main?[p.main]:p?.jobs);
-const tags=(js,tp,ids,txt)=>{const ts=(ids||[]).map(id=>titleOf(js,tp,id)).filter(Boolean);return ts.map((t,i)=>tag(t,txt&&(i===0||t.id.startsWith('one-')))).join('')};
+const tags=(js,tp,ids,txt)=>{const ts=(ids||[]).map(id=>titleOf(js,tp,id)).filter(Boolean);return ts.map((t,i)=>tag(t,txt&&i===0)).join('')};
+const memberName=(name,js,tp,ids,custom='')=>{
+  const ts=(ids||[]).map(id=>titleOf(js,tp,id)).filter(Boolean);
+  if(!ts.length&&!custom)return esc(name);
+  const selected=custom||ts[0].n;
+  const group=custom?`<li><span class="rn-badge-group">群組</span>${esc(custom)}</li>`:'';
+  const all=ts.map(t=>`<li>${badge(t,20)}<span>${esc(t.n)}</span></li>`).join('');
+  return `<span class="rn-member-name-wrap"><button class="rn-member-name" type="button" aria-expanded="false" aria-controls="rn-badge-card"><span class="rn-member-name-label">${esc(name)}</span><span class="rn-member-primary">${esc(selected)}</span></button><template class="rn-member-badges"><b>${esc(name)}</b><ul>${group}${all}</ul></template></span>`;
+};
+let badgeCard=null,activeMember=null,pinned=false,closeBadgeTimer;
+const memberTrigger=e=>e?.closest?.('.rn-member-name');
+const observer=new MutationObserver(()=>{if(activeMember&&!activeMember.isConnected)hideBadgeCard()});
+function hideBadgeCard(){
+  clearTimeout(closeBadgeTimer);observer.disconnect();
+  if(activeMember)activeMember.setAttribute('aria-expanded','false');
+  if(badgeCard)badgeCard.hidden=true;
+  activeMember=null;pinned=false;
+}
+function showBadgeCard(button,pin=false){
+  if(pinned&&!pin)return;
+  clearTimeout(closeBadgeTimer);
+  const contents=button.parentElement.querySelector('template.rn-member-badges');
+  if(!contents)return;
+  if(!badgeCard){
+    badgeCard=document.createElement('div');badgeCard.id='rn-badge-card';badgeCard.hidden=true;badgeCard.setAttribute('role','region');badgeCard.setAttribute('aria-label','玩家稱號');
+    document.body.append(badgeCard);
+  }
+  if(activeMember&&activeMember!==button)activeMember.setAttribute('aria-expanded','false');
+  activeMember=button;pinned=pin;button.setAttribute('aria-expanded','true');
+  badgeCard.replaceChildren(contents.content.cloneNode(true));badgeCard.hidden=false;
+  const r=button.getBoundingClientRect(),x=Math.min(r.left,innerWidth-badgeCard.offsetWidth-8);
+  const y=r.bottom+4+badgeCard.offsetHeight<=innerHeight-8?r.bottom+4:r.top-badgeCard.offsetHeight-4;
+  badgeCard.style.left=Math.max(8,x)+'px';
+  badgeCard.style.top=Math.max(8,y)+'px';
+  observer.observe(document.body,{childList:true,subtree:true});
+}
+const keepBadge=e=>{const n=e.relatedTarget;return activeMember&&n&&(activeMember.contains(n)||badgeCard?.contains(n))};
+document.addEventListener('pointerover',e=>{
+  if(e.pointerType!=='mouse')return;
+  const b=memberTrigger(e.target);
+  if(b&&!b.contains(e.relatedTarget))showBadgeCard(b);
+  if(badgeCard?.contains(e.target))clearTimeout(closeBadgeTimer);
+});
+document.addEventListener('pointerout',e=>{
+  if(e.pointerType!=='mouse'||pinned||!activeMember||keepBadge(e))return;
+  if(activeMember.contains(e.target)||badgeCard?.contains(e.target))closeBadgeTimer=setTimeout(hideBadgeCard,140);
+});
+document.addEventListener('focusin',e=>{const b=memberTrigger(e.target);if(b&&b.matches(':focus-visible'))showBadgeCard(b);else if(activeMember&&!pinned&&!badgeCard?.contains(e.target))hideBadgeCard()});
+document.addEventListener('click',e=>{
+  const b=memberTrigger(e.target);
+  if(b){if(pinned&&activeMember===b)hideBadgeCard();else showBadgeCard(b,true)}
+  else if(activeMember&&!badgeCard?.contains(e.target))hideBadgeCard();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&activeMember)hideBadgeCard()});
+addEventListener('resize',hideBadgeCard);
+addEventListener('scroll',e=>{if(activeMember&&!(e.target instanceof Node&&badgeCard?.contains(e.target)))hideBadgeCard()},true);
 const toggle=(ids,id)=>{ids=(ids||[]).slice();const i=ids.indexOf(id);if(i>=0){ids.splice(i,1);return {ids}}if(ids.length>=MAX)return {ids,full:true};ids.push(id);return {ids}};
 /* 挑稱號的按鈕：已選的標 1、2、3，第一個是主要稱號 */
 const picker=(js,tp,ids)=>{const all=titlesOf(js,tp);ids=normalize(ids,js).filter(id=>all.some(t=>t.id===id));return all.map(t=>{const n=ids.indexOf(t.id);return `<button type="button" data-ttl="${t.id}" title="${esc(t.d)}" class="${n>=0?'on':''}">${n>=0?`<b class="tn">${n===0?'主':n+1}</b>`:''}${badge(t,22)}${esc(t.n)}</button>`}).join('')};
-return {titlesOf,titleOf,crysMiss,badge,tag,tags,idsOf,normalize,toggle,picker,MAX,SUBN};})();
+return {titlesOf,titleOf,crysMiss,badge,tag,tags,memberName,idsOf,normalize,toggle,picker,MAX,SUBN};})();
 </script>
 <script>
 window.RNWeek=(()=>{
@@ -1779,10 +1962,9 @@ const isSub=m=>m.slot==='SUB';
 const weekName=(m,t)=>{
   const mine=m.uid===db.me.id,p=mine?prof():m;
   const jobs=mine?[p.main,...(p.alts||[])]:m.jobs||[];
-  const titles=RNT.idsOf(p).map(id=>RNT.titleOf(jobs,p.tp,id)?.n).filter(Boolean);
   const leader=m.uid===t.leader?'團長':(t.deps||[]).includes(m.uid)?'副團長':'';
-  const name=nameOf(m),tip=[name,...(titles.length?['稱號：'+titles.join('、')]:[])].join('｜');
-  return `<span class="nm" title="${esc(tip)}">${esc(name)}${isSub(m)?'<small class="cov">補 '+esc((m.covers||[]).join('/'))+'</small>':''}</span>`+
+  const name=RNT.memberName(nameOf(m),jobs,p.tp,RNT.idsOf(p));
+  return `<span class="nm">${name}${isSub(m)?'<small class="cov">補 '+esc((m.covers||[]).join('/'))+'</small>':''}</span>`+
     (leader?`<i class="ic ic-crown${leader==='副團長'?' dep':''}" role="img" aria-label="${leader}" title="${leader}"></i>`:'');
 };
 const nameOf=m=>{const n=m.ign||(m.uid===db.me.id?prof().ign:'')||m.job;const t=team(),lw=x=>String(x||'').trim().toLowerCase();
@@ -1951,9 +2133,9 @@ function bindBar(el,cb){let a=null,b=null;
       if(on){if(m<f)cb(m,to);else if(m>=to)cb(f,m+STEP);else{a=null;paint();return}}else cb(m,Math.min(SPAN,m+240))}
     else cb(lo+s*STEP,lo+(t+1)*STEP);a=null};
   el.addEventListener('pointerup',end);el.addEventListener('pointercancel',()=>{a=null;paint()})}
-const fixedTeamWeekUI=RNAvailability.mount($('#fixedTeamEditor'),{TZ,get:()=>ownTeamAvail().weekly??mine().weekly,commit:(w,msg)=>commitFixedAvailability({weekly:w},msg)});
-const fixedAccountWeekUI=RNAvailability.mount($('#fixedAccountEditor'),{TZ,get:()=>mine().weekly,commit:commitAccountWeekly});
-const personalWeekUI=RNAvailability.mount($('#personalWeeklyEditor'),{TZ,get:()=>mine().weekly,commit:commitAccountWeekly});
+const fixedTeamWeekUI=RNAvailability.mount($('#fixedTeamEditor'),{TZ,overview:true,inlineDay:true,context:()=>db.cur,get:()=>ownTeamAvail().weekly??mine().weekly,commit:(w,msg)=>commitFixedAvailability({weekly:w},msg)});
+const fixedAccountWeekUI=RNAvailability.mount($('#fixedAccountEditor'),{TZ,overview:true,inlineDay:true,get:()=>mine().weekly,commit:commitAccountWeekly});
+const personalWeekUI=RNAvailability.mount($('#personalWeeklyEditor'),{TZ,overview:true,inlineDay:true,get:()=>mine().weekly,commit:commitAccountWeekly});
 let savingAccountWeek=false,savingFixedWeek=false;
 async function commitAccountWeekly(w,msg){
   if(savingAccountWeek)return false;
@@ -2012,7 +2194,9 @@ function switchPersonalTime(open){
   if(open){$('#myWeekTZ').textContent='顯示與填寫：'+zoneHint();personalWeekUI.render()}
 }
 document.querySelectorAll('[data-my-settings]').forEach(b=>b.addEventListener('click',()=>switchPersonalTime(b.dataset.mySettings==='weekly')));
+let weeklyEditorTeam;
 function renderTpl(){
+  if(weeklyEditorTeam!==db.cur){weeklyEditorTeam=db.cur;fixedTeamWeekUI.collapse()}
   const own=ownTeamAvail(),w=RNAvailability.clone(own.weekly??mine().weekly),el=$('#tplSum'),on=WD.map((n,k)=>[n,w[k],k]).filter(x=>x[1].on);
   el.textContent=on.length?on.map(([n,x,k])=>'週'+n+' '+TZ.weekRange(k,x.from,x.to)).join('・'):'還沒填';
   el.className=on.length?'tpls':'tpls empty';
@@ -2027,7 +2211,7 @@ function renderTpl(){
   $('#dayOpenWeekly').textContent=teamOverride?'設定本團的每週時間':'設定平常能玩的時間';
   $('#fixedTimeMode').textContent=own.weekly?'本團已自訂；不影響帳號或其他團。':'目前沿用平常能玩的時間；可在這裡縮短或停用某天。';
   $('#fixedUseDefault').disabled=!own.weekly;
-  $('#fixedWeekTZ').textContent='顯示與填寫：'+zoneHint()+'。桌機可拉左右把手；手機請用下拉。';
+  $('#fixedWeekTZ').textContent='顯示與填寫：'+zoneHint()+'。點日期再編輯。';
   fixedTeamWeekUI.render();fixedAccountWeekUI.render();
 }
 
