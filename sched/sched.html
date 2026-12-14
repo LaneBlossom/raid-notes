@@ -958,10 +958,9 @@ const isSub=m=>m.slot==='SUB';
 const weekName=(m,t)=>{
   const mine=m.uid===db.me.id,p=mine?prof():m;
   const jobs=mine?[p.main,...(p.alts||[])]:m.jobs||[];
-  const titles=RNT.idsOf(p).map(id=>RNT.titleOf(jobs,p.tp,id)?.n).filter(Boolean);
   const leader=m.uid===t.leader?'團長':(t.deps||[]).includes(m.uid)?'副團長':'';
-  const name=nameOf(m),tip=[name,...(titles.length?['稱號：'+titles.join('、')]:[])].join('｜');
-  return `<span class="nm" title="${esc(tip)}">${esc(name)}${isSub(m)?'<small class="cov">補 '+esc((m.covers||[]).join('/'))+'</small>':''}</span>`+
+  const name=RNT.memberName(nameOf(m),jobs,p.tp,RNT.idsOf(p));
+  return `<span class="nm">${name}${isSub(m)?'<small class="cov">補 '+esc((m.covers||[]).join('/'))+'</small>':''}</span>`+
     (leader?`<i class="ic ic-crown${leader==='副團長'?' dep':''}" role="img" aria-label="${leader}" title="${leader}"></i>`:'');
 };
 const nameOf=m=>{const n=m.ign||(m.uid===db.me.id?prof().ign:'')||m.job;const t=team(),lw=x=>String(x||'').trim().toLowerCase();
