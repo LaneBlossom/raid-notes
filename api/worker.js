@@ -316,7 +316,7 @@ const poolRows = async function(env,gid) {
   return (await env.DB.prepare('SELECT m.uid,m.prefs,u.prof,u.weekly,u.ov,u.raid_status,p.data AS progress FROM pool_members m JOIN users u ON u.id=m.uid LEFT JOIN pool_progress p ON p.uid=m.uid WHERE m.gid=? ORDER BY m.joined,m.uid').bind(gid).all()).results;
 };
 function poolSess(r){
-  return {id:r.id,date:r.day,from:r.start,raid:r.raid,lu:J(r.lineup,[]),by:r.by_uid,ok:J(r.yes,[]),no:J(r.no,[]),state:r.state,started:r.started_at||null,revision:r.revision};
+  return {id:r.id,date:r.day,from:r.start,duration:r.duration??120,raid:r.raid,lu:J(r.lineup,[]),by:r.by_uid,ok:J(r.yes,[]),no:J(r.no,[]),state:r.state,started:r.started_at||null,revision:r.revision};
 }
 async function poolState(env,u) {
   const users={},groups={},ext={};
@@ -359,7 +359,7 @@ async function poolState(env,u) {
   if(ids.length){
     for(let i=0;i<ids.length;i+=45){
       const part=ids.slice(i,i+45), params=part.map(()=>'?').join(',');
-      const q=env.DB.prepare(`SELECT b.uid,s.day,s.start,s.gid,'pool' AS kind,120 AS len FROM pool_bookings b JOIN pool_sessions s ON s.id=b.id WHERE b.uid IN (${params}) AND s.day>=?
+      const q=env.DB.prepare(`SELECT b.uid,s.day,s.start,s.gid,'pool' AS kind,s.duration AS len FROM pool_bookings b JOIN pool_sessions s ON s.id=b.id WHERE b.uid IN (${params}) AND s.day>=?
         UNION ALL SELECT m.user_id,json_extract(j.value,'$.date'),json_extract(j.value,'$.from'),'', 'team',json_extract(j.value,'$.to')-json_extract(j.value,'$.from')
          FROM members m JOIN teams t ON t.id=m.team_id,json_each(t.conf) j WHERE m.user_id IN (${params}) AND json_extract(j.value,'$.date')>=?`);
       // 分兩批以配合 D1 SQL 綁定數上限（見下面的 chunk 大小）。
@@ -388,7 +388,7 @@ export function poolDiscordMentions(ms,ids) {
 const poolDiscordPlain = (value,max) => clip(value,max)
   .replace(/[\\`*_~|\[\]>]/g,'\\$&')
   .replace(/</g,'＜').replace(/@/g,'＠').replace(/[\r\n\u2028\u2029]+/g,' ');
-function poolOpenNotice(g,raid,date,from,members,lineup,yes) {
+function poolOpenNotice(g,raid,date,from,members,lineup,yes,duration=120) {
   const pending=lineup.filter(x=>x&&!yes.includes(x.uid)).map(x=>x.uid);
   const byId=new Map(members.map(m=>[m.uid,m]));
   const mentions=poolDiscordMentions(members,pending);
@@ -398,7 +398,7 @@ function poolOpenNotice(g,raid,date,from,members,lineup,yes) {
     return dc?'<@'+dc+'>':poolDiscordPlain(J(m?.prof,{}).ign||'未設定名稱',40);
   });
   const title=poolDiscordPlain(g.name,50)+'｜'+poolDiscordPlain(raid,60);
-  const time=date+' '+tlL(from)+'–'+tlL(from+120)+'（台灣時間）';
+  const time=date+' '+tlL(from)+'–'+tlL(from+duration)+'（台灣時間）';
   const status=names.length?'待確認（'+names.length+' 人）：'+names.join('、'):'目前沒有人需要確認。';
   const link='https://laneblossom.github.io/raid-notes/pool.html#g='+encodeURIComponent(g.id);
   return {mentions,content:title+'\n'+time+'\n'+status+'\n到揪團頁回覆是否能到：<'+link+'>'};
@@ -484,12 +484,12 @@ async function discordFinish(env,u,b){
 function fillRoles(slot){return POOL_ROLES[slot<2?0:slot===2?1:slot===3?2:3]}
 async function fillTimeConflict(env,s,uid) {
   return env.DB.prepare(`SELECT 1 AS conflict FROM pool_bookings b
-    WHERE b.uid=? AND b.id<>? AND abs(b.start_min-(julianday(?)*1440+?))<120
+    WHERE b.uid=? AND b.id<>? AND b.start_min<julianday(?)*1440+? AND b.end_min>julianday(?)*1440+?
     UNION ALL SELECT 1 FROM members m JOIN teams t ON t.id=m.team_id, json_each(t.conf) c
     WHERE m.user_id=?
-      AND (julianday(json_extract(c.value,'$.date'))-julianday(?))*1440+json_extract(c.value,'$.from') < ?+120
+      AND (julianday(json_extract(c.value,'$.date'))-julianday(?))*1440+json_extract(c.value,'$.from') < ?
       AND (julianday(json_extract(c.value,'$.date'))-julianday(?))*1440+json_extract(c.value,'$.to') > ?
-    LIMIT 1`).bind(uid,s.id,s.date,s.from,uid,s.date,s.from,s.date,s.from).first();
+    LIMIT 1`).bind(uid,s.id,s.date,s.from+s.duration,s.date,s.from,uid,s.date,s.from+s.duration,s.date,s.from).first();
 }
 async function handlePoolFill(env,s,id,u,b,staff,settings) {
   const {action}=b;
@@ -500,7 +500,7 @@ async function handlePoolFill(env,s,id,u,b,staff,settings) {
     await env.DB.prepare('DELETE FROM pool_fill_requests WHERE sid=? AND uid=?').bind(s.id,target).run();
     return {ok:true};
   }
-  if(Date.parse(s.date+'T00:00Z')+(s.from+120-TZ_OFF)*60000<=now())bad(409,'這場時間已經過了');
+  if(Date.parse(s.date+'T00:00Z')+(s.from+s.duration-TZ_OFF)*60000<=now())bad(409,'這場時間已經過了');
   const approving=action==='fill-approve';
   if(approving&&!staff)bad(403,'只有開團者或團主能審核補位');
   const who=approving?b.uid:u.id;
@@ -672,17 +672,19 @@ async function handlePool(p,M,b,u,env,ctx) {
   }
   if(act==='sessions'&&!arg&&M==='POST'){
     if(!owner&&settings.open!=='all')bad(403,'只有團主可以開團');
-    if(!poolDay(b.date)||b.date<iso(addD(twNow(),-1))||b.date>iso(addD(twNow(),30))||!Number.isInteger(b.from)||b.from%30||b.from<0||b.from+120>SPAN||!settings.raids.includes(b.raid))bad(400,'場次時間或副本不正確');
-    if(Date.parse(b.date+'T00:00Z')+(b.from+120-TZ_OFF)*60000<=now())bad(400,'這場時間已經過了');
+    const duration=b.duration===undefined?120:b.duration;
+    if(![30,60,90,120].includes(duration))bad(400,'場次時長需為 1～4 飯');
+    if(!poolDay(b.date)||b.date<iso(addD(twNow(),-1))||b.date>iso(addD(twNow(),30))||!Number.isInteger(b.from)||b.from%30||b.from<0||b.from+duration>SPAN||!settings.raids.includes(b.raid))bad(400,'場次時間或副本不正確');
+    if(Date.parse(b.date+'T00:00Z')+(b.from+duration-TZ_OFF)*60000<=now())bad(400,'這場時間已經過了');
     const members=await poolRows(env,id);
     const paused=members.some(m=>(Array.isArray(b.lu)?b.lu:[]).some(x=>x?.uid===m.uid)&&raidStatusAt(raidStatus(m),b.date)!=='free');
     if(Array.isArray(b.lu)&&paused)bad(409,'名單有人已設為不排團，請更新名單');
     const lu=poolLineup(b,members),sid='s'+rnd(12), yes=lu.some(x=>x?.uid===u.id)?[u.id]:[];
-    await poolPersist(env.DB.prepare("INSERT INTO pool_sessions(id,gid,day,start,raid,by_uid,lineup,yes) VALUES(?,?,?,?,?,?,?,?)")
-      .bind(sid,id,b.date,b.from,b.raid,u.id,JSON.stringify(lu),JSON.stringify(yes)));
+    await poolPersist(env.DB.prepare("INSERT INTO pool_sessions(id,gid,day,start,raid,by_uid,lineup,yes,duration) VALUES(?,?,?,?,?,?,?,?,?)")
+      .bind(sid,id,b.date,b.from,b.raid,u.id,JSON.stringify(lu),JSON.stringify(yes),duration));
     if(g.webhook){
       const raid=(b.raid==='unreal'&&settings.unrealName)||POOL_NAMES[b.raid];
-      const notice=poolOpenNotice(g,raid,b.date,b.from,members,lu,yes);
+      const notice=poolOpenNotice(g,raid,b.date,b.from,members,lu,yes,duration);
       ctx.waitUntil(poolPing(env,g,'',[],notice).catch(()=>{}));
     }
     return {ok:true,id:sid};
@@ -697,7 +699,7 @@ async function handlePool(p,M,b,u,env,ctx) {
       const starting=b.action==='start';
       if(starting&&s.started)bad(409,'這場已經開打');
       if(!starting&&!s.started)bad(409,'請先標記開打');
-      if(starting&&Date.parse(s.date+'T00:00Z')+(s.from+120-TZ_OFF)*60000<=now())bad(409,'這場時間已經過了');
+      if(starting&&Date.parse(s.date+'T00:00Z')+(s.from+s.duration-TZ_OFF)*60000<=now())bad(409,'這場時間已經過了');
       const result=await env.DB.prepare("UPDATE pool_sessions SET started_at=?,state=?,revision=revision+1 WHERE gid=? AND id=? AND state='lock' AND revision=?")
         .bind(starting?now():s.started,starting?'lock':'done',id,arg,s.revision).run();
       if(!result.meta.changes)bad(409,'場次已更新，請重新確認');

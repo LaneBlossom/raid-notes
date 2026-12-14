@@ -1411,13 +1411,13 @@ function renderMyPools(data,state){
     el.innerHTML=`<li class="team-empty">${note}${state==='failed'?' <button type="button" data-retry-pools>重試</button>':''}</li>`;return;
   }
   el.innerHTML=groups.map(([id,g])=>{
-    const mine=(g.sess||[]).filter(s=>s.state==='lock'&&s.lu?.some(x=>x?.uid===data.me)&&!(s.no||[]).includes(data.me)&&TZ.instant(s.date,s.from+120)>Date.now())
+    const mine=(g.sess||[]).filter(s=>s.state==='lock'&&s.lu?.some(x=>x?.uid===data.me)&&!(s.no||[]).includes(data.me)&&TZ.instant(s.date,s.from+(s.duration??120))>Date.now())
       .sort((a,b)=>TZ.instant(a.date,a.from)-TZ.instant(b.date,b.from))[0];
     let meta='<span>尚未排到場次</span>';
     if(mine){
       const idx=mine.lu.findIndex(x=>x?.uid===data.me),slot=poolPositions[idx],job=mine.lu[idx]?.job;
       const pending=!(mine.ok||[]).includes(data.me);
-      meta=`<span class="team-meta-key">下一場位置</span><span class="tag r-${ROLE(slot)}">${slot}</span><span>${esc(positionLabel(slot))}${job?' · '+esc(job):''}</span>${pending?'<span class="team-pending">待確認</span>':''}<span class="team-date">${esc(TZ.range(mine.date,mine.from,mine.from+120))}</span>`;
+      meta=`<span class="team-meta-key">下一場位置</span><span class="tag r-${ROLE(slot)}">${slot}</span><span>${esc(positionLabel(slot))}${job?' · '+esc(job):''}</span>${pending?'<span class="team-pending">待確認</span>':''}<span class="team-date">${esc(TZ.range(mine.date,mine.from,mine.from+(mine.duration??120)))}</span>`;
     }
     return teamEntry('pool',{id,label:g.name},g.owner===data.me?'團主':'',meta,`<a class="btnlink" href="${teamAnchor('pool',id,CLOUD)}">開啟群組</a>`)
   }).join('');
