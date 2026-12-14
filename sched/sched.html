@@ -407,7 +407,9 @@ html:not([data-theme="dark"]) .sc .vtabs{border-bottom-color:color-mix(in srgb,v
 html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
 .sc[data-page=me] #teamList,.sc[data-page=me] .backl{display:none!important}
 
-#tplCard[data-needs-weekly]{border-left:3px solid var(--accent)}
+#tplCard[data-needs-weekly]{--weekly-alert:#b42318;--weekly-alert:light-dark(#b42318,#ff8a84)}
+#tplCard[data-needs-weekly] #weeklyTitle{color:var(--weekly-alert)}
+#tplCard[data-needs-weekly] #weeklyTitle::before{content:"";display:inline-block;width:.55em;height:.55em;margin-inline-end:.5em;vertical-align:.12em;border-radius:50%;background:currentColor}
 #tplCard .weekly-summary-text{flex:1 1 160px;min-width:0}
 #tplCard .weekly-summary-text .hint:not([hidden]){display:block;margin-top:2px}
 #tplCard[data-needs-weekly]:not([open]) .tplgo{background:var(--accent);color:var(--bg);padding:5px 8px;border-radius:4px;white-space:nowrap}
