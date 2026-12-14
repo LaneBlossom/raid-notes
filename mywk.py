@@ -79,17 +79,21 @@ function poolData(){
 }
 const signedCode=()=>J('raid-notes-sched')?.me?.code;
 function renderHomeJoined(){
-  const el=document.querySelector('[data-home-joined]');if(!el)return;
+  const buckets=document.querySelectorAll('[data-home-joined]');if(!buckets.length)return;
   const code=signedCode(),ready=!!code&&feedKey===code&&!demo;
   const T=ready?feedTeam:null,P=ready?feedPool:null;
-  const joined=[
-    ...Object.entries(T?.teams||{}).filter(([id,t])=>/^[\w-]+$/.test(id)&&(t.members||[]).some(m=>m.uid===T.me?.id))
-      .map(([id,t])=>({name:t.name,type:'固定團',href:'sched.html#t='+id})),
-    ...Object.entries(P?.groups||{}).filter(([id,g])=>/^[\w-]+$/.test(id)&&(g.members||[]).includes(P.me))
-      .map(([id,g])=>({name:g.name,type:'揪團',href:'pool.html#g='+id})),
-  ];
-  el.hidden=!joined.length;
-  el.innerHTML=joined.length?'<strong>我加入的隊伍</strong>'+joined.map(g=>`<a href="${g.href}"><small>${g.type}</small><span>${esc(g.name)}</span><span aria-hidden="true">→</span></a>`).join(''):'';
+  const joined={
+    fixed:Object.entries(T?.teams||{}).filter(([id,t])=>/^[\w-]+$/.test(id)&&(t.members||[]).some(m=>m.uid===T.me?.id))
+      .map(([id,t])=>({name:t.name,href:'sched.html#t='+id})),
+    pool:Object.entries(P?.groups||{}).filter(([id,g])=>/^[\w-]+$/.test(id)&&(g.members||[]).includes(P.me))
+      .map(([id,g])=>({name:g.name,href:'pool.html#g='+id})),
+  };
+  buckets.forEach(el=>{
+    const items=joined[el.dataset.homeJoined]||[];
+    el.hidden=!items.length;
+    el.innerHTML=items.length?`<div class="rn-home-joined-label">已加入 ${items.length}</div><div class="rn-home-joined-scroll">`+
+      items.map(g=>`<a href="${g.href}" title="${esc(g.name)}"><span>${esc(g.name)}</span><span aria-hidden="true">→</span></a>`).join('')+'</div>':'';
+  });
 }
 async function fetchWeek(){
   const code=signedCode();

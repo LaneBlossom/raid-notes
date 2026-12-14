@@ -161,8 +161,8 @@ for src_,dst in [('home.html','index.html'),('home_b.html','index-b.html'),('hom
     h=h.replace('</head>','<style>.ni[data-cat=other],.dc.other,.res .other{--c:var(--ex)}</style></head>',1)
     features = (
         ('空白筆記','跟著副本時間軸排減傷、記站位，也能分享給隊友。'),
-        ('固定團','和固定隊友約團練、排站位、分裝備。'),
-        ('揪團','有空再湊隊，臨時練本或刷坐騎都可以。'),
+        ('固定團','比對固定隊友的空檔，找出每週能一起團練的時段。'),
+        ('揪團','看群組裡哪些人同時有空，快速約一場出團。'),
     )
     lede = '<ul class="lede rn-home-features" aria-label="三大功能">' + ''.join(
         f'<li><div><strong>{label}</strong><span>{desc}</span></div></li>' for label,desc in features
@@ -194,12 +194,37 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
     h=h.replace('</head>','<style>main .hero, .hero > .hi{align-items:start}.hero > div:first-child{align-self:start}</style></head>',1)
     _q='<div class="cpl"><label for="q">找副本</label></div>'
     assert h.count(_q)==1
-    h=h.replace(_q,'<div class="cpl">一起出團</div><a class="rn-cpteam" href="sched.html">'+_ic('cal')+'<span><b>固定團</b><small>固定隊友一起練，先排好位置和時間，缺人再找支援。</small></span><span class="rn-go">→</span></a><a class="rn-cpteam" href="pool.html">'+_ic('users')+'<span><b>揪團</b><small>先加入群組，每場看誰有空再湊隊，適合臨時練習或刷坐騎。</small></span><span class="rn-go">→</span></a><div class="rn-home-joined" data-home-joined hidden></div><a class="rn-cpteam" href="#home-week" data-home-week-link>'+_ic('cal')+'<span><b>我的本週時間</b><small>一起看固定團和揪團已排的場次。</small></span><span class="rn-go">→</span></a>\n   '+_q,1)
+    _search_a=h.index(_q)
+    _clock_a=h.index('<div class="rst">',_search_a)
+    _quick_end=h.index('</section>',_clock_a)
+    _search=h[_search_a:_clock_a].strip()
+    _clock=h[_clock_a:_quick_end].strip()
+    _tools=(
+        '<div class="rn-home-tools">'
+        '<section class="rn-home-search" aria-label="副本搜尋">'+_search+'</section>'
+        '<section class="rn-home-clock" aria-labelledby="homeResetTitle">'
+        '<h2 id="homeResetTitle">FF14 重置倒數</h2>'+_clock+'</section></div>'
+    )
+    assert h.count('<!--RN_PORTAL_TOOLS-->')==1,src_
+    _links=(
+        ('fixed','sched.html','cal','固定團','找每週共同空檔'),
+        ('pool','pool.html','users','揪團','找同時有空的人'),
+    )
+    _shortcut_tiles=''.join(
+        f'<section class="rn-home-group" aria-label="{label}捷徑">'
+        f'<a class="rn-home-group-main" href="{url}">{_ic(icon)}<span><b>{label}</b><small>{desc}</small></span><span class="rn-go" aria-hidden="true">→</span></a>'
+        f'<div class="rn-home-joined" data-home-joined="{kind}" hidden></div></section>'
+        for kind,url,icon,label,desc in _links
+    )
+    _shortcuts=(
+        '<div class="rn-home-quick-grid">'+_shortcut_tiles+'</div>'
+        '<a class="rn-home-week-shortcut" href="#home-week" data-home-week-link>'+_ic('cal')+
+        '<span>我的本週時間</span><span class="rn-go" aria-hidden="true">→</span></a>'
+    )
+    h=(h[:_search_a]+_shortcuts+h[_quick_end:]).replace('<!--RN_PORTAL_TOOLS-->',_tools,1)
     h=h.replace('</head>','<style>.ni[data-cat="team"]{--c:#f59e0b}.rn-team{text-decoration:none;color:inherit}.rn-team .ic{color:#f59e0b}'
       '.rn-dteam{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;text-decoration:none;color:var(--fg);border:1px solid color-mix(in srgb,#f59e0b 45%,var(--line));border-radius:12px;padding:10px 14px;margin:44px 0 10px}.rn-dteam+.rn-dteam{margin-top:0}.rn-dteam .ic{grid-row:span 2;width:1.6em;height:1.6em;color:#f59e0b}.rn-dteam small{color:var(--muted);font-size:.75rem}'
-      '.rn-cpteam{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--fg);border:1px solid color-mix(in srgb,#f59e0b 50%,var(--line));background:color-mix(in srgb,#f59e0b 8%,transparent);border-radius:12px;padding:10px 14px;margin:4px 0 12px}'
-      '.rn-cpteam .ic{width:1.7em;height:1.7em;color:#f59e0b}.rn-cpteam span{display:flex;flex-direction:column;flex:1}.rn-cpteam small{color:var(--muted);font-size:.78rem}.rn-cpteam .rn-go{flex:0;font-size:1.2rem;color:#f59e0b}'
-      '.rn-cpteam:hover{border-color:#f59e0b;background:color-mix(in srgb,#f59e0b 14%,transparent)}</style></head>',1)
+      '</style></head>',1)
     h=h.replace('<header class="bar">','<header class="bar" style="display:none" aria-hidden="true">',1)
     h=h.replace('<nav class="drawer"','<nav class="drawer" style="display:none" aria-hidden="true"',1)
     h=h.replace('<body>','<body><nav class="sitenav" hidden></nav>',1)
