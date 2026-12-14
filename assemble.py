@@ -71,6 +71,7 @@ SHEET_UI_JS=Path(W+'sheet_ui.js').read_text(encoding='utf-8-sig')
 SHEET_UI_CSS='<style>'+Path(W+'sheet_ui.css').read_text(encoding='utf-8-sig')+'</style>'
 TOUR_PANEL=Path(W+'sheet_tour.html').read_text(encoding='utf-8-sig')
 HOME_START=Path(W+'home_start.html').read_text(encoding='utf-8-sig')
+HOME_PORTAL_CSS='<style>'+Path(W+'home_portal.css').read_text(encoding='utf8')+'</style>'
 for f in ['m1s','m2s','m3s','m4s','m5s','m6s','m7s','m8s','m8s-blank','tea','tea-blank','tea-guide','m9s','m10s','m11s','m12s','ucob','uwu','dsr','top','fru','dmu','necronx','necronx-guide','m8s-tour']+list(extra_notes.CATALOG):
     s=extra_notes.sheet(f) if f in extra_notes.CATALOG else open(W+('m8s' if f=='m8s-tour' else f)+'.html',encoding='utf8').read()
     if f=='m8s-tour':
@@ -116,7 +117,8 @@ for f in ['m1s','m2s','m3s','m4s','m5s','m6s','m7s','m8s','m8s-blank','tea','tea
 # Keep the fixed-team Extreme options in sync with the existing pool catalogue.
 _pool_source=Path(W+'pool/pool_main.html').read_text(encoding='utf8')
 _pool_rows=ast.literal_eval(re.search(r'const RAIDS=(\[.*?\])\.map',_pool_source,re.S).group(1))
-_fixed_ex=[dict(id=k,code=v,name=n,cat='極本',sheet='',guide='')
+_fixed_ex=[dict(id=k,code=v,name=n,cat='極本',
+                sheet=extra_notes.EXTREME_SHEETS[k]+'.html' if k in extra_notes.EXTREME_SHEETS else '',guide='')
            for k,v,n,*_ in _pool_rows if k not in ('unreal','necron')]
 assert len({r['id'] for r in _fixed_ex})==len(_fixed_ex)>0
 _shared_sched_css=Path(W+'sched_shared.css').read_text(encoding='utf8')
@@ -145,11 +147,29 @@ for src_,dst in [('home.html','index.html'),('home_b.html','index-b.html'),('hom
     search_data=[dict(c=c,n=n,k=k,l=links) for k,_,_,sections in gnav.CAT for _,_,items in sections for c,n,links in items]
     h,n=re.subn(r'(?<=<script>\{const D=)\[.*?\];',lambda _:json.dumps(search_data,ensure_ascii=False)+';',h,count=1)
     assert n==1,src_
-    h=re.sub(r'<b>20</b><span>副本總數</span>',f'<b>{len(search_data)}</b><span>副本總數</span>',h,count=1)
+    # Use the same catalog as the menus and search: one entry per encounter,
+    # even when an encounter has a blank note, a guide, and other links.
+    categories = [('savage','零式','sv'),('ex','極神','ex'),('ult','絕境戰','ul'),('other','其他高難','other')]
+    stats = [(label, sum(entry['k']==key for entry in search_data), cls) for key,label,cls in categories]
+    stats.append(('副本總數', len(search_data), 'total'))
+    assert h.count('<!--RN_DUTY_STATS-->') == 1, src_
+    stat_body = ''.join(
+        f'<div class="stat {cls}" data-duty-count="{cls}"><b>{total}</b><span>{label}</span></div>'
+        for label,total,cls in stats
+    )
+    h=h.replace('<!--RN_DUTY_STATS-->', stat_body, 1)
     h=h.replace('</head>','<style>.ni[data-cat=other],.dc.other,.res .other{--c:var(--ex)}</style></head>',1)
-    lede = ('空白筆記：跟著副本時間軸排減傷、記站位，做好可以分享給隊友。固定團：和固定隊友約練習、排站位和分裝備。揪團：有空再湊隊，適合臨時練本或刷坐騎。')
-    h,n=re.subn(r'<p class="lede">.*?</p>',lambda _: '<p class="lede">'+lede+'</p>',h,count=1,flags=re.S)
-    assert n==1
+    features = (
+        ('空白筆記','跟著副本時間軸排減傷、記站位，也能分享給隊友。'),
+        ('固定團','和固定隊友約團練、排站位、分裝備。'),
+        ('揪團','有空再湊隊，臨時練本或刷坐騎都可以。'),
+    )
+    lede = '<ul class="lede rn-home-features" aria-label="三大功能">' + ''.join(
+        f'<li><div><strong>{label}</strong><span>{desc}</span></div></li>' for label,desc in features
+    ) + '</ul>'
+    h,n=re.subn(r'<p class="lede">.*?</p>',lambda _: lede,h,count=1,flags=re.S)
+    assert n==1,src_
+    h=h.replace('</head>',HOME_PORTAL_CSS+'</head>',1)
     own_notes='<section class="rn-home-notes" aria-labelledby="homeNotesTitle"><h2 class="sec" id="homeNotesTitle">我的筆記<small>MY NOTES</small></h2><div class="mn-body"></div></section>'
     h,n=re.subn(r'<h2 class="sec">[^\n]*版主整理<small>FEATURED</small></h2>\s*<div class="feat">.*?</div>',lambda _:own_notes,h,count=1,flags=re.S)
     assert n==1,src_
@@ -174,7 +194,7 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
     h=h.replace('</head>','<style>main .hero, .hero > .hi{align-items:start}.hero > div:first-child{align-self:start}</style></head>',1)
     _q='<div class="cpl"><label for="q">找副本</label></div>'
     assert h.count(_q)==1
-    h=h.replace(_q,'<div class="cpl">一起出團</div><a class="rn-cpteam" href="sched.html">'+_ic('cal')+'<span><b>固定團</b><small>固定隊友一起練，先排好位置和時間，缺人再找支援。</small></span><span class="rn-go">→</span></a><a class="rn-cpteam" href="pool.html">'+_ic('users')+'<span><b>揪團</b><small>先加入群組，每場看誰有空再湊隊，適合臨時練習或刷坐騎。</small></span><span class="rn-go">→</span></a>\n   '+_q,1)
+    h=h.replace(_q,'<div class="cpl">一起出團</div><a class="rn-cpteam" href="sched.html">'+_ic('cal')+'<span><b>固定團</b><small>固定隊友一起練，先排好位置和時間，缺人再找支援。</small></span><span class="rn-go">→</span></a><a class="rn-cpteam" href="pool.html">'+_ic('users')+'<span><b>揪團</b><small>先加入群組，每場看誰有空再湊隊，適合臨時練習或刷坐騎。</small></span><span class="rn-go">→</span></a><div class="rn-home-joined" data-home-joined hidden></div><a class="rn-cpteam" href="#home-week" data-home-week-link>'+_ic('cal')+'<span><b>我的本週時間</b><small>一起看固定團和揪團已排的場次。</small></span><span class="rn-go">→</span></a>\n   '+_q,1)
     h=h.replace('</head>','<style>.ni[data-cat="team"]{--c:#f59e0b}.rn-team{text-decoration:none;color:inherit}.rn-team .ic{color:#f59e0b}'
       '.rn-dteam{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;text-decoration:none;color:var(--fg);border:1px solid color-mix(in srgb,#f59e0b 45%,var(--line));border-radius:12px;padding:10px 14px;margin:44px 0 10px}.rn-dteam+.rn-dteam{margin-top:0}.rn-dteam .ic{grid-row:span 2;width:1.6em;height:1.6em;color:#f59e0b}.rn-dteam small{color:var(--muted);font-size:.75rem}'
       '.rn-cpteam{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--fg);border:1px solid color-mix(in srgb,#f59e0b 50%,var(--line));background:color-mix(in srgb,#f59e0b 8%,transparent);border-radius:12px;padding:10px 14px;margin:4px 0 12px}'
@@ -185,6 +205,15 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
     h=h.replace('<body>','<body><nav class="sitenav" hidden></nav>',1)
     h=gnav.bar(h,dst)
     h=h.replace(own_notes,HOME_START+own_notes,1)
+    home_week_start = """<script>
+    (()=>{const panel=document.getElementById('home-week'),link=document.querySelector('[data-home-week-link]');
+      link.addEventListener('click',()=>{panel.open=true});
+      if(location.hash==='#home-week')panel.open=true;
+      RNWeek.mount();
+    })();
+    </script>"""
+    h=h.replace('</head>','<style>'+mywk.CSS+'</style></head>',1)
+    h=h.replace('</body>','<script>'+mywk.JS+'</script>'+home_week_start+'</body>',1)
     h=h.replace('</head>',SHEET_UI_CSS+'</head>',1)
     open(R+dst,'w',encoding='utf8').write(h)
 shutil.copy(W+'necronx-reap.html',R+'necronx-reap.html')

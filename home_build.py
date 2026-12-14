@@ -19,6 +19,14 @@ CAT = [
             ('M11S', '霸王', [('m11s.html', '空白筆記')]), ('M12S', '林德布魯姆', [('m12s.html', '空白筆記')])]),
     ]),
     ('ex', '極神', 'EXTREME', [
+        ('7.0', 'DAWNTRAIL', [
+            ('EX', '極 艷翼蛇鳥殲滅戰', [('valigarmanda-ex.html', '空白筆記')]),
+            ('EX', '極 佐拉加殲滅戰', [('zoraal-ja-ex.html', '空白筆記')]),
+        ]),
+        ('7.1–7.2', 'DAWNTRAIL', [
+            ('EX', '極 永恆女王殲滅戰', [('queen-eternal-ex.html', '空白筆記')]),
+            ('EX', '極 澤蓮尼亞殲滅戰', [('zelenia-ex.html', '空白筆記')]),
+        ]),
         ('7.3', 'DAWNTRAIL', [('EX', '極永恆黑暗', [('necronx.html', '時間軸小抄'), ('necronx-blank.html', '空白筆記'), ('necronx-guide.html', '攻略整合')])]),
     ]),
     ('other', '其他高難', 'OTHER', [

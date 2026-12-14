@@ -77,10 +77,24 @@ function poolData(){
   if(window.RNPoolData)return window.RNPoolData;
   return demo?J('raid-notes-pool-demo12'):feedPool;
 }
+const signedCode=()=>J('raid-notes-sched')?.me?.code;
+function renderHomeJoined(){
+  const el=document.querySelector('[data-home-joined]');if(!el)return;
+  const code=signedCode(),ready=!!code&&feedKey===code&&!demo;
+  const T=ready?feedTeam:null,P=ready?feedPool:null;
+  const joined=[
+    ...Object.entries(T?.teams||{}).filter(([id,t])=>/^[\w-]+$/.test(id)&&(t.members||[]).some(m=>m.uid===T.me?.id))
+      .map(([id,t])=>({name:t.name,type:'固定團',href:'sched.html#t='+id})),
+    ...Object.entries(P?.groups||{}).filter(([id,g])=>/^[\w-]+$/.test(id)&&(g.members||[]).includes(P.me))
+      .map(([id,g])=>({name:g.name,type:'揪團',href:'pool.html#g='+id})),
+  ];
+  el.hidden=!joined.length;
+  el.innerHTML=joined.length?'<strong>我加入的隊伍</strong>'+joined.map(g=>`<a href="${g.href}"><small>${g.type}</small><span>${esc(g.name)}</span><span aria-hidden="true">→</span></a>`).join(''):'';
+}
 async function fetchWeek(){
-  const code=J('raid-notes-sched')?.me?.code;
+  const code=signedCode();
   if(demo||!code||feeding||feedKey===code&&Date.now()-lastFeed<25000)return;
-  if(feedKey!==code){feedTeam=feedPool=null;feedKey=code}
+  if(feedKey!==code){feedTeam=feedPool=null;feedKey=code;lastFeed=0}
   try{
     const local=['localhost','127.0.0.1'].includes(location.hostname);
     const api=new URL(localStorage.getItem('raid-notes-api')||(local?'http://127.0.0.1:8787':'https://raid-notes-api.laneblossom-dev.workers.dev'));
@@ -93,18 +107,23 @@ async function fetchWeek(){
     if(p.status==='fulfilled'&&p.value)feedPool=p.value;
     lastFeed=Date.now();
     document.querySelectorAll('[data-mywk]').forEach(render);
-  }catch{}finally{feeding=false}
+    renderHomeJoined();
+  }catch{}finally{
+    feeding=false;
+    if(document.querySelector('[data-home-joined]')&&signedCode()!==code)mount();
+  }
 }
-function events(ws){const out={},put=(date,e)=>{(out[date]=out[date]||[]).push(e)},we=iso(addD(ws,6)),wsI=iso(ws);
+function events(ws,home=false){const out={},put=(date,e)=>{(out[date]=out[date]||[]).push(e)},we=iso(addD(ws,6)),wsI=iso(ws);
   const addEvent=(date,e)=>{const a=at(date,e.from),b=at(date,e.to);if(a.date>=wsI&&a.date<=we)put(a.date,{...e,start:a.clock,end:clockEnd(a,b),sort:a.minutes})};
-  const T=teamData();
-  if(T){const me=T.me.id;
-    Object.entries(T.teams).forEach(([id,t])=>{if(!(t.members||[]).some(m=>m.uid===me))return;
+  const sameHomeAccount=!!signedCode()&&feedKey===signedCode();
+  const T=home?(sameHomeAccount?feedTeam:null):teamData();
+  if(T?.me?.id){const me=T.me.id;
+    Object.entries(T.teams||{}).forEach(([id,t])=>{if(!(t.members||[]).some(m=>m.uid===me))return;
       (t.conf||[]).forEach(c=>{const off=t.avail?.[me]?.ov?.[c.date]?.off;
         addEvent(c.date,{from:c.from,to:c.to,name:t.name,what:'團練',kind:'tm',off,warn:!!c.warn,href:'sched.html#t='+id})})})}
-  const Pd=poolData();
+  const Pd=home?(sameHomeAccount?feedPool:null):poolData();
   if(Pd){const me=Pd.me;
-    Object.entries(Pd.groups).forEach(([id,g])=>{if(!(g.members||[]).includes(me))return;
+    Object.entries(Pd.groups||{}).forEach(([id,g])=>{if(!(g.members||[]).includes(me))return;
       (g.sess||[]).forEach(s=>{if(s.state!=='lock')return;if(!(s.lu||[]).some(x=>x&&x.uid===me))return;
         const off=(s.no||[]).includes(me),n=(s.lu||[]).filter(x=>x&&!(s.no||[]).includes(x.uid)).length,wait=!(s.ok||[]).includes(me)&&!off;
         addEvent(s.date,{from:s.from,to:s.from+120,name:g.name,what:s.rn||s.raid,kind:'pl',off,warn:n<8,wait,href:'pool.html#g='+id})});
@@ -112,9 +131,21 @@ function events(ws){const out={},put=(date,e)=>{(out[date]=out[date]||[]).push(e
         for(let i=0;i<7;i++){const d=iso(addD(ws,i));if(st.k==='busy'||d<=st.until&&(st.k!=='today'||d===st.until))(out['_n'+d]=out['_n'+d]||[]).push(lab+'（'+g.name+'）')}}})}
   return out}
 let shown=null;
-function render(el){const td=viewNow().date,now=resetWeek(parseDay(td));if(!shown)shown=now;const ws=shown,ev=events(ws);
+function render(el){
+  const home=el.hasAttribute('data-home-week'),code=signedCode();
+  if(home&&!demo){
+    if(!code){el.innerHTML='<p>在<a href="me.html#login">個人設定</a>登入後，就能看到你的團練和揪團場次。</p>';return}
+    if(feedKey!==code||!lastFeed){
+      el.innerHTML='<p role="status">正在讀取本週場次…</p>';return;
+    }
+    if(!feedTeam&&!feedPool){
+      el.innerHTML='<p>目前讀不到本週場次。<button type="button" data-week-retry>重試</button></p>';
+      el.querySelector('[data-week-retry]').onclick=()=>{lastFeed=0;mount()};return;
+    }
+  }
+  const td=viewNow().date,now=resetWeek(parseDay(td));if(!shown)shown=now;const ws=shown,ev=events(ws,home&&!demo);
   const isNow=iso(ws)===iso(now);
-  let h=`<div class="wh"><h2>我的這週</h2><span class="rg">${ws.getMonth()+1}/${ws.getDate()} – ${addD(ws,6).getMonth()+1}/${addD(ws,6).getDate()}</span><span class="sp"></span><small>${esc(zoneLabel())}</small>
+  let h=`<div class="wh">${el.hasAttribute('data-home-week')?'':'<h2>我的這週</h2>'}<span class="rg">${ws.getMonth()+1}/${ws.getDate()} – ${addD(ws,6).getMonth()+1}/${addD(ws,6).getDate()}</span><span class="sp"></span><small>${esc(zoneLabel())}</small>
     <button type="button" data-wk="-1">◀ 上一週</button><button type="button" class="now" data-wk="0"${isNow?' disabled':''}>回到這週</button><button type="button" data-wk="1">下一週 ▶</button></div><div class="wg">`;
   let any=false;
   for(let i=0;i<7;i++){const d=addD(ws,i),k=iso(d),es=(ev[k]||[]).sort((a,b)=>a.sort-b.sort),ns=ev['_n'+k]||[];if(es.length)any=true;
@@ -124,7 +155,10 @@ function render(el){const td=viewNow().date,now=resetWeek(parseDay(td));if(!show
   h+=`</div><div class="lg"><span><i style="background:#d97706"></i>固定團團練</span><span><i style="background:#0d9488"></i>揪團</span><span><i style="background:#dc2626"></i>缺人</span>${any?'':'<span>這週還沒有確定的場次</span>'}</div>`;
   el.innerHTML=h;
   el.onclick=e=>{const b=e.target.closest('[data-wk]');if(!b)return;const n=+b.dataset.wk;shown=n===0?resetWeek(parseDay(viewNow().date)):addD(shown,7*n);render(el)}}
-function mount(){const els=document.querySelectorAll('[data-mywk]');els.forEach(render);if(els.length)fetchWeek()}
+function mount(){const els=document.querySelectorAll('[data-mywk]');els.forEach(render);renderHomeJoined();if(els.length)fetchWeek()}
+for(const type of ['rn-user-changed','storage','pageshow']){
+  addEventListener(type,()=>{if(document.querySelector('[data-home-joined]'))mount()});
+}
 addEventListener('rn-time-zone-changed',()=>{shown=null;mount()});
 return {mount,render,time};})();
 """
