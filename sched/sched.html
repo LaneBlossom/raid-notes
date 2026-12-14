@@ -359,17 +359,20 @@ html[data-skin="crystal"] .sc dialog::before{border-radius:22px 22px 0 0;backgro
 .sc .bar .grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 6px 4px 10px;border:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-radius:12px;background:color-mix(in srgb,var(--fg) 3%,transparent)}
 .sc .bar .gl{font-size:.72rem;font-weight:800;color:var(--muted);letter-spacing:.06em;margin-right:2px}
 .sc .vtabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin:4px 0 12px}
-.sc .vtabs button{border:0!important;background:none!important;box-shadow:none!important;clip-path:none!important;border-radius:0!important;padding:8px 16px 7px;margin-bottom:-2px;border-bottom:3px solid transparent!important;color:var(--muted);font-weight:700;font-size:.98rem;display:flex;align-items:center;gap:6px}
-.sc .vtabs button small{font-weight:400;font-size:.74rem;color:var(--muted)}
-html:root .sc .vtabs button[aria-pressed=true]{color:var(--fg)!important;background:color-mix(in srgb,var(--accent) 12%,var(--surface,var(--bg)))!important;border-bottom-color:var(--accent)!important}
-.sc .vtabs button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.sc .vtabs :is(button,a){border:0!important;background:none!important;box-shadow:none!important;clip-path:none!important;border-radius:0!important;padding:8px 16px 7px;margin-bottom:-2px;border-bottom:3px solid transparent!important;color:var(--muted);font-weight:700;font-size:.98rem;display:flex;align-items:center;gap:6px}
+.sc .vtabs :is(button,a) small{font-weight:400;font-size:.74rem;color:var(--muted)}
+html:root .sc .vtabs :is(button,a):is([aria-pressed=true],[aria-current=page]){color:var(--fg)!important;background:color-mix(in srgb,var(--accent) 12%,var(--surface,var(--bg)))!important;border-bottom-color:var(--accent)!important}
+.sc .vtabs :is(button,a):focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
 @media(max-width:650px){
-  .sc .vtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
-  .sc .vtabs button{justify-content:center;min-width:0;min-height:44px;padding:5px 2px;font-size:13px;gap:4px;white-space:nowrap}
-  .sc .vtabs button .ic{flex:none;width:14px;height:14px}
-  .sc .vtabs button small{display:none}
+  .sc .vtabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+  .sc .vtabs.no-loot{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sc .vtabs :is(button,a){justify-content:center;min-width:0;min-height:44px;padding:5px 2px;font-size:13px;gap:4px;white-space:nowrap}
+  .sc .vtabs :is(button,a) .ic{flex:none;width:14px;height:14px}
+  .sc .vtabs :is(button,a) small{display:none}
 }
-.sc .vtabs button[aria-pressed=true] .ic{color:var(--accent)}
+.sc .vtabs :is(button,a):is([aria-pressed=true],[aria-current=page]) .ic{color:var(--accent)}
+.sc .vtabs a{text-decoration:none}
+@media(max-width:360px){.sc .vtabs :is(button,a) .ic{display:none}}
 .sc[data-page=me] .vtabs{display:none!important}
 .sc .tpld{padding:0;margin:0 0 10px}
 .sc .tpld>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:11px 16px;flex-wrap:wrap}
@@ -490,11 +493,12 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
     </div>
     <p class="hint" id="fixedWeekTZ"></p>
   </details>
-  <div class="vtabs" role="tablist" aria-label="顯示方式">
-    <button type="button" role="tab" data-view="week" aria-pressed="true"><i class="ic ic-users"></i> 週顯示<small>全團這週</small></button>
-    <button type="button" role="tab" data-view="month" aria-pressed="false"><i class="ic ic-cal"></i> 月顯示<small>我的時間・請假</small></button>
-    <button type="button" role="tab" data-view="loot" aria-pressed="false"><i class="ic ic-book"></i> 裝備分配<small>跨層數記錄</small></button>
-  </div>
+  <nav class="vtabs" aria-label="固定團分頁" hidden>
+    <button type="button" data-view="week" aria-pressed="true"><i class="ic ic-users"></i> 週顯示<small>全團這週</small></button>
+    <button type="button" data-view="month" aria-pressed="false"><i class="ic ic-cal"></i> 月顯示<small>我的時間・請假</small></button>
+    <button type="button" data-view="loot" aria-pressed="false"><i class="ic ic-book"></i> 裝備分配<small>跨層數記錄</small></button>
+    <a id="teamBisTab" href="bis.html"><i class="ic ic-book" aria-hidden="true"></i> BiS 配裝</a>
+  </nav>
 
   <section id="noTeam" class="card" hidden>
     <h2><i class="ic ic-users"></i> 還沒有團隊</h2>
@@ -1243,7 +1247,16 @@ addEventListener('popstate',()=>{if(PAGE==='me')return;const m=location.hash.mat
 function render(){
   if(PAGE==='bis'){renderBisPage();return}
   const inList=listMode&&PAGE!=='me';
-  $('#lootView').hidden=inList||PAGE==='me'||view!=='loot'||!team();
+  const hasLoot=teamHasLoot(team());
+  const tabBar=$('#teamBisTab').parentElement;
+  tabBar.classList.toggle('no-loot',!hasLoot);
+  const lootTab=$('[data-view="loot"]');
+  lootTab.hidden=!hasLoot;
+  if(!hasLoot&&view==='loot'){
+    view='week';
+    tabBar.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view==='week')));
+  }
+  $('#lootView').hidden=inList||PAGE==='me'||view!=='loot'||!hasLoot;
   $('#teamList').hidden=!inList; $('#backList').hidden=inList||PAGE==='me';
   ['#teamHead','#raidBar','.bar.sticky'].forEach(q=>{const e=$(q);if(e)e.style.display=inList?'none':''});
   if(inList){$('.vtabs').hidden=true;$('#tplCard').hidden=true;$('#weekView').hidden=true;$('#monthView').hidden=true;$('#noTeam').hidden=true;renderList();return}
@@ -1252,6 +1265,7 @@ function render(){
     $('#teamSel').innerHTML='<option>（還沒有團隊）</option>';$('#teamHead').innerHTML=''; $('#meTag').innerHTML=''; $('#weekView').hidden=true; $('#monthView').hidden=true;
     $('#meView').hidden=view!=='me'; if(view==='me')renderMe(); return }
   $('#raidBar').hidden=false;
+  $('#teamBisTab').href='bis.html'+(CLOUD?'':'?demo')+'#t='+encodeURIComponent(db.cur);
   $('#weekView').hidden=view!=='week'; $('#monthView').hidden=view!=='month'; $('#meView').hidden=view!=='me';
   renderSub(); renderTop(); renderTpl(); if(view==='week')renderWeek(); else if(view==='month')renderMonth(); else if(view==='loot')renderLoot(); else renderMe()}
 const prof=()=>db.me.prof||(db.me.prof={ign:'',world:'',main:'',alts:[]});
@@ -1478,7 +1492,7 @@ function profSaved(){save();$('#pSaved').textContent='✓ 已儲存';clearTimeou
 
 /* ===== 互動 ===== */
 document.addEventListener('click',e=>{
-  const v=e.target.closest('[data-view]'); if(v){view=v.dataset.view;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b===v));$('#weekView').hidden=view!=='week';$('#monthView').hidden=view!=='month';$('#meView').hidden=view!=='me';render();return}
+  const v=e.target.closest('[data-view]'); if(v){if(v.dataset.view==='loot'&&!teamHasLoot(team()))return;view=v.dataset.view;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b===v));$('#weekView').hidden=view!=='week';$('#monthView').hidden=view!=='month';$('#meView').hidden=view!=='me';render();return}
   const w=e.target.closest('[data-wk]'); if(w){practiceDraft=null;wkStart=addD(wkStart,7*+w.dataset.wk);renderWeek();return}
   const mo=e.target.closest('[data-mo]'); if(mo){moCur.setMonth(moCur.getMonth()+ +mo.dataset.mo);renderMonth();return}
   const cf=e.target.closest('[data-conf]'); if(cf&&canConf(team())){const [date,f,t]=cf.dataset.conf.split('|');const c={date,from:+f,to:+t};

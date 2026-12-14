@@ -1,5 +1,7 @@
 const lootUI={team:'',tier:'m5',week:'all',floor:'all',member:'',data:null,load:0,edit:null,saving:false,sticker:'',move:null,matrixPage:0,paintQueue:[],painting:false};
 const lootTierByRaid=raid=>{const m=/^m(\d+)s$/.exec(raid||'');return m?(+m[1]<=4?'m1':+m[1]<=8?'m5':'m9'):'m5'};
+const teamHasLoot=t=>!!t&&(raidOf(t.raid)?.cat==='零式'||['m1','m5','m9'].includes(t.savage?.tier));
+const teamLootTier=t=>teamHasLoot(t)?t.savage?.tier||lootTierByRaid(t.raid):'';
 const lootFloorName=(n,tier=lootUI.tier)=>'M'+(+tier.slice(1)+n-1)+'S';
 const lootName=(uid,fallback='')=>{const m=team()?.members.find(x=>x.uid===uid);return m?nameOf(m):fallback||''};
 const lootOption=(value,name,selected)=>`<option value="${esc(value)}"${String(value)===String(selected)?' selected':''}>${esc(name)}</option>`;
@@ -21,9 +23,10 @@ function loadLoot(){
 }
 function renderLoot(){
   const t=team();
-  if(!t)return;
-  if(lootUI.team!==db.cur){
-    Object.assign(lootUI,{team:db.cur,tier:t.savage?.tier||lootTierByRaid(t.raid),sticker:'',matrixPage:0,week:'all',floor:'all',member:''});
+  const target=teamLootTier(t);
+  if(!target)return;
+  if(lootUI.team!==db.cur||lootUI.raidTier!==target){
+    Object.assign(lootUI,{team:db.cur,raidTier:target,tier:target,sticker:'',matrixPage:0,week:'all',floor:'all',member:''});
     $('#lootTier').value=lootUI.tier;loadLoot();return;
   }
   if(lootUI.data)drawLoot();
@@ -229,7 +232,7 @@ function drawLootMatrix(){
   };
   const left=el.querySelector('.loot-matrix-scroll')?.scrollLeft||0;
   const bookReady=d.canEdit?lootRoster().filter(m=>lootBookAdvice(m,d.entries,lootConfig(d)).some(x=>x.ready)).length:0;
-  el.innerHTML='<div class="loot-suggest"><a href="'+esc('bis.html'+(CLOUD?'':'?demo')+'#t='+encodeURIComponent(lootUI.team))+'">BiS 配裝與整隊拿裝順序</a></div>'+(d.canEdit?'<p class="hint">拖曳標籤分配，或先選上方一張再連點多格。已放的標籤能再拖到別格；手機可長按後點目的格。點格內標籤標記已領，小 × 移除未領標籤。</p><p class="matrix-move-status" role="status">'+esc(lootSelectionLabel())+'</p><div class="loot-stickers" role="group" aria-label="成員標籤">'+
+  el.innerHTML=(d.canEdit?'<p class="hint">拖曳標籤分配，或先選上方一張再連點多格。已放的標籤能再拖到別格；手機可長按後點目的格。點格內標籤標記已領，小 × 移除未領標籤。</p><p class="matrix-move-status" role="status">'+esc(lootSelectionLabel())+'</p><div class="loot-stickers" role="group" aria-label="成員標籤">'+
     members.map(m=>'<button type="button" draggable="true" class="loot-role-'+matrixRole(m)+'" data-loot-sticker="'+esc(m.uid)+'" aria-pressed="'+(lootUI.sticker===m.uid)+'">'+jav(m.job)+'<strong>'+esc(m.slot)+'</strong> '+esc(nameOf(m))+'</button>').join('')+'<button type="button" draggable="true" class="loot-roll" data-loot-sticker="roll" aria-pressed="'+(lootUI.sticker==='roll')+'">Roll</button><button type="button" data-matrix-stop aria-keyshortcuts="Escape"'+(!lootUI.sticker&&!lootUI.move?' disabled':'')+'>取消選取</button></div><div class="loot-suggest"><button type="button" data-loot-config>通關週次與團隊 DPS</button><button type="button" data-loot-books>斷章兌換'+(bookReady?' <b class="loot-books-badge">'+bookReady+' 人可換</b>':'')+'</button><button type="button" class="pri" data-matrix-suggest>套用建議分配</button><small>先設定首通週；點空格比較候選人。只填有增傷資料的空格，不動已排或已領。</small></div>':'')+
     '<div class="loot-matrix-pager"><button type="button" data-matrix-page="-1"'+(!lootUI.matrixPage?' disabled':'')+'>前 8 週</button><b>第 '+start+'～'+end+' 週</b><button type="button" data-matrix-page="1"'+(end>=99?' disabled':'')+'>後 8 週</button></div>'+
     '<div class="loot-matrix-scroll" tabindex="0" aria-label="逐週裝備表，可左右捲動"><table class="loot-matrix"><thead><tr><th rowspan="2" scope="col">週次</th>'+
@@ -678,9 +681,21 @@ async function matrixSuggest(){
   await saveLoot(rows);
 }
 
+// Only explicitly version-checked sets are offered; do not redirect to a later live-patch set.
+const BIS_RAID_REFERENCE={
+  m1:{label:'繁中高難攻略・輕量級配裝',href:'https://cycleapple.github.io/xiv-tc-battle-guide/savage/light/gearing/'},
+  ucob:{忍者:{label:'忍者・無發光武器',href:'https://etro.gg/gearset/fb4a1090-3fa8-4980-b58b-0cf7926a3c10'}},
+  uwu:{忍者:{label:'忍者・無發光武器',href:'https://etro.gg/gearset/55fa7f84-f900-4d26-81a7-e9483c71a220'}},
+  tea:{忍者:{label:'忍者・無發光武器',href:'https://etro.gg/gearset/f1dd990d-bf0d-4c24-91e2-7f1d0819696f'}},
+  dsr:{忍者:{label:'忍者・6.55 配裝',href:'https://etro.gg/gearset/5914d3fa-14eb-494c-92be-5e05e12e08d9'}},
+  top:{忍者:{label:'忍者・6.55 配裝',href:'https://etro.gg/gearset/9f28fd54-55fe-4814-aee1-f19e419d95d0'}},
+  fru:{忍者:{label:'忍者・7.3 配裝',href:'https://xivgear.app/?page=sl%7C5ff3583f-d784-4249-9e6d-2819e5e7b35f'}}
+};
+const BIS_NIN_SOURCE='https://www.thebalanceffxiv.com/jobs/melee/ninja/best-in-slot/';
+const BIS_TW_PATCH='<a href="https://www.ffxiv.com.tw/web/news/list.aspx?category=2">繁中服目前版本：7.3</a>'.replace('/news/list.aspx','/news/news_list.aspx');
 const bisView={job:'',phase:'end',variant:0,weekPage:0,roster:null,team:'',showNames:false,showMelds:false};
 const bisPanel=$('#bisPanel');
-if(bisPanel){const match=location.hash.match(/^#t=([\\w-]+)$/);if(match&&db.teams[match[1]])db.cur=match[1]}
+if(bisPanel){const match=location.hash.match(/^#t=([\w-]+)$/);if(match&&db.teams[match[1]])db.cur=match[1]}
 const bisPlanLabel=(job,i,list)=>{const once=list.filter(x=>x[0]===list[i][0]).length===1;
   return (job==='黑魔法師'&&list===LOOT_M5_BIS[job]?(i?'高詠速・':'通用・'):'')+
     list[i][0]+(once?'':'（方案 '+(i+1)+'）');
@@ -733,26 +748,47 @@ function bisPieceDetails(activeJob,chosen,phase,slot){
 }
 function renderBisPage(){
   if(!bisPanel)return;
-  const t=team(),tid=t?db.cur:'',changed=bisView.team!==tid;
+  const t=team(),tid=t?db.cur:'',tier=teamLootTier(t),raid=raidOf(t?.raid);
+  const scope=t?(tier||raid?.id||'unset'):'m5';
+  const changed=bisView.team!==tid||bisView.scope!==scope;
   if(changed){
-    Object.assign(bisView,{team:tid,job:'',phase:'end',variant:0,weekPage:0,roster:null});
-    if(t){
+    Object.assign(bisView,{team:tid,scope,job:'',phase:'end',variant:0,weekPage:0,roster:null});
+    if(t&&scope==='m5'){
       Object.assign(lootUI,{team:tid,tier:'m5',sticker:'',matrixPage:0,week:'all',floor:'all',member:''});
       $('#lootTier').value='m5';loadLoot();
       if(!CLOUD)return; // demo load is synchronous and already rendered
-    }else lootUI.data=null;
+    }else{lootUI.load++;lootUI.data=null}
   }
+  const teamHash=t?'#t='+encodeURIComponent(tid):'';
+  const schedTab=(view,label,icon)=>'<a data-bis-nav href="'+esc('sched.html?view='+view+(CLOUD?'':'&demo')+teamHash)+'"><i class="ic ic-'+icon+'" aria-hidden="true"></i> '+label+'</a>';
+  const tabs='<nav class="vtabs'+(tier?'':' no-loot')+'" aria-label="固定團分頁">'+schedTab('week','週顯示','users')+
+    schedTab('month','月顯示','cal')+(tier?schedTab('loot','裝備分配','book'):'')+
+    '<a aria-current="page" href="'+esc('bis.html'+(CLOUD?'':'?demo')+teamHash)+'"><i class="ic ic-book" aria-hidden="true"></i> BiS 配裝</a></nav>';
+  const teamOptions=Object.entries(db.teams||{}).map(([id,x])=>lootOption(id,x.name,tid)).join('');
+  const teamSelect=teamOptions?'<label>團隊 <select id="bisTeam">'+lootOption('','不顯示團隊',tid)+teamOptions+'</select></label>':'';
   const d=lootUI.data,c=lootConfig(d),people=lootRoster();
   const mine=people.find(m=>m.uid===db.me.id);
   const job=bisView.job||mine?.job||prof().main||'武士';
   const activeJob=LOOT_M5_BIS[job]?job:'武士';
+  const jobOptions=Object.keys(LOOT_M5_BIS).map(j=>lootOption(j,j,activeJob)).join('');
+  if(scope!=='m5'){
+    const title=tier?tierText(tier):raid?raid.name:'尚未設定副本';
+    const sources=BIS_RAID_REFERENCE[scope];
+    const source=sources?.href?sources:sources?.[activeJob];
+    const isUltimate=raid?.cat==='絕境戰';
+    const details=source?'<p><a target="_blank" rel="noopener noreferrer" href="'+esc(source.href)+'">'+esc(source.label)+' ↗</a></p>'+
+      (isUltimate?'<p class="hint">資料來源：<a href="'+BIS_NIN_SOURCE+'" target="_blank" rel="noopener noreferrer">The Balance</a>（英文）。</p>':''):
+      '<p>目前還沒有核對過的'+(isUltimate?esc(activeJob)+' ':'')+'配裝，不會套用其他副本的 BiS。</p>';
+    bisPanel.innerHTML=tabs+'<h1>BiS 配裝</h1><p class="hint bis-patch">'+BIS_TW_PATCH+' ・ <strong>適用副本：'+esc(title)+'</strong></p>'+
+      '<section class="bis-card"><div class="bis-controls">'+teamSelect+(isUltimate?'<label>職業 <select id="bisJob">'+jobOptions+'</select></label>':'')+
+      '</div>'+details+(isUltimate?'<p class="hint">絕本有各自的裝等同步規則，配裝和零式分開看。</p>':'')+'</section>';
+    return;
+  }
   const list=(bisView.phase==='end'?LOOT_M5_BIS:LOOT_M5_PROG)[activeJob]||[];
   const variant=bisView.job?bisView.variant:mine?.job===activeJob?lootProfile(mine,c):0;
   const index=list[variant]?variant:0,chosen=list[index];
   const draft=bisView.roster||c.profiles||{};
-  const jobOptions=Object.keys(LOOT_M5_BIS).map(j=>lootOption(j,j,activeJob)).join('');
   const slotOrder=[9,4,7,5,8,6,1,0,2,3];
-  const back='sched.html?view=loot'+(CLOUD?'':'&demo')+(t?'#t='+encodeURIComponent(tid):'');
   const plans=(lo,hi)=>{
     if(!d)return '讀取團隊分配中…';
     const {add}=lootRecommendations(d,lo,hi,LOOT_MATRIX_M5);
@@ -769,9 +805,8 @@ function renderBisPage(){
     }).join('').replace(/^/,'<ul class="bis-plan">')+'</ul>';
   };
   const first=1+bisView.weekPage*8,last=Math.min(99,first+7);
-  const teamOptions=Object.entries(db.teams||{}).map(([id,x])=>lootOption(id,x.name,tid)).join('');
-  bisPanel.innerHTML='<a href="'+esc(back)+'">← 回裝備分配</a><h1>BiS 配裝</h1>'+
-    '<p class="hint">繁中服・次重量級 M5～M8。套裝來源是同層的 7.2 零式／神典石配裝，並非 7.3 所有用途重算版。</p>'+
+  bisPanel.innerHTML=tabs+'<h1>BiS 配裝</h1>'+
+    '<p class="hint bis-patch"><a href="https://www.ffxiv.com.tw/web/news/news_list.aspx?category=2">繁中服目前版本：7.3</a> ・ <strong>配裝適用：次重量級零式（M5～M8）</strong><br>本頁沿用該層 7.2 的零式／神典石配裝；不適用於 M9～M12。</p>'+
     '<div class="bis-layout"><section class="bis-card"><h2>職業配裝</h2><div class="bis-controls">'+
     '<label>職業 <select id="bisJob">'+jobOptions+'</select></label><label>階段 <select id="bisPhase">'+
     lootOption('end','畢業 BiS',bisView.phase)+lootOption('prog','開荒過渡',bisView.phase)+'</select></label>'+
@@ -785,7 +820,7 @@ function renderBisPage(){
     '<p>這個職業沒有可顯示的開荒套裝。</p>')+
     '<p class="hint">團隊分裝只採畢業套裝。武器以這期零式武器為準；有些套裝只差魔晶石或搭配職業。</p></section>'+
     '<section class="bis-card"><h2>整隊配裝</h2>'+
-    (teamOptions?'<label>團隊 <select id="bisTeam">'+lootOption('','不顯示團隊',tid)+teamOptions+'</select></label>':'')+
+    teamSelect+
     (!t?'<p class="hint">加入固定團後，可以看整隊採用的套裝。</p>':!d?'<p class="hint">正在讀取團隊配裝…</p>':
     '<div class="bis-roster"><div class="bis-roster-head" aria-hidden="true"><span>隊員</span><span>職業</span><span>畢業套裝</span></div>'+people.map(m=>{
       const sets=LOOT_M5_BIS[m.job],v=lootProfile(m,{profiles:draft});
@@ -827,6 +862,7 @@ const closeBisTips=except=>bisPanel?.querySelectorAll('[data-bis-tip][aria-expan
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.bis-tip-box'))closeBisTips()});
 bisPanel?.addEventListener('keydown',e=>{if(e.key==='Escape')closeBisTips()});
 bisPanel?.addEventListener('click',async e=>{
+  if(e.target.closest('.vtabs a')&&bisView.roster&&!confirm('還有未儲存的團隊配裝。要放棄並離開嗎？')){e.preventDefault();return}
   const b=e.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-bis-tip')){
     const open=b.getAttribute('aria-expanded')==='true';
@@ -839,6 +875,9 @@ bisPanel?.addEventListener('click',async e=>{
   bisView.roster=null;
   if(!await saveLoot(d.entries,{...lootConfig(d),profiles:draft})){bisView.roster=draft;renderBisPage()}
 });
-if(PAGE==='sched'&&new URLSearchParams(location.search).get('view')==='loot')addEventListener('load',()=>{
-  if(team()){listMode=false;$('[data-view="loot"]')?.click()}
-},{once:true});
+if(PAGE==='sched'){
+  const requestedView=new URLSearchParams(location.search).get('view');
+  if(['month','loot'].includes(requestedView))addEventListener('load',()=>{
+    if(team()&&(requestedView!=='loot'||teamHasLoot(team()))){listMode=false;$('[data-view="'+requestedView+'"]')?.click()}
+  },{once:true});
+}
