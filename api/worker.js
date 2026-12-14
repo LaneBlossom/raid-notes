@@ -407,11 +407,28 @@ async function poolPing(env,g,label,ids=[],prepared=null) {
   if(!g.webhook)return false;
   const mentions=prepared?.mentions??(ids.length?poolDiscordMentions(await poolRows(env,g.id),ids):[]);
   const content=prepared?.content??(clip(label,1300)+(mentions.length?'\n'+mentions.map(x=>'<@'+x+'>').join(' '):''));
-  const r=await fetch(g.webhook+'?wait=true',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+  const r=await fetch(g.webhook+'?wait=true',{method:'POST',redirect:'error',signal:AbortSignal.timeout(5000),headers:{'Content-Type':'application/json'},body:JSON.stringify({
     username:'Raid Notes 揪團',allowed_mentions:{parse:[],users:mentions},content
   })});
-  if(!r.ok)throw new Error('discord delivery failed');
+  if(!r.ok){
+    const code=(await r.json().catch(()=>null))?.code;
+    throw Object.assign(new Error('discord delivery failed'),{discordStatus:r.status,discordCode:Number.isInteger(code)?code:null});
+  }
   return true;
+}
+async function poolSendOpenNotice(env,g,raid,date,from,members,lu,yes,duration){
+  if(!g.webhook)return 'not_configured';
+  try{
+    const notice=poolOpenNotice(g,raid,date,from,members,lu,yes,duration);
+    await poolPing(env,g,'',[],notice);
+    return 'sent';
+  }catch(e){
+    // Never log the webhook URL or Discord response body.
+    console.warn('pool_open_discord',e.discordStatus||null,e.discordCode||null);
+    if(e.discordCode===220001)return 'thread_required';
+    if(e.discordStatus===401||e.discordStatus===403||e.discordStatus===404)return 'check_webhook';
+    return e.discordStatus?'rejected':'unconfirmed';
+  }
 }
 async function poolPersist(stmt){
   try{return await stmt.run()}catch(e){if(String(e.message).includes('pool_time_conflict'))bad(409,'時間重疊，請更新名單或改時段');throw e}
@@ -682,12 +699,9 @@ async function handlePool(p,M,b,u,env,ctx) {
     const lu=poolLineup(b,members),sid='s'+rnd(12), yes=lu.some(x=>x?.uid===u.id)?[u.id]:[];
     await poolPersist(env.DB.prepare("INSERT INTO pool_sessions(id,gid,day,start,raid,by_uid,lineup,yes,duration) VALUES(?,?,?,?,?,?,?,?,?)")
       .bind(sid,id,b.date,b.from,b.raid,u.id,JSON.stringify(lu),JSON.stringify(yes),duration));
-    if(g.webhook){
-      const raid=(b.raid==='unreal'&&settings.unrealName)||POOL_NAMES[b.raid];
-      const notice=poolOpenNotice(g,raid,b.date,b.from,members,lu,yes,duration);
-      ctx.waitUntil(poolPing(env,g,'',[],notice).catch(()=>{}));
-    }
-    return {ok:true,id:sid};
+    const raid=(b.raid==='unreal'&&settings.unrealName)||POOL_NAMES[b.raid];
+    const discord=await poolSendOpenNotice(env,g,raid,b.date,b.from,members,lu,yes,duration);
+    return {ok:true,id:sid,discord};
   }
   if(act==='sessions'&&arg&&M==='PATCH'){
     const raw=await env.DB.prepare("SELECT * FROM pool_sessions WHERE gid=? AND id=? AND state='lock'").bind(id,arg).first();
