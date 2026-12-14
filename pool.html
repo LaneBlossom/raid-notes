@@ -1406,7 +1406,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
   </div>
   <div id="lockedWrap"><div class="sec"><h3>已開的場</h3></div><div id="locked"></div></div>
   <details id="lockedRecent" hidden><summary>最近結束的場次</summary><div id="lockedDone"></div></details>
-  <div class="sec"><h3>建議場次</h3><span class="hint">依大家的時間和職業自動湊好，開團的人可以再調整</span></div>
+  <div class="sec"><h3>建議場次</h3><span class="hint">有共同的 30 分鐘就會建議；開團時可以加長</span></div>
   <div id="sugg"></div>
   <div class="sec" style="margin-top:16px"><h3>差一點</h3><span class="hint">再找 1 人就能開</span></div>
   <div id="short"></div>
@@ -1572,7 +1572,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 window.RNT=(()=>{const KIND=j=>['騎士','戰士','暗黑騎士','絕槍戰士'].includes(j)?'T':['白魔法師','占星術士'].includes(j)?'P':['學者','賢者'].includes(j)?'B':'D';
 const SUB=j=>{const k=KIND(j);if(k!=='D')return k;return ['武僧','龍騎士','忍者','武士','釤鐮客','蝰蛇劍士'].includes(j)?'M':['吟遊詩人','機工士','舞者'].includes(j)?'R':'C'};
 const SUBN={T:'坦',P:'純補',B:'盾補',M:'近戰',R:'遠程',C:'法系'};
-const ONE={'騎士':'給你一對翅膀','戰士':'自己奶自己','暗黑騎士':'大劍就是浪漫','絕槍戰士':'子彈不夠用','白魔法師':'無情投石機','學者':'仙女才是本體','占星術士':'再吵不發牌','賢者':'浮游炮駕駛員',
+const ONE={'騎士':'給你一對翅膀','戰士':'自己奶自己','暗黑騎士':'大劍就是浪漫','絕槍戰士':'子彈打不完','白魔法師':'無情投石機','學者':'仙女才是本體','占星術士':'再吵不發牌','賢者':'浮游炮駕駛員',
  '武僧':'阿就打不到','龍騎士':'跳跳虎','忍者':'結印到抽筋','武士':'Hasaki!','釤鐮客':'死神本人','蝰蛇劍士':'魔豆嗨壓酷！','吟遊詩人':'街頭藝人','機工士':'窩檸！窩檸！','舞者':'舞伴死了就改嫁',
  '黑魔法師':'移動是什麼','召喚師':'我的蠻神有點大','赤魔法師':'赤菩薩','繪靈法師':'慧玲法師'};
 /* 稱號：c=類別(T坦 H補 D輸出 A全能 J單一職業)、top=最高級 */
@@ -1764,7 +1764,7 @@ function events(ws,home=false){const out={},put=(date,e)=>{(out[date]=out[date]|
     Object.entries(Pd.groups||{}).forEach(([id,g])=>{if(!(g.members||[]).includes(me))return;
       (g.sess||[]).forEach(s=>{if(s.state!=='lock')return;if(!(s.lu||[]).some(x=>x&&x.uid===me))return;
         const off=(s.no||[]).includes(me),n=(s.lu||[]).filter(x=>x&&!(s.no||[]).includes(x.uid)).length,wait=!(s.ok||[]).includes(me)&&!off;
-        addEvent(s.date,{from:s.from,to:s.from+120,name:g.name,what:s.rn||s.raid,kind:'pl',off,warn:n<8,wait,href:'pool.html#g='+id})});
+        addEvent(s.date,{from:s.from,to:s.from+(s.duration??120),name:g.name,what:s.rn||s.raid,kind:'pl',off,warn:n<8,wait,href:'pool.html#g='+id})});
       const st=g.st?.[me];if(st&&st.k!=='free'){const lab={busy:'暫停',today:'今天不排',week:'這週不排'}[st.k];
         for(let i=0;i<7;i++){const d=iso(addD(ws,i));if(st.k==='busy'||d<=st.until&&(st.k!=='today'||d===st.until))(out['_n'+d]=out['_n'+d]||[]).push(lab+'（'+g.name+'）')}}})}
   return out}
@@ -2141,8 +2141,14 @@ const gWeek=(uid,g=G())=>g?.wk?.[uid]??db.users[uid]?.weekly??{};
 const gOff=(uid,g)=>{g=g||G();g.off=g.off||{};return g.off[uid]||(g.off[uid]={})};
 function dayOf(uid,d){const date=iso(d);if(gOff(uid)[date]||busyOn(uid,d))return null;const w=G()?.dateSlots?.[uid]?.[date]??gWeek(uid)[wdi(d)];return w&&w.on?w:null}
 /* 這個人在「別的群組」或固定團已經排定的時段：這裡自動不排他 */
+const poolDuration=s=>s?.duration??120;
+const poolEnd=s=>s.from+poolDuration(s);
+const POOL_DURATIONS=[30,60,90,120];
+const poolMealLabel=n=>n/30+' 飯（'+n+' 分鐘）';
+const poolTimeOverlap=(d,h,len,s)=>TZ.instant(s.date,s.from)<TZ.instant(iso(d),h+len)&&TZ.instant(s.date,poolEnd(s))>TZ.instant(iso(d),h);
+const poolGroupConflict=(d,h,len)=>G().sess.some(s=>s.state==='lock'&&poolTimeOverlap(d,h,len,s));
 function commits(uid){const out=[];const cur=db.cur;
-  Object.entries(db.groups).forEach(([id,g])=>{if(id===cur)return;(g.sess||[]).forEach(s=>{if(s.state==='lock'&&s.lu.some(x=>x&&x.uid===uid)&&!s.no.includes(uid))out.push({date:s.date,from:s.from,to:s.from+120,what:g.name+'・'+dispNameIn(s.raid,g)})})});
+  Object.entries(db.groups).forEach(([id,g])=>{if(id===cur)return;(g.sess||[]).forEach(s=>{if(s.state==='lock'&&s.lu.some(x=>x&&x.uid===uid)&&!s.no.includes(uid))out.push({date:s.date,from:s.from,to:poolEnd(s),what:g.name+'・'+dispNameIn(s.raid,g)})})});
   (db.ext?.[uid]||[]).forEach(x=>out.push(x));return out.filter(x=>TZ.instant(x.date,x.to)>TZ.instant(iso(today),0))}
 const busyAt=(uid,d,from,len)=>{const a=TZ.instant(iso(d),from),b=a+len*60000;return commits(uid).some(c=>TZ.instant(c.date,c.from)<b&&TZ.instant(c.date,c.to)>a)};
 const freeAt=(uid,d,from,len)=>{const a=dayOf(uid,d);return !!a&&a.from<=from&&a.to>=from+len&&!busyAt(uid,d,from,len)};
@@ -2181,15 +2187,15 @@ const wants=(uid,r)=>stOf(uid)!=='busy'&&st(uid,r)!=='no'&&st(uid,r)!=='un';
 function suggestions(){
   /* 每天先挑最好的一場；同一天如果還有「不重疊」而且湊得到 7–8 人的時段，再多列一場（最多兩場）。
      這群組已經定案的場次只擋住那段時間，不會整天都不排。 */
-  const g=G(),out=[],LEN=120,matchMemo=new Map(),ov=(a,b,c,d)=>a<d&&c<b;
+  const g=G(),out=[],LEN=30,matchMemo=new Map(),ov=(a,b,c,d)=>a<d&&c<b;
   const at=Date.now(),first=TZ.parseDay(TZ.nowTaipei(at).date);
-  for(let i=0;i<7;i++){const d=addD(first,i),di=iso(d);const locked=g.sess.filter(s=>s.state==='lock'&&s.date===di);const all=[];
-    for(const r of g.raids){for(let h=18*60;h<=23*60;h+=30){
+  for(let i=0;i<7;i++){const d=addD(first,i),di=iso(d);const locked=g.sess.filter(s=>s.state==='lock');const all=[];
+    for(const r of g.raids){for(let h=0;h<24*60;h+=30){
       if(TZ.instant(di,h)<=at)continue;
-      if(locked.some(s=>ov(h,h+LEN,s.from,s.from+120)))continue;
+      if(locked.some(s=>poolTimeOverlap(d,h,LEN,s)))continue;
       const c=g.members.filter(u=>wants(u,r)&&freeAt(u,d,h,LEN));if(c.length<7)continue;
       const key=r+':'+c.join(',');let m=matchMemo.get(key);if(!m){m=match(c,r);matchMemo.set(key,m)}if(m.n<7)continue;const need=m.a.filter(x=>x&&st(x.uid,r)==='need').length;
-      all.push({sc:m.n*100+need*10-m.s/10,d,h,r,m,c,need})}}
+      all.push({sc:m.n*100+need*10-m.s/10,d,h,r,m,c,need,duration:LEN})}}
     all.sort((a,b)=>b.sc-a.sc);const picks=[];
     for(const x of all){if(picks.length>=2)break;if(picks.some(p=>ov(x.h,x.h+LEN,p.h,p.h+LEN)))continue;picks.push(x)}
     picks.sort((a,b)=>a.h-b.h).forEach(x=>out.push(x))}
@@ -2200,23 +2206,26 @@ let editing=null,pickK=null; // editing: {kind:'sug'|'lock', key, lineup, ...}
 function slotHTML(v,k,r,opt){const pos=POS[k];
   if(!v){
     const eligible=opt&&!opt.lu.some(x=>x?.uid===db.me&&!opt.no.includes(db.me))
-      &&!opt.fills?.some(x=>x.uid===db.me)&&TZ.instant(opt.date,opt.from+120)>Date.now()
+      &&!opt.fills?.some(x=>x.uid===db.me)&&TZ.instant(opt.date,poolEnd(opt))>Date.now()
       &&playJobs(db.me).some(j=>KIND(j)===pos[1]);
     return `<div class="slot empty ${pcls(pos[1])}" data-k="${k}"><div class="p">${pos[0]}</div><div class="q">?</div><div class="nm">${KN[pos[1]]}</div><div class="why">${eligible?`<button type="button" data-fill="${esc(opt.id)}" data-fill-slot="${k}">補 ${pos[0]}</button>`:''}</div></div>`;
   }
   const s=st(v.uid,r);const ck=opt&&opt.ok?(opt.ok.includes(v.uid)?'<span class="ck y">已確認</span>':opt.no?.includes(v.uid)?'':'<span class="ck n">待確認</span>'):'';
   return `<div class="slot ${pcls(pos[1])}${opt&&opt.no?.includes(v.uid)?' no':''}" data-k="${k}">${ck}<div class="p">${pos[0]}</div>${av(v.job)}<div class="nm">${esc(P(v.uid).ign)}${crysTag(v.uid)}</div><div class="why">${lvTag(v.uid,r)}${s==='need'?'<span class="want need">想刷</span>':''}</div></div>`}
-function pickHTML(lu,r,d,h){if(pickK===null)return '';const kind=POS[pickK][1];const inLu=new Set(lu.filter(Boolean).map(x=>x.uid));
-  const list=G().members.filter(u=>!inLu.has(u)&&playJobs(u).some(j=>KIND(j)===kind))/*x*/.filter(u=>stOf(u)!=='busy').map(u=>({u,free:freeAt(u,d,h,120),w:wants(u,r)})).sort((a,b)=>(b.free-a.free)||(b.w-a.w));
+function pickHTML(lu,r,d,h,duration){if(pickK===null)return '';const kind=POS[pickK][1];const inLu=new Set(lu.filter(Boolean).map(x=>x.uid));
+  const list=G().members.filter(u=>!inLu.has(u)&&playJobs(u).some(j=>KIND(j)===kind))/*x*/.filter(u=>stOf(u)!=='busy').map(u=>({u,free:freeAt(u,d,h,duration),w:wants(u,r)})).sort((a,b)=>(b.free-a.free)||(b.w-a.w));
   return `<div class="pick"><div class="ph">換 ${POS[pickK][0]}（${KN[kind]}）：</div><div class="pl2">${lu[pickK]?'<button type="button" data-pk="">空著</button>':''}${list.map(x=>{const j=playJobs(x.u).find(j=>KIND(j)===kind);return `<button type="button" data-pk="${x.u}" data-pj="${esc(j)}">${av(j)}${esc(P(x.u).ign)}${crysTag(x.u)} ${lvTag(x.u,r)}${x.free?'':' <span class="hint">沒空</span>'}${x.w?'':' <span class="hint">沒報</span>'}</button>`}).join('')||'<span class="hint">沒有人會這個位置</span>'}</div></div>`}
 function sesCard(o){ // o:{key,d,h,r,lu,cands,kind:'sug'|'lock',sess}
   const n=o.lu.filter(Boolean).length,full=n===8,isEd=editing&&editing.key===o.key;const lu=isEd?editing.lu:o.lu;
   const nn=lu.filter(Boolean).length;const exp=lu.filter(Boolean).filter(x=>isExp(x.uid,o.r)).length,need=lu.filter(x=>x&&st(x.uid,o.r)==='need').length;
   const miss=lu.map((v,i)=>v?null:KN[POS[i][1]]).filter(Boolean);const minE=G().minExp||0;
-  const s=o.sess;let acts='';
+  const s=o.sess,duration=s?poolDuration(s):isEd?editing.duration:o.duration;
+  const validDurations=isEd&&!s?POOL_DURATIONS.filter(len=>o.h+len<=1800&&!poolGroupConflict(o.d,o.h,len)&&lu.every(v=>!v||freeAt(v.uid,o.d,o.h,len))):[];
+  const durationPicker=isEd&&!s?'<label>出團時長 <select data-meal-duration>'+[...new Set([duration,...validDurations])].sort((a,b)=>a-b).map(n=>'<option value="'+n+'"'+(n===duration?' selected':'')+(!validDurations.includes(n)?' disabled':'')+'>'+poolMealLabel(n)+'</option>').join('')+'</select></label> ':'';
+  let acts='';
   if(s?.state==='done')acts='';
   else if(s?.started)acts=(s.by===db.me||staff(db.me))?'<button type="button" data-lifecycle="finish" data-session="'+esc(s.id)+'">結束出團</button>':'';
-  else if(isEd)acts=`<button type="button" data-ed-cancel>取消</button><button type="button" class="pri" data-ed-ok>${o.kind==='lock'?'儲存名單':(DEMO||G().dcOn?'定案並通知':'定案')}</button>`;
+  else if(isEd)acts=durationPicker+`<button type="button" data-ed-cancel>取消</button><button type="button" class="pri" data-ed-ok${!s&&!validDurations.includes(duration)?' disabled':''}>${o.kind==='lock'?'儲存名單':(DEMO||G().dcOn?'定案並通知':'定案')}</button>`;
   else if(o.kind==='sug')acts=canOpen()?`<button type="button" ${full?'class="pri"':''} data-open="${o.key}">${full?'我要開這場':'開這場（再找人）'}</button>`:'';
   else{const mine=lu.find(x=>x&&x.uid===db.me);acts=(mine&&!s.ok.includes(db.me)&&!s.no.includes(db.me)?`<button type="button" data-no="${s.id}">不能來</button><button type="button" class="pri" data-yes="${s.id}">確認</button>`:'')
     +(s.by===db.me||staff(db.me)?`<button type="button" class="pri" data-lifecycle="start" data-session="${esc(s.id)}">開始出團</button><button type="button" data-adj="${s.id}">調整</button><button type="button" data-cancel="${s.id}">取消這場</button>`:'')}
@@ -2226,17 +2235,17 @@ function sesCard(o){ // o:{key,d,h,r,lu,cands,kind:'sug'|'lock',sess}
   const pill=o.kind==='lock'?`<span class="pill lk">${s.state==='done'?'已結束':s.started?'開打中':nn===8?'已成團':'招募中'} · ${nn}/8</span>`:`<span class="pill ${nn===8?'ok':'sh'}">${nn}/8</span>`;
   const meta=[nn<8?`缺 <span class="w">${miss.join('、')}</span>`:'',`熟手 <b>${exp}</b>${exp<minE?' <span class="w">（少於 '+minE+'）</span>':''}`,need?`<b>${need}</b> 人想刷`:''].filter(Boolean).join('・');
   const inLu=new Set(lu.filter(Boolean).map(x=>x.uid));const bench=(o.cands||[]).filter(u=>!inLu.has(u));
-  return `<div class="ses ${isEd?'edit':o.kind==='lock'?'lock':nn===8?'ok':'short'}" data-key="${o.key}"><div class="sh"><span class="when">${localSpan(o.d,o.h,o.h+120)}</span><span class="rn">${esc(dispName(o.r))}</span>${pill}<span class="meta">${meta}</span><span class="acts">${acts}</span></div>
+  return `<div class="ses ${isEd?'edit':o.kind==='lock'?'lock':nn===8?'ok':'short'}" data-key="${o.key}"><div class="sh"><span class="when">${localSpan(o.d,o.h,o.h+duration)}</span><span class="rn">${esc(dispName(o.r))}</span>${pill}<span class="meta">${meta}</span><span class="acts">${acts}</span></div>
   <div class="lu">${lu.map((v,k)=>slotHTML(v,k,o.r,o.kind==='lock'&&!s.started&&s.state==='lock'&&!isEd?s:null)).join('')}</div>
   ${ownFillRow}${fillRows?`<div class="fill-review"><b>補位申請</b>${fillRows}</div>`:''}
-  ${isEd?pickHTML(lu,o.r,o.d,o.h)+'<div class="hint" style="margin-top:6px">點位置換人</div>':''}
+  ${isEd?pickHTML(lu,o.r,o.d,o.h,duration)+'<div class="hint" style="margin-top:6px">點位置換人</div>':''}
   ${!isEd&&bench.length?`<div class="bench">候補：${bench.map(u=>`<b>${esc(P(u).ign)}</b>`).join('、')}</div>`:''}
   ${o.kind==='lock'&&!isEd&&s.by?`<div class="bench">開團：<b>${esc(P(s.by).ign)}</b>${s.no.length?'・不能來：'+s.no.map(u=>'<b>'+esc(P(u).ign)+'</b>').join('、'):''}</div>`:''}</div>`}
 
 let SUG=[],showAll=false,openLv=null;
 let listMode=!/[#&]g=/.test(location.hash);
 const ST3={free:['有空','#0d9488'],today:['今天不排','#d97706'],week:['這週不排','#d97706'],busy:['暫停','#dc2626']};
-const sessionOpen=s=>s.state==='lock'&&(s.started||TZ.instant(s.date,s.from+120)>Date.now());
+const sessionOpen=s=>s.state==='lock'&&(s.started||TZ.instant(s.date,poolEnd(s))>Date.now());
 const sessionAscending=(a,b)=>a.date.localeCompare(b.date)||a.from-b.from;
 let outFocus='';
 function renderOutings(){
@@ -2259,7 +2268,7 @@ function renderOutings(){
     const label=s.state==='done'?'已結束':s.started?'開打中':n===8?'已成團':'招募中';
     const mine=own>=0?POS[own][0]+'・'+s.lu[own].job:'管理場次';
     const reply=own>=0&&!s.started&&s.state==='lock'&&!s.ok.includes(db.me)?'・待你確認':'';
-    return `<button type="button" class="out-row" data-open-g="${esc(gid)}" data-out-session="${esc(s.id)}"><span><strong>${esc(dispNameIn(s.raid,g))} · ${esc(g.name)}</strong><small>${esc(localSpan(TZ.parseDay(s.date),s.from,s.from+120))} · ${esc(mine+reply)}</small></span><span class="out-tag ${s.started&&s.state==='lock'?'live':''}">${label}</span></button>`;
+    return `<button type="button" class="out-row" data-open-g="${esc(gid)}" data-out-session="${esc(s.id)}"><span><strong>${esc(dispNameIn(s.raid,g))} · ${esc(g.name)}</strong><small>${esc(localSpan(TZ.parseDay(s.date),s.from,poolEnd(s)))} · ${esc(mine+reply)}</small></span><span class="out-tag ${s.started&&s.state==='lock'?'live':''}">${label}</span></button>`;
   };
   $('#outTZ').textContent=TZ.label;
   $('#outEmpty').hidden=!!active.length;
@@ -2275,7 +2284,7 @@ function renderList(){
     const L=(g.sess||[]).filter(sessionOpen).sort((a,b)=>Number(!!b.started)-Number(!!a.started)||sessionAscending(a,b))[0];const stt=ST3[stOf(db.me)];
     return `<button type="button" class="glc" data-open-g="${id}"><span class="n">${esc(g.name)}${g.owner===db.me?' <span class="crown">團主</span>':''}</span>
       <span class="row2"><span class="st3" style="background:${stt[1]}">${stt[0]}</span><span class="r">${g.members.length} 人</span>${g.raids.slice(0,4).map(r=>`<span class="chip3">${esc(dispNameIn(r,g))}</span>`).join('')}</span>
-      ${L?`<span class="nx">${L.started?'開打中':'下一場'}：${localSpan(TZ.parseDay(L.date),L.from,L.from+120)}・${esc(dispNameIn(L.raid,g))}</span>`:'<span class="nx none">還沒有開團</span>'}</button>`}).join('')||'<p class="hint">還沒加入任何群組</p>';
+      ${L?`<span class="nx">${L.started?'開打中':'下一場'}：${localSpan(TZ.parseDay(L.date),L.from,poolEnd(L))}・${esc(dispNameIn(L.raid,g))}</span>`:'<span class="nx none">還沒有開團</span>'}</button>`}).join('')||'<p class="hint">還沒加入任何群組</p>';
   db.cur=c0;
 }
 let poolPrefsFirst=false,groupDraft=null,groupProgressVersion='7.0',groupProgressSaving=false;
@@ -2504,7 +2513,7 @@ function render(){
   const recent=g.sess.filter(s=>s.state==='done').sort((a,b)=>sessionAscending(b,a));
   const match=outFocus&&recent.find(s=>s.id===outFocus), shown=recent.slice(0,5);
   if(match&&!shown.includes(match))shown.push(match);
-  const sessionCard=s=>sesCard({key:'L'+s.id,d:TZ.parseDay(s.date),h:s.from,r:s.raid,lu:s.lu.map(x=>x&&!s.no.includes(x.uid)?x:null),kind:'lock',sess:s,cands:s.started||s.state==='done'?[]:g.members.filter(u=>wants(u,s.raid)&&freeAt(u,TZ.parseDay(s.date),s.from,120))});
+  const sessionCard=s=>sesCard({key:'L'+s.id,d:TZ.parseDay(s.date),h:s.from,r:s.raid,lu:s.lu.map(x=>x&&!s.no.includes(x.uid)?x:null),kind:'lock',sess:s,cands:s.started||s.state==='done'?[]:g.members.filter(u=>wants(u,s.raid)&&freeAt(u,TZ.parseDay(s.date),s.from,poolDuration(s)))});
   $('#lockedWrap').hidden=!L.length;
   $('#locked').innerHTML=L.map(sessionCard).join('');
   $('#lockedRecent').hidden=!recent.length;
@@ -2518,9 +2527,9 @@ function render(){
     }
   }
   if(!editing)SUG=suggestions();
-  const card=(x,i)=>sesCard({key:'S'+i,d:x.d,h:x.h,r:x.r,lu:x.m.a,cands:x.c,kind:'sug'});
+  const card=(x,i)=>sesCard({key:'S'+i,d:x.d,h:x.h,r:x.r,duration:x.duration,lu:x.m.a,cands:x.c,kind:'sug'});
   const full=SUG.map((x,i)=>x.m.n===8?card(x,i):'').filter(Boolean);
-  $('#sugg').innerHTML=(full.slice(0,showAll?99:3).join('')||'<div class="empty-l">這週還湊不出 8 人的時段</div>')+(full.length>3?`<button type="button" id="more" style="width:100%;margin-bottom:12px">${showAll?'收起':'再看 '+(full.length-3)+' 場'}</button>`:'');
+  $('#sugg').innerHTML=(full.slice(0,showAll?99:3).join('')||'<div class="empty-l">未來 7 天還湊不出 8 人的一飯時段</div>')+(full.length>3?`<button type="button" id="more" style="width:100%;margin-bottom:12px">${showAll?'收起':'再看 '+(full.length-3)+' 場'}</button>`:'');
   $('#short').innerHTML=SUG.map((x,i)=>x.m.n===7?card(x,i):'').join('')||'<div class="empty-l">目前沒有</div>';
 }
 function renderNow(){
@@ -3135,9 +3144,14 @@ $('#myJobs').addEventListener('keydown',e=>{
 });
 
 /* ===== 事件 ===== */
-const LEN=120;
-function luOf(key){if(key[0]==='S'){const x=SUG[+key.slice(1)];return {d:x.d,h:x.h,r:x.r,lu:x.m.a.slice()}}
+function luOf(key){if(key[0]==='S'){const x=SUG[+key.slice(1)];return {d:x.d,h:x.h,r:x.r,duration:x.duration,lu:x.m.a.slice()}}
   const s=G().sess.find(s=>'L'+s.id===key);return {d:new Date(s.date+'T00:00'),h:s.from,r:s.raid,lu:s.lu.map(x=>x&&!s.no.includes(x.uid)?x:null),s}}
+document.addEventListener('change',e=>{
+  if(!e.target.matches('[data-meal-duration]')||editing?.key[0]!=='S')return;
+  const duration=Number(e.target.value);
+  if(!POOL_DURATIONS.includes(duration))return;
+  editing.duration=duration;render();$('[data-meal-duration]')?.focus({preventScroll:true});
+});
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape'||!openLv||!e.target.closest('.lvpop,.lvchip'))return;
   e.preventDefault();const r=openLv;openLv=null;render();$('[data-lvopen="'+CSS.escape(r)+'"]')?.focus();
@@ -3179,21 +3193,22 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-ttlreset]')){e.
   if(t.dataset.unoff){const o=gOff(db.me),k=t.dataset.unoff;if(k==='*')Object.keys(o).forEach(d=>{if(d>=iso(today))delete o[d]});else delete o[k];save();render();toast('已取消請假',1);return}
   if(t.dataset.fill){openFill(t.dataset.fill,+t.dataset.fillSlot);return}
   if(t.dataset.fillReview){reviewFill(t.dataset.session,t.dataset.fillReview,t.dataset.applicant);return}
-  if(t.dataset.open){const o=luOf(t.dataset.open);editing={key:t.dataset.open,lu:o.lu};pickK=null;render();return}
+  if(t.dataset.open){const o=luOf(t.dataset.open);editing={key:t.dataset.open,lu:o.lu,duration:o.duration};pickK=null;render();return}
   if(t.dataset.adj){editing={key:'L'+t.dataset.adj,lu:luOf('L'+t.dataset.adj).lu};pickK=null;render();return}
   if(t.dataset.k!==undefined&&editing&&t.closest('.ses.edit')){pickK=pickK===+t.dataset.k?null:+t.dataset.k;render();return}
   if(t.dataset.pk!==undefined&&editing){editing.lu[pickK]=t.dataset.pk?{uid:t.dataset.pk,job:t.dataset.pj}:null;pickK=null;render();return}
   if(t.hasAttribute('data-ed-cancel')){editing=null;pickK=null;render();return}
-  if(t.hasAttribute('data-ed-ok')){const o=luOf(editing.key);
+  if(t.hasAttribute('data-ed-ok')){const o=luOf(editing.key),duration=editing.duration;
+    if(!o.s&&(!POOL_DURATIONS.includes(duration)||poolGroupConflict(o.d,o.h,duration)||editing.lu.some(v=>v&&!freeAt(v.uid,o.d,o.h,duration)))){toast('這個時長有人沒空或已撞團，請縮短或調整名單');return}
     if(!DEMO){
       const id=db.cur,lu=editing.lu.slice();
       editing=null;pickK=null;
       if(o.s)poolCommand(()=>poolApi('PATCH',gp(id,'sessions/'+o.s.id),{action:'lineup',revision:o.s.revision,lu}),'名單已更新');
-      else poolCommand(()=>poolApi('POST',gp(id,'sessions'),{date:iso(o.d),from:o.h,raid:o.r,label:dispName(o.r),lu}),'已開團');
+      else poolCommand(()=>poolApi('POST',gp(id,'sessions'),{date:iso(o.d),from:o.h,duration,raid:o.r,label:dispName(o.r),lu}),'已開團');
       return;
     }
     if(o.s){o.s.lu=editing.lu;o.s.no=o.s.no.filter(u=>!editing.lu.some(x=>x&&x.uid===u));o.s.ok=o.s.ok.filter(u=>editing.lu.some(x=>x&&x.uid===u));toast('名單已更新，換進來的人會收到通知',1)}
-    else{g.sess.push({id:Math.random().toString(36).slice(2,8),date:iso(o.d),from:o.h,raid:o.r,rn:dispName(o.r),lu:editing.lu,by:db.me,ok:[db.me],no:[],state:'lock'});toast('已開團！（預覽）會在 DC 通知名單上的人確認',1)}
+    else{g.sess.push({id:Math.random().toString(36).slice(2,8),date:iso(o.d),from:o.h,duration,raid:o.r,rn:dispName(o.r),lu:editing.lu,by:db.me,ok:[db.me],no:[],state:'lock'});toast('已開團！（預覽）會在 DC 通知名單上的人確認',1)}
     editing=null;pickK=null;save();render();return}
   if(t.dataset.lifecycle){
     const s=g?.sess.find(x=>x.id===t.dataset.session);if(!s)return;

@@ -12084,7 +12084,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 window.RNT=(()=>{const KIND=j=>['騎士','戰士','暗黑騎士','絕槍戰士'].includes(j)?'T':['白魔法師','占星術士'].includes(j)?'P':['學者','賢者'].includes(j)?'B':'D';
 const SUB=j=>{const k=KIND(j);if(k!=='D')return k;return ['武僧','龍騎士','忍者','武士','釤鐮客','蝰蛇劍士'].includes(j)?'M':['吟遊詩人','機工士','舞者'].includes(j)?'R':'C'};
 const SUBN={T:'坦',P:'純補',B:'盾補',M:'近戰',R:'遠程',C:'法系'};
-const ONE={'騎士':'給你一對翅膀','戰士':'自己奶自己','暗黑騎士':'大劍就是浪漫','絕槍戰士':'子彈不夠用','白魔法師':'無情投石機','學者':'仙女才是本體','占星術士':'再吵不發牌','賢者':'浮游炮駕駛員',
+const ONE={'騎士':'給你一對翅膀','戰士':'自己奶自己','暗黑騎士':'大劍就是浪漫','絕槍戰士':'子彈打不完','白魔法師':'無情投石機','學者':'仙女才是本體','占星術士':'再吵不發牌','賢者':'浮游炮駕駛員',
  '武僧':'阿就打不到','龍騎士':'跳跳虎','忍者':'結印到抽筋','武士':'Hasaki!','釤鐮客':'死神本人','蝰蛇劍士':'魔豆嗨壓酷！','吟遊詩人':'街頭藝人','機工士':'窩檸！窩檸！','舞者':'舞伴死了就改嫁',
  '黑魔法師':'移動是什麼','召喚師':'我的蠻神有點大','赤魔法師':'赤菩薩','繪靈法師':'慧玲法師'};
 /* 稱號：c=類別(T坦 H補 D輸出 A全能 J單一職業)、top=最高級 */
@@ -12276,7 +12276,7 @@ function events(ws,home=false){const out={},put=(date,e)=>{(out[date]=out[date]|
     Object.entries(Pd.groups||{}).forEach(([id,g])=>{if(!(g.members||[]).includes(me))return;
       (g.sess||[]).forEach(s=>{if(s.state!=='lock')return;if(!(s.lu||[]).some(x=>x&&x.uid===me))return;
         const off=(s.no||[]).includes(me),n=(s.lu||[]).filter(x=>x&&!(s.no||[]).includes(x.uid)).length,wait=!(s.ok||[]).includes(me)&&!off;
-        addEvent(s.date,{from:s.from,to:s.from+120,name:g.name,what:s.rn||s.raid,kind:'pl',off,warn:n<8,wait,href:'pool.html#g='+id})});
+        addEvent(s.date,{from:s.from,to:s.from+(s.duration??120),name:g.name,what:s.rn||s.raid,kind:'pl',off,warn:n<8,wait,href:'pool.html#g='+id})});
       const st=g.st?.[me];if(st&&st.k!=='free'){const lab={busy:'暫停',today:'今天不排',week:'這週不排'}[st.k];
         for(let i=0;i<7;i++){const d=iso(addD(ws,i));if(st.k==='busy'||d<=st.until&&(st.k!=='today'||d===st.until))(out['_n'+d]=out['_n'+d]||[]).push(lab+'（'+g.name+'）')}}})}
   return out}
@@ -12967,13 +12967,13 @@ function renderMyPools(data,state){
     el.innerHTML=`<li class="team-empty">${note}${state==='failed'?' <button type="button" data-retry-pools>重試</button>':''}</li>`;return;
   }
   el.innerHTML=groups.map(([id,g])=>{
-    const mine=(g.sess||[]).filter(s=>s.state==='lock'&&s.lu?.some(x=>x?.uid===data.me)&&!(s.no||[]).includes(data.me)&&TZ.instant(s.date,s.from+120)>Date.now())
+    const mine=(g.sess||[]).filter(s=>s.state==='lock'&&s.lu?.some(x=>x?.uid===data.me)&&!(s.no||[]).includes(data.me)&&TZ.instant(s.date,s.from+(s.duration??120))>Date.now())
       .sort((a,b)=>TZ.instant(a.date,a.from)-TZ.instant(b.date,b.from))[0];
     let meta='<span>尚未排到場次</span>';
     if(mine){
       const idx=mine.lu.findIndex(x=>x?.uid===data.me),slot=poolPositions[idx],job=mine.lu[idx]?.job;
       const pending=!(mine.ok||[]).includes(data.me);
-      meta=`<span class="team-meta-key">下一場位置</span><span class="tag r-${ROLE(slot)}">${slot}</span><span>${esc(positionLabel(slot))}${job?' · '+esc(job):''}</span>${pending?'<span class="team-pending">待確認</span>':''}<span class="team-date">${esc(TZ.range(mine.date,mine.from,mine.from+120))}</span>`;
+      meta=`<span class="team-meta-key">下一場位置</span><span class="tag r-${ROLE(slot)}">${slot}</span><span>${esc(positionLabel(slot))}${job?' · '+esc(job):''}</span>${pending?'<span class="team-pending">待確認</span>':''}<span class="team-date">${esc(TZ.range(mine.date,mine.from,mine.from+(mine.duration??120)))}</span>`;
     }
     return teamEntry('pool',{id,label:g.name},g.owner===data.me?'團主':'',meta,`<a class="btnlink" href="${teamAnchor('pool',id,CLOUD)}">開啟群組</a>`)
   }).join('');
