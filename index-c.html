@@ -332,26 +332,25 @@ footer{text-align:center;font-size:.72rem;color:var(--muted);padding:20px 14px 4
 .rn-home-alt-grid .cpw,.rn-home-alt-grid .rn-home-tools{margin:0;min-width:0}
 .rn-home-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:8px}
 .rn-home-group{min-width:0;border:1px solid color-mix(in srgb,var(--accent) 34%,var(--line));border-radius:8px;background:color-mix(in srgb,var(--accent) 5%,var(--panel));overflow:hidden}
-.rn-home-group-main,.rn-home-week-shortcut{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;text-decoration:none;color:var(--fg);padding:8px}
+.rn-home-group-main{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;text-decoration:none;color:var(--fg);padding:8px}
 .rn-home-group-main>span:nth-child(2){min-width:0}
 .rn-home-group-main b,.rn-home-group-main small{display:block;line-height:1.3}
 .rn-home-group-main b{font-size:.91rem}
 .rn-home-group-main small{margin-top:3px;font-size:.72rem;color:var(--muted)}
-.rn-home-group-main .ic,.rn-home-week-shortcut .ic{width:1.2rem;height:1.2rem;color:var(--accent)}
-.rn-home-group-main .rn-go,.rn-home-week-shortcut .rn-go{color:var(--accent)}
-.rn-home-group-main:is(:hover,:focus-visible),.rn-home-week-shortcut:is(:hover,:focus-visible),.rn-home-joined a:is(:hover,:focus-visible){background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.rn-home-group-main .ic{width:1.2rem;height:1.2rem;color:var(--accent)}
+.rn-home-group-main .rn-go{color:var(--accent)}
+.rn-home-group-main:is(:hover,:focus-visible),.rn-home-joined a:is(:hover,:focus-visible){background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .rn-home-joined[hidden]{display:none}
 .rn-home-joined{border-top:1px solid var(--line);padding:5px 6px 6px}
 .rn-home-joined-label{font-size:.67rem;color:var(--muted);margin:0 3px 3px}
 .rn-home-joined-scroll{display:grid;gap:3px;max-height:6.5rem;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .rn-home-joined a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:center;text-decoration:none;color:var(--fg);padding:3px 5px;min-height:28px;border-radius:4px;font-size:.78rem}
 .rn-home-joined a span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rn-home-week-shortcut{margin:8px 0 0;border:1px solid var(--line);border-radius:7px;font-size:.83rem;font-weight:700}
 @media(max-width:860px){.rn-home-alt-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:410px){
-  .rn-home-group-main,.rn-home-week-shortcut{gap:4px;padding:6px}
+  .rn-home-group-main{gap:4px;padding:6px}
   .rn-home-group-main small{font-size:.67rem}
-  .rn-home-group-main .ic,.rn-home-week-shortcut .ic{width:1rem;height:1rem}
+  .rn-home-group-main .ic{width:1rem;height:1rem}
   .rn-home-joined a{min-height:34px}
 }
 .rn-home-week{margin:16px 0;border:1px solid var(--line);border-radius:8px;background:var(--panel);scroll-margin-top:70px}
@@ -374,8 +373,9 @@ main.sc .rn-hub-head p,main.pl .rn-hub-head p{margin:0;color:var(--muted);font-s
 .mywk .wh h2{margin:0;font-size:1.1rem;display:flex;align-items:center;gap:6px}
 .mywk .wh .rg{font-weight:700;font-variant-numeric:tabular-nums}
 .mywk .wh .sp{flex:1}
-.mywk .wh button{font:inherit;font-size:.82rem;padding:4px 10px;border-radius:8px;border:1px solid color-mix(in srgb,var(--line) 45%,var(--fg) 30%);background:color-mix(in srgb,var(--fg) 5%,var(--surface,#fff));color:var(--fg);cursor:pointer}
-.mywk .wh button.now{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.mywk .wh button[data-wk]{font:inherit;font-size:.82rem;padding:4px 10px;border-radius:8px;border:1px solid color-mix(in srgb,var(--line) 45%,var(--fg) 30%);background-color:var(--panel,var(--bg));color:var(--fg);cursor:pointer}
+.mywk .wh button.now[data-wk]{background-color:color-mix(in srgb,var(--accent,var(--fg)) 12%,var(--panel,var(--bg)));border-color:var(--accent,var(--fg));font-weight:700}
+.mywk .wh button[data-wk]:focus-visible{outline:2px solid var(--accent,var(--fg));outline-offset:2px}
 .mywk .wh button[disabled]{opacity:.4;cursor:default}
 .mywk .wg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 @media (max-width:760px){.mywk .wg{grid-template-columns:1fr}}
@@ -591,7 +591,7 @@ html[data-skin="crystal"] .gn-mmi::before{content:"";position:absolute;inset:0 0
     <img class="stk fl2" src="img/home/cry0.webp" alt="" aria-hidden="true">
     <section class="cp" aria-label="快速入口">
   <div class="cph"><b>快速入口</b><small>QUICK START</small></div>
-<div class="rn-home-quick-grid"><section class="rn-home-group" aria-label="固定團捷徑"><a class="rn-home-group-main" href="sched.html"><i class="ic ic-cal"></i><span><b>固定團</b><small>找每週共同空檔</small></span><span class="rn-go" aria-hidden="true">→</span></a><div class="rn-home-joined" data-home-joined="fixed" hidden></div></section><section class="rn-home-group" aria-label="揪團捷徑"><a class="rn-home-group-main" href="pool.html"><i class="ic ic-users"></i><span><b>揪團</b><small>找同時有空的人</small></span><span class="rn-go" aria-hidden="true">→</span></a><div class="rn-home-joined" data-home-joined="pool" hidden></div></section></div><a class="rn-home-week-shortcut" href="#home-week" data-home-week-link><i class="ic ic-cal"></i><span>我的本週時間</span><span class="rn-go" aria-hidden="true">→</span></a></section>
+<div class="rn-home-quick-grid"><section class="rn-home-group" aria-label="固定團捷徑"><a class="rn-home-group-main" href="sched.html"><i class="ic ic-cal"></i><span><b>固定團</b><small>找每週共同空檔</small></span><span class="rn-go" aria-hidden="true">→</span></a><div class="rn-home-joined" data-home-joined="fixed" hidden></div></section><section class="rn-home-group" aria-label="揪團捷徑"><a class="rn-home-group-main" href="pool.html"><i class="ic ic-users"></i><span><b>揪團</b><small>找同時有空的人</small></span><span class="rn-go" aria-hidden="true">→</span></a><div class="rn-home-joined" data-home-joined="pool" hidden></div></section></div></section>
   </div>
   </div>
   <details class="rn-home-week" id="home-week">
@@ -1338,8 +1338,7 @@ for(const type of ['rn-user-changed','storage','pageshow']){
 addEventListener('rn-time-zone-changed',()=>{shown=null;mount()});
 return {mount,render,time};})();
 </script><script>
-    (()=>{const panel=document.getElementById('home-week'),link=document.querySelector('[data-home-week-link]');
-      link.addEventListener('click',()=>{panel.open=true});
+    (()=>{const panel=document.getElementById('home-week');
       if(location.hash==='#home-week')panel.open=true;
       RNWeek.mount();
     })();
