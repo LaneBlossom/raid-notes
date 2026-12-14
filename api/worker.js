@@ -961,7 +961,9 @@ async function handle(req, env, ctx) {
           ||typeof r.item!=='string'||!clip(r.item,45).trim())bad(400,'請填週次、層數與掉落項目');
         used.add(r.id);
         const [plan,planName]=member(r,'plan','planName'),[got,gotName]=member(r,'got','gotName');
-        return {id:r.id,week:r.week,floor:r.floor,item:clip(r.item,45).trim(),plan,planName,got,gotName,note:clip(r.note,100).trim(),...(r.roll===true&&!plan?{roll:true}:{})};
+        const item=clip(r.item,45).trim();
+        const weaponMatch=r.floor===4&&item==='直武'&&got&&['current','other'].includes(r.weaponMatch)?r.weaponMatch:null;
+        return {id:r.id,week:r.week,floor:r.floor,item,plan,planName,got,gotName,note:clip(r.note,100).trim(),...(r.roll===true&&!plan?{roll:true}:{}),...(weaponMatch?{weaponMatch}:{})};
       });
       const result=await env.DB.prepare(`INSERT INTO team_loot_boards(team_id,tier,entries)
         SELECT id,?,? FROM teams WHERE id=? AND (leader=? OR EXISTS(SELECT 1 FROM json_each(deps) WHERE value=?))

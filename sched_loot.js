@@ -110,11 +110,15 @@ $('#lootForm').addEventListener('submit',async e=>{
   if(lootUI.saving||!edit||edit.team!==lootUI.team||edit.tier!==lootUI.tier||!lootUI.data)return;
   const item=$('#lootItem').value.trim();if(!item){$('#lootFormStatus').textContent='請填掉落項目';return}
   const plan=$('#lootPlan').value,got=$('#lootGot').value;
-  const record={id:edit.id||crypto.randomUUID(),item,week:+$('#lootEntryWeek').value,floor:+$('#lootEntryFloor').value,
+  let record={id:edit.id||crypto.randomUUID(),item,week:+$('#lootEntryWeek').value,floor:+$('#lootEntryFloor').value,
     plan,got,planName:plan?$('#lootPlan').selectedOptions[0]?.textContent||'':'',gotName:got?$('#lootGot').selectedOptions[0]?.textContent||'':'',
     note:$('#lootNote').value.trim(),...(!plan&&lootUI.data.entries.find(r=>r.id===edit.id)?.roll?{roll:true}:{})};
   if(edit.id&&!lootUI.data.entries.some(r=>r.id===edit.id)){$('#lootFormStatus').textContent='這筆紀錄已被移除，請關閉後重新新增。';return}
-  const old=lootUI.data.entries.find(r=>r.id===edit.id);
+  const old=lootUI.data.entries.find(r=>r.id===edit.id),snapshot=lootUI.data;
+  if(directWeapon(record)&&record.got){
+    record=await classifyDirectWeapon(record,old);
+    if(!record||lootUI.data!==snapshot)return;
+  }
   const entries=edit.id?lootUI.data.entries.map(r=>r.id===edit.id?record:r):[...lootUI.data.entries,record];
   if(await saveLoot(afterWeaponDrop(entries,record,old)))$('#lootDlg').close();
 });
@@ -133,14 +137,22 @@ const matrixMembers=()=>[...(team()?.members||[])].sort((a,b)=>matrixRank(a)-mat
 const matrixRole=m=>({t:'tank',h:'heal',d:'dps'}[ROLE(m?.slot||'SUB')]||'other');
 function matrixRecord(rows,w,f,item){return rows.find(r=>r.week===w&&r.floor===f&&r.item===item)}
 const weaponBox=r=>r.floor===4&&['武器','武器箱'].includes(r.item);
-const directWeapon=r=>r.floor===4&&r.item==='直武';
+const directWeapon=r=>r?.floor===4&&r.item==='直武';
+const raidWeapon=r=>directWeapon(r)&&!!r.got&&r.weaponMatch==='current';
+const weaponMatchText=r=>r?.weaponMatch==='current'?'團本職業直武':r?.weaponMatch==='other'?'其他職業直武':'職業未確認';
+async function classifyDirectWeapon(record,old,force=false){
+  if(!directWeapon(record)||!record.got)return record;
+  const saved=old?.got===record.got&&['current','other'].includes(old?.weaponMatch)?old.weaponMatch:null;
+  const match=!force&&saved?saved:await chooseWeaponMatch(record.got,record.gotName,saved);
+  return match?{...record,weaponMatch:match}:null;
+}
 const weaponUpgrade=r=>r.floor===3&&r.item==='強化藥';
 const rosterForWeapons=()=>matrixMembers().filter(m=>['t','h','d'].includes(ROLE(m.slot))).sort((a,b)=>Number(ROLE(b.slot)==='d')-Number(ROLE(a.slot)==='d')||matrixRank(a)-matrixRank(b));
 function afterWeaponDrop(rows,record,old){
-  if(lootUI.tier!=='m5'||!directWeapon(record)||!record.got||record.got===old?.got)return rows;
+  if(lootUI.tier!=='m5'||!raidWeapon(record)||(raidWeapon(old)&&record.got===old.got&&record.week===old.week))return rows;
   const upcoming=rows.filter(r=>weaponBox(r)&&r.week>=record.week&&r.plan&&!r.got&&!r.roll).sort((a,b)=>a.week-b.week);
   if(!upcoming.some(r=>r.plan===record.got))return rows;
-  const blocked=new Set(rows.flatMap(r=>weaponBox(r)?[r.got||(r.week<record.week?r.plan:'')]:directWeapon(r)?[r.got]:[]).filter(Boolean));
+  const blocked=new Set(rows.flatMap(r=>weaponBox(r)?[r.got||(r.week<record.week?r.plan:'')]:raidWeapon(r)?[r.got]:[]).filter(Boolean));
   const names=new Map(rosterForWeapons().map(m=>[m.uid,nameOf(m)]));
   const queue=[];
   for(const uid of [...upcoming.map(r=>r.plan),...names.keys()]){if(!blocked.has(uid)&&names.has(uid)&&!queue.includes(uid))queue.push(uid)}
@@ -162,7 +174,8 @@ function drawLootMatrix(){
     const status=r?.got?'已領取':r?.roll?'Roll':'預定';
     const cls=(r?.got?'claimed':r?.roll?'rolling':r?.plan?'planned':'')+' loot-role-'+matrixRole(m);
     const content=who?jav(m?.job)+esc(m?.slot||who):r?.roll?'Roll':'—';
-    const tip=who?who+'・'+status+(d.canEdit?'（點一下'+(r.got?'取消已領':'標記已領')+'）':''):r?.roll?'Roll，點一下記錄誰拿到':'第 '+w+' 週・'+item;
+    let tip=who?who+'・'+status+(d.canEdit?'（點一下'+(r.got?'取消已領':'標記已領')+'）':''):r?.roll?'Roll，點一下記錄誰拿到':'第 '+w+' 週・'+item;
+    if(directWeapon(r)&&r.got)tip=who+'・'+weaponMatchText(r)+(d.canEdit?'（點一下可核對職業）':'');
     const movable=d.canEdit&&!r?.got&&!!(r?.plan||r?.roll);
     const marker=r?.got?'<span class="matrix-stamp" aria-hidden="true">CLAIMED</span>':'';
     const button=d.canEdit?'<button type="button" class="matrix-slot" data-matrix-slot="'+esc(attr)+'" title="'+esc(tip)+'" aria-label="'+esc('第'+w+'週 '+lootFloorName(f)+' '+item+' '+tip)+'"'+
@@ -191,10 +204,15 @@ async function matrixAssign(attr,uid){
   if(r?.got){toast('這格已領取。要改預定人選，請先取消已領或用詳細紀錄更正。');return}
   if(uid==='roll'&&r?.roll)return;
   if(uid!=='roll'&&r?.plan===uid)return;
-  if(uid!=='roll'&&weaponBox({floor,item})&&d.entries.some(x=>directWeapon(x)&&x.got===uid)){
+  if(uid!=='roll'&&weaponBox({floor,item})&&d.entries.some(x=>raidWeapon(x)&&x.got===uid)){
     toast(nameOf(m)+' 已有直武，不再排武器箱。');return
   }
   const base=r||{id:crypto.randomUUID(),week,floor,item,note:'',got:'',gotName:''};
+  if(directWeapon(base)&&uid!=='roll'){
+    const n=await classifyDirectWeapon({...base,plan:'',planName:'',roll:false,got:uid,gotName:nameOf(m)},r);
+    if(!n||lootUI.data!==d)return;
+    return saveLoot(afterWeaponDrop(r?d.entries.map(x=>x.id===r.id?n:x):[...d.entries,n],n,r));
+  }
   if(r?.roll&&uid!=='roll'){
     const result={...base,got:uid,gotName:nameOf(m)};
     return saveLoot(afterWeaponDrop(d.entries.map(x=>x.id===r.id?result:x),result,r));
@@ -242,6 +260,33 @@ rollPicker.addEventListener('click',async e=>{
   await matrixAssign(target.attr,uid);
 });
 
+const weaponQuestion=document.createElement('dialog');
+weaponQuestion.className='loot-weapon-question';
+weaponQuestion.setAttribute('aria-labelledby','lootWeaponQuestionTitle');
+matrix.after(weaponQuestion);
+let weaponAnswer=null,resolveWeapon=null;
+function chooseWeaponMatch(uid,fallback,previous){
+  if(resolveWeapon||weaponQuestion.open)return Promise.resolve(null);
+  const person=matrixMembers().find(x=>x.uid===uid),job=person?.job||'';
+  const name=lootName(uid,fallback);
+  weaponAnswer=null;
+  weaponQuestion.innerHTML='<h3 id="lootWeaponQuestionTitle">這把是團本用的職業嗎？</h3><p>'+esc(name)+(job?'・這場用 '+esc(job):'')+'</p>'+
+    '<div class="loot-weapon-options"><button type="button" class="pri" data-weapon-answer="current">團本職業'+(job?'（'+esc(job)+'）':'')+'</button>'+
+    '<button type="button" data-weapon-answer="other">其他職業</button><button type="button" data-weapon-answer="cancel">取消</button></div>'+
+    (previous?'<p class="hint">目前：'+esc(weaponMatchText({weaponMatch:previous}))+'</p>':'');
+  const result=new Promise(resolve=>{resolveWeapon=resolve});
+  weaponQuestion.showModal();
+  weaponQuestion.querySelector('[data-weapon-answer="cancel"]').focus({preventScroll:true});
+  return result;
+}
+weaponQuestion.addEventListener('click',e=>{
+  const b=e.target.closest('[data-weapon-answer]');if(!b)return;
+  weaponAnswer=b.dataset.weaponAnswer==='cancel'?null:b.dataset.weaponAnswer;
+  weaponQuestion.close();
+});
+weaponQuestion.addEventListener('close',()=>{
+  const r=resolveWeapon;resolveWeapon=null;r?.(weaponAnswer);weaponAnswer=null;
+});
 const lootMime='application/x-raidnotes-loot',moveMime='application/x-raidnotes-loot-move';
 const moveFrom=b=>({id:b.dataset.matrixMove,from:b.dataset.matrixSlot,team:lootUI.team,tier:lootUI.tier});
 const moveStatus='選一格移入；有未領標籤的格子會互換。';
@@ -286,16 +331,20 @@ async function matrixMove(move,attr){
   if(!a||a.got||!(a.plan||a.roll)||[a.week,a.floor,a.item].join('|')!==move.from){toast('標籤已變更，請重新選一次。');pickLootMove(null);return}
   const b=matrixRecord(d.entries,to.week,to.floor,to.item);
   if(b?.got){toast('這格已領取，請選還沒領的格子。');return}
-  const blocksBox=(r,cell)=>r?.plan&&weaponBox(cell)&&d.entries.some(x=>directWeapon(x)&&x.got===r.plan);
+  const blocksBox=(r,cell)=>r?.plan&&weaponBox(cell)&&d.entries.some(x=>raidWeapon(x)&&x.got===r.plan);
   if(blocksBox(a,to)||blocksBox(b,a)){toast('已拿到直武的團員不能再分配武器箱。');return}
   const src={week:a.week,floor:a.floor,item:a.item,note:a.note||''};
-  const moved={...a,...to,note:b?.note||''};
+  let moved={...a,...to,note:b?.note||''};
+  if(directWeapon(moved)&&moved.plan){
+    moved=await classifyDirectWeapon({...moved,got:moved.plan,gotName:moved.planName,plan:'',planName:'',roll:false},null);
+    if(!moved||lootUI.data!==d)return;
+  }
   const next=d.entries.filter(r=>r.id!==a.id&&r.id!==b?.id);
   next.push(moved);
   if(b?.plan||b?.roll)next.push({...b,...src});
   else if(src.note)next.push({...src,id:b?.id||crypto.randomUUID(),plan:'',planName:'',got:'',gotName:''});
   if(next.length>480){toast('分配表已滿，請先整理紀錄。');return}
-  if(await saveLoot(next)){pickLootMove(null);drawLootMatrix()}
+  if(await saveLoot(afterWeaponDrop(next,moved,null))){pickLootMove(null);drawLootMatrix()}
 }
 const readyLoot=td=>td&&!td.classList.contains('claimed');
 const clearLootTarget=()=>matrix.querySelectorAll('.drop-ready').forEach(x=>x.classList.remove('drop-ready'));
@@ -380,6 +429,12 @@ matrix.addEventListener('click',async e=>{
     if(lootUI.move){if(lootUI.move.from===b.dataset.matrixSlot)pickLootMove(null);else await matrixMove(lootUI.move,b.dataset.matrixSlot);return}
     const r=matrixRecord(lootUI.data.entries,+w,+f,item);
     if(r?.roll&&!r.got){openRollPicker(b,r);return}
+    if(directWeapon(r)&&(r.got||r.plan)){
+      const snapshot=lootUI.data,uid=r.got||r.plan;
+      const n=await classifyDirectWeapon({...r,got:uid,gotName:lootName(uid,r.gotName||r.planName),plan:'',planName:'',roll:false},r,true);
+      if(!n||lootUI.data!==snapshot||r.got&&r.weaponMatch===n.weaponMatch)return;
+      await saveLoot(afterWeaponDrop(snapshot.entries.map(x=>x.id===r.id?n:x),n,r));return;
+    }
     if(!r?.got&&!r?.plan){if(r)editLoot(r);else toast('先選上方的團員名牌，再點這一格。');return}
     const n={...r,got:r.got?'':r.plan,gotName:r.got?'':lootName(r.plan,r.planName)};
     await saveLoot(afterWeaponDrop(lootUI.data.entries.map(x=>x.id===r.id?n:x),n,r));return;
@@ -398,7 +453,7 @@ async function matrixSuggest(){
       add.push(r);rows.push(r);continue;
     }
     const coffer=weaponBox({floor:f,item});
-    const pool=coffer?rosterForWeapons().filter(m=>!rows.some(r=>(weaponBox(r)&&given(r,m.uid))||(directWeapon(r)&&r.got===m.uid))):
+    const pool=coffer?rosterForWeapons().filter(m=>!rows.some(r=>(weaponBox(r)&&given(r,m.uid))||(raidWeapon(r)&&r.got===m.uid))):
       members.filter(m=>!rows.some(r=>r.floor===f&&r.item===item&&given(r,m.uid)));
     if(!pool.length)continue;
     const gear=r=>r.item!=='坐騎';
@@ -414,7 +469,7 @@ async function matrixSuggest(){
   if(drug)for(let w=start;w<=end&&rows.length<480;w++){
     if(matrixRecord(rows,w,3,drug))continue;
     const m=priority.find(m=>!rows.some(r=>(weaponUpgrade(r)&&given(r,m.uid))||
-      (directWeapon(r)&&r.got===m.uid)||(weaponBox(r)&&(r.got===m.uid||(r.week<=w&&r.plan===m.uid)))));
+      (raidWeapon(r)&&r.got===m.uid)||(weaponBox(r)&&(r.got===m.uid||(r.week<=w&&r.plan===m.uid)))));
     if(!m)continue;
     const r={id:crypto.randomUUID(),week:w,floor:3,item:drug,plan:m.uid,planName:nameOf(m),note:'',got:'',gotName:''};
     add.push(r);rows.push(r);

@@ -71,3 +71,8 @@
 .sc dialog.loot-roll-picker .loot-stickers{margin:0}
 .sc dialog.loot-roll-picker .loot-stickers button{cursor:pointer}
 .sc dialog.loot-roll-picker::backdrop{background:transparent}
+
+.sc dialog.loot-weapon-question{width:min(390px,calc(100vw - 24px));box-sizing:border-box;padding:14px}
+.sc .loot-weapon-question h3{margin:0}
+.sc .loot-weapon-question p{margin:7px 0}
+.sc .loot-weapon-options{display:flex;gap:6px;flex-wrap:wrap}
