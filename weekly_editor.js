@@ -119,11 +119,20 @@ window.RNAvailability=(()=>{
     if(!changes.size)return {error:unresolved.join(' ')||'請補要改的日期，和幾點到幾點。'};
     return {rows,changed:[...changes.keys()],unresolved};
   }
-  function mount(el,{get,commit,TZ,overview=false,inlineDay=false}){
+  function mount(el,{get,commit,TZ,overview=false,inlineDay=false,context=()=>''}){
     let prev='',busy=false,openDay=null,preview=null;
     const panelId=el.id+'-day-editor';
     if(overview)el.classList.add('rn-av-overview');
     if(overview&&inlineDay)el.classList.add('rn-av-inline');
+    const pendingByScope=new Map();
+    function pending(){const id=context();if(!pendingByScope.has(id))pendingByScope.set(id,new Map());return pendingByScope.get(id)}
+    const same=(a,b)=>a.on===b.on&&a.from===b.from&&a.to===b.to;
+    const withDraft=(saved=clone(get()),changes=pending())=>Object.assign(saved,Object.fromEntries([...changes].map(([k,x])=>[k,x.value])));
+    function setDraft(k,value){
+      const saved=clone(get())[k],changes=pending();
+      if(same(saved,value))changes.delete(k);
+      else changes.set(k,{value,base:changes.get(k)?.base??saved});
+    }
     const opt=(k,v,from,to)=>{let s='';for(let m=from;m<=to;m+=STEP)s+='<'+'option value="'+m+'"'+(m===v?' selected':'')+'>'+esc(TZ.axis(k,m))+'</option>';return s};
     const range=(k,f,t)=>TZ.weekRange(k,f,t);
     function make(k,w){
@@ -134,6 +143,12 @@ window.RNAvailability=(()=>{
       const inputs='<div class="rn-av-inputs"><label>開始<select data-av-from aria-label="'+name+' 開始">'+opt(k,f,0,MAX-STEP)+'</select></label>'+
        '<label>結束<select data-av-to aria-label="'+name+' 結束">'+opt(k,t,f+STEP,MAX)+'</select></label><button type="button" data-av-apply>套用</button>'+
        '<div class="rn-av-copy"><label>複製到<select data-av-dest aria-label="'+name+' 複製到其他天" '+(w.on?'':'disabled')+'>'+buttons+'</select></label><button type="button" data-av-copy disabled>複製</button></div></div>';
+      if(inlineDay)return `<div class="rn-av-day" data-av-row="${k}" id="${panelId}"><div class="rn-av-inputs">
+        <label>開始<select data-av-from aria-label="${name} 開始">${opt(k,f,0,MAX-STEP)}</select></label>
+        <label>結束<select data-av-to aria-label="${name} 結束">${opt(k,t,f+STEP,MAX)}</select></label>
+        <button type="button" data-av-toggle aria-pressed="${w.on}">${w.on?'不排這天':'排這天'}</button>
+        <label>複製到<select data-av-dest aria-label="${name} 複製到其他天"${w.on?'':' disabled'}>${buttons}</select></label>
+      </div>${rail}</div>`;
       return '<div class="rn-av-day" data-av-row="'+k+'"'+(overview?' id="'+panelId+'"':'')+'><div class="rn-av-title"><div class="rn-av-when"><b>'+(overview?'編輯 ':'')+name+'</b><span data-av-summary>'+esc(w.on?range(k,f,t):'不排時段')+'</span></div><button type="button" data-av-off '+(w.on?'':'disabled')+'>不排這天</button></div>'+
        (inlineDay?inputs+rail:rail+inputs)+'</div>';
     }
@@ -145,27 +160,54 @@ window.RNAvailability=(()=>{
       rail.style.setProperty('--av-t',(t-lo)/(MAX-lo)*100+'%');
       hs[0].value=f;hs[1].value=t;
       hs[0].setAttribute('aria-valuetext',TZ.axis(k,f));hs[1].setAttribute('aria-valuetext',TZ.axis(k,t));
-      if(preview){row.dataset.preview='1';row.querySelector('[data-av-summary]').textContent=range(k,f,t)+'（未套用）'}
+      if(preview&&!inlineDay){row.dataset.preview='1';row.querySelector('[data-av-summary]').textContent=range(k,f,t)+'（未套用）'}
     }
     function render(force=false){
       const saved=clone(get()),key=JSON.stringify([saved,TZ.zone]);
       if(prev&&key!==prev)preview=null;
-      const w=preview?.rows??saved;
+      const w=inlineDay?withDraft(saved):preview?.rows??saved;
       if(!force&&key===prev)return;
       prev=key;
       if(overview){
         const lo=Math.min(960,...ORDER.filter(k=>w[k].on).map(k=>w[k].from));
         const bars=ORDER.map(k=>{
           const {on,from,to}=w[k],pct=m=>Math.max(0,Math.min(100,(m-lo)/(MAX-lo)*100));
-          const label=on?range(k,from,to):'不排時段';
+          const label=inlineDay&&openDay===k?'編輯中':on?range(k,from,to):'不排時段';
           const selected=openDay===k;
-          return `<li><button type="button" data-av-day="${k}" aria-expanded="${selected}" aria-controls="${panelId}"${preview?' disabled':''}${preview?.changed.includes(k)?' data-av-changed':''}><b>週${WD[k]}</b><span class="rn-av-mini" aria-hidden="true">${on?`<i style="left:${pct(from)}%;right:${100-pct(to)}%"></i>`:''}</span><span class="rn-av-mini-label">${esc(label)}</span><span class="rn-av-mini-pen" aria-hidden="true"><i class="ic ic-pen"></i></span></button>${inlineDay&&selected?make(k,w[k]):''}</li>`;
+          return `<li><button type="button" data-av-day="${k}" aria-expanded="${selected}" aria-controls="${panelId}"${preview?' disabled':''}${(inlineDay?pending().has(k):preview?.changed.includes(k))?' data-av-changed':''}><b>週${WD[k]}</b><span class="rn-av-mini" aria-hidden="true">${on?`<i style="left:${pct(from)}%;right:${100-pct(to)}%"></i>`:''}</span><span class="rn-av-mini-label">${esc(label)}</span><span class="rn-av-mini-pen" aria-hidden="true"><i class="ic ic-pen"></i></span></button>${inlineDay&&selected?make(k,w[k]):''}</li>`;
         }).join('');
-        el.innerHTML='<ul class="rn-av-mini-week" aria-label="整週可參團時段">'+bars+'</ul>'+(openDay===null?'<div id="'+panelId+'" hidden></div>':inlineDay?'':make(openDay,w[openDay]));
+        const toolbar=inlineDay?'<div class="rn-av-savebar"><span>每週時段</span><button type="button" data-av-discard hidden>放棄變更</button><button type="button" class="pri" data-av-save-week>儲存</button><span data-av-week-status role="status"></span></div>':'';
+        el.innerHTML=toolbar+'<ul class="rn-av-mini-week" aria-label="整週可參團時段"'+(inlineDay&&busy?' inert':'')+'>'+bars+'</ul>'+(openDay===null?'<div id="'+panelId+'" hidden></div>':inlineDay?'':make(openDay,w[openDay]));
       }else el.innerHTML=ORDER.map(k=>make(k,w[k])).join('');
       el.querySelectorAll('[data-av-row]').forEach(row=>{const i=+row.dataset.avRow;if(!w[i].on)row.dataset.off='1';draw(row,w[i].from,w[i].to,false)});
+      if(inlineDay)paintToolbar();
+    }
+    function paintToolbar(){
+      const n=pending().size;
+      el.querySelector('[data-av-save-week]').disabled=!n||busy;
+      el.querySelector('[data-av-discard]').hidden=!n;
+      el.querySelector('[data-av-discard]').disabled=busy;
+      el.querySelector('[data-av-save-week]').textContent=busy?'儲存中…':'儲存';
+      el.querySelector('[data-av-week-status]').textContent=n?'有 '+n+' 天尚未儲存':'';
+    }
+    function paintInlineDay(row,k,f,t){
+      setDraft(k,{on:true,from:f,to:t});
+      delete row.dataset.off;
+      const toggle=row.querySelector('[data-av-toggle]');
+      toggle.textContent='不排這天';toggle.setAttribute('aria-pressed','true');
+      row.querySelector('[data-av-dest]').disabled=false;
+      const btn=el.querySelector('[data-av-day="'+k+'"]');
+      btn.toggleAttribute('data-av-changed',pending().has(k));
+      const w=withDraft(),lo=Math.min(960,...ORDER.filter(d=>w[d].on).map(d=>w[d].from));
+      const pct=m=>Math.max(0,Math.min(100,(m-lo)/(MAX-lo)*100));
+      ORDER.forEach(d=>{
+        const bar=el.querySelector('[data-av-day="'+d+'"] .rn-av-mini'),v=w[d];
+        bar.innerHTML=v.on?`<i style="left:${pct(v.from)}%;right:${100-pct(v.to)}%"></i>`:'';
+      });
+      paintToolbar();
     }
     function syncInputs(e){
+      if(busy)return;
       const t=e.target,row=t.closest('[data-av-row]');
       if(!row)return;
       const k=+row.dataset.avRow, f=row.querySelector('[data-av-from]'),e2=row.querySelector('[data-av-to]');
@@ -175,13 +217,49 @@ window.RNAvailability=(()=>{
       b=Math.max(b,a+STEP);
       e2.innerHTML=opt(k,b,a+STEP,MAX);
       draw(row,a,b,true);
+      if(inlineDay)paintInlineDay(row,k,a,b);
     }
     el.addEventListener('input',e=>{if(e.target.matches('[data-av-handle]'))syncInputs(e)});
     el.addEventListener('change',e=>{
       if(e.target.matches('[data-av-from],[data-av-to]'))syncInputs(e);
-      if(e.target.matches('[data-av-dest]'))e.target.closest('.rn-av-copy').querySelector('button').disabled=!e.target.value;
+      if(e.target.matches('[data-av-dest]')){
+        if(inlineDay){
+          const select=e.target, row=select.closest('[data-av-row]'),k=+row.dataset.avRow,v=select.value,w=withDraft();
+          if(!v||!w[k].on||busy)return;
+          const days=({wd:[0,1,2,3,4],we:[5,6],all:[0,1,2,3,4,5,6]})[v]??[+v];
+          days.filter(d=>d!==k).forEach(d=>setDraft(d,{...w[k]}));
+          render(true);el.querySelector('[data-av-dest]').focus({preventScroll:true});
+        }else e.target.closest('.rn-av-copy').querySelector('button').disabled=!e.target.value;
+      }
     });
     el.addEventListener('click',async e=>{
+      if(inlineDay){
+        if(busy)return;
+        const action=e.target.closest('[data-av-save-week],[data-av-discard],[data-av-toggle]');
+        if(action){
+          const changes=pending(),scope=context();
+          if(action.matches('[data-av-discard]')){changes.clear();render(true);return}
+          if(action.matches('[data-av-toggle]')){
+            const k=+action.closest('[data-av-row]').dataset.avRow,w=withDraft();
+            setDraft(k,{...w[k],on:!w[k].on});render(true);
+            el.querySelector('[data-av-toggle]').focus({preventScroll:true});return;
+          }
+          if(!changes.size)return;
+          const latest=clone(get());
+          if([...changes].some(([k,x])=>!same(x.base,latest[k]))&&!confirm('有些日期在別處更新過。要儲存這裡修改的時段嗎？'))return;
+          busy=true;render(true);
+          let saved=false;
+          try{saved=await commit(withDraft(latest,changes),'每週時段已儲存')!==false;if(saved)changes.clear()}
+          catch(_){}
+          finally{
+            busy=false;
+            if(saved&&scope===context())openDay=null;
+            render(true);
+            if(!saved&&scope===context())el.querySelector('[data-av-save-week]').focus({preventScroll:true});
+          }
+          return;
+        }
+      }
       const day=e.target.closest('[data-av-day]');
       if(day&&!busy){
         const k=+day.dataset.avDay;

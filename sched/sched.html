@@ -414,6 +414,7 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
 #tplCard .weekly-summary-text .hint:not([hidden]){display:block;margin-top:2px}
 #tplCard[data-needs-weekly]:not([open]) .tplgo{background:var(--accent);color:var(--bg);padding:5px 8px;border-radius:4px;white-space:nowrap}
 #tplCard .tpls{width:100%}
+#tplCard[open] .tpls{display:none}
 #tplCard [data-fixed-time][aria-pressed="true"]{color:var(--fg);background:color-mix(in srgb,var(--accent) 14%,var(--surface));border-color:var(--accent);box-shadow:inset 0 -2px var(--accent);font-weight:800}
 .sc .practice-clock{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
 .sc .practice-steps{display:inline-flex;flex-direction:column}
@@ -1129,7 +1130,7 @@ function bindBar(el,cb){let a=null,b=null;
       if(on){if(m<f)cb(m,to);else if(m>=to)cb(f,m+STEP);else{a=null;paint();return}}else cb(m,Math.min(SPAN,m+240))}
     else cb(lo+s*STEP,lo+(t+1)*STEP);a=null};
   el.addEventListener('pointerup',end);el.addEventListener('pointercancel',()=>{a=null;paint()})}
-const fixedTeamWeekUI=RNAvailability.mount($('#fixedTeamEditor'),{TZ,overview:true,inlineDay:true,get:()=>ownTeamAvail().weekly??mine().weekly,commit:(w,msg)=>commitFixedAvailability({weekly:w},msg)});
+const fixedTeamWeekUI=RNAvailability.mount($('#fixedTeamEditor'),{TZ,overview:true,inlineDay:true,context:()=>db.cur,get:()=>ownTeamAvail().weekly??mine().weekly,commit:(w,msg)=>commitFixedAvailability({weekly:w},msg)});
 const fixedAccountWeekUI=RNAvailability.mount($('#fixedAccountEditor'),{TZ,overview:true,inlineDay:true,get:()=>mine().weekly,commit:commitAccountWeekly});
 const personalWeekUI=RNAvailability.mount($('#personalWeeklyEditor'),{TZ,overview:true,inlineDay:true,get:()=>mine().weekly,commit:commitAccountWeekly});
 let savingAccountWeek=false,savingFixedWeek=false;
