@@ -407,10 +407,10 @@ html:not([data-theme="dark"]) .sc .vtabs{border-bottom-color:color-mix(in srgb,v
 html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
 .sc[data-page=me] #teamList,.sc[data-page=me] .backl{display:none!important}
 
-#weeklyStart{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;padding:11px 16px;margin-bottom:8px;border-left:3px solid var(--accent)}
-#weeklyStart[hidden]{display:none}
-#weeklyStart>div{flex:1 1 210px;min-width:0}
-#weeklyStart .hint{display:block;margin-top:2px}
+#tplCard[data-needs-weekly]{border-left:3px solid var(--accent)}
+#tplCard .weekly-summary-text{flex:1 1 160px;min-width:0}
+#tplCard .weekly-summary-text .hint:not([hidden]){display:block;margin-top:2px}
+#tplCard[data-needs-weekly]:not([open]) .tplgo{background:var(--accent);color:var(--bg);padding:5px 8px;border-radius:4px;white-space:nowrap}
 #tplCard .tpls{width:100%}
 .sc .practice-clock{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
 .sc .practice-steps{display:inline-flex;flex-direction:column}
@@ -463,17 +463,17 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
     </div>
     <span class="me"><span id="cloudSt" class="cloudst" hidden></span><span id="meTag"></span></span>
   </div>
-  <section class="card" id="weeklyStart" aria-label="固定團時間設定提醒" hidden>
-    <div><b id="weeklyStartTitle">先設定平常能玩的時間</b><span class="hint" id="weeklyStartCopy">填一次就會自動帶入每週。點週表的日期只改當天。</span></div>
-    <button type="button" class="pri" data-open-weekly id="weeklyStartBtn">設定平常能玩的時間</button>
-  </section>
   <details class="card tpld" id="tplCard">
-    <summary><i class="ic ic-clock"></i> 每週可玩時間 <span class="tplgo">展開設定</span><span id="tplSum"></span></summary>
+    <summary>
+      <i class="ic ic-clock"></i>
+      <span class="weekly-summary-text"><b id="weeklyTitle">每週可玩時間</b><span class="hint" id="weeklyHint" hidden></span></span>
+      <span class="tplgo" id="weeklyAction">展開設定</span>
+      <span id="tplSum"></span>
+    </summary>
     <div class="rn-av-switch" role="group" aria-label="時間設定範圍">
       <button type="button" data-fixed-time="team" aria-pressed="true">本團可參團時間</button>
       <button type="button" data-fixed-time="account" aria-pressed="false">平常能玩的時間</button>
     </div>
-    <p class="demo" id="tplNudge" hidden>先填平常哪幾天能玩，存好後每週會自動帶入；臨時有事，再到週表點那一天。</p>
     <div id="fixedTimeTeam">
       <p class="hint" id="fixedTimeMode"></p>
       <button type="button" id="fixedUseDefault">套用平常能玩的時間</button>
@@ -1157,8 +1157,13 @@ async function commitFixedAvailability(data,msg){
   finally{savingFixedWeek=false}
 }
 const hasWeekly=w=>Object.values(w||{}).some(x=>x?.on);
+const weeklyScope=()=>ownTeamAvail().weekly==null?'account':'team';
+$('#tplCard > summary').addEventListener('click',()=>{
+  const panel=$('#tplCard');
+  if(!panel.open&&panel.hasAttribute('data-needs-weekly'))switchFixedTime(weeklyScope());
+});
 function openWeekly(){
-  const panel=$('#tplCard'), scope=ownTeamAvail().weekly==null?'account':'team';
+  const panel=$('#tplCard'),scope=weeklyScope();
   panel.open=true;switchFixedTime(scope);
   panel.scrollIntoView({behavior:'smooth',block:'start'});
   panel.querySelector('[data-fixed-time="'+scope+'"]').focus({preventScroll:true});
@@ -1188,12 +1193,14 @@ function renderTpl(){
   el.textContent=on.length?on.map(([n,x,k])=>'週'+n+' '+TZ.weekRange(k,x.from,x.to)).join('・'):'還沒填';
   el.className=on.length?'tpls':'tpls empty';
   const teamOverride=own.weekly!=null,hasRoutine=hasWeekly(w);
-  $('#weeklyStart').hidden=hasRoutine;
-  $('#weeklyStartTitle').textContent=teamOverride?'先設定本團的每週可玩時間':'先設定平常能玩的時間';
-  $('#weeklyStartCopy').textContent=teamOverride?'本團有自己的每週設定。點週表的日期只改當天，不會帶到下週。':'填一次就會自動帶入每週。點週表的日期只改當天，不會帶到下週。';
-  $('#weeklyStartBtn').textContent=teamOverride?'設定本團的每週時間':'設定平常能玩的時間';
+  $('#tplCard').toggleAttribute('data-needs-weekly',!hasRoutine);
+  $('#weeklyTitle').textContent=hasRoutine?'每週可玩時間':teamOverride?'先設定本團的每週可玩時間':'先設定平常能玩的時間';
+  $('#weeklyHint').hidden=hasRoutine;
+  $('#weeklyHint').textContent='填一次就會自動帶入每週；點週表的日期只改當天。';
+  $('#weeklyAction').textContent=hasRoutine?'展開設定':'開始設定';
+  el.hidden=!hasRoutine;
   $('#dayOpenWeekly').hidden=hasRoutine;
-  $('#dayOpenWeekly').textContent=$('#weeklyStartBtn').textContent;
+  $('#dayOpenWeekly').textContent=teamOverride?'設定本團的每週時間':'設定平常能玩的時間';
   $('#fixedTimeMode').textContent=own.weekly?'本團已自訂；不影響帳號或其他團。':'目前沿用平常能玩的時間；可在這裡縮短或停用某天。';
   $('#fixedUseDefault').disabled=!own.weekly;
   $('#fixedWeekTZ').textContent='顯示與填寫：'+zoneHint()+'。桌機可拉左右把手；手機請用下拉。';
@@ -1246,7 +1253,6 @@ function render(){
   $('#lootView').hidden=inList||PAGE==='me'||view!=='loot'||!team();
   $('#teamList').hidden=!inList; $('#backList').hidden=inList||PAGE==='me';
   ['#teamHead','#raidBar','.bar.sticky'].forEach(q=>{const e=$(q);if(e)e.style.display=inList?'none':''});
-  $('#weeklyStart').hidden=true;
   if(inList){$('.vtabs').hidden=true;$('#tplCard').hidden=true;$('#weekView').hidden=true;$('#monthView').hidden=true;$('#noTeam').hidden=true;renderList();return}
   const has=!!team(); $('#noTeam').hidden=has||view==='me'; $('.vtabs').hidden=!has; $('#tplCard').hidden=!has; { const g=$('#dcBtn').closest('.grp'); if(g) g.hidden=!has; }
   if(!has){ ['#raidBar','#compBtn','#invBtn','#dcBtn'].forEach(s=>{const e=$(s);if(e)e.hidden=true});
@@ -1586,7 +1592,7 @@ $('#jOk').addEventListener('click',()=>{
       db.cur=r.id; await loadState(true); const p=prof(); if(!p.ign&&ign)p.ign=ign; if(!p.main)p.main=job; save(); render();
       history.replaceState(null,'',location.pathname); toast(($('#jOk').textContent==='完成'?'✓ 團隊建立完成：':'✓ 已加入 ')+(team()?team().name:''),true);
       if(PAGE==='me'){clearTimeout(syncT);syncT=null;await sync();location.href='sched.html'+(Object.values(mine().weekly).some(x=>x.on)?'':'#fill');return}
-      const w=mine().weekly; if(!Object.values(w).some(x=>x.on)||welcome){$('#tplNudge').hidden=false;openWeekly()}
+      const w=mine().weekly; if(!hasWeekly(w)||welcome)openWeekly()
     }catch(e){toast(e.message)}})(); return}
   const t=db.teams[jTeam];t.members=t.members.filter(m=>m.uid!==db.me.id);
   const job=$('#jJob').value.replace(/（.*）$/,''), ign=$('#jIgn').value.trim(), p=prof();
@@ -1594,8 +1600,9 @@ $('#jOk').addEventListener('click',()=>{
   t.members.push(mem); if(!p.ign&&ign)p.ign=ign; if(!p.main)p.main=job; db.cur=jTeam;listMode=false;save();
   history.replaceState(null,'',location.pathname);
   const w=mine().weekly; const empty=!Object.values(w).some(x=>x.on);
-  if(empty||!$('#jWelcome').hidden){view='month';document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view==='month'));$('#weekView').hidden=true;$('#monthView').hidden=false;$('#meView').hidden=true;$('#tplNudge').hidden=false;openWeekly();}
-  render(); if(!$('#tplNudge').hidden){const bar=document.querySelector('.sc .sticky');const off=(getComputedStyle(bar).position==='sticky'?bar.offsetHeight:0)+70;window.scrollTo({top:$('#tplCard').getBoundingClientRect().top+scrollY-off,behavior:'smooth'})}});
+  const guide=empty||!$('#jWelcome').hidden;
+  if(guide){view='month';document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view==='month'));$('#weekView').hidden=true;$('#monthView').hidden=false;$('#meView').hidden=true;}
+  render();if(guide)openWeekly()});
 $('#mkTeam').addEventListener('click',()=>{$('#joinDlg').close();$('#mkName').value='';mkCat(RAIDS[0].cat);$('#mkDlg').showModal()});
 RAIDS.push(...(/*FIXED_EXTREMES*/ []));
 const CATS=[...new Set(RAIDS.map(x=>x.cat))];
@@ -2072,7 +2079,7 @@ render();
   if(location.hash==='#teams'){setTimeout(()=>$('#teams').scrollIntoView({behavior:'smooth',block:'start'}),300)}
   if(location.hash==='#qr'){history.replaceState(null,'',location.pathname);setTimeout(openPhone,200)}
   if(location.hash==='#login'){switchPersonalTime(false);history.replaceState(null,'',location.pathname);setTimeout(focusSyncInput,200)}
-  if(PAGE!=='me'&&location.hash==='#fill'&&team()){history.replaceState(null,'',location.pathname);$('#tplNudge').hidden=false;setTimeout(()=>openWeekly(),200)}
+  if(PAGE!=='me'&&location.hash==='#fill'&&team()){history.replaceState(null,'',location.pathname);setTimeout(()=>openWeekly(),200)}
   const lg=location.hash.match(/login=([A-Z0-9-]+)/i);
   if(lg){history.replaceState(null,'',location.pathname);
     if(lg[1].toUpperCase()===db.me.code) {} else if(CLOUD) loginWith(lg[1]); else setTimeout(()=>alert('✅ 已用同步碼 '+lg[1]+' 登入。\n\n（試用版：資料還沒上雲端，所以手機這邊看不到電腦上填的內容；正式版掃完就會載入你的資料。）'),300)}
