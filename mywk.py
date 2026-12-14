@@ -11,8 +11,9 @@ main.sc .rn-hub-head p,main.pl .rn-hub-head p{margin:0;color:var(--muted);font-s
 .mywk .wh h2{margin:0;font-size:1.1rem;display:flex;align-items:center;gap:6px}
 .mywk .wh .rg{font-weight:700;font-variant-numeric:tabular-nums}
 .mywk .wh .sp{flex:1}
-.mywk .wh button{font:inherit;font-size:.82rem;padding:4px 10px;border-radius:8px;border:1px solid color-mix(in srgb,var(--line) 45%,var(--fg) 30%);background:color-mix(in srgb,var(--fg) 5%,var(--surface,#fff));color:var(--fg);cursor:pointer}
-.mywk .wh button.now{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.mywk .wh button[data-wk]{font:inherit;font-size:.82rem;padding:4px 10px;border-radius:8px;border:1px solid color-mix(in srgb,var(--line) 45%,var(--fg) 30%);background-color:var(--panel,var(--bg));color:var(--fg);cursor:pointer}
+.mywk .wh button.now[data-wk]{background-color:color-mix(in srgb,var(--accent,var(--fg)) 12%,var(--panel,var(--bg)));border-color:var(--accent,var(--fg));font-weight:700}
+.mywk .wh button[data-wk]:focus-visible{outline:2px solid var(--accent,var(--fg));outline-offset:2px}
 .mywk .wh button[disabled]{opacity:.4;cursor:default}
 .mywk .wg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 @media (max-width:760px){.mywk .wg{grid-template-columns:1fr}}

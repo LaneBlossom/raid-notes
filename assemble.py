@@ -216,11 +216,7 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
         f'<div class="rn-home-joined" data-home-joined="{kind}" hidden></div></section>'
         for kind,url,icon,label,desc in _links
     )
-    _shortcuts=(
-        '<div class="rn-home-quick-grid">'+_shortcut_tiles+'</div>'
-        '<a class="rn-home-week-shortcut" href="#home-week" data-home-week-link>'+_ic('cal')+
-        '<span>我的本週時間</span><span class="rn-go" aria-hidden="true">→</span></a>'
-    )
+    _shortcuts='<div class="rn-home-quick-grid">'+_shortcut_tiles+'</div>'
     h=(h[:_search_a]+_shortcuts+h[_quick_end:]).replace('<!--RN_PORTAL_TOOLS-->',_tools,1)
     h=h.replace('</head>','<style>.ni[data-cat="team"]{--c:#f59e0b}.rn-team{text-decoration:none;color:inherit}.rn-team .ic{color:#f59e0b}'
       '.rn-dteam{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;text-decoration:none;color:var(--fg);border:1px solid color-mix(in srgb,#f59e0b 45%,var(--line));border-radius:12px;padding:10px 14px;margin:44px 0 10px}.rn-dteam+.rn-dteam{margin-top:0}.rn-dteam .ic{grid-row:span 2;width:1.6em;height:1.6em;color:#f59e0b}.rn-dteam small{color:var(--muted);font-size:.75rem}'
@@ -231,8 +227,7 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
     h=gnav.bar(h,dst)
     h=h.replace(own_notes,HOME_START+own_notes,1)
     home_week_start = """<script>
-    (()=>{const panel=document.getElementById('home-week'),link=document.querySelector('[data-home-week-link]');
-      link.addEventListener('click',()=>{panel.open=true});
+    (()=>{const panel=document.getElementById('home-week');
       if(location.hash==='#home-week')panel.open=true;
       RNWeek.mount();
     })();
