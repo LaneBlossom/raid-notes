@@ -103,8 +103,31 @@
 .sc .bis-order{grid-column:1/-1}
 .sc .bis-controls{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
 .sc .bis-pieces{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px}
-.sc .bis-pieces div,.sc .bis-roster div{display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:5px 0}
+.sc .bis-pieces>div,.sc .bis-roster>div{display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:5px 0}
 .sc .bis-pieces dd{margin:0;text-align:right}.sc .bis-raid{color:var(--accent);font-weight:700}
 .sc .bis-roster{margin:6px 0 12px}.sc .bis-roster b{min-width:90px;overflow-wrap:anywhere}.sc .bis-roster select{max-width:45%}
 .sc .bis-order-list{margin-top:10px}.sc .bis-plan{columns:2;padding-inline-start:20px}.sc .bis-plan>li{break-inside:avoid}
 @media(max-width:780px){.sc .bis-layout{grid-template-columns:1fr}.sc .bis-plan{columns:1}}
+
+.sc .bis-detail-controls{margin-top:9px}
+.sc .bis-detail-controls label{display:inline-flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:5px;padding:4px 7px;cursor:pointer}
+.sc .bis-pieces>div{align-items:flex-start}
+.sc .bis-pieces dt{flex:0 0 2.4em;padding-top:3px}
+.sc .bis-pieces dd{min-width:0}
+.sc .bis-pieces-expanded{grid-template-columns:minmax(0,1fr)}
+.sc .bis-pieces-expanded dd,.sc .bis-pieces-expanded .bis-part{text-align:left;flex:1}
+.sc .bis-part{display:block}.sc .bis-part+.bis-part{margin-top:5px}
+.sc .bis-tip-box{display:inline-block;position:relative;max-width:100%}
+.sc #bisPanel button.bis-tip{font:inherit;color:inherit;padding:2px 5px;white-space:normal;line-height:1.35}
+.sc #bisPanel button.bis-item-label{background:transparent;border:0;text-align:inherit;text-decoration:underline dotted;text-underline-offset:3px}
+.sc .bis-item-full,.sc .bis-meld-note{display:block;color:var(--muted);text-align:inherit;margin-inline:5px}
+.sc .bis-tooltip{display:none;position:absolute;z-index:10;inset-block-start:100%;inset-inline-end:0;width:max-content;max-width:min(240px,70vw);white-space:normal;padding:6px 8px;background:var(--panel,var(--bg));color:var(--fg);border:1px solid var(--line);border-radius:5px;box-shadow:0 4px 12px #0004;text-align:left;line-height:1.4;pointer-events:none}
+.sc .bis-pieces-expanded .bis-tooltip{inset-inline-start:0;inset-inline-end:auto}
+.sc .bis-tip:is(:hover,:focus-visible,[aria-expanded=true])+.bis-tooltip{display:block}
+.sc .bis-melds,.sc .bis-meld-legend{display:flex;gap:3px 6px;flex-wrap:wrap;align-items:center}
+.sc .bis-melds{padding:2px 5px 5px}
+.sc .bis-meld-legend{margin-top:8px}
+.sc .bis-meld-legend span,.sc #bisPanel button.bis-safe-meld,.sc #bisPanel button.bis-overmeld{border:1px solid currentColor;border-radius:5px;padding:2px 6px}
+.sc .bis-meld-legend .bis-safe-meld,.sc #bisPanel button.bis-safe-meld{color:#08705f;background:#e0fbf3}
+.sc .bis-meld-legend .bis-overmeld,.sc #bisPanel button.bis-overmeld{color:#894000;background:#fff0d4}
+@media(max-width:550px){.sc .bis-pieces{grid-template-columns:1fr}.sc .bis-tooltip{max-width:65vw}}
