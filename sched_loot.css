@@ -1,7 +1,4 @@
 #lootView{container-type:inline-size}
-.sc .loot-rule{padding:8px 12px;border:1px solid var(--rn-ui-border,var(--line));border-radius:8px;margin:10px 0}
-.sc .loot-rule summary{cursor:pointer;color:var(--fg);font-weight:700}
-.sc .loot-rule p{margin:7px 0 3px;color:var(--muted)}
 .sc .loot-controls,.sc .loot-edit{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:12px 0}
 .sc .loot-controls label,.sc .loot-edit label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
 .sc .loot-edit label{min-width: min(100%, 190px);flex:1}
@@ -40,6 +37,37 @@
 .sc .loot-details{margin-bottom:10px}.sc .loot-details summary{cursor:pointer;font-weight:650}
 
 .sc .loot-matrix td{position:relative}
-.sc .loot-matrix .matrix-clear{display:inline-grid;place-items:center;min-width:22px;min-height:24px;margin-left:2px;padding:0 4px;font-size:.85rem;opacity:.78}
-.sc .loot-matrix .matrix-clear:is(:hover,:focus-visible){opacity:1}
+.sc .loot-matrix .matrix-tag{display:inline-block;position:relative;vertical-align:middle}
+.sc .loot-matrix [data-matrix-move]{cursor:grab}
+.sc .loot-matrix .moving-source{outline:2px solid var(--accent);outline-offset:-2px}
+.sc .matrix-move-status{font-size:.83rem;color:var(--accent);margin:4px 0}
+.sc .matrix-move-status:empty{display:none}
+#lootMatrix .loot-matrix .matrix-clear{
+  position:absolute;z-index:1;inset:-5px -6px auto auto;display:grid;place-items:center;
+  width:17px;height:17px;min-width:0;min-height:0;padding:0;margin:0;border-radius:50%;
+  line-height:1;font-size:12px;font-weight:700;color:var(--fg);background:var(--panel);border:1px solid var(--line)
+}
+#lootMatrix .loot-matrix .matrix-clear:is(:hover,:focus-visible){border-color:var(--accent)}
+#lootMatrix .loot-matrix .matrix-stamp{
+  position:absolute;left:50%;bottom:-3px;transform:translateX(-50%) rotate(-8deg);
+  color:var(--fg);background:var(--panel);border:1px solid currentColor;border-radius:2px;
+  font-size:8px;font-weight:900;letter-spacing:.045em;line-height:1.2;padding:1px 3px;filter:none;pointer-events:none
+}
+.sc .loot-matrix td.claimed .matrix-slot{padding-bottom:9px}
+#lootMatrix .loot-matrix tbody tr:not(:last-child)>:is(td,th){
+  border-bottom:2px solid color-mix(in srgb,var(--fg) 23%,var(--line))
+}
+#lootMatrix .loot-matrix .floor-start{border-inline-start:3px solid color-mix(in srgb,var(--fg) 34%,var(--line))}
+@media(pointer:coarse){
+  #lootMatrix .loot-matrix .matrix-clear{width:24px;height:24px;inset:-6px -8px auto auto}
+}
 .sc :is(.loot-stickers .loot-roll,.loot-matrix .rolling .matrix-slot){color:var(--fg);background:color-mix(in srgb,#ac77db 28%,var(--panel));border-color:#9676bf;font-weight:700}
+.sc .loot-stickers [data-matrix-stop]{cursor:pointer}.sc .loot-stickers [data-matrix-stop]:disabled{cursor:default;opacity:.5}
+
+.sc dialog.loot-roll-picker{
+  position:fixed;inset:auto;margin:0;padding:8px;max-width:min(420px,calc(100vw - 16px));max-height:calc(100vh - 16px);
+  overflow:auto;box-sizing:border-box
+}
+.sc dialog.loot-roll-picker .loot-stickers{margin:0}
+.sc dialog.loot-roll-picker .loot-stickers button{cursor:pointer}
+.sc dialog.loot-roll-picker::backdrop{background:transparent}

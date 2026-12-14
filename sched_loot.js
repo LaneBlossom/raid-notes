@@ -1,4 +1,4 @@
-const lootUI={team:'',tier:'m5',week:'all',floor:'all',member:'',data:null,load:0,edit:null,saving:false,sticker:'',matrixPage:0};
+const lootUI={team:'',tier:'m5',week:'all',floor:'all',member:'',data:null,load:0,edit:null,saving:false,sticker:'',move:null,matrixPage:0,paintQueue:[],painting:false};
 const lootTierByRaid=raid=>{const m=/^m(\d+)s$/.exec(raid||'');return m?(+m[1]<=4?'m1':+m[1]<=8?'m5':'m9'):'m5'};
 const lootFloorName=(n,tier=lootUI.tier)=>'M'+(+tier.slice(1)+n-1)+'S';
 const lootName=(uid,fallback='')=>{const m=team()?.members.find(x=>x.uid===uid);return m?nameOf(m):fallback||''};
@@ -8,7 +8,7 @@ const lootFloorOptions=selected=>Array.from({length:4},(_,i)=>lootOption(i+1,loo
 const lootPath=(tid,tier)=>'/api/teams/'+encodeURIComponent(tid)+'/loot/'+tier;
 function loadLoot(){
   const {team:tid,tier}=lootUI,id=++lootUI.load;
-  lootUI.data=null;$('#lootStatus').textContent='正在載入裝備分配…';$('#lootMatrix').innerHTML='';$('#lootList').innerHTML='';$('#lootAdd').hidden=true;$('#lootHistory').textContent='';
+  lootUI.data=null;lootUI.move=null;lootUI.paintQueue.length=0;$('#lootStatus').textContent='正在載入裝備分配…';$('#lootMatrix').innerHTML='';$('#lootList').innerHTML='';$('#lootAdd').hidden=true;$('#lootHistory').textContent='';
   if(!CLOUD){
     let record;
     try{record=JSON.parse(localStorage.getItem(lootKey(tid,tier))||'null')}catch{}
@@ -87,7 +87,7 @@ async function saveLoot(entries){
     if($('#lootDlg').open)$('#lootFormStatus').textContent=msg;else toast(msg);
     if(err.status===409&&lootUI.team===tid&&lootUI.tier===tier)loadLoot();
     return false;
-  }finally{lootUI.saving=false;$('#lootSave').disabled=false}
+  }finally{lootUI.saving=false;$('#lootSave').disabled=false;if(lootUI.paintQueue.length)queueMicrotask(drainMatrixPaint)}
 }
 $('#lootTier').addEventListener('change',e=>{
   Object.assign(lootUI,{tier:e.target.value,week:'all',floor:'all',member:'',sticker:'',matrixPage:0});loadLoot();
@@ -134,6 +134,7 @@ const matrixRole=m=>({t:'tank',h:'heal',d:'dps'}[ROLE(m?.slot||'SUB')]||'other')
 function matrixRecord(rows,w,f,item){return rows.find(r=>r.week===w&&r.floor===f&&r.item===item)}
 const weaponBox=r=>r.floor===4&&['武器','武器箱'].includes(r.item);
 const directWeapon=r=>r.floor===4&&r.item==='直武';
+const weaponUpgrade=r=>r.floor===3&&r.item==='強化藥';
 const rosterForWeapons=()=>matrixMembers().filter(m=>['t','h','d'].includes(ROLE(m.slot))).sort((a,b)=>Number(ROLE(b.slot)==='d')-Number(ROLE(a.slot)==='d')||matrixRank(a)-matrixRank(b));
 function afterWeaponDrop(rows,record,old){
   if(lootUI.tier!=='m5'||!directWeapon(record)||!record.got||record.got===old?.got)return rows;
@@ -153,29 +154,33 @@ function afterWeaponDrop(rows,record,old){
 function drawLootMatrix(){
   const el=$('#lootMatrix'), cols=matrixColumns(),d=lootUI.data;
   if(!cols){el.innerHTML='<p class="hint">固定掉落格目前先提供 M5～M8。其他組別仍可新增掉落與查看詳細紀錄。</p>';return}
-  const start=1+lootUI.matrixPage*8,end=Math.min(99,start+7);
-  const track=(w,f,item)=>{
+  const start=1+lootUI.matrixPage*8,end=Math.min(99,start+7),members=matrixMembers(),byId=new Map(members.map(m=>[m.uid,m]));
+  const track=(w,f,item,first)=>{
     const r=matrixRecord(d.entries,w,f,item), attr=w+'|'+f+'|'+item;
-    const m=matrixMembers().find(m=>m.uid===(r?.got||r?.plan));
+    const m=byId.get(r?.got||r?.plan);
     const who=lootName(r?.got||r?.plan,r?.gotName||r?.planName)||'';
     const status=r?.got?'已領取':r?.roll?'Roll':'預定';
     const cls=(r?.got?'claimed':r?.roll?'rolling':r?.plan?'planned':'')+' loot-role-'+matrixRole(m);
     const content=who?jav(m?.job)+esc(m?.slot||who):r?.roll?'Roll':'—';
     const tip=who?who+'・'+status+(d.canEdit?'（點一下'+(r.got?'取消已領':'標記已領')+'）':''):r?.roll?'Roll，點一下記錄誰拿到':'第 '+w+' 週・'+item;
-    return '<td data-loot-cell="'+esc(attr)+'" class="'+cls+'">'+
-      (d.canEdit?'<button type="button" class="matrix-slot" data-matrix-slot="'+esc(attr)+'" title="'+esc(tip)+'" aria-label="'+esc('第 '+w+' 週 '+lootFloorName(f)+' '+item+' '+tip)+'"'+(who?' aria-pressed="'+!!r.got+'"':'')+'>'+content+'</button>':
-        who||r?.roll?'<span title="'+esc(tip)+'">'+content+'</span>':'—')+
-      (d.canEdit&&!r?.got&&(r?.plan||r?.roll)?'<button type="button" class="matrix-clear" data-matrix-clear="'+esc(r.id)+'" aria-label="移除第 '+w+' 週 '+esc(item)+' 的預定" title="移除預定">×</button>':'')+'</td>';
+    const movable=d.canEdit&&!r?.got&&!!(r?.plan||r?.roll);
+    const marker=r?.got?'<span class="matrix-stamp" aria-hidden="true">CLAIMED</span>':'';
+    const button=d.canEdit?'<button type="button" class="matrix-slot" data-matrix-slot="'+esc(attr)+'" title="'+esc(tip)+'" aria-label="'+esc('第'+w+'週 '+lootFloorName(f)+' '+item+' '+tip)+'"'+
+      (movable?' draggable="true" data-matrix-move="'+esc(r.id)+'" aria-keyshortcuts="M"':'')+(who?' aria-pressed="'+!!r.got+'"':'')+'>'+content+'</button>':
+      (who||r?.roll?'<span title="'+esc(tip)+'">'+content+'</span>':'—');
+    const clear=movable?'<button type="button" class="matrix-clear" data-matrix-clear="'+esc(r.id)+'" aria-label="'+esc('移除第'+w+'週 '+item+'的標籤')+'" title="移除標籤">×</button>':'';
+    return '<td data-loot-cell="'+esc(attr)+'" class="'+cls+(first?' floor-start':'')+(lootUI.move?.id===r?.id&&movable?' moving-source':'')+'">'+
+      (movable||marker?'<span class="matrix-tag">'+button+clear+marker+'</span>':button)+'</td>';
   };
   const left=el.querySelector('.loot-matrix-scroll')?.scrollLeft||0;
-  el.innerHTML=(d.canEdit?'<p class="hint">拖團員名牌進物品格，或先點名牌再點格子。點格內名牌可標記已領（反灰），再點恢復。點 × 拿掉未領名牌；Roll 可記錄得主。直武請標記已領，武器箱才會遞補。</p><div class="loot-stickers" role="group" aria-label="團員名牌">'+
-    matrixMembers().map(m=>'<button type="button" draggable="true" class="loot-role-'+matrixRole(m)+'" data-loot-sticker="'+esc(m.uid)+'" aria-pressed="'+(lootUI.sticker===m.uid)+'">'+jav(m.job)+'<strong>'+esc(m.slot)+'</strong> '+esc(nameOf(m))+'</button>').join('')+'<button type="button" draggable="true" class="loot-roll" data-loot-sticker="roll" aria-pressed="'+(lootUI.sticker==='roll')+'">Roll</button></div><div class="loot-suggest"><button type="button" class="pri" data-matrix-suggest>套用建議分配</button><small>只填這 8 週的空格：先排拿得較少的人；武器箱獨立排序，DD 優先。坐騎用 Roll，直武手填。</small></div>':'')+
+  el.innerHTML=(d.canEdit?'<p class="hint">拖曳標籤分配，或先選上方一張再連點多格。已放的標籤能再拖到別格；手機可長按後點目的格。點格內標籤標記已領，小 × 移除未領標籤。</p><p class="matrix-move-status" role="status">'+esc(lootSelectionLabel())+'</p><div class="loot-stickers" role="group" aria-label="成員標籤">'+
+    members.map(m=>'<button type="button" draggable="true" class="loot-role-'+matrixRole(m)+'" data-loot-sticker="'+esc(m.uid)+'" aria-pressed="'+(lootUI.sticker===m.uid)+'">'+jav(m.job)+'<strong>'+esc(m.slot)+'</strong> '+esc(nameOf(m))+'</button>').join('')+'<button type="button" draggable="true" class="loot-roll" data-loot-sticker="roll" aria-pressed="'+(lootUI.sticker==='roll')+'">Roll</button><button type="button" data-matrix-stop aria-keyshortcuts="Escape"'+(!lootUI.sticker&&!lootUI.move?' disabled':'')+'>取消選取</button></div><div class="loot-suggest"><button type="button" class="pri" data-matrix-suggest>套用建議分配</button><small>只填這 8 週的空格：強化藥優先給 D1／D2，跳過已排武器的團員；直武手填。</small></div>':'')+
     '<div class="loot-matrix-pager"><button type="button" data-matrix-page="-1"'+(!lootUI.matrixPage?' disabled':'')+'>前 8 週</button><b>第 '+start+'～'+end+' 週</b><button type="button" data-matrix-page="1"'+(end>=99?' disabled':'')+'>後 8 週</button></div>'+
     '<div class="loot-matrix-scroll" tabindex="0" aria-label="逐週裝備表，可左右捲動"><table class="loot-matrix"><thead><tr><th rowspan="2" scope="col">週次</th>'+
-    cols.map((items,i)=>'<th colspan="'+items.length+'" scope="colgroup">'+lootFloorName(i+1)+'</th>').join('')+
-    '</tr><tr>'+cols.flat().map(item=>'<th scope="col">'+esc(item)+'</th>').join('')+'</tr></thead><tbody>'+
-    Array.from({length:end-start+1},(_,i)=>{const w=start+i;return '<tr><th scope="row">第 '+w+' 週</th>'+cols.map((items,f)=>items.map(item=>track(w,f+1,item)).join('')).join('')+'</tr>'}).join('')+
-    '</tbody><tfoot><tr><th scope="row">本頁已領</th>'+cols.map((items,f)=>items.map(item=>'<td>'+d.entries.filter(r=>r.got&&r.floor===f+1&&r.item===item&&r.week>=start&&r.week<=end).length+'</td>').join('')).join('')+'</tr></tfoot></table></div>';
+    cols.map((items,i)=>'<th class="floor-start" colspan="'+items.length+'" scope="colgroup">'+lootFloorName(i+1)+'</th>').join('')+
+    '</tr><tr>'+cols.flatMap(items=>items.map((item,i)=>'<th'+(i===0?' class="floor-start"':'')+' scope="col">'+esc(item)+'</th>')).join('')+'</tr></thead><tbody>'+
+    Array.from({length:end-start+1},(_,i)=>{const w=start+i;return '<tr><th scope="row">第 '+w+' 週</th>'+cols.map((items,f)=>items.map((item,i)=>track(w,f+1,item,i===0)).join('')).join('')+'</tr>'}).join('')+
+    '</tbody><tfoot><tr><th scope="row">本頁已領</th>'+cols.map((items,f)=>items.map((item,i)=>'<td'+(i===0?' class="floor-start"':'')+'>'+d.entries.filter(r=>r.got&&r.floor===f+1&&r.item===item&&r.week>=start&&r.week<=end).length+'</td>').join('')).join('')+'</tr></tfoot></table></div>';
   el.querySelector('.loot-matrix-scroll').scrollLeft=left;
 }
 async function matrixAssign(attr,uid){
@@ -191,48 +196,190 @@ async function matrixAssign(attr,uid){
   }
   const base=r||{id:crypto.randomUUID(),week,floor,item,note:'',got:'',gotName:''};
   if(r?.roll&&uid!=='roll'){
-    if(!confirm('記錄 '+nameOf(m)+' Roll 到「'+item+'」？'))return;
     const result={...base,got:uid,gotName:nameOf(m)};
-    if(await saveLoot(afterWeaponDrop(d.entries.map(x=>x.id===r.id?result:x),result,r))){lootUI.sticker='';drawLootMatrix()}
-    return;
+    return saveLoot(afterWeaponDrop(d.entries.map(x=>x.id===r.id?result:x),result,r));
   }
   if(r?.plan&&!confirm('要把「'+item+'」改成 '+(uid==='roll'?'Roll':nameOf(m))+'？'))return;
   const n=uid==='roll'?{...base,plan:'',planName:'',roll:true}:{...base,plan:uid,planName:nameOf(m),roll:false};
-  if(await saveLoot(r?d.entries.map(x=>x.id===r.id?n:x):[...d.entries,n])){lootUI.sticker='';drawLootMatrix()}
+  return saveLoot(r?d.entries.map(x=>x.id===r.id?n:x):[...d.entries,n]);
 }
 const matrix=$('#lootMatrix');
+const rollPicker=document.createElement('dialog');
+rollPicker.className='loot-roll-picker';
+rollPicker.setAttribute('aria-label','選擇 Roll 得主');
+matrix.after(rollPicker);
+let rollTarget=null;
+function openRollPicker(b,r){
+  if(rollPicker.open||lootUI.saving)return;
+  const people=matrixMembers();
+  if(!people.length){toast('沒有可選的團員。');return}
+  const anchor=b.getBoundingClientRect();
+  rollTarget={id:r.id,attr:b.dataset.matrixSlot,team:lootUI.team,tier:lootUI.tier};
+  rollPicker.innerHTML='<div class="loot-stickers">'+people.map(m=>
+    '<button type="button" class="loot-role-'+matrixRole(m)+'" data-roll-winner="'+esc(m.uid)+'">'+
+    jav(m.job)+'<strong>'+esc(m.slot)+'</strong> '+esc(nameOf(m))+'</button>').join('')+'</div>';
+  rollPicker.showModal();
+  const size=rollPicker.getBoundingClientRect(),left=Math.min(anchor.left,innerWidth-size.width-8);
+  const top=anchor.bottom+size.height+6<=innerHeight-8?anchor.bottom+6:anchor.top-size.height-6;
+  rollPicker.style.left=Math.max(8,left)+'px';rollPicker.style.top=Math.max(8,top)+'px';
+  rollPicker.querySelector('button')?.focus({preventScroll:true});
+}
+rollPicker.addEventListener('close',()=>{rollTarget=null});
+rollPicker.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-roll-winner]');
+  if(!b){
+    const q=rollPicker.getBoundingClientRect();
+    if(e.target===rollPicker&&(e.clientX<q.left||e.clientX>q.right||e.clientY<q.top||e.clientY>q.bottom))rollPicker.close();
+    return;
+  }
+  if(lootUI.saving||!lootUI.data?.canEdit)return;
+  const target=rollTarget;
+  const r=lootUI.data.entries.find(r=>r.id===target?.id);
+  if(!r?.roll||r.got||target.team!==lootUI.team||target.tier!==lootUI.tier||[r.week,r.floor,r.item].join('|')!==target.attr){
+    rollPicker.close();toast('Roll 格已變更，請重新選一次。');return;
+  }
+  const uid=b.dataset.rollWinner;rollPicker.close();
+  await matrixAssign(target.attr,uid);
+});
+
+const lootMime='application/x-raidnotes-loot',moveMime='application/x-raidnotes-loot-move';
+const moveFrom=b=>({id:b.dataset.matrixMove,from:b.dataset.matrixSlot,team:lootUI.team,tier:lootUI.tier});
+const moveStatus='選一格移入；有未領標籤的格子會互換。';
+function lootSelectionLabel(){
+  if(lootUI.move)return moveStatus;
+  if(!lootUI.sticker)return '';
+  const m=matrixMembers().find(x=>x.uid===lootUI.sticker);
+  return '已選「'+(lootUI.sticker==='roll'?'Roll':m?m.slot+' '+nameOf(m):'團員')+'」，可連點多格。';
+}
+function paintLootSelection(){
+  matrix.querySelectorAll('[data-loot-sticker]').forEach(n=>n.setAttribute('aria-pressed',String(n.dataset.lootSticker===lootUI.sticker)));
+  matrix.querySelectorAll('[data-matrix-move]').forEach(n=>n.closest('td').classList.toggle('moving-source',lootUI.move?.id===n.dataset.matrixMove));
+  const stop=matrix.querySelector('[data-matrix-stop]');if(stop)stop.disabled=!lootUI.sticker&&!lootUI.move;
+  const status=matrix.querySelector('.matrix-move-status');if(status)status.textContent=lootSelectionLabel();
+}
+function pickLootMove(move){lootUI.move=move;lootUI.sticker='';paintLootSelection()}
+function queueMatrixAssign(attr,uid){
+  if(!uid||!lootUI.data?.canEdit)return;
+  lootUI.paintQueue.push({team:lootUI.team,tier:lootUI.tier,attr,uid});
+  void drainMatrixPaint();
+}
+async function drainMatrixPaint(){
+  if(lootUI.saving||lootUI.painting)return;
+  lootUI.painting=true;
+  try{
+    while(lootUI.paintQueue.length){
+      const job=lootUI.paintQueue.shift();
+      if(job.team!==lootUI.team||job.tier!==lootUI.tier||!lootUI.data?.canEdit)continue;
+      if(await matrixAssign(job.attr,job.uid)===false){lootUI.paintQueue.length=0;break}
+    }
+  }finally{lootUI.painting=false}
+}
+function lootCoords(attr){
+  const [w,f,item]=String(attr||'').split('|'),week=+w,floor=+f;
+  if(!Number.isInteger(week)||week<1||week>99||!matrixColumns()?.[floor-1]?.includes(item))return null;
+  return {week,floor,item};
+}
+async function matrixMove(move,attr){
+  const d=lootUI.data,to=lootCoords(attr);
+  if(!d?.canEdit||lootUI.saving||!move||!to||move.team!==lootUI.team||move.tier!==lootUI.tier||move.from===attr)return;
+  const a=d.entries.find(r=>r.id===move.id);
+  if(!a||a.got||!(a.plan||a.roll)||[a.week,a.floor,a.item].join('|')!==move.from){toast('標籤已變更，請重新選一次。');pickLootMove(null);return}
+  const b=matrixRecord(d.entries,to.week,to.floor,to.item);
+  if(b?.got){toast('這格已領取，請選還沒領的格子。');return}
+  const blocksBox=(r,cell)=>r?.plan&&weaponBox(cell)&&d.entries.some(x=>directWeapon(x)&&x.got===r.plan);
+  if(blocksBox(a,to)||blocksBox(b,a)){toast('已拿到直武的團員不能再分配武器箱。');return}
+  const src={week:a.week,floor:a.floor,item:a.item,note:a.note||''};
+  const moved={...a,...to,note:b?.note||''};
+  const next=d.entries.filter(r=>r.id!==a.id&&r.id!==b?.id);
+  next.push(moved);
+  if(b?.plan||b?.roll)next.push({...b,...src});
+  else if(src.note)next.push({...src,id:b?.id||crypto.randomUUID(),plan:'',planName:'',got:'',gotName:''});
+  if(next.length>480){toast('分配表已滿，請先整理紀錄。');return}
+  if(await saveLoot(next)){pickLootMove(null);drawLootMatrix()}
+}
+const readyLoot=td=>td&&!td.classList.contains('claimed');
+const clearLootTarget=()=>matrix.querySelectorAll('.drop-ready').forEach(x=>x.classList.remove('drop-ready'));
 matrix.addEventListener('dragstart',e=>{
-  const b=e.target.closest('[data-loot-sticker]');if(!b||!lootUI.data?.canEdit)return;
-  e.dataTransfer.setData('application/x-raidnotes-loot',b.dataset.lootSticker);e.dataTransfer.effectAllowed='copy';
+  const b=e.target.closest('[data-matrix-move],[data-loot-sticker]');
+  if(!b||!lootUI.data?.canEdit||lootUI.saving)return;
+  pickLootMove(null);
+  if(b.dataset.matrixMove){e.dataTransfer.setData(moveMime,JSON.stringify(moveFrom(b)));e.dataTransfer.effectAllowed='move'}
+  else {e.dataTransfer.setData(lootMime,b.dataset.lootSticker);e.dataTransfer.effectAllowed='copy'}
 });
 matrix.addEventListener('dragover',e=>{
-  const td=e.target.closest('[data-loot-cell]');
-  if(td&&e.dataTransfer.types.includes('application/x-raidnotes-loot')){e.preventDefault();e.dataTransfer.dropEffect='copy';td.classList.add('drop-ready')}
+  const td=e.target.closest('[data-loot-cell]'),types=e.dataTransfer.types;
+  if(!types.includes(moveMime)&&!types.includes(lootMime))return;
+  clearLootTarget();
+  if(readyLoot(td)){e.preventDefault();e.dataTransfer.dropEffect=types.includes(moveMime)?'move':'copy';td.classList.add('drop-ready')}
 });
 matrix.addEventListener('dragleave',e=>{const td=e.target.closest('[data-loot-cell]');if(td&&!td.contains(e.relatedTarget))td.classList.remove('drop-ready')});
-matrix.addEventListener('dragend',()=>matrix.querySelectorAll('.drop-ready').forEach(x=>x.classList.remove('drop-ready')));
+matrix.addEventListener('dragend',clearLootTarget);
 matrix.addEventListener('drop',e=>{
-  const td=e.target.closest('[data-loot-cell]');if(!td)return;
-  e.preventDefault();td.classList.remove('drop-ready');matrixAssign(td.dataset.lootCell,e.dataTransfer.getData('application/x-raidnotes-loot'));
+  const td=e.target.closest('[data-loot-cell]'),types=e.dataTransfer.types;
+  if(!td||(!types.includes(moveMime)&&!types.includes(lootMime)))return;
+  e.preventDefault();clearLootTarget();
+  if(types.includes(moveMime)){
+    let move;try{move=JSON.parse(e.dataTransfer.getData(moveMime))}catch{return}
+    void matrixMove(move,td.dataset.lootCell);
+  }else queueMatrixAssign(td.dataset.lootCell,e.dataTransfer.getData(lootMime));
 });
+matrix.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&(lootUI.move||lootUI.sticker)){pickLootMove(null);return}
+  const b=e.target.closest('[data-matrix-move]');
+  if(b&&e.key.toLowerCase()==='m'&&lootUI.data?.canEdit&&!lootUI.saving){e.preventDefault();pickLootMove(moveFrom(b))}
+});
+let lootTouch=null,lootTouchTimer,lootIgnoreClick=null;
+const stopLootTouch=()=>{clearTimeout(lootTouchTimer);lootTouch=null;clearLootTarget()};
+matrix.addEventListener('touchstart',e=>{
+  const b=e.target.closest('[data-matrix-move]'),t=e.touches[0];
+  if(!b||e.touches.length!==1||!lootUI.data?.canEdit||lootUI.saving)return;
+  stopLootTouch();
+  lootTouch={move:moveFrom(b),x:t.clientX,y:t.clientY,armed:false};
+  lootTouchTimer=setTimeout(()=>{if(lootTouch){lootTouch.armed=true;pickLootMove(lootTouch.move)}},360);
+},{passive:true});
+matrix.addEventListener('touchmove',e=>{
+  const d=lootTouch,t=e.touches[0];if(!d||!t)return;
+  if(!d.armed){if(Math.hypot(t.clientX-d.x,t.clientY-d.y)>9)stopLootTouch();return}
+  if(e.cancelable)e.preventDefault();
+  clearLootTarget();
+  const td=document.elementFromPoint(t.clientX,t.clientY)?.closest('[data-loot-cell]');
+  if(matrix.contains(td)&&readyLoot(td))td.classList.add('drop-ready');
+},{passive:false});
+matrix.addEventListener('touchend',e=>{
+  const d=lootTouch,t=e.changedTouches[0];if(!d)return;
+  stopLootTouch();if(!d.armed||!t)return;
+  if(e.cancelable)e.preventDefault();
+  lootIgnoreClick={id:d.move.id,until:Date.now()+500};
+  const td=document.elementFromPoint(t.clientX,t.clientY)?.closest('[data-loot-cell]');
+  if(matrix.contains(td)&&td.dataset.lootCell!==d.move.from)void matrixMove(d.move,td.dataset.lootCell);
+  else if(!td&&Math.hypot(t.clientX-d.x,t.clientY-d.y)>9)pickLootMove(null);
+});
+matrix.addEventListener('touchcancel',()=>{if(lootTouch?.armed)pickLootMove(null);stopLootTouch()});
 matrix.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b||!lootUI.data)return;
   if(b.dataset.matrixPage){lootUI.matrixPage=Math.max(0,Math.min(12,lootUI.matrixPage+Number(b.dataset.matrixPage)));drawLootMatrix();return}
-  if(!lootUI.data.canEdit||lootUI.saving)return;
+  if(!lootUI.data.canEdit)return;
+  if(lootIgnoreClick?.id&&lootIgnoreClick.id===b.dataset.matrixMove&&Date.now()<lootIgnoreClick.until)return;
+  if(b.hasAttribute('data-matrix-stop')){pickLootMove(null);return}
   if(b.dataset.lootSticker){
+    lootUI.move=null;
     lootUI.sticker=lootUI.sticker===b.dataset.lootSticker?'':b.dataset.lootSticker;
-    matrix.querySelectorAll('[data-loot-sticker]').forEach(n=>n.setAttribute('aria-pressed',String(n.dataset.lootSticker===lootUI.sticker)));
+    paintLootSelection();
     return;
   }
+  if(b.dataset.matrixSlot&&lootUI.sticker){queueMatrixAssign(b.dataset.matrixSlot,lootUI.sticker);return}
+  if(lootUI.saving)return;
   if(b.dataset.matrixClear){
     const d=lootUI.data,r=d.entries.find(x=>x.id===b.dataset.matrixClear);
+    if(lootUI.move?.id===r?.id)pickLootMove(null);
     if(r&&!r.got)await saveLoot(d.entries.flatMap(x=>x.id!==r.id?[x]:x.note?[{...x,plan:'',planName:'',roll:false}]:[]));
     return;
   }
   if(b.dataset.matrixSlot){
     const [w,f,item]=b.dataset.matrixSlot.split('|');
-    if(lootUI.sticker){matrixAssign(b.dataset.matrixSlot,lootUI.sticker);return}
+    if(lootUI.move){if(lootUI.move.from===b.dataset.matrixSlot)pickLootMove(null);else await matrixMove(lootUI.move,b.dataset.matrixSlot);return}
     const r=matrixRecord(lootUI.data.entries,+w,+f,item);
+    if(r?.roll&&!r.got){openRollPicker(b,r);return}
     if(!r?.got&&!r?.plan){if(r)editLoot(r);else toast('先選上方的團員名牌，再點這一格。');return}
     const n={...r,got:r.got?'':r.plan,gotName:r.got?'':lootName(r.plan,r.planName)};
     await saveLoot(afterWeaponDrop(lootUI.data.entries.map(x=>x.id===r.id?n:x),n,r));return;
@@ -245,7 +392,7 @@ async function matrixSuggest(){
   const rows=d.entries.slice(),start=1+lootUI.matrixPage*8,end=Math.min(99,start+7),add=[];
   const given=(r,uid)=>(r.got||r.plan)===uid;
   for(let w=start;w<=end;w++)for(let f=1;f<=cols.length;f++)for(const item of cols[f-1]){
-    if(item==='直武'||matrixRecord(rows,w,f,item)||rows.length>=480)continue;
+    if(item==='直武'||weaponUpgrade({floor:f,item})||matrixRecord(rows,w,f,item)||rows.length>=480)continue;
     if(item==='坐騎'){
       const r={id:crypto.randomUUID(),week:w,floor:f,item,plan:'',planName:'',note:'',got:'',gotName:'',roll:true};
       add.push(r);rows.push(r);continue;
@@ -260,7 +407,19 @@ async function matrixSuggest(){
     const m=pool[0],r={id:crypto.randomUUID(),week:w,floor:f,item,plan:m.uid,planName:nameOf(m),note:'',got:'',gotName:''};
     add.push(r);rows.push(r);
   }
+  // Schedule weapon coffers first so that a same-week coffer and ester do not go to the same player.
+  const drug=cols[2].find(item=>weaponUpgrade({floor:3,item}));
+  const firstDps=m=>/^D[12]$/.test(m.slot)?0:ROLE(m.slot)==='d'?1:2;
+  const priority=[...members].sort((a,b)=>firstDps(a)-firstDps(b)||matrixRank(a)-matrixRank(b));
+  if(drug)for(let w=start;w<=end&&rows.length<480;w++){
+    if(matrixRecord(rows,w,3,drug))continue;
+    const m=priority.find(m=>!rows.some(r=>(weaponUpgrade(r)&&given(r,m.uid))||
+      (directWeapon(r)&&r.got===m.uid)||(weaponBox(r)&&(r.got===m.uid||(r.week<=w&&r.plan===m.uid)))));
+    if(!m)continue;
+    const r={id:crypto.randomUUID(),week:w,floor:3,item:drug,plan:m.uid,planName:nameOf(m),note:'',got:'',gotName:''};
+    add.push(r);rows.push(r);
+  }
   if(!add.length)return toast('這 8 週沒有需要再排的空格。');
   if(!confirm('套用第 '+start+'～'+end+' 週的 '+add.length+' 筆建議？已有的分配不會改，也不會標記已領。'))return;
-  if(await saveLoot(rows)){lootUI.sticker='';drawLootMatrix()}
+  await saveLoot(rows);
 }
