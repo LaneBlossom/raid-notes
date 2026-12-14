@@ -119,21 +119,23 @@ window.RNAvailability=(()=>{
     if(!changes.size)return {error:unresolved.join(' ')||'請補要改的日期，和幾點到幾點。'};
     return {rows,changed:[...changes.keys()],unresolved};
   }
-  function mount(el,{get,commit,TZ,overview=false}){
+  function mount(el,{get,commit,TZ,overview=false,inlineDay=false}){
     let prev='',busy=false,openDay=null,preview=null;
     const panelId=el.id+'-day-editor';
     if(overview)el.classList.add('rn-av-overview');
+    if(overview&&inlineDay)el.classList.add('rn-av-inline');
     const opt=(k,v,from,to)=>{let s='';for(let m=from;m<=to;m+=STEP)s+='<'+'option value="'+m+'"'+(m===v?' selected':'')+'>'+esc(TZ.axis(k,m))+'</option>';return s};
     const range=(k,f,t)=>TZ.weekRange(k,f,t);
     function make(k,w){
       const name='週'+WD[k],f=w.from,t=w.to>f?w.to:Math.min(MAX,f+STEP),lo=Math.min(960,f);
       const buttons='<option value="">選日期</option><option value="wd">平日</option><option value="we">週末</option><option value="all">每天</option>'+WD.map((n,i)=>i===k?'':'<option value="'+i+'">週'+n+'</option>').join('');
       const h=['from','to'].map((d,i)=>'<input type="range" data-av-handle="'+d+'" min="'+lo+'" max="'+MAX+'" step="'+STEP+'" value="'+(i?t:f)+'" aria-label="'+name+(i?' 結束時間':' 開始時間')+'">').join('');
-      return '<div class="rn-av-day" data-av-row="'+k+'"'+(overview?' id="'+panelId+'"':'')+'><div class="rn-av-title"><div class="rn-av-when"><b>'+(overview?'編輯 ':'')+name+'</b><span data-av-summary>'+esc(w.on?range(k,f,t):'不排時段')+'</span></div><button type="button" data-av-off '+(w.on?'':'disabled')+'>不排這天</button></div>'+
-       '<div class="rn-av-range" data-lo="'+lo+'"><div class="rn-av-rail"><span></span></div>'+h+'</div>'+
-       '<div class="rn-av-inputs"><label>開始<select data-av-from aria-label="'+name+' 開始">'+opt(k,f,0,MAX-STEP)+'</select></label>'+
+      const rail='<div class="rn-av-range" data-lo="'+lo+'"><div class="rn-av-rail"><span></span></div>'+h+'</div>';
+      const inputs='<div class="rn-av-inputs"><label>開始<select data-av-from aria-label="'+name+' 開始">'+opt(k,f,0,MAX-STEP)+'</select></label>'+
        '<label>結束<select data-av-to aria-label="'+name+' 結束">'+opt(k,t,f+STEP,MAX)+'</select></label><button type="button" data-av-apply>套用</button>'+
-       '<div class="rn-av-copy"><label>複製到<select data-av-dest aria-label="'+name+' 複製到其他天" '+(w.on?'':'disabled')+'>'+buttons+'</select></label><button type="button" data-av-copy disabled>複製</button></div></div></div>';
+       '<div class="rn-av-copy"><label>複製到<select data-av-dest aria-label="'+name+' 複製到其他天" '+(w.on?'':'disabled')+'>'+buttons+'</select></label><button type="button" data-av-copy disabled>複製</button></div></div>';
+      return '<div class="rn-av-day" data-av-row="'+k+'"'+(overview?' id="'+panelId+'"':'')+'><div class="rn-av-title"><div class="rn-av-when"><b>'+(overview?'編輯 ':'')+name+'</b><span data-av-summary>'+esc(w.on?range(k,f,t):'不排時段')+'</span></div><button type="button" data-av-off '+(w.on?'':'disabled')+'>不排這天</button></div>'+
+       (inlineDay?inputs+rail:rail+inputs)+'</div>';
     }
     function draw(row,f,t,preview){
       const k=+row.dataset.avRow,rail=row.querySelector('.rn-av-range'),hs=rail.querySelectorAll('input');
@@ -157,9 +159,9 @@ window.RNAvailability=(()=>{
           const {on,from,to}=w[k],pct=m=>Math.max(0,Math.min(100,(m-lo)/(MAX-lo)*100));
           const label=on?range(k,from,to):'不排時段';
           const selected=openDay===k;
-          return `<li><button type="button" data-av-day="${k}" aria-expanded="${selected}" aria-controls="${panelId}"${preview?' disabled':''}${preview?.changed.includes(k)?' data-av-changed':''}><b>週${WD[k]}</b><span class="rn-av-mini" aria-hidden="true">${on?`<i style="left:${pct(from)}%;right:${100-pct(to)}%"></i>`:''}</span><span class="rn-av-mini-label">${esc(label)}</span><span class="rn-av-mini-pen" aria-hidden="true"><i class="ic ic-pen"></i></span></button></li>`;
+          return `<li><button type="button" data-av-day="${k}" aria-expanded="${selected}" aria-controls="${panelId}"${preview?' disabled':''}${preview?.changed.includes(k)?' data-av-changed':''}><b>週${WD[k]}</b><span class="rn-av-mini" aria-hidden="true">${on?`<i style="left:${pct(from)}%;right:${100-pct(to)}%"></i>`:''}</span><span class="rn-av-mini-label">${esc(label)}</span><span class="rn-av-mini-pen" aria-hidden="true"><i class="ic ic-pen"></i></span></button>${inlineDay&&selected?make(k,w[k]):''}</li>`;
         }).join('');
-        el.innerHTML='<ul class="rn-av-mini-week" aria-label="整週可參團時段">'+bars+'</ul>'+(openDay===null?'<div id="'+panelId+'" hidden></div>':make(openDay,w[openDay]));
+        el.innerHTML='<ul class="rn-av-mini-week" aria-label="整週可參團時段">'+bars+'</ul>'+(openDay===null?'<div id="'+panelId+'" hidden></div>':inlineDay?'':make(openDay,w[openDay]));
       }else el.innerHTML=ORDER.map(k=>make(k,w[k])).join('');
       el.querySelectorAll('[data-av-row]').forEach(row=>{const i=+row.dataset.avRow;if(!w[i].on)row.dataset.off='1';draw(row,w[i].from,w[i].to,false)});
     }

@@ -414,6 +414,7 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
 #tplCard .weekly-summary-text .hint:not([hidden]){display:block;margin-top:2px}
 #tplCard[data-needs-weekly]:not([open]) .tplgo{background:var(--accent);color:var(--bg);padding:5px 8px;border-radius:4px;white-space:nowrap}
 #tplCard .tpls{width:100%}
+#tplCard [data-fixed-time][aria-pressed="true"]{color:var(--fg);background:color-mix(in srgb,var(--accent) 14%,var(--surface));border-color:var(--accent);box-shadow:inset 0 -2px var(--accent);font-weight:800}
 .sc .practice-clock{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
 .sc .practice-steps{display:inline-flex;flex-direction:column}
 #sug .practice-steps button{min-width:28px;min-height:24px;padding:0 3px;font-size:.63rem;line-height:1;border-radius:3px}
@@ -1129,9 +1130,9 @@ function bindBar(el,cb){let a=null,b=null;
       if(on){if(m<f)cb(m,to);else if(m>=to)cb(f,m+STEP);else{a=null;paint();return}}else cb(m,Math.min(SPAN,m+240))}
     else cb(lo+s*STEP,lo+(t+1)*STEP);a=null};
   el.addEventListener('pointerup',end);el.addEventListener('pointercancel',()=>{a=null;paint()})}
-const fixedTeamWeekUI=RNAvailability.mount($('#fixedTeamEditor'),{TZ,get:()=>ownTeamAvail().weekly??mine().weekly,commit:(w,msg)=>commitFixedAvailability({weekly:w},msg)});
-const fixedAccountWeekUI=RNAvailability.mount($('#fixedAccountEditor'),{TZ,get:()=>mine().weekly,commit:commitAccountWeekly});
-const personalWeekUI=RNAvailability.mount($('#personalWeeklyEditor'),{TZ,get:()=>mine().weekly,commit:commitAccountWeekly});
+const fixedTeamWeekUI=RNAvailability.mount($('#fixedTeamEditor'),{TZ,overview:true,inlineDay:true,get:()=>ownTeamAvail().weekly??mine().weekly,commit:(w,msg)=>commitFixedAvailability({weekly:w},msg)});
+const fixedAccountWeekUI=RNAvailability.mount($('#fixedAccountEditor'),{TZ,overview:true,inlineDay:true,get:()=>mine().weekly,commit:commitAccountWeekly});
+const personalWeekUI=RNAvailability.mount($('#personalWeeklyEditor'),{TZ,overview:true,inlineDay:true,get:()=>mine().weekly,commit:commitAccountWeekly});
 let savingAccountWeek=false,savingFixedWeek=false;
 async function commitAccountWeekly(w,msg){
   if(savingAccountWeek)return false;
@@ -1190,7 +1191,9 @@ function switchPersonalTime(open){
   if(open){$('#myWeekTZ').textContent='顯示與填寫：'+zoneHint();personalWeekUI.render()}
 }
 document.querySelectorAll('[data-my-settings]').forEach(b=>b.addEventListener('click',()=>switchPersonalTime(b.dataset.mySettings==='weekly')));
+let weeklyEditorTeam;
 function renderTpl(){
+  if(weeklyEditorTeam!==db.cur){weeklyEditorTeam=db.cur;fixedTeamWeekUI.collapse()}
   const own=ownTeamAvail(),w=RNAvailability.clone(own.weekly??mine().weekly),el=$('#tplSum'),on=WD.map((n,k)=>[n,w[k],k]).filter(x=>x[1].on);
   el.textContent=on.length?on.map(([n,x,k])=>'週'+n+' '+TZ.weekRange(k,x.from,x.to)).join('・'):'還沒填';
   el.className=on.length?'tpls':'tpls empty';
@@ -1205,7 +1208,7 @@ function renderTpl(){
   $('#dayOpenWeekly').textContent=teamOverride?'設定本團的每週時間':'設定平常能玩的時間';
   $('#fixedTimeMode').textContent=own.weekly?'本團已自訂；不影響帳號或其他團。':'目前沿用平常能玩的時間；可在這裡縮短或停用某天。';
   $('#fixedUseDefault').disabled=!own.weekly;
-  $('#fixedWeekTZ').textContent='顯示與填寫：'+zoneHint()+'。桌機可拉左右把手；手機請用下拉。';
+  $('#fixedWeekTZ').textContent='顯示與填寫：'+zoneHint()+'。點日期再編輯。';
   fixedTeamWeekUI.render();fixedAccountWeekUI.render();
 }
 

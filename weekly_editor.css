@@ -21,25 +21,29 @@ html body main .rn-av-switch button[aria-pressed=true]{background:var(--st-bg,va
 html body main .rn-av-when{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 7px}
 
 /* Compact weekly overview: all seven days share a short, comparable scale. */
-html body .pl #tpl.rn-av-overview{max-width:43rem}
-html body .pl #tpl .rn-av-mini-week{list-style:none;display:grid;gap:3px;padding:0;margin:0}
-html body .pl #tpl .rn-av-mini-week button{
+html body :is(.pl #tpl,.sc .rn-av-inline).rn-av-overview{max-width:43rem}
+html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-mini-week{list-style:none;display:grid;gap:3px;padding:0;margin:0}
+html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-mini-week > li > button{
   display:grid;grid-template-columns:2.3em minmax(2.3em,1fr) minmax(9em,auto) 1em;
   align-items:center;gap:.6em;width:100%;min-height:30px;padding:3px 8px;text-align:start;
   font-size:13px;line-height:1.2;background:var(--panel);color:var(--fg);border:1px solid var(--line);
 }
-html body .pl #tpl .rn-av-mini-week button[aria-expanded=true]{border-color:var(--accent);background:var(--chip)}
-html body .pl #tpl .rn-av-mini-week button:hover{border-color:var(--accent)}
-html body .pl #tpl .rn-av-mini{position:relative;height:7px;border-radius:6px;background:var(--chip,var(--surface));box-shadow:inset 0 0 0 1px var(--line)}
-html body .pl #tpl .rn-av-mini i{position:absolute;inset-block:0;border-radius:inherit;background:var(--accent)}
-html body .pl #tpl .rn-av-mini-label{justify-self:start;font-variant-numeric:tabular-nums}
-html body .pl #tpl .rn-av-mini-pen{color:var(--accent)}
-html body .pl #tpl .rn-av-day{padding:9px 10px;margin-top:7px;border:1px solid var(--line);background:var(--panel);border-radius:8px}
-html body .pl #tpl .rn-av-range{max-width:30rem}
+html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-mini-week > li > button[aria-expanded=true]{border-color:var(--accent);background:var(--chip)}
+html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-mini-week > li > button:hover{border-color:var(--accent)}
+html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-mini{position:relative;height:7px;border-radius:6px;background:var(--chip,var(--surface));box-shadow:inset 0 0 0 1px var(--line)}
+html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-mini i{position:absolute;inset-block:0;border-radius:inherit;background:var(--accent)}
+html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-mini-label{justify-self:start;font-variant-numeric:tabular-nums}
+html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-mini-pen{color:var(--accent)}
+html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-day{padding:9px 10px;margin-top:7px;border:1px solid var(--line);background:var(--panel);border-radius:8px}
+html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-range{max-width:30rem}
 @media (min-width:700px) and (pointer:fine){
-  html body .pl #tpl .rn-av-day :is(select,button){min-height:32px!important;font-size:14px!important}
+  html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-day :is(select,button){min-height:32px!important;font-size:14px!important}
 }
 @media (max-width:650px),(pointer:coarse){
-  html body .pl #tpl .rn-av-mini-week button{min-height:44px}
-  html body .pl #tpl .rn-av-range{display:none}
+  html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-mini-week > li > button{min-height:44px}
+  html body :is(.pl #tpl,.sc .rn-av-inline) .rn-av-range{display:none}
 }
+
+html body .sc .rn-av-inline .rn-av-mini-week > li{min-width:0}
+html body .sc .rn-av-inline .rn-av-mini-week > li > button{grid-template-columns:2.3em minmax(1.4em,1fr) minmax(0,auto) 1em}
+html body .sc .rn-av-inline .rn-av-day{margin:4px 0}
