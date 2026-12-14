@@ -30,6 +30,7 @@ function renderLoot(){
 }
 function drawLoot(){
   if(!lootUI.data||db.cur!==lootUI.team)return;
+  if(PAGE==='bis'){renderBisPage();return}
   drawLootMatrix();
   const d=lootUI.data, rows=d.entries, weeks=[...new Set(rows.map(r=>r.week))].sort((a,b)=>b-a);
   const ppl=new Map(team().members.map(m=>[m.uid,nameOf(m)]));
@@ -69,15 +70,15 @@ function editLoot(row){
   $('#lootNote').value=row?.note||'';$('#lootFormStatus').textContent='';
   $('#lootDlg').showModal();
 }
-async function saveLoot(entries){
+async function saveLoot(entries, recommendation){
   const {team:tid,tier,data}=lootUI;
   if(!data?.canEdit||lootUI.saving)return false;
   lootUI.saving=true;$('#lootSave').disabled=true;
   try{
     let next;
-    if(CLOUD)next=await api('PUT',lootPath(tid,tier),{revision:data.revision,entries});
+    if(CLOUD)next=await api('PUT',lootPath(tid,tier),{revision:data.revision,entries,...(recommendation?{recommendation}:{})});
     else{
-      next={revision:data.revision+1,entries,canEdit:true};
+      next={revision:data.revision+1,entries,canEdit:true,recommendation:recommendation||data.recommendation};
       localStorage.setItem(lootKey(tid,tier),JSON.stringify(next));
     }
     if(lootUI.team===tid&&lootUI.tier===tier){lootUI.data=next;drawLoot()}
@@ -147,7 +148,46 @@ async function classifyDirectWeapon(record,old,force=false){
   return match?{...record,weaponMatch:match}:null;
 }
 const weaponUpgrade=r=>r.floor===3&&r.item==='強化藥';
-const rosterForWeapons=()=>matrixMembers().filter(m=>['t','h','d'].includes(ROLE(m.slot))).sort((a,b)=>Number(ROLE(b.slot)==='d')-Number(ROLE(a.slot)==='d')||matrixRank(a)-matrixRank(b));
+const lootRoster=()=>matrixMembers().filter(m=>['t','h','d'].includes(ROLE(m.slot)));
+const lootConfig=(d=lootUI.data)=>d?.recommendation||{firstClear:[null,null,null,null],teamDps:null,gains:{}};
+const lootGainKey=(f,item)=>f+':'+item;
+const lootDpsItem=item=>!['坐騎','直武'].includes(item);
+const lootReady=(c,w,f)=>Number.isInteger(c.firstClear?.[f-1])&&w>=c.firstClear[f-1];
+// Traditional Chinese gear planner references for the M5–M8 raid/tome gearing pool.
+const LOOT_BIS_GUIDE='https://cycleapple.github.io/xiv-tc-battle-guide/savage/cruiser/gearing/';
+const LOOT_BIS_SLOTS=['項鍊','耳環','手鐲','戒指','頭盔','手套','鞋子','衣服','褲子','武器'];
+const LOOT_M5_BIS={"騎士":[["2.5・坦克通用","fQMqI2vj7nD8Lfxwh6fyonxyacuiZHrDd5H1a7ixwJcq0k7cUhWUHorrylP2F97pWiy","3132113311"]],"戰士":[["2.5・坦克通用","fQMqI2vj7nD8Lfxwh6fyonxyacuiZHrDd5H1a7ixwJcq0k7cUhWUHorrylP2F97pWiy","3132113311"]],"暗黑騎士":[["2.5・坦克通用","fQMqI2vj7nD8Lfxwh6fyonxyacuiZHrDd5H1a7ixwJcq0k7cUhWUHorrylP2F97pWiy","3132113311"]],"絕槍戰士":[["2.5・坦克通用","fQMqI2vj7nD8Lfxwh6fyonxyacuiZHrDd5H1a7ixwJcq0k7cUhWUHorrylP2F97pWiy","3132113311"]],"白魔法師":[["2.45・白魔／賢者","fEMbbszs5RiBTkc4dROCQKZbyrDeearZTFP4VSy6BJGyTZh23Zf4TnOyPbYjVfMjHCi","1312331131"],["2.4・4治療通用","fEMbbszs5RiEc84dAWHEPfQZ9yH6UnOJhjb0W3raOX56GoCrcyPEyKZqtbZbPJrd7YO","1332331131"]],"學者":[["2.31","gfXxzNnkiAgzVsPIrtMJ06d5Is4SqYnHvmsdcAdnzPUnLI0XZUg60OSljIS5U9WgMiy","1312131131"],["2.4・4治療通用","fEMbbszs5RiEc84dAWHEPfQZ9yH6UnOJhjb0W3raOX56GoCrcyPEyKZqtbZbPJrd7YO","1332331131"]],"占星術士":[["2.4・4治療通用","fEMbbszs5RiEc84dAWHEPfQZ9yH6UnOJhjb0W3raOX56GoCrcyPEyKZqtbZbPJrd7YO","1332331131"]],"賢者":[["2.45・白魔／賢者","fEMbbszs5RiBTkc4dROCQKZbyrDeearZTFP4VSy6BJGyTZh23Zf4TnOyPbYjVfMjHCi","1312331131"],["2.4・4治療通用","fEMbbszs5RiEc84dAWHEPfQZ9yH6UnOJhjb0W3raOX56GoCrcyPEyKZqtbZbPJrd7YO","1332331131"]],"武僧":[["1.94","fEMbblp2lOEu1WNzy0SoNgvoBBHPRoJ8pK9ChwrQU8yWRAbcxfCDjT8KRDButqNmBF8","1332311131"],["1.94","fEMbblp2lOEu2n9k7ogEz0fO57Uk4Nc5GH7I81fdpuiaYpJgApTMli2P1TxpC0r67Cq","1332311131"]],"龍騎士":[["2.5","fEMbblp2lOEtrOYWo4WDgtv71xcfQlwM9uMFmfN4xOHUPMeGjOM2ZDqoqxooa2Y4h0G","1312131311"]],"忍者":[["2.12","fEu1JnPkIQb1zM317o5w5Fee3IKX9UXg0ui3v9BfwIkppdDzqpywN6X1MpgwDwKjJ2q","1332331131"]],"武士":[["2.14","fEMbblp2lOEtrOYWo4WDgtv71xcgcvBjRZfnwltqh63gu2N8QYbbmmrt2tZUZnpGLgq","1312311131"],["2.17","fEMbblp2lOEtrOYWo4WDgttrndhVCR1EDaA3jBF7AiPHx4pVu56BsVo59hBip23QnL8","1312311131"]],"釤鐮客":[["2.5","fEMbblp2lOEtrOYWo4WDgtv71xcfQlwM9uMFmfN4xOHUPMeGjOM2ZDqoqxooa42LKB4","1312131311"]],"蝰蛇劍士":[["2.12","fEu1JnPkIQb1zM317o5w5Fee3IKX9UXg0ui3v9BfwIkppdDzqpywN6X1MpgwDxvXDBk","1332331131"],["2.08","fEu1JnPkIQb1zM317o5w5Fee3IKX9UXg0E74zGzefetd1DNhGRXkA05IujnUERtUTRY","1332331111"],["2.08","fEu1JnRZHE1FjaPKaIvAch1xrY7LzfYaAQ8p8kA3UyKnY1xCBqs3YrUuFBWMcR8gWxo","1332331131"]],"吟遊詩人":[["2.5","fEu1JnPkIQb1zM317o5w5Fee3IKX9UXftBL9ds6Cj5AscOO3fnF4kKEgU52BcEJt8si","1332131311"]],"機工士":[["2.5","fEu1JnPkIQb1zM317o5w5Fee3IKX9UXftBL9ds6Cj5AscOO3fnF4kKEgU52BcFgOSfs","1332131311"]],"舞者":[["2.5","fEu1JnPkIQb1zM317o5w5Fee3IKX9UXftBL9ds6Cj5AscOO3fnF4kKEgU52BcFEDPwS","1332131311"]],"黑魔法師":[["978/2.43","fQMqIgSHGXhqpKvJrXv7uuvc19z3rrr3cISytaxvnsSIxIB0GUWzBlbNXkauKD8t0zY","3112133311"],["3191/2.17","fED6o28wB8bWRC22p5eLHX1ZZLzLAPdb0zDSl0VTlgYvkmmTOCSu0LDaBHgwtlqVNq6","1332311131"]],"召喚師":[["2.48","fQMqIgSHGXhsa7YfVCdwlPHXLFYXlKVuYN6e1TPMIPgqzIBLXfuotZx4MaOl7QdIRmq","3112133311"]],"赤魔法師":[["2.5","fQMqIgSHGXhqpKvJrXv7uurQIvKpJjGH4JJIuaM9xKud87zYyIBdyCQVr8QAEtPVrCe","3112133311"],["2.48","fQMqIgSHGXhsa7YfVCdwlPHXLFYXlKVuYN6e1TPMIPgqzIBLXfuotZx4MaOl7QL4B9A","3112133311"]],"繪靈法師":[["2.5","fQMqIgSHGXhqpKvJrXv7uurQIvKpJjGH4JJIuaM9xKud87zYyIBdyCQVr8QAEuivN9w","3112133311"],["2.48","fQMqIgSHGXhsa7YfVCdwlPHXLFYXlKVuYN6e1TPMIPgqzIBLXfuotZx4MaOl7RdEWGS","3112133311"]]};
+const LOOT_M5_PROG={"騎士":[["2.5","5lB2lXGyoxMeQYmUjAtTWWwJ6xuJhDq8JfYFTHFAlIDBFlPwBNpMAtRNdKUuhjKLkRwOiu1PdBVR1syXskWHnxGoSmi0S",[[750,1],[740,4],[740,4],[750,1,740,4],[740,4],[740,4],[740,4],[740,4],[740,4],[745,1]]],["2.5","diENrrTAgvzYxdSyGTnS9Wm1rwWndnK1uVPKyn05OtaOf55Jiv6VEqV26cnLwPS4LSHPnRTZemgGXADiKg0wDssS6D1KTl4q",[[740,4],[740,4],[740,4],[740,4,740,4],[740,4],[740,4],[740,4],[750,1],[740,4],[745,1]]]],"戰士":[["2.5","5lB2lXGyoxMeQYmUjAtTWWwJ6xuJhDq8JfYFTHFAlIDBFlPwBNpMAtRNdKUuhjKLkRwOiu1PdBVR1syXskWHnxGoSmi0S",[[750,1],[740,4],[740,4],[750,1,740,4],[740,4],[740,4],[740,4],[740,4],[740,4],[745,1]]],["2.5","diENrrTAgvzYxdSyGTnS9Wm1rwWndnK1uVPKyn05OtaOf55Jiv6VEqV26cnLwPS4LSHPnRTZemgGXADiKg0wDssS6D1KTl4q",[[740,4],[740,4],[740,4],[740,4,740,4],[740,4],[740,4],[740,4],[750,1],[740,4],[745,1]]]],"暗黑騎士":[["2.5","5lB2lXGyoxMeQYmUjAtTWWwJ6xuJhDq8JfYFTHFAlIDBFlPwBNpMAtRNdKUuhjKLkRwOiu1PdBVR1syXskWHnxGoSmi0S",[[750,1],[740,4],[740,4],[750,1,740,4],[740,4],[740,4],[740,4],[740,4],[740,4],[745,1]]],["2.5","diENrrTAgvzYxdSyGTnS9Wm1rwWndnK1uVPKyn05OtaOf55Jiv6VEqV26cnLwPS4LSHPnRTZemgGXADiKg0wDssS6D1KTl4q",[[740,4],[740,4],[740,4],[740,4,740,4],[740,4],[740,4],[740,4],[750,1],[740,4],[745,1]]]],"絕槍戰士":[["2.5","5lB2lXGyoxMeQYmUjAtTWWwJ6xuJhDq8JfYFTHFAlIDBFlPwBNpMAtRNdKUuhjKLkRwOiu1PdBVR1syXskWHnxGoSmi0S",[[750,1],[740,4],[740,4],[750,1,740,4],[740,4],[740,4],[740,4],[740,4],[740,4],[745,1]]],["2.5","diENrrTAgvzYxdSyGTnS9Wm1rwWndnK1uVPKyn05OtaOf55Jiv6VEqV26cnLwPS4LSHPnRTZemgGXADiKg0wDssS6D1KTl4q",[[740,4],[740,4],[740,4],[740,4,740,4],[740,4],[740,4],[740,4],[750,1],[740,4],[745,1]]]],"白魔法師":[["2.45","5EnlJRh5NIxiqe0IXUrIir6vT5WuEqqkmQoz7qy7NCeQYJlDQgN4peQJC6HcKWUujoVC5WuzQ54GBALPtcNk5DALdF9km",[[740,4],[750,1],[740,4],[740,4,740,4],[740,4],[750,1],[740,4],[740,4],[740,4],[745,1]]],["2.4","1Jj0MrZ4e8NXeDyeFIhktXpU6lcLnuSqNPlXod0YuV42guyEgBgPfymMdbVkZTaxqV5C0nCjkmSdzj9pCEvhRs5DE",[[740,4],[750,1],[740,4],[740,4,740,15],[740,4],[750,1],[740,4],[740,4],[740,4],[745,1]]]],"學者":[["2.31","1ORwXcYoL64d4ySgIh6EjQufvdlNlstPoNEWZiEWUIukFveNGZMvMsYCDTKdHUyyjKKAiZ8aZagDzFs5hbPKrDbUa",[[740,4],[750,1],[740,4],[740,4,740,15],[740,4],[750,1],[740,4],[740,4],[740,4],[745,1]]],["2.4","1Jj0MrZ4e8NXeDyeFIhktXpU6lcLnuSqNPlXod0YuV42guyEgBgPfymMdbVkZTaxqV5C0nCjkmSdzj9pCEvhRs5DE",[[740,4],[750,1],[740,4],[740,4,740,15],[740,4],[750,1],[740,4],[740,4],[740,4],[745,1]]]],"占星術士":[["2.4","1Jj0MrZ4e8NXeDyeFIhktXpU6lcLnuSqNPlXod0YuV42guyEgBgPfymMdbVkZTaxqV5C0nCjkmSdzj9pCEvhRs5DE",[[740,4],[750,1],[740,4],[740,4,740,15],[740,4],[750,1],[740,4],[740,4],[740,4],[745,1]]]],"賢者":[["2.45","5EnlJRh5NIxiqe0IXUrIir6vT5WuEqqkmQoz7qy7NCeQYJlDQgN4peQJC6HcKWUujoVC5WuzQ54GBALPtcNk5DALdF9km",[[740,4],[750,1],[740,4],[740,4,740,4],[740,4],[750,1],[740,4],[740,4],[740,4],[745,1]]],["2.4","1Jj0MrZ4e8NXeDyeFIhktXpU6lcLnuSqNPlXod0YuV42guyEgBgPfymMdbVkZTaxqV5C0nCjkmSdzj9pCEvhRs5DE",[[740,4],[750,1],[740,4],[740,4,740,15],[740,4],[750,1],[740,4],[740,4],[740,4],[745,1]]]],"武僧":[["1.94","dS01MMJR4MvHmXW65RZyA0jAjpny23qVzs6PSRNxTUrEVpBCbK0J9SAAB0p6P0aoQfWV5T8I4KMicdDbTvVEtNjQbkU3TR0u",[[740,4],[740,4],[740,4],[740,4,740,4],[740,4],[740,4],[740,4],[740,4],[750,1],[745,1]]],["1.94","dS01MMJR4TDVKuYBSk3cM8xh8XmyuDVZxUEirkNzI2VYNwGh028ifhoOL9vrPp682VmCHyV4Dowu3tF7zEn6M0cS8QwbewOe",[[740,4],[740,4],[740,4],[750,1,740,4],[740,4],[740,4],[740,4],[740,4],[740,4],[760,3]]]],"龍騎士":[["2.5","2qqchvKjPeZX7YBI9oGAD0pSWrTNcYCgVojbNWLuTgZBk5kAKg809wOzKnebbD3bWcpwvbyA3jJvXR5sY1oUfYK1bM",[[740,4],[750,1],[740,4],[740,4,750,1],[740,4],[740,4],[740,1],[740,4],[740,4],[745,1]]],["2.5","5v4rdlNnJgrprR1VH10u2MmNumCkOJhXYFM48AomPqKVLSac0ZJiuexnzVchhIQ3EUMhMgM2JYmkqQ02jdELki4I9jw5w",[[740,4],[750,1],[740,4],[740,4,740,4],[740,4],[740,4],[740,1],[740,4],[740,4],[760,3]]]],"忍者":[["2.12","1ApIKAg3GXoTQc9sNKUfabEX7hfaYiQFzpbK7jLVgpJt9ph6b1y3KjacagyTJ1o7IJB4HsNMhqlBQnN91f5NIWwCe",[[740,15],[750,1],[750,1],[740,4,740,4],[740,4],[740,4],[740,4],[740,4],[740,4],[745,1]]],["2.12","3WKwJJwSVgUgc1SoeIy46IgaoyN6ZKDzh6huIJAJ3T6aJJCWMxsRaxIBGJJlf2Qb7u60DQSied3hKQ83FyFgq3YxOGga",[[740,15],[750,1],[740,4],[740,4,740,4],[740,4],[740,4],[740,4],[740,4],[740,4],[760,3]]]],"武士":[["2.14","dGdCrefeAgQVvcymc7DBy2SFUQocqGef699JASXlknOtblbstAfepsAWTIGdlbdU2R94xlvlAS4jGiQYXSjBVHDFmFblNr9k",[[740,4],[740,4],[740,4],[740,4,740,4],[740,4],[740,4],[740,4],[740,4],[750,1],[745,1]]],["2.14","f0kESjIPrOmv02DcjDG2LE1IQuPfmw3q6FcClAV2Q3YSOYVyivtWXohbgYfVeNVbNU9Cw6ltug2OkF75izrKALD1K9w3YL4i",[[740,4],[740,4],[740,4],[740,4,750,1],[740,4],[740,4],[740,4],[740,4],[740,4],[760,3]]]],"釤鐮客":[["2.5","2qqchvKjPeZX7YBI9oGAD0pSWrTNcYCgVojbNWLuTgZBk5kAKg809wOzKnebbD3bWcpwvbyA3jJvXR5sY1oUh3ruMa",[[740,4],[750,1],[740,4],[740,4,750,1],[740,4],[740,4],[740,1],[740,4],[740,4],[745,1]]],["2.5","5v4rdlNnJgrprR1VH10u2MmNumCkOJhXYFM48AomPqKVLSac0ZJiuexnzVchhIQ3EUMhMgM2JYmkqQ02jdELki4Je0ZFU",[[740,4],[750,1],[740,4],[740,4,740,4],[740,4],[740,4],[740,1],[740,4],[740,4],[760,3]]]],"蝰蛇劍士":[["2.12","1ApIKAg3GXoTQc9sNKUfabEX7hfaYiQFzpbK7jLVgpJt9ph6b1y3KjacagyTJ1o7IJB4HsNMhqlBQnN91f5OuArb8",[[740,15],[750,1],[750,1],[740,4,740,4],[740,4],[740,4],[740,4],[740,4],[740,4],[745,1]]],["2.12","3WKwJJwSVgUgc1SoeIy46IgaoyN6ZKDzh6huIJAJ3T6aJJCWMxsRaxIBGJJlf2Qb7u60DQSied3hKQ83FyFgq3ZjsAP4",[[740,15],[750,1],[740,4],[740,4,740,4],[740,4],[740,4],[740,4],[740,4],[740,4],[760,3]]],["2.08","5lB2lXGypAUdWixGPWDXgp1YhVOQNVMuQsXUOGfpHiAEvEIpebh1qTeVvNSOdtVIPYLU1CXaksjKu1vq9ihl50VCkWk4C",[[740,4],[750,1],[750,1],[740,4,740,4],[740,4],[740,4],[740,4],[740,4],[740,4],[745,1]]],["2.08","diENrrTAjfKbYZKe8C2vWnT7706w5CIUc5hnnv8pEkPfJGILoEiDqDBhrCOphA2bwinJ1CIhDkiyKqg2j05HPwQKhPzpLDIy",[[740,4],[750,1],[740,4],[740,4,740,4],[740,4],[740,4],[740,4],[740,4],[740,4],[760,3]]]],"吟遊詩人":[["2.5","1N3FJth7L1lneHBrDU48a6uehSvK87DzILHdIvRS04c6upBmccN9ZqVaOVznEPCrhxzdlGHKVlwZY9JCei6qbeLh8",[[740,15],[750,1],[740,4],[740,4,750,1],[740,4],[740,4],[740,4],[740,4],[740,4],[745,1]]]],"機工士":[["2.5","1N3FJth7L1lneHBrDU48a6uehSvK87DzILHdIvRS04c6upBmccN9ZqVaOVznEPCrhxzdlGHKVlwZY9JCei6qIAv4i",[[740,15],[750,1],[740,4],[740,4,750,1],[740,4],[740,4],[740,4],[740,4],[740,4],[745,1]]]],"舞者":[["2.5","1N3FJth7L1lneHBrDU48a6uehSvK87DzILHdIvRS04c6upBmccN9ZqVaOVznEPCrhxzdlGHKVlwZY9JCei6r6pslI",[[740,15],[750,1],[740,4],[740,4,750,1],[740,4],[740,4],[740,4],[740,4],[740,4],[745,1]]]],"黑魔法師":[["1068/2.42","5lB2lXGyqHkuRaYZrrJooTu7C5JzYQkqnSTBvn7a5wipV3je9jWX6f82AOrjj7MCXgw2k05Ozp7endKjBy1ZK9QlGpPPg",[[750,1],[740,4],[740,4],[740,4,740,4],[740,4],[750,1],[740,4],[740,4],[740,4],[745,1]]],["3096/2.18","2gXeTdjhe0dYrOayTbEtXEk8gWjbeOp7vOzoFO23rgjjTULeCxMHyKwyyEOpCOTAnQC4u7kmdWQbGOEIu1YpGr3K9g",[[740,4],[740,4],[750,1],[740,4,740,4],[750,1],[740,4],[740,4],[740,1],[740,4],[745,1]]]],"召喚師":[["2.48","5lB2lXGyqHkuRaYZrrJooTu7C5JzYQkqnSTBvn7a5wipV3je9jWX6f82AOrjj7MCXgw2k05Ozp7endKjBy1ZK9QlLbdIu",[[750,1],[740,4],[740,4],[740,4,740,4],[740,4],[750,1],[740,4],[740,4],[740,4],[745,1]]]],"赤魔法師":[["2.5","5lB2lXGyqHkuRaYZrrJooTu7C5JzYQkqnSTBvn7a5wipV3je9jWX6f82AO7AG73XXyP0ewog5d1d6PePha1ZYkj57rb6u",[[750,1],[740,4],[740,4],[740,4,740,4],[740,4],[750,1],[740,4],[740,4],[740,4],[745,1]]],["2.48","5lB2lXGyqHkuRaYZrrJooTu7C5JzYQkqnSTBvn7a5wipV3je9jWX6f82AOrjj7MCXgw2k05Ozp7endKjBy1ZK9QmiwXvE",[[750,1],[740,4],[740,4],[740,4,740,4],[740,4],[750,1],[740,4],[740,4],[740,4],[745,1]]]],"繪靈法師":[["2.5","5lB2lXGyqHkuRaYZrrJooTu7C5JzYQkqnSTBvn7a5wipV3je9jWX6f82AO7AG73XXyP0ewog5d1d6PePha1ZYkj5A1wDM",[[750,1],[740,4],[740,4],[740,4,740,4],[740,4],[750,1],[740,4],[740,4],[740,4],[745,1]]],["2.48","5lB2lXGyqHkuRaYZrrJooTu7C5JzYQkqnSTBvn7a5wipV3je9jWX6f82AOrjj7MCXgw2k05Ozp7endKjBy1ZK9QmL7j2W",[[750,1],[740,4],[740,4],[740,4,740,4],[740,4],[750,1],[740,4],[740,4],[740,4],[745,1]]]]};
+function lootBis(job,item,variant=0){
+  const slot=LOOT_BIS_SLOTS.indexOf(item),set=LOOT_M5_BIS[job]?.[variant];
+  if(slot<0)return {kind:'material',label:'依強化目標'};
+  if(!set)return {kind:'unknown',label:'尚未核對'};
+  const [speed,code,sources]=set,source=sources[slot],kind=source==='3'?'tome':'raid';
+  return {kind,tome:source!=='1',label:source==='2'?'零式＋數理各一':kind==='raid'?'零式 BiS':'數理強化 BiS',
+    speed,url:'https://cycleapple.github.io/xiv-tc-gear/?s='+code};
+}
+const lootProfile=(m,c)=>{const p=c.profiles?.[m.uid];return p?.job===m.job&&LOOT_M5_BIS[m.job]?.[p.variant]?p.variant:0};
+function lootCandidates(rows,w,f,item,config,includeAll=false){
+  const estimates=config.gains?.[lootGainKey(f,item)]||{};
+  const occupants=rows.filter(r=>r.week<=w||r.got);
+  const record=matrixRecord(rows,w,f,item);
+  return lootRoster().map(m=>{
+    const own=occupants.filter(r=>(r.got||r.plan)===m.uid&&r.id!==record?.id);
+    const same=rows.some(r=>r.id!==record?.id&&r.floor===f&&r.item===item&&(r.got||r.plan)===m.uid);
+    const hasBox=rows.some(r=>r.id!==record?.id&&weaponBox(r)&&(r.got||r.plan)===m.uid);
+    const hasCurrent=own.some(raidWeapon);
+    const blocked=weaponBox({floor:f,item})?(hasBox||hasCurrent):weaponUpgrade({floor:f,item})?
+      (same||hasCurrent||own.some(weaponBox)):same;
+    const estimate=estimates[m.uid];
+    // An estimate entered for a former job does not follow the member to a new job.
+    const variant=lootProfile(m,config);
+    const gain=estimate&&estimate.job===(m.job||'')&&(estimate.variant??0)===variant?estimate.dps:null;
+    const bis=lootBis(m.job,item,variant);
+    return {m,blocked,gain,bis};
+  }).filter(x=>includeAll||(!x.blocked&&x.gain>0&&['raid','material'].includes(x.bis.kind)))
+    .sort((a,b)=>Number(a.blocked)-Number(b.blocked)||Number(!['raid','material'].includes(a.bis.kind))-Number(!['raid','material'].includes(b.bis.kind))||(b.gain??-1)-(a.gain??-1)||matrixRank(a.m)-matrixRank(b.m));
+}
+const rosterForWeapons=()=>lootCandidates([],1,4,'武器',lootConfig(),true).map(x=>x.m);
 function afterWeaponDrop(rows,record,old){
   if(lootUI.tier!=='m5'||!raidWeapon(record)||(raidWeapon(old)&&record.got===old.got&&record.week===old.week))return rows;
   const upcoming=rows.filter(r=>weaponBox(r)&&r.week>=record.week&&r.plan&&!r.got&&!r.roll).sort((a,b)=>a.week-b.week);
@@ -155,7 +195,7 @@ function afterWeaponDrop(rows,record,old){
   const blocked=new Set(rows.flatMap(r=>weaponBox(r)?[r.got||(r.week<record.week?r.plan:'')]:raidWeapon(r)?[r.got]:[]).filter(Boolean));
   const names=new Map(rosterForWeapons().map(m=>[m.uid,nameOf(m)]));
   const queue=[];
-  for(const uid of [...upcoming.map(r=>r.plan),...names.keys()]){if(!blocked.has(uid)&&names.has(uid)&&!queue.includes(uid))queue.push(uid)}
+  for(const uid of [...upcoming.map(r=>r.plan),...lootCandidates(rows,record.week,4,'武器',lootConfig()).map(x=>x.m.uid)]){if(!blocked.has(uid)&&names.has(uid)&&!queue.includes(uid))queue.push(uid)}
   const moved=new Map(upcoming.map((r,i)=>[r.id,queue[i]||'']));
   return rows.flatMap(r=>{
     if(!moved.has(r.id))return [r];
@@ -176,6 +216,7 @@ function drawLootMatrix(){
     const content=who?jav(m?.job)+esc(m?.slot||who):r?.roll?'Roll':'—';
     let tip=who?who+'・'+status+(d.canEdit?'（點一下'+(r.got?'取消已領':'標記已領')+'）':''):r?.roll?'Roll，點一下記錄誰拿到':'第 '+w+' 週・'+item;
     if(directWeapon(r)&&r.got)tip=who+'・'+weaponMatchText(r)+(d.canEdit?'（點一下可核對職業）':'');
+    if(!r&&!lootReady(lootConfig(d),w,f))tip+='・未到首通週，不會推薦';
     const movable=d.canEdit&&!r?.got&&!!(r?.plan||r?.roll);
     const marker=r?.got?'<span class="matrix-stamp" aria-hidden="true">CLAIMED</span>':'';
     const button=d.canEdit?'<button type="button" class="matrix-slot" data-matrix-slot="'+esc(attr)+'" title="'+esc(tip)+'" aria-label="'+esc('第'+w+'週 '+lootFloorName(f)+' '+item+' '+tip)+'"'+
@@ -186,8 +227,9 @@ function drawLootMatrix(){
       (movable||marker?'<span class="matrix-tag">'+button+clear+marker+'</span>':button)+'</td>';
   };
   const left=el.querySelector('.loot-matrix-scroll')?.scrollLeft||0;
-  el.innerHTML=(d.canEdit?'<p class="hint">拖曳標籤分配，或先選上方一張再連點多格。已放的標籤能再拖到別格；手機可長按後點目的格。點格內標籤標記已領，小 × 移除未領標籤。</p><p class="matrix-move-status" role="status">'+esc(lootSelectionLabel())+'</p><div class="loot-stickers" role="group" aria-label="成員標籤">'+
-    members.map(m=>'<button type="button" draggable="true" class="loot-role-'+matrixRole(m)+'" data-loot-sticker="'+esc(m.uid)+'" aria-pressed="'+(lootUI.sticker===m.uid)+'">'+jav(m.job)+'<strong>'+esc(m.slot)+'</strong> '+esc(nameOf(m))+'</button>').join('')+'<button type="button" draggable="true" class="loot-roll" data-loot-sticker="roll" aria-pressed="'+(lootUI.sticker==='roll')+'">Roll</button><button type="button" data-matrix-stop aria-keyshortcuts="Escape"'+(!lootUI.sticker&&!lootUI.move?' disabled':'')+'>取消選取</button></div><div class="loot-suggest"><button type="button" class="pri" data-matrix-suggest>套用建議分配</button><small>只填這 8 週的空格：強化藥優先給 D1／D2，跳過已排武器的團員；直武手填。</small></div>':'')+
+  const bookReady=d.canEdit?lootRoster().filter(m=>lootBookAdvice(m,d.entries,lootConfig(d)).some(x=>x.ready)).length:0;
+  el.innerHTML='<div class="loot-suggest"><a href="'+esc('bis.html'+(CLOUD?'':'?demo')+'#t='+encodeURIComponent(lootUI.team))+'">BiS 配裝與整隊拿裝順序</a></div>'+(d.canEdit?'<p class="hint">拖曳標籤分配，或先選上方一張再連點多格。已放的標籤能再拖到別格；手機可長按後點目的格。點格內標籤標記已領，小 × 移除未領標籤。</p><p class="matrix-move-status" role="status">'+esc(lootSelectionLabel())+'</p><div class="loot-stickers" role="group" aria-label="成員標籤">'+
+    members.map(m=>'<button type="button" draggable="true" class="loot-role-'+matrixRole(m)+'" data-loot-sticker="'+esc(m.uid)+'" aria-pressed="'+(lootUI.sticker===m.uid)+'">'+jav(m.job)+'<strong>'+esc(m.slot)+'</strong> '+esc(nameOf(m))+'</button>').join('')+'<button type="button" draggable="true" class="loot-roll" data-loot-sticker="roll" aria-pressed="'+(lootUI.sticker==='roll')+'">Roll</button><button type="button" data-matrix-stop aria-keyshortcuts="Escape"'+(!lootUI.sticker&&!lootUI.move?' disabled':'')+'>取消選取</button></div><div class="loot-suggest"><button type="button" data-loot-config>通關週次與團隊 DPS</button><button type="button" data-loot-books>斷章兌換'+(bookReady?' <b class="loot-books-badge">'+bookReady+' 人可換</b>':'')+'</button><button type="button" class="pri" data-matrix-suggest>套用建議分配</button><small>先設定首通週；點空格比較候選人。只填有增傷資料的空格，不動已排或已領。</small></div>':'')+
     '<div class="loot-matrix-pager"><button type="button" data-matrix-page="-1"'+(!lootUI.matrixPage?' disabled':'')+'>前 8 週</button><b>第 '+start+'～'+end+' 週</b><button type="button" data-matrix-page="1"'+(end>=99?' disabled':'')+'>後 8 週</button></div>'+
     '<div class="loot-matrix-scroll" tabindex="0" aria-label="逐週裝備表，可左右捲動"><table class="loot-matrix"><thead><tr><th rowspan="2" scope="col">週次</th>'+
     cols.map((items,i)=>'<th class="floor-start" colspan="'+items.length+'" scope="colgroup">'+lootFloorName(i+1)+'</th>').join('')+
@@ -418,6 +460,8 @@ matrix.addEventListener('click',async e=>{
   }
   if(b.dataset.matrixSlot&&lootUI.sticker){queueMatrixAssign(b.dataset.matrixSlot,lootUI.sticker);return}
   if(lootUI.saving)return;
+  if(b.hasAttribute('data-loot-config')){openLootEstimate();return}
+  if(b.hasAttribute('data-loot-books')){openLootBooks();return}
   if(b.dataset.matrixClear){
     const d=lootUI.data,r=d.entries.find(x=>x.id===b.dataset.matrixClear);
     if(lootUI.move?.id===r?.id)pickLootMove(null);
@@ -435,46 +479,310 @@ matrix.addEventListener('click',async e=>{
       if(!n||lootUI.data!==snapshot||r.got&&r.weaponMatch===n.weaponMatch)return;
       await saveLoot(afterWeaponDrop(snapshot.entries.map(x=>x.id===r.id?n:x),n,r));return;
     }
-    if(!r?.got&&!r?.plan){if(r)editLoot(r);else toast('先選上方的團員名牌，再點這一格。');return}
+    if(!r?.got&&!r?.plan){if(lootDpsItem(item))openLootEstimate({w:+w,f:+f,item});else if(r)editLoot(r);else toast('先選上方的團員名牌，再點這一格。');return}
     const n={...r,got:r.got?'':r.plan,gotName:r.got?'':lootName(r.plan,r.planName)};
     await saveLoot(afterWeaponDrop(lootUI.data.entries.map(x=>x.id===r.id?n:x),n,r));return;
   }
   if(b.hasAttribute('data-matrix-suggest'))await matrixSuggest();
 });
-async function matrixSuggest(){
-  const d=lootUI.data,cols=matrixColumns(),members=matrixMembers().filter(m=>['t','h','d'].includes(ROLE(m.slot)));
-  if(!d?.canEdit||!cols||!members.length)return toast('還沒有可分配的正式站位。');
-  const rows=d.entries.slice(),start=1+lootUI.matrixPage*8,end=Math.min(99,start+7),add=[];
-  const given=(r,uid)=>(r.got||r.plan)===uid;
-  for(let w=start;w<=end;w++)for(let f=1;f<=cols.length;f++)for(const item of cols[f-1]){
-    if(item==='直武'||weaponUpgrade({floor:f,item})||matrixRecord(rows,w,f,item)||rows.length>=480)continue;
-    if(item==='坐騎'){
-      const r={id:crypto.randomUUID(),week:w,floor:f,item,plan:'',planName:'',note:'',got:'',gotName:'',roll:true};
-      add.push(r);rows.push(r);continue;
+// One small preview for the selected item; no guessed percentages when loadouts are unknown.
+const lootEstimateDialog=document.createElement('dialog');
+lootEstimateDialog.className='loot-weapon-question loot-estimate-dialog';
+lootEstimateDialog.setAttribute('aria-labelledby','lootEstimateTitle');
+matrix.after(lootEstimateDialog);
+let lootEstimateTarget=null;
+const lootPct=(gain,teamDps)=>!teamDps||gain==null?'未估算':gain===0?'0%':gain/teamDps<.0001?'< 0.01%':'+'+(gain/teamDps*100).toFixed(2)+'%';
+function openLootEstimate(target=null){
+  const d=lootUI.data,c=lootConfig(d);
+  if(!d?.canEdit||lootEstimateDialog.open)return;
+  lootEstimateTarget={target,team:lootUI.team,tier:lootUI.tier,revision:d.revision};
+  const field=(name,val,label,min,max,step=1)=>'<input name="'+esc(name)+'" type="number" min="'+min+'" max="'+max+'" step="'+step+'" value="'+(val??'')+'" aria-label="'+esc(label)+'" inputmode="decimal">';
+  const base='<label>全隊基準 DPS '+field('teamDps',c.teamDps,'全隊基準 DPS',1,1000000,.01)+'</label>';
+  let body;
+  if(target){
+    const {w,f,item}=target;
+    const candidates=lootCandidates(d.entries,w,f,item,c,true);
+    body='<p class="hint">'+(lootReady(c,w,f)?'':'尚未到這層的首通週，不會自動分配。')+
+      '依繁中配裝器的 M5～M8 預設套裝；數理強化 BiS 不會優先發零式。</p>'+base+
+      '<div class="loot-estimate-scroll"><table><thead><tr><th>隊員／職業</th><th>部位 BiS</th><th>個人增加 DPS</th><th>全隊提升</th></tr></thead><tbody>'+
+      candidates.map(({m,gain,blocked,bis})=>'<tr><th scope="row">'+esc(nameOf(m))+'<small>'+esc(m.job||'未設定職業')+'</small></th><td>'+(bis.url?'<a href="'+esc(bis.url)+'" target="_blank" rel="noopener noreferrer" title="'+esc('繁中配裝器・'+bis.speed)+'">'+esc(bis.label)+'</a>':esc(bis.label))+'</td><td>'+
+        (blocked?'已排或已有同類升級':!['raid','material'].includes(bis.kind)?'—':field('gain:'+m.uid,gain,nameOf(m)+' 個人增加 DPS',0,100000,.01))+
+        '</td><td data-loot-pct>'+esc(blocked||!['raid','material'].includes(bis.kind)?'不列入':lootPct(gain,c.teamDps))+'</td></tr>').join('')+
+      '</tbody></table></div><small>全隊提升＝個人增加 DPS ÷ 全隊基準 DPS。可填模擬換裝前後的差；不知道就留白。強化素材請用實際要強化的那件裝估算。</small>';
+  }else{
+    body='<p class="hint">填各層第一次打通的週次。留白代表還沒通關，不會先占裝。</p><div class="loot-estimate-floors">'+
+      Array.from({length:4},(_,i)=>'<label>'+lootFloorName(i+1)+' '+field('floor:'+i,c.firstClear?.[i],lootFloorName(i+1)+' 首通週',1,99)+'</label>').join('')+
+      '</div>'+base+'<p class="hint">全隊基準 DPS 可用同一場戰鬥的總 DPS。未填仍可比較增加多少 DPS，但不顯示百分比。</p>';
+  }
+  lootEstimateDialog.innerHTML='<form><h3 id="lootEstimateTitle">'+esc(target?('第 '+target.w+' 週・'+lootFloorName(target.f)+' '+target.item):'首通週與全隊基準')+
+    '</h3>'+body+'<div class="loot-weapon-options"><button type="submit" class="pri">儲存</button><button type="button" data-estimate-close>關閉</button></div></form>';
+  lootEstimateDialog.showModal();
+}
+lootEstimateDialog.addEventListener('click',e=>{
+  if(e.target.closest('[data-estimate-close]'))lootEstimateDialog.close();
+});
+lootEstimateDialog.addEventListener('input',()=>{
+  const total=lootEstimateDialog.querySelector('[name="teamDps"]');
+  const candidates=[...lootEstimateDialog.querySelectorAll('tbody tr')].filter(tr=>tr.querySelector('input'));
+  for(const tr of candidates){
+    const input=tr.querySelector('input');
+    tr.querySelector('[data-loot-pct]').textContent=lootPct(input.value!==''&&input.validity.valid?input.valueAsNumber:null,total.validity.valid?total.valueAsNumber:null);
+  }
+  const best=Math.max(0,...candidates.map(tr=>+(tr.querySelector('input').value)||0));
+  for(const tr of candidates)tr.classList.toggle('loot-estimate-best',best>0&&+tr.querySelector('input').value===best);
+});
+lootEstimateDialog.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const d=lootUI.data,x=lootEstimateTarget;
+  if(!x||!d?.canEdit||x.team!==lootUI.team||x.tier!==lootUI.tier||x.revision!==d.revision||lootUI.saving)return;
+  const form=e.target,read=k=>{const input=form.elements.namedItem(k);return input?.value!==''&&input?.validity.valid?input.valueAsNumber:null};
+  const current=lootConfig(d),config={...current,teamDps:read('teamDps')};
+  if(x.target){
+    const key=lootGainKey(x.target.f,x.target.item),gains={...current.gains?.[key]};
+    for(const {m,blocked,bis} of lootCandidates(d.entries,x.target.w,x.target.f,x.target.item,current,true)){
+      if(blocked||!['raid','material'].includes(bis.kind))continue;
+      const dps=read('gain:'+m.uid);
+      if(dps==null)delete gains[m.uid];else gains[m.uid]={job:m.job||'',variant:lootProfile(m,current),dps};
     }
-    const coffer=weaponBox({floor:f,item});
-    const pool=coffer?rosterForWeapons().filter(m=>!rows.some(r=>(weaponBox(r)&&given(r,m.uid))||(raidWeapon(r)&&r.got===m.uid))):
-      members.filter(m=>!rows.some(r=>r.floor===f&&r.item===item&&given(r,m.uid)));
-    if(!pool.length)continue;
-    const gear=r=>r.item!=='坐騎';
-    const weight=m=>rows.filter(r=>given(r,m.uid)&&(item==='坐騎'?!gear(r):gear(r))).length;
-    if(!coffer)pool.sort((a,b)=>weight(a)-weight(b)||(item==='坐騎'?0:Number(ROLE(b.slot)==='d')-Number(ROLE(a.slot)==='d'))||matrixRank(a)-matrixRank(b));
-    const m=pool[0],r={id:crypto.randomUUID(),week:w,floor:f,item,plan:m.uid,planName:nameOf(m),note:'',got:'',gotName:''};
-    add.push(r);rows.push(r);
+    config.gains={...current.gains,[key]:gains};
+  }else config.firstClear=Array.from({length:4},(_,i)=>read('floor:'+i));
+  if(await saveLoot(d.entries,config))lootEstimateDialog.close();
+});
+const LOOT_BOOK_TYPES=[
+  {id:'fiber',name:'防具纖維',stock:'page3',page:3,cost:4,slots:['衣服','褲子','頭盔','手套','鞋子']},
+  {id:'glaze',name:'飾品硬化藥',stock:'page2',page:2,cost:3,slots:['項鍊','耳環','手鐲','戒指']},
+  {id:'weapon',name:'武器強化藥',stock:'page3',page:3,cost:4,slots:['武器']}
+];
+const lootBookDialog=document.createElement('dialog');
+lootBookDialog.className='loot-weapon-question loot-estimate-dialog loot-book-dialog';
+lootBookDialog.setAttribute('aria-labelledby','lootBooksTitle');
+matrix.after(lootBookDialog);
+let lootBookTarget=null;
+function lootBookSlots(person,rows,policy,config){
+  const job=person.job||'';
+  const finished=rows.some(r=>r.got===person.uid&&(weaponBox(r)||raidWeapon(r)));
+  return LOOT_BOOK_TYPES.filter(x=>x.id!=='weapon'||(policy==='weapon-ok'&&!finished)).map(type=>{
+    const slots=type.slots.filter(item=>item==='武器'||lootBis(job,item,lootProfile(person,config)).tome);
+    return {...type,slots};
+  });
+}
+function lootBookAdvice(person,rows,config){
+  const record=config.books?.[person.uid]||{},policy=config.bookPolicy||'fiber';
+  return lootBookSlots(person,rows,policy,config).map(type=>{
+    const balance=record[type.stock],known=Number.isInteger(balance);
+    const candidates=type.slots.filter(item=>record.job===person.job&&Object.hasOwn(record.owned||{},item))
+      .map(item=>({item,gain:(record.variant??0)===lootProfile(person,config)?record.owned[item]:null})).sort((a,b)=>(b.gain??-1)-(a.gain??-1));
+    const positive=candidates.filter(x=>x.gain>0),unknown=candidates.filter(x=>x.gain===null);
+    return {...type,balance,known,ready:known&&balance>=type.cost,
+      best:positive[0]||null,unknown};
+  });
+}
+function lootBookSummary(m,d,c){
+  const a=lootBookAdvice(m,d.entries,c);
+  return a.filter(x=>x.ready).map(x=>x.name+'：'+(x.best?'已比較部位先升'+x.best.item:x.unknown.length?'可升 '+x.unknown.map(z=>z.item).join('／')+'，尚無增傷比較':'可兌換，沒有已登記的強化目標')).join('；');
+}
+function openLootBooks(){
+  const d=lootUI.data;
+  if(!d?.canEdit||!lootRoster().length||lootBookDialog.open)return;
+  lootBookTarget={team:lootUI.team,tier:lootUI.tier,revision:d.revision,config:structuredClone(lootConfig(d)),uid:lootRoster()[0].uid};
+  drawLootBooks();
+  lootBookDialog.showModal();
+}
+function drawLootBooks(){
+  const {config:c,uid}=lootBookTarget,d=lootUI.data,people=lootRoster(),m=people.find(x=>x.uid===uid);
+  const r=c.books?.[uid]||{},slots=lootBookSlots(m,d.entries,c.bookPolicy||'fiber',c);
+  const saved=item=>r.job===m.job&&Object.hasOwn(r.owned||{},item);
+  const amount=(name,value,label,max,step=1,min=0)=>'<input type="number" name="'+esc(name)+'" value="'+(value??'')+'" min="'+min+'" max="'+max+'" step="'+step+'" inputmode="decimal" aria-label="'+esc(label)+'">';
+  lootBookDialog.innerHTML='<form><h3 id="lootBooksTitle">這週可以換什麼？</h3>'+
+    '<label>本團第 3 頁用途 <select name="bookPolicy">'+lootOption('fiber','留給防具纖維，不推薦武器藥',c.bookPolicy||'fiber')+lootOption('weapon-ok','防具纖維或武器藥',c.bookPolicy)+'</select></label>'+
+    '<div class="loot-books-ready" aria-live="polite"></div>'+
+    '<label>隊員 <select name="bookMember">'+people.map(x=>lootOption(x.uid,nameOf(x)+'・'+(x.job||'未填職業'),uid)).join('')+'</select></label>'+
+    '<div class="loot-estimate-floors"><label>第 2 頁餘額 '+amount('page2',r.page2,'第 2 頁斷章餘額',999)+'</label><label>第 3 頁餘額 '+amount('page3',r.page3,'第 3 頁斷章餘額',999)+'</label></div>'+
+    '<p class="hint">填實際剩餘本數，留白不是 0。勾選手上有、還沒強化的數理裝；想比較順序可填換裝增加的 DPS。</p>'+
+    '<div class="loot-estimate-scroll">'+slots.map(t=>'<fieldset><legend>'+esc(t.name+'｜第 '+t.page+' 頁 ×'+t.cost)+'</legend>'+
+      (t.slots.length?t.slots.map(item=>'<div class="loot-book-slot"><label><input type="checkbox" name="'+esc('owned:'+item)+'"'+(saved(item)?' checked':'')+'>'+esc(item)+'</label>'+
+      amount('gain:'+item,saved(item)&&(r.variant??0)===lootProfile(m,c)?r.owned[item]:null,item+'預估 DPS 增加',100000,.01)+'</div>').join(''):'<small>這職業沒有已核對的部位。</small>')+
+      '</fieldset>').join('')+'</div>'+
+    '<small>同一本斷章不能重複花。7.3 防具纖維／飾品硬化藥也能用狩獵戰利品或古錢換，可先留斷章。<br>'+
+    '<a href="https://www.ffxiv.com.tw/web/special/patchnote_log/patch_7.2_notes.html" target="_blank" rel="noopener noreferrer">斷章兌換</a>・<a href="https://www.ffxiv.com.tw/web/special/patchnote_log/patch_7.3_notes.html" target="_blank" rel="noopener noreferrer">7.3 替代管道</a></small>'+
+    '<div class="loot-weapon-options"><button type="submit" class="pri">儲存</button><button type="button" data-books-close>關閉</button></div></form>';
+  updateLootBooksSummary();
+}
+function recordLootBookForm(readPolicy=true){
+  const x=lootBookTarget,form=lootBookDialog.querySelector('form');
+  if(!x||!form)return;
+  const c=x.config,m=lootRoster().find(p=>p.uid===x.uid);
+  if(!m)return;
+  const read=n=>{const input=form.elements.namedItem(n);return input?.value!==''&&input?.validity.valid?input.valueAsNumber:null};
+  const previous=c.books?.[x.uid];
+  const owned={...(previous?.job===m.job?previous.owned:{})};
+  for(const input of form.querySelectorAll('input[type="checkbox"]')){
+    const item=input.name.slice(6);
+    if(input.checked)owned[item]=read('gain:'+item);
+    else delete owned[item];
   }
-  // Schedule weapon coffers first so that a same-week coffer and ester do not go to the same player.
-  const drug=cols[2].find(item=>weaponUpgrade({floor:3,item}));
-  const firstDps=m=>/^D[12]$/.test(m.slot)?0:ROLE(m.slot)==='d'?1:2;
-  const priority=[...members].sort((a,b)=>firstDps(a)-firstDps(b)||matrixRank(a)-matrixRank(b));
-  if(drug)for(let w=start;w<=end&&rows.length<480;w++){
-    if(matrixRecord(rows,w,3,drug))continue;
-    const m=priority.find(m=>!rows.some(r=>(weaponUpgrade(r)&&given(r,m.uid))||
-      (raidWeapon(r)&&r.got===m.uid)||(weaponBox(r)&&(r.got===m.uid||(r.week<=w&&r.plan===m.uid)))));
-    if(!m)continue;
-    const r={id:crypto.randomUUID(),week:w,floor:3,item:drug,plan:m.uid,planName:nameOf(m),note:'',got:'',gotName:''};
+  c.books={...c.books,[x.uid]:{job:m.job||'',variant:lootProfile(m,c),page2:read('page2'),page3:read('page3'),owned}};
+  if(readPolicy)c.bookPolicy=form.elements.namedItem('bookPolicy').value;
+}
+function updateLootBooksSummary(){
+  const c=lootBookTarget.config,d=lootUI.data,ready=lootRoster().flatMap(m=>{
+    const summary=lootBookSummary(m,d,c);return summary?['<li><b>'+esc(nameOf(m))+'</b> '+esc(summary)+'</li>']:[];
+  });
+  lootBookDialog.querySelector('.loot-books-ready').innerHTML=ready.length?'<ul>'+ready.join('')+'</ul>':'<p class="hint">還沒有已登記、可兌換的斷章餘額。</p>';
+}
+lootBookDialog.addEventListener('input',e=>{
+  const n=e.target.name||'';
+  if(n==='bookPolicy'||n==='bookMember')return;
+  recordLootBookForm();updateLootBooksSummary();
+});
+lootBookDialog.addEventListener('change',e=>{
+  const n=e.target.name;
+  if(n!=='bookMember'&&n!=='bookPolicy')return;
+  recordLootBookForm();
+  if(n==='bookMember')lootBookTarget.uid=e.target.value;
+  drawLootBooks();
+});
+lootBookDialog.addEventListener('click',e=>{if(e.target.closest('[data-books-close]'))lootBookDialog.close()});
+lootBookDialog.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const d=lootUI.data,x=lootBookTarget;
+  if(!x||!d?.canEdit||x.team!==lootUI.team||x.tier!==lootUI.tier||x.revision!==d.revision||lootUI.saving)return;
+  recordLootBookForm();
+  if(await saveLoot(d.entries,x.config))lootBookDialog.close();
+});
+function lootRecommendations(d,start,end,cols){
+  const c=lootConfig(d),rows=d.entries.slice(),add=[];
+  const put=(w,f,item)=>{
+    if(!lootReady(c,w,f)||item==='直武'||matrixRecord(rows,w,f,item)||rows.length>=480)return;
+    const m=item==='坐騎'?null:lootCandidates(rows,w,f,item,c)[0]?.m;
+    if(!m&&item!=='坐騎')return;
+    const r={id:crypto.randomUUID(),week:w,floor:f,item,plan:m?.uid||'',planName:m?nameOf(m):'',note:'',got:'',gotName:'',...(!m?{roll:true}:{})};
     add.push(r);rows.push(r);
+  };
+  for(let w=start;w<=end;w++){
+    // Reserve this week's coffer before considering the alternative tome weapon upgrade.
+    for(const item of cols[3])put(w,4,item);
+    for(let f=1;f<4;f++)for(const item of cols[f-1])put(w,f,item);
   }
-  if(!add.length)return toast('這 8 週沒有需要再排的空格。');
-  if(!confirm('套用第 '+start+'～'+end+' 週的 '+add.length+' 筆建議？已有的分配不會改，也不會標記已領。'))return;
+  return {rows,add};
+}
+async function matrixSuggest(){
+  const d=lootUI.data,cols=matrixColumns();
+  if(!d?.canEdit||!cols||!lootRoster().length)return toast('還沒有可分配的正式站位。');
+  if(!lootConfig(d).firstClear?.some(w=>Number.isInteger(w))){openLootEstimate();return}
+  const start=1+lootUI.matrixPage*8,end=Math.min(99,start+7);
+  const {rows,add}=lootRecommendations(d,start,end,cols);
+  if(!add.length)return toast('這 8 週沒有可推薦的空格。可點空格填寫增傷估算。');
+  if(!confirm('套用第 '+start+'～'+end+' 週的 '+add.length+' 筆建議？已排與已領的分配不會改。'))return;
   await saveLoot(rows);
 }
+
+const bisView={job:'',phase:'end',variant:0,weekPage:0,roster:null,team:''};
+const bisPanel=$('#bisPanel');
+if(bisPanel){const match=location.hash.match(/^#t=([\\w-]+)$/);if(match&&db.teams[match[1]])db.cur=match[1]}
+const bisPlanLabel=(job,i,list)=>{const once=list.filter(x=>x[0]===list[i][0]).length===1;
+  return (job==='黑魔法師'&&list===LOOT_M5_BIS[job]?(i?'高詠速・':'通用・'):'')+
+    list[i][0]+(once?'':'（方案 '+(i+1)+'）');
+};
+const bisProgSource=(ilvl,acq)=>(acq===4?'製作裝':ilvl===740?'普通團本':ilvl===745?'極本武器':ilvl===750?'數理':ilvl===760&&acq===3?'數理強化':'其他')+' '+ilvl;
+function renderBisPage(){
+  if(!bisPanel)return;
+  const t=team(),tid=t?db.cur:'',changed=bisView.team!==tid;
+  if(changed){
+    Object.assign(bisView,{team:tid,job:'',phase:'end',variant:0,weekPage:0,roster:null});
+    if(t){
+      Object.assign(lootUI,{team:tid,tier:'m5',sticker:'',matrixPage:0,week:'all',floor:'all',member:''});
+      $('#lootTier').value='m5';loadLoot();
+      if(!CLOUD)return; // demo load is synchronous and already rendered
+    }else lootUI.data=null;
+  }
+  const d=lootUI.data,c=lootConfig(d),people=lootRoster();
+  const mine=people.find(m=>m.uid===db.me.id);
+  const job=bisView.job||mine?.job||prof().main||'武士';
+  const activeJob=LOOT_M5_BIS[job]?job:'武士';
+  const list=(bisView.phase==='end'?LOOT_M5_BIS:LOOT_M5_PROG)[activeJob]||[];
+  const variant=bisView.job?bisView.variant:mine?.job===activeJob?lootProfile(mine,c):0;
+  const index=list[variant]?variant:0,chosen=list[index];
+  const draft=bisView.roster||c.profiles||{};
+  const jobOptions=Object.keys(LOOT_M5_BIS).map(j=>lootOption(j,j,activeJob)).join('');
+  const slotOrder=[9,4,7,5,8,6,1,0,2,3];
+  const back='sched.html?view=loot'+(CLOUD?'':'&demo')+(t?'#t='+encodeURIComponent(tid):'');
+  const plans=(lo,hi)=>{
+    if(!d)return '讀取團隊分配中…';
+    const {add}=lootRecommendations(d,lo,hi,LOOT_MATRIX_M5);
+    const q=[...d.entries,...add].filter(r=>r.week>=lo&&r.week<=hi&&(r.got||r.plan||r.roll));
+    if(!q.length)return '這幾週還沒有可列出的安排。先在裝備分配設定首通週並填增傷估算。';
+    return Array.from({length:hi-lo+1},(_,i)=>{const w=lo+i;
+      const a=q.filter(r=>r.week===w).sort((a,b)=>a.floor-b.floor);
+      return a.length?'<li><b>第 '+w+' 週</b><ul>'+a.map(r=>{
+        const isNew=add.includes(r),p=people.find(m=>m.uid===(r.got||r.plan));
+        const est=isNew&&p?c.gains?.[lootGainKey(r.floor,r.item)]?.[p.uid]?.dps:null;
+        return '<li>'+esc(lootFloorName(r.floor,'m5')+' '+r.item)+'・'+esc(lootName(r.got||r.plan,r.gotName||r.planName)||(r.roll?'Roll':'未定'))+
+          ' <small>'+esc(r.got?'已領':isNew?(est>0&&c.teamDps?'建議 '+lootPct(est,c.teamDps):'建議'):'已排')+'</small></li>';
+      }).join('')+'</ul></li>':'';
+    }).join('').replace(/^/,'<ul class="bis-plan">')+'</ul>';
+  };
+  const first=1+bisView.weekPage*8,last=Math.min(99,first+7);
+  const teamOptions=Object.entries(db.teams||{}).map(([id,x])=>lootOption(id,x.name,tid)).join('');
+  bisPanel.innerHTML='<a href="'+esc(back)+'">← 回裝備分配</a><h1>BiS 配裝</h1>'+
+    '<p class="hint">繁中服・次重量級 M5～M8。套裝來源是同層的 7.2 零式／數理配裝，並非 7.3 所有用途重算版。</p>'+
+    '<div class="bis-layout"><section class="bis-card"><h2>職業配裝</h2><div class="bis-controls">'+
+    '<label>職業 <select id="bisJob">'+jobOptions+'</select></label><label>階段 <select id="bisPhase">'+
+    lootOption('end','畢業 BiS',bisView.phase)+lootOption('prog','開荒過渡',bisView.phase)+'</select></label>'+
+    '<label>GCD／套裝 <select id="bisVariant">'+list.map((_,i)=>lootOption(i,bisPlanLabel(activeJob,i,list),index)).join('')+'</select></label></div>'+
+    (chosen?'<dl class="bis-pieces">'+slotOrder.map(i=>{
+      const item=LOOT_BIS_SLOTS[i],b=lootBis(activeJob,item,index);
+      const prog=bisView.phase==='prog'?chosen[2][i]:null;
+      let src=prog?bisProgSource(prog[0],prog[1])+(prog.length===4?' ＋ '+bisProgSource(prog[2],prog[3]):''):b.label;
+      if(!prog&&item==='武器')src='零式武器';
+      return '<div><dt>'+esc(item)+'</dt><dd'+(!prog&&b.kind==='raid'?' class="bis-raid"':'')+'>'+esc(src)+'</dd></div>';
+    }).join('')+'</dl><p><a target="_blank" rel="noopener noreferrer" href="https://cycleapple.github.io/xiv-tc-gear/?s='+esc(chosen[1])+'">完整配裝與魔晶石 ↗</a></p>':
+    '<p>這個職業沒有可顯示的開荒套裝。</p>')+
+    '<p class="hint">團隊分裝只採畢業套裝。武器以這期零式武器為準；有些套裝只差魔晶石或搭配職業。</p></section>'+
+    '<section class="bis-card"><h2>整隊配裝</h2>'+
+    (teamOptions?'<label>團隊 <select id="bisTeam">'+lootOption('','不顯示團隊',tid)+teamOptions+'</select></label>':'')+
+    (!t?'<p class="hint">加入固定團後，可以看整隊採用的套裝。</p>':!d?'<p class="hint">正在讀取團隊配裝…</p>':
+    '<div class="bis-roster">'+people.map(m=>{
+      const sets=LOOT_M5_BIS[m.job],v=lootProfile(m,{profiles:draft});
+      return '<div><b>'+esc(m.slot+' '+nameOf(m))+'</b><span>'+esc(m.job||'未填職業')+'</span>'+
+        (sets&&d.canEdit?'<select aria-label="'+esc(nameOf(m)+' 的畢業套裝')+'" data-bis-profile="'+esc(m.uid)+'">'+
+          sets.map((_,i)=>lootOption(i,bisPlanLabel(m.job,i,sets),v)).join('')+'</select>':
+          '<small>'+esc(sets?bisPlanLabel(m.job,v,sets):'未設定')+'</small>')+'</div>';
+    }).join('')+'</div>'+
+    (d.canEdit?'<button type="button" class="pri" id="bisSave"'+(!bisView.roster?' disabled':'')+'>儲存整隊配裝</button>':'')+
+    '<p class="hint">變更套裝後，舊版的增傷估算不會拿來排序，已排或已領的裝備不會更動。</p>')+'</section>'+
+    (t?'<section class="bis-card bis-order"><h2>整隊拿裝順序</h2><p class="hint">先看各層首通週，再依選定的畢業套裝篩選。知道換裝增傷才排，不用 D1／D2 當名次。</p>'+
+      '<div class="bis-controls"><button type="button" data-bis-week="-1"'+(first===1?' disabled':'')+'>前 8 週</button><b>第 '+first+'～'+last+' 週</b><button type="button" data-bis-week="1"'+(last===99?' disabled':'')+'>後 8 週</button></div>'+
+      '<div class="bis-order-list">'+(bisView.roster?'<p class="hint">先儲存整隊配裝，才能更新這裡的建議。</p>':'')+plans(first,last)+'</div></section>':'')+
+    '</div><p class="hint">資料：<a target="_blank" rel="noopener noreferrer" href="'+LOOT_BIS_GUIDE+'">繁中高難攻略・次重量級配裝</a>。</p>';
+}
+bisPanel?.addEventListener('change',e=>{
+  const el=e.target,id=el.id;
+  if(id==='bisTeam'){
+    if(bisView.roster&&!confirm('還有未儲存的團隊配裝。要放棄並切換嗎？')){el.value=bisView.team;return}
+    db.cur=el.value||null;
+    history.replaceState(null,'',location.pathname+location.search+(db.cur?'#t='+encodeURIComponent(db.cur):''));
+  }
+  const defaultJob=bisView.job||lootRoster().find(m=>m.uid===db.me.id)?.job||prof().main||'武士';
+  if(id==='bisJob')Object.assign(bisView,{job:el.value,variant:0});
+  if(id==='bisPhase')Object.assign(bisView,{job:defaultJob,phase:el.value,variant:0});
+  if(id==='bisVariant')Object.assign(bisView,{job:defaultJob,variant:+el.value});
+  if(el.dataset.bisProfile){
+    const m=lootRoster().find(x=>x.uid===el.dataset.bisProfile);
+    if(!m||!LOOT_M5_BIS[m.job]?.[+el.value])return;
+    bisView.roster={...(bisView.roster||lootConfig().profiles),[m.uid]:{job:m.job,variant:+el.value}};
+  }
+  renderBisPage();
+});
+bisPanel?.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.bisWeek){bisView.weekPage=Math.max(0,Math.min(12,bisView.weekPage+Number(b.dataset.bisWeek)));renderBisPage();return}
+  const d=lootUI.data;
+  if(b.id!=='bisSave'||!d?.canEdit||!bisView.roster||lootUI.saving)return;
+  const draft=bisView.roster;
+  bisView.roster=null;
+  if(!await saveLoot(d.entries,{...lootConfig(d),profiles:draft})){bisView.roster=draft;renderBisPage()}
+});
+if(PAGE==='sched'&&new URLSearchParams(location.search).get('view')==='loot')addEventListener('load',()=>{
+  if(team()){listMode=false;$('[data-view="loot"]')?.click()}
+},{once:true});

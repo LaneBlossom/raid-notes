@@ -944,8 +944,10 @@ async function handle(req, env, ctx) {
       const canEdit=T.leader===u.id||T.deps.includes(u.id);
       if(M==='PUT'&&!canEdit)bad(403,'只有團長和副團長可以編輯裝備分配');
       const board=await env.DB.prepare('SELECT revision,entries FROM team_loot_boards WHERE team_id=? AND tier=?').bind(id,arg).first();
-      const revision=board?.revision||0,entries=J(board?.entries,[]);
-      if(M==='GET')return {revision,entries,canEdit};
+      const revision=board?.revision||0,stored=J(board?.entries,[]);
+      const entries=Array.isArray(stored)?stored:(stored?.entries||[]);
+      const previousRecommendation=Array.isArray(stored)?null:(stored?.recommendation||null);
+      if(M==='GET')return {revision,entries,canEdit,recommendation:previousRecommendation};
       if(!body||body.revision!==revision)bad(409,'分配表剛被更新，請重新載入後再改');
       if(!Array.isArray(body.entries)||body.entries.length>480)bad(400,'這張分配表最多記錄 480 筆');
       const old=new Map(entries.map(r=>[r.id,r])),used=new Set(),members=new Map(T.members.map(m=>[m.uid,m]));
@@ -965,12 +967,58 @@ async function handle(req, env, ctx) {
         const weaponMatch=r.floor===4&&item==='直武'&&got&&['current','other'].includes(r.weaponMatch)?r.weaponMatch:null;
         return {id:r.id,week:r.week,floor:r.floor,item,plan,planName,got,gotName,note:clip(r.note,100).trim(),...(r.roll===true&&!plan?{roll:true}:{}),...(weaponMatch?{weaponMatch}:{})};
       });
+      let recommendation=previousRecommendation;
+      if(Object.hasOwn(body,'recommendation')){
+        const config=body.recommendation, firstClear=config?.firstClear,teamDps=config?.teamDps;
+        const validDps=(n,min,max)=>typeof n==='number'&&Number.isFinite(n)&&n>=min&&n<=max;
+        if(!Array.isArray(firstClear)||firstClear.length!==4||firstClear.some(w=>w!==null&&(!Number.isInteger(w)||w<1||w>99))
+          ||(teamDps!==null&&!validDps(teamDps,1,1000000))||!config.gains||typeof config.gains!=='object'||Array.isArray(config.gains))
+          bad(400,'推薦設定格式不正確');
+        const keys=Object.entries(config.gains);
+        const items=[['項鍊','耳環','手鐲','戒指'],['頭盔','手套','鞋子','硬化藥','神典石'],['衣服','褲子','強化纖維','強化藥'],['武器']];
+        if(keys.length>14)bad(400,'增傷估算項目過多');
+        const gains=Object.fromEntries(keys.map(([key,people])=>{
+          if(!items[Number(key[0])-1]?.includes(key.slice(2))||key[1]!==':'||!people||typeof people!=='object'||Array.isArray(people))
+            bad(400,'裝備增傷估算格式不正確');
+          const estimates=Object.entries(people);
+          if(estimates.length>30)bad(400,'裝備增傷估算人數過多');
+          return [key,Object.fromEntries(estimates.filter(([uid])=>members.has(uid)).map(([uid,gain])=>{
+            if(!validDps(gain?.dps,0,100000)||typeof gain.job!=='string')bad(400,'請填有效的個人增傷 DPS');
+            const variant=gain.variant??0;if(!Number.isInteger(variant)||variant<0||variant>3)bad(400,'套裝選項不正確');
+            return [uid,{job:clip(gain.job,24),variant,dps:gain.dps}];
+          }))];
+        }));
+        const rawBooks=config.books, bookPolicy=config.bookPolicy??'fiber';
+        if(!['fiber','weapon-ok'].includes(bookPolicy)||rawBooks!=null&&(
+          typeof rawBooks!=='object'||Array.isArray(rawBooks)||Object.keys(rawBooks).length>30))bad(400,'斷章設定格式不正確');
+        const bookSlots=['武器','頭盔','手套','鞋子','衣服','褲子','項鍊','耳環','手鐲','戒指'];
+        const balance=x=>x==null?null:(Number.isInteger(x)&&x>=0&&x<=999?x:bad(400,'斷章餘額不正確'));
+        const books=rawBooks==null?(previousRecommendation?.books||{}):Object.fromEntries(Object.entries(rawBooks)
+          .filter(([uid])=>members.has(uid)).map(([uid,row])=>{
+            if(!row||typeof row.job!=='string'||!row.owned||typeof row.owned!=='object'||Array.isArray(row.owned)||Object.keys(row.owned).length>bookSlots.length)
+              bad(400,'待強化部位格式不正確');
+            const owned=Object.fromEntries(Object.entries(row.owned).map(([k,v])=>{
+              if(!bookSlots.includes(k)||v!==null&&!validDps(v,0,100000))bad(400,'待強化部位的 DPS 不正確');
+              return [k,v];
+            }));
+            const variant=row.variant??0;if(!Number.isInteger(variant)||variant<0||variant>3)bad(400,'套裝選項不正確');
+            return [uid,{job:clip(row.job,24),variant,page2:balance(row.page2),page3:balance(row.page3),owned}];
+          }));
+        const rawProfiles=config.profiles;
+        if(rawProfiles!=null&&(typeof rawProfiles!=='object'||Array.isArray(rawProfiles)||Object.keys(rawProfiles).length>30))bad(400,'套裝設定格式不正確');
+        const profiles=rawProfiles==null?(previousRecommendation?.profiles||{}):Object.fromEntries(Object.entries(rawProfiles)
+          .filter(([uid])=>members.has(uid)).map(([uid,row])=>{
+            if(typeof row?.job!=='string'||!Number.isInteger(row.variant)||row.variant<0||row.variant>3)bad(400,'套裝設定格式不正確');
+            return [uid,{job:clip(row.job,24),variant:row.variant}];
+          }));
+        recommendation={firstClear,teamDps,gains,profiles,bookPolicy:config.bookPolicy??previousRecommendation?.bookPolicy??'fiber',books};
+      }
       const result=await env.DB.prepare(`INSERT INTO team_loot_boards(team_id,tier,entries)
         SELECT id,?,? FROM teams WHERE id=? AND (leader=? OR EXISTS(SELECT 1 FROM json_each(deps) WHERE value=?))
         ON CONFLICT(team_id,tier) DO UPDATE SET entries=excluded.entries,revision=team_loot_boards.revision+1
-        WHERE team_loot_boards.revision=?`).bind(arg,JSON.stringify(clean),id,u.id,u.id,revision).run();
+        WHERE team_loot_boards.revision=?`).bind(arg,JSON.stringify(recommendation?{entries:clean,recommendation}:clean),id,u.id,u.id,revision).run();
       if(!result.meta.changes)bad(409,'分配表或編輯權限已變更，請重新載入');
-      return {revision:revision+1,entries:clean,canEdit:true};
+      return {revision:revision+1,entries:clean,canEdit:true,recommendation};
     }
     if (sub === '/avail' && M === 'PUT') {
       const set=[],remove=[];

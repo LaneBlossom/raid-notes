@@ -1241,6 +1241,7 @@ function renderList(){
 function openTeam(id){db.cur=id;listMode=false;save();history.pushState(null,'','#t='+id);render();scrollTo({top:0})}
 addEventListener('popstate',()=>{if(PAGE==='me')return;const m=location.hash.match(/[#&]t=([\w-]+)/);listMode=!m;if(m&&db.teams[m[1]])db.cur=m[1];render()});
 function render(){
+  if(PAGE==='bis'){renderBisPage();return}
   const inList=listMode&&PAGE!=='me';
   $('#lootView').hidden=inList||PAGE==='me'||view!=='loot'||!team();
   $('#teamList').hidden=!inList; $('#backList').hidden=inList||PAGE==='me';
