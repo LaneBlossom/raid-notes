@@ -802,7 +802,8 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 /* ===== 資料層（試用版：localStorage；正式版換成 Cloudflare Worker API） ===== */
 const API=(()=>{let a='';try{a=localStorage.getItem('raid-notes-api')||''}catch(_){}return a||'https://raid-notes-api.laneblossom-dev.workers.dev'})();
 const CLOUD=!!API&&!new URLSearchParams(location.search).has('demo');
-const KEY=CLOUD?'raid-notes-sched':'raid-notes-sched-demo6';
+const GEAR_DEMO=!CLOUD&&new URLSearchParams(location.search).has('gearDemo');
+const KEY=CLOUD?'raid-notes-sched':GEAR_DEMO?'raid-notes-sched-gear-demo-v1':'raid-notes-sched-demo6';
 if(CLOUD) window.RN_API=API;
 const MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(matchMedia('(pointer:coarse)').matches&&matchMedia('(max-width:1024px)').matches)||new URLSearchParams(location.search).has('mobile');
 if(!MOBILE)document.documentElement.classList.add('rn-desk');
@@ -844,6 +845,12 @@ function seed(){
   save();
 }
 if(!db){ if(CLOUD) db={me:{id:'_me',code:null,prof:{ign:'',world:'',main:'',alts:[]}},users:{_me:{weekly:Object.fromEntries([0,1,2,3,4,5,6].map(k=>[k,{on:false,from:1140,to:1380}])),ov:{}}},teams:{},cur:null}; else seed(); }
+if(GEAR_DEMO&&db.teams['t-necron']){
+ const t=db.teams['t-necron'];delete db.teams['t-necron'];delete db.teams['t-tea'];
+ db.teams['t-gear-demo']={...t,name:'次重量級試玩團',raid:'m5s',conf:[]};
+ db.me.prof.main='戰士';db.teams['t-gear-demo'].members.find(m=>m.uid===db.me.id).job='戰士';
+ db.cur='t-gear-demo';save();
+}
 if(CLOUD&&!db.users[db.me.id]) db.users[db.me.id]={weekly:Object.fromEntries([0,1,2,3,4,5,6].map(k=>[k,{on:false,from:1140,to:1380}])),ov:{}};
 /* ===== 雲端同步（正式版）：照舊改 db，save() 時比對差異送到 Worker ===== */
 function toast(msg,ok){let t=document.getElementById('scToast');if(!t){t=document.createElement('div');t.id='scToast';t.className='sctoast';document.body.appendChild(t)}

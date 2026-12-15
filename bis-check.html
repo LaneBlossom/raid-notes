@@ -432,6 +432,24 @@ body{background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 @media(min-width:1140px){
  .gearcheck[data-stage=gear]:not(:has(#buildShelf[open]))>:is(.gear-tools,#results){grid-column:1/-1}
 }
+</style><style id="bis-meld-pearls">
+.meld-pearls{display:flex;align-items:center;gap:4px;margin-top:3px;height:8px}
+.meld-pearl{box-sizing:border-box;display:inline-block;width:7px;height:7px;border-radius:50%;flex:0 0 7px;background:#fa768b;border:1px solid #9f3453}
+.meld-pearl.extra{outline:1px solid currentColor;outline-offset:1px;margin-inline:1px}
+.meld-pearl.speed{background:#c398ef;border-color:#7854af}.meld-pearl.faith{background:#a6d5f5;border-color:#2e689d}
+.meld-pearl.empty{background:transparent;border-color:currentColor;opacity:.55}.meld-pearls.muted{opacity:.45}
+.meld-pearl-tip{display:none;position:absolute;z-index:12;inset-inline-start:18%;top:calc(100% - 2px);min-width:155px;max-width:75vw;padding:8px 10px;border:1px solid var(--edge,#a0bad3);border-radius:6px;background:var(--card,#fff);color:var(--ink,#182436);box-shadow:0 5px 17px #0d21313b;pointer-events:none;font-size:.76rem;text-align:left}
+.meld-pearl-tip>span{display:flex;align-items:center;gap:6px;white-space:nowrap;margin-top:3px}
+.meld-pearl-tip small{opacity:.75;margin-right:4px}
+.equip-slot:hover+.meld-pearl-tip,.equip-slot:focus-visible+.meld-pearl-tip{display:block}
+@media(hover:none){.meld-pearl-tip{display:none!important}}
+.gear-workflow-toolbar{display:flex;align-items:center;gap:10px;margin:6px 0}
+.gear-inventory-tools{display:flex;gap:4px;margin-left:auto}
+#meldSupplyDialog{max-width:calc(100% - 28px);width:320px;border:1px solid var(--edge,#a0bad3);border-radius:9px;background:var(--card,#fff);color:var(--ink,#182436)}
+#meldSupplyDialog h2{font-size:1rem;margin:0 0 10px}#meldSupplyDialog table{width:100%;border-collapse:collapse;margin-bottom:8px}
+#meldSupplyDialog th,#meldSupplyDialog td{text-align:left;padding:4px 0;border-bottom:1px solid var(--edge,#a0bad3)}
+#meldSupplyDialog button{display:block;margin:10px 0 0 auto}
+
 </style><style id="bis-stat-text-only">
 .gearcheck :is(.totals-table,.itemstats) :is(th,td),
 .gearcheck :is(.totals-table,.itemstats) tbody tr{background:transparent!important}
@@ -480,9 +498,17 @@ html:has(#gearPhotoDialog[open]){overflow:hidden}
 .gearcheck .gear-state-link{margin:0;padding:0 3px;min-height:0;border:0;background:transparent;color:var(--gear-link);font:inherit;font-weight:750;text-decoration:underline;text-underline-offset:2px}
 .gearcheck :is(.slot-upgrade-link,.gear-state-link):hover{outline:1px solid currentColor}
 .gearcheck :is(.slot-upgrade-link,.gear-state-link):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+</style><style id="bis-materia-groups">
+.gearcheck .materia-groups{display:grid;gap:6px;margin-top:5px}
+.gearcheck .materia-group{min-width:0}
+.gearcheck .materia-group>small{display:block;font-size:.76rem;font-weight:750;margin-bottom:3px}
+.gearcheck .materia-group .materia-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:0}
+.gearcheck .materia-group.is-over .materia-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gearcheck .materia-origin{color:var(--gear-muted)}
+.gearcheck .heavy-bis-preview{margin-inline-start:auto;font-size:.76rem;font-weight:650;white-space:nowrap}
 </style></head><body>
 <main class="gearcheck" data-stage="setup" data-geared="no"><header class="gear-intro"><h1>BiS 裝備健檢</h1><button id="demo" type="button">看操作範例</button></header><nav id="bisFlowNav" class="bis-flow-nav" aria-label="BiS 健檢步驟"><button type="button" data-bis-stage="setup" aria-current="step"><span class="flow-step" aria-hidden="true">1</span>選比較目標</button><button type="button" data-bis-stage="gear"><span class="flow-step" aria-hidden="true">2</span>我的裝備與比較</button></nav><p id="bisFlowContext" class="bis-flow-context"></p>
-<section class="flow-setup" aria-labelledby="flowSetup"><h2 class="flow-title" id="flowSetup"><span class="flow-step" aria-hidden="true">1</span>選比較目標 <a class="flow-version" href="https://www.ffxiv.com.tw/web/special/dawntrail/patch_7_3/" target="_blank" rel="noopener noreferrer">繁中服 7.3</a></h2><div class="flow-fields"><label>副本<select id="profileDuty" aria-label="副本" aria-describedby="dutySyncTitle"><option value="ucob">絕巴哈</option><option value="uwu">絕神兵</option><option value="tea">絕亞歷山大</option><option value="dsr">絕龍詩</option><option value="top">絕歐米茄</option><option value="fru">絕伊甸</option><option value="cruiser">次重量級零式</option></select><small class="duty-sync-title" id="dutySyncTitle" aria-live="polite"></small></label><label>職業<span class="gear-job-select"><img class="gear-job-icon" id="profileJobIcon" alt="" width="16" height="16"><select id="profileJob"><optgroup label="坦克"><option value="PLD">騎士</option><option value="WAR">戰士</option><option value="DRK">暗黑騎士</option><option value="GNB">絕槍戰士</option></optgroup><optgroup label="治療"><option value="WHM">白魔法師</option><option value="SCH">學者</option><option value="AST">占星術師</option><option value="SGE">賢者</option></optgroup><optgroup label="近戰"><option value="MNK">武僧</option><option value="DRG">龍騎士</option><option value="NIN">忍者</option><option value="SAM">武士</option><option value="RPR">奪魂者</option><option value="VPR">毒蛇劍士</option></optgroup><optgroup label="物理遠程"><option value="BRD">吟遊詩人</option><option value="MCH">機工士</option><option value="DNC">舞者</option></optgroup><optgroup label="魔法遠程"><option value="BLM">黑魔道士</option><option value="SMN">召喚士</option><option value="RDM">赤魔道士</option><option value="PCT">繪靈法師</option></optgroup></select></span></label><label>參考配裝<select id="profilePreset"></select></label></div><div class="flow-links"><section id="referenceDetails" aria-labelledby="referenceHeading"><h3 id="referenceHeading">參考配裝與來源</h3><div id="referenceList"></div></section><div class="reference-actions"><button type="button" id="applyTeaPreset">設為參考</button><small id="referenceApplyStatus" role="status"></small></div></div></section>
+<section class="flow-setup" aria-labelledby="flowSetup"><h2 class="flow-title" id="flowSetup"><span class="flow-step" aria-hidden="true">1</span>選比較目標 <a class="flow-version" href="https://www.ffxiv.com.tw/web/special/dawntrail/patch_7_3/" target="_blank" rel="noopener noreferrer">繁中服 7.3</a> <a class="heavy-bis-preview" href="https://cycleapple.github.io/xiv-tc-battle-guide/savage/heavy/gearing/" target="_blank" rel="noopener noreferrer" title="國際服 7.4 資料，繁中服開放時間以官方公告為準">M9～M12 配裝預覽 ↗</a></h2><div class="flow-fields"><label>副本<select id="profileDuty" aria-label="副本" aria-describedby="dutySyncTitle"><option value="ucob">絕巴哈</option><option value="uwu">絕神兵</option><option value="tea">絕亞歷山大</option><option value="dsr">絕龍詩</option><option value="top">絕歐米茄</option><option value="fru">絕伊甸</option><option value="cruiser">次重量級零式</option></select><small class="duty-sync-title" id="dutySyncTitle" aria-live="polite"></small></label><label>職業<span class="gear-job-select"><img class="gear-job-icon" id="profileJobIcon" alt="" width="16" height="16"><select id="profileJob"><optgroup label="坦克"><option value="PLD">騎士</option><option value="WAR">戰士</option><option value="DRK">暗黑騎士</option><option value="GNB">絕槍戰士</option></optgroup><optgroup label="治療"><option value="WHM">白魔法師</option><option value="SCH">學者</option><option value="AST">占星術師</option><option value="SGE">賢者</option></optgroup><optgroup label="近戰"><option value="MNK">武僧</option><option value="DRG">龍騎士</option><option value="NIN">忍者</option><option value="SAM">武士</option><option value="RPR">奪魂者</option><option value="VPR">毒蛇劍士</option></optgroup><optgroup label="物理遠程"><option value="BRD">吟遊詩人</option><option value="MCH">機工士</option><option value="DNC">舞者</option></optgroup><optgroup label="魔法遠程"><option value="BLM">黑魔道士</option><option value="SMN">召喚士</option><option value="RDM">赤魔道士</option><option value="PCT">繪靈法師</option></optgroup></select></span></label><label>參考配裝<select id="profilePreset"></select></label></div><div class="flow-links"><section id="referenceDetails" aria-labelledby="referenceHeading"><h3 id="referenceHeading">參考配裝與來源</h3><div id="referenceList"></div></section><div class="reference-actions"><button type="button" id="applyTeaPreset">設為參考</button><small id="referenceApplyStatus" role="status"></small></div></div></section>
 <details id="buildShelf" class="gearbox build-shelf"><summary>我的配裝</summary><div class="build-fields"><label class="visually-hidden" for="buildName">配裝名稱</label><input id="buildName" maxlength="48" placeholder="這套的名稱"><button type="button" id="saveBuild" title="儲存目前配置" aria-label="儲存目前配置">儲存</button><button type="button" id="restoreBuild" hidden>復原切換</button><button type="button" id="undoDeleteBuild" hidden>復原刪除</button></div><ul id="savedBuildRows"></ul><input id="buildShareValue" readonly hidden aria-label="可複製的分享連結或配裝碼"><form id="buildImport" aria-label="匯入分享配裝"><label class="visually-hidden" for="buildInput">RN 分享連結或配裝碼</label><input id="buildInput" maxlength="6000" placeholder="貼分享連結或配裝碼"><button class="build-icon-btn" type="submit" id="readBuild" title="確認匯入" aria-label="確認匯入並預覽"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.3 3 3 6-6"/></svg></button></form><p id="buildStatus" aria-live="polite"></p></details>
 <div class="gear-tools"><section class="photo-import" aria-labelledby="flowGear"><h2 class="flow-title" id="flowGear">放入或匯入裝備</h2><div class="photo-bar"><button type="button" class="add-manual" id="addManualGear">手動選裝</button><button type="button" id="copyReferenceGear" title="用目前的參考配裝替換我的裝備，可復原">套用參考裝</button><button type="button" id="undoReferenceGear" hidden>復原套用</button><small id="copyReferenceStatus" role="status"></small><button type="button" class="gear-mini" id="openGearPhoto" aria-controls="gearPhotoDialog" aria-haspopup="dialog">匯入裝備截圖</button></div><dialog id="gearPhotoDialog" aria-labelledby="gearPhotoHeading"><header class="gear-photo-dialog-head"><h2 id="gearPhotoHeading">截圖辨識</h2><button type="button" class="gear-mini" id="closeGearPhoto" autofocus>查看配裝</button></header><div class="gear-photo-dialog-body"><div class="photo-bar"><span id="photoUpload" hidden><label for="gearScreenshot" title="先選截圖中的職業。圖片不會上傳；光武會先以建議配點試算。">選擇截圖</label><input id="gearScreenshot" type="file" accept="image/png,image/jpeg,image/webp"></span><button type="button" id="photoManual" hidden>手動定位</button></div><p id="photoStatus" role="status" class="photo-notice" hidden></p><p id="photoStep" class="photo-step" aria-live="polite" hidden></p><div class="photo-bar photo-lvl" id="photoLvlBar" hidden><label for="photoLvl">截圖平均裝等</label><input id="photoLvl" type="number" min="1" max="999" inputmode="numeric" placeholder="選填" style="width:78px"><small id="photoLvlHint" class="hint"></small></div><p class="photo-legend" id="photoLegend" hidden><b class="photo-mark">✓</b> 已帶入　<b class="photo-mark">?</b> 待確認 <span class="photo-score-rule" title="綜合辨識分以圖示為主，裝等可幫忙縮小範圍，不是機率。只有圖示清楚、唯一且明顯領先才會自動帶入，不會覆寫裝備。">自動勾選：≥88 分＋圖示明確</span></p><div id="photoWork" class="photo-work" hidden><div class="photo-stage"><canvas id="photoCanvas" class="photo-canvas" aria-label="裝備截圖"></canvas><div id="photoOverlay" class="photo-overlay"></div></div><aside id="photoSide" class="photo-side" aria-label="截圖裝備候選"></aside></div></div></dialog></section></div>
 <section id="compareEmpty" class="gearbox bis-compare-empty"><b>還沒有裝備可以比較</b> <button type="button" class="gear-mini" data-bis-stage="gear">放入裝備</button></section><section id="results" aria-label="裝備清單"></section>
@@ -514,6 +540,8 @@ const DUTIES=cfg.duties,supportedDuty=d=>Object.hasOwn(DUTIES,d);
 const extraDutyPresets=JSON.parse(document.querySelector('#extraDutyPresets').textContent);
 const levelData={70:{main:292,sub:364,div:900,tank:105,other:125},80:{main:340,sub:380,div:1300,tank:115,other:165},90:{main:390,sub:400,div:1900,tank:156,other:195},100:{main:440,sub:420,div:2780,tank:190,other:237}};
 const urlArgs=new URLSearchParams(location.search);
+const teamGearId=/^[a-zA-Z0-9_-]{1,64}$/.test(urlArgs.get('teamGear')||'')?urlArgs.get('teamGear'):'';
+const teamGearURL=()=> 'bis.html'+(urlArgs.has('demo')?'?demo'+(urlArgs.has('gearDemo')?'&gearDemo=1':''):'')+'#t='+encodeURIComponent(teamGearId);
 let dutyKey=supportedDuty(urlArgs.get('duty'))?urlArgs.get('duty'):'tea';
 const dutyInfo=()=>DUTIES[dutyKey];
 const dutyCap=()=>dutyInfo()[2]??Infinity;
@@ -605,6 +633,53 @@ function meldInfo(g,melds=[]){
  return {v,applied};
 }
 function meldedValues(g,melds){return meldInfo(g,melds).v}
+// HQ crafted gear, Dawntrail combat materia; use a pooled distribution for same-name stones.
+function meldSupply(group,confidence=.90){
+ let known=0,dist=[1];
+ for(const p of group){
+  if(p===1){known++;continue;}
+  let mass=0;const next=new Float64Array(1201);
+  for(let i=1;i<next.length;i++){mass=(dist[i-1]||0)+(1-p)*mass;next[i]=p*mass;}
+  dist=next;
+ }
+ let q=0,cdf=0;
+ for(;q<dist.length;q++){cdf+=dist[q];if(cdf+1e-12>=confidence)break;}
+ return {mean:group.reduce((s,p)=>s+1/p,0),count:known+q};
+}
+function openMeldPlanSupply(){
+ const pools=new Map();let over=0,unknown=0;
+ for(const {gear:g,melds=[]} of Object.values(plan.pieces)){
+  const m=meldData[g.id];if(!m||g.il>dutyCap())continue;
+  for(const [i,id] of melds.entries()){
+   if(!id||!canMeld(g,i,id))continue;
+   const isOver=i>=m[0],z=stones[id];
+   if(isOver&&(!g.market||z[2]<5)){unknown++;continue;}
+   if(isOver)over++;
+   if(!pools.has(id))pools.set(id,[]);
+   pools.get(id).push(isOver?[.17,.10,.07,.05][i-m[0]]:1);
+  }
+ }
+ const root=document.querySelector('#meldSupplyDialog');
+ if(!pools.size){root.querySelector('div').textContent='這套還沒有可計算的魔晶石。';}
+ else{
+  const groups=Math.max(1,[...pools.values()].filter(ps=>ps.some(p=>p<1)).length);
+  const confidence=1-.10/groups;
+  root.querySelector('div').innerHTML='<table><thead><tr><th>屬性／階級</th><th>平均</th><th>備料</th></tr></thead><tbody>'+
+  [...pools.entries()].sort((a,b)=>b[0]-a[0]).map(([id,ps])=>{
+   const z=stones[id],r=meldSupply(ps,confidence);
+   return '<tr><th scope="row">'+labels[z[0]]+' '+roman[z[2]]+'</th><td>'+Number(r.mean.toFixed(1))+'</td><td><b>'+r.count+'</b></td></tr>';
+  }).join('')+'</tbody></table>'+(over?'<small>按 HQ 成功率計算，整套至少約 90% 備足；不是保證。已按配置全新鑲嵌估算，不扣手上庫存。</small>':'<small>安全洞每洞一顆。</small>')+(unknown?'<p><small>另有 '+unknown+' 洞缺少適用的機率資料，未列入。</small></p>':'');
+ }
+ root.showModal();
+}
+function equivalentMelds(g,cur,calc,i){
+ const z=stones[cur[i]];
+ if(!z?.[1]||!canMeld(g,i,cur[i]))return [];
+ return Object.entries(stones).filter(([id,a])=>a[0]===z[0]&&a[1]>0&&a[2]<z[2]&&canMeld(g,i,Number(id)))
+   .filter(([id])=>{const m=cur.slice();m[i]=Number(id);const v=meldInfo(g,m).v;
+    return Object.keys(calc.v).every(k=>v[k]===calc.v[k]);
+   }).sort((a,b)=>b[1][2]-a[1][2]);
+}
 function renderMateria(k,record){
  const g=record?.gear,m=g&&meldData[g.id];if(!m||!m[0]||g.il>dutyCap())return '';
  const n=m[1]?5:m[0],cur=record.melds||[],calc=meldInfo(g,cur);
@@ -614,11 +689,12 @@ function renderMateria(k,record){
    const list=Object.entries(stones).filter(([id,a])=>a[0]===attr&&canMeld(g,i,id)).reverse();if(!list.length)return '';
    return '<optgroup label="'+labels[attr]+'">'+list.map(([id,a])=>'<option value="'+id+'" title="'+esc(a[4])+'" '+(val===Number(id)?'selected':'')+'>'+labels[attr]+' +'+a[1]+'（'+roman[a[2]]+'）</option>').join('')+'</optgroup>';
   }).join('');
-  const actual=z&&canMeld(g,i,val)?calc.applied[i]:null;
-  return '<label class="'+(i>=m[0]?'over':'safe')+'">'+(i>=m[0]?'禁斷':'安全洞')+' '+(i+1)+'<select data-materia="'+i+'" aria-label="'+k+' 魔晶石 '+(i+1)+'" title="'+esc(z?.[4]||'')+'"><option value="0">未鑲嵌</option>'+opts+'</select>'+
-   (actual!=null?'<small>'+(actual<z[1]?'已達屬性上限，實加 ':'實加 ')+'+'+actual+'</small>':'')+'</label>';
- }).join('');
- return '<section class="materia-box"><div class="materia-head"><b>魔晶石</b><small>'+'選填・會計入同步'+'</small></div><div class="materia-list">'+fields+'</div></section>';
+  const actual=z&&canMeld(g,i,val)?calc.applied[i]:null,eq=equivalentMelds(g,cur,calc,i);
+  return '<label class="'+(i>=m[0]?'over':'safe')+'">'+'<span class="materia-origin">第 '+(i+1)+' 格</span><select data-materia="'+i+'" aria-label="'+k+' 魔晶石 '+(i+1)+'" title="'+esc(z?.[4]||'')+'"><option value="0">未鑲嵌</option>'+opts+'</select>'+
+   (actual!=null&&(actual<z[1]||eq.length)?'<small>'+(actual<z[1]?'實加 +'+actual+(eq.length?' · ':''):'')+(eq.length?'整件等效可換 '+eq.slice(0,3).map(([,a])=>roman[a[2]]).join('／'):'')+'</small>':'')+'</label>';
+ });
+ const sockets=(title,rows,kind)=>!rows.length?'':'<div class="materia-group '+kind+'"><small>'+title+'</small><div class="materia-list">'+rows.join('')+'</div></div>';
+ return '<section class="materia-box"><div class="materia-head"><b>魔晶石</b><small>'+'選填・會計入同步'+'</small></div><div class="materia-groups">'+sockets('安全洞',fields.slice(0,m[0]),'is-safe')+sockets('禁斷',fields.slice(m[0]),'is-over')+'</div></section>';
 }
 function changeMateria(input){
  const k=activeSlot,row=plan.pieces[k],i=Number(input.dataset.materia),id=Number(input.value);
@@ -1359,7 +1435,7 @@ function swapPreviewHTML(k,gcd=false){
   '<button type="button" data-swap-undo>取消</button><button type="button" data-swap-keep>確定更換</button>';
  const pair=sameItem?'<span class="trial-item-name">'+gearIcon(next.gear)+'<b>調整魔晶石</b></span>':
   '<span class="trial-item-name" title="原本">'+gearIcon(q.before.gear)+'<b>'+esc(q.before.gear.n)+'</b></span><span class="trial-arrow" aria-label="換成">→</span><span class="trial-item-name" title="試穿後">'+gearIcon(next.gear)+'<b>'+esc(next.gear.n)+'</b></span>';
- return '<div class="swap-inline" aria-label="試穿前後比較"><div class="swap-inline-toolbar"><div class="swap-inline-item"><span class="swap-inline-label">'+(gcd?'GCD 試算':'試穿')+'</span>'+pair+itemInfoLink(next.gear)+'</div><div class="swap-actions">'+confirmations+'</div></div>'+
+ return '<div class="swap-inline" aria-label="試穿前後比較"><div class="swap-inline-toolbar"><div class="swap-inline-item"><span class="swap-inline-label">'+(gcd&&!gcdTrial.loot?'GCD 試算':'試穿')+'</span>'+pair+itemInfoLink(next.gear)+'</div><div class="swap-actions">'+confirmations+'</div></div>'+
   (meldChanges|| (gems?'<div class="ref-stats">'+gems+'</div>':''))+(metrics?'<div class="swap-lines">'+metrics+'</div>':'')+table+'</div>';
 }
 function gearTotals(pieces=plan.pieces){
@@ -1620,13 +1696,26 @@ function slotVerdict(k,row,{calc,ref,choices}={}){
 }
 
 let gearOptionsBySlot={};
+function gearMeldBeads(k,row){
+ const g=row?.gear,m=meldData[g?.id],n=m?.[1]?5:m?.[0]||0;
+ if(!n)return {row:'',tip:'',desc:''};
+ const id='meld-tip-'+slotOrder.indexOf(k),synced=g.il>dutyCap();
+ const slots=Array.from({length:n},(_,i)=>{const s=stones[row.melds?.[i]||0],filled=!!s?.[1];
+  return {mark:filled?(['c','t','h','n'].includes(s[0])?'power':s[0]==='s'?'speed':'faith'):'empty',
+   text:filled?labels[s[0]]+' +'+s[1]+' '+roman[s[2]]:'未鑲嵌',over:i>=m[0]};
+ });
+ const dot=(a)=>'<span class="meld-pearl '+a.mark+(a.over?' extra':'')+'" aria-hidden="true"></span>';
+ return {desc:' aria-describedby="'+id+'"',row:'<span class="meld-pearls'+(synced?' muted':'')+'" aria-hidden="true">'+slots.map(dot).join('')+'</span>',
+  tip:'<span id="'+id+'" class="meld-pearl-tip" role="tooltip"><b>魔晶石</b>'+(synced?'<small>同步後不生效</small>':'')+
+  slots.map((a,i)=>'<span>'+dot(a)+'<small>'+(a.over?'禁斷':'安全洞')+' '+(i+1)+'</small> '+esc(a.text)+'</span>').join('')+'</span>'};
+}
 function summarySlot(k){
  const trial=swapTrial?.slot===k?swapTrial:null;
  const row=trial?.before||plan.pieces[k],g=row?.gear,verdict=slotVerdict(k,row),status=trial?'試穿中':verdict.label,mark=verdict.mark,statusClass=verdict.kind;
- const canJump=mark==='△'&&!swapTrial&&!gcdTrial;
+ const canJump=mark==='△'&&!swapTrial&&!gcdTrial,beads=gearMeldBeads(k,row);
  const upgradeButton=canJump?'<button type="button" class="slot-upgrade-link" data-open-upgrades="'+esc(k)+'" aria-label="'+esc(k)+'換裝建議" title="看換裝建議">△</button>':'';
- return '<div class="equip-slot-wrap'+(canJump?' has-upgrade':'')+'"><button type="button" class="equip-slot '+verdict.kind+'" data-slot="'+k+'" data-equipped="'+esc(g?.id??'')+'" aria-pressed="'+(k===activeSlot)+'" title="'+esc(k+'：'+(g?g.n+'，':'')+status+(verdict.hint?'。'+verdict.hint:''))+'">'+
- '<span class="equip-icon">'+(gearIcon(g)||'<span aria-hidden="true">'+glyph[k]+'</span>')+'</span><span class="equip-label"><span class="gear-label-line"><b>'+k+'</b>'+(g?(mark&&!canJump?'<span class="slot-state '+statusClass+'" aria-hidden="true">'+mark+'</span>':keptGear(row)?'<span class="slot-state deferred" aria-hidden="true">'+gearLockIcon()+'</span>':'')+'<span class="visually-hidden">'+esc(status)+'</span>':'')+'</span>'+(g?'<span class="equip-item-name">'+esc(g.n)+'</span>':'')+'</span></button>'+upgradeButton+(g&&!keptGear(row)?'<button type="button" class="slot-remove" data-remove="'+k+'" title="移除'+esc(g.n)+'" aria-label="移除'+esc(k)+'的'+esc(g.n)+'">×</button>':'')+'</div>';
+ return '<div class="equip-slot-wrap'+(canJump?' has-upgrade':'')+'"><button type="button" class="equip-slot '+verdict.kind+'" data-slot="'+k+'" data-equipped="'+esc(g?.id??'')+'" aria-pressed="'+(k===activeSlot)+'"'+beads.desc+(beads.tip?'':' title="'+esc(k+'：'+(g?g.n+'，':'')+status+(verdict.hint?'。'+verdict.hint:''))+'"')+'>'+
+ '<span class="equip-icon">'+(gearIcon(g)||'<span aria-hidden="true">'+glyph[k]+'</span>')+'</span><span class="equip-label"><span class="gear-label-line"><b>'+k+'</b>'+(g?(mark&&!canJump?'<span class="slot-state '+statusClass+'" aria-hidden="true">'+mark+'</span>':keptGear(row)?'<span class="slot-state deferred" aria-hidden="true">'+gearLockIcon()+'</span>':'')+'<span class="visually-hidden">'+esc(status)+'</span>':'')+'</span>'+(g?'<span class="equip-item-name">'+esc(g.n)+'</span>'+beads.row:'')+'</span></button>'+beads.tip+upgradeButton+(g&&!keptGear(row)?'<button type="button" class="slot-remove" data-remove="'+k+'" title="移除'+esc(g.n)+'" aria-label="移除'+esc(k)+'的'+esc(g.n)+'">×</button>':'')+'</div>';
 }
 let goalMode='author',pendingReferenceMode='',referenceFillUndo=null;
 function referenceStatus(t){document.querySelector('#referenceApplyStatus').textContent=t}
@@ -1783,7 +1872,7 @@ function beginGcdTrial(k=''){
 }
 function finishGcdTrial(apply){
  const t=gcdTrial;if(!t)return;
- gcdTrial=null;
+ gcdTrial=null;if(t.loot)gcdOffer=null;
  if(apply&&t.key===gcdPlanKey()&&!swapTrial){
   plan.pieces=t.pieces;plan.panel={};remember();
   activeSlot=t.path[0].k;gearSideTab='detail';
@@ -1886,7 +1975,7 @@ function drawTotals(){
  presetControl();
  totals.innerHTML='<div class="total-heading"><h2 class="flow-title">整套差異</h2>'+outputBadge(good,z.after,goal.values)+'</div>'+
   '<div class="total-scroll" role="region" tabindex="0" aria-label="整套裝備屬性對照"><table class="totals-table"><thead><tr><th scope="col">裝備加成</th>'+keys.map(k=>'<th scope="col">'+labels[k]+'</th>').join('')+'<th scope="col" class="gcd-column" title="副本內共通冷卻，不含食物">GCD</th></tr></thead><tbody>'+
-  data('我的原始屬性',z.before,'total-before',!!z.n,false,avgText(rawIL,false))+data(gcdTrial?'GCD 試算同步屬性':swapTrial?'試穿後同步屬性':'我的同步後屬性',z.after,'total-current',!!z.afterN,good,avgText(syncedIL,true))+data('參考裝同步屬性',goal.values,'total-target',true,true,avgText(targetIL,true))+
+  data('我的原始屬性',z.before,'total-before',!!z.n,false,avgText(rawIL,false))+data(gcdTrial?(gcdTrial.loot?'試穿後同步屬性':'GCD 試算同步屬性'):swapTrial?'試穿後同步屬性':'我的同步後屬性',z.after,'total-current',!!z.afterN,good,avgText(syncedIL,true))+data('參考裝同步屬性',goal.values,'total-target',true,true,avgText(targetIL,true))+
   '<tr class="total-delta"><th scope="row" class="row-anchor">我 − 參考</th>'+keys.map(delta).join('')+gcdDelta+'</tr></tbody></table></div>'+gcdFitHTML(good,actual.after,goal.values)+'<div class="gear-compare-meta">'+damageFormulaHTML(formulaOpen)+
   '<div class="total-caption"><small>'+(!good?'已換算 '+z.afterN+'／'+slotOrder.length+' 件':esc(status))+'</small><details><summary>目標怎麼算？</summary><p>'+esc(goal.note)+' 只比裝備加成；不含角色基礎、食物和隊伍加成。以本副本等級與武器傷害、主屬性、暴擊、直擊、信念及坦職堅韌估算；不是遊戲內實測。基礎值按職業標準化，不含種族、食物、隊伍增益和副本停手，不模擬循環。 <a href="https://math.xivgear.app/math/lvlmod" target="_blank" rel="noopener noreferrer">XivGear 傷害公式 ↗</a> <a href="'+source+'" target="_blank" rel="noopener noreferrer">配裝來源 ↗</a></p></details></div></div>';
 }
@@ -2054,7 +2143,9 @@ function drawTracker(){
  root.innerHTML='<div id="equipTotals" class="gearbox"'+(n?'':' hidden')+'></div>'+
    (sampleMode?'<div class="gear-demo"><b>'+(buildPreviewName?'分享預覽：'+esc(buildPreviewName)+'（不會覆寫）':trialReference?'BiS 試算，不會覆寫紀錄':'示範模式，不會覆寫紀錄')+'</b>'+(buildPreviewName?'<button type="button" data-use-shared-reference>設為比較參考</button>':'')+'<button type="button" id="exitExample">回我的裝備</button></div>':'')+
   (gearJob==='DNC'&&swap>0?'<details class="gearbox gear-panel" ><summary>估算換裝傷害（選填）</summary><p class="hint">想估換裝後單擊差多少，再填副本裡的面板數值。只想檢查裝備可以跳過。</p><div class="panel-inputs">'+inputs+'</div><button type="button" id="savePanel">更新面板估算</button></details>':'')+
- '<div class="gear-workspace"><section class="gearbox inventory"><div class="detail-heading"><h2>我的裝備</h2><div class="inventory-actions">'+(n?'<button type="button" class="gear-mini clear-gear" data-clear-gear>一鍵清除</button>':getClearUndo()?'<span role="status">已清除</span><button type="button" class="gear-mini" data-undo-clear-gear>復原</button>':'<small>'+gearJobIconHTML()+esc(jobName()+'・'+dutyLabel())+'</small>')+'</div></div><div class="gear-progress"><b>'+n+'/'+slotOrder.length+' 件</b> '+(done?'<span class="stat-pass">已鎖定 '+done+'</span>':'')+(swap?'<span class="stat-gap">△ 可優化 '+swap+'</span>':'')+(n?'<button type="button" class="gear-totals-jump" data-totals-jump>看整套差異</button>':'')+'</div>'+(!n?'<p class="hint empty-equip">點裝備格，搜尋並放入你身上的裝備。</p>':'')+
+ (dutyKey==='cruiser'&&teamGearId?'<div class="gear-workflow-toolbar"><a href="'+esc(teamGearURL())+'">← 回固定團</a> '+(!sampleMode&&!swapTrial&&!gcdTrial&&n?'<button type="button" class="gear-mini" data-bring-team-worn>帶回本團比較</button>':'')+'</div>':'')+
+  (sampleMode&&urlArgs.has('progStart')&&!gcdTrial?'<div class="gear-workflow-toolbar"><button type="button" class="gear-mini" data-adopt-prog>用這套開始配裝</button></div>':'')+
+  '<div class="gear-workspace"><section class="gearbox inventory"><div class="detail-heading"><h2>我的裝備</h2><div class="inventory-actions">'+(n?'<button type="button" class="gear-mini clear-gear" data-clear-gear>一鍵清除</button>':getClearUndo()?'<span role="status">已清除</span><button type="button" class="gear-mini" data-undo-clear-gear>復原</button>':'<small>'+gearJobIconHTML()+esc(jobName()+'・'+dutyLabel())+'</small>')+'</div></div><div class="gear-progress"><b>'+n+'/'+slotOrder.length+' 件</b> '+(done?'<span class="stat-pass">已鎖定 '+done+'</span>':'')+(swap?'<span class="stat-gap">△ 可優化 '+swap+'</span>':'')+(n?'<span class="gear-inventory-tools"><button type="button" class="gear-totals-jump" data-meld-supply>備料</button><button type="button" class="gear-totals-jump" data-totals-jump>看整套差異</button></span>':'')+'</div>'+(!n?'<p class="hint empty-equip">點裝備格，搜尋並放入你身上的裝備。</p>':'')+
   '<div class="gear-equipment"><div class="gear-column"><h3>武器／防具</h3>'+gearGroups[0].map(summarySlot).join('')+'</div>'+
   '<div class="gear-figure">'+gearFigureIlvl()+'<svg viewBox="0 0 120 174" aria-hidden="true"><circle cx="60" cy="25" r="13"/><path d="M48 45c-7 0-11 5-15 12L18 90a5 5 0 0 0 9 5l16-27 3 32-6 59a6 6 0 0 0 12 1l8-47 8 47a6 6 0 0 0 12-1l-6-59 3-32 16 27a5 5 0 0 0 9-5L87 57c-4-7-8-12-15-12z"/></svg><small>'+(Number.isFinite(dutyCap())?'同步 '+dutyCap():'當版零式')+'</small></div>'+
   '<div class="gear-column"><h3>飾品</h3>'+gearGroups[1].map(summarySlot).join('')+'</div></div>'+
@@ -3085,6 +3176,23 @@ function restoreBuild(){
  resetReferenceActions();plan=prior.plan;goalMode=prior.goal;if(prior.goal==='shared'&&prior.ref)playerReferences.set(profileBucket(),prior.ref);gcdOverride=prior.gcd;sampleMode=false;trialReference=null;swapTrial=null;issues=[];
  drawTracker();drawShotFrames();drawPhotoSide();drawBuildShelf();sayBuild('已回到切換前的配裝。');
 }
+function beginLootTrial(raw){
+ let rows;try{rows=JSON.parse(raw)}catch{return false}
+ if(!Array.isArray(rows)||!rows.length||rows.length>2)return false;
+ const path=[],keys=new Set();
+ for(const row of rows){
+  if(!Array.isArray(row)||row.length!==5)return false;
+  const [i,id,m]=row,k=slotOrder[i],gear=allGearFor(gearJob).find(x=>x.id===id);
+  if(!Number.isInteger(i)||!k||!gear||gear.slot!==gearKind(k)||keys.has(k)||!plan.pieces[k]||
+     !Array.isArray(m)||m.length>5||m.some((item,j)=>!Number.isInteger(item)||item<0||(item&&!canMeld(gear,j,item))))return false;
+  keys.add(k);path.push({k,gear,melds:m,desc:gear.n});
+ }
+ const pieces=gcdProposedPieces(path);
+ if(!pieces)return false;
+ gcdOffer={key:gcdPlanKey(),path,pieces,loot:true,target:teaGcd(gearTotals(pieces).after)};
+ beginGcdTrial();
+ return true;
+}
 function setupBuildShelf(){
  const host=document.querySelector('#buildShelf'),name=host.querySelector('#buildName'),text=host.querySelector('#buildShareValue');
  if(matchMedia('(min-width:1140px)').matches)host.open=true;
@@ -3152,7 +3260,9 @@ function setupBuildShelf(){
  drawBuildShelf();
  if(location.hash.startsWith('#'+sharedPreviewKey)){
   host.open=true;const b=readBuildCode(location.hash);
-  if(b)useBuild(b,true);else sayBuild('這個分享連結無法讀取。');
+  if(b&&useBuild(b,true)){
+    if(urlArgs.has('lootTrial')&&!beginLootTrial(urlArgs.get('lootTrial')))sayBuild('實穿缺少這格或配裝資料不符，未套用試穿。');
+   }else sayBuild('這個分享連結無法讀取。');
  }
 }
 
@@ -3245,4 +3355,23 @@ document.querySelector('#photoCanvas').addEventListener('click',e=>{
  let a=snapManualGear(shotState.ctx,q);if(!a){const dp=(q[2].y-q[1].y)/4;const found=detectPortrait()||findGearWindow(shotState.ctx,q)?.a;if(found&&found.every((g,i)=>Math.hypot(g.x-q[i].x,g.y-q[i].y)<dp*.72))a=found;}if(!a){const dp=(q[2].y-q[1].y)/4,rp=(q[4].y-q[3].y)/(gearGroups[1].length-1);if(rp/dp>.80&&rp/dp<1.20&&rightYFits(q[1].y,q[3].y,dp,dp*.45)){a=q;shotState.reviewOnly=true;}else{photoStatus('附近找不到對齊的裝備框。原圖已保留，可按重新定位再試。');return;}}const crop=gearCrop(a,raw.width,raw.height);if(crop.w<raw.width*.9||crop.h<raw.height*.9){const c=document.createElement('canvas');c.width=crop.w;c.height=crop.h;c.getContext('2d',{willReadFrequently:true}).drawImage(raw,crop.x,crop.y,crop.w,crop.h,0,0,crop.w,crop.h);setShotCanvas(c);shotState.cropped=true;document.querySelector('#photoManual').textContent='看原圖／手動定位';a=a.map(({x,y})=>({x:x-crop.x,y:y-crop.y}));}shotState.anchors=[];setPhotoLevel(readShotLevel(a));recognizeCells(layoutCells(a));updateShotProgress();
 });
  setupBuildShelf();
+ const meldSupplyDialog=document.createElement('dialog');
+ meldSupplyDialog.id='meldSupplyDialog';
+ meldSupplyDialog.setAttribute('aria-labelledby','meldSupplyTitle');
+ meldSupplyDialog.innerHTML='<form method="dialog"><h2 id="meldSupplyTitle">整套魔晶石備料</h2><div></div><button type="submit">關閉</button></form>';
+ document.body.append(meldSupplyDialog);
+ document.querySelector('#results').addEventListener('click',e=>{
+  if(e.target.closest('[data-meld-supply]'))openMeldPlanSupply();
+  if(e.target.closest('[data-adopt-prog]')&&sampleMode&&urlArgs.has('progStart')&&dutyKey==='cruiser'){
+   if(Object.keys(openPlan().pieces).length&&!confirm('用這套開荒裝換掉本瀏覽器目前的配裝？這不會修改團隊資料。'))return;
+   sampleMode=false;buildPreviewName='';buildPreviewRecord=null;remember();drawTracker();drawBuildShelf();
+  }
+  if(e.target.closest('[data-bring-team-worn]')&&teamGearId&&dutyKey==='cruiser'&&!sampleMode&&!swapTrial&&!gcdTrial){
+   const b=buildForCurrent('團隊實穿');
+   if(!b.p.length||b.p.some(r=>r[1]<=0))return alert('先選擇真實裝備，再帶回固定團。');
+   try{sessionStorage.setItem('rn.bis.team-return:'+teamGearId,JSON.stringify(b));location.assign(teamGearURL())}
+   catch{alert('無法暫存這套配裝。')}
+  }
+ });
+ if(urlArgs.has('openGear')&&!location.hash)showGearStage('gear');
 </script></body></html>

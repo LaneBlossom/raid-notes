@@ -953,6 +953,44 @@ async function handle(req, env, ctx) {
       ctx.waitUntil(dcNotifyFn(env, [id], null));
       return { ok: true };
     }
+    if (sub === '/loot-profile' && M === 'PUT') {
+      if(arg!=='m5')bad(400,'這個階段還沒有配裝資料');
+      const t=await loadTeam(env,id), me=t?.members.find(m=>m.uid===u.id);
+      if(!me)bad(404,'找不到團隊');
+      if((t.savage?.tier||(/^m[5-8]s$/.test(t.raid)?'m5':''))!=='m5'||!t.comp.includes(me.slot)||me.slot==='SUB'||!me.job||me.job!==body.job)
+        bad(400,'請先設定團隊出戰職業');
+      if(body.variant!==null&&(!Number.isInteger(body.variant)||body.variant<0||body.variant>3))bad(400,'無效的畢業套裝');
+      if(body.build!=null){
+        const build=body.build, p=build?.p;
+        const jobs='騎士 戰士 暗黑騎士 絕槍戰士 白魔法師 學者 占星術士 賢者 武僧 龍騎士 忍者 武士 鐮刀士 毒蛇劍士 吟遊詩人 機工士 舞者 黑魔法師 召喚師 赤魔法師 繪靈法師'.split(' ');
+        const codes='PLD WAR DRK GNB WHM SCH AST SGE MNK DRG NIN SAM RPR VPR BRD MCH DNC BLM SMN RDM PCT'.split(' ');
+        if(build?.j!==codes[jobs.indexOf(me.job)])bad(400,'實穿職業不符');
+        if(build?.d!=='cruiser'||!/^([A-Z]{3})$/.test(build?.j||'')||!Array.isArray(p)||!p.length||p.length>12||new Set(p.map(x=>x?.[0])).size!==p.length||
+          p.some(r=>!Array.isArray(r)||r.length!==5||!Number.isInteger(r[0])||r[0]<0||r[0]>11||!Number.isInteger(r[1])||r[1]<1||r[1]>999999||
+            !Array.isArray(r[2])||r[2].length>5||r[2].some(n=>!Number.isInteger(n)||n<0||n>999999)))
+          bad(400,'只能分享真實選好的裝備');
+      }
+      const row=await env.DB.prepare('SELECT revision,entries FROM team_loot_boards WHERE team_id=? AND tier=?').bind(id,arg).first();
+      const saved=J(row?.entries,[]), revision=row?.revision||0;
+      if(body.revision!==revision)bad(409,'資料剛更新，請重試');
+      const rec=Array.isArray(saved)?{firstClear:[null,null,null,null],teamDps:null,gains:{}}:saved.recommendation||{firstClear:[null,null,null,null],teamDps:null,gains:{}};
+      const profiles={...rec.profiles}, builds={...rec.builds};
+      if(Number.isInteger(body.variant))profiles[u.id]={job:me.job,variant:body.variant};
+      if(Object.hasOwn(body,'build')){
+        if(body.build){
+          const {j,p}=body.build;
+          builds[u.id]={job:me.job,build:{v:1,d:'cruiser',j,n:'團隊實穿',g:'author',c:'',p:p.map(r=>[r[0],r[1],r[2],null,''])}};
+        }else delete builds[u.id];
+      }
+      for(const uid of Object.keys(builds))if(!t.members.some(m=>m.uid===uid))delete builds[uid];
+      const payload={entries:Array.isArray(saved)?saved:saved.entries||[],recommendation:{...rec,profiles,builds}};
+      const result=await env.DB.prepare(`INSERT INTO team_loot_boards(team_id,tier,entries)
+        SELECT id,?,? FROM teams WHERE id=? AND EXISTS(SELECT 1 FROM members WHERE team_id=? AND user_id=?)
+        ON CONFLICT(team_id,tier) DO UPDATE SET entries=excluded.entries,revision=team_loot_boards.revision+1
+        WHERE team_loot_boards.revision=?`).bind(arg,JSON.stringify(payload),id,id,u.id,revision).run();
+      if(!result.meta.changes)bad(409,'資料或成員資格剛變更，請重試');
+      return {revision:revision+1,...payload,canEdit:t.leader===u.id||t.deps.includes(u.id)};
+    }
     if (sub === '/loot' && (M === 'GET' || M === 'PUT')) {
       if(!['m1','m5','m9'].includes(arg))bad(400,'選擇要記錄的零式階段');
       const T=await loadTeam(env,id);
@@ -1027,7 +1065,7 @@ async function handle(req, env, ctx) {
             if(typeof row?.job!=='string'||!Number.isInteger(row.variant)||row.variant<0||row.variant>3)bad(400,'套裝設定格式不正確');
             return [uid,{job:clip(row.job,24),variant:row.variant}];
           }));
-        recommendation={firstClear,teamDps,gains,profiles,bookPolicy:config.bookPolicy??previousRecommendation?.bookPolicy??'fiber',books};
+        recommendation={firstClear,teamDps,gains,profiles,builds:previousRecommendation?.builds||{},bookPolicy:config.bookPolicy??previousRecommendation?.bookPolicy??'fiber',books};
       }
       const result=await env.DB.prepare(`INSERT INTO team_loot_boards(team_id,tier,entries)
         SELECT id,?,? FROM teams WHERE id=? AND (leader=? OR EXISTS(SELECT 1 FROM json_each(deps) WHERE value=?))

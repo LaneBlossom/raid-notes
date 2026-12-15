@@ -162,6 +162,47 @@ const LOOT_M5_LEVELS={tome:750,augmented:760,raid:760,weapon:765};
 const LOOT_BIS_SLOTS=['項鍊','耳環','手鐲','戒指','頭盔','手套','鞋子','衣服','褲子','武器'];
 const LOOT_M5_BIS={"騎士":[["2.5・坦克通用","fQMqI2vj7nD8Lfxwh6fyonxyacuiZHrDd5H1a7ixwJcq0k7cUhWUHorrylP2F97pWiy","3132113311"]],"戰士":[["2.5・坦克通用","fQMqI2vj7nD8Lfxwh6fyonxyacuiZHrDd5H1a7ixwJcq0k7cUhWUHorrylP2F97pWiy","3132113311"]],"暗黑騎士":[["2.5・坦克通用","fQMqI2vj7nD8Lfxwh6fyonxyacuiZHrDd5H1a7ixwJcq0k7cUhWUHorrylP2F97pWiy","3132113311"]],"絕槍戰士":[["2.5・坦克通用","fQMqI2vj7nD8Lfxwh6fyonxyacuiZHrDd5H1a7ixwJcq0k7cUhWUHorrylP2F97pWiy","3132113311"]],"白魔法師":[["2.45・白魔／賢者","fEMbbszs5RiBTkc4dROCQKZbyrDeearZTFP4VSy6BJGyTZh23Zf4TnOyPbYjVfMjHCi","1312331131"],["2.4・4治療通用","fEMbbszs5RiEc84dAWHEPfQZ9yH6UnOJhjb0W3raOX56GoCrcyPEyKZqtbZbPJrd7YO","1332331131"]],"學者":[["2.31","gfXxzNnkiAgzVsPIrtMJ06d5Is4SqYnHvmsdcAdnzPUnLI0XZUg60OSljIS5U9WgMiy","1312131131"],["2.4・4治療通用","fEMbbszs5RiEc84dAWHEPfQZ9yH6UnOJhjb0W3raOX56GoCrcyPEyKZqtbZbPJrd7YO","1332331131"]],"占星術士":[["2.4・4治療通用","fEMbbszs5RiEc84dAWHEPfQZ9yH6UnOJhjb0W3raOX56GoCrcyPEyKZqtbZbPJrd7YO","1332331131"]],"賢者":[["2.45・白魔／賢者","fEMbbszs5RiBTkc4dROCQKZbyrDeearZTFP4VSy6BJGyTZh23Zf4TnOyPbYjVfMjHCi","1312331131"],["2.4・4治療通用","fEMbbszs5RiEc84dAWHEPfQZ9yH6UnOJhjb0W3raOX56GoCrcyPEyKZqtbZbPJrd7YO","1332331131"]],"武僧":[["1.94","fEMbblp2lOEu1WNzy0SoNgvoBBHPRoJ8pK9ChwrQU8yWRAbcxfCDjT8KRDButqNmBF8","1332311131"],["1.94","fEMbblp2lOEu2n9k7ogEz0fO57Uk4Nc5GH7I81fdpuiaYpJgApTMli2P1TxpC0r67Cq","1332311131"]],"龍騎士":[["2.5","fEMbblp2lOEtrOYWo4WDgtv71xcfQlwM9uMFmfN4xOHUPMeGjOM2ZDqoqxooa2Y4h0G","1312131311"]],"忍者":[["2.12","fEu1JnPkIQb1zM317o5w5Fee3IKX9UXg0ui3v9BfwIkppdDzqpywN6X1MpgwDwKjJ2q","1332331131"]],"武士":[["2.14","fEMbblp2lOEtrOYWo4WDgtv71xcgcvBjRZfnwltqh63gu2N8QYbbmmrt2tZUZnpGLgq","1312311131"],["2.17","fEMbblp2lOEtrOYWo4WDgttrndhVCR1EDaA3jBF7AiPHx4pVu56BsVo59hBip23QnL8","1312311131"]],"釤鐮客":[["2.5","fEMbblp2lOEtrOYWo4WDgtv71xcfQlwM9uMFmfN4xOHUPMeGjOM2ZDqoqxooa42LKB4","1312131311"]],"蝰蛇劍士":[["2.12","fEu1JnPkIQb1zM317o5w5Fee3IKX9UXg0ui3v9BfwIkppdDzqpywN6X1MpgwDxvXDBk","1332331131"],["2.08","fEu1JnPkIQb1zM317o5w5Fee3IKX9UXg0E74zGzefetd1DNhGRXkA05IujnUERtUTRY","1332331111"],["2.08","fEu1JnRZHE1FjaPKaIvAch1xrY7LzfYaAQ8p8kA3UyKnY1xCBqs3YrUuFBWMcR8gWxo","1332331131"]],"吟遊詩人":[["2.5","fEu1JnPkIQb1zM317o5w5Fee3IKX9UXftBL9ds6Cj5AscOO3fnF4kKEgU52BcEJt8si","1332131311"]],"機工士":[["2.5","fEu1JnPkIQb1zM317o5w5Fee3IKX9UXftBL9ds6Cj5AscOO3fnF4kKEgU52BcFgOSfs","1332131311"]],"舞者":[["2.5","fEu1JnPkIQb1zM317o5w5Fee3IKX9UXftBL9ds6Cj5AscOO3fnF4kKEgU52BcFEDPwS","1332131311"]],"黑魔法師":[["978/2.43","fQMqIgSHGXhqpKvJrXv7uuvc19z3rrr3cISytaxvnsSIxIB0GUWzBlbNXkauKD8t0zY","3112133311"],["3191/2.17","fED6o28wB8bWRC22p5eLHX1ZZLzLAPdb0zDSl0VTlgYvkmmTOCSu0LDaBHgwtlqVNq6","1332311131"]],"召喚師":[["2.48","fQMqIgSHGXhsa7YfVCdwlPHXLFYXlKVuYN6e1TPMIPgqzIBLXfuotZx4MaOl7QdIRmq","3112133311"]],"赤魔法師":[["2.5","fQMqIgSHGXhqpKvJrXv7uurQIvKpJjGH4JJIuaM9xKud87zYyIBdyCQVr8QAEtPVrCe","3112133311"],["2.48","fQMqIgSHGXhsa7YfVCdwlPHXLFYXlKVuYN6e1TPMIPgqzIBLXfuotZx4MaOl7QL4B9A","3112133311"]],"繪靈法師":[["2.5","fQMqIgSHGXhqpKvJrXv7uurQIvKpJjGH4JJIuaM9xKud87zYyIBdyCQVr8QAEuivN9w","3112133311"],["2.48","fQMqIgSHGXhsa7YfVCdwlPHXLFYXlKVuYN6e1TPMIPgqzIBLXfuotZx4MaOl7RdEWGS","3112133311"]]};
 const LOOT_M5_PROG={"騎士":[["2.5","5lB2lXGyoxMeQYmUjAtTWWwJ6xuJhDq8JfYFTHFAlIDBFlPwBNpMAtRNdKUuhjKLkRwOiu1PdBVR1syXskWHnxGoSmi0S",[[750,1],[740,4],[740,4],[750,1,740,4],[740,4],[740,4],[740,4],[740,4],[740,4],[745,1]]],["2.5","diENrrTAgvzYxdSyGTnS9Wm1rwWndnK1uVPKyn05OtaOf55Jiv6VEqV26cnLwPS4LSHPnRTZemgGXADiKg0wDssS6D1KTl4q",[[740,4],[740,4],[740,4],[740,4,740,4],[740,4],[740,4],[740,4],[750,1],[740,4],[745,1]]]],"戰士":[["2.5","5lB2lXGyoxMeQYmUjAtTWWwJ6xuJhDq8JfYFTHFAlIDBFlPwBNpMAtRNdKUuhjKLkRwOiu1PdBVR1syXskWHnxGoSmi0S",[[750,1],[740,4],[740,4],[750,1,740,4],[740,4],[740,4],[740,4],[740,4],[740,4],[745,1]]],["2.5","diENrrTAgvzYxdSyGTnS9Wm1rwWndnK1uVPKyn05OtaOf55Jiv6VEqV26cnLwPS4LSHPnRTZemgGXADiKg0wDssS6D1KTl4q",[[740,4],[740,4],[740,4],[740,4,740,4],[740,4],[740,4],[740,4],[750,1],[740,4],[745,1]]]],"暗黑騎士":[["2.5","5lB2lXGyoxMeQYmUjAtTWWwJ6xuJhDq8JfYFTHFAlIDBFlPwBNpMAtRNdKUuhjKLkRwOiu1PdBVR1syXskWHnxGoSmi0S",[[750,1],[740,4],[740,4],[750,1,740,4],[740,4],[740,4],[740,4],[740,4],[740,4],[745,1]]],["2.5","diENrrTAgvzYxdSyGTnS9Wm1rwWndnK1uVPKyn05OtaOf55Jiv6VEqV26cnLwPS4LSHPnRTZemgGXADiKg0wDssS6D1KTl4q",[[740,4],[740,4],[740,4],[740,4,740,4],[740,4],[740,4],[740,4],[750,1],[740,4],[745,1]]]],"絕槍戰士":[["2.5","5lB2lXGyoxMeQYmUjAtTWWwJ6xuJhDq8JfYFTHFAlIDBFlPwBNpMAtRNdKUuhjKLkRwOiu1PdBVR1syXskWHnxGoSmi0S",[[750,1],[740,4],[740,4],[750,1,740,4],[740,4],[740,4],[740,4],[740,4],[740,4],[745,1]]],["2.5","diENrrTAgvzYxdSyGTnS9Wm1rwWndnK1uVPKyn05OtaOf55Jiv6VEqV26cnLwPS4LSHPnRTZemgGXADiKg0wDssS6D1KTl4q",[[740,4],[740,4],[740,4],[740,4,740,4],[740,4],[740,4],[740,4],[750,1],[740,4],[745,1]]]],"白魔法師":[["2.45","5EnlJRh5NIxiqe0IXUrIir6vT5WuEqqkmQoz7qy7NCeQYJlDQgN4peQJC6HcKWUujoVC5WuzQ54GBALPtcNk5DALdF9km",[[740,4],[750,1],[740,4],[740,4,740,4],[740,4],[750,1],[740,4],[740,4],[740,4],[745,1]]],["2.4","1Jj0MrZ4e8NXeDyeFIhktXpU6lcLnuSqNPlXod0YuV42guyEgBgPfymMdbVkZTaxqV5C0nCjkmSdzj9pCEvhRs5DE",[[740,4],[750,1],[740,4],[740,4,740,15],[740,4],[750,1],[740,4],[740,4],[740,4],[745,1]]]],"學者":[["2.31","1ORwXcYoL64d4ySgIh6EjQufvdlNlstPoNEWZiEWUIukFveNGZMvMsYCDTKdHUyyjKKAiZ8aZagDzFs5hbPKrDbUa",[[740,4],[750,1],[740,4],[740,4,740,15],[740,4],[750,1],[740,4],[740,4],[740,4],[745,1]]],["2.4","1Jj0MrZ4e8NXeDyeFIhktXpU6lcLnuSqNPlXod0YuV42guyEgBgPfymMdbVkZTaxqV5C0nCjkmSdzj9pCEvhRs5DE",[[740,4],[750,1],[740,4],[740,4,740,15],[740,4],[750,1],[740,4],[740,4],[740,4],[745,1]]]],"占星術士":[["2.4","1Jj0MrZ4e8NXeDyeFIhktXpU6lcLnuSqNPlXod0YuV42guyEgBgPfymMdbVkZTaxqV5C0nCjkmSdzj9pCEvhRs5DE",[[740,4],[750,1],[740,4],[740,4,740,15],[740,4],[750,1],[740,4],[740,4],[740,4],[745,1]]]],"賢者":[["2.45","5EnlJRh5NIxiqe0IXUrIir6vT5WuEqqkmQoz7qy7NCeQYJlDQgN4peQJC6HcKWUujoVC5WuzQ54GBALPtcNk5DALdF9km",[[740,4],[750,1],[740,4],[740,4,740,4],[740,4],[750,1],[740,4],[740,4],[740,4],[745,1]]],["2.4","1Jj0MrZ4e8NXeDyeFIhktXpU6lcLnuSqNPlXod0YuV42guyEgBgPfymMdbVkZTaxqV5C0nCjkmSdzj9pCEvhRs5DE",[[740,4],[750,1],[740,4],[740,4,740,15],[740,4],[750,1],[740,4],[740,4],[740,4],[745,1]]]],"武僧":[["1.94","dS01MMJR4MvHmXW65RZyA0jAjpny23qVzs6PSRNxTUrEVpBCbK0J9SAAB0p6P0aoQfWV5T8I4KMicdDbTvVEtNjQbkU3TR0u",[[740,4],[740,4],[740,4],[740,4,740,4],[740,4],[740,4],[740,4],[740,4],[750,1],[745,1]]],["1.94","dS01MMJR4TDVKuYBSk3cM8xh8XmyuDVZxUEirkNzI2VYNwGh028ifhoOL9vrPp682VmCHyV4Dowu3tF7zEn6M0cS8QwbewOe",[[740,4],[740,4],[740,4],[750,1,740,4],[740,4],[740,4],[740,4],[740,4],[740,4],[760,3]]]],"龍騎士":[["2.5","2qqchvKjPeZX7YBI9oGAD0pSWrTNcYCgVojbNWLuTgZBk5kAKg809wOzKnebbD3bWcpwvbyA3jJvXR5sY1oUfYK1bM",[[740,4],[750,1],[740,4],[740,4,750,1],[740,4],[740,4],[740,1],[740,4],[740,4],[745,1]]],["2.5","5v4rdlNnJgrprR1VH10u2MmNumCkOJhXYFM48AomPqKVLSac0ZJiuexnzVchhIQ3EUMhMgM2JYmkqQ02jdELki4I9jw5w",[[740,4],[750,1],[740,4],[740,4,740,4],[740,4],[740,4],[740,1],[740,4],[740,4],[760,3]]]],"忍者":[["2.12","1ApIKAg3GXoTQc9sNKUfabEX7hfaYiQFzpbK7jLVgpJt9ph6b1y3KjacagyTJ1o7IJB4HsNMhqlBQnN91f5NIWwCe",[[740,15],[750,1],[750,1],[740,4,740,4],[740,4],[740,4],[740,4],[740,4],[740,4],[745,1]]],["2.12","3WKwJJwSVgUgc1SoeIy46IgaoyN6ZKDzh6huIJAJ3T6aJJCWMxsRaxIBGJJlf2Qb7u60DQSied3hKQ83FyFgq3YxOGga",[[740,15],[750,1],[740,4],[740,4,740,4],[740,4],[740,4],[740,4],[740,4],[740,4],[760,3]]]],"武士":[["2.14","dGdCrefeAgQVvcymc7DBy2SFUQocqGef699JASXlknOtblbstAfepsAWTIGdlbdU2R94xlvlAS4jGiQYXSjBVHDFmFblNr9k",[[740,4],[740,4],[740,4],[740,4,740,4],[740,4],[740,4],[740,4],[740,4],[750,1],[745,1]]],["2.14","f0kESjIPrOmv02DcjDG2LE1IQuPfmw3q6FcClAV2Q3YSOYVyivtWXohbgYfVeNVbNU9Cw6ltug2OkF75izrKALD1K9w3YL4i",[[740,4],[740,4],[740,4],[740,4,750,1],[740,4],[740,4],[740,4],[740,4],[740,4],[760,3]]]],"釤鐮客":[["2.5","2qqchvKjPeZX7YBI9oGAD0pSWrTNcYCgVojbNWLuTgZBk5kAKg809wOzKnebbD3bWcpwvbyA3jJvXR5sY1oUh3ruMa",[[740,4],[750,1],[740,4],[740,4,750,1],[740,4],[740,4],[740,1],[740,4],[740,4],[745,1]]],["2.5","5v4rdlNnJgrprR1VH10u2MmNumCkOJhXYFM48AomPqKVLSac0ZJiuexnzVchhIQ3EUMhMgM2JYmkqQ02jdELki4Je0ZFU",[[740,4],[750,1],[740,4],[740,4,740,4],[740,4],[740,4],[740,1],[740,4],[740,4],[760,3]]]],"蝰蛇劍士":[["2.12","1ApIKAg3GXoTQc9sNKUfabEX7hfaYiQFzpbK7jLVgpJt9ph6b1y3KjacagyTJ1o7IJB4HsNMhqlBQnN91f5OuArb8",[[740,15],[750,1],[750,1],[740,4,740,4],[740,4],[740,4],[740,4],[740,4],[740,4],[745,1]]],["2.12","3WKwJJwSVgUgc1SoeIy46IgaoyN6ZKDzh6huIJAJ3T6aJJCWMxsRaxIBGJJlf2Qb7u60DQSied3hKQ83FyFgq3ZjsAP4",[[740,15],[750,1],[740,4],[740,4,740,4],[740,4],[740,4],[740,4],[740,4],[740,4],[760,3]]],["2.08","5lB2lXGypAUdWixGPWDXgp1YhVOQNVMuQsXUOGfpHiAEvEIpebh1qTeVvNSOdtVIPYLU1CXaksjKu1vq9ihl50VCkWk4C",[[740,4],[750,1],[750,1],[740,4,740,4],[740,4],[740,4],[740,4],[740,4],[740,4],[745,1]]],["2.08","diENrrTAjfKbYZKe8C2vWnT7706w5CIUc5hnnv8pEkPfJGILoEiDqDBhrCOphA2bwinJ1CIhDkiyKqg2j05HPwQKhPzpLDIy",[[740,4],[750,1],[740,4],[740,4,740,4],[740,4],[740,4],[740,4],[740,4],[740,4],[760,3]]]],"吟遊詩人":[["2.5","1N3FJth7L1lneHBrDU48a6uehSvK87DzILHdIvRS04c6upBmccN9ZqVaOVznEPCrhxzdlGHKVlwZY9JCei6qbeLh8",[[740,15],[750,1],[740,4],[740,4,750,1],[740,4],[740,4],[740,4],[740,4],[740,4],[745,1]]]],"機工士":[["2.5","1N3FJth7L1lneHBrDU48a6uehSvK87DzILHdIvRS04c6upBmccN9ZqVaOVznEPCrhxzdlGHKVlwZY9JCei6qIAv4i",[[740,15],[750,1],[740,4],[740,4,750,1],[740,4],[740,4],[740,4],[740,4],[740,4],[745,1]]]],"舞者":[["2.5","1N3FJth7L1lneHBrDU48a6uehSvK87DzILHdIvRS04c6upBmccN9ZqVaOVznEPCrhxzdlGHKVlwZY9JCei6r6pslI",[[740,15],[750,1],[740,4],[740,4,750,1],[740,4],[740,4],[740,4],[740,4],[740,4],[745,1]]]],"黑魔法師":[["1068/2.42","5lB2lXGyqHkuRaYZrrJooTu7C5JzYQkqnSTBvn7a5wipV3je9jWX6f82AOrjj7MCXgw2k05Ozp7endKjBy1ZK9QlGpPPg",[[750,1],[740,4],[740,4],[740,4,740,4],[740,4],[750,1],[740,4],[740,4],[740,4],[745,1]]],["3096/2.18","2gXeTdjhe0dYrOayTbEtXEk8gWjbeOp7vOzoFO23rgjjTULeCxMHyKwyyEOpCOTAnQC4u7kmdWQbGOEIu1YpGr3K9g",[[740,4],[740,4],[750,1],[740,4,740,4],[750,1],[740,4],[740,4],[740,1],[740,4],[745,1]]]],"召喚師":[["2.48","5lB2lXGyqHkuRaYZrrJooTu7C5JzYQkqnSTBvn7a5wipV3je9jWX6f82AOrjj7MCXgw2k05Ozp7endKjBy1ZK9QlLbdIu",[[750,1],[740,4],[740,4],[740,4,740,4],[740,4],[750,1],[740,4],[740,4],[740,4],[745,1]]]],"赤魔法師":[["2.5","5lB2lXGyqHkuRaYZrrJooTu7C5JzYQkqnSTBvn7a5wipV3je9jWX6f82AO7AG73XXyP0ewog5d1d6PePha1ZYkj57rb6u",[[750,1],[740,4],[740,4],[740,4,740,4],[740,4],[750,1],[740,4],[740,4],[740,4],[745,1]]],["2.48","5lB2lXGyqHkuRaYZrrJooTu7C5JzYQkqnSTBvn7a5wipV3je9jWX6f82AOrjj7MCXgw2k05Ozp7endKjBy1ZK9QmiwXvE",[[750,1],[740,4],[740,4],[740,4,740,4],[740,4],[750,1],[740,4],[740,4],[740,4],[745,1]]]],"繪靈法師":[["2.5","5lB2lXGyqHkuRaYZrrJooTu7C5JzYQkqnSTBvn7a5wipV3je9jWX6f82AO7AG73XXyP0ewog5d1d6PePha1ZYkj5A1wDM",[[750,1],[740,4],[740,4],[740,4,740,4],[740,4],[750,1],[740,4],[740,4],[740,4],[745,1]]],["2.48","5lB2lXGyqHkuRaYZrrJooTu7C5JzYQkqnSTBvn7a5wipV3je9jWX6f82AOrjj7MCXgw2k05Ozp7endKjBy1ZK9QmL7j2W",[[750,1],[740,4],[740,4],[740,4,740,4],[740,4],[750,1],[740,4],[740,4],[740,4],[745,1]]]]};
+const teamBuildKey=tid=>'rn.bis.team-return:'+tid;
+const bisJobCode=job=>BIS_TW_JOB_CODES[Object.keys(LOOT_M5_BIS).indexOf(job)];
+function indexedBisGear(job,chosen){
+  const code=bisJobCode(job),list=BIS_TW_MELDS[chosen?.[1]],shared=BIS_TW_SHARED_WEAPONS[chosen?.[1]+'|'+code];
+  if(!list||!code)return [];
+  const keys=[[41759,41772],[41758,41771],[41760,41773],[41768,41781],[41769,41782],[41761,41774],[41757,41770]];
+  return list.map((raw,i)=>{
+    const [id,m]=shared&&i<2?shared[i]:raw;
+    const slot=i===0?0:i===1?6:i<=6?i-1:code==='PLD'?i:i-1;
+    return id&&(i!==1||code==='PLD')?[slot,id,(m||[]).map(([s,g])=>keys[s]?.[g-11]||0),null,'']:null;
+  });
+}
+function teamBuildURL(build,extra={}){
+  const u=new URL(bisCheckHref('m5',''),location.href);
+  u.searchParams.set('job',build.j);
+  for(const [k,v] of Object.entries(extra))u.searchParams.set(k,v);
+  const s=JSON.stringify(build), b=Array.from(new TextEncoder().encode(s),c=>String.fromCharCode(c)).join('');
+  u.hash='rn-bis='+btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  return u.href;
+}
+function lootCandidateParts(job,variant,item){
+  const picked=LOOT_M5_BIS[job]?.[variant],i=LOOT_BIS_SLOTS.indexOf(item),list=indexedBisGear(job,picked);
+  if(i<0)return [];
+  return (BIS_EQUIP_INDICES[i]||[]).map(i=>list[i]).filter(row=>row&&[1,2].includes(BIS_TW_ITEMS[row[1]]?.[4]));
+}
+function ownCurrentBuild(m,c){
+  const row=c.builds?.[m.uid];
+  return row?.job===m.job&&row.build?.j===bisJobCode(m.job)?row.build:null;
+}
+function lootTryLink(m,c,item){
+  const build=ownCurrentBuild(m,c),v=lootProfile(m,c);
+  const picked=LOOT_M5_BIS[m.job]?.[v],list=indexedBisGear(m.job,picked),i=LOOT_BIS_SLOTS.indexOf(item);
+  let target=lootCandidateParts(m.job,v,item);
+  if(i<0){
+    const indices=item==='硬化藥'?[7,8,9,10,11]:item==='強化纖維'?[2,3,4,5,6]:[];
+    target=indices.map(i=>list[i]).filter(row=>row&&BIS_TW_ITEMS[row[1]]?.[4]===3&&
+      build?.p.some(r=>r[0]===row[0]&&BIS_TW_ITEMS[r[1]]?.[1]===750&&BIS_TW_ITEMS[row[1]][0]==='改良型'+BIS_TW_ITEMS[r[1]][0]));
+    return build&&target.length?target.map(r=>'<a href="'+esc(teamBuildURL(build,{lootTrial:JSON.stringify([r])}))+'" target="_blank" rel="noopener noreferrer" title="'+esc(BIS_TW_ITEMS[r[1]][0])+'">試穿 '+esc(BIS_TW_ITEMS[r[1]][0].replace(/^改良型王國傳奇/,''))+' ↗</a>').join(' · '):'';
+  }
+  return build&&target.length?'<a href="'+esc(teamBuildURL(build,{lootTrial:JSON.stringify(target)}))+'" target="_blank" rel="noopener noreferrer">試穿比較 ↗</a>':'';
+}
 function lootBis(job,item,variant=0){
   const slot=LOOT_BIS_SLOTS.indexOf(item),set=LOOT_M5_BIS[job]?.[variant];
   if(slot<0)return {kind:'material',label:'依強化目標'};
@@ -187,7 +228,11 @@ function lootCandidates(rows,w,f,item,config,includeAll=false){
     const variant=lootProfile(m,config);
     const gain=estimate&&estimate.job===(m.job||'')&&(estimate.variant??0)===variant?estimate.dps:null;
     const bis=lootBis(m.job,item,variant);
-    return {m,blocked,gain,bis};
+    const current=lootUI.tier==='m5'?ownCurrentBuild(m,config):null;
+    const ids=lootCandidateParts(m.job,variant,item).map(r=>r[1]);
+    const owned=!!ids.length&&ids.every(id=>current?.p.some(r=>r[1]===id));
+    const picked=config.profiles?.[m.uid]?.job===m.job;
+    return {m,blocked:blocked||owned,owned,gain,bis,picked};
   }).filter(x=>includeAll||(!x.blocked&&x.gain>0&&['raid','material'].includes(x.bis.kind)))
     .sort((a,b)=>Number(a.blocked)-Number(b.blocked)||Number(!['raid','material'].includes(a.bis.kind))-Number(!['raid','material'].includes(b.bis.kind))||(b.gain??-1)-(a.gain??-1)||matrixRank(a.m)-matrixRank(b.m));
 }
@@ -507,10 +552,10 @@ function openLootEstimate(target=null){
     const {w,f,item}=target;
     const candidates=lootCandidates(d.entries,w,f,item,c,true);
     body='<p class="hint">'+(lootReady(c,w,f)?'':'尚未到這層的首通週，不會自動分配。')+
-      '依繁中配裝器的 M5～M8 預設套裝；強化神典石 BiS 不會優先發零式。</p>'+base+
+      '依各團員的畢業目標；神典石部位不當作零式畢業需求。</p>'+base+
       '<div class="loot-estimate-scroll"><table><thead><tr><th>隊員／職業</th><th>部位 BiS</th><th>個人增加 DPS</th><th>全隊提升</th></tr></thead><tbody>'+
-      candidates.map(({m,gain,blocked,bis})=>'<tr><th scope="row">'+esc(nameOf(m))+'<small>'+esc(m.job||'未設定職業')+'</small></th><td>'+(bis.url?'<a href="'+esc(bis.url)+'" target="_blank" rel="noopener noreferrer" title="'+esc('繁中配裝器・'+bis.speed)+'">'+esc(bis.label)+'</a>':esc(bis.label))+'</td><td>'+
-        (blocked?'已排或已有同類升級':!['raid','material'].includes(bis.kind)?'—':field('gain:'+m.uid,gain,nameOf(m)+' 個人增加 DPS',0,100000,.01))+
+      candidates.map(({m,gain,blocked,bis,owned,picked})=>'<tr><th scope="row">'+esc(nameOf(m))+'<small>'+esc(m.job||'未設定職業')+'</small></th><td>'+(bis.url?'<a href="'+esc(bis.url)+'" target="_blank" rel="noopener noreferrer" title="'+esc('繁中配裝器・'+bis.speed)+'">'+esc(bis.label)+'</a>':esc(bis.label))+(picked?'':' <small>預設基準</small>')+(lootTryLink(m,c,item)?'<small>'+lootTryLink(m,c,item)+'</small>':'')+'</td><td>'+
+        (owned?'已穿目標裝':blocked?'已排或已有同類升級':!['raid','material'].includes(bis.kind)?'—':field('gain:'+m.uid,gain,nameOf(m)+' 個人增加 DPS',0,100000,.01))+
         '</td><td data-loot-pct>'+esc(blocked||!['raid','material'].includes(bis.kind)?'不列入':lootPct(gain,c.teamDps))+'</td></tr>').join('')+
       '</tbody></table></div><small>全隊提升＝個人增加 DPS ÷ 全隊基準 DPS。可填模擬換裝前後的差；不知道就留白。強化素材請用實際要強化的那件裝估算。</small>';
   }else{
@@ -658,7 +703,8 @@ function lootRecommendations(d,start,end,cols){
   const c=lootConfig(d),rows=d.entries.slice(),add=[];
   const put=(w,f,item)=>{
     if(!lootReady(c,w,f)||item==='直武'||matrixRecord(rows,w,f,item)||rows.length>=480)return;
-    const m=item==='坐騎'?null:lootCandidates(rows,w,f,item,c)[0]?.m;
+    const eligible=lootCandidates(rows,w,f,item,c,true).filter(x=>!x.blocked&&x.picked&&x.bis.kind==='raid');
+    const m=item==='坐騎'?null:lootCandidates(rows,w,f,item,c)[0]?.m||(eligible.length===1?eligible[0].m:null);
     if(!m&&item!=='坐騎')return;
     const r={id:crypto.randomUUID(),week:w,floor:f,item,plan:m?.uid||'',planName:m?nameOf(m):'',note:'',got:'',gotName:'',...(!m?{roll:true}:{})};
     add.push(r);rows.push(r);
@@ -701,7 +747,7 @@ const BIS_RAID_REFERENCE={
 };
 const bisScope=t=>t?(teamLootTier(t)||raidOf(t.raid)?.id||'unset'):'m5';
 const bisCheckHref=(scope,job)=>{
-  const code=BIS_TW_JOB_CODES[Object.keys(LOOT_M5_BIS).indexOf(job)];
+  const code=bisJobCode(job);
   return 'bis-check.html?duty='+encodeURIComponent(scope==='m5'?'cruiser':scope)+(code?'&job='+encodeURIComponent(code):'');
 };
 const bisCheckLink=(scope,job)=>'<a class="pri" href="'+esc(bisCheckHref(scope,job))+'">開啟這個副本的 BiS 健檢 →</a>';
@@ -777,6 +823,53 @@ function bisPieceDetails(activeJob,chosen,phase,slot){
   if(!items)return '';
   return idx.map((j,k)=>bisGearPart(slot,k,shared&&j<2?shared[j]:items[j],phase)).join('');
 }
+let profileSaving=false;
+function myTeamGear(mine,d,c,teamHash){
+ if(!mine||!LOOT_M5_BIS[mine.job]?.length)return '<p class="hint">在團隊設定出戰職業後，就能選自己的畢業目標。</p>';
+ const code=bisJobCode(mine.job),tid=db.cur,build=ownCurrentBuild(mine,c),profile=c.profiles?.[mine.uid],variant=profile?.job===mine.job&&LOOT_M5_BIS[mine.job]?.[profile.variant]?profile.variant:null;
+ let pending=null;
+ try{const row=JSON.parse(sessionStorage.getItem(teamBuildKey(tid))||'null');if(row?.d==='cruiser'&&row.j===code&&row.p?.length)pending=row;}catch{}
+ const check=bisCheckHref('m5',mine.job)+'&teamGear='+encodeURIComponent(tid)+(CLOUD?'':'&demo=1'+(tid==='t-gear-demo'?'&gearDemo=1':''))+'&openGear=1';
+ return '<section class="bis-self-plan"><h3>我的出戰配裝</h3><form id="bisSelfForm"><label>畢業目標 <select name="goal">'+
+  lootOption('','尚未選擇',variant??'')+LOOT_M5_BIS[mine.job].map((_,i)=>lootOption(i,bisPlanLabel(mine.job,i,LOOT_M5_BIS[mine.job]),variant??'')).join('')+
+  '</select></label> <button type="submit" class="pri">儲存目標</button></form><div class="bis-controls"><a href="'+esc(check)+'">編輯我的實穿 ↗</a>'+
+  (pending?'<button type="button" data-bis-share-worn>同步 '+pending.p.length+' 件到本團</button>':'')+
+  (build?'<small>本團已同步 '+build.p.length+' 件</small> <button type="button" data-bis-revoke-worn>取消分享</button>':'')+
+  '</div>'+ (pending?'<small>只有這個團隊的成員看得到。</small>':'')+'<p role="status" id="bisSelfStatus"></p></section>';
+}
+async function writeMyGear({variant=null,mode='goal'}={}){
+ const mine=lootRoster().find(m=>m.uid===db.me.id),d=lootUI.data,tid=lootUI.team;
+ if(!d||!mine||profileSaving)return;
+ const body={job:mine.job,variant,revision:d.revision};
+ if(mode==='share'){
+   try{body.build=JSON.parse(sessionStorage.getItem(teamBuildKey(tid))||'null')}catch{}
+   if(body.build?.j!==bisJobCode(mine.job)||!body.build.p?.length)return;
+ }else if(mode==='revoke')body.build=null;
+ profileSaving=true;
+ try{
+  let next;
+  if(CLOUD)next=await api('PUT','/api/teams/'+encodeURIComponent(tid)+'/loot-profile/m5',body);
+  else{
+    const c=lootConfig(d),profiles={...c.profiles},builds={...c.builds};
+    if(variant!==null)profiles[mine.uid]={job:mine.job,variant};
+    if(mode==='share')builds[mine.uid]={job:mine.job,build:body.build};
+    if(mode==='revoke')delete builds[mine.uid];
+    next={...d,revision:d.revision+1,recommendation:{...c,profiles,builds}};
+    localStorage.setItem(lootKey(tid,'m5'),JSON.stringify(next));
+  }
+  if(mode==='share')sessionStorage.removeItem(teamBuildKey(tid));
+  if(lootUI.team===tid){lootUI.data=next;bisView.roster=null;drawLoot();}
+  toast(mode==='goal'?'已儲存畢業目標':mode==='share'?'已同步實穿到本團':'已取消分享實穿',true);
+ }catch(err){if(err.status===409&&lootUI.team===tid)loadLoot();toast(err.message||'更新配裝失敗');}
+ finally{profileSaving=false;}
+}
+bisPanel?.addEventListener('submit',e=>{
+ if(e.target.id!=='bisSelfForm')return;
+ e.preventDefault();
+ const v=e.target.elements.goal.value;
+ if(v==='')return toast('先選一套畢業目標。');
+ void writeMyGear({variant:Number(v)});
+});
 function renderBisPage(){
   if(!bisPanel)return;
   const t=team(),tid=t?db.cur:'',tier=teamLootTier(t),raid=raidOf(t?.raid);
@@ -791,10 +884,10 @@ function renderBisPage(){
     }else{lootUI.load++;lootUI.data=null}
   }
   const teamHash=t?'#t='+encodeURIComponent(tid):'';
-  const schedTab=(view,label,icon)=>'<a data-bis-nav href="'+esc('sched.html?view='+view+(CLOUD?'':'&demo')+teamHash)+'"><i class="ic ic-'+icon+'" aria-hidden="true"></i> '+label+'</a>';
+  const schedTab=(view,label,icon)=>'<a data-bis-nav href="'+esc('sched.html?view='+view+(CLOUD?'':'&demo')+(db.cur==='t-gear-demo'?'&gearDemo=1':'')+teamHash)+'"><i class="ic ic-'+icon+'" aria-hidden="true"></i> '+label+'</a>';
   const tabs='<nav class="vtabs'+(tier?'':' no-loot')+(hasBis?'':' no-bis')+'" aria-label="固定團分頁">'+schedTab('week','週顯示','users')+
     schedTab('month','月顯示','cal')+(tier?schedTab('loot','裝備分配','book'):'')+
-    (hasBis?'<a aria-current="page" href="'+esc('bis.html'+(CLOUD?'':'?demo')+teamHash)+'"><i class="ic ic-book" aria-hidden="true"></i> BiS 配裝</a>':'')+'</nav>';
+    (hasBis?'<a aria-current="page" href="'+esc('bis.html'+(CLOUD?'':'?demo'+(db.cur==='t-gear-demo'?'&gearDemo=1':''))+teamHash)+'"><i class="ic ic-book" aria-hidden="true"></i> BiS 配裝</a>':'')+'</nav>';
   if(!hasBis){bisPanel.innerHTML=tabs+'<p class="hint">這個副本尚無已收錄配裝，請回團隊週表。</p>';return}
   const teamOptions=Object.entries(db.teams||{}).filter(([,x])=>teamHasBis(x)).map(([id,x])=>lootOption(id,x.name,tid)).join('');
   const teamSelect=teamOptions?'<label>團隊 <select id="bisTeam">'+lootOption('','不顯示團隊',tid)+teamOptions+'</select></label>':'';
@@ -845,10 +938,13 @@ function renderBisPage(){
       '<div><dt>'+esc(LOOT_BIS_SLOTS[i])+'</dt><dd>'+bisPieceDetails(activeJob,chosen,bisView.phase,i)+'</dd></div>'
     ).join('')+'</dl><p><a target="_blank" rel="noopener noreferrer" href="https://cycleapple.github.io/xiv-tc-gear/?s='+esc(chosen[1])+'">完整配裝與魔晶石 ↗</a></p>':
     '<p>這個職業沒有可顯示的開荒套裝。</p>')+
-    '<p>'+bisCheckLink(scope,activeJob)+'</p>'+
+    '<p>'+(bisView.phase==='prog'&&chosen?(()=>{const code=bisJobCode(activeJob),rows=indexedBisGear(activeJob,chosen).filter(Boolean);
+      const build={v:1,d:'cruiser',j:code,n:'開荒・'+activeJob,g:'author',c:'',p:rows};
+      return rows.length?'<a class="pri" href="'+esc(teamBuildURL(build,{progStart:1,...(t&&mine?.job===activeJob?{teamGear:tid,...(!CLOUD?{demo:1,...(tid==='t-gear-demo'?{gearDemo:1}:{})}:{})}:{})}))+'">試用開荒配裝 →</a>':bisCheckLink(scope,activeJob);
+    })():bisCheckLink(scope,activeJob))+'</p>'+
     '<p class="hint">團隊分裝只採畢業套裝。武器以這期零式武器為準；有些套裝只差魔晶石或搭配職業。</p></section>'+
     '<section class="bis-card"><h2>整隊配裝</h2>'+
-    teamSelect+
+    teamSelect+(t&&d?myTeamGear(mine,d,c,teamHash):'')+
     (!t?'<p class="hint">加入固定團後，可以看整隊採用的套裝。</p>':!d?'<p class="hint">正在讀取團隊配裝…</p>':
     '<div class="bis-roster"><div class="bis-roster-head" aria-hidden="true"><span>隊員</span><span>職業</span><span>畢業套裝</span></div>'+people.filter(m=>LOOT_M5_BIS[m.job]?.length).map(m=>{
       const sets=LOOT_M5_BIS[m.job],v=lootProfile(m,{profiles:draft});
@@ -896,6 +992,8 @@ bisPanel?.addEventListener('click',async e=>{
     const open=b.getAttribute('aria-expanded')==='true';
     closeBisTips(b);b.setAttribute('aria-expanded',String(!open));return;
   }
+  if(b.hasAttribute('data-bis-share-worn')){await writeMyGear({mode:'share'});return;}
+  if(b.hasAttribute('data-bis-revoke-worn')){await writeMyGear({mode:'revoke'});return;}
   if(b.dataset.bisWeek){bisView.weekPage=Math.max(0,Math.min(12,bisView.weekPage+Number(b.dataset.bisWeek)));renderBisPage();return}
   const d=lootUI.data;
   if(b.id!=='bisSave'||!d?.canEdit||!bisView.roster||lootUI.saving)return;

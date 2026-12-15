@@ -254,8 +254,7 @@ def with_week_editor(html):
 
 def with_loot(html):
     js=Path(W+'sched_loot.js').read_text(encoding='utf8')
-    if 'data-page="bis"' in html:
-        js=Path(W+'sched_bis_details.js').read_text(encoding='utf8')+'\n'+js
+    js=Path(W+'sched_bis_details.js').read_text(encoding='utf8')+'\n'+js
     css=Path(W+'sched_loot.css').read_text(encoding='utf8')
     assert html.count('/*RNLOOT*/')==1
     google=Path(W+'sched_google.js').read_text(encoding='utf8')
