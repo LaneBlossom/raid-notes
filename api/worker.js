@@ -418,16 +418,21 @@ async function poolPing(env,g,label,ids=[],prepared=null) {
 }
 async function poolSendOpenNotice(env,g,raid,date,from,members,lu,yes,duration){
   if(!g.webhook)return 'not_configured';
+  const started=now();
+  let stage='compose';
   try{
     const notice=poolOpenNotice(g,raid,date,from,members,lu,yes,duration);
+    stage='send';
     await poolPing(env,g,'',[],notice);
+    console.info('pool_open_discord_sent',now()-started);
     return 'sent';
   }catch(e){
-    // Never log the webhook URL or Discord response body.
-    console.warn('pool_open_discord',e.discordStatus||null,e.discordCode||null);
-    if(e.discordCode===220001)return 'thread_required';
-    if(e.discordStatus===401||e.discordStatus===403||e.discordStatus===404)return 'check_webhook';
-    return e.discordStatus?'rejected':'unconfirmed';
+    // Log only known error categories: messages and response bodies may contain webhook credentials.
+    const kind=['TimeoutError','AbortError','TypeError','ReferenceError','RangeError','SyntaxError'].includes(e?.name)?e.name:'Error';
+    console.warn('pool_open_discord',e?.discordStatus||null,e?.discordCode||null,stage,kind,now()-started);
+    if(e?.discordCode===220001)return 'thread_required';
+    if(e?.discordStatus===401||e?.discordStatus===403||e?.discordStatus===404)return 'check_webhook';
+    return e?.discordStatus?'rejected':'unconfirmed';
   }
 }
 async function poolPersist(stmt){

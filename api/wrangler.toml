@@ -9,3 +9,8 @@ database_id = "054edfae-79ce-44e1-9944-3fe2a094177b"
 
 [vars]
 DISCORD_CLIENT_ID = "1580851832128016468"
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+invocation_logs = false

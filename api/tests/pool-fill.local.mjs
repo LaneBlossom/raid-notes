@@ -128,6 +128,28 @@ try{
 }finally{globalThis.fetch=originalFetch}
 console.log('PASS: open notice identifies only pending roster members; mentions stay opt-in');
 
+const openNoticeWarnings=[],origWarn=console.warn;
+try{
+ console.warn=(...args)=>openNoticeWarnings.push(args);
+ globalThis.fetch=async()=>{throw new DOMException('do not log this webhook detail','TimeoutError')};
+ const timeout=await call('POST',root+'/groups/'+noticeGroup+'/sessions',owner,{
+  date,from:0,duration:30,raid:'necron',lu:[{uid:owner.id,job:'騎士'},...Array(7).fill(null)]
+ });
+ assert.equal(timeout.discord,'unconfirmed');
+ assert.equal((await get(owner,noticeGroup,timeout.id)).state,'lock');
+ assert.deepEqual(openNoticeWarnings[0].slice(0,5),['pool_open_discord',null,null,'send','TimeoutError']);
+ assert.ok(Number.isFinite(openNoticeWarnings[0][5]));
+ globalThis.fetch=async()=>new Response('{"code":50013}',{status:403});
+ const rejected=await call('POST',root+'/groups/'+noticeGroup+'/sessions',owner,{
+  date,from:30,duration:30,raid:'necron',lu:[{uid:owner.id,job:'騎士'},...Array(7).fill(null)]
+ });
+ assert.equal(rejected.discord,'check_webhook');
+ assert.deepEqual(openNoticeWarnings[1].slice(0,5),['pool_open_discord',403,50013,'send','Error']);
+ assert.ok(!JSON.stringify(openNoticeWarnings).includes('webhook detail'));
+}finally{globalThis.fetch=originalFetch;console.warn=origWarn}
+console.log('PASS: timeout and Discord rejection are distinct, no raw error details, and the session survives');
+
+
 const titlePath=root+'/groups/'+g+'/titles/'+a.id;
 const memberChanges=async()=>await call('GET',root,a);
 await call('PUT',titlePath,a,{title:'不能自己發'},403);
