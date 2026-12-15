@@ -102,7 +102,7 @@ body{background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .flow-step{display:inline-grid;place-items:center;width:1.4em;height:1.4em;font-size:.86em;color:var(--ink);background:var(--chip);border:1px solid var(--rn-gear-line);flex:none;border-radius:50%}
 .gearcheck .flow-title{font-size:1.05rem;line-height:1.2;margin:0 0 7px}
 .gearcheck .total-heading .flow-title{margin:0}
-.flow-fields{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.7fr) minmax(0,1.35fr);gap:8px}
+.flow-fields{display:grid;align-items:start;grid-template-columns:minmax(0,1.05fr) minmax(0,.7fr) minmax(0,1.35fr);gap:8px}
 .flow-fields label{display:grid;gap:2px;min-width:0;font-size:.82rem;font-weight:700}
 .gearcheck .flow-fields select{width:100%;min-width:0;padding:5px 7px;border-radius:5px;font:inherit}
 .flow-links{display:flex;align-items:flex-start;gap:4px 9px;flex-wrap:wrap;margin-top:6px}
@@ -232,16 +232,35 @@ body{background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
  .gearcheck .gear-icon.live-art{object-fit:cover;background:var(--chip)}
  .gearcheck img.gear-icon.live-art{font-size:0}
  .gearcheck .photo-score-rule:empty{display:none}
- .ref-skim{display:flex;gap:4px;flex-wrap:wrap;margin:7px 0 0;align-items:center}
- .ref-skim>span{width:27px;height:27px;display:grid;place-items:start;margin:0;border-radius:4px;overflow:hidden}
- .ref-skim .gear-icon{transform:scale(.75);transform-origin:top left}
- .ref-skim .gear-icon.fallback{font-size:.9rem}
  .gearcheck .ref-skim[hidden]{display:none!important}
+ .gearcheck .relic-default-note{display:inline;font-size:.79rem;color:var(--gear-muted)}
+ .gearcheck .itemstats .reference-stat{background:color-mix(in srgb,var(--gear-link) 8%,var(--box));border-inline-start:1px solid var(--rn-gear-line)}
+ .gearcheck .totals-table .total-target :is(th,td){background:color-mix(in srgb,var(--gear-link) 9%,var(--box));border-top:1px solid var(--rn-gear-line);color:var(--ink)}
+ .gearcheck .upgrade-filter{display:flex;align-items:center;gap:4px 9px;flex-wrap:wrap;margin:5px 0;font-size:.78rem}
+ .gearcheck .upgrade-filter label{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+ .gearcheck .upgrade-filter input{width:auto;margin:0;accent-color:var(--gear-focus)}
+ .gearcheck .upgrade-filter small{font-weight:700}
+ .gearcheck{
+  --action-height:29px;--action-font:.8rem;--action-pad:8px;--icon-btn-size:29px
+ }
+ .gearcheck .reference-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+ .gearcheck :is(#referenceApplyStatus,#copyReferenceStatus){font-size:.76rem;color:var(--gear-muted)}
+ .gearcheck :is(#referenceApplyStatus,#copyReferenceStatus):empty{display:none}
+ .gearcheck button:not(.equip-slot,.gear-choice,.photo-frame,.slot-remove,.build-name,.build-icon-btn){
+  min-height:var(--action-height);min-block-size:var(--action-height);padding:2px var(--action-pad);
+  border-radius:5px;font-size:var(--action-font);font-weight:650;line-height:1.3;white-space:normal;
+ }
+ .gearcheck button.build-icon-btn:is(#readBuild,[data-build-edit],[data-build-share],[data-build-delete]){
+  width:var(--icon-btn-size);height:var(--icon-btn-size);min-width:var(--icon-btn-size);min-height:var(--icon-btn-size)
+ }
+ .gearcheck button:disabled{opacity:.55;cursor:default}
+ @media(pointer:coarse){.gearcheck{--action-height:36px;--icon-btn-size:35px}}
+ @media(max-width:480px){.gearcheck .reference-actions{justify-content:flex-start}}
 </style></head><body>
 <main class="gearcheck"><header class="gear-intro"><h1>BiS 裝備健檢</h1><button id="demo" type="button">看操作範例</button></header>
-<section class="flow-setup" aria-labelledby="flowSetup"><h2 class="flow-title" id="flowSetup"><span class="flow-step" aria-hidden="true">1</span>選比較目標 <a class="flow-version" href="https://www.ffxiv.com.tw/web/special/dawntrail/patch_7_3/" target="_blank" rel="noopener noreferrer">繁中服 7.3</a></h2><div class="flow-fields"><label>副本<select id="profileDuty" aria-label="副本" aria-describedby="dutySyncTitle"><option value="ucob">絕巴哈</option><option value="uwu">絕神兵</option><option value="tea">絕亞歷山大</option><option value="dsr">絕龍詩</option><option value="top">絕歐米茄</option><option value="fru">絕伊甸</option><option value="cruiser">次重量級零式</option></select><small class="duty-sync-title" id="dutySyncTitle" aria-live="polite"></small></label><label>職業<select id="profileJob"><optgroup label="坦克"><option value="PLD">騎士</option><option value="WAR">戰士</option><option value="DRK">暗黑騎士</option><option value="GNB">絕槍戰士</option></optgroup><optgroup label="治療"><option value="WHM">白魔法師</option><option value="SCH">學者</option><option value="AST">占星術師</option><option value="SGE">賢者</option></optgroup><optgroup label="近戰"><option value="MNK">武僧</option><option value="DRG">龍騎士</option><option value="NIN">忍者</option><option value="SAM">武士</option><option value="RPR">奪魂者</option><option value="VPR">毒蛇劍士</option></optgroup><optgroup label="物理遠程"><option value="BRD">吟遊詩人</option><option value="MCH">機工士</option><option value="DNC">舞者</option></optgroup><optgroup label="魔法遠程"><option value="BLM">黑魔道士</option><option value="SMN">召喚士</option><option value="RDM">赤魔道士</option><option value="PCT">繪靈法師</option></optgroup></select></label><label>參考配裝<select id="profilePreset"></select></label></div><div id="referenceSkim" class="ref-skim" role="list" aria-label="參考配裝圖示"></div><div class="flow-links"><details id="referenceDetails"><summary>查看參考配裝與來源</summary><div id="referenceList"></div></details><button type="button" id="applyTeaPreset">套入參考裝備試算</button></div></section>
+<section class="flow-setup" aria-labelledby="flowSetup"><h2 class="flow-title" id="flowSetup"><span class="flow-step" aria-hidden="true">1</span>選比較目標 <a class="flow-version" href="https://www.ffxiv.com.tw/web/special/dawntrail/patch_7_3/" target="_blank" rel="noopener noreferrer">繁中服 7.3</a></h2><div class="flow-fields"><label>副本<select id="profileDuty" aria-label="副本" aria-describedby="dutySyncTitle"><option value="ucob">絕巴哈</option><option value="uwu">絕神兵</option><option value="tea">絕亞歷山大</option><option value="dsr">絕龍詩</option><option value="top">絕歐米茄</option><option value="fru">絕伊甸</option><option value="cruiser">次重量級零式</option></select><small class="duty-sync-title" id="dutySyncTitle" aria-live="polite"></small></label><label>職業<select id="profileJob"><optgroup label="坦克"><option value="PLD">騎士</option><option value="WAR">戰士</option><option value="DRK">暗黑騎士</option><option value="GNB">絕槍戰士</option></optgroup><optgroup label="治療"><option value="WHM">白魔法師</option><option value="SCH">學者</option><option value="AST">占星術師</option><option value="SGE">賢者</option></optgroup><optgroup label="近戰"><option value="MNK">武僧</option><option value="DRG">龍騎士</option><option value="NIN">忍者</option><option value="SAM">武士</option><option value="RPR">奪魂者</option><option value="VPR">毒蛇劍士</option></optgroup><optgroup label="物理遠程"><option value="BRD">吟遊詩人</option><option value="MCH">機工士</option><option value="DNC">舞者</option></optgroup><optgroup label="魔法遠程"><option value="BLM">黑魔道士</option><option value="SMN">召喚士</option><option value="RDM">赤魔道士</option><option value="PCT">繪靈法師</option></optgroup></select></label><label>參考配裝<select id="profilePreset"></select></label></div><div class="flow-links"><details id="referenceDetails"><summary>查看參考配裝與來源</summary><div id="referenceList"></div></details><div class="reference-actions"><button type="button" id="applyTeaPreset">設為參考</button><small id="referenceApplyStatus" role="status"></small></div></div></section>
 <details id="buildShelf" class="gearbox build-shelf"><summary>我的配裝</summary><div class="build-fields"><label class="visually-hidden" for="buildName">配裝名稱</label><input id="buildName" maxlength="48" placeholder="這套的名稱"><button type="button" id="saveBuild" title="儲存目前配置" aria-label="儲存目前配置">儲存</button><button type="button" id="restoreBuild" hidden>復原切換</button><button type="button" id="undoDeleteBuild" hidden>復原刪除</button></div><ul id="savedBuildRows"></ul><input id="buildShareValue" readonly hidden aria-label="可複製的分享連結或配裝碼"><form id="buildImport" aria-label="匯入分享配裝"><label class="visually-hidden" for="buildInput">RN 分享連結或配裝碼</label><input id="buildInput" maxlength="6000" placeholder="貼分享連結或配裝碼"><button class="build-icon-btn" type="submit" id="readBuild" title="確認匯入" aria-label="確認匯入並預覽"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.3 3 3 6-6"/></svg></button></form><p id="buildStatus" aria-live="polite"></p></details>
-<div class="gear-tools"><section class="photo-import" aria-labelledby="flowGear"><h2 class="flow-title" id="flowGear"><span class="flow-step" aria-hidden="true">2</span>放入我的裝備</h2><div class="photo-bar"><button type="button" class="add-manual" id="addManualGear">選第一件裝備 ↓</button><span id="photoUpload" hidden><label for="gearScreenshot" title="先選截圖中的職業。圖片不會上傳。">匯入裝備截圖</label><input id="gearScreenshot" type="file" accept="image/png,image/jpeg,image/webp"></span><button type="button" id="photoManual" hidden>手動定位</button></div><p id="photoStatus" role="status" class="photo-notice" hidden></p><p id="photoStep" class="photo-step" aria-live="polite" hidden></p><div class="photo-bar photo-lvl" id="photoLvlBar" hidden><label for="photoLvl">截圖平均裝等</label><input id="photoLvl" type="number" min="1" max="999" inputmode="numeric" placeholder="選填" style="width:78px"><small id="photoLvlHint" class="hint"></small></div><p class="photo-legend" id="photoLegend" hidden><b class="photo-mark">✓</b> 已帶入　<b class="photo-mark">?</b> 待確認 <span class="photo-score-rule" title="綜合辨識分以圖示為主，裝等可幫忙縮小範圍，不是機率。只有圖示清楚、唯一且明顯領先才會自動帶入，不會覆寫裝備。">自動勾選：≥88 分＋圖示明確</span></p><div id="photoWork" class="photo-work" hidden><div class="photo-stage"><canvas id="photoCanvas" class="photo-canvas" aria-label="裝備截圖"></canvas><div id="photoOverlay" class="photo-overlay"></div></div><aside id="photoSide" class="photo-side" aria-label="截圖裝備候選"></aside></div></section></div>
+<div class="gear-tools"><section class="photo-import" aria-labelledby="flowGear"><h2 class="flow-title" id="flowGear"><span class="flow-step" aria-hidden="true">2</span>放入我的裝備</h2><div class="photo-bar"><button type="button" class="add-manual" id="addManualGear">手動選裝</button><button type="button" id="copyReferenceGear" title="用目前的參考配裝替換我的裝備，可復原">套用參考裝</button><button type="button" id="undoReferenceGear" hidden>復原套用</button><small id="copyReferenceStatus" role="status"></small><span id="photoUpload" hidden><label for="gearScreenshot" title="先選截圖中的職業。圖片不會上傳；光武會先以建議配點試算。">匯入裝備截圖</label><input id="gearScreenshot" type="file" accept="image/png,image/jpeg,image/webp"></span><button type="button" id="photoManual" hidden>手動定位</button></div><p id="photoStatus" role="status" class="photo-notice" hidden></p><p id="photoStep" class="photo-step" aria-live="polite" hidden></p><div class="photo-bar photo-lvl" id="photoLvlBar" hidden><label for="photoLvl">截圖平均裝等</label><input id="photoLvl" type="number" min="1" max="999" inputmode="numeric" placeholder="選填" style="width:78px"><small id="photoLvlHint" class="hint"></small></div><p class="photo-legend" id="photoLegend" hidden><b class="photo-mark">✓</b> 已帶入　<b class="photo-mark">?</b> 待確認 <span class="photo-score-rule" title="綜合辨識分以圖示為主，裝等可幫忙縮小範圍，不是機率。只有圖示清楚、唯一且明顯領先才會自動帶入，不會覆寫裝備。">自動勾選：≥88 分＋圖示明確</span></p><div id="photoWork" class="photo-work" hidden><div class="photo-stage"><canvas id="photoCanvas" class="photo-canvas" aria-label="裝備截圖"></canvas><div id="photoOverlay" class="photo-overlay"></div></div><aside id="photoSide" class="photo-side" aria-label="截圖裝備候選"></aside></div></section></div>
 <section id="results" aria-label="裝備清單"></section>
 
 <details class="gear-credits"><summary>資料來源與問題回報</summary><p><a id="bisLibLink" href="bis-sources.html">查其他職業／副本參考配裝 ↗</a></p>
@@ -440,6 +459,7 @@ function presetLabels(){
  const winners=buckets.map(bucket=>bucket.rows.sort((a,b)=>b.score-a.score||a.i-b.i)[0]);
  const preferred=winners[0];
  const market=rows.find(r=>r.marketRoute);
+ const manderville=preferred?.kind==='曼武'?null:rows.filter(r=>r.kind==='曼武').sort((a,b)=>Math.abs(+a.speed-Number(preferred.speed))-Math.abs(+b.speed-Number(preferred.speed))||b.score-a.score||a.i-b.i)[0];
  const easy=preferred&&preferred.kind!=='一般武器'?rows.filter(r=>!r.marketRoute&&r.kind==='一般武器'&&Math.abs(Math.round(100*(+r.speed-Number(preferred.speed))))<=2).sort((a,b)=>b.score-a.score||a.i-b.i)[0]:null;
  const presentKinds=new Set(winners.map(r=>r.kind));
  const relicChoices=['義武','曼武','幻武','光武'].filter(kind=>!presentKinds.has(kind)).flatMap(kind=>{
@@ -448,7 +468,7 @@ function presetLabels(){
  });
  const alternateSpeeds=winners.slice(1).sort((a,b)=>Math.abs(+a.speed-Number(preferred.speed))-Math.abs(+b.speed-Number(preferred.speed))||b.score-a.score);
  const alternateWeapons=[...relicChoices,...(easy?[easy]:[])];
- const menu=[...new Set([market,alternateSpeeds[0],alternateWeapons[0],...alternateWeapons.slice(1),...alternateSpeeds.slice(1)].filter(Boolean))].slice(0,2);
+ const menu=[...new Set([manderville,market,alternateSpeeds[0],...alternateWeapons,...alternateSpeeds.slice(1)].filter(r=>r&&r!==preferred))].slice(0,2);
  for(const row of [preferred,...menu,...rows.filter(r=>r!==preferred&&!menu.includes(r))].filter(Boolean)){
   let name=row.marketRoute?'不用刷'+(preferred.kind==='義武'?'義武':'光武')+'｜市場武器｜GCD '+row.speed:row.base+(row===easy?'・不刷光武':'');
   let text=name,i=2;
@@ -476,10 +496,21 @@ function presetControl(){
     (key==='sync'||shared?'<optgroup label="已載入的參考">'+(key==='sync'?'<option value="sync">通用同步（非 BiS）</option>':'')+(shared?'<option value="shared">玩家分享：'+esc(shared.record.n)+'</option>':'')+'</optgroup>':'');
   node.dataset.job=profileBucket();node.dataset.shared=shared?.record.n||'';node.dataset.retained=extra;node.dataset.generic=key==='sync'?'yes':'no';
  }
- node.value=key;node.disabled=!!trialReference;
- document.querySelector('#applyTeaPreset').hidden=!!trialReference||goalMode==='sync'||goalMode==='shared'||!sets.length;
+ node.value=pendingReferenceMode||key;node.disabled=!!trialReference;
+ const apply=document.querySelector('#applyTeaPreset');
+ apply.hidden=!!trialReference||!sets.length;
+ apply.disabled=!pendingReferenceMode||pendingReferenceMode===key;
+ if(!apply.disabled)referenceStatus('尚未設為參考');
+ const fill=document.querySelector('#copyReferenceGear');
+ fill.hidden=sampleMode||(!sets.length&&!shared);
+ fill.disabled=!!pendingReferenceMode||goalMode==='sync'||!!swapTrial;
+ fill.title=pendingReferenceMode?'先在上方設為參考':'用目前的參考配裝替換我的裝備，可復原';
+ document.querySelector('#undoReferenceGear').hidden=sampleMode||!referenceFillUndo;
  document.querySelector('#demo').hidden=!sets.length;
- drawReference();
+ if(pendingReferenceMode&&!trialReference){
+  const active=goalMode;
+  try{goalMode=pendingReferenceMode;drawReference();}finally{goalMode=active;}
+ }else drawReference();
 }
 const refDisplayCache=new Map();
 function syncRepresentative(k,target,used){
@@ -511,15 +542,7 @@ function drawReference(){
  const marketInfo=route?'<p class="ref-foot"><b>市場可買 HQ</b> ・ 單擊估算 '+(route.delta>0?'+':'')+route.delta.toFixed(2)+'%（對原參考）'+(route.oldGcd!==route.newGcd?' ・ GCD '+route.oldGcd.toFixed(2)+' → '+route.newGcd.toFixed(2)+' 秒':' ・ GCD 不變')+'</p>':'';
  const sourceIDs=shared?Object.fromEntries(Object.entries(shared.plan.pieces).map(([k,row])=>[k,{melds:row.melds,relic:row.gear.relicConfig?.stats}])):getPresets()[gearJob]?.[pick]?.slots||{};
  const ticks=stats=>['c','t','h','n','s','p','d','w'].filter(k=>stats?.[k]).map(k=>'<span>'+esc(labels[k])+' '+fmt(stats[k])+'</span>').join('');
- const skim=document.querySelector('#referenceSkim');
  const representatives=generic||shared?{}:displayReferenceSlots(info,pick);
- const gear=generic?[]:slotOrder.map(k=>({g:sourcePiece(k)?.g||representatives[k],sample:!!representatives[k]})).filter(o=>o.g);
- const skimKey=gear.map(o=>o.g.id).join(',');
- if(skim.dataset.items!==skimKey){
-  skim.dataset.items=skimKey;
-  skim.innerHTML=gear.map(({g,sample})=>'<span role="listitem" title="'+esc((sample?'同步等效示例：':'')+g.n+'・i'+g.il)+'" aria-label="'+esc((sample?'同步等效示例：':'')+g.n)+'">'+gearIcon(g,true)+'</span>').join('');
- }
- skim.hidden=!gear.length;
  const updated=slotOrder.map(k=>{
   const authored=sourceIDs[k],ref=generic?slotReference(k):sourcePiece(k);
   if(!ref?.values)return '<li><b>'+esc(k)+'</b><span>資料缺漏</span></li>';
@@ -546,15 +569,21 @@ function drawReference(){
   marketInfo+'<ul class="ref-list">'+updated+'</ul>';
 }
 
-function applyTeaPreset(){
- const index=selectedPreset(),preset=getPresets()[gearJob]?.[index];if(!preset||goalMode==='sync'||goalMode==='shared'||trialReference)return;
+function referenceGearDraft({allowExample=false}={}){
+ if(goalMode==='shared'){
+  const shared=playerReference()?.plan?.pieces;if(!shared)return null;
+  const draft=blankPlan();
+  for(const k of slotOrder){const row=shared[k];if(row?.gear&&!row.gear.simulated)draft.pieces[k]={gear:JSON.parse(JSON.stringify(row.gear)),choice:'',melds:[...(row.melds||[])]};}
+  return draft;
+ }
+ const index=selectedPreset(),preset=getPresets()[gearJob]?.[index];if(!preset||goalMode==='sync')return null;
  const draft=blankPlan(),used=new Set(Object.values(preset.slots).map(x=>x.id).filter(id=>meldData[id]?.[2]));
  for(const k of slotOrder){
   const entry=preset.slots[k],kind=gearKind(k);if(!entry)continue;
   let g=C.find(g=>g.id===entry.id);
   if(entry.generic){
    g=syncRepresentative(k,entry.generic,used);
-   if(!g)g={id:-10000-slotOrder.indexOf(k),n:'同步屬性示例（非實物）',il:Number.isFinite(dutyCap())?dutyCap()+1:760,v:entry.generic,slot:kind,simulated:true};
+   if(!g&&allowExample)g={id:-10000-slotOrder.indexOf(k),n:'同步屬性示例（非實物）',il:Number.isFinite(dutyCap())?dutyCap()+1:760,v:entry.generic,slot:kind,simulated:true};
   }
   if(!g)continue;
   if(meldData[g.id]?.[2])used.add(g.id);
@@ -565,9 +594,16 @@ function applyTeaPreset(){
   }
   draft.pieces[k]={gear:g,choice:'',melds:entry.melds||[]};
  }
- if(Object.keys(draft.pieces).length!==slotOrder.length){issues=['這套配裝資料不齊，未套用。'];drawTracker();return}
- const prev=plan;plan=draft;const z=gearTotals();
- if(z.afterN!==slotOrder.length){plan=prev;issues=['有部位的光武或同步資料不齊，未套用。'];drawTracker();return}
+ return draft;
+}
+function validReferenceGear(draft){
+ return !!draft&&slotOrder.every(k=>{const row=draft.pieces[k];return row?.gear&&assess(row.gear,row.melds||[]).synced;});
+}
+function applyTeaPreset(){
+ if(trialReference||goalMode==='sync'||goalMode==='shared')return;
+ const index=selectedPreset(),draft=referenceGearDraft({allowExample:true});
+ if(!validReferenceGear(draft)){issues=['這套配裝資料不齊，未套用。'];drawTracker();return}
+ plan=draft;const z=gearTotals();
  swapTrial=null;sampleMode=true;forgetClearUndo();trialReference={index,name:presetTitle(index),values:z.after,pieces:JSON.parse(JSON.stringify(draft.pieces))};activeSlot='武器';issues=[];drawTracker();
 }
 function assess(g,melds=[]){
@@ -617,8 +653,8 @@ function knownOldRoute(g,en){
  if(/^Edenchoir /.test(en)&&[500,505].includes(g.il))return find('oldraid','伊甸共鳴零式','伊甸共鳴篇零式','寶箱或對應斷章');
  if(/^Edenmete /.test(en)&&g.il===510)return find('oldraid','伊甸再生普通','伊甸再生篇普通難度','普通難度代幣兌換');
  if(/^Edenmorn /.test(en)&&[530,535].includes(g.il))return find('oldraid','伊甸再生零式','伊甸再生篇零式','寶箱或對應斷章');
- if(/^Ultimate /.test(en)&&g.il===475)return find('oldraid','絕亞歷山大','水晶都・莫雯商會的商人','機神城圖騰 ×1');
- if(/^Ultimate /.test(en)&&g.il===605)return find('oldraid','絕龍詩戰爭','舊薩雷安・露天市集商人協會的商人','龍詩圖騰 ×1');
+ if(/^Ultimate /.test(en)&&g.il===475)return find('ultimate','絕亞通關後','水晶都・莫雯商會的商人','須先通關絕亞，再以機神城圖騰 ×1 兌換');
+ if(/^Ultimate /.test(en)&&g.il===605)return find('ultimate','絕龍詩通關後','舊薩雷安・露天市集商人協會的商人','龍詩圖騰 ×1');
  if(/^Augmented Radiant.s /.test(en)&&g.il===600)return find('poetics','狩獵／詩學','舊薩雷安／拉札漢・狩獵兌換','可用狩獵任務的戰利品兌換，數量依部位');
  if(/^Asphodelos /.test(en)&&[600,605].includes(g.il))return find('oldraid','萬魔殿零式','萬魔殿邊境之獄零式','寶箱，或在拉札漢・尤爾／迷津・米雷妮兌換對應頁邊境的斷章');
  if(/^Abyssos /.test(en)&&[630,635].includes(g.il))return find('oldraid','萬魔殿零式','萬魔殿煉獄篇零式','寶箱或對應斷章');
@@ -656,10 +692,32 @@ function itemRoute(g){
  if(/^Edengrace /.test(en))return {type:'oldraid',short:'伊甸覺醒零式',name:'伊甸覺醒篇零式寶箱／斷章換裝',cost:'各部位斷章數不同；查對應物品'};
  if(/^Augmented Deepshadow /.test(en))return {type:'poetics',short:'詩學',name:'舊神典石裝備・詩學兌換',cost:'詩學數量依部位，請看物品的取得資訊'};
  if(/^Blade.s /.test(en)&&g.custom)return {type:'relic',short:'義武任務',name:'博茲雅・義軍武器最終階段',cost:'依目前任務進度；要完成義武任務和素材收集'};
- if(/Mandervillous|Amazing Manderville/.test(en)&&g.custom)return {type:'relic',short:'曼武任務',name:'曼德維爾武器任務',cost:'依已完成的階段；請核對任務素材'};
+ if(/manderv/i.test(en)&&g.custom)return {type:'relic',short:'曼武任務',name:'曼德維爾武器任務',cost:'依已完成的階段；請核對任務素材'};
  if(/^Phantom /.test(en))return {type:'relic',short:'幻影武器',name:'新月島・幻影武器任務',cost:'首把走任務；後續武器的強化道具可用天道神典石兌換'};
  if(/^Ageless /.test(en)&&g.il===755)return {type:'extreme',short:'極永恆黑暗',name:'極 永恆黑暗殲滅戰 掉落／圖騰兌換',cost:'圖騰數量依武器部位'};
  return {type:'unknown',short:'來源待核對',name:'取得方式待核對',cost:''};
+}
+const sourceFilters={market:'市場',relic:'光武任務',duty:'副本',exchange:'兌換'};
+const upgradeSourceFilter=new Set();
+function sourceMatches(route,g){
+ if(!upgradeSourceFilter.size)return true;
+ const t=route.type;
+ return (upgradeSourceFilter.has('market')&&t==='market'&&g.market)||
+  (upgradeSourceFilter.has('relic')&&t==='relic')||
+  (upgradeSourceFilter.has('duty')&&['raid','oldraid','dungeon','extreme','ultimate'].includes(t))||
+  (upgradeSourceFilter.has('exchange')&&(['tokens','poetics','upgrade','ultimate'].includes(t)||(['raid','oldraid','extreme'].includes(t)&&/兌換|斷章|代幣|圖騰|換裝/.test(route.name+' '+route.cost))));
+}
+function requiresThisClear(g){
+ const en=g.en||'',i=g.il;
+ return (dutyKey==='tea'&&i===475&&/^Ultimate /i.test(en))||
+  (dutyKey==='dsr'&&i===605&&/^Ultimate /i.test(en))||
+  (dutyKey==='top'&&i===635&&/^Ultimate Omega /i.test(en))||
+  (dutyKey==='ucob'&&i===345&&/^Ultimate Dreadwyrm /i.test(en))||
+  (dutyKey==='uwu'&&i===375&&/^Ultima /i.test(en))||
+  (dutyKey==='fru'&&isFruReward(g));
+}
+function upgradeFilterUI(){
+ return '<div class="upgrade-filter" role="group" aria-label="換裝建議來源"><small>來源</small>'+Object.entries(sourceFilters).map(([k,label])=>'<label><input type="checkbox" data-upgrade-source="'+k+'" '+(upgradeSourceFilter.has(k)?'checked':'')+'> '+label+'</label>').join('')+'</div>';
 }
 function itemDetailsURL(id){return 'https://www.epicurean-expedition.com/item/'+id}
 function routeHTML(g){
@@ -774,21 +832,33 @@ function replacements(g,melds=[],k=activeSlot,{easy=false}={}){
   return m?[{g:x,melds:[]},{g:x,melds:m,customMelds:true}]:[{g:x,melds:[]}];
  });
  if(!easy&&verifiedTwGear(fromPreset?.g)&&!(other&&meldData[fromPreset.g.id]?.[2]&&slotGear(other)?.id===fromPreset.g.id))candidates.push({g:fromPreset.g,melds:fromPreset.melds,preset:true});
+ if(!easy&&['武器','盾牌'].includes(k)){
+  const sets=getPresets()[gearJob]||[],seenAlt=new Set();
+  for(const preset of sets){
+   const p=presetPiece(k,preset.slots[k]);
+   if(!relicKnown(p?.g)||!verifiedTwGear(p.g)||!/manderv/i.test(p.g.en||''))continue;
+   const key=statusId(p.g);if(seenAlt.has(key))continue;seenAlt.add(key);
+   candidates.push({g:p.g,melds:p.melds,preset:true});
+  }
+ }
  const picks=new Map();
  for(const o of candidates){
+  if(requiresThisClear(o.g)&&o.g.id!==g.id&&o.g.id!==fromPreset?.g?.id)continue;
   if(o.g.id===g.id&&JSON.stringify(o.melds.filter(Boolean))===JSON.stringify(melds.filter(Boolean))&&(!o.g.custom||statusId(o.g)===statusId(g)))continue;
   const sync=assess(o.g,o.melds).synced;if(!sync)continue;
   const after={...base};for(const key of ['d','w','c','t','h','n','s','p'])after[key]=Math.max(0,(base[key]||0)-(current[key]||0)+(sync[key]||0));
   const same=teaGcd(after)===teaGcd(base),value=teaHitIndex(after),gain=value?100*(value/orig-1):-Infinity;
   if(!same||(easy?gain<-.30001:gain<.005))continue;
   const route=itemRoute(o.g);
+  if(!sourceMatches(route,o.g))continue;
   if(easy&&(route.type==='market'&&!o.g.market||o.melds.some((id,i)=>id&&i>=(meldData[o.g.id]?.[0]||0))))continue;
   if(route.type==='unknown'&&!o.preset&&!o.customMelds)continue;
   const row={...o,route,sync,gain,complete,prior:current};
   const prior=picks.get(o.g.id);if(!prior||prior.gain<row.gain)picks.set(o.g.id,row);
  }
  const effort={market:0,tokens:1,poetics:1,dungeon:2,extreme:2,upgrade:3,oldraid:3,raid:4,relic:5,unknown:6};
- const list=[...picks.values()].sort((a,b)=>Number(b.gain>0)-Number(a.gain>0)||effort[a.route.type]-effort[b.route.type]||b.gain-a.gain||b.g.il-a.g.il);
+ const effortOf=o=>o.route.type==='relic'&&/manderv/i.test(o.g.en||'')?1.5:effort[o.route.type]??7;
+ const list=[...picks.values()].sort((a,b)=>Number(b.gain>0)-Number(a.gain>0)||effortOf(a)-effortOf(b)||b.gain-a.gain||b.g.il-a.g.il);
  if(easy)return list.sort((a,b)=>effort[a.route.type]-effort[b.route.type]||b.gain-a.gain).slice(0,4);
  const out=[],used=new Set();
  const meldPath=list.filter(o=>o.g.il<=dutyCap()&&o.melds.some(Boolean)).sort((a,b)=>b.gain-a.gain)[0];
@@ -875,7 +945,8 @@ function undoClearMyGear(){
  remember();redrawAfterClear(true);
 }
 
-function remember(){
+function remember({keepReferenceUndo=false}={}){
+ if(!keepReferenceUndo&&referenceFillUndo){referenceFillUndo=null;copyGearStatus('');}
  const stored=planForStorage();if(Object.keys(stored.pieces).length)forgetClearUndo();
  if(sampleMode)return;
  try{localStorage.setItem(trackerKey(),JSON.stringify(stored));persistOK=true}catch{persistOK=false}
@@ -946,7 +1017,7 @@ function swapStatChips(before,after,showValues=false){
 function optionHTML(o,easy=false){
  const g=o.g,caption=Math.abs(o.gain)<.005?'＝ 單擊近乎相同':(o.gain<0?'▼':'▲')+' 單擊 '+(o.gain>0?'+':'')+o.gain.toFixed(2)+'%',stones=conciseEffectiveMelds(g,o.melds);
  const title=g.id===slotGear(activeSlot)?.id&&o.customMelds?'只換魔晶石':o.customMelds?'舊裝＋魔晶石':o.preset?'作者方案':'';
- return '<li>'+gearIcon(g)+'<b>'+esc(g.n)+'</b>（i'+g.il+'）'+(title?' <small>'+esc(title)+'</small>':'')+(stones?'<div class="ref-stats" aria-label="實際計入的魔晶石">'+stones+'</div>':'')+routeHTML(g)+'<b class="'+(o.gain<-.005?'piece-delta-lack':'piece-delta-met')+'">'+esc(caption)+'</b>'+(o.complete?'':' <small>未選部位用參考補算</small>')+'<div class="swap-lines">'+swapStatChips(o.prior,o.sync)+'</div>'+' <button type="button" class="try-swap" data-try-swap="'+g.id+'"'+(easy?' data-easy-swap':'')+'>試穿</button></li>';
+ return '<li>'+gearIcon(g)+'<b>'+esc(g.n)+'</b>（i'+g.il+'）'+(title?' <small>'+esc(title)+'</small>':'')+(stones?'<div class="ref-stats" aria-label="實際計入的魔晶石">'+stones+'</div>':'')+routeHTML(g)+'<b class="'+(o.gain<-.005?'piece-delta-lack':'piece-delta-met')+'">'+esc(caption)+'</b>'+(o.gain>=0&&o.gain<.15?' <small>差距小，可沿用</small>':'')+(o.complete?'':' <small>未選部位用參考補算</small>')+'<div class="swap-lines">'+swapStatChips(o.prior,o.sync)+'</div>'+' <button type="button" class="try-swap" data-try-swap="'+g.id+'"'+(easy?' data-easy-swap':'')+'>試穿</button></li>';
 }
 let gearGroups=jobColumns();function jobColumns(){return [['武器','頭','身體','手','腿','腳'],[...(gearJob==='PLD'?['盾牌']:[]),'耳環','項鍊','手鐲','左戒','右戒']]}
 let activeSlot='武器';
@@ -956,8 +1027,16 @@ function gearKind(k){return k==='左戒'||k==='右戒'?'戒指':k}
 function slotGear(k){return plan.pieces[k]?.gear}
 function placeGear(k,g,{defer=false}={}){
  if(!slotOrder.includes(k)||!g||g.slot!==gearKind(k))return false;
- const old=plan.pieces[k];if(keptGear(old)&&old.gear.id!==g.id)return false;if(old&&(statusId(old.gear)===statusId(g)||(old.gear.id&&old.gear.id===g.id&&relicKnown(old.gear)&&!relicKnown(g))))return true;
+ const old=plan.pieces[k];if(keptGear(old)&&old.gear.id!==g.id)return false;
+ const needsRelic=relicRules(g)&&!relicKnown(g);
+ if(old&&(statusId(old.gear)===statusId(g)&&!needsRelic||(old.gear.id&&old.gear.id===g.id&&relicKnown(old.gear)&&!relicKnown(g))))return true;
  plan.pieces[k]={gear:g,choice:''};
+ if(needsRelic){
+  const ref=sourcePiece(k)?.g;
+  const res=optimizeRelic(k,null,{onlyActive:true,allowNearest:true});
+  const cfg=res.parts?.find(x=>x.k===k)?.cfg||(ref?.id===g.id?ref.relicConfig:null);
+  if(cfg)plan.pieces[k].gear=withRelic(g,{...cfg,assumed:true,...(res.nearest?{approximateGcd:res.actualGcd}:{} )});
+ }
  if(swapTrial&&swapTrial.slot!==k)swapTrial.panel={};
  if(old&&Object.keys(plan.panel).length){plan.panel={};issues.push('換裝後舊面板可能失準，請更新副本內面板。')}
  if(!defer){remember();drawTracker()}
@@ -1055,11 +1134,11 @@ function readRelicForm(box,g){
 
 let relicSuggestion=null;
 function relicPlanKey(){return JSON.stringify([gearJob,gcdOverride,goalMode,trialReference?.index,plan.pieces])}
-function optimizeRelic(active,draft=null){
+function optimizeRelic(active,draft=null,{onlyActive=false,allowNearest=false}={}){
  const keys=relicAttrs(),dmgKeys=keys.filter(k=>k!=='s'),participants=[];
  for(const k of gearJob==='PLD'?['武器','盾牌']:['武器']){
   const g=slotGear(k),rules=relicRules(g);
-  if(rules)participants.push({k,g,rules,cap:caps[g.slot][1]});
+  if(rules&&(!onlyActive||k===active))participants.push({k,g,rules,cap:caps[g.slot][1]});
  }
  if(!participants.some(p=>p.k===active))return {error:'這件光武的配點規則尚未核對。'};
  const eligible=new Map(participants.map(p=>[p.k,p])),base={},now={};let missing=0,oldKnown=true;
@@ -1089,17 +1168,21 @@ function optimizeRelic(active,draft=null){
  let best=null;
  const evaluate=(v,parts,boost)=>{
   const total={...base};add(total,v);add(total,boost);
-  const score=teaHitIndex(total);
-  if(!score||best&&score<best.score-1e-12)return;
+  const score=teaHitIndex(total),actualGcd=teaGcd(total),gap=Math.round(Math.abs(actualGcd-target)*100);
+  if(!score||(!allowNearest&&gap)||(best&&(gap>best.gap||gap===best.gap&&score<best.score-1e-12)))return;
   // At equal score prefer fewer skill-speed points, then the current known allocation.
   const dist=oldKnown?keys.reduce((sum,k)=>sum+Math.abs((total[k]||0)-(now[k]||0)),0):0;
-  if(best&&Math.abs(score-best.score)<1e-12&&((total.s||0)>(best.total.s||0)||((total.s||0)===(best.total.s||0)&&dist>=best.dist)))return;
-  best={score,dist,total,parts,boost:{...boost}};
+  if(best&&gap===best.gap&&Math.abs(score-best.score)<1e-12&&((total.s||0)>(best.total.s||0)||((total.s||0)===(best.total.s||0)&&dist>=best.dist)))return;
+  best={score,dist,total,parts,gap,actualGcd,boost:{...boost}};
  };
  const solve=(fixed,parts)=>{
   const speed=(base.s||0)+(fixed.s||0);
-  if(!flexible.length){if(meets(speed))evaluate(fixed,parts,{});return;}
-  let want=-1;for(let n=0;n<=per;n++)if(meets(speed+n)){want=n;break;}
+  if(!flexible.length){if(allowNearest||meets(speed))evaluate(fixed,parts,{});return;}
+  let want=-1,closest=Infinity;
+  for(let n=0;n<=per;n++){
+   if(meets(speed+n)){want=n;break;}
+   if(allowNearest){const gap=Math.round(Math.abs(teaGcd({s:speed+n})-target)*100);if(gap<closest){closest=gap;want=n;}}
+  }
   if(want<0)return;
   // Only the minimum extra speed in the target tier is needed by this model.
   // A+B allocation is feasible if both items can cover their required minimum
@@ -1120,7 +1203,7 @@ function optimizeRelic(active,draft=null){
  walk(0,{},[]);
  if(!best)return {error:'這組光武配不到 '+target.toFixed(2)+' 秒。先用整套的 GCD 建議調整其他部位。'};
  if(flexible.length){
-  const t=best.boost,sum=keys.reduce((a,k)=>a+t[k],0);
+  const t=Object.fromEntries(keys.map(k=>[k,best.boost[k]||0])),sum=keys.reduce((a,k)=>a+t[k],0);
   const rawA=Object.fromEntries(keys.map(k=>[k,Math.max(0,t[k]-cB)]));
   let want=Math.max(0,sum-bB-Object.values(rawA).reduce((a,b)=>a+b,0));
   for(const k of keys){const bump=Math.min(want,Math.min(t[k],cA)-rawA[k]);rawA[k]+=bump;want-=bump;}
@@ -1137,7 +1220,7 @@ function optimizeRelic(active,draft=null){
  }
  best.parts.sort((a,b)=>Number(b.k==='武器')-Number(a.k==='武器'));
  const before=oldKnown?teaHitIndex(now):null;
- return {parts:best.parts,target,missing,delta:before?100*(best.score/before-1):null,same:oldKnown&&teaGcd(now)===target};
+ return {parts:best.parts,target,missing,nearest:best.gap>0,actualGcd:best.actualGcd,delta:before?100*(best.score/before-1):null,same:oldKnown&&teaGcd(now)===target};
 }
 
 function sameRelicStats(a,b){
@@ -1206,7 +1289,7 @@ function renderRelicEditor(k,g){
   ?[0,1,2].map(i=>'<label>'+(i===2?'次要屬性':'主要 '+(i+1))+'<select data-priority="'+i+'"><option value="">請選擇</option>'+
     keys.map(x=>'<option value="'+x+'" '+(cur?.order?.[i]===x?'selected':'')+'>'+labels[x]+'</option>').join('')+'</select></label>').join('')
   :keys.map(x=>'<label>'+labels[x]+'<input type="number" inputmode="numeric" min="0" max="'+r.max+'" data-relic-stat="'+x+'" value="'+(cur?.stats?.[x]||'')+'"></label>').join('');
- return '<details class="relic-editor" '+(!cur?'open':'')+'><summary>核對光武配點</summary><div class="relic-fields">'+fields+'</div>'+
+ return '<details class="relic-editor" '+(!cur?'open':'')+'><summary>光武配點'+(cur?.assumed?' <small class="relic-default-note">・已帶入建議'+(cur.approximateGcd?'（GCD '+cur.approximateGcd.toFixed(2)+'）':'')+'</small>':'')+'</summary><div class="relic-fields">'+fields+'</div>'+
   '<p class="hint" data-relic-preview aria-live="polite"></p><div class="compact-actions"><button type="button" class="gear-mini" data-save-relic="'+k+'" '+(cur?'hidden':'')+'>儲存配點</button><button type="button" class="gear-mini" data-relic-suggest="'+k+'">核對配點</button></div><div data-relic-suggest-result aria-live="polite"></div></details>';
 }
 function refreshRelic(e){
@@ -1238,13 +1321,13 @@ function formatRows(g,r,melds=[],ref=null){
  const keys=['d',...(g.slot==='武器'?['w']:[]),'c','t','h',...(['s','n'].filter(k=>raw[k]||r.synced?.[k]||anchor?.[k]))];
  const ilevel=(x,sync)=>x&&!x.simulated&&x.il?'i'+(sync?Math.min(x.il,dutyCap()):x.il):Number.isFinite(dutyCap())&&sync?'上限 i'+dutyCap():'';
  const label=(name,rank)=>name+(rank?'<small class="stat-ilvl-note">'+esc(rank)+'</small>':'');
- const refCols=anchor?'<th>'+label('參考同步後',ilevel(ref.gear,true))+'</th><th>我 − 參考</th>':'';
+ const refCols=anchor?'<th class="reference-stat" title="另一套參考裝在本副本的數值">'+label('參考裝',ilevel(ref.gear,true))+'</th><th>我 − 參考</th>':'';
  return '<table class="itemstats"><thead><tr><th>屬性</th><th>'+label('原始屬性',ilevel(g,false))+'</th><th>'+label('同步後屬性',ilevel(g,true))+'</th>'+refCols+'</tr></thead><tbody>'+keys.map(k=>{
   const n=r.synced?.[k]||0,target=anchor?.[k]||0,d=n-target;
   const cls=d<0?'piece-delta-lack':k==='s'&&d>0?'piece-delta-shift':'piece-delta-met';
   const mark=!r.synced?'—':d===0?'＝0':(d>0?'+':'−')+fmt(Math.abs(d));
   return '<tr><th scope="row">'+labels[k]+'</th><td>'+fmt(raw[k]||0)+'</td><td>'+(r.synced?fmt(n):'—')+'</td>'+
-    (anchor?'<td>'+fmt(target)+'</td><td class="'+(r.synced?cls:'')+'">'+mark+'</td>':'')+'</tr>';
+    (anchor?'<td class="reference-stat">'+fmt(target)+'</td><td class="'+(r.synced?cls:'')+'">'+mark+'</td>':'')+'</tr>';
  }).join('')+'</tbody></table>';
 }
 
@@ -1269,7 +1352,10 @@ function summarySlot(k){
  return '<div class="equip-slot-wrap"><button type="button" class="equip-slot '+verdict.kind+'" data-slot="'+k+'" data-equipped="'+esc(g?.id??'')+'" aria-pressed="'+(k===activeSlot)+'" title="'+esc(k+'：'+(g?g.n+'，':'')+status+(verdict.hint?'。'+verdict.hint:''))+'">'+
  '<span class="equip-icon">'+(gearIcon(g)||'<span aria-hidden="true">'+glyph[k]+'</span>')+'</span><span class="equip-label"><span class="gear-label-line"><b>'+k+'</b>'+(g?(mark?'<span class="slot-state '+statusClass+'" aria-hidden="true">'+mark+'</span>':keptGear(row)?'<span class="slot-state deferred" aria-hidden="true">'+gearLockIcon()+'</span>':'')+'<span class="visually-hidden">'+esc(status)+'</span>':'')+'</span>'+(g?'<span class="equip-item-name">'+esc(g.n)+'</span>':'')+'</span></button>'+(g&&!keptGear(row)?'<button type="button" class="slot-remove" data-remove="'+k+'" title="移除'+esc(g.n)+'" aria-label="移除'+esc(k)+'的'+esc(g.n)+'">×</button>':'')+'</div>';
 }
-let goalMode='author';
+let goalMode='author',pendingReferenceMode='',referenceFillUndo=null;
+function referenceStatus(t){document.querySelector('#referenceApplyStatus').textContent=t}
+function copyGearStatus(t){document.querySelector('#copyReferenceStatus').textContent=t}
+function resetReferenceActions(){pendingReferenceMode='';referenceFillUndo=null;referenceStatus('');copyGearStatus('');}
 const teaGoals={
  sync:{name:'通用同步範例（非 BiS）',values:{d:1317,w:100,c:1314,t:1314,h:0,s:0,n:0},
    note:'主屬性與兩條副屬性壓滿的對照例；信念也可依配裝替換為直擊。'},
@@ -1427,7 +1513,7 @@ function drawTotals(){
  presetControl();
  totals.innerHTML='<div class="total-heading"><h2 class="flow-title"><span class="flow-step" aria-hidden="true">3</span>看差異</h2></div>'+
   '<div class="total-scroll" role="region" tabindex="0" aria-label="整套裝備屬性對照"><table class="totals-table"><thead><tr><th scope="col">裝備加成</th>'+keys.map(k=>'<th scope="col">'+labels[k]+'</th>').join('')+'<th scope="col" class="gcd-column" title="副本內共通冷卻，不含食物">GCD</th></tr></thead><tbody>'+
-  data('我的原始屬性',z.before,'total-before',!!z.n,false,avgText(rawIL,false))+data('我的同步後屬性',z.after,'total-current',!!z.afterN,good,avgText(syncedIL,true))+data('參考配裝同步後',goal.values,'total-target',true,true,avgText(targetIL,true))+
+  data('我的原始屬性',z.before,'total-before',!!z.n,false,avgText(rawIL,false))+data('我的同步後屬性',z.after,'total-current',!!z.afterN,good,avgText(syncedIL,true))+data('參考裝',goal.values,'total-target',true,true,avgText(targetIL,true))+
   '<tr class="total-delta"><th scope="row" class="row-anchor">我 − 參考</th>'+keys.map(delta).join('')+gcdDelta+'</tr></tbody></table></div>'+outputBadge(good,z.after,goal.values)+damageFormulaHTML(formulaOpen)+gcdFitHTML(good,z.after,goal.values)+
   '<div class="total-caption"><small>'+(!good?'已換算 '+z.afterN+'／'+slotOrder.length+' 件':esc(status))+'</small><details><summary>目標怎麼算？</summary><p>'+esc(goal.note)+' 只比裝備加成；不含角色基礎、食物和隊伍加成。以本副本等級與武器傷害、主屬性、暴擊、直擊、信念及坦職堅韌估算；不是遊戲內實測。基礎值按職業標準化，不含種族、食物、隊伍增益和副本停手，不模擬循環。 <a href="https://math.xivgear.app/math/lvlmod" target="_blank" rel="noopener noreferrer">XivGear 傷害公式 ↗</a> <a href="'+source+'" target="_blank" rel="noopener noreferrer">配裝來源 ↗</a></p></details></div>';
 }
@@ -1461,7 +1547,8 @@ function drawSide(){
 
 
  root.innerHTML='<div class="detail-heading"><h2>'+k+(g?'・裝備詳情':'・選裝備')+'</h2>'+(g&&next?'<button class="gear-next" type="button" data-next-gear="'+esc(next)+'">下一格・'+esc(next)+' →</button>':'')+'</div>'+h+actions+renderRelicEditor(k,g)+renderMateria(k,record)+
-   (choices.length?'<details open class="gear-upgrades"><summary>替換建議與成本</summary><ol>'+choices.map(o=>optionHTML(o)).join('')+'</ol></details>':'')+
+   (g&&!held&&(choices.length||easy.length||upgradeSourceFilter.size)?'<details open class="gear-upgrades"><summary>換裝建議</summary>'+upgradeFilterUI()+
+    (choices.length?'<ol>'+choices.map(o=>optionHTML(o)).join('')+'</ol>':'<p class="hint">'+(upgradeSourceFilter.size?'所選來源目前沒有更好的替換。':'目前沒有更好的替換。')+'</p>')+'</details>':'')+
    (easy.length?'<details class="gear-upgrades easy-upgrades"><summary>好取得的替代（'+easy.length+'）</summary><small>同 GCD，單擊最多約低 0.30%；不比即時市價。</small><ol>'+easy.map(o=>optionHTML(o,true)).join('')+'</ol></details>':'')+
 
     (held?'':(g?'<h3 class="search-heading">找這個部位的裝備</h3>':'')+'<div class="gear-filters"><label>裝備名稱或 ID<input id="gearQuery" type="search" autocomplete="off" placeholder="'+(k==='武器'?'例如：曼武、義武':'支援注音、簡繁、日文')+'"></label><label>裝等<input id="gearIlvl" type="number" inputmode="numeric" min="290" max="765" placeholder="不限"></label><label>職業<select id="gearJob">'+('<option value="'+gearJob+'">'+jobName()+'</option>')+'</select></label></div><div id="gearChoices" class="gear-choices"></div><div id="gearHover" class="gear-hover" aria-live="polite"></div>');
@@ -1495,6 +1582,10 @@ function mountTracker(){
  root.addEventListener('pointerover',peek);root.addEventListener('focus',peek,true);
  root.addEventListener('change',e=>{
   const t=e.target,k=t.dataset.track||t.dataset.defer;
+  if(t.matches('[data-upgrade-source]')){
+   const key=t.dataset.upgradeSource;if(t.checked)upgradeSourceFilter.add(key);else upgradeSourceFilter.delete(key);
+   drawTracker();document.querySelector('[data-upgrade-source="'+key+'"]')?.focus({preventScroll:true});return;
+  }
   if(t.matches('[data-priority],[data-relic-stat]')){refreshRelic(e);return}
   if(t.hasAttribute('data-materia')){changeMateria(t);return}
   if(t.id==='gcdTarget'){gcdOverride=t.value;drawTotals();document.querySelector('#gcdTarget')?.focus({preventScroll:true});return}
@@ -2345,7 +2436,7 @@ function useSharedReference(){
  const ref=makePlayerReference(buildPreviewRecord);
  if(!ref){sayBuild('這套還有空格或未核對光武，補齊後才能做整套參考。');return}
  restoreBuild();switchContext(ref.record.d,ref.record.j);
- playerReferences.set(profileBucket(),ref);goalMode='shared';drawTracker();drawBuildShelf();
+ resetReferenceActions();playerReferences.set(profileBucket(),ref);goalMode='shared';drawTracker();drawBuildShelf();
  sayBuild('比較參考：'+ref.record.n);
  document.querySelector('#profilePreset')?.focus({preventScroll:true});
 }
@@ -2463,7 +2554,7 @@ function useBuild(b,preview){
  const draft=hydrateBuild(b);if(!draft){sayBuild('這套配裝有未支援的物品或配點，沒有載入。');return false}
  const before={job:gearJob,duty:dutyKey,goal:goalMode,gcd:gcdOverride,ref:playerReference(),plan:JSON.parse(JSON.stringify(!sampleMode&&!swapTrial?plan:openPlan()))};
  switchContext(b.d,b.j);
- openedBuildBackup=before;swapTrial=null;trialReference=null;sampleMode=preview;buildPreviewName=preview?b.n:'';buildPreviewRecord=preview?b:null;
+ resetReferenceActions();openedBuildBackup=before;swapTrial=null;trialReference=null;sampleMode=preview;buildPreviewName=preview?b.n:'';buildPreviewRecord=preview?b:null;
  goalMode=buildGoal(b);if(goalMode==='shared')playerReferences.set(profileBucket(),makePlayerReference(b.base));gcdOverride=b.c;plan=draft;issues=[];activeSlot='武器';
  drawTracker();drawShotFrames();drawPhotoSide();drawBuildShelf();sayBuild((preview?'分享預覽：':'已開啟：')+b.n);
  return true;
@@ -2472,7 +2563,7 @@ function restoreBuild(){
  if(!openedBuildBackup)return;
  const prior=openedBuildBackup;openedBuildBackup=null;buildPreviewName='';buildPreviewRecord=null;openedBuildId='';
  switchContext(prior.duty,prior.job);
- plan=prior.plan;goalMode=prior.goal;if(prior.goal==='shared'&&prior.ref)playerReferences.set(profileBucket(),prior.ref);gcdOverride=prior.gcd;sampleMode=false;trialReference=null;swapTrial=null;issues=[];
+ resetReferenceActions();plan=prior.plan;goalMode=prior.goal;if(prior.goal==='shared'&&prior.ref)playerReferences.set(profileBucket(),prior.ref);gcdOverride=prior.gcd;sampleMode=false;trialReference=null;swapTrial=null;issues=[];
  drawTracker();drawShotFrames();drawPhotoSide();drawBuildShelf();sayBuild('已回到切換前的配裝。');
 }
 function setupBuildShelf(){
@@ -2547,10 +2638,30 @@ function setupBuildShelf(){
 }
 
 const profile=document.querySelector('#profileJob'),dutySelect=document.querySelector('#profileDuty');profile.value=gearJob;dutySelect.value=dutyKey;
-document.querySelector('#profilePreset').addEventListener('change',e=>{goalMode=e.target.value;document.querySelector('#referenceDetails').open=true;drawTracker()});
+document.querySelector('#profilePreset').addEventListener('change',e=>{
+ pendingReferenceMode=e.target.value===goalMode?'':e.target.value;
+ referenceStatus('');document.querySelector('#referenceDetails').open=true;drawTracker();
+});
 document.querySelector('#applyTeaPreset').addEventListener('click',()=>{
- applyTeaPreset();
- if(trialReference){const h=document.querySelector('#equipTotals h2');h?.setAttribute('tabindex','-1');h?.focus({preventScroll:true});h?.scrollIntoView({block:'start'})}
+ if(!pendingReferenceMode||trialReference)return;
+ goalMode=pendingReferenceMode;pendingReferenceMode='';referenceStatus('已設為參考');drawTracker();
+});
+document.querySelector('#copyReferenceGear').addEventListener('click',()=>{
+ if(sampleMode||swapTrial||pendingReferenceMode)return;
+ const draft=referenceGearDraft();
+ if(!validReferenceGear(draft)){copyGearStatus('參考裝資料不齊，未改動。');return;}
+ referenceFillUndo=JSON.parse(JSON.stringify(planForStorage()));
+ openedBuildId='';relicSuggestion=null;plan={...draft,prices:{...plan.prices}};issues=[];activeSlot='武器';
+ remember({keepReferenceUndo:true});drawTracker();drawShotFrames();drawPhotoSide();drawBuildShelf();
+ if(shotState.frames&&Object.keys(shotState.frames).length)updateShotProgress();
+ copyGearStatus('已帶入 '+slotOrder.length+' 件');
+});
+document.querySelector('#undoReferenceGear').addEventListener('click',()=>{
+ if(sampleMode||swapTrial||!referenceFillUndo)return;
+ plan=referenceFillUndo;referenceFillUndo=null;relicSuggestion=null;issues=[];activeSlot='武器';
+ remember();drawTracker();drawShotFrames();drawPhotoSide();drawBuildShelf();
+ if(shotState.frames&&Object.keys(shotState.frames).length)updateShotProgress();
+ copyGearStatus('已復原套用前的裝備');document.querySelector('#copyReferenceGear').focus({preventScroll:true});
 });
 function jumpGear(sel){
  const h=document.querySelector(sel);if(!h)return;
@@ -2571,15 +2682,17 @@ function togglePhotoUpload(){document.querySelector('#photoUpload').hidden=!supp
 
 function switchContext(d,j){
  if(!supportedDuty(d)||!supportedJob(j)||(dutyKey===d&&gearJob===j))return;
- dutyKey=d;gearJob=j;profile.value=j;dutySelect.value=d;buildPreviewName='';buildPreviewRecord=null;openedBuildId='';goalMode='author';try{localStorage.setItem('rn.bischeck.job',j)}catch{}
+ resetReferenceActions();dutyKey=d;gearJob=j;profile.value=j;dutySelect.value=d;buildPreviewName='';buildPreviewRecord=null;openedBuildId='';goalMode='author';try{localStorage.setItem('rn.bischeck.job',j)}catch{}
  C=allGearFor(j);indexGear();labels.d=mainLabel(j);labels.w=magicJob(j)?'魔攻':'物攻';labels.s=magicJob(j)?'詠速':'技速';refreshCaps(j,d);
  swapTrial=null;gearGroups=jobColumns();slotOrder=jobSlots();activeSlot='武器';sampleMode=false;trialReference=null;gcdOverride='';issues=[];plan=openPlan();goalMode=preferredPresetMode();
 
  shotLoad++;Object.assign(shotState,{templates:null,ctx:null,original:null,anchors:[],manual:false,frames:{},active:null,cropped:false});document.querySelector('#photoWork').hidden=true;document.querySelector('#photoManual').hidden=true;drawShotFrames();drawPhotoSide();photoStep();
  document.querySelector('#gearScreenshot').value='';togglePhotoUpload();photoStatus('');drawTracker();drawBuildShelf();
 }
-profile.addEventListener('change',()=>switchContext(dutyKey,profile.value));
-dutySelect.addEventListener('change',()=>switchContext(dutySelect.value,gearJob));
+function openReferenceAfterSelection(){document.querySelector('#referenceDetails').open=true;}
+profile.addEventListener('change',()=>{switchContext(dutyKey,profile.value);openReferenceAfterSelection()});
+dutySelect.addEventListener('change',()=>{switchContext(dutySelect.value,gearJob);openReferenceAfterSelection()});
+if(urlArgs.has('duty')||urlArgs.has('job'))openReferenceAfterSelection();
 const shotInput=document.querySelector('#gearScreenshot');
 shotInput.addEventListener('change',e=>showScreenshot(e.target.files?.[0]));
 document.querySelector('#photoCanvas').addEventListener('click',e=>{
