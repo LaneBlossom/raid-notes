@@ -407,7 +407,8 @@ async function poolPing(env,g,label,ids=[],prepared=null) {
   if(!g.webhook)return false;
   const mentions=prepared?.mentions??(ids.length?poolDiscordMentions(await poolRows(env,g.id),ids):[]);
   const content=prepared?.content??(clip(label,1300)+(mentions.length?'\n'+mentions.map(x=>'<@'+x+'>').join(' '):''));
-  const r=await fetch(g.webhook+'?wait=true',{method:'POST',redirect:'error',signal:AbortSignal.timeout(5000),headers:{'Content-Type':'application/json'},body:JSON.stringify({
+  // Never follow a webhook redirect: its URL contains a credential.
+  const r=await fetch(g.webhook+'?wait=true',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(5000),headers:{'Content-Type':'application/json'},body:JSON.stringify({
     username:'Raid Notes 揪團',allowed_mentions:{parse:[],users:mentions},content
   })});
   if(!r.ok){

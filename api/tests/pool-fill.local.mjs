@@ -110,6 +110,7 @@ const messages=[],originalFetch=globalThis.fetch;
 try{
  globalThis.fetch=async(url,options)=>{
   assert.equal(url,hook+'?wait=true');
+  assert.equal(options.redirect,'manual');
   messages.push(JSON.parse(options.body));
   return new Response('{}');
  };
@@ -146,6 +147,17 @@ try{
  assert.equal(rejected.discord,'check_webhook');
  assert.deepEqual(openNoticeWarnings[1].slice(0,5),['pool_open_discord',403,50013,'send','Error']);
  assert.ok(!JSON.stringify(openNoticeWarnings).includes('webhook detail'));
+ let redirectCalls=0;
+ globalThis.fetch=async(_url,options)=>{
+  redirectCalls++;assert.equal(options.redirect,'manual');
+  return new Response(null,{status:307,headers:{Location:'https://example.invalid'}});
+ };
+ const redirect=await call('POST',root+'/groups/'+noticeGroup+'/sessions',owner,{
+  date,from:60,duration:30,raid:'necron',lu:[{uid:owner.id,job:'騎士'},...Array(7).fill(null)]
+ });
+ assert.equal(redirect.discord,'rejected');
+ assert.equal(redirectCalls,1);
+ assert.deepEqual(openNoticeWarnings[2].slice(0,5),['pool_open_discord',307,null,'send','Error']);
 }finally{globalThis.fetch=originalFetch;console.warn=origWarn}
 console.log('PASS: timeout and Discord rejection are distinct, no raw error details, and the session survives');
 
