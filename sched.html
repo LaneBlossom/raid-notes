@@ -4349,6 +4349,7 @@ function renderBisPage(){
 }
 bisPanel?.addEventListener('change',e=>{
   const el=e.target,id=el.id;
+  if(el.closest('#bisSelfForm'))return;
   if(id==='bisTeam'){
     if(bisView.roster&&!confirm('還有未儲存的團隊配裝。要放棄並切換嗎？')){el.value=bisView.team;return}
     db.cur=el.value||null;
