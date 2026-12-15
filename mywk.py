@@ -45,7 +45,7 @@ const resetWeek=d=>{const x=new Date(d);x.setHours(0,0,0,0);return addD(x,-((wdi
 // Dates/minutes in saved rows always mean Taipei, including minutes beyond 24:00.
 const Taipei='Asia/Taipei';
 const displayZone=()=>window.RNTimeZone?.zone||Intl.DateTimeFormat().resolvedOptions().timeZone||Taipei;
-const zoneLabel=()=>window.RNTimeZone?.label(displayZone())||'台灣時間';
+const zoneLabel=()=>window.RNTimeZone?.badge(displayZone())||(displayZone()===Taipei?'台灣時間（UTC+8）':displayZone());
 const fmt=z=>new Intl.DateTimeFormat('en-CA',{timeZone:z,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 const ft=fmt(Taipei),fmts=new Map([[Taipei,ft]]);
 function viewFormat(){const z=displayZone();if(!fmts.has(z))fmts.set(z,fmt(z));return fmts.get(z)}
@@ -150,7 +150,7 @@ function render(el){
   }
   const td=viewNow().date,now=resetWeek(parseDay(td));if(!shown)shown=now;const ws=shown,ev=events(ws,home&&!demo);
   const isNow=iso(ws)===iso(now);
-  let h=`<div class="wh">${el.hasAttribute('data-home-week')?'':'<h2>我的這週</h2>'}<span class="rg">${ws.getMonth()+1}/${ws.getDate()} – ${addD(ws,6).getMonth()+1}/${addD(ws,6).getDate()}</span><span class="sp"></span><small>${esc(zoneLabel())}</small>
+  let h=`<div class="wh">${el.hasAttribute('data-home-week')?'':'<h2>我的這週</h2>'}<span class="rg">${ws.getMonth()+1}/${ws.getDate()} – ${addD(ws,6).getMonth()+1}/${addD(ws,6).getDate()}</span><span class="sp"></span><small class="rn-tz-badge">${esc(zoneLabel())}</small>
     <button type="button" data-wk="-1">◀ 上一週</button><button type="button" class="now" data-wk="0"${isNow?' disabled':''}>回到這週</button><button type="button" data-wk="1">下一週 ▶</button></div><div class="wg">`;
   let any=false;
   for(let i=0;i<7;i++){const d=addD(ws,i),k=iso(d),es=(ev[k]||[]).sort((a,b)=>a.sort-b.sort),ns=ev['_n'+k]||[];if(es.length)any=true;

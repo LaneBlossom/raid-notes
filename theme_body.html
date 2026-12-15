@@ -11,9 +11,9 @@
 .rn-thm .sw{width:18px;height:18px;border-radius:50%;flex:none;border:1px solid rgba(128,128,128,.4)}
 .rn-thm small{display:block;padding:8px 8px 2px;opacity:.7;font-size:11px}
 .rn-thm li.sep{height:1px;margin:6px 4px;background:rgba(128,128,128,.25)}
-@media (max-width:520px){.rn-thm #rn-thm-name{display:none}}
+.rn-thm #rn-thm-name{white-space:nowrap;font:600 .72rem/1.15 system-ui,sans-serif} @media (max-width:520px){.rn-thm #rn-thm-name{font-size:.66rem}}
 </style>
-<div class="rn-thm"><button type="button" id="rn-thm-btn" aria-haspopup="true" aria-expanded="false" aria-controls="rn-thm-menu" aria-label="外觀與時間設定"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M11 3h2l.8 2.8 2 .8 2.5-1.4 1.5 1.5-1.4 2.5.8 2L22 12v2l-2.8.8-.8 2 1.4 2.5-1.5 1.5-2.5-1.4-2 .8L13 23h-2l-.8-2.8-2-.8-2.5 1.4-1.5-1.5 1.4-2.5-.8-2L2 14v-2l2.8-.8.8-2-1.4-2.5 1.5-1.5 2.5 1.4 2-.8z" transform="translate(1 0) scale(.92)"/><circle cx="12" cy="12" r="3"/></svg> <span id="rn-thm-name">標準</span></button>
+<div class="rn-thm"><button type="button" id="rn-thm-btn" aria-haspopup="true" aria-expanded="false" aria-controls="rn-thm-menu" aria-label="外觀與時間設定"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M11 3h2l.8 2.8 2 .8 2.5-1.4 1.5 1.5-1.4 2.5.8 2L22 12v2l-2.8.8-.8 2 1.4 2.5-1.5 1.5-2.5-1.4-2 .8L13 23h-2l-.8-2.8-2-.8-2.5 1.4-1.5-1.5 1.4-2.5-.8-2L2 14v-2l2.8-.8.8-2-1.4-2.5 1.5-1.5 2.5 1.4 2-.8z" transform="translate(1 0) scale(.92)"/><circle cx="12" cy="12" r="3"/></svg> <span id="rn-thm-name"></span></button>
 <ul id="rn-thm-menu" role="menu" aria-label="外觀與時間設定" hidden>
 <li role="presentation"><small>風格（全站）</small></li>
 
@@ -48,10 +48,10 @@ if(header&&btn.parentElement.classList.contains('rn-thm')){
 }
 function get(n,d){try{return localStorage.getItem(n)||d}catch(e){return d}}
 function put(n,v){try{localStorage.setItem(n,v)}catch(e){}}
-function label(){var a=menu.querySelector('[data-skin="'+cur.k+'"]').textContent,b=menu.querySelector('[data-thm="'+cur.t+'"]').textContent;nm.textContent=cur.t==="auto"?a:a+"・"+b}
+
 function setT(t,save){if(t!=="light"&&t!=="dark")t="auto";cur.t=t;if(t==="auto")R.removeAttribute("data-theme");else R.setAttribute("data-theme",t);
-ts.forEach(function(b){b.setAttribute("aria-checked",b.dataset.thm===t)});label();if(save)put("raid-notes-theme",t)}
-function setK(k,save){if(!HP[k]||k==="std")k="future";cur.k=k;ss.forEach(function(b){b.setAttribute("aria-checked",b.dataset.skin===k)});label();
+ts.forEach(function(b){b.setAttribute("aria-checked",b.dataset.thm===t)});if(save)put("raid-notes-theme",t)}
+function setK(k,save){if(!HP[k]||k==="std")k="future";cur.k=k;ss.forEach(function(b){b.setAttribute("aria-checked",b.dataset.skin===k)});
 if(save)put("raid-notes-skin",k);
 if(home){var want=HP[k],here=(location.pathname.split("/").pop()||"index.html");if(save&&want!==here)location.href=want;return}
 if(k==="std")R.removeAttribute("data-skin");else{R.setAttribute("data-skin",k);if(!document.getElementById("rn-f-"+k)){var l=document.createElement("link");l.id="rn-f-"+k;l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family="+F[k]+"&display=swap";document.head.appendChild(l)}}}
@@ -60,13 +60,16 @@ btn.setAttribute("aria-label","外觀與時間設定");btn.title="外觀與時�
 menu.setAttribute("aria-label","外觀與時間設定");
 function updateZones(){
   if(!tz)return;
+  nm.textContent=tz.badge(tz.zone);
+  btn.setAttribute("aria-label","外觀與時間設定："+nm.textContent);
   var dt=menu.querySelector("[data-rn-detected]");
   if(dt)dt.textContent="偵測到："+tz.label(tz.detected);
   zbs.forEach(function(b){b.setAttribute("aria-checked",b.dataset.rnZone===tz.mode)});
 }
 updateZones();window.addEventListener("rn-time-zone-changed",updateZones);
 zbs.forEach(function(b){b.onclick=function(){if(tz)tz.set(b.dataset.rnZone);open(false);btn.focus()}});
-function open(o){if(o)updateZones();menu.hidden=!o;btn.setAttribute("aria-expanded",o);if(o){var c=menu.querySelector('[aria-checked="true"]');if(c)c.focus()}}
+function open(o){if(o){updateZones();dispatchEvent(new CustomEvent("rn-top-menu-open",{detail:btn}))}menu.hidden=!o;btn.setAttribute("aria-expanded",o);if(o){var c=menu.querySelector('[aria-checked="true"]');if(c)c.focus()}}
+addEventListener("rn-top-menu-open",function(e){if(e.detail!==btn&&!menu.hidden)open(false)});
 btn.onclick=function(e){e.stopPropagation();open(menu.hidden)};
 ts.forEach(function(b){b.onclick=function(){setT(b.dataset.thm,true);open(false);btn.focus()}});
 ss.forEach(function(b){b.onclick=function(){setK(b.dataset.skin,true);open(false);btn.focus()}});

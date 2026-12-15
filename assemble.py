@@ -201,14 +201,14 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
     _clock=h[_clock_a:_quick_end].strip()
     _tools=(
         '<div class="rn-home-tools">'
-        '<section class="rn-home-search" aria-label="副本搜尋">'+_search+'</section>'
+        '<section class="rn-home-search" id="home-note-search" aria-label="副本搜尋">'+_search+'</section>'
         '<section class="rn-home-clock" aria-labelledby="homeResetTitle">'
         '<h2 id="homeResetTitle">繁中服重置倒數 <small>台灣時間（UTC+8）</small></h2>'+_clock+'</section></div>'
     )
     assert h.count('<!--RN_PORTAL_TOOLS-->')==1,src_
     _links=(
-        ('fixed','sched.html','cal','固定團','找每週共同空檔'),
-        ('pool','pool.html','users','揪團','找同時有空的人'),
+        ('fixed','sched.html','cal','固定團','加入或建立固定團'),
+        ('pool','pool.html','users','揪團','加入或建立揪團群組'),
     )
     _shortcut_tiles=''.join(
         f'<section class="rn-home-group" aria-label="{label}捷徑">'
@@ -216,7 +216,11 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
         f'<div class="rn-home-joined" data-home-joined="{kind}" hidden></div></section>'
         for kind,url,icon,label,desc in _links
     )
-    _shortcuts='<div class="rn-home-quick-grid">'+_shortcut_tiles+'</div>'
+    _note_start=('<div class="rn-home-group rn-home-note-start">'
+        '<a class="rn-home-group-main" href="#home-note-search" data-home-search-link>'+_ic('book')+
+        '<span><b>找副本／開空白筆記</b><small>輸入副本名稱或代碼</small></span><span class="rn-go" aria-hidden="true">→</span></a></div>')
+    _gear_link='<a class="rn-home-gear-link" href="bis-check.html">'+_ic('book')+'<span>BiS 健檢</span></a>'
+    _shortcuts=_note_start+'<div class="rn-home-quick-grid">'+_shortcut_tiles+'</div>'+_gear_link
     h=(h[:_search_a]+_shortcuts+h[_quick_end:]).replace('<!--RN_PORTAL_TOOLS-->',_tools,1)
     h=h.replace('</head>','<style>.ni[data-cat="team"]{--c:#f59e0b}.rn-team{text-decoration:none;color:inherit}.rn-team .ic{color:#f59e0b}'
       '.rn-dteam{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;text-decoration:none;color:var(--fg);border:1px solid color-mix(in srgb,#f59e0b 45%,var(--line));border-radius:12px;padding:10px 14px;margin:44px 0 10px}.rn-dteam+.rn-dteam{margin-top:0}.rn-dteam .ic{grid-row:span 2;width:1.6em;height:1.6em;color:#f59e0b}.rn-dteam small{color:var(--muted);font-size:.75rem}'
@@ -229,6 +233,9 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
     home_week_start = """<script>
     (()=>{const panel=document.getElementById('home-week');
       if(location.hash==='#home-week')panel.open=true;
+      document.querySelector('[data-home-search-link]').addEventListener('click',()=>{
+        requestAnimationFrame(()=>document.getElementById('q').focus({preventScroll:true}));
+      });
       RNWeek.mount();
     })();
     </script>"""
@@ -265,6 +272,7 @@ open(R+'bis.html','w',encoding='utf8').write(with_week_editor(shared_sched_ui(wi
 _check=Path(W+'bis-check.html').read_text(encoding='utf8').replace('<body>','<body><nav class="sitenav" hidden></nav>',1)
 _check=_check.replace('<head>','<head>'+TH,1).replace('</body>',TB+'</body>',1)
 Path(R+'bis-check.html').write_text(gnav.bar(_check,'bis-check.html'),encoding='utf8')
+Path(R+'bis-icon-match.js').write_bytes(Path(W+'bis-icon-match.js').read_bytes())
 _sources=Path(W+'bis-sources.html').read_text(encoding='utf8').replace('<body>','<body><nav class="sitenav" hidden></nav>',1)
 _sources=_sources.replace('<head>','<head>'+TH,1).replace('</body>',TB+'</body>',1)
 Path(R+'bis-sources.html').write_text(gnav.bar(_sources,'bis-sources.html'),encoding='utf8')

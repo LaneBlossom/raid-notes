@@ -18,7 +18,7 @@ header.gn .gn-nav,.bar .bari .nav{gap:4px;height:100%}
 :is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb):focus-visible{outline:2px solid var(--accent,#20a4d8);outline-offset:-4px}
 .gn-dteam[aria-current="page"]{color:var(--fg);background:transparent;box-shadow:none;border-inline-start:3px solid var(--accent)}
 .gn-dteam[aria-current="page"]::after{content:none}
-@media(max-width:1120px){
+@media(max-width:1400px){
   :is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb) :is(.gn-nen,.nen){display:none}
   :is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb){padding-inline:9px}
   :is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb)::after{left:9px;right:9px}
@@ -34,11 +34,11 @@ html :is(header.gn > .gn-in,.bar > .bari).rn-dock-ready{
 .rn-header-actions .rnu{min-width:0;margin:0;flex:0 1 auto}
 .rn-header-actions .rnu-b{max-width:min(185px,100%);min-width:36px}
 .rn-header-actions .rn-thm{position:relative;top:auto!important;right:auto!important;flex:none}
-.rn-header-actions .rn-thm>button{min-height:36px;white-space:nowrap}
+.rn-header-actions .rn-thm>button{min-height:36px;white-space:nowrap;padding-inline:8px;justify-content:center}
 .rn-header-actions :is(.gn-burger,.burger){margin:0;flex:none}
-@media(max-width:1280px){
- .rn-header-actions #rn-thm-name{display:none}
- .rn-header-actions .rn-thm>button{width:36px;justify-content:center;padding:0}
+@media(max-width:1400px){
+ .rn-header-actions .rnu-nm{display:none}
+ .rn-header-actions .rnu-b{padding-inline:4px}
 }
 @media(max-width:1040px){
  .rn-dock-ready > :is(.gn-nav,.nav){display:none}
@@ -47,12 +47,12 @@ html :is(header.gn > .gn-in,.bar > .bari).rn-dock-ready{
 @media(max-width:420px){
  html :is(header.gn > .gn-in,.bar > .bari).rn-dock-ready{gap:6px;padding-inline:8px}
  .rn-header-actions{gap:5px}
+ .rn-dock-ready > :is(.gn-logo,.logo){display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .rn-dock-ready > :is(.gn-logo,.logo) > i{display:inline-block;margin-inline-end:7px;vertical-align:middle}
+ .rn-header-actions .rn-thm>button{padding-inline:5px;gap:3px}
 }
 
-@media(max-width:520px){.rn-header-actions .rnu-p{right:-82px;box-sizing:border-box;width:min(330px,calc(100vw - 24px))}}
 
-.rn-header-actions #rn-thm-name{display:none}
-.rn-header-actions .rn-thm>button{width:36px;justify-content:center;padding:0}
 /* Reserve real space for both right-side controls, even with a long character name. */
 html :is(header.gn > .gn-in,.bar > .bari).rn-dock-ready{max-width:1560px}
 .rn-header-actions{flex:0 0 auto}

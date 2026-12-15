@@ -166,7 +166,8 @@ function bind(box){
 document.querySelectorAll('.rnu').forEach(function(box){
   render(box); bind(box);
   var b=box.querySelector('.rnu-b');
-  b.addEventListener('click',function(e){e.stopPropagation();shown=false;render(box);var o=box.classList.toggle('open');b.setAttribute('aria-expanded',o);if(o)requestRaidStatus(box)});
+   b.addEventListener('click',function(e){e.stopPropagation();shown=false;render(box);var o=box.classList.toggle('open');b.setAttribute('aria-expanded',o);if(o){dispatchEvent(new CustomEvent('rn-top-menu-open',{detail:b}));requestRaidStatus(box)}});
+   addEventListener('rn-top-menu-open',function(e){if(e.detail!==b){shown=false;box.classList.remove('open');b.setAttribute('aria-expanded','false')}});
   document.addEventListener('click',function(e){if(!box.contains(e.target)){box.classList.remove('open');b.setAttribute('aria-expanded','false')}});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'){box.classList.remove('open');b.setAttribute('aria-expanded','false')}});
   addEventListener('storage',function(){render(box)});

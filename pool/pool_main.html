@@ -51,7 +51,7 @@ main.pl{--pl-line:color-mix(in srgb,var(--line) 55%,var(--fg) 25%);--tk:#2563eb;
 .pl .card{background:var(--panel);border:1px solid var(--pl-line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
 .pl .card h2{font-size:1rem;margin:0 0 10px;display:flex;align-items:center;gap:8px}
 .pl .card h2 .hint{font-weight:400;margin-left:auto}
-.pl .sec{display:flex;align-items:baseline;gap:10px;margin:6px 0 10px}.pl .sec h3{margin:0;font-size:1.08rem}
+.pl .sec{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 10px;margin:6px 0 10px}.pl .sec h3{margin:0;font-size:1.08rem}
 /* 現在有空 */
 .pl .now{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .pl .nowb{font-size:1rem!important;padding:9px 18px!important;border-radius:12px!important;font-weight:800}
@@ -234,7 +234,6 @@ main.pl{--pl-line:color-mix(in srgb,var(--line) 55%,var(--fg) 25%);--tk:#2563eb;
 .pl .glc .nx.none{background:color-mix(in srgb,var(--fg) 5%,transparent);color:var(--muted)}
 .pl .glc .st3{font-size:.74rem;font-weight:800;padding:1px 8px;border-radius:999px;color:#fff}
 .pl .group-topline{display:flex;align-items:center;justify-content:space-between;gap:2px 12px;flex-wrap:wrap;margin:-4px 0 14px}
-.pl .group-topline #poolTZ{margin-inline-start:auto;text-align:right}
 .pl .backl{display:inline-flex;align-items:center;min-height:34px;font-size:.86rem;color:var(--accent);text-decoration:none;font-weight:700}
 .pl .backl:hover{text-decoration:underline}
 @media(max-width:650px){.pl .backl{min-height:44px}.pl .group-topline{margin-bottom:12px}}
@@ -414,6 +413,10 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 }
 @media(min-width:521px){.progress-field>span:first-child,.progress-own>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 .my-outings{margin-bottom:16px}
+.pool-first-time:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 10px;margin:6px 0 12px;border-inline-start:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+.pool-first-time p{margin:3px 0 0}
+.pool-first-time button{white-space:nowrap}
+@media(max-width:600px){.pool-first-time button{min-height:40px}}
 .out-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
 .out-row{display:flex;width:100%;min-width:0;gap:9px;justify-content:space-between;align-items:center;text-align:left;white-space:normal;margin:6px 0;padding:9px 11px}
 .out-row strong,.out-row small{display:block;overflow-wrap:anywhere}
@@ -460,18 +463,18 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
     <p class="rn-hub-sub">先加入群組，每場看誰有空再湊隊，適合臨時練習或刷坐騎。</p></header>
   <div class="mywk" data-mywk></div>
   <section class="card my-outings" aria-labelledby="myOutingsTitle">
-    <div class="out-head"><h2 id="myOutingsTitle">我的出團</h2><span class="hint" id="outTZ"></span></div>
+    <div class="out-head"><h2 id="myOutingsTitle">我的出團</h2><span class="rn-tz-badge" id="outTZ"></span></div>
     <p class="hint" id="outEmpty">目前沒有你要打的場次。</p><div id="outActive"></div>
     <details id="outRecent" hidden><summary>最近結束</summary><div id="outDone"></div></details>
   </section>
   <div class="glh"><h2>我的揪團群組</h2><span class="sp"></span><button type="button" id="glJoin"><i class="ic ic-link"></i> 用加入碼加入</button><button type="button" class="pri" id="glMake"><i class="ic ic-plus"></i> 建立新群組</button></div>
+  <p id="poolFirstStart" class="hint" hidden>有朋友邀請？用邀請連結或加入碼進群組。想自己找人一起打，就建立新群組。</p>
   <div class="glg" id="glGrid"></div>
 </section>
 <div class="pv" id="poolNotice" hidden aria-live="polite"></div>
 <div id="gView">
 <div class="group-topline">
   <a class="backl" id="backG" href="#">← 我的揪團群組</a>
-  <div id="poolTZ" class="hint"></div>
 </div>
 <div class="gh">
   <div class="g-identity"><div class="g-heading"><h1 id="gName"></h1><div id="gRaidLine" aria-label="這團會刷的副本"></div></div><div class="sub" id="gSub"></div></div>
@@ -480,21 +483,23 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 <div class="stbar" id="stBar"><span class="stl" id="stBarLabel">我在這群組的狀態</span><div class="sts" id="sts" role="group" aria-labelledby="stBarLabel"></div><span class="stn" id="stNote"></span></div>
 <div class="cols">
 <div>
-  <div class="card"><h2>現在就能打 <span class="hint" id="nowHint"></span></h2><div class="rbars" id="rBars"></div>
+  <div class="card"><h2>現在就能打 <span class="hint" id="nowHint"></span></h2>
+    <div class="pool-first-time" id="poolFirstTime" hidden><div><b>先設定可打時間</b><p class="hint">填好每週有空的時段，再選想打的副本，揪團才知道什麼時候可以排你。</p></div><button type="button" class="pri" id="poolSetupTime">設定可打時間</button></div>
+    <div class="rbars" id="rBars"></div>
     <div class="now"><div class="nowppl" id="nowPpl"></div></div>
     <div class="nowres" id="nowRes"></div>
   </div>
-  <div id="lockedWrap"><div class="sec"><h3>已開的場</h3></div><div id="locked"></div></div>
+  <div id="lockedWrap"><div class="sec"><h3>已開的場</h3><span class="rn-tz-badge" data-pool-zone></span></div><div id="locked"></div></div>
   <details id="lockedRecent" hidden><summary>最近結束的場次</summary><div id="lockedDone"></div></details>
-  <div class="sec"><h3>建議場次</h3><span class="hint">有共同的 30 分鐘就會建議；開團時可以加長</span></div>
+  <div class="sec"><h3>建議場次</h3><span class="rn-tz-badge" data-pool-zone></span><span class="hint">有共同的 30 分鐘就會建議；開團時可以加長</span></div>
   <div id="sugg"></div>
-  <div class="sec" style="margin-top:16px"><h3>差一點</h3><span class="hint">再找 1 人就能開</span></div>
+  <div class="sec" style="margin-top:16px"><h3>差一點</h3><span class="rn-tz-badge" data-pool-zone></span><span class="hint">再找 1 人就能開</span></div>
   <div id="short"></div>
   <div class="card" style="margin-top:16px"><h2>成員 <span class="hint" id="memHint"></span></h2><div class="roster-scroll" tabindex="0" role="region" aria-label="隊員熟練度與坐騎，可左右捲動"><table id="mem" aria-label="隊員熟練度與坐騎"></table></div></div>
 </div>
 <div>
   <div class="sideh g"><i class="ic ic-users"></i> 我的出團設定<span id="sideG"></span></div>
-  <div class="card gcard"><h2>我在這群組的時間 <span class="hint" id="tplHint"></span></h2>
+  <div class="card gcard"><h2>我在這群組的時間 <span class="rn-tz-badge" data-pool-zone></span> <span class="hint" id="tplHint"></span></h2>
     <button type="button" class="tsum" id="tplOpen"><span id="tplSum"></span><b>點這裡編輯時間</b></button>
     <div class="offs" id="offList"></div>
     <div class="clash" id="clashList"></div>
@@ -689,7 +694,7 @@ const wdi=d=>(d.getDay()+6)%7;
 const today=TZ.parseDay(TZ.nowTaipei().date);
 const localSpan=(d,from,to)=>TZ.range(iso(d),from,to);
 function showTZ(){
-  $('#poolTZ').textContent='顯示與填寫：'+TZ.label;
+  $$('[data-pool-zone]').forEach(el=>{el.textContent=TZ.label});
   $('#tplTZ').textContent='用'+TZ.label+'選時段'+(TZ.zone===TZ.Taipei?'':'；每列以台灣的星期分組，跨日會標出');
 }
 showTZ();
@@ -1001,6 +1006,7 @@ const dispNameIn=(r,g)=>r==='unreal'&&g.unrealName?g.unrealName:rName(r);
 const dispName=r=>r==='unreal'&&G().unrealName?G().unrealName:rName(r);
 
 const gWeek=(uid,g=G())=>g?.wk?.[uid]??db.users[uid]?.weekly??{};
+const hasPoolWeekly=()=>Object.values(gWeek(db.me)).some(w=>w?.on);
 const gOff=(uid,g)=>{g=g||G();g.off=g.off||{};return g.off[uid]||(g.off[uid]={})};
 function dayOf(uid,d){const date=iso(d);if(gOff(uid)[date]||busyOn(uid,d))return null;const w=G()?.dateSlots?.[uid]?.[date]??gWeek(uid)[wdi(d)];return w&&w.on?w:null}
 /* 這個人在「別的群組」或固定團已經排定的時段：這裡自動不排他 */
@@ -1156,13 +1162,19 @@ function renderOutings(){
 }
 function renderList(){
   renderOutings();
+  const first=!Object.values(db.groups).some(g=>g.members.includes(db.me));
+  $('#poolFirstStart').hidden=!first;
+  $('#myProgressOpen').hidden=first;
+  $('.my-outings').hidden=first;
+  $('#glJoin').classList.toggle('pri',first);
+  $('#glMake').classList.toggle('pri',!first);
   if(window.RNWeek)RNWeek.mount();
   const c0=db.cur;
   $('#glGrid').innerHTML=Object.entries(db.groups).filter(([,g])=>g.members.includes(db.me)).map(([id,g])=>{db.cur=id;
     const L=(g.sess||[]).filter(sessionOpen).sort((a,b)=>Number(!!b.started)-Number(!!a.started)||sessionAscending(a,b))[0];const stt=ST3[stOf(db.me)];
     return `<button type="button" class="glc" data-open-g="${id}"><span class="n">${esc(g.name)}${g.owner===db.me?' <span class="crown">團主</span>':''}</span>
       <span class="row2"><span class="st3" style="background:${stt[1]}">${stt[0]}</span><span class="r">${g.members.length} 人</span>${g.raids.slice(0,4).map(r=>`<span class="chip3">${esc(dispNameIn(r,g))}</span>`).join('')}</span>
-      ${L?`<span class="nx">${L.started?'開打中':'下一場'}：${localSpan(TZ.parseDay(L.date),L.from,poolEnd(L))}・${esc(dispNameIn(L.raid,g))}</span>`:'<span class="nx none">還沒有開團</span>'}</button>`}).join('')||'<p class="hint">還沒加入任何群組</p>';
+      ${L?`<span class="nx">${L.started?'開打中':'下一場'}：${localSpan(TZ.parseDay(L.date),L.from,poolEnd(L))}・${esc(dispNameIn(L.raid,g))}</span>`:'<span class="nx none">還沒有開團</span>'}</button>`}).join('');
   db.cur=c0;
 }
 let poolPrefsFirst=false,groupDraft=null,groupProgressVersion='7.0',groupProgressSaving=false;
@@ -1172,7 +1184,7 @@ function selectPoolPrefs(tab){
   if(tab==='admin'&&!sDraft)resetGroupAdmin();
   $('#poolWelcomeProgress').hidden=!(poolPrefsFirst&&tab==='raids');
   $('#sOk').hidden=$('#sReset').hidden=tab!=='admin';
-  $('#myGroupIntro').textContent=poolPrefsFirst?'可以先填刷本進度，也可以先略過。':tab==='admin'?'群組管理的變更會影響所有團員。':'你的參加意願、可打時間和補位偏好只影響自己。';
+  $('#myGroupIntro').textContent=poolPrefsFirst?(tab==='time'?'先填可打時間，再選想打的副本。':'可選想打的副本，刷本進度也可以之後再填。'):tab==='admin'?'群組管理的變更會影響所有團員。':'你的參加意願、可打時間和補位偏好只影響自己。';
   $('.pool-prefs-scroll').scrollTop=0;
   for(const [k,id] of Object.entries({raids:'poolPrefsBody',allraids:'poolAllRaids',time:'tplDlg',jobs:'poolPrefsJobs',admin:'poolAdminPanel'}))$('#'+id).hidden=tab!==k;
   $$('[data-pool-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.poolTab===tab)));
@@ -1183,6 +1195,7 @@ function selectPoolPrefs(tab){
 $$('[data-pool-tab]').forEach(b=>b.addEventListener('click',()=>selectPoolPrefs(b.dataset.poolTab)));
 function openMyPoolPrefs(first=false,tab='raids'){
   if(!G()||$('#myGroupDlg').open)return;
+  if(first&&!hasPoolWeekly())tab='time';
   poolPrefsFirst=first;sDraft=null;groupDraft={got:{},tot:{},lv:{}};
   resetPoolQuick();
   groupProgressStatus();
@@ -1412,12 +1425,13 @@ function render(){
   $('#short').innerHTML=poolSuggestionList(short,showAllShort,'moreShort','目前沒有');
 }
 function renderNow(){
-  const g=G(),mm=twMinutes();
+  const g=G(),mm=twMinutes(),hasWeekly=hasPoolWeekly();
+  $('#poolFirstTime').hidden=hasWeekly;
   /* 凌晨算前一天的延長（例如 01:00 算昨天的 25:00） */
   const late=mm<5*60,d=late?addD(today,-1):today,m=late?mm+1440:mm;
   const ppl=g.members.filter(u=>stOf(u)==='free'&&freeAt(u,d,m,STEP));
   $('#nowHint').textContent='狀態有空、而且現在在自己設的時間內；虛線是一團要幾個';
-  $('#nowPpl').innerHTML=ppl.length?`<span class="hint">共 <b>${ppl.length}</b> 人：${ppl.map(u=>esc(P(u).ign)).join('、')}。會多種職能的人每條都會算到，指著小圖示看是誰</span>`:'<span class="hint">現在沒人在時間內</span>';
+  $('#nowPpl').innerHTML=ppl.length?`<span class="hint">共 <b>${ppl.length}</b> 人：${ppl.map(u=>esc(P(u).ign)).join('、')}。會多種職能的人每條都會算到，指著小圖示看是誰</span>`:hasWeekly?'<span class="hint">目前沒有成員在自己的可打時段內。</span>':'';
   /* 各職能長條：每格一個人（會這職能就算），虛線是一團需要的數量 */
   const R=[['坦','t',['T'],2],['純補','h',['P'],1],['盾補','h',['B'],1],['DPS','d',['D'],4]];
   $('#rBars').innerHTML=R.map(([n2,c,ks,need])=>{const who=ppl.filter(u=>playJobs(u).some(j=>ks.includes(KIND(j))));
@@ -2068,7 +2082,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-ttlreset]')){e.
     reorderJob(j,active[active.indexOf(j)+d],{restore:true,step:d});return;
   }
   if(t.dataset.joff){const g2=G();g2.joff=g2.joff||{};const l=g2.joff[db.me]||[];const j=t.dataset.joff;g2.joff[db.me]=l.includes(j)?l.filter(x=>x!==j):[...l,j];if(!playJobs(db.me).length){g2.joff[db.me]=l;toast('至少要留一個職業');return}save();render();return}
-  if(t.id==='tplOpen'){openMyPoolPrefs(false,'time');return}
+  if(t.id==='tplOpen'||t.id==='poolSetupTime'){openMyPoolPrefs(false,'time');return}
   if(t.dataset.st2){const k=t.dataset.st2,g2=G();g2.st=g2.st||{};
     g2.st[db.me]=k==='free'?undefined:{k,until:k==='today'?iso(today):k==='week'?iso(weekEnd()):''};
     save();render();toast({free:'有空：照你在這群組的時間排',today:'今天不排你，明天自動恢復',week:'這週不排你，到 '+dShort(weekEnd())+' 為止',busy:'暫停：要自己改回有空'}[k],1);return}

@@ -395,6 +395,8 @@ html:root .sc .vtabs :is(button,a):is([aria-pressed=true],[aria-current=page]){c
 .sc .ttlpick button{display:inline-flex;align-items:center;gap:5px;font-size:.8rem;padding:3px 10px;border-radius:999px}
 .sc .ttlpick button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);font-weight:800}
 .sc .tlh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 12px}.sc .tlh h2{margin:0;font-size:1.2rem}.sc .tlh .sp{flex:1}
+.sc .team-first h3{margin:0 0 5px;font-size:1.04rem}.sc .team-first p{margin:0 0 6px}.sc .team-first a{color:var(--accent);font-size:.88rem;text-underline-offset:3px}
+.sc .team-first[hidden]{display:none!important}
 .sc .tlg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .sc .tlc{display:flex;flex-direction:column;gap:8px;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid color-mix(in srgb,var(--line) 50%,var(--fg) 25%);background:var(--surface);cursor:pointer;color:var(--fg);font:inherit;width:100%}
 .sc .tlc:hover{border-color:var(--accent);box-shadow:0 4px 18px color-mix(in srgb,var(--accent) 18%,transparent)}
@@ -455,6 +457,7 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
   <section id="teamList" hidden>
     <div class="mywk" data-mywk></div>
     <div class="tlh"><h2><i class="ic ic-users"></i> 我的團隊</h2><span class="sp"></span><button type="button" id="tlJoin"><i class="ic ic-link"></i> 用加入碼加入</button><button type="button" class="pri" id="tlMake"><i class="ic ic-plus"></i> 建立新團隊</button></div>
+    <div id="tlFirst" class="card team-first" hidden><h3>還沒有固定團</h3><p>收到邀請就用加入碼加入，或開啟邀請連結選職位。</p><a href="me.html#login">有同步碼？找回原本的團隊</a></div>
     <div class="tlg" id="tlGrid"></div>
   </section>
   <a class="backl" id="backList" href="#" hidden>← 我的團隊</a>
@@ -510,11 +513,11 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
 
   <section id="weekView">
     <div class="card">
-      <h2><i class="ic ic-spark"></i> 這週可以團練的時段 <span class="nav" style="margin-left:auto"><button type="button" data-wk="-1" aria-label="上一週">◀</button><b id="wkLabel"></b><button type="button" data-wk="1" aria-label="下一週">▶</button></span></h2>
+      <h2><i class="ic ic-spark"></i> 這週可以團練的時段 <span class="rn-tz-badge" id="sugTZ"></span> <span class="nav" style="margin-left:auto"><button type="button" data-wk="-1" aria-label="上一週">◀</button><b id="wkLabel"></b><button type="button" data-wk="1" aria-label="下一週">▶</button></span></h2>
       <div class="sug" id="sug"></div>
     </div>
     <div class="card">
-      <h2><i class="ic ic-users"></i> 全團時間 <span class="hint" id="wkRange"></span></h2>
+      <h2><i class="ic ic-users"></i> 全團時間 <span class="rn-tz-badge" id="wkTZ"></span> <span class="hint" id="wkRange"></span></h2>
       <div class="wkwrap"><div class="wk" id="wk"></div></div>
       <div class="legend"><span class="a">有空</span><span class="c">請假</span><span class="full-legend">全員到齊</span></div>
     </div>
@@ -523,7 +526,7 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
   <section id="monthView" hidden>
     <div class="card">
       <h2 class="mo-heading"><i class="ic ic-cal"></i> 我的月曆 <button type="button" data-icsall="month" id="moIcs" hidden style="font-size:.8rem;font-weight:400"><i class="ic ic-calplus"></i> 這個月的團練全部加入行事曆</button><label class="moopt"><input type="checkbox" id="moTeam" checked> 顯示全團可團練時段</label><span class="nav" style="margin-left:auto"><button type="button" data-mo="-1" aria-label="上個月">◀</button><b id="moLabel"></b><button type="button" data-mo="1" aria-label="下個月">▶</button></span></h2>
-      <p class="hint mo-zone" id="moZone"></p><div class="mo" id="mo"></div>
+      <p class="hint mo-zone"><span class="rn-tz-badge" id="moTZ"></span> <span id="moZone"></span></p><div class="mo" id="mo"></div>
       <div class="legend"><span class="a">我：照平常時間</span><span class="b">我：這天改時間</span><span class="c">我：請假</span><span class="e">全團都能到</span><span class="f">全團差 1～2 人</span><span class="d">已確定團練</span></div>
       <p class="hint">點任何一天：設成請假、改這天的時間，或恢復平常的時間。</p>
     </div>
@@ -1051,7 +1054,8 @@ function weekRange(){let lo=1e9,hi=-1;const mem=team().members;
   return [lo,hi]}
 function renderWeek(){
   RG=weekRange(); const RS=RG[1]-RG[0];
-  $('#wkRange').textContent=zoneHint()+' · 點自己的格子只改當天或請假';
+  $('#sugTZ').textContent=$('#wkTZ').textContent=TZ.label;
+  $('#wkRange').textContent=(TZ.zone===TZ.Taipei?'':'日期欄按台灣日期分組 · ')+'點自己的格子只改當天或請假';
   const t=team(); const end=addD(wkStart,6);
   $('#wkLabel').textContent=md(wkStart)+' – '+md(end);
   // 建議
@@ -1212,7 +1216,8 @@ function renderMonth(){
     const b=$('#moIcs'); b.hidden=!n; b.innerHTML=`<i class="ic ic-calplus"></i> 這個月 ${n} 場團練全部加入行事曆`; }
   const y=moCur.getFullYear(),m=moCur.getMonth();
   $('#moLabel').textContent=`${y} 年 ${m+1} 月`;
-  $('#moZone').textContent=zoneHint();
+  $('#moTZ').textContent=TZ.label;
+  $('#moZone').textContent=TZ.zone===TZ.Taipei?'':'日期欄按台灣日期分組';
   const first=new Date(y,m,1), start=addD(first,-wdi(first));
   const conf={}; team().conf.forEach(c=>conf[c.date]=c);
   const weeks=Math.ceil((wdi(first)+new Date(y,m+1,0).getDate())/7);
@@ -1238,11 +1243,14 @@ function renderMonth(){
 function renderList(){
   if(window.RNWeek)RNWeek.mount();
   const ts=Object.entries(db.teams).filter(([,t])=>t.members.some(m=>m.uid===db.me.id));
+  $('#tlFirst').hidden=!!ts.length;
+  $('#tlJoin').classList.toggle('pri',!ts.length);
+  $('#tlMake').classList.toggle('pri',!!ts.length);
   $('#tlGrid').innerHTML=ts.map(([id,t])=>{const m=t.members.find(x=>x.uid===db.me.id);const td=TZ.nowTaipei().date;
     const nx=(t.conf||[]).filter(c=>c.date>=td).sort((a,b)=>a.date<b.date?-1:1)[0];let sh=null;try{const c0=db.cur;db.cur=id;sh=nx?confShort(nx):null;db.cur=c0}catch(e){}
     return `<button type="button" class="tlc" data-open-team="${id}"><span class="n">${esc(t.name)}${t.leader===db.me.id?' <i class="ic ic-crown" title="團長"></i>':''}</span>
       <span class="row2"><span class="tag r-${m.slot==='SUB'?'s':ROLE(m.slot)}">${m.slot==='SUB'?'支援':m.slot}</span>${jav(m.job)}<span>${esc(m.job)}</span><span class="r">・${t.members.length} 人</span></span>
-      ${nx?`<span class="nx${sh&&sh.warn?' w':''}"><i class="ic ic-swords"></i> 下一場：${TZ.range(nx.date,nx.from,nx.to)}${sh&&sh.warn?'・缺人':''}</span>`:'<span class="nx none">還沒確定團練</span>'}</button>`}).join('')||'<p class="hint">還沒有團隊。拿到團長給的邀請連結點開就會加入，或自己建立一個。</p>';
+      ${nx?`<span class="nx${sh&&sh.warn?' w':''}"><i class="ic ic-swords"></i> 下一場：${TZ.range(nx.date,nx.from,nx.to)}${sh&&sh.warn?'・缺人':''}</span>`:'<span class="nx none">還沒確定團練</span>'}</button>`}).join('');
 }
 function openTeam(id){db.cur=id;listMode=false;save();history.pushState(null,'','#t='+id);render();scrollTo({top:0})}
 addEventListener('popstate',()=>{if(PAGE==='me')return;const m=location.hash.match(/[#&]t=([\w-]+)/);listMode=!m;if(m&&db.teams[m[1]])db.cur=m[1];render()});

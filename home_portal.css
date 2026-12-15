@@ -66,3 +66,10 @@
 .rn-home-week .mywk>p{margin:5px 0 8px}
 .rn-home-start .rn-home-demo-note{font-size:.82rem;color:var(--muted);margin:8px 0 0}
 .rn-home-demo-block{border-top:1px solid var(--line);margin-top:10px;padding-top:9px}
+
+.rn-home-note-start{margin:0 0 8px}
+.rn-home-note-start .rn-home-group-main{padding-block:8px}
+.rn-home-tools #home-note-search{scroll-margin-top:72px}
+.rn-home-gear-link{display:inline-flex;align-items:center;gap:5px;color:var(--fg);font-size:.8rem;text-underline-offset:3px;margin:7px 0 0}
+.rn-home-gear-link .ic{width:1rem;height:1rem;color:var(--accent)}
+.rn-home-gear-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
