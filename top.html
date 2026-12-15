@@ -24,7 +24,7 @@ header.gn .gn-nav,.bar .bari .nav{gap:4px;height:100%}
 :is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb):focus-visible{outline:2px solid var(--accent,#20a4d8);outline-offset:-4px}
 .gn-dteam[aria-current="page"]{color:var(--fg);background:transparent;box-shadow:none;border-inline-start:3px solid var(--accent)}
 .gn-dteam[aria-current="page"]::after{content:none}
-@media(max-width:1120px){
+@media(max-width:1400px){
   :is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb) :is(.gn-nen,.nen){display:none}
   :is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb){padding-inline:9px}
   :is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb)::after{left:9px;right:9px}
@@ -40,11 +40,11 @@ html :is(header.gn > .gn-in,.bar > .bari).rn-dock-ready{
 .rn-header-actions .rnu{min-width:0;margin:0;flex:0 1 auto}
 .rn-header-actions .rnu-b{max-width:min(185px,100%);min-width:36px}
 .rn-header-actions .rn-thm{position:relative;top:auto!important;right:auto!important;flex:none}
-.rn-header-actions .rn-thm>button{min-height:36px;white-space:nowrap}
+.rn-header-actions .rn-thm>button{min-height:36px;white-space:nowrap;padding-inline:8px;justify-content:center}
 .rn-header-actions :is(.gn-burger,.burger){margin:0;flex:none}
-@media(max-width:1280px){
- .rn-header-actions #rn-thm-name{display:none}
- .rn-header-actions .rn-thm>button{width:36px;justify-content:center;padding:0}
+@media(max-width:1400px){
+ .rn-header-actions .rnu-nm{display:none}
+ .rn-header-actions .rnu-b{padding-inline:4px}
 }
 @media(max-width:1040px){
  .rn-dock-ready > :is(.gn-nav,.nav){display:none}
@@ -53,12 +53,12 @@ html :is(header.gn > .gn-in,.bar > .bari).rn-dock-ready{
 @media(max-width:420px){
  html :is(header.gn > .gn-in,.bar > .bari).rn-dock-ready{gap:6px;padding-inline:8px}
  .rn-header-actions{gap:5px}
+ .rn-dock-ready > :is(.gn-logo,.logo){display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .rn-dock-ready > :is(.gn-logo,.logo) > i{display:inline-block;margin-inline-end:7px;vertical-align:middle}
+ .rn-header-actions .rn-thm>button{padding-inline:5px;gap:3px}
 }
 
-@media(max-width:520px){.rn-header-actions .rnu-p{right:-82px;box-sizing:border-box;width:min(330px,calc(100vw - 24px))}}
 
-.rn-header-actions #rn-thm-name{display:none}
-.rn-header-actions .rn-thm>button{width:36px;justify-content:center;padding:0}
 /* Reserve real space for both right-side controls, even with a long character name. */
 html :is(header.gn > .gn-in,.bar > .bari).rn-dock-ready{max-width:1560px}
 .rn-header-actions{flex:0 0 auto}
@@ -122,12 +122,20 @@ html body .rn-walk-target{outline:3px solid var(--accent)!important;outline-offs
   const valid=v=>Object.hasOwn(options,v)?v:'auto';
   let mode='auto', detected=detect();try{mode=valid(localStorage.getItem(key))}catch{}
   const label=z=>z==='Asia/Taipei'?'台灣時間':['Asia/Tokyo','Japan'].includes(z)?'日本時間':'當地時間（'+z+'）';
+  const badge=z=>{
+    if(z==='Asia/Taipei')return '台灣時間（UTC+8）';
+    if(z==='Asia/Tokyo'||z==='Japan')return '日本時間（UTC+9）';
+    try{
+      const offset=new Intl.DateTimeFormat('en-US',{timeZone:z,timeZoneName:'shortOffset'}).formatToParts().find(p=>p.type==='timeZoneName').value.replace('GMT','UTC');
+      return '當地時間（'+offset+'）';
+    }catch{return label(z)}
+  };
   const changed=()=>window.dispatchEvent(new Event('rn-time-zone-changed'));
   window.RNTimeZone={
     get mode(){return mode},
     get detected(){return detected},
     get zone(){return options[mode]||detected},
-    label,
+    label,badge,
     set(v){mode=valid(v);try{localStorage.setItem(key,mode)}catch{}changed()}
   };
   addEventListener('focus',()=>{const z=detect();if(z!==detected){detected=z;changed()}});
@@ -145,6 +153,7 @@ if(!R.hasAttribute("data-home")){
 }
 if(k!=="std"&&!R.hasAttribute("data-home")){R.setAttribute("data-skin",k);var F={future:"Orbitron:wght@500;700;800",pixel:"DotGothic16&family=Press+Start+2P",crystal:"Cinzel:wght@500;700&family=Noto+Serif+TC:wght@600;700"}[k];document.write('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family='+F+'&display=swap">')}})();</script>
 <style>
+.rn-tz-badge{display:inline-block;white-space:nowrap;font:600 .75rem/1.25 system-ui,sans-serif;vertical-align:middle;border:1px solid currentColor;border-radius:999px;padding:2px 7px}
 /* ===== 全站風格（首頁三版以外的頁面）：future 未來科技／pixel 像素 Y2K／crystal 冰藍羽翼，各有淺色與深色 ===== */
 html:root[data-skin="future"]:not([data-home]){--bg:#eef3fa;--panel:#fff;--surface:#fff;--fg:#0b1626;--muted:#4b5d78;--line:#c9d8ea;--chip:#e3ebf6;--accent:#0891b2;--st:#0891b2;--st-bg:#d7f3fa;--st-fg:#064a5c;--st-ring:#22b8d8;--self:#c026d3;--self-bg:#f8dcfb;--self-fg:#5c0a66;--mt:#2563eb;--dps:#7c3aed;--warn:#e11d48;--warn-bg:#fde2e8;--on-badge:#fff;--p1:#f97316;--p2:#0891b2;--p3:#c026d3;--p4:#16a34a;--hl-ok:#bff3e9;--hl-ok-line:#0d9488;--hl-red:#ffd0da;--f-disp:"Orbitron","Noto Sans TC",sans-serif;--glow:rgba(8,145,178,.18);color-scheme:light}
 html:root[data-skin="future"]:not([data-home])[data-theme="dark"]{--bg:#05070d;--panel:#0c1426;--surface:#0c1426;--fg:#e8f3ff;--muted:#8aa0bf;--line:#1a2a44;--chip:#101c33;--accent:#5ee7ff;--st:#5ee7ff;--st-bg:#06303a;--st-fg:#c9f7ff;--st-ring:#5ee7ff;--self:#ff4fd8;--self-bg:#3a0b33;--self-fg:#ffd1f5;--mt:#6aa8ff;--dps:#b58cff;--warn:#ff6b8b;--warn-bg:#3a0a16;--on-badge:#05070d;--p1:#ff9a3c;--p2:#5ee7ff;--p3:#ff4fd8;--p4:#3ee8c0;--hl-ok:#0d3b33;--hl-ok-line:#3ee8c0;--hl-red:#4a0d1c;--glow:rgba(94,231,255,.22);color-scheme:dark}
@@ -2337,7 +2346,8 @@ function bind(box){
 document.querySelectorAll('.rnu').forEach(function(box){
   render(box); bind(box);
   var b=box.querySelector('.rnu-b');
-  b.addEventListener('click',function(e){e.stopPropagation();shown=false;render(box);var o=box.classList.toggle('open');b.setAttribute('aria-expanded',o);if(o)requestRaidStatus(box)});
+   b.addEventListener('click',function(e){e.stopPropagation();shown=false;render(box);var o=box.classList.toggle('open');b.setAttribute('aria-expanded',o);if(o){dispatchEvent(new CustomEvent('rn-top-menu-open',{detail:b}));requestRaidStatus(box)}});
+   addEventListener('rn-top-menu-open',function(e){if(e.detail!==b){shown=false;box.classList.remove('open');b.setAttribute('aria-expanded','false')}});
   document.addEventListener('click',function(e){if(!box.contains(e.target)){box.classList.remove('open');b.setAttribute('aria-expanded','false')}});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'){box.classList.remove('open');b.setAttribute('aria-expanded','false')}});
   addEventListener('storage',function(){render(box)});
@@ -2623,9 +2633,9 @@ scheduleIfRunning();
 .rn-thm .sw{width:18px;height:18px;border-radius:50%;flex:none;border:1px solid rgba(128,128,128,.4)}
 .rn-thm small{display:block;padding:8px 8px 2px;opacity:.7;font-size:11px}
 .rn-thm li.sep{height:1px;margin:6px 4px;background:rgba(128,128,128,.25)}
-@media (max-width:520px){.rn-thm #rn-thm-name{display:none}}
+.rn-thm #rn-thm-name{white-space:nowrap;font:600 .72rem/1.15 system-ui,sans-serif} @media (max-width:520px){.rn-thm #rn-thm-name{font-size:.66rem}}
 </style>
-<div class="rn-thm"><button type="button" id="rn-thm-btn" aria-haspopup="true" aria-expanded="false" aria-controls="rn-thm-menu" aria-label="外觀與時間設定"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M11 3h2l.8 2.8 2 .8 2.5-1.4 1.5 1.5-1.4 2.5.8 2L22 12v2l-2.8.8-.8 2 1.4 2.5-1.5 1.5-2.5-1.4-2 .8L13 23h-2l-.8-2.8-2-.8-2.5 1.4-1.5-1.5 1.4-2.5-.8-2L2 14v-2l2.8-.8.8-2-1.4-2.5 1.5-1.5 2.5 1.4 2-.8z" transform="translate(1 0) scale(.92)"/><circle cx="12" cy="12" r="3"/></svg> <span id="rn-thm-name">標準</span></button>
+<div class="rn-thm"><button type="button" id="rn-thm-btn" aria-haspopup="true" aria-expanded="false" aria-controls="rn-thm-menu" aria-label="外觀與時間設定"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M11 3h2l.8 2.8 2 .8 2.5-1.4 1.5 1.5-1.4 2.5.8 2L22 12v2l-2.8.8-.8 2 1.4 2.5-1.5 1.5-2.5-1.4-2 .8L13 23h-2l-.8-2.8-2-.8-2.5 1.4-1.5-1.5 1.4-2.5-.8-2L2 14v-2l2.8-.8.8-2-1.4-2.5 1.5-1.5 2.5 1.4 2-.8z" transform="translate(1 0) scale(.92)"/><circle cx="12" cy="12" r="3"/></svg> <span id="rn-thm-name"></span></button>
 <ul id="rn-thm-menu" role="menu" aria-label="外觀與時間設定" hidden>
 <li role="presentation"><small>風格（全站）</small></li>
 
@@ -2660,10 +2670,10 @@ if(header&&btn.parentElement.classList.contains('rn-thm')){
 }
 function get(n,d){try{return localStorage.getItem(n)||d}catch(e){return d}}
 function put(n,v){try{localStorage.setItem(n,v)}catch(e){}}
-function label(){var a=menu.querySelector('[data-skin="'+cur.k+'"]').textContent,b=menu.querySelector('[data-thm="'+cur.t+'"]').textContent;nm.textContent=cur.t==="auto"?a:a+"・"+b}
+
 function setT(t,save){if(t!=="light"&&t!=="dark")t="auto";cur.t=t;if(t==="auto")R.removeAttribute("data-theme");else R.setAttribute("data-theme",t);
-ts.forEach(function(b){b.setAttribute("aria-checked",b.dataset.thm===t)});label();if(save)put("raid-notes-theme",t)}
-function setK(k,save){if(!HP[k]||k==="std")k="future";cur.k=k;ss.forEach(function(b){b.setAttribute("aria-checked",b.dataset.skin===k)});label();
+ts.forEach(function(b){b.setAttribute("aria-checked",b.dataset.thm===t)});if(save)put("raid-notes-theme",t)}
+function setK(k,save){if(!HP[k]||k==="std")k="future";cur.k=k;ss.forEach(function(b){b.setAttribute("aria-checked",b.dataset.skin===k)});
 if(save)put("raid-notes-skin",k);
 if(home){var want=HP[k],here=(location.pathname.split("/").pop()||"index.html");if(save&&want!==here)location.href=want;return}
 if(k==="std")R.removeAttribute("data-skin");else{R.setAttribute("data-skin",k);if(!document.getElementById("rn-f-"+k)){var l=document.createElement("link");l.id="rn-f-"+k;l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family="+F[k]+"&display=swap";document.head.appendChild(l)}}}
@@ -2672,13 +2682,16 @@ btn.setAttribute("aria-label","外觀與時間設定");btn.title="外觀與時�
 menu.setAttribute("aria-label","外觀與時間設定");
 function updateZones(){
   if(!tz)return;
+  nm.textContent=tz.badge(tz.zone);
+  btn.setAttribute("aria-label","外觀與時間設定："+nm.textContent);
   var dt=menu.querySelector("[data-rn-detected]");
   if(dt)dt.textContent="偵測到："+tz.label(tz.detected);
   zbs.forEach(function(b){b.setAttribute("aria-checked",b.dataset.rnZone===tz.mode)});
 }
 updateZones();window.addEventListener("rn-time-zone-changed",updateZones);
 zbs.forEach(function(b){b.onclick=function(){if(tz)tz.set(b.dataset.rnZone);open(false);btn.focus()}});
-function open(o){if(o)updateZones();menu.hidden=!o;btn.setAttribute("aria-expanded",o);if(o){var c=menu.querySelector('[aria-checked="true"]');if(c)c.focus()}}
+function open(o){if(o){updateZones();dispatchEvent(new CustomEvent("rn-top-menu-open",{detail:btn}))}menu.hidden=!o;btn.setAttribute("aria-expanded",o);if(o){var c=menu.querySelector('[aria-checked="true"]');if(c)c.focus()}}
+addEventListener("rn-top-menu-open",function(e){if(e.detail!==btn&&!menu.hidden)open(false)});
 btn.onclick=function(e){e.stopPropagation();open(menu.hidden)};
 ts.forEach(function(b){b.onclick=function(){setT(b.dataset.thm,true);open(false);btn.focus()}});
 ss.forEach(function(b){b.onclick=function(){setK(b.dataset.skin,true);open(false);btn.focus()}});
