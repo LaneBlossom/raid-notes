@@ -140,13 +140,16 @@ def bar(s, cur, guide=False):
     """把全站選單列插在頁面主體最前面（sitenav 所在的 <body> 之後）。"""
     nav = NAV.replace(f'href="{cur}"', f'href="{cur}" aria-current="page"')
     drw = DRAWER.replace(f'href="{cur}"', f'href="{cur}" aria-current="page"')
+    check_active=' aria-current="page"' if cur in ('bis-check.html','bis-sources.html') else ''
+    check_desktop=f'<li class="gn-ni" data-cat="bis"><a class="gn-nb gn-team" href="bis-check.html"{check_active}><i class="ic ic-book"></i><span class="gn-nzh">BiS 健檢</span><span class="gn-nen">GEAR</span></a></li>'
+    check_mobile=f'<a class="gn-dteam" href="bis-check.html"{check_active}><i class="ic ic-book"></i><b>BiS 健檢</b><small>檢查裝備能不能沿用，不用先加入團隊。</small></a>'
     html = (CSS + f'<header class="gn"><div class="gn-in">'
             '<a class="gn-logo" href="index.html" aria-label="Raid Notes 首頁"><i aria-hidden="true"></i>RAID NOTES</a>'
-            f'<ul class="gn-nav" aria-label="副本分類">{nav}<li class="gn-ni" data-cat="team"><a class="gn-nb gn-team" href="sched.html"{' aria-current="page"' if cur=='sched.html' else ''}><i class="ic ic-cal"></i><span class="gn-nzh">固定團</span><span class="gn-nen">TEAM</span></a></li><li class="gn-ni" data-cat="pool"><a class="gn-nb gn-team" href="pool.html"{' aria-current="page"' if cur=='pool.html' else ''}><i class="ic ic-users"></i><span class="gn-nzh">揪團</span><span class="gn-nen">PARTY</span></a></li>'+_mn().li('gn-')+'</ul>'
+            f'<ul class="gn-nav" aria-label="副本分類">{nav}<li class="gn-ni" data-cat="team"><a class="gn-nb gn-team" href="sched.html"{' aria-current="page"' if cur=='sched.html' else ''}><i class="ic ic-cal"></i><span class="gn-nzh">固定團</span><span class="gn-nen">TEAM</span></a></li><li class="gn-ni" data-cat="pool"><a class="gn-nb gn-team" href="pool.html"{' aria-current="page"' if cur=='pool.html' else ''}><i class="ic ic-users"></i><span class="gn-nzh">揪團</span><span class="gn-nen">PARTY</span></a></li>'+check_desktop+_mn().li('gn-')+'</ul>'
             + _uc().CHIP +
             '<button type="button" class="gn-burger" aria-label="開啟副本選單" aria-expanded="false" aria-controls="gn-drawer"><span></span></button>'
             '</div></header><div class="gn-scrim" aria-hidden="true"></div>'
-            f'<nav class="gn-drawer" id="gn-drawer" aria-label="副本選單"><button type="button" class="gn-dclose" aria-label="關閉選單">✕</button><a class="gn-dteam" href="sched.html"{' aria-current="page"' if cur=='sched.html' else ''}><i class="ic ic-cal"></i><b>固定團</b><small>固定隊友一起練，缺人再找支援。</small></a><a class="gn-dteam" href="pool.html"{' aria-current="page"' if cur=='pool.html' else ''}><i class="ic ic-users"></i><b>揪團</b><small>群組裡看誰有空，每場再湊隊。</small></a><details class="mn-dr"><summary><i class="ic ic-book"></i> 我的筆記</summary><div class="mn-body"></div></details>{drw}</nav>')
+            f'<nav class="gn-drawer" id="gn-drawer" aria-label="副本選單"><button type="button" class="gn-dclose" aria-label="關閉選單">✕</button><a class="gn-dteam" href="sched.html"{' aria-current="page"' if cur=='sched.html' else ''}><i class="ic ic-cal"></i><b>固定團</b><small>固定隊友一起練，缺人再找支援。</small></a><a class="gn-dteam" href="pool.html"{' aria-current="page"' if cur=='pool.html' else ''}><i class="ic ic-users"></i><b>揪團</b><small>群組裡看誰有空，每場再湊隊。</small></a>{check_mobile}<details class="mn-dr"><summary><i class="ic ic-book"></i> 我的筆記</summary><div class="mn-body"></div></details>{drw}</nav>')
     i = s.index('<nav class="sitenav"')
     b = s.rfind('<body', 0, i)
     b = s.index('>', b) + 1 if b >= 0 else s.rindex('<div class="wrap">', 0, i)

@@ -686,13 +686,44 @@ const BIS_RAID_REFERENCE={
   m1:{label:'繁中高難攻略・輕量級配裝',href:'https://cycleapple.github.io/xiv-tc-battle-guide/savage/light/gearing/'},
   ucob:{忍者:{label:'忍者・無發光武器',href:'https://etro.gg/gearset/fb4a1090-3fa8-4980-b58b-0cf7926a3c10'}},
   uwu:{忍者:{label:'忍者・無發光武器',href:'https://etro.gg/gearset/55fa7f84-f900-4d26-81a7-e9483c71a220'}},
-  tea:{忍者:{label:'忍者・無發光武器',href:'https://etro.gg/gearset/f1dd990d-bf0d-4c24-91e2-7f1d0819696f'}},
+  tea:{
+    忍者:{label:'忍者・無發光武器',href:'https://etro.gg/gearset/f1dd990d-bf0d-4c24-91e2-7f1d0819696f',
+      relic:'https://etro.gg/gearset/cbdfa82d-dafd-419b-9413-870f14849998'},
+    舞者:{label:'舞者・絕亞同步配裝',href:'https://www.thebalanceffxiv.com/jobs/ranged/dancer/faq/#what-is-bis-for-old-ultimate-fights',syncPlan:{
+      min:595,gcd:'2.50',stats:'暴擊 ＋ 信念或直擊',
+      weapon:'義武最終階段（i535）',points:'暴擊 184／信念 184／直擊 99／技速 0',
+      alternative:'手上有 i665 曼武：選暴擊、信念為主，直擊為第三屬性。沒有光武：用 i595 以上、原生帶暴擊＋信念或直擊的武器先打。'
+    }}
+  },
   dsr:{忍者:{label:'忍者・6.55 配裝',href:'https://etro.gg/gearset/5914d3fa-14eb-494c-92be-5e05e12e08d9'}},
   top:{忍者:{label:'忍者・6.55 配裝',href:'https://etro.gg/gearset/9f28fd54-55fe-4814-aee1-f19e419d95d0'}},
   fru:{忍者:{label:'忍者・7.3 配裝',href:'https://xivgear.app/?page=sl%7C5ff3583f-d784-4249-9e6d-2819e5e7b35f'}}
 };
+const bisScope=t=>t?(teamLootTier(t)||raidOf(t.raid)?.id||'unset'):'m5';
+const bisCheckHref=(scope,job)=>{
+  const code=BIS_TW_JOB_CODES[Object.keys(LOOT_M5_BIS).indexOf(job)];
+  return 'bis-check.html?duty='+encodeURIComponent(scope==='m5'?'cruiser':scope)+(code?'&job='+encodeURIComponent(code):'');
+};
+const bisCheckLink=(scope,job)=>'<a class="pri" href="'+esc(bisCheckHref(scope,job))+'">開啟這個副本的 BiS 健檢 →</a>';
+
+const teamHasBis=t=>!!t&&(bisScope(t)==='m5'||!!BIS_RAID_REFERENCE[bisScope(t)]?.href||
+  Object.values(BIS_RAID_REFERENCE[bisScope(t)]||{}).some(x=>!!x?.href));
+const bisCoveredJobs=sources=>Object.keys(sources||{}).filter(j=>!!sources[j]?.href);
 const BIS_NIN_SOURCE='https://www.thebalanceffxiv.com/jobs/melee/ninja/best-in-slot/';
 const BIS_TW_PATCH='<a href="https://www.ffxiv.com.tw/web/news/list.aspx?category=2">繁中服目前版本：7.3</a>'.replace('/news/list.aspx','/news/news_list.aspx');
+const BIS_TEA_SYNC_RULE='https://www.thebalanceffxiv.com/jobs/melee/dragoon/best-in-slot/#tea-bis';
+const bisSourceLink=(url,label)=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(label)+' ↗</a>';
+function renderBisSynced(scope,job,source){
+  if(scope!=='tea')return '';
+  const rule='<p class="hint">Lv.80／裝等 475 同步。被降裝等的裝備不計魔晶石；恰好不被壓裝等的舊裝請依原配裝表比對。</p>';
+  if(!source.syncPlan)return '<div class="bis-sync"><div><h2>防具與飾品</h2><p>同部位、同步後數值相同就可替換。一般 i595 以上的裝備可壓滿兩條原生副屬性；仍要照這套的部位屬性和 GCD 比對。</p></div>'+
+    (source.relic?'<div><h2>武器</h2><p><b>首選：</b>依 '+bisSourceLink(source.relic,'義武配裝與配點')+'。<br><b>沒有義武：</b>看下方無光武方案；未通關可先用原作者建議的 Asphodelos 武器。</p></div>':'')+'</div>'+rule;
+  const p=source.syncPlan;
+  return '<div class="bis-sync"><div><h2>'+esc(job)+'・防具與飾品</h2><p><b>i'+p.min+' 以上</b> ・目標 GCD <b>'+esc(p.gcd)+'</b></p>'+
+    '<p>頭、身、手、腿、腳和飾品：選原生 <b>'+esc(p.stats)+'</b>。同部位同步後數值一樣就能換，不必為了名字重刷。</p></div>'+
+    '<div><h2>武器</h2><p><b>首選：</b>'+esc(p.weapon)+'<br>'+esc(p.points)+'</p><p><b>替代：</b>'+esc(p.alternative)+'</p></div></div>'+rule+
+    '<p><a href="bis-check.html">貼裝備做 BiS 健檢 →</a></p><p class="hint">參考來源：'+bisSourceLink(source.href,'The Balance 舞者')+' ・ '+bisSourceLink(BIS_TEA_SYNC_RULE,'i595 同步門檻')+'</p>';
+}
 const bisView={job:'',phase:'end',variant:0,weekPage:0,roster:null,team:'',showNames:false,showMelds:false};
 const bisPanel=$('#bisPanel');
 if(bisPanel){const match=location.hash.match(/^#t=([\w-]+)$/);if(match&&db.teams[match[1]])db.cur=match[1]}
@@ -749,7 +780,7 @@ function bisPieceDetails(activeJob,chosen,phase,slot){
 function renderBisPage(){
   if(!bisPanel)return;
   const t=team(),tid=t?db.cur:'',tier=teamLootTier(t),raid=raidOf(t?.raid);
-  const scope=t?(tier||raid?.id||'unset'):'m5';
+  const scope=bisScope(t),hasBis=!t||teamHasBis(t);
   const changed=bisView.team!==tid||bisView.scope!==scope;
   if(changed){
     Object.assign(bisView,{team:tid,scope,job:'',phase:'end',variant:0,weekPage:0,roster:null});
@@ -761,10 +792,11 @@ function renderBisPage(){
   }
   const teamHash=t?'#t='+encodeURIComponent(tid):'';
   const schedTab=(view,label,icon)=>'<a data-bis-nav href="'+esc('sched.html?view='+view+(CLOUD?'':'&demo')+teamHash)+'"><i class="ic ic-'+icon+'" aria-hidden="true"></i> '+label+'</a>';
-  const tabs='<nav class="vtabs'+(tier?'':' no-loot')+'" aria-label="固定團分頁">'+schedTab('week','週顯示','users')+
+  const tabs='<nav class="vtabs'+(tier?'':' no-loot')+(hasBis?'':' no-bis')+'" aria-label="固定團分頁">'+schedTab('week','週顯示','users')+
     schedTab('month','月顯示','cal')+(tier?schedTab('loot','裝備分配','book'):'')+
-    '<a aria-current="page" href="'+esc('bis.html'+(CLOUD?'':'?demo')+teamHash)+'"><i class="ic ic-book" aria-hidden="true"></i> BiS 配裝</a></nav>';
-  const teamOptions=Object.entries(db.teams||{}).map(([id,x])=>lootOption(id,x.name,tid)).join('');
+    (hasBis?'<a aria-current="page" href="'+esc('bis.html'+(CLOUD?'':'?demo')+teamHash)+'"><i class="ic ic-book" aria-hidden="true"></i> BiS 配裝</a>':'')+'</nav>';
+  if(!hasBis){bisPanel.innerHTML=tabs+'<p class="hint">這個副本尚無已收錄配裝，請回團隊週表。</p>';return}
+  const teamOptions=Object.entries(db.teams||{}).filter(([,x])=>teamHasBis(x)).map(([id,x])=>lootOption(id,x.name,tid)).join('');
   const teamSelect=teamOptions?'<label>團隊 <select id="bisTeam">'+lootOption('','不顯示團隊',tid)+teamOptions+'</select></label>':'';
   const d=lootUI.data,c=lootConfig(d),people=lootRoster();
   const mine=people.find(m=>m.uid===db.me.id);
@@ -773,15 +805,10 @@ function renderBisPage(){
   const jobOptions=Object.keys(LOOT_M5_BIS).map(j=>lootOption(j,j,activeJob)).join('');
   if(scope!=='m5'){
     const title=tier?tierText(tier):raid?raid.name:'尚未設定副本';
-    const sources=BIS_RAID_REFERENCE[scope];
-    const source=sources?.href?sources:sources?.[activeJob];
-    const isUltimate=raid?.cat==='絕境戰';
-    const details=source?'<p><a target="_blank" rel="noopener noreferrer" href="'+esc(source.href)+'">'+esc(source.label)+' ↗</a></p>'+
-      (isUltimate?'<p class="hint">資料來源：<a href="'+BIS_NIN_SOURCE+'" target="_blank" rel="noopener noreferrer">The Balance</a>（英文）。</p>':''):
-      '<p>目前還沒有核對過的'+(isUltimate?esc(activeJob)+' ':'')+'配裝，不會套用其他副本的 BiS。</p>';
     bisPanel.innerHTML=tabs+'<h1>BiS 配裝</h1><p class="hint bis-patch">'+BIS_TW_PATCH+' ・ <strong>適用副本：'+esc(title)+'</strong></p>'+
-      '<section class="bis-card"><div class="bis-controls">'+teamSelect+(isUltimate?'<label>職業 <select id="bisJob">'+jobOptions+'</select></label>':'')+
-      '</div>'+details+(isUltimate?'<p class="hint">絕本有各自的裝等同步規則，配裝和零式分開看。</p>':'')+'</section>';
+      '<section class="bis-card"><div class="bis-controls">'+teamSelect+'<label>職業 <select id="bisJob">'+jobOptions+'</select></label>'+
+      '</div><p>'+bisCheckLink(scope,activeJob)+'</p>'+
+      '<p class="hint">帶入目前副本與職業。可套用參考配裝、試穿替代裝備，或比較自己的同步後數值。</p></section>';
     return;
   }
   const list=(bisView.phase==='end'?LOOT_M5_BIS:LOOT_M5_PROG)[activeJob]||[];
@@ -818,11 +845,12 @@ function renderBisPage(){
       '<div><dt>'+esc(LOOT_BIS_SLOTS[i])+'</dt><dd>'+bisPieceDetails(activeJob,chosen,bisView.phase,i)+'</dd></div>'
     ).join('')+'</dl><p><a target="_blank" rel="noopener noreferrer" href="https://cycleapple.github.io/xiv-tc-gear/?s='+esc(chosen[1])+'">完整配裝與魔晶石 ↗</a></p>':
     '<p>這個職業沒有可顯示的開荒套裝。</p>')+
+    '<p>'+bisCheckLink(scope,activeJob)+'</p>'+
     '<p class="hint">團隊分裝只採畢業套裝。武器以這期零式武器為準；有些套裝只差魔晶石或搭配職業。</p></section>'+
     '<section class="bis-card"><h2>整隊配裝</h2>'+
     teamSelect+
     (!t?'<p class="hint">加入固定團後，可以看整隊採用的套裝。</p>':!d?'<p class="hint">正在讀取團隊配裝…</p>':
-    '<div class="bis-roster"><div class="bis-roster-head" aria-hidden="true"><span>隊員</span><span>職業</span><span>畢業套裝</span></div>'+people.map(m=>{
+    '<div class="bis-roster"><div class="bis-roster-head" aria-hidden="true"><span>隊員</span><span>職業</span><span>畢業套裝</span></div>'+people.filter(m=>LOOT_M5_BIS[m.job]?.length).map(m=>{
       const sets=LOOT_M5_BIS[m.job],v=lootProfile(m,{profiles:draft});
       return '<div><b>'+esc(m.slot+' '+nameOf(m))+'</b><span>'+esc(m.job||'未填職業')+'</span>'+
         (sets&&d.canEdit?'<select aria-label="'+esc(nameOf(m)+' 的畢業套裝')+'" data-bis-profile="'+esc(m.uid)+'">'+

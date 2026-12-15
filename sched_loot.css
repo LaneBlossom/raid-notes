@@ -138,3 +138,8 @@
 .sc .bis-meld-legend .bis-safe-meld,.sc #bisPanel button.bis-safe-meld{color:#08705f;background:#e0fbf3}
 .sc .bis-meld-legend .bis-overmeld,.sc #bisPanel button.bis-overmeld{color:#894000;background:#fff0d4}
 @media(max-width:550px){.sc .bis-pieces{grid-template-columns:1fr}.sc .bis-tooltip{max-width:65vw}}
+.sc .bis-sync{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.sc .bis-sync>div{border:1px solid var(--line);border-radius:6px;padding:12px}
+.sc .bis-sync h2{margin:0 0 8px}
+.sc .bis-sync p{margin:6px 0}
+@media(max-width:600px){.sc .bis-sync{grid-template-columns:1fr}}

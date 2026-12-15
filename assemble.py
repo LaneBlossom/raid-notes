@@ -262,6 +262,12 @@ open(R+'sched.html','w',encoding='utf8').write(with_week_editor(shared_sched_ui(
 _bis=_s.replace('<main class="sc" id="app">','<main class="sc" id="app" data-page="bis"><section id="bisPanel" aria-label="BiS 配裝"></section>',1)
 _bis=_bis.replace('<title>固定團排時間｜Raid Notes</title>','<title>BiS 配裝｜Raid Notes</title>',1)
 open(R+'bis.html','w',encoding='utf8').write(with_week_editor(shared_sched_ui(with_loot(fixed_extremes(_bis)))))
+_check=Path(W+'bis-check.html').read_text(encoding='utf8').replace('<body>','<body><nav class="sitenav" hidden></nav>',1)
+_check=_check.replace('<head>','<head>'+TH,1).replace('</body>',TB+'</body>',1)
+Path(R+'bis-check.html').write_text(gnav.bar(_check,'bis-check.html'),encoding='utf8')
+_sources=Path(W+'bis-sources.html').read_text(encoding='utf8').replace('<body>','<body><nav class="sitenav" hidden></nav>',1)
+_sources=_sources.replace('<head>','<head>'+TH,1).replace('</body>',TB+'</body>',1)
+Path(R+'bis-sources.html').write_text(gnav.bar(_sources,'bis-sources.html'),encoding='utf8')
 
 # 個人設定（同一套程式，只顯示個人資料、團隊、登入）
 _m=open(W+'sched/sched.html',encoding='utf8').read()

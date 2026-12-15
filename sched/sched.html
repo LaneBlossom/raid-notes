@@ -365,13 +365,15 @@ html:root .sc .vtabs :is(button,a):is([aria-pressed=true],[aria-current=page]){c
 .sc .vtabs :is(button,a):focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
 @media(max-width:650px){
   .sc .vtabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
-  .sc .vtabs.no-loot{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sc .vtabs:is(.no-loot,.no-bis){grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sc .vtabs.no-loot.no-bis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .sc .vtabs :is(button,a){justify-content:center;min-width:0;min-height:44px;padding:5px 2px;font-size:13px;gap:4px;white-space:nowrap}
   .sc .vtabs :is(button,a) .ic{flex:none;width:14px;height:14px}
   .sc .vtabs :is(button,a) small{display:none}
 }
 .sc .vtabs :is(button,a):is([aria-pressed=true],[aria-current=page]) .ic{color:var(--accent)}
 .sc .vtabs a{text-decoration:none}
+.sc .vtabs > [hidden]{display:none!important}
 @media(max-width:360px){.sc .vtabs :is(button,a) .ic{display:none}}
 .sc[data-page=me] .vtabs{display:none!important}
 .sc .tpld{padding:0;margin:0 0 10px}
@@ -497,7 +499,7 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
     <button type="button" data-view="week" aria-pressed="true"><i class="ic ic-users"></i> 週顯示<small>全團這週</small></button>
     <button type="button" data-view="month" aria-pressed="false"><i class="ic ic-cal"></i> 月顯示<small>我的時間・請假</small></button>
     <button type="button" data-view="loot" aria-pressed="false"><i class="ic ic-book"></i> 裝備分配<small>跨層數記錄</small></button>
-    <a id="teamBisTab" href="bis.html"><i class="ic ic-book" aria-hidden="true"></i> BiS 配裝</a>
+    <a id="teamBisTab" href="bis.html" hidden><i class="ic ic-book" aria-hidden="true"></i> BiS 配裝</a>
   </nav>
 
   <section id="noTeam" class="card" hidden>
@@ -1248,8 +1250,10 @@ function render(){
   if(PAGE==='bis'){renderBisPage();return}
   const inList=listMode&&PAGE!=='me';
   const hasLoot=teamHasLoot(team());
-  const tabBar=$('#teamBisTab').parentElement;
+  const bisTab=$('#teamBisTab'),tabBar=bisTab.parentElement,hasBis=teamHasBis(team());
+  bisTab.hidden=!hasBis;
   tabBar.classList.toggle('no-loot',!hasLoot);
+  tabBar.classList.toggle('no-bis',!hasBis);
   const lootTab=$('[data-view="loot"]');
   lootTab.hidden=!hasLoot;
   if(!hasLoot&&view==='loot'){
