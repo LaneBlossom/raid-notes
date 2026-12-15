@@ -3553,6 +3553,13 @@ function indexedBisGear(job,chosen){
     return id&&(i!==1||code==='PLD')?[slot,id,(m||[]).map(([s,g])=>keys[s]?.[g-11]||0),null,'']:null;
   });
 }
+function teamGoalQuery(job,index){
+ const set=LOOT_M5_BIS[job]?.[index],p=indexedBisGear(job,set).filter(Boolean);
+ return p.length===(bisJobCode(job)==='PLD'?12:11)?JSON.stringify(p):'';
+}
+function ownGearingParams(tid){
+ return {teamGear:tid,...(!CLOUD?{demo:1,...(tid==='t-gear-demo'?{gearDemo:1}:{})}:{})};
+}
 function teamBuildURL(build,extra={}){
   const u=new URL(bisCheckHref('m5',''),location.href);
   u.searchParams.set('job',build.j);
@@ -3573,14 +3580,15 @@ function ownCurrentBuild(m,c){
 function lootTryLink(m,c,item){
   const build=ownCurrentBuild(m,c),v=lootProfile(m,c);
   const picked=LOOT_M5_BIS[m.job]?.[v],list=indexedBisGear(m.job,picked),i=LOOT_BIS_SLOTS.indexOf(item);
+  const link=rows=>teamBuildURL(build,{lootTrial:JSON.stringify(rows),teamGoal:teamGoalQuery(m.job,v),...(m.uid===db.me.id?{...ownGearingParams(lootUI.team),ownLoot:1}:{} )});
   let target=lootCandidateParts(m.job,v,item);
   if(i<0){
     const indices=item==='硬化藥'?[7,8,9,10,11]:item==='強化纖維'?[2,3,4,5,6]:[];
     target=indices.map(i=>list[i]).filter(row=>row&&BIS_TW_ITEMS[row[1]]?.[4]===3&&
       build?.p.some(r=>r[0]===row[0]&&BIS_TW_ITEMS[r[1]]?.[1]===750&&BIS_TW_ITEMS[row[1]][0]==='改良型'+BIS_TW_ITEMS[r[1]][0]));
-    return build&&target.length?target.map(r=>'<a href="'+esc(teamBuildURL(build,{lootTrial:JSON.stringify([r])}))+'" target="_blank" rel="noopener noreferrer" title="'+esc(BIS_TW_ITEMS[r[1]][0])+'">試穿 '+esc(BIS_TW_ITEMS[r[1]][0].replace(/^改良型王國傳奇/,''))+' ↗</a>').join(' · '):'';
+    return build&&target.length?target.map(r=>'<a href="'+esc(link([r]))+'" target="_blank" rel="noopener noreferrer" title="'+esc(BIS_TW_ITEMS[r[1]][0])+'">試穿 '+esc(BIS_TW_ITEMS[r[1]][0].replace(/^改良型王國傳奇/,''))+' ↗</a>').join(' · '):'';
   }
-  return build&&target.length?'<a href="'+esc(teamBuildURL(build,{lootTrial:JSON.stringify(target)}))+'" target="_blank" rel="noopener noreferrer">試穿比較 ↗</a>':'';
+  return build&&target.length?'<a href="'+esc(link(target))+'" target="_blank" rel="noopener noreferrer">試穿比較 ↗</a>':'';
 }
 function lootBis(job,item,variant=0){
   const slot=LOOT_BIS_SLOTS.indexOf(item),set=LOOT_M5_BIS[job]?.[variant];
@@ -4208,7 +4216,7 @@ function myTeamGear(mine,d,c,teamHash){
  const code=bisJobCode(mine.job),tid=db.cur,build=ownCurrentBuild(mine,c),profile=c.profiles?.[mine.uid],variant=profile?.job===mine.job&&LOOT_M5_BIS[mine.job]?.[profile.variant]?profile.variant:null;
  let pending=null;
  try{const row=JSON.parse(sessionStorage.getItem(teamBuildKey(tid))||'null');if(row?.d==='cruiser'&&row.j===code&&row.p?.length)pending=row;}catch{}
- const check=bisCheckHref('m5',mine.job)+'&teamGear='+encodeURIComponent(tid)+(CLOUD?'':'&demo=1'+(tid==='t-gear-demo'?'&gearDemo=1':''))+'&openGear=1';
+ const check=bisCheckHref('m5',mine.job)+'&'+new URLSearchParams({...ownGearingParams(tid),openGear:1,...(variant!==null?{teamGoal:teamGoalQuery(mine.job,variant)}:{})});
  return '<section class="bis-self-plan"><h3>我的出戰配裝</h3><form id="bisSelfForm"><label>畢業目標 <select name="goal">'+
   lootOption('','尚未選擇',variant??'')+LOOT_M5_BIS[mine.job].map((_,i)=>lootOption(i,bisPlanLabel(mine.job,i,LOOT_M5_BIS[mine.job]),variant??'')).join('')+
   '</select></label> <button type="submit" class="pri">儲存目標</button></form><div class="bis-controls"><a href="'+esc(check)+'">編輯我的實穿 ↗</a>'+
@@ -4319,7 +4327,7 @@ function renderBisPage(){
     '<p>這個職業沒有可顯示的開荒套裝。</p>')+
     '<p>'+(bisView.phase==='prog'&&chosen?(()=>{const code=bisJobCode(activeJob),rows=indexedBisGear(activeJob,chosen).filter(Boolean);
       const build={v:1,d:'cruiser',j:code,n:'開荒・'+activeJob,g:'author',c:'',p:rows};
-      return rows.length?'<a class="pri" href="'+esc(teamBuildURL(build,{progStart:1,...(t&&mine?.job===activeJob?{teamGear:tid,...(!CLOUD?{demo:1,...(tid==='t-gear-demo'?{gearDemo:1}:{})}:{})}:{})}))+'">試用開荒配裝 →</a>':bisCheckLink(scope,activeJob);
+      return rows.length?'<a class="pri" href="'+esc(teamBuildURL(build,{progStart:1,...(t&&mine?.job===activeJob?{...ownGearingParams(tid),...(c.profiles?.[mine.uid]?.job===mine.job?{teamGoal:teamGoalQuery(mine.job,lootProfile(mine,c))}:{})}:{})}))+'">試用開荒配裝 →</a>':bisCheckLink(scope,activeJob);
     })():bisCheckLink(scope,activeJob))+'</p>'+
     '<p class="hint">團隊分裝只採畢業套裝。武器以這期零式武器為準；有些套裝只差魔晶石或搭配職業。</p></section>'+
     '<section class="bis-card"><h2>整隊配裝</h2>'+
