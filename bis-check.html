@@ -443,6 +443,7 @@ body{background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .meld-pearl-tip small{opacity:.75;margin-right:4px}
 .equip-slot:hover+.meld-pearl-tip,.equip-slot:focus-visible+.meld-pearl-tip{display:block}
 @media(hover:none){.meld-pearl-tip{display:none!important}}
+.endgame-progress{padding:3px 6px;border:1px solid var(--edge,#aac1d9);border-radius:5px;white-space:normal}
 .gear-workflow-toolbar{display:flex;align-items:center;gap:10px;margin:6px 0}
 .gear-inventory-tools{display:flex;gap:4px;margin-left:auto}
 #meldSupplyDialog{max-width:calc(100% - 28px);width:320px;border:1px solid var(--edge,#a0bad3);border-radius:9px;background:var(--card,#fff);color:var(--ink,#182436)}
@@ -1937,6 +1938,22 @@ function gearFigureIlvl(){
  const il=averageGearIlvl(photoSlotGear);
  return il===null?'<small class="gear-average" title="裝備填齊後顯示平均裝等">i—</small>':'<small class="gear-average" title="平均裝等（同步前）" aria-label="同步前平均裝等 '+il+'">i'+il+'</small>';
 }
+function endgameProgress(pieces){
+ if(dutyKey!=='cruiser'||goalMode==='sync'||trialReference)return '';
+ const refs=slotOrder.map(k=>slotReference(k));
+ if(refs.some(r=>!r?.gear?.id||r.gear.simulated))return '';
+ const worn=slotOrder.map(k=>pieces[k]);
+ const i=slotOrder.indexOf('左戒'),j=slotOrder.indexOf('右戒');
+ if(i>=0&&j>=0&&(worn[i]?.gear.id===refs[j].gear.id||worn[j]?.gear.id===refs[i].gear.id)&&worn[i]?.gear.id!==refs[i].gear.id)[worn[i],worn[j]]=[worn[j],worn[i]];
+ let missing=0, gems=0;
+ for(const [i,r] of refs.entries()){
+  const a=worn[i];
+  if(a?.gear.id!==r.gear.id){missing++;continue;}
+  if(!equalGearStats(assess(a.gear,a.melds).synced,r.values))gems++;
+ }
+ const label=(gcdTrial||swapTrial?'試穿後 · ':'')+'畢業進度';
+ return '<small class="endgame-progress" title="按同一件裝備與實際鑲嵌屬性判定；兩枚戒指可互換">'+label+' <b>'+(refs.length-missing)+'／'+refs.length+'</b>・'+(missing?'差 '+missing+' 件':gems?'裝備齊了':'裝備與魔晶石已到位')+(gems?'・'+gems+' 件魔晶石待調':'')+'</small>';
+}
 function drawTotals(){
  if(gcdTrial&&(gcdTrial.key!==gcdPlanKey()||swapTrial))gcdTrial=null;
  const actual=gearTotals(),z=gcdTrial?gearTotals(gcdTrial.pieces):actual,totals=document.querySelector('#equipTotals'),formulaOpen=totals.querySelector('#damageFormula')?.open??formulaKeptOpen;
@@ -1973,7 +1990,7 @@ function drawTotals(){
  }
  const source=getPresets()[gearJob]?.[selectedPreset()]?.sourceURL||(dutyKey!=='tea'?'bis-sources.html?duty='+dutyKey+'&job='+gearJob:gearJob==='PLD'?'https://xivgear.app/?page=bis%7Cpld%7Cultimate%7Ctea':gearJob==='WAR'?warSource:'https://xivgear.app/bis/dnc/ultimate/tea');
  presetControl();
- totals.innerHTML='<div class="total-heading"><h2 class="flow-title">整套差異</h2>'+outputBadge(good,z.after,goal.values)+'</div>'+
+ totals.innerHTML='<div class="total-heading"><h2 class="flow-title">整套差異</h2>'+outputBadge(good,z.after,goal.values)+endgameProgress(gcdTrial?.pieces||plan.pieces)+'</div>'+
   '<div class="total-scroll" role="region" tabindex="0" aria-label="整套裝備屬性對照"><table class="totals-table"><thead><tr><th scope="col">裝備加成</th>'+keys.map(k=>'<th scope="col">'+labels[k]+'</th>').join('')+'<th scope="col" class="gcd-column" title="副本內共通冷卻，不含食物">GCD</th></tr></thead><tbody>'+
   data('我的原始屬性',z.before,'total-before',!!z.n,false,avgText(rawIL,false))+data(gcdTrial?(gcdTrial.loot?'試穿後同步屬性':'GCD 試算同步屬性'):swapTrial?'試穿後同步屬性':'我的同步後屬性',z.after,'total-current',!!z.afterN,good,avgText(syncedIL,true))+data('參考裝同步屬性',goal.values,'total-target',true,true,avgText(targetIL,true))+
   '<tr class="total-delta"><th scope="row" class="row-anchor">我 − 參考</th>'+keys.map(delta).join('')+gcdDelta+'</tr></tbody></table></div>'+gcdFitHTML(good,actual.after,goal.values)+'<div class="gear-compare-meta">'+damageFormulaHTML(formulaOpen)+
@@ -2144,7 +2161,7 @@ function drawTracker(){
    (sampleMode?'<div class="gear-demo"><b>'+(buildPreviewName?'分享預覽：'+esc(buildPreviewName)+'（不會覆寫）':trialReference?'BiS 試算，不會覆寫紀錄':'示範模式，不會覆寫紀錄')+'</b>'+(buildPreviewName?'<button type="button" data-use-shared-reference>設為比較參考</button>':'')+'<button type="button" id="exitExample">回我的裝備</button></div>':'')+
   (gearJob==='DNC'&&swap>0?'<details class="gearbox gear-panel" ><summary>估算換裝傷害（選填）</summary><p class="hint">想估換裝後單擊差多少，再填副本裡的面板數值。只想檢查裝備可以跳過。</p><div class="panel-inputs">'+inputs+'</div><button type="button" id="savePanel">更新面板估算</button></details>':'')+
  (dutyKey==='cruiser'&&teamGearId?'<div class="gear-workflow-toolbar"><a href="'+esc(teamGearURL())+'">← 回固定團</a> '+(!sampleMode&&!swapTrial&&!gcdTrial&&n?'<button type="button" class="gear-mini" data-bring-team-worn>帶回本團比較</button>':'')+'</div>':'')+
-  (sampleMode&&urlArgs.has('progStart')&&!gcdTrial?'<div class="gear-workflow-toolbar"><button type="button" class="gear-mini" data-adopt-prog>用這套開始配裝</button></div>':'')+
+  (sampleMode&&(urlArgs.has('progStart')||urlArgs.has('ownLoot')&&teamGearId)&&!gcdTrial?'<div class="gear-workflow-toolbar"><button type="button" class="gear-mini" data-adopt-prog>'+(urlArgs.has('ownLoot')?'用本團已同步的實穿':'用這套開始配裝')+'</button></div>':'')+
   '<div class="gear-workspace"><section class="gearbox inventory"><div class="detail-heading"><h2>我的裝備</h2><div class="inventory-actions">'+(n?'<button type="button" class="gear-mini clear-gear" data-clear-gear>一鍵清除</button>':getClearUndo()?'<span role="status">已清除</span><button type="button" class="gear-mini" data-undo-clear-gear>復原</button>':'<small>'+gearJobIconHTML()+esc(jobName()+'・'+dutyLabel())+'</small>')+'</div></div><div class="gear-progress"><b>'+n+'/'+slotOrder.length+' 件</b> '+(done?'<span class="stat-pass">已鎖定 '+done+'</span>':'')+(swap?'<span class="stat-gap">△ 可優化 '+swap+'</span>':'')+(n?'<span class="gear-inventory-tools"><button type="button" class="gear-totals-jump" data-meld-supply>備料</button><button type="button" class="gear-totals-jump" data-totals-jump>看整套差異</button></span>':'')+'</div>'+(!n?'<p class="hint empty-equip">點裝備格，搜尋並放入你身上的裝備。</p>':'')+
   '<div class="gear-equipment"><div class="gear-column"><h3>武器／防具</h3>'+gearGroups[0].map(summarySlot).join('')+'</div>'+
   '<div class="gear-figure">'+gearFigureIlvl()+'<svg viewBox="0 0 120 174" aria-hidden="true"><circle cx="60" cy="25" r="13"/><path d="M48 45c-7 0-11 5-15 12L18 90a5 5 0 0 0 9 5l16-27 3 32-6 59a6 6 0 0 0 12 1l8-47 8 47a6 6 0 0 0 12-1l-6-59 3-32 16 27a5 5 0 0 0 9-5L87 57c-4-7-8-12-15-12z"/></svg><small>'+(Number.isFinite(dutyCap())?'同步 '+dutyCap():'當版零式')+'</small></div>'+
@@ -3193,6 +3210,14 @@ function beginLootTrial(raw){
  beginGcdTrial();
  return true;
 }
+function loadTeamGoal(){
+ if(dutyKey!=='cruiser'||!urlArgs.has('teamGoal'))return false;
+ let p;try{p=JSON.parse(urlArgs.get('teamGoal'))}catch{return false}
+ const build={v:1,d:dutyKey,j:gearJob,n:'本團畢業目標',g:'author',c:'',p},ref=makePlayerReference(build);
+ if(!ref)return false;
+ playerReferences.set(profileBucket(),ref);goalMode='shared';pendingReferenceMode='';
+ return true;
+}
 function setupBuildShelf(){
  const host=document.querySelector('#buildShelf'),name=host.querySelector('#buildName'),text=host.querySelector('#buildShareValue');
  if(matchMedia('(min-width:1140px)').matches)host.open=true;
@@ -3259,11 +3284,16 @@ function setupBuildShelf(){
  });
  drawBuildShelf();
  if(location.hash.startsWith('#'+sharedPreviewKey)){
-  host.open=true;const b=readBuildCode(location.hash);
+  host.open=true;const b=readBuildCode(location.hash),own=urlArgs.has('ownLoot')&&teamGearId&&b?.j===gearJob&&b.d===dutyKey;
+  if(own&&slotOrder.some(slotGear)){
+   loadTeamGoal();showGearStage('gear');drawTracker();
+   if(beginLootTrial(urlArgs.get('lootTrial')))return;
+  }
   if(b&&useBuild(b,true)){
-    if(urlArgs.has('lootTrial')&&!beginLootTrial(urlArgs.get('lootTrial')))sayBuild('實穿缺少這格或配裝資料不符，未套用試穿。');
-   }else sayBuild('這個分享連結無法讀取。');
- }
+   if(loadTeamGoal())drawTracker();
+   if(urlArgs.has('lootTrial')&&!beginLootTrial(urlArgs.get('lootTrial')))sayBuild('實穿缺少這格或配裝資料不符，未套用試穿。');
+  }else sayBuild('這個分享連結無法讀取。');
+ }else if(loadTeamGoal())drawTracker();
 }
 
 const profile=document.querySelector('#profileJob'),dutySelect=document.querySelector('#profileDuty');profile.value=gearJob;dutySelect.value=dutyKey;updateProfileJobIcon();
@@ -3362,8 +3392,8 @@ document.querySelector('#photoCanvas').addEventListener('click',e=>{
  document.body.append(meldSupplyDialog);
  document.querySelector('#results').addEventListener('click',e=>{
   if(e.target.closest('[data-meld-supply]'))openMeldPlanSupply();
-  if(e.target.closest('[data-adopt-prog]')&&sampleMode&&urlArgs.has('progStart')&&dutyKey==='cruiser'){
-   if(Object.keys(openPlan().pieces).length&&!confirm('用這套開荒裝換掉本瀏覽器目前的配裝？這不會修改團隊資料。'))return;
+  if(e.target.closest('[data-adopt-prog]')&&sampleMode&&(urlArgs.has('progStart')||urlArgs.has('ownLoot')&&teamGearId)&&dutyKey==='cruiser'){
+   if(Object.keys(openPlan().pieces).length&&!confirm('用這套換掉本瀏覽器目前的配裝？這不會修改團隊資料。'))return;
    sampleMode=false;buildPreviewName='';buildPreviewRecord=null;remember();drawTracker();drawBuildShelf();
   }
   if(e.target.closest('[data-bring-team-worn]')&&teamGearId&&dutyKey==='cruiser'&&!sampleMode&&!swapTrial&&!gcdTrial){
