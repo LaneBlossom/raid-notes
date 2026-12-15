@@ -1013,7 +1013,8 @@ function candidateStones(g,i){
  }
  const values=[...ids.values()];meldCandidateCache.set(key,values);return values;
 }
-function bestSyncedMelds(g,without,baseGcd,minScore){
+function bestSyncedMelds(g,without,baseGcd,targetGcd,minScore){
+ const distance=upgradeGcdDistance(baseGcd,targetGcd);
  const m=meldData[g.id];
  if(g.il>dutyCap()||g.custom||!m?.[0])return null;
  const n=m[1]?5:m[0],plain=assess(g).synced;if(!plain)return null;
@@ -1032,9 +1033,10 @@ function bestSyncedMelds(g,without,baseGcd,minScore){
    const v={...prev.v,[k]:(prev.v[k]||0)+applied},key=comparedGearStats.map(k=>v[k]||0).join(',');
    if(map.has(key))continue;
    const t={v,ids:[...prev.ids,id],...ranked(v)};
-   if(t.speed<baseGcd)continue;
+   if(Math.round(targetGcd*100)-Math.round(t.speed*100)>distance)continue;
    map.set(key,t);
-   if(t.speed===baseGcd&&t.score>=minScore&&(!best||t.score>best.score+1e-12))best=t;
+   const d=upgradeGcdDistance(t.speed,targetGcd), bd=best?upgradeGcdDistance(best.speed,targetGcd):Infinity;
+   if((d<distance||t.speed===baseGcd)&&t.score>=minScore&&(d<bd||(d===bd&&t.score>best.score+1e-12)))best=t;
   }
   if(!map.size)break;
   states=[...map.values()];
@@ -1044,7 +1046,7 @@ function bestSyncedMelds(g,without,baseGcd,minScore){
    const groups=new Map();
    for(const t of states){const k=t.v.s||0;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(t)}
    states=[...groups.values()].flatMap(g=>g.sort((a,b)=>b.score-a.score).slice(0,9))
-    .sort((a,b)=>Math.abs(a.speed-baseGcd)-Math.abs(b.speed-baseGcd)||b.score-a.score).slice(0,70);
+    .sort((a,b)=>upgradeGcdDistance(a.speed,targetGcd)-upgradeGcdDistance(b.speed,targetGcd)||b.score-a.score).slice(0,70);
   }
  }
  return best?.ids||null;
@@ -1061,13 +1063,15 @@ function conciseEffectiveMelds(g,melds=[]){
  return [...points.values()].map(p=>'<span class="ref-gem'+(p.over?' over':'')+'" title="'+esc(p.full)+'">'+esc(labels[p.stat])+' +'+p.applied+' '+(roman[p.grade]||p.grade)+(p.n>1?' ×'+p.n:'')+(p.over?' 禁斷':'')+'</span>').join('');
 }
 
+function upgradeGcdDistance(value,target){return Math.abs(Math.round(value*100)-Math.round(target*100));}
+function replacementTargetGcd(reference=selectedGoal().values){return gcdOverride?Number(gcdOverride):teaGcd(reference);}
 function replacements(g,melds=[],k=activeSlot,{easy=false}={}){
  if(!g)return [];
  const current=assess(g,melds).synced;if(!current)return [];
  const routeTypesEasy=new Set(['market','poetics','tokens']);
  const ownRoute=itemRoute(g);
  if(easy&&(['武器','盾牌'].includes(k)||!['oldraid','raid','relic','upgrade','dungeon','extreme'].includes(ownRoute.type)))return [];
- const ref=slotReference(k)?.values;if(!easy&&equalGearStats(current,ref))return [];
+ const ref=slotReference(k)?.values;
  const z=gearTotals(),complete=z.afterN===slotOrder.length,base={...z.after};
  if(!complete)for(const slot of slotOrder){
   const r=plan.pieces[slot],v=r&&assess(r.gear,r.melds).synced;
@@ -1076,12 +1080,13 @@ function replacements(g,melds=[],k=activeSlot,{easy=false}={}){
  }
  const orig=teaHitIndex(base),other=k==='左戒'?'右戒':k==='右戒'?'左戒':null;
  if(!orig)return [];
- const without={...base},baseGcd=teaGcd(base);
+ const without={...base},baseGcd=teaGcd(base),targetGcd=easy?baseGcd:replacementTargetGcd(),baseDistance=upgradeGcdDistance(baseGcd,targetGcd);
+ if(!easy&&!baseDistance&&equalGearStats(current,ref))return [];
  for(const t of comparedGearStats)without[t]=(base[t]||0)-(current[t]||0);
  const fromPreset=sourcePiece(k);
  const allowFruReward=dutyKey!=='fru'||isFruReward(fromPreset?.g);
  const candidates=C.filter(x=>(allowFruReward||!isFruReward(x))&&x.slot===g.slot&&x.il<=765&&!x.custom&&verifiedTwGear(x)&&(!easy||(x.id!==g.id&&routeTypesEasy.has(itemRoute(x).type)))&&!(other&&meldData[x.id]?.[2]&&slotGear(other)?.id===x.id )).flatMap(x=>{
-  const m=bestSyncedMelds(x,without,baseGcd,orig*(easy?.997:1.00005));
+  const m=bestSyncedMelds(x,without,baseGcd,targetGcd,orig*(easy?.997:1.00005));
   return m?[{g:x,melds:[]},{g:x,melds:m,customMelds:true}]:[{g:x,melds:[]}];
  });
  if(!easy&&verifiedTwGear(fromPreset?.g)&&!(other&&meldData[fromPreset.g.id]?.[2]&&slotGear(other)?.id===fromPreset.g.id))candidates.push({g:fromPreset.g,melds:fromPreset.melds,preset:true});
@@ -1100,22 +1105,24 @@ function replacements(g,melds=[],k=activeSlot,{easy=false}={}){
   if(o.g.id===g.id&&JSON.stringify(o.melds.filter(Boolean))===JSON.stringify(melds.filter(Boolean))&&(!o.g.custom||statusId(o.g)===statusId(g)))continue;
   const sync=assess(o.g,o.melds).synced;if(!sync)continue;
   const after={...base};for(const key of ['d','w','c','t','h','n','s','p'])after[key]=Math.max(0,(base[key]||0)-(current[key]||0)+(sync[key]||0));
-  const same=teaGcd(after)===teaGcd(base),value=teaHitIndex(after),gain=value?100*(value/orig-1):-Infinity;
-  if(!same||(easy?gain<-.30001:gain<.005))continue;
+  const gcdAfter=teaGcd(after),gcdDistance=upgradeGcdDistance(gcdAfter,targetGcd),value=teaHitIndex(after),gain=value?100*(value/orig-1):-Infinity;
+  if(gcdDistance>baseDistance||(gcdAfter!==baseGcd&&gcdDistance===baseDistance)||(easy?gain<-.30001:gain<.005))continue;
   const route=itemRoute(o.g);
   if(!sourceMatches(route,o.g))continue;
   if(easy&&(route.type==='market'&&!o.g.market||o.melds.some((id,i)=>id&&i>=(meldData[o.g.id]?.[0]||0))))continue;
   if(route.type==='unknown'&&!o.preset&&!o.customMelds)continue;
-  const row={...o,route,sync,gain,complete,prior:current};
-  const prior=picks.get(o.g.id);if(!prior||prior.gain<row.gain)picks.set(o.g.id,row);
+  const row={...o,route,sync,gain,complete,gcdBefore:baseGcd,gcdAfter,targetGcd,gcdDistance,prior:current};
+  const prior=picks.get(o.g.id);if(!prior||row.gcdDistance<prior.gcdDistance||(row.gcdDistance===prior.gcdDistance&&prior.gain<row.gain))picks.set(o.g.id,row);
  }
  const effort={market:0,tokens:1,poetics:1,dungeon:2,extreme:2,upgrade:3,oldraid:3,raid:4,relic:5,unknown:6};
  const effortOf=o=>o.route.type==='relic'&&/manderv/i.test(o.g.en||'')?1.5:effort[o.route.type]??7;
- const list=[...picks.values()].sort((a,b)=>Number(b.gain>0)-Number(a.gain>0)||effortOf(a)-effortOf(b)||b.gain-a.gain||b.g.il-a.g.il);
+ const list=[...picks.values()].sort((a,b)=>Number(b.gain>0)-Number(a.gain>0)||a.gcdDistance-b.gcdDistance||effortOf(a)-effortOf(b)||b.gain-a.gain||b.g.il-a.g.il);
  if(easy)return list.sort((a,b)=>effort[a.route.type]-effort[b.route.type]||b.gain-a.gain).slice(0,4);
  const out=[],used=new Set();
  const meldPath=list.filter(o=>o.g.il<=dutyCap()&&o.melds.some(Boolean)).sort((a,b)=>b.gain-a.gain)[0];
  if(meldPath){out.push(meldPath);used.add(meldPath.route.type)}
+ const savage=list.find(o=>o.gcdDistance===list[0]?.gcdDistance&&o.route.type==='raid'&&/零式/.test(o.route.short));
+ if(savage&&!used.has(savage.route.type)){out.push(savage);used.add(savage.route.type)}
  for(const o of list)if(!used.has(o.route.type)&&out.length<6){used.add(o.route.type);out.push(o)}
  for(const o of list)if(out.length<6&&!out.includes(o))out.push(o);
  return out.sort((a,b)=>list.indexOf(a)-list.indexOf(b));
@@ -1269,8 +1276,9 @@ function swapStatChips(before,after,showValues=false){
 }
 function optionHTML(o,easy=false){
  const g=o.g,caption=Math.abs(o.gain)<.005?'＝ 單擊近乎相同':(o.gain<0?'▼':'▲')+' 單擊 '+(o.gain>0?'+':'')+o.gain.toFixed(2)+'%',stones=conciseEffectiveMelds(g,o.melds);
+ const gcd=o.gcdBefore===o.gcdAfter?'':' <small class="piece-delta-met">GCD '+o.gcdBefore.toFixed(2)+' → '+o.gcdAfter.toFixed(2)+(o.gcdDistance?'（接近目標）':'（達標）')+'</small>';
  const title=g.id===slotGear(activeSlot)?.id&&o.customMelds?'只換魔晶石':o.customMelds?'舊裝＋魔晶石':o.preset?'作者方案':'';
- return '<li>'+gearIcon(g)+'<b>'+esc(g.n)+'</b>（i'+g.il+'）'+(title?' <small>'+esc(title)+'</small>':'')+(stones?'<div class="ref-stats" aria-label="實際計入的魔晶石">'+stones+'</div>':'')+routeHTML(g)+'<b class="'+(o.gain<-.005?'piece-delta-lack':'piece-delta-met')+'">'+esc(caption)+'</b>'+(o.gain>=0&&o.gain<.15?' <small>差距小，可沿用</small>':'')+(o.complete?'':' <small>未選部位用參考補算</small>')+'<div class="swap-lines">'+swapStatChips(o.prior,o.sync)+'</div>'+' <button type="button" class="try-swap" data-try-swap="'+g.id+'"'+(easy?' data-easy-swap':'')+'>試穿</button></li>';
+ return '<li>'+gearIcon(g)+'<b>'+esc(g.n)+'</b>（i'+g.il+'）'+(title?' <small>'+esc(title)+'</small>':'')+(stones?'<div class="ref-stats" aria-label="實際計入的魔晶石">'+stones+'</div>':'')+routeHTML(g)+'<b class="'+(o.gain<-.005?'piece-delta-lack':'piece-delta-met')+'">'+esc(caption)+'</b>'+gcd+(o.gcdBefore===o.gcdAfter&&o.gain>=0&&o.gain<.15?' <small>差距小，可沿用</small>':'')+(o.complete?'':' <small>未選部位用參考補算</small>')+'<div class="swap-lines">'+swapStatChips(o.prior,o.sync)+'</div>'+' <button type="button" class="try-swap" data-try-swap="'+g.id+'"'+(easy?' data-easy-swap':'')+'>試穿</button></li>';
 }
 let gearGroups=jobColumns();function jobColumns(){return [['武器','頭','身體','手','腿','腳'],[...(gearJob==='PLD'?['盾牌']:[]),'耳環','項鍊','手鐲','左戒','右戒']]}
 let activeSlot='武器';
@@ -1308,7 +1316,7 @@ function beginSwapTrial(id,easy=false){
   document.querySelector('[data-swap-jump]')?.focus({preventScroll:true});
   return;
  }
- if(!swapTrial)swapTrial={slot:k,before:JSON.parse(JSON.stringify(row)),panel:{...plan.panel}};
+ if(!swapTrial)swapTrial={slot:k,before:JSON.parse(JSON.stringify(row)),panel:{...plan.panel},estimate:pick};
  plan.pieces[k]={gear:pick.g,choice:'',melds:[...pick.melds]};plan.panel={};
  drawTracker();drawShotFrames();drawPhotoSide();
  const box=document.querySelector('.swap-preview');
@@ -1336,6 +1344,9 @@ function swapPreviewHTML(k){
   const d=was&&now?(now/was-1)*100:null,d2=d==null?null:Math.round(d*100)/100;
   metrics='<span><b>GCD</b> '+gcBefore.toFixed(2)+(same?' 秒':' → '+gcAfter.toFixed(2)+' 秒')+'</span>'+
     (d2!=null?' ・ <span><b>'+'估算單擊'+'</b> <strong class="'+(d2<0?'piece-delta-lack':'piece-delta-met')+'">'+(d2>0?'+':'')+d2.toFixed(2)+'%</strong></span>':'');
+ }else if(q.estimate&&!q.estimate.complete){
+  const e=q.estimate;
+  metrics='<span><b>GCD</b> '+e.gcdBefore.toFixed(2)+(e.gcdBefore===e.gcdAfter?' 秒':' → '+e.gcdAfter.toFixed(2)+' 秒')+'</span> ・ <span>單擊 '+(e.gain>=0?'+':'')+e.gain.toFixed(2)+'%</span> <small>未選部位用參考補算</small>';
  }
  return '<section class="swap-preview" aria-label="試穿前後比較"><div class="swap-heading">'+(sameItem?'<strong>調整魔晶石</strong>':'<span class="swap-name" title="原本">'+gearIcon(q.before.gear)+esc(q.before.gear.n)+'</span><span aria-label="換成">→</span><span class="swap-name" title="新裝備">'+gearIcon(next.gear)+esc(next.gear.n)+'</span>')+'</div>'+
   '<div class="ref-stats">'+conciseEffectiveMelds(next.gear,next.melds)+'</div><div class="swap-lines">'+(labelsHTML||(a&&b?'同步屬性相同':'同步屬性待核對'))+'</div>'+
@@ -1705,11 +1716,11 @@ function findGcdFit(current,target){
  return [...states].filter(([d])=>d&&allowed(now+d)).map(([d,row])=>({...row,speed:now+d})).sort(rank)[0]||null;
 }
 function gcdFitHTML(complete,current,reference){
- if(!complete)return '';
- const now=teaGcd(current),def=teaGcd(reference);
- const target=gcdOverride?Number(gcdOverride):def;
+ const def=teaGcd(reference),target=replacementTargetGcd(reference);
  const chooser='<label>目標 GCD<select id="gcdTarget"><option value="">跟參考（'+def.toFixed(2)+'）</option>'+
   Array.from({length:21},(_,i)=>(Math.round(teaGcd({})*100)-i)/100).map(v=>'<option '+(gcdOverride===v.toFixed(2)?'selected ':'')+'value="'+v.toFixed(2)+'">'+v.toFixed(2)+'</option>').join('')+'</select></label>';
+ if(!complete)return '<div class="gcd-fit">'+chooser+'</div>';
+ const now=teaGcd(current);
  if(now===target)return '<div class="gcd-fit">'+chooser+'<b class="piece-delta-met">✓ 已達 '+target.toFixed(2)+' 秒</b></div>';
  const p=findGcdFit(current,target);
  return '<div class="gcd-fit">'+chooser+'<b>'+now.toFixed(2)+' → '+target.toFixed(2)+' 秒</b>'+
@@ -1841,7 +1852,7 @@ function mountTracker(){
   }
   if(t.matches('[data-priority],[data-relic-stat]')){refreshRelic(e);return}
   if(t.hasAttribute('data-materia')){changeMateria(t);return}
-  if(t.id==='gcdTarget'){gcdOverride=t.value;drawTotals();document.querySelector('#gcdTarget')?.focus({preventScroll:true});return}
+  if(t.id==='gcdTarget'){gcdOverride=t.value;drawTracker();document.querySelector('#gcdTarget')?.focus({preventScroll:true});return}
   if(t.id==='gearJob'){showChoices();return}
   if(k&&plan.pieces[k])plan.pieces[k].choice=t.checked?(t.dataset.track?'keep':'skip'):'';
   else return;
