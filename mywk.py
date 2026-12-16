@@ -125,13 +125,13 @@ function events(ws,home=false){const out={},put=(date,e)=>{(out[date]=out[date]|
   if(T?.me?.id){const me=T.me.id;
     Object.entries(T.teams||{}).forEach(([id,t])=>{if(!(t.members||[]).some(m=>m.uid===me))return;
       (t.conf||[]).forEach(c=>{const off=t.avail?.[me]?.ov?.[c.date]?.off;
-        addEvent(c.date,{from:c.from,to:c.to,name:t.name,what:'團練',kind:'tm',off,warn:!!c.warn,href:'sched.html#t='+id})})})}
+        addEvent(c.date,{from:c.from,to:c.to,name:t.name,what:'團練',kind:'tm',off,warn:!!c.warn,href:'sched.html'+(demo?'?demo':'')+'#t='+encodeURIComponent(id)})})})}
   const Pd=home?(sameHomeAccount?feedPool:null):poolData();
   if(Pd){const me=Pd.me;
     Object.entries(Pd.groups||{}).forEach(([id,g])=>{if(!(g.members||[]).includes(me))return;
       (g.sess||[]).forEach(s=>{if(s.state!=='lock')return;if(!(s.lu||[]).some(x=>x&&x.uid===me))return;
         const off=(s.no||[]).includes(me),n=(s.lu||[]).filter(x=>x&&!(s.no||[]).includes(x.uid)).length,wait=!(s.ok||[]).includes(me)&&!off;
-        addEvent(s.date,{from:s.from,to:s.from+(s.duration??120),name:g.name,what:s.rn||s.raid,kind:'pl',off,warn:n<8,wait,href:'pool.html#g='+id})});
+        addEvent(s.date,{from:s.from,to:s.from+(s.duration??120),name:g.name,what:s.rn||s.raid,kind:'pl',off,warn:n<8,wait,href:'pool.html'+(demo?'?demo':'')+'#g='+encodeURIComponent(id)})});
       const st=g.st?.[me];if(st&&st.k!=='free'){const lab={busy:'暫停',today:'今天不排',week:'這週不排'}[st.k];
         for(let i=0;i<7;i++){const d=iso(addD(ws,i));if(st.k==='busy'||d<=st.until&&(st.k!=='today'||d===st.until))(out['_n'+d]=out['_n'+d]||[]).push(lab+'（'+g.name+'）')}}})}
   return out}

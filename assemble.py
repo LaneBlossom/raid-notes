@@ -201,7 +201,6 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
     _clock=h[_clock_a:_quick_end].strip()
     _tools=(
         '<div class="rn-home-tools">'
-        '<section class="rn-home-search" id="home-note-search" aria-label="副本搜尋">'+_search+'</section>'
         '<section class="rn-home-clock" aria-labelledby="homeResetTitle">'
         '<h2 id="homeResetTitle">繁中服重置倒數 <small>台灣時間（UTC+8）</small></h2>'+_clock+'</section></div>'
     )
@@ -216,9 +215,9 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
         f'<div class="rn-home-joined" data-home-joined="{kind}" hidden></div></section>'
         for kind,url,icon,label,desc in _links
     )
-    _note_start=('<div class="rn-home-group rn-home-note-start">'
-        '<a class="rn-home-group-main" href="#home-note-search" data-home-search-link>'+_ic('book')+
-        '<span><b>找副本／開空白筆記</b><small>輸入副本名稱或代碼</small></span><span class="rn-go" aria-hidden="true">→</span></a></div>')
+    _note_start=('<section class="rn-home-search rn-home-note-start" id="home-note-search" aria-label="找副本或開空白筆記">'+
+        _search.replace('>找副本</label>','>找副本／開空白筆記</label>')+
+        '<a class="rn-home-tour-link" id="rn-start-tour" href="m8s-tour.html">試用 M8S 筆記</a>'+'</section>')
     _gear_link='<a class="rn-home-gear-link" href="bis-check.html">'+_ic('book')+'<span>BiS 健檢</span></a>'
     _shortcuts=_note_start+'<div class="rn-home-quick-grid">'+_shortcut_tiles+'</div>'+_gear_link
     h=(h[:_search_a]+_shortcuts+h[_quick_end:]).replace('<!--RN_PORTAL_TOOLS-->',_tools,1)
@@ -233,9 +232,6 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
     home_week_start = """<script>
     (()=>{const panel=document.getElementById('home-week');
       if(location.hash==='#home-week')panel.open=true;
-      document.querySelector('[data-home-search-link]').addEventListener('click',()=>{
-        requestAnimationFrame(()=>document.getElementById('q').focus({preventScroll:true}));
-      });
       RNWeek.mount();
     })();
     </script>"""

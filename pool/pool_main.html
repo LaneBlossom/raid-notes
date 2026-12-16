@@ -1,4 +1,5 @@
 <style>
+html{font-size:clamp(15px,calc(10px + .45vw),18px)}
 main.pl{--pl-line:color-mix(in srgb,var(--line) 55%,var(--fg) 25%);--tk:#2563eb;--hl:#16a34a;--dp:#dc2626;--ok:#0d9488;--amb:#b45309;max-width:1180px;margin:0 auto;padding:12px 14px 60px;font-family:system-ui,"Noto Sans TC",sans-serif;color:var(--fg)}
 .pl *{box-sizing:border-box}.pl [hidden]{display:none!important}
 .pl button{font:inherit;cursor:pointer;border:1px solid var(--pl-line);background:var(--surface);color:var(--fg);border-radius:9px;padding:5px 12px}
@@ -438,7 +439,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 </style>
 <nav class="sitenav" hidden></nav>
 <main class="pl" id="pl">
-<div class="pv" id="demoNotice" hidden>試用版：只使用此裝置的模擬資料。<button type="button" id="reset">重設模擬資料</button></div>
+<div class="pv" id="demoNotice" hidden>示範使用測試資料，不會改到正式隊伍。<button type="button" id="reset">重設模擬資料</button></div>
 <dialog id="groupDialog"><form id="groupForm">
   <h2 id="groupTitle"></h2><label><span id="groupField"></span> <input id="groupInput" autocapitalize="characters" autocomplete="off"></label>
   <div class="row"><button type="submit" value="cancel" formnovalidate>取消</button><button type="submit" value="ok" class="pri">確定</button></div>
@@ -460,7 +461,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 </form></dialog>
 <section id="gList" hidden>
   <header class="rn-hub-head"><div class="pool-home-head"><h1><i class="ic ic-users"></i> 揪團</h1><button type="button" id="myProgressOpen" title="坐騎、圖騰、熟練度和坦位偏好，各群組共用"><i class="ic ic-gear" aria-hidden="true"></i> 坐騎、圖騰與熟練度</button></div>
-    <p class="rn-hub-sub">先加入群組，每場看誰有空再湊隊，適合臨時練習或刷坐騎。</p></header>
+    <p class="rn-hub-sub">不用在群裡來回問時間，幫你找出這一場誰能來、哪個時段湊得滿。</p></header>
   <div class="mywk" data-mywk></div>
   <section class="card my-outings" aria-labelledby="myOutingsTitle">
     <div class="out-head"><h2 id="myOutingsTitle">我的出團</h2><span class="rn-tz-badge" id="outTZ"></span></div>
