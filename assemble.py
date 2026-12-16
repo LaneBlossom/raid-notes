@@ -268,7 +268,44 @@ open(R+'sched.html','w',encoding='utf8').write(with_week_editor(shared_sched_ui(
 _bis=_s.replace('<main class="sc" id="app">','<main class="sc" id="app" data-page="bis"><section id="bisPanel" aria-label="BiS 配裝"></section>',1)
 _bis=_bis.replace('<title>固定團排時間｜Raid Notes</title>','<title>BiS 配裝｜Raid Notes</title>',1)
 open(R+'bis.html','w',encoding='utf8').write(with_week_editor(shared_sched_ui(with_loot(fixed_extremes(_bis)))))
+def cruiser_prog_catalog():
+    # Use the same decoded source sets as Fixed Team, not a separate hand-maintained catalog.
+    import json, re
+    details=Path(W+'sched_bis_details.js').read_text(encoding='utf8')
+    table=Path(W+'sched_loot.js').read_text(encoding='utf8')
+    def packed(source, key):
+        return json.loads(re.search(r'^const '+key+r'=(.+);$',source,re.M).group(1))
+    jobs=packed(details,'BIS_TW_JOB_CODES')
+    melds=packed(details,'BIS_TW_MELDS')
+    weapons=packed(details,'BIS_TW_SHARED_WEAPONS')
+    phases=packed(table,'LOOT_M5_PROG')
+    reference_jobs=list(packed(table,'LOOT_M5_BIS'))
+    assert len(jobs)==len(reference_jobs)==len(phases)
+    stone_ids=((41759,41772),(41758,41771),(41760,41773),(41768,41781),(41769,41782),(41761,41774),(41757,41770))
+    result={}
+    for job, label in zip(jobs, reference_jobs):
+        by_speed={}
+        for label_speed, key, _ in phases[label]:
+            speed=format(float(label_speed.split('/')[-1]),'.2f')
+            if speed in by_speed: continue
+            raw=melds[key]
+            assert len(raw)==12
+            shared=weapons.get(key+'|'+job)
+            loadout=[]
+            for i,(item,slots) in enumerate(raw):
+                if shared and i<2:item,slots=shared[i]
+                if i==1 and job!='PLD':continue
+                slot=0 if i==0 else 6 if i==1 else i-1 if i<=6 or job!='PLD' else i
+                slots=slots or []
+                assert item and all(grade in (11,12) for _,grade in slots),(job,key,i)
+                loadout.append([slot,item,[stone_ids[stat][grade-11] for stat,grade in slots],None,''])
+            assert len(loadout)==(12 if job=='PLD' else 11)
+            by_speed[speed]={'speed':speed,'code':key,'pieces':loadout}
+        result[job]=list(by_speed.values())
+    return json.dumps(result,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
+
 _check=Path(W+'bis-check.html').read_text(encoding='utf8').replace('<body>','<body><nav class="sitenav" hidden></nav>',1)
+_check=_check.replace('id="rnCruiserProg">{}</script>','id="rnCruiserProg">'+cruiser_prog_catalog()+'</script>',1)
 _check=_check.replace('<head>','<head>'+TH,1).replace('</body>',TB+'</body>',1)
 Path(R+'bis-check.html').write_text(gnav.bar(_check,'bis-check.html'),encoding='utf8')
 Path(R+'bis-icon-match.js').write_bytes(Path(W+'bis-icon-match.js').read_bytes())
