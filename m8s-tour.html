@@ -222,7 +222,7 @@ html[data-rn-light-grid][data-skin] .mywk .wg .wd {background:var(--rn-grid-fill
 html[data-rn-light-grid][data-skin] .pl #mem tr:nth-child(even) {background:var(--rn-grid-fill)}
 html[data-rn-light-grid][data-skin] .pl #mem td {border-top-color:var(--rn-grid-line)}
 </style>
-<title>新手導覽・M8S 版主筆記</title>
+<title>時間軸筆記導覽｜Raid Notes</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Chakra+Petch:wght@500;600;700&family=LXGW+WenKai+TC:wght@400;700&family=Noto+Serif+TC:wght@600;900&family=Orbitron:wght@600;800&display=swap">
 <style>
@@ -864,9 +864,9 @@ html[data-skin="crystal"] .gn-mmi::before{content:"";position:absolute;inset:0 0
   </header>
 
   <section class="rn-tour" aria-labelledby="rn-tour-title">
-  <h2 id="rn-tour-title">跟著 M8S 範例試一次</h2>
+  <h2 id="rn-tour-title">時間軸筆記導覽</h2>
   <p>下面是一份已排好的 M8S 筆記。導覽會指出平常真的要按的地方，你可以直接按來看變化。這裡的改動不會碰到你的正式筆記。</p>
-  <nav aria-label="M8S 示範導覽"><button type="button" id="rn-tour-start" class="rn-tour-start rn-ui-button rn-ui-primary">開始導覽</button><a href="#rn-tour-example">直接看完成的範例</a><a href="m8s-blank.html">開始寫自己的筆記</a></nav>
+  <nav aria-label="時間軸筆記導覽"><button type="button" id="rn-tour-start" class="rn-tour-start rn-ui-button rn-ui-primary">開始導覽</button><a href="#rn-tour-example">直接看完成的範例</a><a href="m8s-blank.html">開始寫自己的筆記</a><a id="rn-tour-share" href="guides.html#notes">了解分享與收藏</a></nav>
 </section>
 <div class="controls">
     <div class="bar" role="group" aria-label="看誰的">
@@ -1858,7 +1858,7 @@ if(typeof module==='object'&&module.exports)module.exports=MitText;
     {title:'貼整段文字排減傷',sel:'#rn-mit-text',how:'點「貼文字排減傷」。可貼時間、招式和站位技能，先預覽再套用。',done:'關閉貼文字視窗後可繼續。只有你確定套用，才會新增到這份示範。'},
     {title:'逐招手動編輯',sel:'#edit-btn',how:'點「編輯減傷」，下面每招就會出現可編輯的按鈕。',done:'已開啟編輯時，可以試著在下面加一筆。'},
     {title:'對一招新增減傷',sel:'#tl .chipadd',first:true,edit:true,how:'按這招旁的「＋ 減傷」，選一個站位和技能試試看。',done:'這裡按「新增」只會改示範筆記，正式的小抄不會受影響。'},
-    {title:'把筆記帶給隊友',sel:'#ed-export,#ed-import',edit:true,how:'試按「匯出分享碼」或「匯入分享碼」。分享碼給隊友貼上；要連圖片一起帶走就下載檔案。',done:'關閉分享視窗就能繼續。匯出分享碼和存圖片是兩件不同的事。'},
+    {title:'把排好的時間軸分享給隊友',sel:'#rn-tour-share',how:'正式筆記上方按「分享連結」。先確認標題和附圖，再把連結貼給隊友。',done:'對方點開先看原作者和時間軸；想留著再點星星另存，自己的軸不會被覆蓋。這個導覽不會發出正式連結。'},
     {title:'存成圖片',sel:'#exp-btn',how:'點小抄上方的圖片圖示。它會把現在的職責、前後半和版面輸出成圖片。',done:'之後要快速對照減傷，開圖片也能看，不用重新打開小抄。'}
   ];
   const box=el('aside','rn-walk');box.hidden=true;box.setAttribute('aria-label','操作導覽');
