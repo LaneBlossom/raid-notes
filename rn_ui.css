@@ -54,11 +54,19 @@ body .gearcheck :is(button,a).rn-ui-button{min-block-size:var(--rn-action-min)!i
 
 /* The header keeps room for account and appearance controls; duty browsing is one entry. */
 .rn-timeline-nav{--c:var(--accent,var(--gn-a,var(--fg)))}
-.rn-timeline-panel{display:grid;gap:6px;max-height:min(72vh,720px);overflow:auto}
+/* The hit area starts directly below the trigger, including the narrow visual gutter. */
+.rn-timeline-nav{position:relative}
+.rn-timeline-nav > :is(.mm,.gn-mm){left:0;right:auto;width:min(520px,58vw);box-sizing:border-box;padding:4px 0 0;transform:none;clip-path:none}
+.rn-timeline-nav:is(.open,.gn-open) > :is(.mm,.gn-mm){clip-path:none}
+.rn-timeline-nav .rn-timeline-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:7px;max-height:min(72vh,640px);overflow:auto}
+.rn-timeline-cat>:is(.cols,.gn-cols){grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:6px}
+.rn-timeline-cat :is(.col li,.gn-col li){padding:4px 5px;column-gap:5px;grid-template-columns:38px minmax(0,1fr)}
+.rn-timeline-cat :is(.nm,.gn-nm){overflow-wrap:anywhere}
 .rn-timeline-cat{min-width:0;border:1px solid var(--line);border-radius:8px;color:var(--fg)}
 .rn-timeline-cat[data-cat="savage"]{--c:var(--gn-sv,var(--sv,var(--fg)))}
 .rn-timeline-cat:is([data-cat="ex"],[data-cat="other"]){--c:var(--gn-ex,var(--ex,var(--fg)))}
 .rn-timeline-cat[data-cat="ult"]{--c:var(--gn-ul,var(--ul,var(--fg)))}
+.rn-timeline-cat[open]{grid-column:1/-1}
 .rn-timeline-cat>summary{font-weight:750;color:var(--c,var(--fg));cursor:pointer;padding:7px 10px;line-height:1.35}
 .rn-timeline-cat>summary:focus-visible{outline:2px solid var(--accent,var(--c));outline-offset:-3px}
 .rn-timeline-cat>:is(.cols,.gn-cols){padding:3px 9px 9px}
