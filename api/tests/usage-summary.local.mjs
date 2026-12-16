@@ -25,6 +25,18 @@ const run=async()=>{
  await call('POST',api+'/activate',a,{code:env.RN_ANALYTICS_SETUP});
  await call('POST',api+'/activate',b,{code:env.RN_ANALYTICS_SETUP},403);
  await call('GET',api,b,undefined,403);
+ const dir=api+'/directory',search={kind:'players',query:'訪客',page:0};
+ await call('POST',dir,null,search,401);await call('POST',dir,b,search,403);
+ await call('POST',dir,a,{...search,page:-1},400);
+ assert.deepEqual(await call('POST',dir,a,search),{rows:[{ign:'普通訪客測試',world:''}],more:false});
+ sql.exec(`INSERT INTO teams(id,name,code,leader,comp,created) SELECT 'T','測試團','never-expose',id,'[]',1 FROM users LIMIT 1;
+ INSERT INTO members(team_id,user_id,slot,joined) SELECT 'T',leader,'MT',1 FROM teams WHERE id='T';`);
+ const roster=await call('POST',dir,a,{...search,kind:'teams',query:'測試團'});
+ assert.deepEqual(Object.keys(roster.rows[0]).sort(),['members','name']);
+ assert.deepEqual(Object.keys(roster.rows[0].members[0]).sort(),['ign','leader','slot']);
+ assert.equal(roster.rows[0].members[0].leader,1);
+ assert.deepEqual(await call('POST',dir,a,{...search,query:'%'}),{rows:[],more:false});
+ sql.exec("DELETE FROM members WHERE team_id='T';DELETE FROM teams WHERE id='T'");
  const data={feature:'bis',page:'a'.repeat(32),browser:'b'.repeat(32),seconds:30,errors:0,hourSeconds:28,hourErrors:0,flows:{gear_photo:{started:1,done:0,failed:0}},private:'此字串不得儲存'};
  await call('POST',api+'/event',null,data,403,'https://example.com');
  await call('POST',api+'/event',null,data);

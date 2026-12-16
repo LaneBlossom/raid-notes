@@ -58,6 +58,26 @@ export async function analyticsRoute(req,env,auth,bad){
   const w=await db.prepare('INSERT OR IGNORE INTO rn_analytics_admins(singleton,uid,created) VALUES(1,?,?)').bind(u.id,Date.now()).run();
   if(!w.meta.changes)bad(409,'管理員已啟用');return {ok:true};
  }
+ // Read-only support directory; deliberately independent of anonymous event records.
+ if(p==='/api/usage-summary/directory'&&m==='POST'){
+   if(owner?.uid!==u.id)bad(403,'僅限網站管理員查詢');
+   const x=await payload(req,bad,1024);
+   if(!['players','teams'].includes(x?.kind)||!integer(x.page,100000)||typeof x.query!=='string'||x.query.length>64)bad(400,'請確認查詢條件');
+   const q=x.query.trim(), size=20;
+   // Keep search text in the request body and never return internal keys or full profiles.
+   const players=`WITH roster AS (
+     SELECT id,ifnull(json_extract(prof,'$.ign'),'') AS ign,CASE WHEN json_type(prof,'$.world')='text' THEN json_extract(prof,'$.world') ELSE '' END AS world
+     FROM users WHERE json_valid(prof)
+   ) SELECT ign,world FROM roster WHERE typeof(ign)='text' AND ign<>'' AND instr(lower(ign),lower(?))>0
+     ORDER BY ign COLLATE NOCASE,world,id LIMIT ? OFFSET ?`;
+   const teams=`SELECT t.name, (SELECT json_group_array(json_object(
+      'ign',coalesce(nullif(m.ign,''),CASE WHEN json_type(v.prof,'$.ign')='text' THEN json_extract(v.prof,'$.ign') ELSE '' END),'slot',m.slot,'leader',m.user_id=t.leader))
+      FROM members m LEFT JOIN users v ON v.id=m.user_id WHERE m.team_id=t.id) AS roster
+      FROM teams t WHERE instr(lower(t.name),lower(?))>0 ORDER BY t.name COLLATE NOCASE,t.id LIMIT ? OFFSET ?`;
+   const {results}=await db.prepare(x.kind==='teams'?teams:players).bind(q,size+1,x.page*size).all();
+   const rows=results.slice(0,size).map(r=>x.kind==='teams'?{name:r.name,members:JSON.parse(r.roster)}:{ign:r.ign,world:r.world});
+   return {rows,more:results.length>size};
+ }
  if(p==='/api/usage-summary/feedback'&&m==='GET'){
    if(owner?.uid!==u.id)bad(403,'只有網站管理員可以看回報');
    const r=await db.prepare('SELECT id,kind,feature,title,detail,status,created,updated FROM rn_feedback ORDER BY (status=\'open\') DESC,updated DESC LIMIT 120').all();

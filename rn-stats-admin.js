@@ -46,6 +46,37 @@ function flowUI(info){
  if(info.features.length){const err=e('details');err.append(e('summary','查看各功能的錯誤類型'),table(['功能','程式執行','非同步','操作失敗'],info.features.map(r=>[labels[r.feature]||r.feature,n(r.script_errors),n(r.async_errors),n(r.task_errors)])));f.append(err);}
  return f;
 }
+function directory(){
+ const d=e('details'),form=e('form'),kind=e('select'),query=e('input'),go=e('button','查詢'),results=e('div'),msg=e('p'),nav=e('nav');
+ d.className='directory';d.append(e('summary','查玩家 ID／固定團成員'),form,msg,results,nav);
+ kind.setAttribute('aria-label','查詢類型');kind.append(new Option('玩家 ID','players'),new Option('固定團','teams'));
+ query.type='search';query.maxLength=64;query.autocomplete='off';query.setAttribute('aria-label','玩家 ID 或團名');
+ go.type='submit';form.append(kind,query,go);msg.setAttribute('role','status');nav.setAttribute('aria-label','名冊換頁');
+ let rev=0;
+ async function show(page=0){
+   const id=++rev,teams=kind.value==='teams';
+   query.placeholder=teams?'輸入團名，留空看全部':'輸入遊戲 ID，留空看全部';
+   results.replaceChildren();nav.replaceChildren();msg.textContent='查詢中…';
+   try{
+     const {rows,more}=await api('/directory',{kind:kind.value,query:query.value,page});if(id!==rev)return;
+     msg.textContent=rows.length?(teams?'展開團名查看團員。':'僅列已填遊戲 ID 的帳號，同名不代表同一人。'):'找不到符合的資料。';
+     for(const row of rows){
+       const item=e('article');results.append(item);
+       if(!teams){item.append(e('strong',row.ign),e('span',row.world?' · '+row.world:''));continue;}
+       const team=e('details');team.append(e('summary',row.name+' · '+row.members.length+' 人'));item.append(team);
+       for(const m of row.members)team.append(e('div',[m.slot,m.ign||'未設定 ID',m.leader?'團長':''].filter(Boolean).join(' · ')));
+     }
+     if(page||more){
+       const prev=e('button','上一頁'),next=e('button','下一頁');prev.disabled=!page;next.disabled=!more;
+       prev.onclick=()=>show(page-1);next.onclick=()=>show(page+1);nav.append(prev,e('span','第 '+(page+1)+' 頁'),next);
+     }
+   }catch(err){if(id===rev)msg.textContent=err.message;}
+ }
+ query.oninput=()=>{rev++;results.replaceChildren();nav.replaceChildren();msg.textContent='按 Enter 或「查詢」更新結果。'};
+ form.onsubmit=ev=>{ev.preventDefault();show()};kind.onchange=()=>{query.value='';show()};
+ d.ontoggle=()=>{if(d.open)show();else{rev++;query.value='';results.replaceChildren();nav.replaceChildren();msg.textContent='';}};
+ return d;
+}
 async function load(){
  const root=$('#statsRoot'), status=$('#statsStatus');root.replaceChildren();
  if(!auth()){status.textContent='請先以網站管理員帳號登入。';const l=e('a','到個人設定登入');l.href='me.html#login';root.append(l);return;}
@@ -59,12 +90,14 @@ async function load(){
    return;
   }
   const info=await api();status.textContent='最近 14 天（台灣日期）｜'+info.from+' 至 '+info.today;
-  const a=e('section');a.append(e('h2','網站目前規模'));const cards=e('div');cards.className='stats-kpis';for(const [label,v] of [['已註冊帳號',info.top.accounts],['固定團',info.top.teams],['揪團群組',info.top.groups]]){const c=e('div');c.append(e('strong',n(v)),e('small',label));cards.append(c);}a.append(cards);
+  const a=e('section');a.append(e('h2','網站目前規模'));const cards=e('div');cards.className='stats-kpis';for(const [label,v] of [['已註冊帳號',info.top.accounts],['固定團',info.top.teams],['揪團群組',info.top.groups]]){const c=e('div');c.append(e('strong',n(v)),e('small',label));cards.append(c);}a.append(cards,directory());
   const b=e('section');b.append(e('h2','各功能用量（近 14 天）'),e('p','前景秒數只計前景操作。每瀏覽器日平均把同一瀏覽器同一天的多次開啟合起來；使用不同裝置不會合併成同一玩家。'));
   b.append(info.features.length?table(['功能','今天活躍瀏覽器','開啟','每次平均秒數','每瀏覽器日平均秒數','錯誤'],info.features.map(r=>[labels[r.feature]||r.feature,n(r.today_browsers),n(r.opens),n(Math.round(r.seconds/Math.max(1,r.opens))),n(Math.round(r.seconds/Math.max(1,r.browser_days))),n(r.errors)])):e('p','剛開始收集，還沒有使用紀錄。'));
   const inbox=e('section');root.append(a,trendUI(info),b,flowUI(info),inbox);
   if(window.RaidNotesFeedback?.mount)window.RaidNotesFeedback.mount(inbox,api);else inbox.append(e('h2','站內回報'),e('p','收件匣目前無法載入。'));
  }catch(error){status.textContent=error.message;}
 }
+window.addEventListener('storage',ev=>{if(ev.key==='raid-notes-sched'||ev.key===null){let prior;try{prior=JSON.parse(ev.oldValue)?.me?.code}catch{}if(!ev.key||prior!==auth())location.reload()}});
+window.addEventListener('pageshow',ev=>{if(ev.persisted)location.reload()});
 load();
 })();
