@@ -233,7 +233,7 @@ def admin_with_site_theme(html, source):
 
 def install(source, output):
     (output/ASSET).write_bytes((source/ASSET).read_bytes())
-    for name in ("note-share.html","rn-note-share.js","rn-note-share.css","rn-usage.js","admin-stats.html","rn-stats-admin.js","usage-privacy.html","feedback.html","rn-feedback.js","rn-direct-guide.js","rn-direct-guide.css"):
+    for name in ("note-share.html","rn-note-share.js","rn-note-share.css","rn-usage.js","admin-stats.html","rn-stats-admin.js","rn-stats-trend.css","usage-privacy.html","feedback.html","rn-feedback.js","rn-direct-guide.js","rn-direct-guide.css"):
         (output/name).write_bytes((source/name).read_bytes())
     admin=output/'admin-stats.html'
     admin.write_text(admin_with_site_theme(admin.read_text(encoding='utf8'), source),encoding='utf8',newline='\n')
