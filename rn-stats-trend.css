@@ -1,0 +1,18 @@
+/* Shared admin tokens; chart remains horizontally scrollable at touch widths. */
+.stats-trend form{display:flex;gap:.6rem;flex-wrap:wrap;align-items:end}
+.stats-trend form label{display:grid;gap:.2rem;flex:1 0 auto;color:var(--muted)}
+.stats-trend h3{font-size:1rem;margin:1rem 0 .4rem;overflow-wrap:anywhere}
+.trend-readout{display:flex;gap:.35rem 1rem;flex-wrap:wrap;justify-content:space-between;align-items:baseline}
+.trend-readout strong,.trend-rank strong{color:var(--accent)}
+.trend-readout span,.stats-trend p{color:var(--muted);font-size:.92rem}
+.trend-chart{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(2.65rem,1fr);overflow-x:auto;gap:2px;margin:.65rem 0;padding:.25rem 0;scrollbar-color:var(--accent) var(--bg)}
+.trend-chart>*{display:grid;gap:.25rem;grid-template-rows:auto 7rem auto;justify-items:center;align-items:end;padding:4px 0;border:0;border-radius:.25rem;background:var(--bg);color:var(--muted);font:inherit;font-variant-numeric:tabular-nums}
+.trend-chart button:hover,.trend-chart button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.trend-chart b,.trend-chart small{font-size:.83rem;white-space:nowrap}
+.trend-chart i{width:58%;border-radius:3px 3px 0 0;background:var(--accent);opacity:.68}
+.trend-chart .is-peak i{opacity:1}
+.trend-chart .is-peak b{color:var(--accent);text-decoration:underline}
+.stats-trend summary{cursor:pointer;padding:.4rem 0;color:var(--accent)}
+.trend-rank{border-top:1px solid var(--line);margin-top:.8rem}
+.stats-trend .stats-table{margin-top:.5rem;white-space:nowrap}
+@media(max-width:520px){.stats-trend form label{min-width:0;flex:1 0 45%}.stats-trend form :is(input,select){min-width:0;width:100%;padding-inline:.25rem}}

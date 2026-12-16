@@ -95,24 +95,35 @@ export async function analyticsRoute(req,env,auth,bad){
  if(p==='/api/usage-summary'&&m==='GET'){
   if(owner?.uid!==u.id)bad(403,'只有網站管理員可以看數據');
   const q=new URL(req.url).searchParams,grain=['hour','day','month'].includes(q.get('grain'))?q.get('grain'):'day',feature=FEATURES.has(q.get('feature'))?q.get('feature'):null;
-  const now=Date.now(),from=grain==='hour'?hour(now-23*3600000):grain==='month'?day(now-180*duration):day(now-29*duration),today=day(now),recent=day(now-13*duration);
-  const sqlFeature=feature?' AND feature=?':'',args=feature?[from,feature]:[from];
+  const now=Date.now(),today=day(now),recent=day(now-13*duration);
+  const cutoff=day(now-185*duration),oldHour=hour(now-72*3600000);
+  const date=q.get('date')??today,stampUTC=Date.parse(date+'T00:00:00Z');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(stampUTC)||day(stampUTC)!==date||date>today||date<cutoff)
+   bad(400,'請選保留範圍內的台灣日期。');
+  // Calendar boundaries are Taiwan labels. Do not infer hourly data from daily counters.
+  const startMonth=new Date(stampUTC);
+  startMonth.setUTCMonth(startMonth.getUTCMonth()-5,1);
+  const start=grain==='month'?day(startMonth.getTime()):grain==='day'?day(stampUTC-29*duration):date;
+  const from=grain==='hour'?date+'T00':start<cutoff?cutoff:start;
+  const lower=grain==='hour'&&from<oldHour?oldHour:from;
+  const upper=grain==='hour'?date+'T23':date;
+  const sqlFeature=feature?' AND feature=?':'',args=feature?[lower,upper,feature]:[lower,upper];
   const period=grain==='hour'?'period':grain==='month'?"substr(day,1,7)":'day';
   const table=grain==='hour'?'rn_usage_hourly':'rn_usage_daily',stamp=grain==='hour'?'period':'day';
   const browser=grain==='month'?"day||':'||browser_day":'browser_day';
-  const [top,features,trend,steps]=await Promise.all([
+  const [top,features,trend,steps,ranking]=await Promise.all([
    db.prepare('SELECT (SELECT COUNT(*) FROM users) AS accounts,(SELECT COUNT(*) FROM teams) AS teams,(SELECT COUNT(*) FROM teams t WHERE NOT EXISTS(SELECT 1 FROM members m WHERE m.team_id=t.id)) AS emptyTeams,(SELECT COUNT(*) FROM pool_groups) AS groups').first(),
    db.prepare("SELECT feature,COUNT(*) AS opens,COUNT(DISTINCT CASE WHEN day=? THEN browser_day END) AS today_browsers,COUNT(DISTINCT day||':'||browser_day) AS browser_days,SUM(seconds) AS seconds,SUM(errors) AS errors,SUM((error_mask & 1)>0) AS script_errors,SUM((error_mask & 2)>0) AS async_errors,SUM((error_mask & 4)>0) AS task_errors FROM rn_usage_daily WHERE day>=? GROUP BY feature ORDER BY opens DESC").bind(today,recent).all(),
-   db.prepare('SELECT '+period+' AS day,COUNT(DISTINCT '+browser+') AS browsers,COUNT(*) AS opens,SUM(seconds) AS seconds,SUM(errors) AS errors FROM '+table+' WHERE '+stamp+'>=?'+sqlFeature+' GROUP BY '+period+' ORDER BY '+period+' ASC').bind(...args).all(),
-   db.prepare('SELECT flow,SUM(started) AS started,SUM(done) AS done,SUM(failed) AS failed FROM rn_usage_flows WHERE day>=? GROUP BY flow').bind(recent).all()
+   db.prepare('SELECT '+period+' AS day,COUNT(DISTINCT '+browser+') AS browsers,COUNT(*) AS opens,SUM(seconds) AS seconds,SUM(errors) AS errors FROM '+table+' WHERE '+stamp+' BETWEEN ? AND ?'+sqlFeature+' GROUP BY '+period+' ORDER BY '+period+' ASC').bind(...args).all(),
+   db.prepare('SELECT flow,SUM(started) AS started,SUM(done) AS done,SUM(failed) AS failed FROM rn_usage_flows WHERE day>=? GROUP BY flow').bind(recent).all(),
+   db.prepare('SELECT feature,COUNT(DISTINCT browser_day) AS browsers,COUNT(*) AS opens,SUM(seconds) AS seconds,SUM(errors) AS errors FROM rn_usage_daily WHERE day=? GROUP BY feature ORDER BY browsers DESC,opens DESC,feature').bind(date).all()
   ]);
-  const cutoff=day(now-185*duration),oldHour=hour(now-72*3600000);
   await db.batch([
    db.prepare('DELETE FROM rn_usage_daily WHERE day<?').bind(cutoff),
    db.prepare('DELETE FROM rn_usage_flows WHERE day<?').bind(cutoff),
    db.prepare('DELETE FROM rn_usage_hourly WHERE period<?').bind(oldHour)
   ]);
-  return {from,today,grain,feature,recent,top,features:features.results,trend:trend.results,flows:steps.results};
+  return {from,today,date,cutoff,oldHour,currentHour:hour(now),ranking:ranking.results,grain,feature,recent,top,features:features.results,trend:trend.results,flows:steps.results};
  }
  bad(404,'找不到統計操作');
 }

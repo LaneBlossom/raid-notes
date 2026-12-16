@@ -12,31 +12,101 @@ const n=x=>Number(x||0).toLocaleString('zh-TW');
 function table(headers,rows){const wrap=e('div');wrap.className='stats-table';const t=e('table'),head=e('thead'),hr=e('tr'),body=e('tbody');headers.forEach(k=>{const h=e('th',k);h.scope='col';hr.append(h)});head.append(hr);for(const row of rows){const tr=e('tr');row.forEach(v=>tr.append(e('td',v)));body.append(tr);}t.append(head,body);wrap.append(t);return wrap;}
 
 const flowNames={note_share:'發布筆記連結',gear_photo:'從截圖帶入裝備'};
-const periodNames={hour:'每小時',day:'每天',month:'每月'};
-const metricNames={opens:'前景使用頁次',browsers:'活躍瀏覽器',seconds:'前景秒數',errors:'錯誤次數'};
-function trendUI(data){
- const area=e('section'),widget=e('div'),form=e('form');area.append(e('h2','使用趨勢'));
- const select=(name,items,selected)=>{const l=e('label',name),s=e('select');s.setAttribute('aria-label',name);for(const [k,t] of Object.entries(items)){const o=e('option',t);o.value=k;o.selected=k===selected;s.append(o);}l.append(' ',s);form.append(l);return s;};
- const period=select('期間',periodNames,data.grain||'day'),feature=select('功能',{all:'全部功能',...labels},data.feature||'all');
- const metric=select('指標',metricNames,'opens');area.append(form,widget);form.onsubmit=ev=>ev.preventDefault();
- let current=data,rev=0;
- function draw(){
-  widget.replaceChildren();
-  const explanation=period.value==='hour'?'台灣時間，近 24 小時。只有新追蹤開始後有資料的時段會列出。':period.value==='month'?'近六個月。活躍瀏覽器以「瀏覽器日」加總，同一個瀏覽器不同天會各算一次。':'台灣日期，近 30 天。活躍瀏覽器不是獨立玩家；同一人換裝置會分開計。';
-  widget.append(e('p',explanation));
-  if(!current.trend?.length){widget.append(e('p','這個範圍目前還沒有紀錄。'));return;}
-  const key=metric.value,max=Math.max(1,...current.trend.map(r=>Number(r[key]||0)));
-  const chart=e('ol');chart.className='stats-bars';chart.setAttribute('aria-label',periodNames[period.value]+' '+metricNames[key]);
-  for(const r of current.trend){
-   const value=Number(r[key]||0),li=e('li'),bar=e('span');bar.className='stats-bar';bar.setAttribute('aria-hidden','true');
-   const fill=e('i');fill.style.width=Math.min(100,value/max*100)+'%';bar.append(fill);
-   li.append(e('span',r.day.replace('T',' ')),bar,e('strong',n(value)));chart.append(li);
-  }
-  const dataTable=e('details');dataTable.append(e('summary','查看表格'),table(['時間','活躍瀏覽器','使用頁次','前景秒數','錯誤'],current.trend.map(r=>[r.day.replace('T',' '),n(r.browsers),n(r.opens),n(r.seconds),n(r.errors)])));
-  widget.append(chart,dataTable);
+const periodNames={day:'30 天・按日',hour:'單日・按小時',month:'半年・按月'};
+const metricNames={browsers:'活躍瀏覽器',opens:'使用頁次',seconds:'前景秒數',errors:'錯誤次數'};
+function slots(info){
+ const list=[],rows=new Map(info.trend.map(r=>[r.day,r]));
+ const cursor=new Date(info.from.slice(0,10)+'T00:00:00Z');
+ if(info.grain==='month')cursor.setUTCDate(1);
+ for(let i=0;i<30;i++){
+  const day=cursor.toISOString().slice(0,10);
+  if(day>info.date)break;
+  const stamp=info.grain==='hour'?day+'T'+String(i).padStart(2,'0'):info.grain==='month'?day.slice(0,7):day;
+  const label=info.grain==='hour'?stamp.slice(-2):info.grain==='month'?stamp.slice(2).replace('-','/'):day.slice(5).replace('-','/');
+  const missing=stamp<info.oldHour?'已過保留期限':stamp>info.currentHour?'尚未到達':'無紀錄';
+  list.push({stamp,label,row:rows.get(stamp),missing:info.grain==='hour'?missing:'無紀錄'});
+  if(info.grain==='hour'){if(i===23)break;}
+  else if(info.grain==='month')cursor.setUTCMonth(cursor.getUTCMonth()+1);
+  else cursor.setUTCDate(cursor.getUTCDate()+1);
  }
- async function refresh(){const id=++rev;widget.replaceChildren(e('p','讀取趨勢…'));try{const p=new URLSearchParams({grain:period.value});if(feature.value!=='all')p.set('feature',feature.value);const next=await api('?'+p);if(id===rev){current=next;draw();}}catch(err){if(id===rev)widget.replaceChildren(e('p',err.message));}}
- period.onchange=feature.onchange=refresh;metric.onchange=()=>{if(widget.querySelector('.stats-bars'))draw()};draw();return area;
+ return list;
+}
+function rankingUI(info){
+ const block=e('div'),rank=info.ranking;
+ block.className='trend-rank';
+ block.append(e('h3',info.date+' 全站功能排行'));
+ if(!rank.length){block.append(e('p','當天沒有使用紀錄。'));return block;}
+ const best=rank.filter(r=>r.browsers===rank[0].browsers);
+ const lead=best.length>2?best.length+' 個功能並列':best.map(r=>labels[r.feature]).join('、')+(best.length>1?' 並列':'');
+ block.append(e('strong',lead+'第一 · '+n(best[0].browsers)+' 個活躍瀏覽器'));
+ block.append(table(['功能','瀏覽器','頁次','平均前景／頁次','錯誤'],rank.map(r=>[labels[r.feature],n(r.browsers),n(r.opens),n(Math.round(r.seconds/r.opens))+' 秒',n(r.errors)])));
+ return block;
+}
+function trendUI(data){
+ const area=e('section'),widget=e('div'),form=e('form');
+ area.className='stats-trend';area.append(e('h2','使用趨勢'));
+ const select=(name,items,selected)=>{const l=e('label',name),s=e('select');s.setAttribute('aria-label',name);for(const [k,t] of Object.entries(items)){const o=e('option',t);o.value=k;o.selected=k===selected;s.append(o);}l.append(' ',s);form.append(l);return s;};
+ const period=select('期間',periodNames,data.grain||'day');
+ const date=e('input'),dateText=e('span'),dateLabel=e('label');
+ date.type='date';date.required=true;date.max=data.today;date.min=data.cutoff;date.value=data.date||data.today;
+ dateLabel.append(dateText,date);form.append(dateLabel);
+ const feature=select('功能',{all:'全部功能',...labels},data.feature||'all');
+ const metric=select('指標',metricNames,'browsers');
+ area.append(form,widget);form.onsubmit=ev=>ev.preventDefault();
+ let current=data,rev=0;
+ function caption(){dateText.textContent=period.value==='hour'?'台灣日期':'截至（台灣）';}
+ function draw(){
+  widget.replaceChildren();caption();
+  if(!current?.ranking){widget.append(e('p','統計服務更新中，請稍後重新整理。'));return;}
+  const {grain,date:day,from,trend}=current,key=metric.value;
+  const valueName=grain==='month'&&key==='browsers'?'瀏覽器日':metricNames[key];
+  const range=grain==='hour'?day:from+' 至 '+day;
+  const title=e('h3',range+' · '+(labels[current.feature]||'全部功能')+' · '+valueName);
+  widget.append(title);
+  if(trend.length){
+   const peak=Math.max(...trend.map(r=>r[key])),ties=trend.filter(r=>r[key]===peak);
+   const stamp=s=>s.replace('T',' ')+(grain==='hour'?':00':'');
+   const line=e('div');line.className='trend-readout';
+   const tip=e('span',grain==='day'?'點日期看當天各功能與時段':'');
+   const best=grain==='day'&&key==='browsers'?'最活躍日':'最高點';
+   line.append(e('strong',peak?best+' '+stamp(ties[0].day)+(ties.length>1?' 等 '+ties.length+' 個時段並列':'')+' · '+n(peak):'有紀錄的時段皆為 0'),tip);
+   const chart=e('div');chart.className='trend-chart';chart.setAttribute('role','group');chart.setAttribute('aria-label',title.textContent);
+   for(const {label,stamp:id,row,missing} of slots(current)){
+    const actionable=grain==='day'&&!!row;
+    const col=e(actionable?'button':'span'),bar=e('i'),amount=e('b',row?n(row[key]):'–');
+    const detail=stamp(id)+' · '+(row?valueName+' '+n(row[key]):missing);
+    col.title=detail;col.setAttribute('aria-label',detail+(actionable?'，查看單日':''));
+    if(row&&row[key]===peak&&peak)col.className='is-peak';
+    if(actionable)col.onclick=()=>{period.value='hour';date.value=id;date.focus({preventScroll:true});refresh()};
+    bar.style.height=(row&&peak?100*row[key]/peak:0)+'%';
+    col.append(amount,bar,e('small',label));chart.append(col);
+   }
+   const dataTable=e('details');
+   dataTable.append(e('summary','查看完整數值'),table(['時間',grain==='month'?'瀏覽器日':'活躍瀏覽器','使用頁次','前景秒數','錯誤'],trend.map(r=>[stamp(r.day),n(r.browsers),n(r.opens),n(r.seconds),n(r.errors)])));
+   widget.append(line,chart,dataTable);
+   requestAnimationFrame(()=>{if(chart.isConnected)chart.scrollLeft=chart.scrollWidth-chart.clientWidth;});
+  }else widget.append(e('p',grain==='hour'&&day<current.oldHour.slice(0,10)?'逐時資料已過期，仍可查看下方的單日排行。':'所選範圍沒有紀錄。'));
+  const notes=['活躍瀏覽器不等於玩家人數。'];
+  if(grain==='month')notes.push('跨日分開計算，最後一個月只算到所選日期。');
+  if(grain==='hour')notes.push('逐時僅保留最近 72 小時，跨時段的頁次會分開計算。');
+  if(trend.length)notes.push('「–」代表沒有紀錄，不當作 0。');
+  widget.append(e('p',notes.join('')),rankingUI(current));
+ }
+ async function refresh(){
+  const id=++rev;current=null;caption();
+  if(!date.validity.valid){widget.replaceChildren(e('p','請選 '+date.min+' 至 '+date.max+' 之間的日期。'));return;}
+  widget.replaceChildren(e('p','讀取趨勢…'));
+  try{
+   const p=new URLSearchParams({grain:period.value,date:date.value});
+   if(feature.value!=='all')p.set('feature',feature.value);
+   const next=await api('?'+p);
+   if(id===rev){current=next;date.min=next.cutoff;date.max=next.today;draw();}
+  }catch(err){
+   if(id!==rev)return;
+   const retry=e('button','重試');retry.onclick=refresh;widget.replaceChildren(e('p',err.message),retry);
+  }
+ }
+ period.onchange=feature.onchange=date.onchange=refresh;metric.onchange=()=>{if(current)draw()};draw();return area;
 }
 function flowUI(info){
  const f=e('section');f.append(e('h2','流程卡點與錯誤'),e('p','確定失敗和沒有完成分開算。沒有完成可能是看完離開、沒選到合適的裝或網路中斷，不直接當成 Bug。'));
@@ -112,7 +182,7 @@ async function load(){
    f.onsubmit=async ev=>{ev.preventDefault();b.disabled=true;try{await api('/activate',{code:i.value});i.value='';await load();}catch(err){status.textContent=err.message;b.disabled=false;}};
    return;
   }
-  const info=await api();status.textContent='最近 14 天（台灣日期）｜'+info.from+' 至 '+info.today;
+  const info=await api();status.textContent='統計基準日（台灣）｜'+info.today;
   const a=e('section');a.append(e('h2','網站目前規模'));const cards=e('div'),lookup=directory();cards.className='stats-kpis';
   for(const [label,v,type,hint] of [['已註冊帳號',info.top.accounts,'players','查玩家 ID'],['固定團',info.top.teams,'teams',info.top.emptyTeams?'看團員 · '+n(info.top.emptyTeams)+' 團尚無團員':'看團名與團員'],['揪團群組',info.top.groups,null,'']]){
    const c=e(type?'button':'div');c.append(e('strong',n(v)),e('span',label));

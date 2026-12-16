@@ -64,6 +64,24 @@ const run=async()=>{
  const hourly=await call('GET',api+'?grain=hour&feature=bis',a);
  assert.equal(hourly.grain,'hour');assert.equal(hourly.trend.length,1);assert.equal(hourly.trend[0].seconds,38);
  const monthly=await call('GET',api+'?grain=month',a);assert.match(monthly.trend[0].day,/^\d{4}-\d{2}$/);
+ // Taiwan dates: multiple pages per browser, same browser across features, and 72-hour retention.
+ const offsetDay=i=>new Date(Date.parse(report.today)+i*86400000).toISOString().slice(0,10);
+ const yesterday=offsetDay(-1);
+ for(const date of ['2026-02-30','bad',offsetDay(1),offsetDay(-186)])await call('GET',api+'?date='+date,a,undefined,400);
+ await call('GET',api+'?date='+yesterday,b,undefined,403);
+ for(const date of [yesterday,offsetDay(-5)]){
+  for(const [feat,id,token] of [['bis','a','a'],['bis','b','a'],['bis','c','b'],['pool','d','b']]){
+   sql.prepare('INSERT INTO rn_usage_daily(day,feature,page_id,browser_day,seconds,errors,error_mask) VALUES(?,?,?,?,15,0,0)').run(date,feat,id.repeat(32),token.repeat(32));
+   sql.prepare('INSERT INTO rn_usage_hourly(period,feature,page_id,browser_day,seconds,errors) VALUES(?,?,?,?,15,0)').run(date+'T23',feat,id.repeat(32),token.repeat(32));
+  }
+ }
+ const picked=await call('GET',api+'?grain=hour&date='+yesterday,a);
+ assert.deepEqual(picked.trend,[{day:yesterday+'T23',browsers:2,opens:4,seconds:60,errors:0}]);
+ assert.deepEqual(picked.ranking[0],{feature:'bis',browsers:2,opens:3,seconds:45,errors:0});
+ const old=await call('GET',api+'?grain=hour&date='+offsetDay(-5),a);
+ assert.equal(old.trend.length,0);assert.deepEqual(old.ranking,picked.ranking);
+ const daily=await call('GET',api+'?grain=day&date='+yesterday+'&feature=pool',a);
+ assert.equal(daily.trend.length,2);assert.equal(daily.trend.at(-1).day,yesterday);assert.equal(daily.trend[0].opens,1);
  const f={kind:'issue',feature:'bis',title:'圖片沒有顯示',detail:'測試內容',browser:'b'.repeat(32),private:'不得列出'};
  await call('POST',api+'/feedback',null,f,403,'https://example.org');
  await call('POST',api+'/feedback',null,{...f,detail:'ABCDEFGH-IJKL-MNOP'},200);
