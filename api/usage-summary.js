@@ -63,19 +63,21 @@ export async function analyticsRoute(req,env,auth,bad){
    if(owner?.uid!==u.id)bad(403,'僅限網站管理員查詢');
    const x=await payload(req,bad,1024);
    if(!['players','teams'].includes(x?.kind)||!integer(x.page,100000)||typeof x.query!=='string'||x.query.length>64)bad(400,'請確認查詢條件');
-   const q=x.query.trim(), size=20;
+   const q=x.query.trim(), size=20, exact=x.exact===true;
    // Keep search text in the request body and never return internal keys or full profiles.
    const players=`WITH roster AS (
      SELECT id,ifnull(json_extract(prof,'$.ign'),'') AS ign,CASE WHEN json_type(prof,'$.world')='text' THEN json_extract(prof,'$.world') ELSE '' END AS world
      FROM users WHERE json_valid(prof)
-   ) SELECT ign,world FROM roster WHERE typeof(ign)='text' AND ign<>'' AND instr(lower(ign),lower(?))>0
+   ) SELECT r.ign,r.world,(SELECT json_group_array(json_object('name',t.name,'slot',m.slot))
+     FROM members m JOIN teams t ON t.id=m.team_id WHERE m.user_id=r.id) AS memberships
+     FROM roster r WHERE typeof(ign)='text' AND ign<>'' AND (CASE WHEN ? THEN ign=? COLLATE NOCASE ELSE instr(lower(ign),lower(?))>0 END)
      ORDER BY ign COLLATE NOCASE,world,id LIMIT ? OFFSET ?`;
    const teams=`SELECT t.name, (SELECT json_group_array(json_object(
-      'ign',coalesce(nullif(m.ign,''),CASE WHEN json_type(v.prof,'$.ign')='text' THEN json_extract(v.prof,'$.ign') ELSE '' END),'slot',m.slot,'leader',m.user_id=t.leader))
+      'ign',coalesce(nullif(m.ign,''),CASE WHEN json_type(v.prof,'$.ign')='text' THEN json_extract(v.prof,'$.ign') ELSE '' END),'slot',m.slot,'leader',m.user_id=t.leader,'profile',CASE WHEN json_type(v.prof,'$.ign')='text' THEN json_extract(v.prof,'$.ign') ELSE '' END))
       FROM members m LEFT JOIN users v ON v.id=m.user_id WHERE m.team_id=t.id) AS roster
-      FROM teams t WHERE instr(lower(t.name),lower(?))>0 ORDER BY t.name COLLATE NOCASE,t.id LIMIT ? OFFSET ?`;
-   const {results}=await db.prepare(x.kind==='teams'?teams:players).bind(q,size+1,x.page*size).all();
-   const rows=results.slice(0,size).map(r=>x.kind==='teams'?{name:r.name,members:JSON.parse(r.roster)}:{ign:r.ign,world:r.world});
+      FROM teams t WHERE (CASE WHEN ? THEN t.name=? COLLATE NOCASE ELSE instr(lower(t.name),lower(?))>0 END) ORDER BY t.name COLLATE NOCASE,t.id LIMIT ? OFFSET ?`;
+   const {results}=await db.prepare(x.kind==='teams'?teams:players).bind(exact?1:0,q,q,size+1,x.page*size).all();
+   const rows=results.slice(0,size).map(r=>x.kind==='teams'?{name:r.name,members:JSON.parse(r.roster)}:{ign:r.ign,world:r.world,teams:JSON.parse(r.memberships)});
    return {rows,more:results.length>size};
  }
  if(p==='/api/usage-summary/feedback'&&m==='GET'){
@@ -99,7 +101,7 @@ export async function analyticsRoute(req,env,auth,bad){
   const table=grain==='hour'?'rn_usage_hourly':'rn_usage_daily',stamp=grain==='hour'?'period':'day';
   const browser=grain==='month'?"day||':'||browser_day":'browser_day';
   const [top,features,trend,steps]=await Promise.all([
-   db.prepare('SELECT (SELECT COUNT(*) FROM users) AS accounts,(SELECT COUNT(*) FROM teams) AS teams,(SELECT COUNT(*) FROM pool_groups) AS groups').first(),
+   db.prepare('SELECT (SELECT COUNT(*) FROM users) AS accounts,(SELECT COUNT(*) FROM teams) AS teams,(SELECT COUNT(*) FROM teams t WHERE NOT EXISTS(SELECT 1 FROM members m WHERE m.team_id=t.id)) AS emptyTeams,(SELECT COUNT(*) FROM pool_groups) AS groups').first(),
    db.prepare("SELECT feature,COUNT(*) AS opens,COUNT(DISTINCT CASE WHEN day=? THEN browser_day END) AS today_browsers,COUNT(DISTINCT day||':'||browser_day) AS browser_days,SUM(seconds) AS seconds,SUM(errors) AS errors,SUM((error_mask & 1)>0) AS script_errors,SUM((error_mask & 2)>0) AS async_errors,SUM((error_mask & 4)>0) AS task_errors FROM rn_usage_daily WHERE day>=? GROUP BY feature ORDER BY opens DESC").bind(today,recent).all(),
    db.prepare('SELECT '+period+' AS day,COUNT(DISTINCT '+browser+') AS browsers,COUNT(*) AS opens,SUM(seconds) AS seconds,SUM(errors) AS errors FROM '+table+' WHERE '+stamp+'>=?'+sqlFeature+' GROUP BY '+period+' ORDER BY '+period+' ASC').bind(...args).all(),
    db.prepare('SELECT flow,SUM(started) AS started,SUM(done) AS done,SUM(failed) AS failed FROM rn_usage_flows WHERE day>=? GROUP BY flow').bind(recent).all()

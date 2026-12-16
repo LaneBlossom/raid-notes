@@ -47,6 +47,7 @@ function flowUI(info){
  return f;
 }
 function directory(){
+ let exact=false, initiated=false;
  const d=e('details'),form=e('form'),kind=e('select'),query=e('input'),go=e('button','查詢'),results=e('div'),msg=e('p'),nav=e('nav');
  d.className='directory';d.append(e('summary','查玩家 ID／固定團成員'),form,msg,results,nav);
  kind.setAttribute('aria-label','查詢類型');kind.append(new Option('玩家 ID','players'),new Option('固定團','teams'));
@@ -58,13 +59,24 @@ function directory(){
    query.placeholder=teams?'輸入團名，留空看全部':'輸入遊戲 ID，留空看全部';
    results.replaceChildren();nav.replaceChildren();msg.textContent='查詢中…';
    try{
-     const {rows,more}=await api('/directory',{kind:kind.value,query:query.value,page});if(id!==rev)return;
+     const {rows,more}=await api('/directory',{kind:kind.value,query:query.value,page,exact});if(id!==rev)return;
      msg.textContent=rows.length?(teams?'展開團名查看團員。':'僅列已填遊戲 ID 的帳號，同名不代表同一人。'):'找不到符合的資料。';
      for(const row of rows){
        const item=e('article');results.append(item);
-       if(!teams){item.append(e('strong',row.ign),e('span',row.world?' · '+row.world:''));continue;}
+       if(!teams){
+         item.append(e('strong',row.ign),e('span',row.world?' · '+row.world:''));
+         const links=e('div');links.className='directory-links';
+         for(const t of row.teams||[])links.append(jump('teams',t.name,t.name+' · '+t.slot));
+         item.append(links.childElementCount?links:e('div','沒有固定團紀錄'));continue;
+       }
        const team=e('details');team.append(e('summary',row.name+' · '+row.members.length+' 人'));item.append(team);
-       for(const m of row.members)team.append(e('div',[m.slot,m.ign||'未設定 ID',m.leader?'團長':''].filter(Boolean).join(' · ')));
+       if(exact)team.open=true;
+       if(!row.members.length)team.append(e('p','目前沒有團員。建立固定團後，第一位玩家選定位並加入前，人數會是 0。'));
+       for(const m of row.members){
+         const line=e('div');line.className='directory-links';
+         line.append(e('span',[m.slot,m.leader?'團長':''].filter(Boolean).join(' · ')));
+         line.append(m.profile?jump('players',m.profile,m.ign||m.profile):e('span',m.ign||'未設定 ID'));team.append(line);
+       }
      }
      if(page||more){
        const prev=e('button','上一頁'),next=e('button','下一頁');prev.disabled=!page;next.disabled=!more;
@@ -72,10 +84,20 @@ function directory(){
      }
    }catch(err){if(id===rev)msg.textContent=err.message;}
  }
- query.oninput=()=>{rev++;results.replaceChildren();nav.replaceChildren();msg.textContent='按 Enter 或「查詢」更新結果。'};
- form.onsubmit=ev=>{ev.preventDefault();show()};kind.onchange=()=>{query.value='';show()};
- d.ontoggle=()=>{if(d.open)show();else{rev++;query.value='';results.replaceChildren();nav.replaceChildren();msg.textContent='';}};
- return d;
+ function navigate(type,value='',move=true){
+   exact=Boolean(value);kind.value=type;query.value=value;initiated=true;d.open=true;show();
+   if(move){d.querySelector('summary').focus();d.scrollIntoView({block:'nearest'});}
+ }
+ function jump(type,value,label){
+   const b=e('button',label);b.type='button';b.className='directory-jump';
+   const tip=e('span',(type==='teams'?'查看固定團：':'查玩家 ID：')+value);tip.className='directory-tip';tip.setAttribute('aria-hidden','true');
+   b.setAttribute('aria-label',tip.textContent);b.append(tip);b.onclick=()=>navigate(type,value);
+   return b;
+ }
+ query.oninput=()=>{exact=false;rev++;results.replaceChildren();nav.replaceChildren();msg.textContent='按 Enter 或「查詢」更新結果。'};
+ form.onsubmit=ev=>{ev.preventDefault();exact=false;show()};kind.onchange=()=>navigate(kind.value,'',false);
+ d.ontoggle=()=>{if(d.open){if(!initiated)show();}else{initiated=false;exact=false;rev++;query.value='';results.replaceChildren();nav.replaceChildren();msg.textContent='';}};
+ return {element:d,navigate};
 }
 async function load(){
  const root=$('#statsRoot'), status=$('#statsStatus');root.replaceChildren();
@@ -90,7 +112,13 @@ async function load(){
    return;
   }
   const info=await api();status.textContent='最近 14 天（台灣日期）｜'+info.from+' 至 '+info.today;
-  const a=e('section');a.append(e('h2','網站目前規模'));const cards=e('div');cards.className='stats-kpis';for(const [label,v] of [['已註冊帳號',info.top.accounts],['固定團',info.top.teams],['揪團群組',info.top.groups]]){const c=e('div');c.append(e('strong',n(v)),e('small',label));cards.append(c);}a.append(cards,directory());
+  const a=e('section');a.append(e('h2','網站目前規模'));const cards=e('div'),lookup=directory();cards.className='stats-kpis';
+  for(const [label,v,type,hint] of [['已註冊帳號',info.top.accounts,'players','查玩家 ID'],['固定團',info.top.teams,'teams',info.top.emptyTeams?'看團員 · '+n(info.top.emptyTeams)+' 團尚無團員':'看團名與團員'],['揪團群組',info.top.groups,null,'']]){
+   const c=e(type?'button':'div');c.append(e('strong',n(v)),e('span',label));
+   if(type){c.type='button';c.className='stats-directory-card';c.append(e('small',hint));c.onclick=()=>lookup.navigate(type);}
+   cards.append(c);
+  }
+  a.append(cards,lookup.element);
   const b=e('section');b.append(e('h2','各功能用量（近 14 天）'),e('p','前景秒數只計前景操作。每瀏覽器日平均把同一瀏覽器同一天的多次開啟合起來；使用不同裝置不會合併成同一玩家。'));
   b.append(info.features.length?table(['功能','今天活躍瀏覽器','開啟','每次平均秒數','每瀏覽器日平均秒數','錯誤'],info.features.map(r=>[labels[r.feature]||r.feature,n(r.today_browsers),n(r.opens),n(Math.round(r.seconds/Math.max(1,r.opens))),n(Math.round(r.seconds/Math.max(1,r.browser_days))),n(r.errors)])):e('p','剛開始收集，還沒有使用紀錄。'));
   const inbox=e('section');root.append(a,trendUI(info),b,flowUI(info),inbox);
