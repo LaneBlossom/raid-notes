@@ -20,17 +20,23 @@ function dialog(title,cls=''){
  d.setAttribute('aria-labelledby',heading.id);d.append(h);document.body.append(d);
  d.addEventListener('close',()=>d.remove(),{once:true});return d;
 }
-function renderRows(rows,own=null){
- const wrap=el('div',null,'rns-timeline');
+function renderRows(rows,own=null,native=false){
+ const wrap=el('div',null,native?'tl rns-timeline':'rns-timeline');
+ if(native)wrap.setAttribute('aria-label','分享時間軸');
  for(const r of rows){
-  const row=el('article',null,'rns-row'), data=el('div');row.append(el('time',r.time),data);
-  data.append(el('strong',r.name));
-  if(r.plan)data.append(el('p',r.plan,'rns-body'));
+  const row=el('article',null,native?'row plain rns-native-row':'rns-row'), data=el('div',null,native?'body':undefined);row.append(el('time',r.time),data);
+  data.append(el(native?'h3':'strong',r.name,native?'mech':undefined));
+  if(r.plan){
+   if(native){const plan=el('div',null,'chips');plan.append(el('span','減傷安排','rns-detail-label'),el('span',r.plan,'chip rns-plan'));data.append(plan);}
+   else data.append(el('p',r.plan,'rns-body'));
+  }
   if(r.pos)data.append(el('p','站位：'+r.pos,'rns-body'));
+  const figures=native?el('div',null,'rns-figures'):data;
   for(const src of r.images||[]){
    if(!/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(src))continue;
-   const i=el('img');i.alt=r.name+'・附圖';i.src=src;i.loading='lazy';data.append(i);
+   const i=el('img');i.alt=r.name+'・附圖';i.src=src;i.loading='lazy';figures.append(i);
   }
+  if(native&&figures.childElementCount){const d=el('details',null,'rns-illustrations');d.append(el('summary','查看站位圖（'+figures.childElementCount+' 張）'),figures);data.append(d);}
   if(own){
    const d=el('details');d.append(el('summary','我的加註'+(own.annotations?.[r.id]?'（已填）':'')));
    const l=el('label','個人減傷或提醒'),n=el('textarea'),state=el('p',null,'rns-status');state.setAttribute('role','status');n.maxLength=900;n.rows=2;n.value=own.annotations?.[r.id]||'';l.append(n);
@@ -102,7 +108,7 @@ function titleHeader(name,meta){
 async function view(){
  const main=$('#rnsMain');if(!main)return;
  const q=new URLSearchParams(location.search),share=q.get('share'),id=q.get('note'),status=$('#rnsStatus');
- const obj=new URLSearchParams(share?{share}:id?{note:id}:{});document.body.classList.add('rns-view');
+ document.body.classList.add('rns-view');
  if(q.has('mine')&&!share&&!id){
   const title='帳號筆記';
   document.title=title+'｜Raid Notes';
@@ -121,12 +127,15 @@ async function view(){
    const star=btn('☆ 存到我的筆記',async()=>{
     if(!current()?.code){say(status,'先登入，再回這個連結收藏。');status.append(' ',authLink());return;}
     star.disabled=true;
-    try{const r=await api('note-shares/'+share+'/save','POST');star.textContent='★ 已收藏';say(status,'已另存「'+r.note.title+'」，不會覆蓋其他筆記。');status.append(' ',noteLink(r.note));}
+    try{const r=await api('note-shares/'+share+'/save','POST');star.textContent='★ 已收藏';star.onclick=()=>location.assign(href('note',r.note.id));say(status,'已另存「'+r.note.title+'」，不會覆蓋其他筆記。');status.append(' ',noteLink(r.note));}
     catch(e){say(status,e.message,true)}finally{star.disabled=false;}
    },true);h.append(star);
    if(current()?.code)api('saved-note-shares').then(({notes})=>{const x=notes.find(n=>n.source===share);if(x){star.textContent='★ 已收藏';star.onclick=()=>location.assign(href('note',x.id));}}).catch(()=>{});
   }else h.append(btn('改名',()=>{const d=dialog('改筆記名稱'),i=el('input'),l=el('label','名稱'),feedback=el('p',null,'rns-status');i.maxLength=100;i.value=s.title;l.append(i);d.append(l,btn('儲存',async()=>{try{const r=await api('saved-note-shares/'+id,'PATCH',{title:i.value});h.querySelector('h1').textContent=r.title;document.title=r.title+'｜Raid Notes';d.close();say(status,'已改名，原署名不變。');}catch(e){say(feedback,e.message,true)}},true),feedback);d.showModal();i.select();}));
-  main.replaceChildren(h,renderRows(s.rows,id?s:null));say(status,'');
+  const section=el('section',null,'group rns-native-group');
+  section.append(el('h2','時間軸','gtitle'),el('p',share?'這是作者分享的唯讀版本，不會變更你原有的筆記。':'這是你的私人收藏；個人加註只有你看得到。','rns-muted'));
+  section.append(s.rows.length?renderRows(s.rows,id?s:null,true):el('p','這份筆記沒有時間軸條目。'));
+  main.replaceChildren(h,section);h.after(status);say(status,'');
  }catch(e){say(status,e.message,true);if(e.status===401)status.append(' ',authLink());}
 }
 if(window.RaidNoteSnapshot||$('#rnsMain')){

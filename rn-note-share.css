@@ -6,3 +6,18 @@
 .rns-dialog :is(input:not([type="checkbox"]),textarea),.rns-view textarea{font:inherit;box-sizing:border-box;width:100%;padding:7px 10px;border:1px solid var(--rns-line);color:var(--rns-ink);background:var(--rns-paper);border-radius:7px}.rns-dialog label,.rns-view label{display:grid;gap:4px}.rns-dialog .rns-check{display:flex;gap:8px;align-items:center}.rns-dialog details{margin:10px 0}.rns-dialog summary,.rns-view summary{cursor:pointer}.rns-dialog{width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid var(--rns-line);border-radius:12px;background:var(--rns-paper);color:var(--rns-ink);padding:16px;font:16px/1.5 system-ui,sans-serif}.rns-dialog::backdrop{background:#06182777}.rns-dialog h2{margin:0}.rns-shelf{width:min(400px,calc(100vw - 24px));height:calc(100dvh - 24px);margin:12px 12px 12px auto}.rns-list{margin:6px 0;padding:0;list-style:none}.rns-list li{padding:9px 0;border-top:1px solid var(--rns-line)}.rns-list li a{display:block}.rns-rail{position:fixed;z-index:46;right:9px;top:44%;padding:5px;font-size:.85rem;width:47px;font-weight:650}
 .rns-timeline{display:grid;gap:8px}.rns-row{display:grid;grid-template-columns:min(4.5rem,28%) minmax(0,1fr);gap:9px;padding:10px 13px;border:1px solid var(--rns-line);background:var(--rns-paper);border-radius:9px}.rns-row time{font-variant-numeric:tabular-nums;font-weight:700;color:var(--rns-blue)}.rns-row .rns-body{white-space:pre-wrap;overflow-wrap:anywhere;margin:2px 0}.rns-row img{display:block;max-width:100%;max-height:min(56vh,500px);width:auto;height:auto;object-fit:contain;border-radius:6px;margin:7px 0}.rns-row details{margin-top:7px}.rns-row textarea{display:block;margin-bottom:5px}
 @media(max-width:650px){.rns-wrap{padding:12px 12px 70px}.rns-rail{top:auto;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;min-width:92px}.rns-shelf{margin:auto 0 0;width:100%;max-width:none;height:auto;max-height:72dvh;border-radius:12px 12px 0 0}.rns-row{grid-template-columns:3rem minmax(0,1fr);padding:8px;gap:6px}}
+
+/* Read-only adapter uses the same timeline nodes and CSS as the native sheet. */
+.rns-view .rns-wrap{padding:clamp(16px,3vw,30px) 16px 72px;max-width:900px;box-sizing:border-box}
+.rns-view .rns-heading{position:static;background:var(--panel,Canvas);border:1px solid var(--line,GrayText);border-inline-start:4px solid var(--self,var(--accent));border-radius:10px;padding:18px;margin-bottom:18px}
+.rns-view .rns-heading h1{overflow-wrap:anywhere}
+.rns-view .rns-status:empty{display:none}
+.rns-native-group .gtitle{font-size:1rem;margin:0}
+.rns-native-group .rns-muted{margin:0 0 12px}
+.rns-native-row .mech,.rns-native-row p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.rns-native-row .chip.rns-plan{display:inline-block;white-space:pre-wrap;overflow-wrap:anywhere}
+.rns-native-row .rns-detail-label{align-self:center;color:var(--muted);font-weight:700;font-size:.83rem}
+.rns-figures{display:grid;gap:8px;padding-top:8px}
+.rns-figures img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px}
+.rns-illustrations summary{cursor:pointer;color:var(--self,var(--accent));padding:4px 0}
+@media(max-width:480px){.rns-view .rns-wrap{padding-inline:12px}.rns-view .rns-heading{padding:12px;gap:.6rem}.rns-view .rns-heading button{margin:0}}

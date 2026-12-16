@@ -231,10 +231,24 @@ def admin_with_site_theme(html, source):
     return html.replace('</head>',theme+'<link rel="stylesheet" href="rn-admin-theme.css?v=1"></head>',1)
 
 
+def shared_note_view(html, source, output):
+    from gnav import bar
+    # Share the sheet's styling and navigation, but never run its saved-state editor.
+    sheet=(source/'m8s.html').read_text(encoding='utf-8-sig')
+    base_css=re.search(r'<style>([\s\S]*?)</style>',sheet)[1]
+    (output/'rn-share-timeline.css').write_text(base_css,encoding='utf-8')
+    theme=(source/'theme_head.html').read_text(encoding='utf-8')
+    head=theme+'<link rel="stylesheet" href="rn-share-timeline.css?v=1"><link rel="stylesheet" href="nav_shared.css?v=1">'
+    html=html.replace('<link rel="stylesheet" href="rn-note-share.css',head+'<link rel="stylesheet" href="rn-note-share.css',1)
+    return merge_timeline_nav(bar(html,'note-share.html'))
+
+
 def install(source, output):
     (output/ASSET).write_bytes((source/ASSET).read_bytes())
     for name in ("note-share.html","rn-note-share.js","rn-note-share.css","rn-usage.js","admin-stats.html","rn-stats-admin.js","rn-stats-trend.css","usage-privacy.html","feedback.html","rn-feedback.js","rn-direct-guide.js","rn-direct-guide.css"):
         (output/name).write_bytes((source/name).read_bytes())
+    share=output/'note-share.html'
+    share.write_text(shared_note_view(share.read_text(encoding='utf8'), source, output),encoding='utf8',newline='\n')
     admin=output/'admin-stats.html'
     admin.write_text(admin_with_site_theme(admin.read_text(encoding='utf8'), source),encoding='utf8',newline='\n')
     (output/'rn-admin-theme.css').write_bytes((source/'rn-admin-theme.css').read_bytes())
