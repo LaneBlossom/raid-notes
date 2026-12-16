@@ -167,6 +167,23 @@ def public_duty_entries(html, name):
     return html
 
 
+def add_context_feedback(html, name):
+    feature={'sched.html':'team','pool.html':'pool','bis-check.html':'bis','bis.html':'bis',
+             'guides.html':'guides','note-share.html':'shared-notes','me.html':'profile'}.get(name)
+    if 'id="ed-import"' in html and name!='m8s-tour.html':
+        feature='timeline'
+        for old,new in [
+          ('填好後可以匯出分享碼給隊友匯入。設定只存在你自己的瀏覽器。','填好後按「分享連結」，隊友打開就能看，也可以收藏成自己的版本。'),
+          ('分享碼和檔案都會帶上標籤。','下載備份檔會保留自訂標籤。'),
+          ('分享碼和檔案都會帶上站位。','分享連結與備份檔都會保留站位。'),
+          ('隊友匯入時一看就知道。分享碼和檔案都會帶上。','方便你之後回頭核對；下載備份檔會保留打法來源。'),
+          ('分享碼只帶文字，要連圖片一起給請用「下載成檔案」。','分享連結預設帶圖；想自己備份則用「下載備份檔」。')
+        ]:html=html.replace(old,new)
+    if not feature or 'class="rn-context-report"' in html:return html
+    report=f'<footer class="rn-context-report" style="max-width:1080px;margin:20px auto 38px;padding:0 16px;font:14px/1.55 system-ui;text-align:right"><a href="feedback.html?feature={feature}" style="color:var(--muted,CanvasText);text-underline-offset:3px">回報這頁問題／提建議</a></footer>'
+    return html.replace('</body>',report+'</body>',1) if '</body>' in html else html+'\n'+report+'\n'
+
+
 def install(source, output):
     (output/ASSET).write_bytes((source/ASSET).read_bytes())
     for name in ("note-share.html","rn-note-share.js","rn-note-share.css","rn-usage.js","admin-stats.html","rn-stats-admin.js","usage-privacy.html","feedback.html","rn-feedback.js","rn-direct-guide.js","rn-direct-guide.css"):
@@ -175,10 +192,10 @@ def install(source, output):
         t=f.read_text(encoding='utf-8-sig')
         if LINK in t or '<link rel="stylesheet" href="rn_ui.css">' in t or '<link rel="stylesheet" href="rn_ui.css?v=timeline1">' in t:
             new=re.sub(r'<link rel="stylesheet" href="rn_ui\.css(?:\?v=timeline1)?">',LINK,merge_timeline_nav(t),count=1)
-            new=public_duty_entries(add_usage_summary(share_sheet_ui(new,f.name),f.name),f.name)
+            new=add_context_feedback(public_duty_entries(add_usage_summary(share_sheet_ui(new,f.name),f.name),f.name),f.name)
             if new!=t:
                 f.write_text(new,encoding="utf-8",newline="\n")
             continue
-        new=public_duty_entries(add_usage_summary(share_sheet_ui(apply_ui(t,f.name),f.name),f.name),f.name)
+        new=add_context_feedback(public_duty_entries(add_usage_summary(share_sheet_ui(apply_ui(t,f.name),f.name),f.name),f.name),f.name)
         if new!=t:
             f.write_text(new,encoding='utf-8',newline='\n')

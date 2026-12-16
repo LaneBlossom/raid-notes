@@ -227,5 +227,10 @@
   }
   window.RaidNotesFeedback = Object.freeze({mount});
   const form = document.getElementById('rn-feedback-form');
+  if(form){
+    const prefill=new URLSearchParams(location.search).get('feature');
+    if(prefill&&valid(features,prefill))form.elements.feature.value=prefill;
+  }
+
   if (form) installPublic(form);
 })();
