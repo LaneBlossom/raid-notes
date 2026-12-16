@@ -65,3 +65,8 @@ body .gearcheck :is(button,a).rn-ui-button{min-block-size:var(--rn-action-min)!i
 .rn-timeline-mobile{--c:var(--accent,var(--gn-a,var(--fg)))}
 .rn-timeline-mobile-groups{padding:0 8px 6px}
 .rn-timeline-mobile-groups>:is(.dc,.gn-dc):last-child{margin-bottom:2px}
+
+/* Timeline entry uses the same icon/caption conventions as adjacent header items. */
+.rn-timeline-nav > :is(.nb,.gn-nb) > .ic,
+.rn-timeline-mobile > summary > .ic{flex:none;color:var(--c,var(--fg));align-self:center}
+.rn-timeline-mobile > summary > :is(.nen,.gn-nen){white-space:nowrap}

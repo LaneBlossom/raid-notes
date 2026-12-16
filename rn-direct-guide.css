@@ -1,0 +1,38 @@
+.rn-direct-guide {
+  grid-column: 1 / -1;
+  min-width: 0;
+  max-width: min(calc(100% - 12px), 72rem);
+  margin: .75rem 0;
+  padding: .75rem 1rem;
+  border: 1px solid var(--line, GrayText);
+  border-inline-start: 4px solid var(--gn-a, LinkText);
+  border-radius: 8px;
+  color: var(--fg, CanvasText);
+  background: var(--panel, var(--box, Canvas));
+  box-sizing: border-box;
+  font: inherit;
+  line-height: 1.45;
+}
+.rn-direct-guide .rn-guide-head, .rn-direct-guide .rn-guide-controls {
+  display: flex;
+  align-items: center;
+  gap: .4rem .65rem;
+  flex-wrap: wrap;
+}
+.rn-direct-guide .rn-guide-head { justify-content: space-between; }
+.rn-direct-guide .rn-guide-label { font-size: .875rem; font-weight: 700; margin: 0; }
+.rn-direct-guide h2 { font-size: 1.15rem; line-height: 1.35; margin: .3rem 0; }
+.rn-direct-guide h2, .rn-guide-mark, #short { scroll-margin-top: 5.5rem; }
+.rn-direct-guide .rn-guide-desc { font-size: .95rem; margin: .25rem 0 .6rem; }
+.rn-direct-guide button { min-height: 2.2rem; padding: .2rem .65rem; font: inherit; cursor: pointer; }
+.rn-direct-guide button[data-rn-guide="next"] { font-weight: 750; }
+.rn-direct-guide .rn-guide-video { font-size: .875rem; text-decoration: underline; }
+.rn-direct-guide :is(button, a):focus-visible, .rn-direct-guide h2:focus-visible {
+  outline: 2px solid var(--gn-a, LinkText); outline-offset: 2px;
+}
+.rn-direct-guide [hidden] { display: none !important; }
+.rn-guide-mark { outline: 2px solid var(--gn-a, LinkText); outline-offset: 2px; }
+@media (max-width: 560px) {
+  .rn-direct-guide { max-width: 100%; padding: .65rem .75rem; }
+  .rn-direct-guide button { min-height: 2.75rem; }
+}

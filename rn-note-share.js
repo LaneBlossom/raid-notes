@@ -85,13 +85,15 @@ async function compose(){
  form.onsubmit=async event=>{
    event.preventDefault();if(submit.disabled)return;if(photos.checked&&count>8){say(stat,'最多 8 張圖。可取消帶圖，或先減少要發出的圖片。',true);return;}
    submit.disabled=true;say(stat,'準備分享連結…');
+   dispatchEvent(new CustomEvent('rn-flow',{detail:{flow:'note_share',phase:'started'}}));
    try{
     const payload=await Promise.all(rows.map(async r=>({...r,images:photos.checked?await Promise.all(r.images.map(toJpeg)):[]})));
     const r=await api('note-shares','POST',{title:title.value,duty:config.duty,rows:payload,...(config.teamId?{teamId:config.teamId}:{})});
+    dispatchEvent(new CustomEvent('rn-flow',{detail:{flow:'note_share',phase:'done'}}));
     if(!d.open)return;const link=new URL(href('share',r.id),location.href).href, out=el('input'), l=el('label','分享網址'), a=el('a','開啟分享頁');
     out.readOnly=true;out.value=link;l.append(out);a.href=link;form.hidden=true;say(stat,'連結已建立。');
     d.append(l,btn('複製連結',async()=>{try{await navigator.clipboard.writeText(link);say(stat,'連結已複製。')}catch{out.select();say(stat,'網址已選取，請複製。')}}),a);out.focus();out.select();
-   }catch(error){say(stat,error.message,true);submit.disabled=false;}
+   }catch(error){dispatchEvent(new CustomEvent('rn-flow',{detail:{flow:'note_share',phase:'failed'}}));say(stat,error.message,true);submit.disabled=false;}
  };
 }
 function titleHeader(name,meta){
