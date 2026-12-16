@@ -241,10 +241,6 @@ def page_a():
   </div>
   <h2 class="sec">版主整理<small>FEATURED</small></h2>
   <div class="feat">{feat}</div>
-  <h2 class="sec">使用說明<small>HOW TO USE</small></h2>
-  <ul class="notes">
-    {NOTES}
-  </ul>
   {credits}
 </main>
 {FOOT}
@@ -324,11 +320,6 @@ def page_b():
   </div>
   <h2 class="sec">版主整理<small>FEATURED</small></h2>
   <div class="feat">{feat_b}</div>
-  <h2 class="sec">使用說明<small>README.TXT</small></h2>
-  <div class="win"><div class="tb">README.TXT</div>
-  <ul class="notes">
-    {NOTES}
-  </ul></div>
   {credits}
 </main>
 {FOOT}
@@ -509,11 +500,6 @@ def page_c():
   </div>
   <h2 class="sec"><img src="{IMG}cry2.webp" alt="" aria-hidden="true">版主整理<small>FEATURED</small></h2>
   <div class="feat">{feat}</div>
-  <h2 class="sec"><img src="{IMG}cry3.webp" alt="" aria-hidden="true">使用說明<small>HOW TO USE</small></h2>
-  <div class="notes-w"><img class="peek" src="{IMG}pose4.webp" alt="" aria-hidden="true" loading="lazy">
-  <ul class="notes">
-    {NOTES}
-  </ul></div>
   {credits}
 </main>
 {FOOT}

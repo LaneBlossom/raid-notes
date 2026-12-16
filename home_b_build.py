@@ -151,13 +151,6 @@ html = f'''<!doctype html>
   </div>
   <h2 class="sec">版主整理<small>FEATURED</small></h2>
   <div class="feat">{feat_b}</div>
-  <h2 class="sec">使用說明<small>README.TXT</small></h2>
-  <div class="win"><div class="tb">README.TXT</div>
-  <ul class="notes">
-    <li><b>版主筆記</b>是作者自己隊伍的減傷軸、站位和打法；<b>空白筆記</b>只有 Boss 技能時間軸和機制標籤，減傷、站位留給你自己填。</li>
-    <li>版主筆記的減傷軸是照作者隊伍的組成排的，拿去用的話記得依你們的隊伍重新調整。</li>
-    <li>小抄裡按「編輯減傷」就能改每個人放的技能，也能寫筆記、貼圖；改好的內容可以<b>匯出</b>成分享碼或檔案給隊友<b>匯入</b>。</li>
-  </ul></div>
   {credits}
 </main>
 <footer>FINAL FANTASY XIV © SQUARE ENIX CO., LTD. All Rights Reserved. 個人非商業筆記。</footer>
