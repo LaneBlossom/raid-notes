@@ -274,9 +274,12 @@ def admin_with_site_theme(html, source):
     check='if(!/^(future|pixel|crystal)$/.test(k))k="future";'
     assert theme.count(check)==1
     theme=theme.replace(check,'k="future";',1)
+    pref='if(t!=="light"&&t!=="dark")t="auto";'
+    assert theme.count(pref)==1
+    theme=theme.replace(pref,'t="dark";try{if(localStorage.getItem("rn-admin-theme")==="light")t="light"}catch(e){}',1)
     html=html.replace('<body class="rng-page">','<body class="rng-page rn-admin">',1)
     assert 'class="rng-page rn-admin"' in html
-    return html.replace('</head>',theme+'<link rel="stylesheet" href="rn-admin-theme.css?v=1"></head>',1)
+    return html.replace('</head>',theme+'<link rel="stylesheet" href="rn-admin-theme.css?v=2"></head>',1)
 
 
 def shared_note_view(html, source, output):

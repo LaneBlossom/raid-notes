@@ -44,21 +44,23 @@ function rankingUI(info){
 }
 function trendUI(data){
  const area=e('section'),widget=e('div'),form=e('form');
- area.className='stats-trend';area.append(e('h2','使用趨勢'));
+ area.id='stats-trend';area.className='stats-trend';area.append(e('h2','使用趨勢'));
  const select=(name,items,selected)=>{const l=e('label',name),s=e('select');s.setAttribute('aria-label',name);for(const [k,t] of Object.entries(items)){const o=e('option',t);o.value=k;o.selected=k===selected;s.append(o);}l.append(' ',s);form.append(l);return s;};
  const period=select('期間',periodNames,data.grain||'day');
  const date=e('input'),dateText=e('span'),dateLabel=e('label');
- date.type='date';date.required=true;date.max=data.today;date.min=data.cutoff;date.value=data.date||data.today;
+ date.type='date';date.required=true;date.max=data.today;date.min=data.firstRecordedDay||data.cutoff;date.value=data.date||data.today;
  dateLabel.append(dateText,date);form.append(dateLabel);
  const feature=select('功能',{all:'全部功能',...labels},data.feature||'all');
  const metric=select('指標',metricNames,'browsers');
  area.append(form,widget);form.onsubmit=ev=>ev.preventDefault();
  let current=data,rev=0;
+ if(data.firstRecordedDay===data.today&&data.grain==='day')period.value='hour';
  function caption(){dateText.textContent=period.value==='hour'?'台灣日期':'截至（台灣）';}
  function draw(){
   widget.replaceChildren();caption();
   if(!current?.ranking){widget.append(e('p','統計服務更新中，請稍後重新整理。'));return;}
   const {grain,date:day,from,trend}=current,key=metric.value;
+  const since=e('p',current.firstRecordedDay?'最早紀錄（台灣）：'+current.firstRecordedDay:'目前沒有使用紀錄。');since.className='trend-range';widget.append(since);
   const valueName=grain==='month'&&key==='browsers'?'瀏覽器日':metricNames[key];
   const range=grain==='hour'?day:from+' 至 '+day;
   const title=e('h3',range+' · '+(labels[current.feature]||'全部功能')+' · '+valueName);
@@ -100,13 +102,13 @@ function trendUI(data){
    const p=new URLSearchParams({grain:period.value,date:date.value});
    if(feature.value!=='all')p.set('feature',feature.value);
    const next=await api('?'+p);
-   if(id===rev){current=next;date.min=next.cutoff;date.max=next.today;draw();}
+   if(id===rev){current=next;date.min=next.firstRecordedDay||next.cutoff;date.max=next.today;draw();}
   }catch(err){
    if(id!==rev)return;
    const retry=e('button','重試');retry.onclick=refresh;widget.replaceChildren(e('p',err.message),retry);
   }
  }
- period.onchange=feature.onchange=date.onchange=refresh;metric.onchange=()=>{if(current)draw()};draw();return area;
+ period.onchange=feature.onchange=date.onchange=refresh;metric.onchange=()=>{if(current)draw()};if(period.value===data.grain)draw();else refresh();return area;
 }
 function flowUI(info){
  const f=e('section');f.append(e('h2','流程卡點與錯誤'),e('p','確定失敗和沒有完成分開算。沒有完成可能是看完離開、沒選到合適的裝或網路中斷，不直接當成 Bug。'));
@@ -182,7 +184,7 @@ async function load(){
    f.onsubmit=async ev=>{ev.preventDefault();b.disabled=true;try{await api('/activate',{code:i.value});try{localStorage.setItem('rn-usage-role-epoch',String(Date.now()))}catch{}i.value='';await load();}catch(err){status.textContent=err.message;b.disabled=false;}};
    return;
   }
-  const info=await api();status.textContent='統計基準日（台灣）｜'+info.today;
+  const info=await api();status.textContent='統計基準日（台灣）｜'+info.today;const trendJump=e('a','看統計圖表');trendJump.href='#stats-trend';status.append(' · ',trendJump);
   const a=e('section');a.append(e('h2','網站目前規模'));const cards=e('div'),lookup=directory();cards.className='stats-kpis';
   for(const [label,v,type,hint] of [['已註冊帳號',info.top.accounts,'players','查玩家 ID'],['固定團',info.top.teams,'teams',info.top.emptyTeams?'看團員 · '+n(info.top.emptyTeams)+' 團尚無團員':'看團名與團員'],['揪團群組',info.top.groups,null,'']]){
    const c=e(type?'button':'div');c.append(e('strong',n(v)),e('span',label));
@@ -198,5 +200,12 @@ async function load(){
 }
 window.addEventListener('storage',ev=>{if(ev.key==='raid-notes-sched'||ev.key===null){let prior;try{prior=JSON.parse(ev.oldValue)?.me?.code}catch{}if(!ev.key||prior!==auth())location.reload()}});
 window.addEventListener('pageshow',ev=>{if(ev.persisted)location.reload()});
+const themeButton=$('#adminTheme');
+if(themeButton){
+ const root=document.documentElement;
+ const paint=()=>{themeButton.textContent=root.dataset.theme==='dark'?'切換淺色':'切換深色';};
+ themeButton.onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('rn-admin-theme',root.dataset.theme)}catch{}paint();};
+ paint();
+}
 load();
 })();

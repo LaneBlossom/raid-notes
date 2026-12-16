@@ -19,8 +19,8 @@ function boot({state,answer,search='',opt=false,qa=false}={}){
   return {ok:true};
  };
  runInNewContext(js,{window,document,navigator:{onLine:true},URLSearchParams,location:{hostname:'localhost',pathname:'/bis-check.html',search},crypto,Date:FakeDate,AbortController,clearTimeout:()=>{},localStorage:fake(store),sessionStorage:fake(new Map(qa?[['rn-usage-qa','1']]:[])),fetch,setTimeout:(f,ms)=>timer.push([f,ms]),setInterval:()=>{}});
- return {requests,deliver,account, async advance(){
-   clock+=1400;for (const [f,ms] of timer.splice(0))if(ms<2000)f();
+ return {requests,deliver,account, async advance(ms=1400){
+   clock+=ms;for (const [f,ms] of timer.splice(0))if(ms<2000)f();
    await new Promise(resolve=>setImmediate(resolve));
  }};
 }
@@ -35,4 +35,9 @@ for(const answer of [false,null,true]){
 }
 const anon=boot();anon.account('late-admin');await anon.advance();assert.deepEqual(anon.requests.map(([x])=>x),['eligibility']);
 const signedOut=boot();await signedOut.advance();assert.deepEqual(signedOut.requests.map(([x])=>x),['event']);
+const returning=boot({state:'visitor',answer:true});await returning.advance();
+const first=JSON.parse(returning.requests.find(([x])=>x==='event')[1].body).page;
+await returning.advance(30000);returning.deliver('focus');await returning.advance(32000);returning.deliver('focus');await returning.advance();
+const visits=returning.requests.filter(([x])=>x==='event').map(([_,cfg])=>JSON.parse(cfg.body).page);
+assert(visits.length>=2);assert(visits.every(page=>page===first));
 console.log('Owner/visitor eligibility, fail-closed behavior, legacy opt-out and QA exclusion PASS');

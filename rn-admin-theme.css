@@ -1,6 +1,6 @@
 /* Admin presentation only: reuse the site's future palette and brightness. */
 .rng-page.rn-admin{--admin-ink:var(--st-fg,var(--accent));color:var(--fg);background-color:var(--bg)}
-.rn-admin>header{padding-inline:max(14px,calc((100% - 1110px)/2));background:var(--panel);box-shadow:0 1px 12px var(--glow,transparent)}
+.rn-admin>header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-inline:max(14px,calc((100% - 1110px)/2));background:var(--panel);box-shadow:0 1px 12px var(--glow,transparent)}
 .rn-admin>main{max-width:1140px;box-sizing:border-box;padding-inline:clamp(14px,3vw,28px)}
 .rn-admin h1{letter-spacing:.025em}
 .rn-admin h2{display:flex;align-items:center;gap:9px}
@@ -20,5 +20,8 @@
 .rn-admin .stats-bar{background:var(--chip)}
 .rn-admin .stats-bar i{background:var(--accent)}
 .rn-admin .rng-k{max-width:65ch}
+.rn-admin #stats-trend{scroll-margin-top:20px}
+.rn-admin .trend-range{color:var(--muted);margin:2px 0 9px}
+.rn-admin .trend-readout strong,.rn-admin .trend-rank strong{color:var(--admin-ink)}
 @media(max-width:360px){.rn-admin .stats-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 

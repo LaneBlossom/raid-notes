@@ -37,7 +37,7 @@ function refreshRole(){
  if(account===null)return Date.now()-initial>=1200;
  if(Date.now()<validUntil)return allowed;
  if(waiting||Date.now()<retryAt)return false;
- allowed=false;waiting=true;reset();
+ allowed=false;waiting=true;visibleAt=null;
  const request=++revision,controller=new AbortController();
  const timeout=setTimeout(()=>controller.abort(),5000);
  fetch(endpoint.replace(/event$/,'eligibility'),{method:'GET',mode:'cors',credentials:'omit',headers:{Authorization:'Bearer '+account},cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal})
@@ -46,6 +46,8 @@ function refreshRole(){
  .then(answer=>{
   clearTimeout(timeout);if(request!==revision)return;
   waiting=false;allowed=answer===true;
+  if(answer===false)reset();
+  if(answer===false)reset();
   if(typeof answer==='boolean')validUntil=Date.now()+(allowed?60000:300000);
   else retryAt=Date.now()+5000;
   if(allowed&&document.visibilityState==='visible')emit(true);

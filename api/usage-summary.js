@@ -117,19 +117,20 @@ export async function analyticsRoute(req,env,auth,bad,authorizeUser){
   const period=grain==='hour'?'period':grain==='month'?"substr(day,1,7)":'day';
   const table=grain==='hour'?'rn_usage_hourly':'rn_usage_daily',stamp=grain==='hour'?'period':'day';
   const browser=grain==='month'?"day||':'||browser_day":'browser_day';
-  const [top,features,trend,steps,ranking]=await Promise.all([
+  const [top,features,trend,steps,ranking,coverage]=await Promise.all([
    db.prepare('SELECT (SELECT COUNT(*) FROM users) AS accounts,(SELECT COUNT(*) FROM teams) AS teams,(SELECT COUNT(*) FROM teams t WHERE NOT EXISTS(SELECT 1 FROM members m WHERE m.team_id=t.id)) AS emptyTeams,(SELECT COUNT(*) FROM pool_groups) AS groups').first(),
    db.prepare("SELECT feature,COUNT(*) AS opens,COUNT(DISTINCT CASE WHEN day=? THEN browser_day END) AS today_browsers,COUNT(DISTINCT day||':'||browser_day) AS browser_days,SUM(seconds) AS seconds,SUM(errors) AS errors,SUM((error_mask & 1)>0) AS script_errors,SUM((error_mask & 2)>0) AS async_errors,SUM((error_mask & 4)>0) AS task_errors FROM rn_usage_daily WHERE day>=? GROUP BY feature ORDER BY opens DESC").bind(today,recent).all(),
    db.prepare('SELECT '+period+' AS day,COUNT(DISTINCT '+browser+') AS browsers,COUNT(*) AS opens,SUM(seconds) AS seconds,SUM(errors) AS errors FROM '+table+' WHERE '+stamp+' BETWEEN ? AND ?'+sqlFeature+' GROUP BY '+period+' ORDER BY '+period+' ASC').bind(...args).all(),
    db.prepare('SELECT flow,SUM(started) AS started,SUM(done) AS done,SUM(failed) AS failed FROM rn_usage_flows WHERE day>=? GROUP BY flow').bind(recent).all(),
-   db.prepare('SELECT feature,COUNT(DISTINCT browser_day) AS browsers,COUNT(*) AS opens,SUM(seconds) AS seconds,SUM(errors) AS errors FROM rn_usage_daily WHERE day=? GROUP BY feature ORDER BY browsers DESC,opens DESC,feature').bind(date).all()
+   db.prepare('SELECT feature,COUNT(DISTINCT browser_day) AS browsers,COUNT(*) AS opens,SUM(seconds) AS seconds,SUM(errors) AS errors FROM rn_usage_daily WHERE day=? GROUP BY feature ORDER BY browsers DESC,opens DESC,feature').bind(date).all(),
+    db.prepare('SELECT MIN(day) AS first_day FROM rn_usage_daily WHERE day>=?').bind(cutoff).first()
   ]);
   await db.batch([
    db.prepare('DELETE FROM rn_usage_daily WHERE day<?').bind(cutoff),
    db.prepare('DELETE FROM rn_usage_flows WHERE day<?').bind(cutoff),
    db.prepare('DELETE FROM rn_usage_hourly WHERE period<?').bind(oldHour)
   ]);
-  return {from,today,date,cutoff,oldHour,currentHour:hour(now),ranking:ranking.results,grain,feature,recent,top,features:features.results,trend:trend.results,flows:steps.results};
+  return {from,today,date,cutoff,firstRecordedDay:coverage?.first_day||null,oldHour,currentHour:hour(now),ranking:ranking.results,grain,feature,recent,top,features:features.results,trend:trend.results,flows:steps.results};
  }
  bad(404,'找不到統計操作');
 }
