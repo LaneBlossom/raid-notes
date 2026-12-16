@@ -78,3 +78,14 @@
 .rn-home-tour-link{display:inline-block;margin-top:6px;font-size:.78rem;text-underline-offset:3px;color:var(--fg)}
 .rn-home-tour-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .rn-home-start .rn-start-links{margin-top:8px}
+
+/* On narrow screens, start a task before showing status widgets. */
+@media (max-width: 860px){
+  .hero:has(.rn-home-intro){display:flex;flex-direction:column;align-items:stretch;gap:12px}
+  .hero:has(.rn-home-intro)>div:first-child{display:contents}
+  .hero:has(.rn-home-intro)>:first-child>:is(.tag,h1,.rn-home-intro){margin-block:0}
+  .hero:has(.rn-home-intro)>.pfw{order:1;margin-block-start:8px;min-width:0}
+  .hero:has(.rn-home-intro)>.pfw>.stk{display:none}
+  .hero:has(.rn-home-intro)>:first-child>.stats{order:2;margin-block:6px 0}
+  .hero:has(.rn-home-intro)>:first-child>.rn-home-tools{order:3;margin-block:0}
+}

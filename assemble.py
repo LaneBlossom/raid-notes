@@ -159,14 +159,7 @@ for src_,dst in [('home.html','index.html'),('home_b.html','index-b.html'),('hom
     )
     h=h.replace('<!--RN_DUTY_STATS-->', stat_body, 1)
     h=h.replace('</head>','<style>.ni[data-cat=other],.dc.other,.res .other{--c:var(--ex)}</style></head>',1)
-    features = (
-        ('空白筆記','跟著副本時間軸排減傷、記站位，也能分享給隊友。'),
-        ('固定團','比對固定隊友的空檔，找出每週能一起團練的時段。'),
-        ('揪團','看群組裡哪些人同時有空，快速約一場出團。'),
-    )
-    lede = '<ul class="lede rn-home-features" aria-label="三大功能">' + ''.join(
-        f'<li><div><strong>{label}</strong><span>{desc}</span></div></li>' for label,desc in features
-    ) + '</ul>'
+    lede = '<p class="lede rn-home-intro">副本筆記和約團工具。從你現在想做的事開始。</p>'
     h,n=re.subn(r'<p class="lede">.*?</p>',lambda _: lede,h,count=1,flags=re.S)
     assert n==1,src_
     h=h.replace('</head>',HOME_PORTAL_CSS+'</head>',1)
@@ -206,8 +199,8 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
     )
     assert h.count('<!--RN_PORTAL_TOOLS-->')==1,src_
     _links=(
-        ('fixed','sched.html','cal','固定團','加入或建立固定團'),
-        ('pool','pool.html','users','揪團','加入或建立揪團群組'),
+        ('fixed','sched.html','cal','固定團','找固定隊友每週都能打的時間'),
+        ('pool','pool.html','users','揪團','找誰同時有空，約一場出團'),
     )
     _shortcut_tiles=''.join(
         f'<section class="rn-home-group" aria-label="{label}捷徑">'
@@ -216,7 +209,7 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
         for kind,url,icon,label,desc in _links
     )
     _note_start=('<section class="rn-home-search rn-home-note-start" id="home-note-search" aria-label="找副本或開空白筆記">'+
-        _search.replace('>找副本</label>','>找副本／開空白筆記</label>')+
+        _search.replace('>找副本</label>','>找副本／開空白筆記</label><small>排減傷、記站位</small>')+
         '<a class="rn-home-tour-link" id="rn-start-tour" href="m8s-tour.html">試用 M8S 筆記</a>'+'</section>')
     _gear_link='<a class="rn-home-gear-link" href="bis-check.html">'+_ic('book')+'<span>BiS 健檢</span></a>'
     _shortcuts=_note_start+'<div class="rn-home-quick-grid">'+_shortcut_tiles+'</div>'+_gear_link
@@ -376,3 +369,7 @@ for _f in _g.glob(R+'*.html'):
     _t=re.sub(r'(<head[^>]*>)',lambda m_:m_.group(1)+_BR,_t,count=1)
     _t=_t.replace('</head>',_LOGO+_TOPNAV+'</head>',1) if '</head>' in _t else _LOGO+_t
     open(_f,'w',encoding='utf8').write(_t)
+
+# Raid Notes shared design assets and designated visual roles (not a deployment step).
+import rn_ui
+rn_ui.install(Path(W), Path(R))

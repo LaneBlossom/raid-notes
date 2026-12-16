@@ -77,7 +77,7 @@ function done(){var m=get();box.textContent="";var p=mk("p");
   p.append(btn("重新設定","link",null,function(){set(null);ask()}));box.append(p)}
 function askTpl(back){box.textContent="";box.append(mk("h3",null,"要從哪一版開始？"),mk("p",null,"選一個當底稿，之後每一格都能自己改。之後想換也可以。"));
   var o=mk("div","opts");
-  Object.keys(TPL).forEach(function(k){var t=TPL[k];var b=btn(t.name,"",t.desc,function(){if(t.soon)return;tset(k);if(k!=="blank"&&!get())set("party");location.reload()});if(t.soon){b.disabled=true;b.style.opacity=.55;b.style.cursor="not-allowed"}o.append(b)});
+  Object.keys(TPL).forEach(function(k){var t=TPL[k];if(t.soon)return;var b=btn(t.name,"",t.desc,function(){tset(k);if(k!=="blank"&&!get())set("party");location.reload()});o.append(b)});
   o.append(btn("空白自己寫","",'只有 Boss 技能時間軸和機制標籤',function(){var was=tget();tset("blank");if(was&&was!=="blank")location.reload();else ask()}));
   box.append(o);if(back)box.append(btn("取消","link",null,function(){done()}))}
 function tplLine(){var k=tget();if(!HAS||!k)return null;var p=mk("p");p.append(mk("b",null,"底稿"),document.createTextNode("："+(TPL[k]?TPL[k].name:"空白自己寫")+"（你改過的格子會保留）"));p.append(btn("換一版","link",null,function(){askTpl(true)}));return p}

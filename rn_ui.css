@@ -1,0 +1,53 @@
+/* Raid Notes UI v1: semantic roles, not page-specific sizes. */
+:root{
+ --rn-nav-height:64px; --rn-nav-gap:18px; --rn-nav-label:16px; --rn-nav-caption:10px;
+ --rn-page-type:clamp(24px,calc(18px + .9vw),32px); --rn-page-leading:1.2;
+ --rn-section-type:20px; --rn-detail-type:16px; --rn-help-type:14px;
+ --rn-space-1:4px; --rn-space-2:8px; --rn-space-3:12px; --rn-space-4:16px; --rn-space-6:24px;
+ --rn-radius-control:7px; --rn-action-min:36px; --rn-action-hit:44px;
+ --rn-text:var(--fg,#122031); --rn-muted:var(--muted,#4b5f74);
+ --rn-surface:var(--box,var(--panel,#fff)); --rn-border:var(--line,#8295aa);
+ --rn-focus:var(--accent,#176d98); --rn-action-tint:color-mix(in srgb,var(--rn-focus) 12%,var(--rn-surface));
+ --rn-good:var(--ok,#176249); --rn-warning:#895300; --rn-danger:var(--bad,#a21d3c);
+}
+html[data-theme="dark"]{--rn-warning:#ffd07a;--rn-text:var(--fg,#eef5ff);--rn-surface:var(--box,var(--panel,#152136))}
+@media(prefers-color-scheme:dark){html:not([data-theme]){--rn-warning:#ffd07a;--rn-text:var(--fg,#eef5ff);--rn-surface:var(--box,var(--panel,#152136))}}
+/* Only opt-in headings, excluding home covers and embedded demo sections. */
+:is(body,body .sc,body .pl,body .gearcheck) h1.rn-ui-title{
+ font-size:var(--rn-page-type);line-height:var(--rn-page-leading);
+ overflow-wrap:anywhere;
+}
+body :is(h2.rn-ui-section,.rn-ui-spec h2){font-size:var(--rn-section-type);line-height:1.35}
+body :is(.rn-hub-sub,.rn-ui-help){font-size:var(--rn-help-type);line-height:1.55}
+body :is(button,a).rn-ui-button{
+ box-sizing:border-box;min-block-size:var(--rn-action-min);max-inline-size:100%;
+ display:inline-flex;align-items:center;justify-content:center;gap:var(--rn-space-1);
+ padding:var(--rn-space-1) var(--rn-space-3);font-size:var(--rn-help-type);
+ font-weight:700;line-height:1.3;border-radius:var(--rn-radius-control);
+ white-space:normal;text-align:center;overflow-wrap:anywhere;
+}
+body :is(button,a).rn-ui-button:is(.rn-ui-primary,.rn-ui-adaptive.pri){
+ color:var(--rn-text);background:var(--rn-action-tint);border:1px solid var(--rn-focus);
+}
+body :is(button,a).rn-ui-button:disabled{opacity:.68;cursor:not-allowed}
+body :is(button,a).rn-ui-button:focus-visible{outline:2px solid var(--rn-focus);outline-offset:3px}
+body :is(button,a).rn-ui-button:is(.rn-ui-secondary,.rn-ui-adaptive:not(.pri)){
+ color:var(--rn-text);background:var(--rn-surface);border:1px solid var(--rn-border);
+}
+.rn-ui-status{display:inline-flex;gap:var(--rn-space-1);align-items:center;max-inline-size:100%;font-weight:650;font-size:var(--rn-help-type)}
+.rn-ui-status[data-state="confirmed"]{color:var(--rn-good)}
+.rn-ui-status[data-state="pending"]{color:var(--rn-warning)}
+.rn-ui-status[data-state="error"]{color:var(--rn-danger)}
+.gearcheck .worn-ref-row #copyReferenceContext{display:block;color:var(--rn-muted);max-inline-size:100%;overflow-wrap:anywhere}
+.gearcheck .worn-ref-row #copyReferenceContext:empty{display:none}
+@media(pointer:coarse){body :is(button,a).rn-ui-button{min-block-size:var(--rn-action-hit)}}
+
+/* The legacy gear stylesheet explicitly overrides titles and small buttons.
+   Limit reconciliation to named shared roles, never every h1/control. */
+body .gearcheck h1.rn-ui-title{font-size:var(--rn-page-type)!important;line-height:var(--rn-page-leading)!important}
+body .gearcheck :is(button,a).rn-ui-button{min-block-size:var(--rn-action-min)!important;border-radius:var(--rn-radius-control)!important}
+@media(pointer:coarse){body .gearcheck :is(button,a).rn-ui-button{min-block-size:var(--rn-action-hit)!important}}
+@media(max-width:460px){
+ .rn-ui-brand-wordmark{display:none}
+ :is(header.gn .gn-logo,.bar .bari .logo){overflow:visible;min-inline-size:48px}
+}

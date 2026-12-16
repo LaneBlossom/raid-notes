@@ -22,7 +22,7 @@
   pressOption.append(press,document.createTextNode("帶入原文按鍵時間（不覆蓋既有）"));pressOption.hidden=true;
   const actions=el("div","rn-mit-actions");
   const btn=(text,fn,cls)=>{const b=el("button",cls,text);b.type="button";b.onclick=fn;return b};
-  const cancel=btn("取消",()=>dialog.close()),read=btn("辨識並預覽",preview,"primary"),apply=btn("確定套用",commit,"primary");apply.disabled=true;
+  const cancel=btn("取消",()=>dialog.close()),read=btn("辨識並預覽",preview,"primary"),apply=btn("確定套用",commit,"primary");apply.disabled=true;apply.hidden=true;read.classList.add("primary");
   const inputActions=el("div","rn-mit-input-actions");inputActions.append(read);
   actions.append(cancel,apply);dialog.append(title,help,example,input,inputActions,status,extra,review,pressOption,actions);
   let rows=[],controls=[],truncated=false;
@@ -35,7 +35,7 @@
     const lab=el("label"),sel=el("select");lab.append(el("span",null,lbl),sel);return [lab,sel];
   }
   function option(sel,value,text){const o=el("option",null,text);o.value=value;sel.append(o);}
-  function empty(){controls=[];review.replaceChildren();review.hidden=true;extra.hidden=true;pressOption.hidden=true;press.checked=false;status.textContent="";apply.disabled=true;}
+  function empty(){controls=[];review.replaceChildren();review.hidden=true;extra.hidden=true;pressOption.hidden=true;press.checked=false;status.textContent="";apply.disabled=true;apply.hidden=true;read.classList.add("primary");}
   input.addEventListener("input",empty);
   launch.onclick=()=>{
     let part='';
@@ -102,7 +102,7 @@
     const selected=controls.filter(x=>x.keep.checked).length;
     const unresolved=controls.filter(x=>x.keep.disabled).length;
     status.textContent=controls.length?"已勾 "+selected+" 筆"+(unresolved?"，另有 "+unresolved+" 筆待確認，未補齊的不會套用。":"。")+"只新增減傷，不覆蓋原本的內容。"+(truncated?" 一次最多預覽 160 筆，剩下的請分批貼上。":""):"";
-    apply.disabled=!selected;
+    apply.disabled=!selected;apply.hidden=!selected;read.classList.toggle("primary",!selected);
   }
   function commit(){
     const picks=[],times=new Map();
