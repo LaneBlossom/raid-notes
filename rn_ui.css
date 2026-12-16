@@ -70,3 +70,7 @@ body .gearcheck :is(button,a).rn-ui-button{min-block-size:var(--rn-action-min)!i
 .rn-timeline-nav > :is(.nb,.gn-nb) > .ic,
 .rn-timeline-mobile > summary > .ic{flex:none;color:var(--c,var(--fg));align-self:center}
 .rn-timeline-mobile > summary > :is(.nen,.gn-nen){white-space:nowrap}
+
+/* Opaque navigation canvas on all homepage variants. */
+html:root[data-home] :is(.gn-mmi,.mmi,.gn-drawer,.drawer){background:var(--bg,#fff);backdrop-filter:none}
+#feature-guides{scroll-margin-top:90px}
