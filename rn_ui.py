@@ -1,5 +1,5 @@
 from pathlib import Path
-import re
+import re, json
 
 COVERS={'index.html','index-b.html','index-c.html','google-privacy.html'}
 BUTTONS={
@@ -83,15 +83,47 @@ def apply_ui(html, name):
     html=re.sub(r'<button\b[^>]*>',button,html)
     return html.replace('</head>',LINK+'</head>',1)
 
+def share_sheet_ui(html, name):
+    if name=='m8s-tour.html' or 'id="ed-import"' not in html or 'rn-note-share.js' in html:
+        return html
+    marker='imgLoad().then('
+    if html.count(marker)!=1:
+        return html
+    # Old note editor stays untouched: export a projection, never change its storage key.
+    bridge="""window.RaidNoteShareConfig={duty:DUTY_VALUE};
+window.RaidNoteSnapshot=async()=>{await rnShareImagesReady;return data.flatMap(group=>group.rows).map(r=>({
+ id:encodeURIComponent(r._id),time:String(r.t||'—'),name:String(r.name||r.full||'時間軸'),
+ plan:[...assignOf(r).map(x=>x.s+' '+x.k),r.press?'按鍵：'+r.press:''].filter(Boolean).join('、'),
+ pos:posOf(r),images:(NIMG[r._id]||[]).map(NPS).filter(x=>/^data:image\\/(?:png|jpeg|webp);base64,/.test(x))
+}));};
+const rnLegacyExport=document.getElementById("ed-export");
+if(rnLegacyExport){rnLegacyExport.textContent="下載備份檔";rnLegacyExport.onclick=async()=>{
+ await rnShareImagesReady;
+ const backup={app:"raid-notes",code:P1,v:1,data:custom,imgs:NIMG};
+ const url=URL.createObjectURL(new Blob([JSON.stringify(backup)],{type:"application/json"}));
+ const a=document.createElement("a");a.href=url;a.download=document.title.replace(/[<>:\"/|?*]/g,"_")+".json";
+ document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},1000);toastMsg("已下載備份檔");};}
+const rnLegacyImport=document.getElementById("ed-import");if(rnLegacyImport)rnLegacyImport.textContent="從備份復原";
+const rnLegacyHelp=document.getElementById("sop-q");if(rnLegacyHelp){const parent=rnLegacyHelp.closest(".sophelp");if(parent)parent.hidden=true;}
+""".replace('DUTY_VALUE',json.dumps(name.removesuffix('.html').removesuffix('-blank')))
+    base=html.replace(marker,bridge+"const rnShareImagesReady="+marker,1)
+    base=base.replace('editGroup("分享與備份"','editGroup("備份與復原"')
+    base=base.replace('openModal("匯入分享碼","把隊友給你的分享碼貼在下面，或選擇隊友給你的檔案。下一步可以選要匯入哪些職責。"','openModal("從備份復原","請選備份檔（可含圖片），或貼以前的分享碼。核對後才會復原勾選項目。"')
+    return base.replace('</head>','<link rel="stylesheet" href="rn-note-share.css?v=1"><script src="rn-note-share.js?v=1" defer></script></head>',1)
+
+
 def install(source, output):
     (output/ASSET).write_bytes((source/ASSET).read_bytes())
+    for name in ("note-share.html","rn-note-share.js","rn-note-share.css"):
+        (output/name).write_bytes((source/name).read_bytes())
     for f in sorted(output.glob('*.html')):
         t=f.read_text(encoding='utf-8-sig')
         if LINK in t or '<link rel="stylesheet" href="rn_ui.css">' in t:
             new=merge_timeline_nav(t).replace('<link rel="stylesheet" href="rn_ui.css">',LINK,1)
+            new=share_sheet_ui(new,f.name)
             if new!=t:
                 f.write_text(new,encoding="utf-8",newline="\n")
             continue
-        new=apply_ui(t,f.name)
+        new=share_sheet_ui(apply_ui(t,f.name),f.name)
         if new!=t:
             f.write_text(new,encoding='utf-8',newline='\n')
