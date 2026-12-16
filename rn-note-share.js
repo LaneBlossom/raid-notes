@@ -42,8 +42,8 @@ function renderRows(rows,own=null){
  return wrap;
 }
 function noteLink(n){const e=el('a',n.title);e.href=href('note',n.id);return e}
-async function shelf(){
- const d=dialog('我的筆記','rns-shelf'),status=el('p','讀取中…','rns-status');status.setAttribute('role','status');d.append(status);d.showModal();
+async function shelf(target=null){
+ const d=target||dialog('我的筆記','rns-shelf'),status=el('p','讀取中…','rns-status');status.setAttribute('role','status');d.append(status);if(!target)d.showModal();
  if(!current()?.code){say(status,'登入同步碼後，可以跨裝置找回收藏。');d.append(authLink());return}
  try{
    const {notes}=await api('saved-note-shares');status.textContent='';
@@ -103,6 +103,14 @@ async function view(){
  const main=$('#rnsMain');if(!main)return;
  const q=new URLSearchParams(location.search),share=q.get('share'),id=q.get('note'),status=$('#rnsStatus');
  const obj=new URLSearchParams(share?{share}:id?{note:id}:{});document.body.classList.add('rns-view');
+ if(q.has('mine')&&!share&&!id){
+  const title='帳號筆記';
+  document.title=title+'｜Raid Notes';
+  status.remove();
+  main.append(titleHeader(title,'用相同的同步碼登入，就能在不同裝置打開這些筆記。'));
+  return shelf(main);
+ }
+
  if(!share&&!id){say(status,'請打開隊友給你的分享連結，或從「我的筆記」挑一份。');return}
  if(!/^[a-f0-9]{36}$/.test(share||id)){say(status,'筆記連結格式不正確。',true);return;}
  if(id&&!current()?.code){say(status,'登入後才看得到你的收藏。');main.append(authLink());return;}
@@ -122,7 +130,7 @@ async function view(){
  }catch(e){say(status,e.message,true);if(e.status===401)status.append(' ',authLink());}
 }
 if(window.RaidNoteSnapshot||$('#rnsMain')){
- const shelfButton=btn('我的筆記',shelf);shelfButton.classList.add('rns-rail');document.body.append(shelfButton);
+ const shelfButton=btn('我的筆記',()=>shelf());shelfButton.classList.add('rns-rail');document.body.append(shelfButton);
  if(window.RaidNoteSnapshot){
    const anchor=$('#edit-btn');if(anchor){const b=btn('分享連結',compose);b.classList.add('rns-share-entry');anchor.after(b);}
  }else view();
