@@ -1870,6 +1870,80 @@ function alongSavageRoute(target,gear){
  if(itemRoute(target.g).type!=='upgrade'||itemRoute(gear).type!=='tokens')return false;
  return target.g.il===gear.il+10&&target.g.en?.startsWith('Augmented ')&&target.g.en.slice(10)===gear.en;
 }
+const savageFloor={武器:'M8S',盾牌:'M8S',頭:'M6S',身體:'M7S',手:'M6S',腿:'M7S',腳:'M6S',耳環:'M5S',項鍊:'M5S',手鐲:'M5S',左戒:'M5S',右戒:'M5S'};
+function savageDestination(k){
+ const ref=trackedSavageTarget(k),worn=plan.pieces[k];
+ if(!ref?.g||worn?.gear.id===ref.g.id)return null;
+ const route=itemRoute(ref.g),type=route.type;
+ if(type==='raid')return {k,ref,worn,route,floor:savageFloor[k],cost:0};
+ if(type!=='upgrade')return null;
+ const base=C.find(g=>g.slot===ref.g.slot&&g.id!==ref.g.id&&alongSavageRoute(ref,g));
+ if(!base)return null;
+ const owned=worn?.gear.id===base.id,cost=owned?0:Number(tomeCost[base.slot]?.split(' ')[0]||0);
+ return {k,ref,worn,route,base,owned,cost};
+}
+function savageForecast(z,rows){
+ if(z.afterN!==slotOrder.length)return null;
+ const after={...z.after};
+ for(const {k,worn,ref} of rows){
+  if(!worn||keptGear(worn)||uniqueRingConflict(k,ref.g))return null;
+  const before=assess(worn.gear,worn.melds).synced,goal=ref.values;
+  if(!before||!goal)return null;
+  for(const stat of comparedGearStats)after[stat]=(after[stat]||0)-(before[stat]||0)+(goal[stat]||0);
+ }
+ const a=teaHitIndex(z.after),b=teaHitIndex(after);
+ return {gcd:teaGcd(after),gain:a&&b?100*(b/a-1):null};
+}
+function savagePathPanel(open=false){
+ if(pendingReferenceMode||swapTrial||gcdTrial)return '';
+ const rows=slotOrder.map(savageDestination).filter(Boolean);
+ if(!rows.length)return '';
+ const z=gearTotals(),target=replacementTargetGcd();
+ function projectedBase(row){
+  if(!row.base||!row.cost)return null;
+  const melds=(row.ref.melds||[]).map((id,i)=>canMeld(row.base,i,id)?id:0);
+  return savageForecast(z,[{...row,ref:{g:row.base,values:assess(row.base,melds).synced}}]);
+ }
+ const priority=row=>{
+  const next=projectedBase(row);
+  if(!next)return 0;
+  const distance=upgradeGcdDistance(next.gcd,target),now=upgradeGcdDistance(teaGcd(z.after),target);
+  return distance>now?2+(distance-now):next.gain>0?0:1;
+ };
+ const buy=rows.filter(r=>r.cost).sort((a,b)=>priority(a)-priority(b)||b.cost-a.cost);
+ const enhance=rows.filter(r=>r.owned);
+ const raid=rows.filter(r=>r.floor).sort((a,b)=>a.floor.localeCompare(b.floor));
+ let sum=0;
+ const jump=(r,text)=>'<button type="button" class="gear-mini" data-open-upgrades="'+esc(r.k)+'">'+esc(text)+'</button>';
+ const buying=buy.map(r=>{
+  sum+=r.cost;
+  const week=Math.ceil(sum/450),delay=priority(r)>=2?'；可先兌換，先別單換上身':'';
+  return '<li>'+jump(r,r.k+'・'+r.base.n)+' <small>'+r.cost+' 點・最快第 '+week+' 週'+delay+'</small></li>';
+ }).join('');
+ const enhancing=enhance.map(r=>'<li>'+jump(r,r.k+'・'+r.ref.g.n)+' <small>已穿原件，等強化材料</small></li>').join('');
+ const raiding=raid.map(r=>'<li>'+jump(r,r.k+'・'+r.ref.g.n)+' <small>'+r.floor+(r.floor==='M5S'?' ・第1頁斷章 ×3':'')+'</small></li>').join('');
+ return '<details class="gear-upgrades savage-roadmap"'+(open?' open':'')+'><summary>畢業路線｜等零式掉落 · 神典石兌換</summary>'+
+  (buying?'<b>神典石先換這些</b><ol>'+buying+'</ol><p class="hint">共 '+sum+' 點。週數從 0 點、每週拿滿 450 點算；只估買原件，不含強化材料。</p>':'')+
+  (enhancing?'<b>有原件，等強化</b><ul>'+enhancing+'</ul>':'')+
+  (raiding?'<b>零式掉落／斷章，不花神典石</b><ul>'+raiding+'</ul>':'')+'</details>';
+}
+function savageDestinationHTML(k,trial){
+ if(trial||gcdTrial)return '';
+ const row=savageDestination(k);
+ if(!row)return '';
+ const z=gearTotals(),target=replacementTargetGcd(),alone=savageForecast(z,[row]);
+ const off=alone&&alone.gcd!==target;
+ const pair=off?slotOrder.filter(s=>s!==k).map(savageDestination).filter(Boolean)
+  .map(other=>({other,result:savageForecast(z,[row,other])})).filter(o=>o.result?.gcd===target&&o.result.gain>0)
+  .sort((a,b)=>b.result.gain-a.result.gain)[0]:null;
+ let hint=alone?'只換這件：GCD '+alone.gcd.toFixed(2)+(off?'（目標 '+target.toFixed(2)+'）':'')+(alone.gain===null?'':'・單擊 '+(alone.gain>=0?'+':'')+alone.gain.toFixed(2)+'%'):'';
+ if(pair)hint+='。一起換「'+pair.other.ref.g.n+'」可回到 '+target.toFixed(2)+'；取得後再一起裝。';
+ else if(off)hint+='。可先取得；穿上前再用其他過渡件或魔晶石調回目標。';
+ return '<div class="gear-upgrades savage-destination"><b>畢業目標</b><p>'+gearIcon(row.ref.g)+' <strong>'+esc(row.ref.g.n)+'</strong> i'+row.ref.g.il+
+  (row.floor?' ・'+row.floor:'')+'</p>'+routeHTML(row.ref.g)+
+  (row.base&&!row.owned?'<p class="hint">先以 '+row.cost+' 點換 i'+row.base.il+'「'+esc(row.base.n)+'」。</p>':'')+
+  (hint?'<p class="hint">'+esc(hint)+'</p>':'')+'</div>';
+}
 function followsGraduationSockets(current,next,ref){
  return (next||[]).every((id,i)=>!id||id===((current||[])[i]||0)||(!current?.[i]&&id===ref?.melds?.[i]))&&
   (current||[]).every((id,i)=>!id||id===next?.[i]);
@@ -2475,8 +2549,9 @@ function slotVerdict(k,row,{calc,ref,choices}={}){
  if(!r.synced)return {kind:'attn',label:'待核對',mark:'?',hint:r.reason};
  if(keptGear(row))return {kind:'good',label:'已鎖定',mark:'',hint:'已暫停換裝建議；可隨時解鎖。'};
  if(!target)return {kind:'attn',label:'待核對',mark:'?',hint:'這個部位沒有可用的參考數值。'};
+ if((choices||gearOptionsBySlot[k]||[]).length&&!equalGearStats(r.synced,target))return {kind:'attn',label:'可優化',mark:'△'};
+ if(savageDestination(k))return {kind:'attn',label:'畢業裝待取得',mark:'△',hint:'查看畢業目標及取得方式；不代表適合立即單換。'};
  if(equalGearStats(r.synced,target))return {kind:'good',label:'符合參考',mark:'✓'};
- if((choices||gearOptionsBySlot[k]||[]).length)return {kind:'attn',label:'可優化',mark:'△'};
  return {kind:'deferred',label:'暫不建議換',mark:'',hint:'屬性與參考不同，但未找到同 GCD 且傷害估算更高的換法。'};
 }
 
@@ -2986,7 +3061,7 @@ function endgameProgress(pieces){
 function drawTotals(){
  if(gcdTrial&&(gcdTrial.key!==gcdPlanKey()||swapTrial))gcdTrial=null;
  const actual=gearTotals(),z=gcdTrial?gearTotals(gcdTrial.pieces):actual,totals=document.querySelector('#equipTotals'),formulaOpen=totals.querySelector('#damageFormula')?.open??formulaKeptOpen;
- const goal=selectedGoal();
+ const goal=selectedGoal(),roadmapOpen=totals.querySelector('.savage-roadmap')?.open||false;
  const keys=['d','w','c','t','h','s',...(tankJob(gearJob)?['n']:[]),...(healerJob(gearJob)?['p']:[])];
  const good=z.afterN===slotOrder.length;
  const status=good?(keys.every(k=>(z.after[k]||0)===(goal.values[k]||0))?'✓ 同步後符合參考':'同步後有差異'):'裝備未齊，先不判定是否符合整套參考';
@@ -3034,7 +3109,7 @@ function drawTotals(){
    (good&&!pendingReferenceMode&&!swapTrial&&!gcdTrial?'<button type="button" class="gear-mini personal-entry" data-personal-open>找我的配法</button>'+(personalUndo?.key===personalStamp()?'<button type="button" class="gear-mini" data-personal-undo>復原配法</button>':''):'')+'</div>'+
   '<div class="total-scroll" role="region" tabindex="0" aria-label="整套裝備屬性對照"><table class="totals-table"><thead><tr><th scope="col">裝備加成</th>'+keys.map(k=>'<th scope="col">'+labels[k]+'</th>').join('')+'<th scope="col" class="gcd-column" title="副本內共通冷卻，不含食物">GCD</th></tr></thead><tbody>'+
   data('我的原始屬性',z.before,'total-before',!!z.n,false,avgText(rawIL,false))+data(gcdTrial?(gcdTrial.loot?'試穿後同步屬性':'GCD 試算同步屬性'):swapTrial?'試穿後同步屬性':'我的同步後屬性',z.after,'total-current',!!z.afterN,good,avgText(syncedIL,true))+data('參考裝同步屬性',goal.values,'total-target',true,true,avgText(targetIL,true))+
-  '<tr class="total-delta"><th scope="row" class="row-anchor">我 − 參考</th>'+keys.map(delta).join('')+gcdDelta+'</tr></tbody></table></div>'+(Object.values(statParts).some(hasMeldBreakdown)?meldBreakdownKey():'')+gcdFitHTML(good,actual.after,goal.values)+'<div class="gear-compare-meta">'+damageFormulaHTML(formulaOpen)+
+  '<tr class="total-delta"><th scope="row" class="row-anchor">我 − 參考</th>'+keys.map(delta).join('')+gcdDelta+'</tr></tbody></table></div>'+(Object.values(statParts).some(hasMeldBreakdown)?meldBreakdownKey():'')+gcdFitHTML(good,actual.after,goal.values)+savagePathPanel(roadmapOpen)+'<div class="gear-compare-meta">'+damageFormulaHTML(formulaOpen)+
   '<div class="total-caption"><small>'+(!good?'已換算 '+z.afterN+'／'+slotOrder.length+' 件':esc(status))+'</small><details><summary>目標怎麼算？</summary><p>'+esc(goal.note)+' 只比裝備加成；不含角色基礎、食物和隊伍加成。以本副本等級與武器傷害、主屬性、暴擊、直擊、信念及坦職堅韌估算；不是遊戲內實測。基礎值按職業標準化，不含種族、食物、隊伍增益和副本停手，不模擬循環。 <a href="https://math.xivgear.app/math/lvlmod" target="_blank" rel="noopener noreferrer">XivGear 傷害公式 ↗</a> <a href="'+source+'" target="_blank" rel="noopener noreferrer">配裝來源 ↗</a></p></details></div></div>';
 }
 let searchPinned=null;
@@ -3162,7 +3237,7 @@ function drawSide(){
  const root=document.querySelector('#gearSide'),trial=swapTrial,k=trial?.slot||activeSlot,record=trial?.before||plan.pieces[k],g=record?.gear;
  const ref=slotReference(k),r=g&&assess(g,record?.melds),held=keptGear(record),choices=trial?.choices||(g&&!held?(gearOptionsBySlot[k]||[]):[]);
  const verdict=slotVerdict(k,record,{calc:r,ref,choices});
- const status=verdict.mark==='△'&&!trial&&!gcdTrial?'<button type="button" class="gear-state-link" data-open-upgrades="'+esc(k)+'" title="看換裝建議">可優化</button>':
+ const status=verdict.mark==='△'&&!trial&&!gcdTrial?'<button type="button" class="gear-state-link" data-open-upgrades="'+esc(k)+'" title="看換裝建議">'+esc(verdict.label)+'</button>':
   '<span class="gear-state-'+verdict.kind+'" title="'+esc(verdict.hint||'')+'">'+esc(verdict.label)+'</span>';
  const next=!trial&&slotOrder.slice(slotOrder.indexOf(k)+1).concat(slotOrder.slice(0,slotOrder.indexOf(k))).find(s=>!slotGear(s));
  const gcdHere=!!gcdTrial?.path.some(x=>x.k===k);
@@ -3177,9 +3252,9 @@ function drawSide(){
  }else if(view==='picks'){
    const shown=new Set(choices.map(o=>o.g.id));
    const more=g&&!held&&!trial?replacements(g,record.melds,k,{expanded:true}).filter(o=>!shown.has(o.g.id)):[];
-   body=!g?emptySlotOptionsHTML(k):held?'<p class="hint">這格已鎖定，回「詳情」可解鎖。</p>':
-   '<section class="gear-upgrades"><h3 class="visually-hidden">換裝建議</h3>'+upgradeFilterUI()+
-   (choices.length?'<ol>'+choices.map(o=>optionHTML(o)).join('')+'</ol>':'<p class="hint">'+(upgradeSourceFilter.size?'所選來源目前沒有更好的替換。':'現有裝備可以保留，沒有更好的換法。')+'</p>')+moreGearChoicesHTML(more,o=>optionHTML(o,false,true))+'</section>';
+   body=!g?emptySlotOptionsHTML(k):held?savageDestinationHTML(k,trial)+'<p class="hint">這格已鎖定，回「詳情」可解鎖。</p>':
+   '<section class="gear-upgrades"><h3 class="visually-hidden">換裝建議</h3>'+savageDestinationHTML(k,trial)+upgradeFilterUI()+
+   (choices.length?'<ol>'+choices.map(o=>optionHTML(o)).join('')+'</ol>':'<p class="hint">'+(upgradeSourceFilter.size?'所選來源目前沒有更好的替換。':savageDestination(k)?'目前沒有符合目標 GCD 且提高單擊估算的單件替換；取得路線見上方。':'現有裝備可以保留，沒有更好的換法。')+'</p>')+moreGearChoicesHTML(more,o=>optionHTML(o,false,true))+'</section>';
  }else{
   body=held?'<p class="hint">這格已鎖定，回「詳情」可解鎖。</p>':'<div class="gear-filters"><label class="gear-name-filter">裝備名稱或 ID<input id="gearQuery" type="search" autocomplete="off" placeholder="'+(k==='武器'?'例如：曼武、義武':'支援注音、簡繁、日文')+'"></label><div><span id="gearIlvlRange">裝等範圍</span><div class="gear-level-range" role="group" aria-labelledby="gearIlvlRange"><input id="gearIlvlMin" type="number" inputmode="numeric" min="1" max="765" placeholder="下限" aria-label="裝等下限"><span aria-hidden="true">–</span><input id="gearIlvlMax" type="number" inputmode="numeric" min="1" max="765" placeholder="上限" aria-label="裝等上限"></div></div><label>職業<span class="gear-job-select">'+gearJobIconHTML()+'<select id="gearJob"><option value="'+gearJob+'">'+jobName()+'</option></select></span></label></div>'+nativeSearchFilterHTML()+'<small id="gearSearchCount" class="gear-search-count" role="status" hidden></small><div class="gear-search-pair"><div id="gearChoices" class="gear-choices" role="region" aria-label="裝備搜尋結果"></div><div id="gearHover" class="gear-hover" aria-label="搜尋裝備詳情"></div></div>';
  }
@@ -3297,7 +3372,7 @@ function mountTracker(){
   if(t.hasAttribute('data-auto-meld')||t.hasAttribute('data-undo-auto-meld')){applyAutoMeld(t.hasAttribute('data-undo-auto-meld'));return;}
   if(t.dataset.openUpgrades){
    const k=t.dataset.openUpgrades;
-   if(swapTrial||gcdTrial||!slotOrder.includes(k)||!(gearOptionsBySlot[k]||[]).length)return;
+   if(swapTrial||gcdTrial||!slotOrder.includes(k)||(!(gearOptionsBySlot[k]||[]).length&&!savageDestination(k)))return;
    activeSlot=k;gearSideTab='picks';drawTracker();
    const target=document.querySelector('#gearTab-picks');
    target?.focus({preventScroll:true});target?.scrollIntoView({block:'nearest'});return;
