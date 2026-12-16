@@ -262,18 +262,18 @@ def add_context_feedback(html, name):
           ('隊友匯入時一看就知道。分享碼和檔案都會帶上。','方便你之後回頭核對；下載備份檔會保留打法來源。'),
           ('分享碼只帶文字，要連圖片一起給請用「下載成檔案」。','分享連結預設帶圖；想自己備份則用「下載備份檔」。')
         ]:html=html.replace(old,new)
+    feature=feature or ('home' if name in COVERS else 'timeline' if 'class="sitenav"' in html else 'other')
     trigger="  box.querySelector('.rnu-p').innerHTML=h;"
     if trigger in html and 'rn-fb-launch' not in html:
-        target=feature or ('home' if name in COVERS else 'timeline' if 'class="sitenav"' in html else 'other')
-        link=f'<a class="rnu-a rn-fb-launch" aria-haspopup="dialog" href="feedback.html?feature={target}">問題回報與建議</a>'
+        link=f'<a class="rnu-a rn-fb-launch" aria-haspopup="dialog" href="feedback.html?feature={feature}">問題回報與建議</a>'
         html=html.replace(trigger,"  h+="+json.dumps(link,ensure_ascii=False)+";\n"+trigger)
-        script='<script src="rn-feedback.js?v=4" defer></script>'
-        html=html.replace('</head>',script+'</head>',1) if '</head>' in html else script+html
     if 'rn-fb-launch' in html:
-        return re.sub(r'<footer class="rn-context-report"[^>]*>.*?</footer>','',html,flags=re.S)
-    if not feature or 'class="rn-context-report"' in html:return html
-    report=f'<footer class="rn-context-report" style="max-width:1080px;margin:20px auto 38px;padding:0 16px;font:14px/1.55 system-ui;text-align:right"><a href="feedback.html?feature={feature}" style="color:var(--muted,CanvasText);text-underline-offset:3px">回報這頁問題／提建議</a></footer>'
-    return html.replace('</body>',report+'</body>',1) if '</body>' in html else html+'\n'+report+'\n'
+        html=re.sub(r'<footer class="rn-context-report"[^>]*>.*?</footer>','',html,flags=re.S)
+    script='<script src="rn-feedback.js?v=4" defer></script>'
+    if name!='feedback.html' and 'src="rn-feedback.js?' not in html and re.search(r'href=(?:"|\\")feedback\.html',html):
+        entry=script.replace(' defer',f' data-feedback-feature="{feature}" defer')
+        html=html.replace('</head>',entry+'</head>',1) if '</head>' in html else entry+html
+    return html
 
 
 def admin_with_site_theme(html, source):

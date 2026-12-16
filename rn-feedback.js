@@ -1,6 +1,7 @@
 /* Raid Notes public feedback and explicitly mounted admin inbox. */
 (function () {
   'use strict';
+  const pageFeature=document.currentScript?.dataset.feedbackFeature;
   const kinds = Object.freeze({issue:'問題',suggestion:'建議'});
   const features = Object.freeze({
     home:'首頁', timeline:'時間軸筆記', team:'固定團', pool:'揪團',
@@ -313,12 +314,15 @@ html[data-skin=pixel] .rn-fb-dialog,html[data-skin=future] .rn-fb-dialog{border-
     dialog.querySelector('header button').focus();
   }
   document.addEventListener('click',event=>{
-    const trigger=event.target.closest?.('a.rn-fb-launch');
+    const trigger=event.target.closest?.('a[href]:not([data-feedback-fallback])');
     if(!trigger||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    const url=new URL(trigger.href,location.href);
+    if(url.origin!==location.origin||url.pathname!==new URL('feedback.html',location.href).pathname)return;
     const chip=trigger.closest('.rnu'), fallback=chip?.querySelector('.rnu-b');
     if(typeof HTMLDialogElement==='undefined'||!HTMLDialogElement.prototype.showModal)return;
     event.preventDefault();
-    const feature=new URL(trigger.href,location.href).searchParams.get('feature');
+    const requested=url.searchParams.get('feature');
+    const feature=valid(features,requested)?requested:valid(features,pageFeature)?pageFeature:'other';
     chip?.classList.remove('open');fallback?.setAttribute('aria-expanded','false');
     openDialog(feature,fallback||trigger);
   });
