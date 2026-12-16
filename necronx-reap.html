@@ -81,7 +81,7 @@ html.mini .bar .sm{flex:1}
 .bar{display:none}
 </style>
 <style>.gn-logo i,.logo>i{width:48px!important;height:34px!important;transform:none!important;border:0!important;border-radius:0!important;background:url(img/brand/rn-logo.png) center/contain no-repeat!important;box-shadow:none!important;filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}.gn-logo i::before,.gn-logo i::after,.logo>i::before,.logo>i::after{display:none!important}.gn-logo,.logo{gap:8px!important}html:not([data-theme="dark"]) .gn-logo i,html:not([data-theme="dark"]) .logo>i{filter:drop-shadow(0 0 .6px #1e1b4b) drop-shadow(0 0 .6px #1e1b4b) drop-shadow(0 2px 4px rgba(76,29,149,.35))}@media (prefers-color-scheme:dark){html:not([data-theme]) .gn-logo i,html:not([data-theme]) .logo>i{filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}}</style><style>/* Match the homepage navigation across all pages. */
-header.gn > .gn-in,.bar > .bari{box-sizing:border-box;max-width:1280px;height:64px;gap:18px;padding-inline-start:clamp(14px,3vw,36px);align-items:center}
+header.gn > .gn-in,.bar > .bari{box-sizing:border-box;max-width:1280px;height:var(--rn-nav-height,64px);gap:var(--rn-nav-gap,18px);padding-inline-start:clamp(14px,3vw,36px);align-items:center}
 header.gn > .gn-in{padding-inline-end:clamp(14px,3vw,36px)}
 .bar > .bari{padding-inline-end:150px}
 header.gn .gn-logo,.bar .bari .logo{font-family:Orbitron,system-ui,sans-serif;font-weight:800;letter-spacing:.18em;font-size:1rem}
@@ -90,8 +90,8 @@ html[data-skin="crystal"] :is(header.gn .gn-logo,.bar .bari .logo){font-family:C
 header.gn .gn-nav,.bar .bari .nav{gap:4px;height:100%}
 :is(header.gn .gn-nav,.bar .bari .nav)>li{display:flex;align-items:center;height:100%}
 :is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb){position:relative;display:flex;align-items:center;gap:8px;box-sizing:border-box;height:100%;padding:0 14px;border:0;border-radius:0;background:none;color:var(--fg);box-shadow:none;white-space:nowrap}
-:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb) :is(.gn-nzh,.nzh){font-size:1rem;font-weight:800;color:inherit}
-:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb) :is(.gn-nen,.nen){font-family:Orbitron,system-ui,sans-serif;font-size:.6rem;letter-spacing:.2em;color:var(--muted)}
+:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb) :is(.gn-nzh,.nzh){font-size:var(--rn-nav-label,16px);font-weight:800;color:inherit}
+:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb) :is(.gn-nen,.nen){font-family:Orbitron,system-ui,sans-serif;font-size:var(--rn-nav-caption,10px);letter-spacing:.2em;color:var(--muted)}
 :is(header.gn .gn-nav,.bar .bari .nav)>[data-cat="team"]{--c:#d89222}
 :is(header.gn .gn-nav,.bar .bari .nav)>[data-cat="pool"]{--c:var(--accent,var(--cy,#009bbd))}
 :is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb)::after{content:"";position:absolute;left:14px;right:14px;bottom:0;height:2px;border-radius:0;background:var(--c,var(--accent,#20a4d8));box-shadow:0 0 10px color-mix(in srgb,var(--c,var(--accent,#20a4d8)) 70%,transparent);transform:scaleX(0);transform-origin:left;transition:transform .24s ease-out;animation:none}
@@ -105,7 +105,7 @@ header.gn .gn-nav,.bar .bari .nav{gap:4px;height:100%}
   :is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb){padding-inline:9px}
   :is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb)::after{left:9px;right:9px}
 }
-@media(max-width:860px){header.gn > .gn-in,.bar > .bari{height:64px;padding-inline-end:130px}}
+@media(max-width:860px){header.gn > .gn-in,.bar > .bari{height:var(--rn-nav-height,64px);padding-inline-end:130px}}
 @media(prefers-reduced-motion:reduce){:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb)::after{transition:none}}
 
 /* Keep account, theme and mobile navigation in the same flex layout. */
@@ -142,9 +142,9 @@ html :is(header.gn > .gn-in,.bar > .bari).rn-dock-ready{max-width:1560px}
 @media(max-width:1500px){
  .rn-dock-ready :is(.gn-nen,.nen){display:none}
 }
-</style></head>
+</style><link rel="stylesheet" href="rn_ui.css"></head>
 <body>
-<h1>青藍連魂記錄器 <small>極永恆黑暗 P2</small></h1>
+<h1 class="rn-ui-title">青藍連魂記錄器 <small>極永恆黑暗 P2</small></h1>
 
 <div class="step">
   <div class="lbl"><span>① 依存入順序點內／外（內外各兩個，夠了會自動補）</span><span class="kb">Q 內 W 外</span></div>
