@@ -7,7 +7,7 @@ BUTTONS={
  'm8s-tour.html':{'rn-tour-start':'primary'}, 'sched.html':{}, 'pool.html':{'glJoin':'adaptive','glMake':'adaptive'}, 'me.html':{'backupCopy':'primary','backupAck':'secondary'}
 }
 ASSET='rn_ui.css'
-LINK='<link rel="stylesheet" href="rn_ui.css?v=timeline4">'
+LINK='<link rel="stylesheet" href="rn_ui.css?v=timeline5">'
 
 def add_class(m, role):
     tag=m.group(0)
@@ -54,7 +54,7 @@ def merge_timeline_nav(html):
         html=html[:matches[0].start()]+f'<details class="{prefix}dc rn-timeline-mobile"><summary><i class="ic ic-book" aria-hidden="true"></i><span class="{prefix}nzh">時間軸筆記</span><span class="{prefix}nen" aria-hidden="true">NOTES</span></summary><div class="rn-timeline-mobile-groups">{inner}</div></details>'+html[matches[-1].end():]
         html=html.replace(f'<ul class="{prefix}nav" aria-label="副本分類">',f'<ul class="{prefix}nav" aria-label="網站導覽">',1)
     # Adapt the two header templates by their existing menu state class.
-    return timeline_hover(html)
+    return timeline_tabs(timeline_hover(html))
 
 
 def timeline_hover(html):
@@ -90,6 +90,53 @@ def timeline_hover(html):
    }});
  }}else{{{start}}}''',1)
     return html.replace("if(hover){n.addEventListener('mouseenter'",skip)
+
+
+def timeline_tabs(html):
+    """Project existing category data to one desktop tab strip; mobile stays native details."""
+    panel=re.compile(r'(<div class="(?:gn-)?mmi rn-timeline-panel">)((?:<details class="rn-timeline-cat".*?</details>){4})(</div>)',re.S)
+    item=re.compile(r'<details class="rn-timeline-cat" data-cat="([a-z]+)" name="([^"]+)"( open)?><summary>([^<]+)</summary>(.*?)</details>',re.S)
+    def convert(m):
+        rows=item.findall(m[2])
+        if len(rows)!=4:
+            raise ValueError('Incomplete timeline categories')
+        selected=next((i for i,r in enumerate(rows) if r[2]),0)
+        tabs=[];content=[]
+        for i,(cat,group,_,label,body) in enumerate(rows):
+            k=group+'-'+cat
+            yes=i==selected
+            tabs.append(f'<button type="button" id="{k}-tab" role="tab" aria-controls="{k}-panel" data-cat="{cat}" aria-selected="{str(yes).lower()}" tabindex="{0 if yes else -1}">{label}</button>')
+            content.append(f'<div class="rn-timeline-cat" data-cat="{cat}" id="{k}-panel" role="tabpanel" aria-labelledby="{k}-tab"{"" if yes else " hidden"}>{body}</div>')
+        return m[1]+'<div class="rn-timeline-tabs" role="tablist" aria-label="副本分類">'+''.join(tabs)+'</div>'+''.join(content)+m[3]
+    html,n=panel.subn(convert,html)
+    if n:
+        script=TABS_SCRIPT
+        html=html.replace('</body>',script+'</body>',1) if '</body>' in html else html+script
+    return html
+
+
+TABS_SCRIPT = r"""<script>(()=>{
+ document.querySelectorAll('.rn-timeline-tabs').forEach(list=>{
+  const tabs=[...list.querySelectorAll('[role="tab"]')];
+  const panels=tabs.map(t=>document.getElementById(t.getAttribute('aria-controls')));
+  function focusIndex(i,move){tabs.forEach((t,j)=>{t.tabIndex=j===i?0:-1});if(move)tabs[i].focus()}
+  function select(i){
+   const oldPanel=panels.find(p=>!p.hidden);
+   if(oldPanel!==panels[i]&&oldPanel?.contains(document.activeElement))tabs[i].focus();
+   tabs.forEach((t,j)=>{t.setAttribute('aria-selected',String(j===i));panels[j].hidden=j!==i});
+   focusIndex(i,false);
+  }
+  tabs.forEach((t,i)=>{
+   t.addEventListener('click',()=>select(i));
+   t.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&matchMedia('(any-hover:hover) and (any-pointer:fine)').matches)select(i)});
+   t.addEventListener('keydown',e=>{
+    const j=e.key==='ArrowLeft'?(i+tabs.length-1)%tabs.length:e.key==='ArrowRight'?(i+1)%tabs.length:e.key==='Home'?0:e.key==='End'?tabs.length-1:-1;
+    if(j>=0){e.preventDefault();focusIndex(j,true)}
+   });
+  });
+  list.addEventListener('focusout',e=>{if(!list.contains(e.relatedTarget))focusIndex(tabs.findIndex(t=>t.getAttribute('aria-selected')==='true'),false)});
+ });
+})();</script>"""
 
 
 def apply_ui(html, name):
@@ -262,8 +309,8 @@ def install(source, output):
     (output/'rn-admin-theme.css').write_bytes((source/'rn-admin-theme.css').read_bytes())
     for f in sorted(output.glob('*.html')):
         t=f.read_text(encoding='utf-8-sig')
-        if LINK in t or '<link rel="stylesheet" href="rn_ui.css">' in t or re.search(r'<link rel="stylesheet" href="rn_ui\.css\?v=timeline[13]">',t):
-            new=re.sub(r'<link rel="stylesheet" href="rn_ui\.css(?:\?v=timeline[134])?">',LINK,merge_timeline_nav(t),count=1)
+        if LINK in t or '<link rel="stylesheet" href="rn_ui.css">' in t or re.search(r'<link rel="stylesheet" href="rn_ui\.css\?v=timeline[134]">',t):
+            new=re.sub(r'<link rel="stylesheet" href="rn_ui\.css(?:\?v=timeline[1345])?">',LINK,merge_timeline_nav(t),count=1)
             new=add_context_feedback(public_duty_entries(add_usage_summary(share_sheet_ui(new,f.name),f.name),f.name),f.name)
             if new!=t:
                 f.write_text(new,encoding="utf-8",newline="\n")
