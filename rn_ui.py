@@ -7,7 +7,7 @@ BUTTONS={
  'm8s-tour.html':{'rn-tour-start':'primary'}, 'sched.html':{}, 'pool.html':{'glJoin':'adaptive','glMake':'adaptive'}, 'me.html':{'backupCopy':'primary','backupAck':'secondary'}
 }
 ASSET='rn_ui.css'
-LINK='<link rel="stylesheet" href="rn_ui.css?v=timeline3">'
+LINK='<link rel="stylesheet" href="rn_ui.css?v=timeline4">'
 
 def add_class(m, role):
     tag=m.group(0)
@@ -53,8 +53,43 @@ def merge_timeline_nav(html):
         inner=''.join(m[0] for m in matches)
         html=html[:matches[0].start()]+f'<details class="{prefix}dc rn-timeline-mobile"><summary><i class="ic ic-book" aria-hidden="true"></i><span class="{prefix}nzh">時間軸筆記</span><span class="{prefix}nen" aria-hidden="true">NOTES</span></summary><div class="rn-timeline-mobile-groups">{inner}</div></details>'+html[matches[-1].end():]
         html=html.replace(f'<ul class="{prefix}nav" aria-label="副本分類">',f'<ul class="{prefix}nav" aria-label="網站導覽">',1)
-    # The single explicit trigger opens on click/keyboard, not hover then unintentional click-close.
-    return html.replace("if(hover){n.addEventListener('mouseenter'","if(hover&&!n.classList.contains('rn-timeline-nav')){n.addEventListener('mouseenter'")
+    # Adapt the two header templates by their existing menu state class.
+    return timeline_hover(html)
+
+
+def timeline_hover(html):
+    if "/* rn-timeline-hover-v1 */" in html:
+        return html
+    skip="if(hover&&!n.classList.contains('rn-timeline-nav')){n.addEventListener('mouseenter'"
+    for state in ('gn-open','open'):
+        start=f"b.addEventListener('click',function(){{n.classList.contains('{state}')?close():open(n)}});"
+        if start not in html:
+            continue
+        html=html.replace(start,f'''/* rn-timeline-hover-v1 */
+ if(n.classList.contains('rn-timeline-nav')){{
+   var preview=false, timer, canHover=matchMedia('(any-hover:hover) and (any-pointer:fine)');
+   n.addEventListener('pointerenter',function(e){{
+     if(e.pointerType!=='mouse'||!canHover.matches)return;
+     clearTimeout(timer);
+     if(!n.classList.contains('{state}')){{preview=true;open(n)}}
+   }});
+   n.addEventListener('pointerleave',function(e){{
+     if(e.pointerType!=='mouse')return;
+     clearTimeout(timer);
+     timer=setTimeout(function(){{
+       if(preview&&!n.contains(document.activeElement)){{
+         n.classList.remove('{state}');b.setAttribute('aria-expanded','false');preview=false;
+       }}
+     }},150);
+   }});
+   b.addEventListener('click',function(){{
+     clearTimeout(timer);
+     if(!n.classList.contains('{state}'))open(n);
+     else if(!preview)close();
+     preview=false;
+   }});
+ }}else{{{start}}}''',1)
+    return html.replace("if(hover){n.addEventListener('mouseenter'",skip)
 
 
 def apply_ui(html, name):
@@ -190,8 +225,8 @@ def install(source, output):
         (output/name).write_bytes((source/name).read_bytes())
     for f in sorted(output.glob('*.html')):
         t=f.read_text(encoding='utf-8-sig')
-        if LINK in t or '<link rel="stylesheet" href="rn_ui.css">' in t or '<link rel="stylesheet" href="rn_ui.css?v=timeline1">' in t:
-            new=re.sub(r'<link rel="stylesheet" href="rn_ui\.css(?:\?v=timeline1)?">',LINK,merge_timeline_nav(t),count=1)
+        if LINK in t or '<link rel="stylesheet" href="rn_ui.css">' in t or re.search(r'<link rel="stylesheet" href="rn_ui\.css\?v=timeline[13]">',t):
+            new=re.sub(r'<link rel="stylesheet" href="rn_ui\.css(?:\?v=timeline[134])?">',LINK,merge_timeline_nav(t),count=1)
             new=add_context_feedback(public_duty_entries(add_usage_summary(share_sheet_ui(new,f.name),f.name),f.name),f.name)
             if new!=t:
                 f.write_text(new,encoding="utf-8",newline="\n")
