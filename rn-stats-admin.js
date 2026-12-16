@@ -144,17 +144,28 @@ function directory(){
    try{
      const {rows,more}=await api('/directory',{kind:kind.value,query:query.value,page,exact});if(id!==rev)return;
      msg.textContent=rows.length?(teams?'展開團名查看團員。':'展開玩家查看帳號資料與所屬團隊。同名不代表同一人。'):'找不到符合的資料。';
-     for(const row of rows){
+     const worldNames=new Map();
+   if(!teams)for(const row of rows)worldNames.set(row.ign,(worldNames.get(row.ign)||0)+1);
+   let openPlayer=null;
+   for(const row of rows){
        const item=e('article');results.append(item);
        if(!teams){
          const player=e('details'),heading=e('summary');
-         heading.append(e('strong',row.ign),e('small',row.world?' · '+row.world:''));
+         heading.append(e('strong',row.ign));
+         if(row.world&&worldNames.get(row.ign)>1)heading.append(e('small',' · '+row.world));
          player.append(heading);item.append(player);
          const metadata=e('p');metadata.className='directory-meta';metadata.textContent='註冊 '+(row.registeredDay||'—')+'　·　最近帳號活動 '+(row.recentHour?row.recentHour.replace('T',' ')+':00 時段':'尚無註冊後紀錄');metadata.title='台灣時間：網站收到有效請求的時段，可能來自背景更新，不代表在線。';player.append(metadata);
          const links=e('div');links.className='directory-links';
          for(const t of row.teams||[])links.append(jump('teams',t.name,t.name+' · '+t.slot));
          player.append(links.childElementCount?links:e('small','沒有固定團紀錄'));
-         if(exact&&rows.length===1&&!more)player.open=true;
+         let pinned=false,closeTimer;
+         const shut=()=>{clearTimeout(closeTimer);player.open=false;pinned=false;if(openPlayer===shut)openPlayer=null;};
+         const reveal=(keep)=>{if(openPlayer&&openPlayer!==shut)openPlayer();openPlayer=shut;player.open=true;pinned=keep;};
+         heading.addEventListener('pointerenter',ev=>{if(ev.pointerType!=='mouse')return;clearTimeout(closeTimer);if(!player.open)reveal(false);});
+         player.addEventListener('pointerenter',ev=>{if(ev.pointerType==='mouse')clearTimeout(closeTimer);});
+         player.addEventListener('pointerleave',ev=>{if(ev.pointerType==='mouse'&&!pinned)closeTimer=setTimeout(()=>{if(!pinned&&player.isConnected&&!player.contains(document.activeElement))shut();},150);});
+         heading.addEventListener('click',ev=>{ev.preventDefault();if(player.open&&pinned)shut();else reveal(true);});
+         if(exact&&rows.length===1&&!more)reveal(true);
          continue;
        }
        const team=e('details');team.append(e('summary',row.name+' · '+row.members.length+' 人'));item.append(team);
