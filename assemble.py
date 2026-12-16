@@ -277,6 +277,7 @@ def cruiser_prog_catalog():
         return json.loads(re.search(r'^const '+key+r'=(.+);$',source,re.M).group(1))
     jobs=packed(details,'BIS_TW_JOB_CODES')
     melds=packed(details,'BIS_TW_MELDS')
+    item_meta=packed(details,'BIS_TW_ITEMS')
     weapons=packed(details,'BIS_TW_SHARED_WEAPONS')
     phases=packed(table,'LOOT_M5_PROG')
     reference_jobs=list(packed(table,'LOOT_M5_BIS'))
@@ -284,10 +285,10 @@ def cruiser_prog_catalog():
     stone_ids=((41759,41772),(41758,41771),(41760,41773),(41768,41781),(41769,41782),(41761,41774),(41757,41770))
     result={}
     for job, label in zip(jobs, reference_jobs):
-        by_speed={}
+        builds={}
         for label_speed, key, _ in phases[label]:
             speed=format(float(label_speed.split('/')[-1]),'.2f')
-            if speed in by_speed: continue
+            if key in builds: continue
             raw=melds[key]
             assert len(raw)==12
             shared=weapons.get(key+'|'+job)
@@ -300,8 +301,11 @@ def cruiser_prog_catalog():
                 assert item and all(grade in (11,12) for _,grade in slots),(job,key,i)
                 loadout.append([slot,item,[stone_ids[stat][grade-11] for stat,grade in slots],None,''])
             assert len(loadout)==(12 if job=='PLD' else 11)
-            by_speed[speed]={'speed':speed,'code':key,'pieces':loadout}
-        result[job]=list(by_speed.values())
+            slots_names=('武器','盾牌','頭','身體','手','腿','腳','耳環','項鍊','手鐲','戒指','戒指')
+            tome_parts=list(dict.fromkeys(slots_names[i] for i,(item,_) in enumerate(raw)
+                           if item and i!=1 and item_meta.get(str(item),[None,0])[1]==750))
+            builds[key]={'speed':speed,'code':key,'pieces':loadout,'tome':tome_parts}
+        result[job]=list(builds.values())
     return json.dumps(result,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
 
 _check=Path(W+'bis-check.html').read_text(encoding='utf8').replace('<body>','<body><nav class="sitenav" hidden></nav>',1)
@@ -312,6 +316,9 @@ Path(R+'bis-icon-match.js').write_bytes(Path(W+'bis-icon-match.js').read_bytes()
 _sources=Path(W+'bis-sources.html').read_text(encoding='utf8').replace('<body>','<body><nav class="sitenav" hidden></nav>',1)
 _sources=_sources.replace('<head>','<head>'+TH,1).replace('</body>',TB+'</body>',1)
 Path(R+'bis-sources.html').write_text(gnav.bar(_sources,'bis-sources.html'),encoding='utf8')
+_m9_preview=Path(W+'m9-preview.html').read_text(encoding='utf-8-sig')
+Path(R+'m9-preview.html').write_text(gnav.bar(_m9_preview,'m9-preview.html'),encoding='utf8')
+Path(R+'m9-preview-data.json').write_bytes(Path(W+'m9-preview-data.json').read_bytes())
 
 # 個人設定（同一套程式，只顯示個人資料、團隊、登入）
 _m=open(W+'sched/sched.html',encoding='utf8').read()

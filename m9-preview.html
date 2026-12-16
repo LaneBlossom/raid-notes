@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>M9～M12 配裝預覽｜Raid Notes</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#edf4fa,#121b29);--paper:light-dark(#fff,#1d2a40);--ink:light-dark(#132b42,#ebf4ff);--muted:light-dark(#4b6279,#b7c9dd);--line:light-dark(#c6d7e8,#405674);--blue:light-dark(#125e92,#9cd7ff);--chip:light-dark(#e1effb,#294363)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:16px}
+h1{font-size:clamp(1.38rem,3vw,1.85rem);margin:4px 0}h2{font-size:1.04rem;margin:2px 0 6px}
+p{margin:4px 0 8px}a{color:var(--blue)}small,.muted{color:var(--muted)}
+button,select,input{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:5px;padding:5px 8px;min-height:36px;max-width:100%}button,summary,select{cursor:pointer}
+button[aria-pressed=true]{color:var(--blue);font-weight:750;background:var(--chip)}
+.tag,.parts{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}.tag{padding:1px 6px;border-radius:4px;background:var(--chip);color:var(--blue);font-size:.8rem;font-weight:700;white-space:nowrap}
+.box{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:10px}
+header .hint,.meta{color:var(--muted);font-size:.86rem}.toplinks,.controls,.tabs{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap}.toplinks{font-size:.84rem}
+.controls label{display:flex;align-items:center;gap:6px}.tabs{margin-top:8px}.tabs button{flex:1}.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;text-align:left;min-width:565px}caption{text-align:left}th,td{padding:5px 7px;border-bottom:1px solid var(--line);vertical-align:top}thead{background:var(--chip)}tbody th{white-space:nowrap}
+.meld{display:inline-block;margin:2px 3px 0 0;padding:1px 4px;border:1px solid var(--line);border-radius:3px;font-size:.74rem;white-space:nowrap}.meld.over{border-style:dashed}
+.rule{padding:7px;background:var(--chip);border-radius:5px;margin:6px 0}
+.route{display:grid;gap:5px}.route li{margin:2px 0}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.nine{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:5px}.nine label{display:grid;gap:0}
+summary{color:var(--blue);font-weight:650}.foot{margin:10px 0}.foot small{font-size:.79rem}
+@media(max-width:620px){main{padding:10px}.two{grid-template-columns:1fr}.controls label{width:100%;justify-content:space-between}.controls select{flex:0 0 66%}}
+@media(pointer:coarse){button,select,input{min-height:44px}}
+</style></head><body><nav class="sitenav" hidden></nav><main>
+<header><span class="tag">國際服 7.4 資料預覽</span><h1>M9～M12 重量級配裝</h1><p class="hint">繁中服尚未核對，不是正式推薦。不寫入固團、不影響 M5～M8。</p><div class="toplinks"><a href="bis-check.html">← 回 BiS 健檢</a><a href="https://www.kdocs.cn/l/ceEcTzlFQBUy" target="_blank" rel="noopener noreferrer">喵叔配裝原表 ↗</a><a href="https://jp.finalfantasyxiv.com/lodestone/topics/detail/597d1b99656a1a0d3ba6501a48d43ec46c667068" target="_blank" rel="noopener noreferrer">國際服 7.4 更新筆記 ↗</a></div></header>
+<section class="box" aria-label="配裝選擇"><div class="controls"><label>職業 <select id="role"></select></label><label>開荒 <select id="prog"></select></label><label>畢業 <select id="bis"></select></label></div><div class="tabs" aria-label="查看階段"><button data-view="path" aria-pressed="true">開荒到畢業</button><button data-view="gear" aria-pressed="false">裝備與魔晶石</button><button data-view="loot" aria-pressed="false">預覽分裝</button></div></section>
+<section class="box" id="panel" aria-label="配裝內容"><p role="status">正在載入預覽資料…</p></section>
+<p class="foot"><small>配裝出自喵叔孤風行，由<a href="https://cycleapple.github.io/xiv-tc-battle-guide/savage/heavy/gearing/" target="_blank" rel="noopener noreferrer">繁中高難攻略</a>整理。尚無正式繁中裝備名的部位顯示英文。職能通用套換為該職業的同系列武器時，不照抄其他職業的武器石頭。</small></p>
+</main><script>
+'use strict';
+const $=s=>document.querySelector(s),panel=$('#panel'),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slots=['武器','盾牌','頭','身體','手','腿','腳','耳環','項鍊','手鐲','左戒','右戒'];
+const stats=['武略','神眼','雄略','戰技','詠唱','剛柔','信力'];
+const roman=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+const kind={craft:'製作 HQ',normal:'普通團本',extreme:'極本武器',tome:'神典石', 'tome+':'神典石強化',raid:'零式',other:'原表備註'};
+const slotFloor=[4,4,2,3,2,3,2,1,1,1,1,1],crewRoles=['MT','ST','H1','H2','D1','D2','D3','D4'];
+let model,view='path',selection={},crew=[['PLD',0],['WAR',0],['WHM',0],['SCH',0],['DRG',0],['NIN',0],['DNC',0],['BLM',0]];
+const opt=(v,t)=>'<option value="'+esc(v)+'">'+esc(t)+'</option>';
+const item=x=>x&&model.items[x[0]];
+const showGear=(x,withMeld=false)=>{
+ const m=item(x);if(!m)return '—';
+ const [,gems]=x,[name,il,src,safe,,icon]=m;
+ const text='<div class="parts"><img width="23" height="23" loading="lazy" alt="" src="'+esc(icon)+'"><b>'+esc(name)+'</b><small>i'+il+'</small><span class="tag">'+kind[src]+'</span></div>';
+ return !withMeld?text:text+(gems===null?'<div><small>同系列武器，鑲嵌待核對</small></div>':gems.length?'<div>'+gems.map(([stat,grade],i)=>'<span class="meld'+(i>=safe?' over':'')+'">'+stats[stat]+' '+roman[grade]+'</span>').join('')+'</div>':'');
+};
+const list=(job,stage)=>model.sets[job].filter(x=>x.stage===stage);
+const describe=(p,i,arr)=>{
+ const label='GCD '+p.gcd+(p.preferred?'・原表推薦':'')+(p.points?'・'+p.points.toLocaleString()+' 點':p.weeks?'・原表 '+p.weeks+' 週':'');
+ if(arr.filter(x=>x.gcd===p.gcd&&x.points===p.points&&x.weeks===p.weeks).length>1)
+  return label+'・方案 '+(arr.filter(x=>x.gcd===p.gcd&&x.points===p.points&&x.weeks===p.weeks).indexOf(p)+1);
+ return label;
+};
+function changeJob(){
+ const j=$('#role').value;
+ for(const stage of ['prog','bis']){
+  const rows=list(j,stage),node=$('#'+stage);
+  node.innerHTML=rows.map((p,i)=>opt(i,describe(p,i,rows))).join('');
+  const same=selection[j]?.[stage];if(Number.isInteger(same)&&rows[same])node.value=String(same);
+  else if(stage==='prog'&&rows.some(x=>x.preferred))node.value=String(rows.findIndex(x=>x.preferred));
+ }
+ render();
+}
+function sameUpgradeLine(a,b){
+ const before=item(a),after=item(b);
+ return before&&after&&before[2]==='tome'&&after[2]==='tome+'&&after[0].replace(/^Augmented /,'')===before[0];
+}
+function alignedOpener(p,b){
+ const gear=[...p.gear];
+ const score=(a,target)=>!a||!target?0:a[0]===target[0]?3:sameUpgradeLine(a,target)?2:0;
+ if(score(gear[10],b.gear[11])+score(gear[11],b.gear[10])>score(gear[10],b.gear[10])+score(gear[11],b.gear[11]))
+  [gear[10],gear[11]]=[gear[11],gear[10]];
+ return gear;
+}
+function route(a,b,k){
+ const to=item(b);if(!to)return '—';
+ if(a?.[0]===b[0])return '已是畢業部位；保留當前石頭，空孔照畢業方案補。';
+ if(to[2]==='raid')return '等 M'+(8+slotFloor[k])+'S 零式裝；先沿用開荒裝，不為這格另花神典石。';
+ if(to[2]==='tome+')return sameUpgradeLine(a,b)?'先穿 i780；等強化材料，不另外換零式裝。':'沿用開荒裝，攢點數換 i780，再等材料升 i790。';
+ return '依原表確認取得條件。';
+}
+function render(){
+ const j=$('#role').value,p=list(j,'prog')[+$('#prog').value],b=list(j,'bis')[+$('#bis').value];
+ for(const x of document.querySelectorAll('[data-view]'))x.setAttribute('aria-pressed',String(x.dataset.view===view));
+ if(!p||!b){panel.textContent='沒有可顯示的配裝。';return}
+ const aligned=alignedOpener(p,b);
+ if(view==='path'){
+  const excluded=aligned.flatMap((x,i)=>item(x)?.[2]==='tome'&&item(b.gear[i])?.[2]==='raid'?[slots[i]]:[]);
+  const need=p.required[0],alt=p.alternatives[0];
+  panel.innerHTML='<h2>先準備開荒裝，再按畢業來源換</h2><p class="meta">原表 GCD：開荒 '+p.gcd+' → 畢業 '+b.gcd+'。含原表食物，不是本站試算。戒指按同物品或可直接強化的原件對位。</p>'+
+   '<div class="two"><div class="rule"><b>先穿得起的</b><br>未有點數先沿用已備好的裝；製作 HQ 可先準備，普通與極本裝要等該內容開放。'+(alt.length?'<br>原表可選替換涉及：'+esc(alt.join('、'))+(p.alternatives[1]?'（有連動換裝，先看原表）':'')+'。':'')+'</div>'+
+   '<div class="rule"><b>存夠再換</b><br>'+(p.points?'原表這套開荒合計 '+p.points.toLocaleString()+' 點，不等於首週一定拿得到。':'原表未列開荒總點數。')+(need.length?'<br>原表指定部位：'+esc(need.join('、'))+'。':'')+(excluded.length?'<br>這套開荒的 '+esc(excluded.join('、'))+' 到畢業會換零式；先視為可選過渡，不預設花點。':'')+'</div></div>'+
+   '<p class="meta">只在換裝讓 GCD 掉出目標檔時，優先調整過渡件或空孔；不先重配已照畢業方案插好的裝。</p>'+
+   '<div class="scroll"><table><thead><tr><th>部位</th><th>開荒原表</th><th>畢業去向</th><th>建議路線</th></tr></thead><tbody>'+
+   slots.map((s,i)=>b.gear[i]?'<tr><th scope="row">'+s+'</th><td>'+showGear(aligned[i])+'</td><td>'+showGear(b.gear[i])+'</td><td>'+route(aligned[i],b.gear[i],i)+'</td></tr>':'').join('')+'</tbody></table></div>';
+ }else if(view==='gear'){
+  panel.innerHTML='<h2>原表裝備與魔晶石</h2><p class="meta">開荒食物：'+esc(p.food||'未列')+'；畢業食物：'+esc(b.food||'未列')+'。虛線是禁斷孔。</p>'+
+   '<div class="scroll"><table><thead><tr><th>部位</th><th>開荒 · '+p.gcd+'</th><th>畢業 · '+b.gcd+'</th></tr></thead><tbody>'+
+   slots.map((s,i)=>b.gear[i]?'<tr><th scope="row">'+s+'</th><td>'+showGear(p.gear[i],true)+'</td><td>'+showGear(b.gear[i],true)+'</td></tr>':'').join('')+'</tbody></table></div>';
+ }else{
+  const counts=slots.map(()=>[]),tomes=slots.map(()=>[]);
+  crew.forEach(([job,v],i)=>{
+   const sets=list(job,'bis'),s=sets[v]||sets[0];if(!s)return;
+   s.gear.forEach((x,k)=>{
+    if(k===1)return;const f=item(x)?.[2];
+    if(f==='raid')counts[k].push(crewRoles[i]);
+    else if(f==='tome+')tomes[k].push(crewRoles[i]);
+   });
+  });
+  panel.innerHTML='<h2>試排一組隊伍</h2><p class="meta">依各自選的畢業套列需求，不按固定職業決定得主。僅試排，不會儲存或發送到固團。</p><div class="nine">'+
+   crew.map(([job,v],i)=>{const l=list(job,'bis');return '<div><label>'+crewRoles[i]+' 職業<select data-crew="'+i+'" aria-label="'+crewRoles[i]+' 職業">'+Object.entries(model.jobs).map(([k,n])=>'<option value="'+k+'"'+(k===job?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label><label>畢業套<select data-variant="'+i+'" aria-label="'+crewRoles[i]+' 畢業套">'+l.map((q,k)=>'<option value="'+k+'"'+(k===v?' selected':'')+'>'+esc(describe(q,k,l))+'</option>').join('')+'</select></label></div>'}).join('')+
+   '</div><div class="scroll"><table><thead><tr><th>部位</th><th>零式掉落需求</th><th>神典石強化需求</th></tr></thead><tbody>'+
+   slots.map((s,i)=>i===1?'':'<tr><th scope="row">'+s+'</th><td>'+(counts[i].length?'M'+(8+slotFloor[i])+'S・'+counts[i].join('、'):'—')+'</td><td>'+(tomes[i].join('、')||'—')+'</td></tr>').join('')+'</tbody></table></div>'+
+   '<p class="meta">戒指兩欄各代表一個畢業位置，不是兩種掉落箱；騎士劍盾共算武器需求。是否給誰要看隊員已領哪些、目前實穿和該週增傷。</p>';
+ }
+}
+$('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b&&model){view=b.dataset.view;render();}});
+panel.addEventListener('change',e=>{const a=e.target.dataset.crew,v=e.target.dataset.variant;if(a!=null){crew[+a]=[e.target.value,0];render();panel.querySelector('[data-crew="'+a+'"]').focus();}if(v!=null){crew[+v][1]=+e.target.value;render();panel.querySelector('[data-variant="'+v+'"]').focus();}});
+$('#role').addEventListener('change',changeJob);
+for(const stage of ['prog','bis'])$('#'+stage).addEventListener('change',()=>{(selection[$('#role').value]??={})[stage]=+$('#'+stage).value;render();});
+fetch('m9-preview-data.json').then(r=>{if(!r.ok)throw new Error('preview data unavailable');return r.json();}).then(data=>{
+ model=data; $('#role').innerHTML=Object.entries(model.jobs).map(([j,n])=>opt(j,n)).join('');
+ const j=new URLSearchParams(location.search).get('job');if(Object.hasOwn(model.jobs,j))$('#role').value=j;
+ changeJob();
+}).catch(()=>{panel.textContent='預覽配裝暫時載入不到，請重新整理。'});
+</script></body></html>
