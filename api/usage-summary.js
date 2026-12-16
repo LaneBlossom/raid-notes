@@ -28,9 +28,10 @@ export async function analyticsRoute(req,env,auth,bad,authorizeUser){
        typeof d.browser!=='string'||!key.test(d.browser)||!Number.isInteger(d.seconds)||d.seconds<0||d.seconds>3600||
        !Number.isInteger(d.errors)||d.errors<0||d.errors>4)bad(400,'統計事件格式不正確');
    const mask=d.mask??0;if(!Number.isInteger(mask)||mask<0||mask>7)bad(400,'錯誤類型不正確');
-   await db.prepare('INSERT INTO rn_usage_daily(day,feature,page_id,browser_day,seconds,errors,error_mask) VALUES(?,?,?,?,?,?,?) ON CONFLICT(day,feature,page_id) DO UPDATE SET seconds=MAX(seconds,excluded.seconds),errors=MAX(errors,excluded.errors),error_mask=error_mask | excluded.error_mask WHERE browser_day=excluded.browser_day').bind(day(),d.feature,d.page,d.browser,d.seconds,d.errors,mask).run();
+   const audience=['guest','signed_in'].includes(d.audience)?d.audience:'unknown';
+   await db.prepare('INSERT INTO rn_usage_daily(day,feature,page_id,browser_day,seconds,errors,error_mask,audience) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(day,feature,page_id) DO UPDATE SET seconds=MAX(seconds,excluded.seconds),errors=MAX(errors,excluded.errors),error_mask=error_mask | excluded.error_mask WHERE browser_day=excluded.browser_day AND audience=excluded.audience').bind(day(),d.feature,d.page,d.browser,d.seconds,d.errors,mask,audience).run();
    if(d.hourSeconds!==undefined&&integer(d.hourSeconds,3600)&&integer(d.hourErrors,4)){
-    await db.prepare('INSERT INTO rn_usage_hourly(period,feature,page_id,browser_day,seconds,errors) VALUES(?,?,?,?,?,?) ON CONFLICT(period,feature,page_id) DO UPDATE SET seconds=MAX(seconds,excluded.seconds),errors=MAX(errors,excluded.errors) WHERE browser_day=excluded.browser_day').bind(hour(),d.feature,d.page,d.browser,d.hourSeconds,d.hourErrors).run();
+    await db.prepare('INSERT INTO rn_usage_hourly(period,feature,page_id,browser_day,seconds,errors,audience) VALUES(?,?,?,?,?,?,?) ON CONFLICT(period,feature,page_id) DO UPDATE SET seconds=MAX(seconds,excluded.seconds),errors=MAX(errors,excluded.errors) WHERE browser_day=excluded.browser_day AND audience=excluded.audience').bind(hour(),d.feature,d.page,d.browser,d.hourSeconds,d.hourErrors,audience).run();
    }
    if(d.flows&&typeof d.flows==='object'&&!Array.isArray(d.flows)){
     for(const [k,v] of Object.entries(d.flows)){
@@ -113,24 +114,28 @@ export async function analyticsRoute(req,env,auth,bad,authorizeUser){
   const from=grain==='hour'?date+'T00':start<cutoff?cutoff:start;
   const lower=grain==='hour'&&from<oldHour?oldHour:from;
   const upper=grain==='hour'?date+'T23':date;
-  const sqlFeature=feature?' AND feature=?':'',args=feature?[lower,upper,feature]:[lower,upper];
+  const audience=['guest','signed_in','unknown'].includes(q.get('audience'))?q.get('audience'):'all';
+  const sqlFeature=feature?' AND feature=?':'',sqlAudience=audience==='all'?'':' AND audience=?';
+  const audienceArgs=sqlAudience?[audience]:[];
+  const args=[lower,upper,...(feature?[feature]:[]),...audienceArgs];
   const period=grain==='hour'?'period':grain==='month'?"substr(day,1,7)":'day';
   const table=grain==='hour'?'rn_usage_hourly':'rn_usage_daily',stamp=grain==='hour'?'period':'day';
   const browser=grain==='month'?"day||':'||browser_day":'browser_day';
-  const [top,features,trend,steps,ranking,coverage]=await Promise.all([
+  const [top,features,trend,steps,ranking,coverage,cohorts]=await Promise.all([
    db.prepare('SELECT (SELECT COUNT(*) FROM users) AS accounts,(SELECT COUNT(*) FROM teams) AS teams,(SELECT COUNT(*) FROM teams t WHERE NOT EXISTS(SELECT 1 FROM members m WHERE m.team_id=t.id)) AS emptyTeams,(SELECT COUNT(*) FROM pool_groups) AS groups').first(),
    db.prepare("SELECT feature,COUNT(*) AS opens,COUNT(DISTINCT CASE WHEN day=? THEN browser_day END) AS today_browsers,COUNT(DISTINCT day||':'||browser_day) AS browser_days,SUM(seconds) AS seconds,SUM(errors) AS errors,SUM((error_mask & 1)>0) AS script_errors,SUM((error_mask & 2)>0) AS async_errors,SUM((error_mask & 4)>0) AS task_errors FROM rn_usage_daily WHERE day>=? GROUP BY feature ORDER BY opens DESC").bind(today,recent).all(),
-   db.prepare('SELECT '+period+' AS day,COUNT(DISTINCT '+browser+') AS browsers,COUNT(*) AS opens,SUM(seconds) AS seconds,SUM(errors) AS errors FROM '+table+' WHERE '+stamp+' BETWEEN ? AND ?'+sqlFeature+' GROUP BY '+period+' ORDER BY '+period+' ASC').bind(...args).all(),
+   db.prepare('SELECT '+period+' AS day,COUNT(DISTINCT '+browser+') AS browsers,COUNT(*) AS opens,SUM(seconds) AS seconds,SUM(errors) AS errors FROM '+table+' WHERE '+stamp+' BETWEEN ? AND ?'+sqlFeature+sqlAudience+' GROUP BY '+period+' ORDER BY '+period+' ASC').bind(...args).all(),
    db.prepare('SELECT flow,SUM(started) AS started,SUM(done) AS done,SUM(failed) AS failed FROM rn_usage_flows WHERE day>=? GROUP BY flow').bind(recent).all(),
-   db.prepare('SELECT feature,COUNT(DISTINCT browser_day) AS browsers,COUNT(*) AS opens,SUM(seconds) AS seconds,SUM(errors) AS errors FROM rn_usage_daily WHERE day=? GROUP BY feature ORDER BY browsers DESC,opens DESC,feature').bind(date).all(),
-    db.prepare('SELECT MIN(day) AS first_day FROM rn_usage_daily WHERE day>=?').bind(cutoff).first()
+   db.prepare('SELECT feature,COUNT(DISTINCT browser_day) AS browsers,COUNT(*) AS opens,SUM(seconds) AS seconds,SUM(errors) AS errors FROM rn_usage_daily WHERE day=?'+sqlAudience+' GROUP BY feature ORDER BY browsers DESC,opens DESC,feature').bind(date,...audienceArgs).all(),
+    db.prepare('SELECT MIN(day) AS first_day FROM rn_usage_daily WHERE day>=?').bind(cutoff).first(),
+    db.prepare('SELECT audience,COUNT(DISTINCT browser_day) AS browsers FROM rn_usage_daily WHERE day=? GROUP BY audience').bind(date).all()
   ]);
   await db.batch([
    db.prepare('DELETE FROM rn_usage_daily WHERE day<?').bind(cutoff),
    db.prepare('DELETE FROM rn_usage_flows WHERE day<?').bind(cutoff),
    db.prepare('DELETE FROM rn_usage_hourly WHERE period<?').bind(oldHour)
   ]);
-  return {from,today,date,cutoff,firstRecordedDay:coverage?.first_day||null,oldHour,currentHour:hour(now),ranking:ranking.results,grain,feature,recent,top,features:features.results,trend:trend.results,flows:steps.results};
+  return {from,today,date,audience,cohorts:cohorts.results,cutoff,firstRecordedDay:coverage?.first_day||null,oldHour,currentHour:hour(now),ranking:ranking.results,grain,feature,recent,top,features:features.results,trend:trend.results,flows:steps.results};
  }
  bad(404,'找不到統計操作');
 }

@@ -31,10 +31,10 @@ for(const answer of [false,null,true]){
  const b=boot({state:'owner',answer});b.deliver('rn-flow',{detail:{flow:'gear_photo',phase:'started'}});b.deliver('error');
  await b.advance();assert.equal(b.requests[0][0],'eligibility');
  assert.equal(b.requests.filter(([x])=>x==='event').length,answer===true?1:0);
- if(answer===true){const [_,opt]=b.requests.at(-1);assert.equal(opt.credentials,'omit');assert(!opt.headers.Authorization);assert(!opt.body.includes('owner'));assert.equal(JSON.parse(opt.body).errors,0);}
+ if(answer===true){const [_,opt]=b.requests.at(-1);assert.equal(opt.credentials,'omit');assert(!opt.headers.Authorization);assert(!opt.body.includes('owner'));assert.equal(JSON.parse(opt.body).errors,0);assert.equal(JSON.parse(opt.body).audience,'signed_in');}
 }
 const anon=boot();anon.account('late-admin');await anon.advance();assert.deepEqual(anon.requests.map(([x])=>x),['eligibility']);
-const signedOut=boot();await signedOut.advance();assert.deepEqual(signedOut.requests.map(([x])=>x),['event']);
+const signedOut=boot();await signedOut.advance();assert.deepEqual(signedOut.requests.map(([x])=>x),['event']);assert.equal(JSON.parse(signedOut.requests[0][1].body).audience,'guest');
 const returning=boot({state:'visitor',answer:true});await returning.advance();
 const first=JSON.parse(returning.requests.find(([x])=>x==='event')[1].body).page;
 await returning.advance(30000);returning.deliver('focus');await returning.advance(32000);returning.deliver('focus');await returning.advance();

@@ -6,7 +6,7 @@ import {createServer} from 'node:http';
 import {resolve,extname,sep} from 'node:path';
 import worker from '../worker.js';
 const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON');
-for(const f of ['../schema.sql','../migrations/011_note_shares.sql','../migrations/012_usage_summary.sql','../migrations/013_usage_insights_feedback.sql'])sql.exec(readFileSync(new URL(f,import.meta.url),'utf8'));
+for(const f of ['../schema.sql','../migrations/011_note_shares.sql','../migrations/012_usage_summary.sql','../migrations/013_usage_insights_feedback.sql','../migrations/014_usage_audience.sql'])sql.exec(readFileSync(new URL(f,import.meta.url),'utf8'));
 const op=(query,params)=>{const ps=sql.prepare(query);return {first:async()=>ps.get(...params)??null,all:async()=>({results:ps.all(...params)}),run:async()=>({meta:{changes:Number(ps.run(...params).changes)}}),_run:()=>({meta:{changes:Number(ps.run(...params).changes)}})}};
 const DB={prepare(q){return {...op(q,[]),bind:(...params)=>op(q,params)}},async batch(ps){sql.exec('BEGIN');try{const res=ps.map(p=>p._run());sql.exec('COMMIT');return res;}catch(e){sql.exec('ROLLBACK');throw e}}};
 const env={DB,RN_ANALYTICS_SETUP:'only-for-automated-synthetic-tests'};
@@ -65,7 +65,7 @@ const run=async()=>{
  const report=await call('GET',api,a);assert.equal(report.top.accounts,2);assert.equal(report.trend[0].browsers,2);assert.equal(report.trend[0].opens,3);assert.equal(report.trend[0].errors,1);
  const bis=report.features.find(x=>x.feature==='bis');assert.equal(bis.opens,1);assert.equal(bis.seconds,45);assert.equal(bis.async_errors,1);assert.equal(bis.script_errors,0);
  assert(!JSON.stringify(report).includes('此字串不得儲存'));assert(!JSON.stringify(report).includes('普通訪客測試'));
- assert.deepEqual(sql.prepare("SELECT name FROM pragma_table_info('rn_usage_daily') ORDER BY cid").all().map(x=>x.name),['day','feature','page_id','browser_day','seconds','errors','error_mask']);
+ assert.deepEqual(sql.prepare("SELECT name FROM pragma_table_info('rn_usage_daily') ORDER BY cid").all().map(x=>x.name),['day','feature','page_id','browser_day','seconds','errors','error_mask','audience']);
  assert.equal(bis.today_browsers,1);assert.equal(bis.browser_days,1);
  assert.deepEqual(report.flows,[{flow:'gear_photo',started:1,done:1,failed:0}]);
  const hourly=await call('GET',api+'?grain=hour&feature=bis',a);
@@ -89,6 +89,22 @@ const run=async()=>{
  assert.equal(old.trend.length,0);assert.deepEqual(old.ranking,picked.ranking);
  const daily=await call('GET',api+'?grain=day&date='+yesterday+'&feature=pool',a);
  assert.equal(daily.trend.length,2);assert.equal(daily.trend.at(-1).day,yesterday);assert.equal(daily.trend[0].opens,1);
+ // A browser can change login state in the same day, while the overall count stays deduplicated.
+ const shared='b'.repeat(32);
+ for(const [id,audience] of [['f','guest'],['0','signed_in']]){
+   await call('POST',api+'/event',null,{...data,page:id.repeat(32),browser:shared,audience});
+ }
+ const readers=await call('GET',api+'?grain=day',a);
+ assert.equal(readers.trend.at(-1).browsers,2);
+ assert.deepEqual(readers.cohorts,[{audience:'guest',browsers:1},{audience:'signed_in',browsers:1},{audience:'unknown',browsers:2}]);
+ for(const audience of ['guest','signed_in','unknown']){
+   for(const grain of ['day','hour']){
+    const filtered=await call('GET',api+'?grain='+grain+'&audience='+audience,a);
+    assert.equal(filtered.audience,audience);
+    assert.equal(filtered.trend.at(-1).browsers,audience==='unknown'?2:1);
+    assert.equal(filtered.ranking[0].browsers,1);
+   }
+ }
  const f={kind:'issue',feature:'bis',title:'圖片沒有顯示',detail:'測試內容',browser:'b'.repeat(32),private:'不得列出'};
  await call('POST',api+'/feedback',null,f,403,'https://example.org');
  await call('POST',api+'/feedback',null,{...f,detail:'ABCDEFGH-IJKL-MNOP'},200);

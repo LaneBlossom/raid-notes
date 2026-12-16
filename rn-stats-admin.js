@@ -31,10 +31,11 @@ function slots(info){
  }
  return list;
 }
+const audiences={all:'全部訪客',guest:'未登入時使用',signed_in:'登入後使用',unknown:'未分類（舊紀錄）'};
 function rankingUI(info){
  const block=e('div'),rank=info.ranking;
  block.className='trend-rank';
- block.append(e('h3',info.date+' 全站功能排行'));
+ block.append(e('h3',info.date+' 全站功能排行 · '+(audiences[info.audience]||audiences.all)));
  if(!rank.length){block.append(e('p','當天沒有使用紀錄。'));return block;}
  const best=rank.filter(r=>r.browsers===rank[0].browsers);
  const lead=best.length>2?best.length+' 個功能並列':best.map(r=>labels[r.feature]).join('、')+(best.length>1?' 並列':'');
@@ -51,6 +52,7 @@ function trendUI(data){
  date.type='date';date.required=true;date.max=data.today;date.min=data.firstRecordedDay||data.cutoff;date.value=data.date||data.today;
  dateLabel.append(dateText,date);form.append(dateLabel);
  const feature=select('功能',{all:'全部功能',...labels},data.feature||'all');
+ const audience=select('使用身分',audiences,data.audience||'all');
  const metric=select('指標',metricNames,'browsers');
  area.append(form,widget);form.onsubmit=ev=>ev.preventDefault();
  let current=data,rev=0;
@@ -63,7 +65,7 @@ function trendUI(data){
   const since=e('p',current.firstRecordedDay?'最早紀錄（台灣）：'+current.firstRecordedDay:'目前沒有使用紀錄。');since.className='trend-range';widget.append(since);
   const valueName=grain==='month'&&key==='browsers'?'瀏覽器日':metricNames[key];
   const range=grain==='hour'?day:from+' 至 '+day;
-  const title=e('h3',range+' · '+(labels[current.feature]||'全部功能')+' · '+valueName);
+  const title=e('h3',range+' · '+(labels[current.feature]||'全部功能')+' · '+(audiences[current.audience]||audiences.all)+' · '+valueName);
   widget.append(title);
   if(trend.length){
    const peak=Math.max(...trend.map(r=>r[key])),ties=trend.filter(r=>r[key]===peak);
@@ -92,7 +94,10 @@ function trendUI(data){
   if(grain==='month')notes.push('跨日分開計算，最後一個月只算到所選日期。');
   if(grain==='hour')notes.push('逐時僅保留最近 72 小時，跨時段的頁次會分開計算。');
   if(trend.length)notes.push('「–」代表沒有紀錄，不當作 0。');
-  widget.append(e('p',notes.join('')),rankingUI(current));
+  const cohorts=new Map((current.cohorts||[]).map(r=>[r.audience,r.browsers]));
+  const summary=e('div');summary.className='trend-rank';
+  summary.append(e('h3',day+' · 活躍瀏覽器概況'),table(['使用時的身分','瀏覽器'],['guest','signed_in','unknown'].map(k=>[audiences[k],cohorts.has(k)?n(cohorts.get(k)):'無紀錄'])),e('p','同一瀏覽器可先未登入、之後登入，因此可能在兩組各算一次。未登入不等於沒有帳號。未分類是無法辨識登入狀態的舊紀錄。'));
+  widget.append(e('p',notes.join('')),summary,rankingUI(current));
  }
  async function refresh(){
   const id=++rev;current=null;caption();
@@ -101,6 +106,7 @@ function trendUI(data){
   try{
    const p=new URLSearchParams({grain:period.value,date:date.value});
    if(feature.value!=='all')p.set('feature',feature.value);
+   if(audience.value!=='all')p.set('audience',audience.value);
    const next=await api('?'+p);
    if(id===rev){current=next;date.min=next.firstRecordedDay||next.cutoff;date.max=next.today;draw();}
   }catch(err){
@@ -108,7 +114,7 @@ function trendUI(data){
    const retry=e('button','重試');retry.onclick=refresh;widget.replaceChildren(e('p',err.message),retry);
   }
  }
- period.onchange=feature.onchange=date.onchange=refresh;metric.onchange=()=>{if(current)draw()};if(period.value===data.grain)draw();else refresh();return area;
+ period.onchange=feature.onchange=audience.onchange=date.onchange=refresh;metric.onchange=()=>{if(current)draw()};if(period.value===data.grain)draw();else refresh();return area;
 }
 function flowUI(info){
  const f=e('section');f.append(e('h2','流程卡點與錯誤'),e('p','確定失敗和沒有完成分開算。沒有完成可能是看完離開、沒選到合適的裝或網路中斷，不直接當成 Bug。'));
