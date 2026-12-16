@@ -377,3 +377,17 @@ for asset in ('guides.html','rn-first-visit.js','rn-guides.css'):
 
 import rn_ui
 rn_ui.install(Path(W), Path(R))
+
+# Keep only the generic Extreme blank timeline and the guide in public navigation.
+def hide_necron_public_link(h):
+    h=re.sub(r'<a\b[^>]*href=["\x27]necronx\.html["\x27][^>]*>'+'\u6642\u9593\u8ef8\u5c0f\u6284'+r'</a>', '', h)
+    h=re.sub(r'''\s*\[\s*["']necronx\.html["']\s*,\s*["']'''+'\u6642\u9593\u8ef8\u5c0f\u6284'+r'''["']\s*\]\s*,\s*''','',h)
+    h=h.replace('href="necronx.html"','href="necronx-blank.html"')
+    h=h.replace('>\u6253\u958b'+'\u6642\u9593\u8ef8\u5c0f\u6284','>\u6253\u958b'+'\u7a7a\u767d\u7b46\u8a18')
+    h=re.sub(r'("sheet"\s*:\s*")necronx\.html(")',r'\g<1>necronx-blank.html\2',h)
+    return h
+
+for _page in Path(R).glob("*.html"):
+    _orig=_page.read_text(encoding="utf8")
+    _clean=hide_necron_public_link(_orig)
+    if _clean!=_orig: _page.write_text(_clean,encoding="utf8")

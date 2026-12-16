@@ -80,7 +80,7 @@ function fill(box){
       :'<a class="mn-it" href="sched.html"><span class="mn-cd">—</span><b>'+esc(x.t.name)+'</b><span class="mn-tg">'+esc(slot)+'</span><small>還沒選要打的副本</small></a>'});
     h+='<p class="mn-soon">團隊共用編輯（團長排好、每人看到自己的職位）準備中，目前先連到這團要打的小抄。</p>'}
   else h+='<p class="mn-empty">還沒加入團隊。到<a href="sched.html">團練</a>建團或用邀請連結加入，這裡就會列出來。</p>';
-  h+='</div><div class="mn-sec"><h4><i class="ic ic-user"></i>個人筆記</h4>';
+  h+='</div><div class="mn-sec"><h4><i class="ic ic-user"></i>個人筆記</h4><p class="mn-soon"><a href="note-share.html?mine=1">查看帳號筆記</a></p>';
   if(ms.length)ms.slice(0,12).forEach(function(x){h+='<div class="mn-row"><a class="mn-it" href="'+x.p.h+(x.role!=='team'?'#'+x.role:'')+'"><span class="mn-cd">'+esc(x.p.c)+'</span><b>'+esc(x.p.n)+'</b><span class="mn-tg">'+(SL[x.role]||'全隊')+'</span><small>'+esc(x.bits.join('・'))+(x.t?'・'+ago(x.t):'')+'</small></a><button type="button" class="mn-del" data-del="'+x.p.k+'" title="刪除這份筆記">&times;</button></div>'});
   else h+='<p class="mn-empty">還沒有編輯過的筆記。打開任一副本的小抄按「編輯減傷」，改過的就會出現在這裡（常用的排前面）。</p>';
   h+='<p class="mn-soon">按 &times; 可以刪除；未啟用同步時，筆記只存在這台瀏覽器。'+(new URLSearchParams(location.search).has("demo")||location.pathname.endsWith("/m8s-tour.html")?"":' <button type="button" data-note-sync-open>筆記同步</button>')+'</p></div>';

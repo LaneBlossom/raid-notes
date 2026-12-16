@@ -79,10 +79,7 @@ ROLES = ['MT', 'ST', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4']
 
 
 # 減傷：從時間軸小抄的減傷軸（necronx/add_mit.py 的 PLAN）拉過來，依一圖流的格子對應
-_src = open('/home/claude/work/necronx/add_mit.py', encoding='utf8').read()
-_ns = {}
-exec(_src[:_src.index("s = open(W + 'data.before-mit.js'")], _ns)
-PLAN = _ns['PLAN']
+PLAN = {}  # The owner's old preset is private; build only the generic guide.
 MITMAP = {'P1 00:14': ['青藍衝擊（×2） ①'], 'P1 00:29': ['死之恐懼 ①'], 'P1 01:43': ['死之恐懼 ②', '青藍衝擊（×2） ②'],
           'P1 02:20': ['大十字 ①', '中子環（×2） ①'], 'P1.5': ['壓潰（直線）'], '單人': ['永世黑暗（×2）', '壓潰 ⑤', '壓潰 ⑦', '壓潰 ⑨'],
           'P2 02:06': ['青藍衝擊（×2） ③'], 'P2 03:43': ['死之恐懼 ③'], 'P2 04:44': ['大十字 ②', '中子環（×2） ②']}
