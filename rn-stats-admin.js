@@ -186,6 +186,7 @@ function directory(){
  }
  query.oninput=()=>{exact=false;rev++;results.replaceChildren();nav.replaceChildren();msg.textContent='按 Enter 或「查詢」更新結果。'};
  form.onsubmit=ev=>{ev.preventDefault();exact=false;show()};kind.onchange=()=>navigate(kind.value,'',false);
+ d.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();d.close();}});
  d.addEventListener('close',()=>{exact=false;rev++;query.value='';results.replaceChildren();nav.replaceChildren();msg.textContent='';opener?.focus({preventScroll:true});opener=null;});
  return {element:d,navigate};
 }
