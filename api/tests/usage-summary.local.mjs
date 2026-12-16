@@ -28,7 +28,10 @@ const run=async()=>{
  const dir=api+'/directory',search={kind:'players',query:'訪客',page:0};
  await call('POST',dir,null,search,401);await call('POST',dir,b,search,403);
  await call('POST',dir,a,{...search,page:-1},400);
- assert.deepEqual(await call('POST',dir,a,search),{rows:[{ign:'普通訪客測試',world:'',teams:[]}],more:false});
+ sql.prepare('UPDATE users SET created=?,seen=? WHERE id=?').run(Date.parse('2026-12-15T16:13:00Z'),Date.parse('2026-12-16T02:47:58Z'),b.id);
+ assert.deepEqual(await call('POST',dir,a,search),{rows:[{ign:'普通訪客測試',world:'',teams:[],registeredDay:'2026-12-16',recentHour:'2026-12-16T10'}],more:false});
+ sql.prepare('UPDATE users SET seen=created WHERE id=?').run(b.id);
+ assert.equal((await call('POST',dir,a,search)).rows[0].recentHour,null);
  sql.exec(`INSERT INTO teams(id,name,code,leader,comp,created) SELECT 'T','測試團','never-expose',id,'[]',1 FROM users LIMIT 1;
  INSERT INTO members(team_id,user_id,slot,joined) SELECT 'T',leader,'MT',1 FROM teams WHERE id='T';`);
  const roster=await call('POST',dir,a,{...search,kind:'teams',query:'測試團'});

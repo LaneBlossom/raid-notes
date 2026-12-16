@@ -66,9 +66,9 @@ export async function analyticsRoute(req,env,auth,bad){
    const q=x.query.trim(), size=20, exact=x.exact===true;
    // Keep search text in the request body and never return internal keys or full profiles.
    const players=`WITH roster AS (
-     SELECT id,ifnull(json_extract(prof,'$.ign'),'') AS ign,CASE WHEN json_type(prof,'$.world')='text' THEN json_extract(prof,'$.world') ELSE '' END AS world
+     SELECT id,created,seen,ifnull(json_extract(prof,'$.ign'),'') AS ign,CASE WHEN json_type(prof,'$.world')='text' THEN json_extract(prof,'$.world') ELSE '' END AS world
      FROM users WHERE json_valid(prof)
-   ) SELECT r.ign,r.world,(SELECT json_group_array(json_object('name',t.name,'slot',m.slot))
+   ) SELECT r.ign,r.world,r.created,r.seen,(SELECT json_group_array(json_object('name',t.name,'slot',m.slot))
      FROM members m JOIN teams t ON t.id=m.team_id WHERE m.user_id=r.id) AS memberships
      FROM roster r WHERE typeof(ign)='text' AND ign<>'' AND (CASE WHEN ? THEN ign=? COLLATE NOCASE ELSE instr(lower(ign),lower(?))>0 END)
      ORDER BY ign COLLATE NOCASE,world,id LIMIT ? OFFSET ?`;
@@ -77,7 +77,7 @@ export async function analyticsRoute(req,env,auth,bad){
       FROM members m LEFT JOIN users v ON v.id=m.user_id WHERE m.team_id=t.id) AS roster
       FROM teams t WHERE (CASE WHEN ? THEN t.name=? COLLATE NOCASE ELSE instr(lower(t.name),lower(?))>0 END) ORDER BY t.name COLLATE NOCASE,t.id LIMIT ? OFFSET ?`;
    const {results}=await db.prepare(x.kind==='teams'?teams:players).bind(exact?1:0,q,q,size+1,x.page*size).all();
-   const rows=results.slice(0,size).map(r=>x.kind==='teams'?{name:r.name,members:JSON.parse(r.roster)}:{ign:r.ign,world:r.world,teams:JSON.parse(r.memberships)});
+   const rows=results.slice(0,size).map(r=>x.kind==='teams'?{name:r.name,members:JSON.parse(r.roster)}:{ign:r.ign,world:r.world,teams:JSON.parse(r.memberships),registeredDay:day(r.created),recentHour:r.seen>r.created?hour(r.seen):null});
    return {rows,more:results.length>size};
  }
  if(p==='/api/usage-summary/feedback'&&m==='GET'){

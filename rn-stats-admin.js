@@ -60,11 +60,12 @@ function directory(){
    results.replaceChildren();nav.replaceChildren();msg.textContent='查詢中…';
    try{
      const {rows,more}=await api('/directory',{kind:kind.value,query:query.value,page,exact});if(id!==rev)return;
-     msg.textContent=rows.length?(teams?'展開團名查看團員。':'僅列已填遊戲 ID 的帳號，同名不代表同一人。'):'找不到符合的資料。';
+     msg.textContent=rows.length?(teams?'展開團名查看團員。':'僅列已填遊戲 ID 的帳號，同名不代表同一人。最近驗證請求以台灣時間顯示到小時，可能含背景更新，不代表正在使用網站。'):'找不到符合的資料。';
      for(const row of rows){
        const item=e('article');results.append(item);
        if(!teams){
          item.append(e('strong',row.ign),e('span',row.world?' · '+row.world:''));
+         const metadata=e('p');metadata.className='directory-meta';metadata.textContent='註冊 '+(row.registeredDay||'—')+'　·　最近驗證請求 '+(row.recentHour?row.recentHour.replace('T',' ')+':00 時段':'尚無註冊後紀錄');item.append(metadata);
          const links=e('div');links.className='directory-links';
          for(const t of row.teams||[])links.append(jump('teams',t.name,t.name+' · '+t.slot));
          item.append(links.childElementCount?links:e('div','沒有固定團紀錄'));continue;
