@@ -7,7 +7,7 @@ BUTTONS={
  'm8s-tour.html':{'rn-tour-start':'primary'}, 'sched.html':{}, 'pool.html':{'glJoin':'adaptive','glMake':'adaptive'}, 'me.html':{'backupCopy':'primary','backupAck':'secondary'}
 }
 ASSET='rn_ui.css'
-LINK='<link rel="stylesheet" href="rn_ui.css?v=timeline2">'
+LINK='<link rel="stylesheet" href="rn_ui.css?v=timeline3">'
 
 def add_class(m, role):
     tag=m.group(0)
@@ -125,6 +125,48 @@ def add_usage_summary(html, name):
     return html
 
 
+FUTURE_DUTIES = ('m9s', 'm10s', 'm11s', 'm12s', 'dmu')
+
+
+def public_duty_entries(html, name):
+    ids='(?:'+'|'.join(FUTURE_DUTIES)+')'
+    for prefix in ('gn-', ''):
+        # The whole unreleased tier is absent, including its now-empty heading.
+        for group,heading in (('col','colh'),('dg','dgh')):
+            opening=f'<div class="{prefix+group}"><div class="{prefix+heading}">'
+            if group=='dg':
+                body=r'(?:<div class="'+prefix+r'dr"><span[^>]*>[^<]*</span><span[^>]*>[^<]*</span><span[^>]*><a href="'+ids+r'\.html"[^>]*>[^<]*</a></span></div>)+</div>'
+            else:
+                body=r'<ul>(?:(?!</ul>).)*</ul></div>'
+            html=re.sub(re.escape(opening)+r'(?:<b>)?重量級(?:</b>)?<small>HEAVYWEIGHT</small></div>'+body,'',html,flags=re.S)
+        # Other unreleased encounters may share a group with released ones.
+        for start,end in ((r'<li><span class="'+prefix+r'code">','</li>'),(r'<div class="'+prefix+r'dr"><span class="'+prefix+r'code">','</div>')):
+            html=re.sub(start+r'[^<]+</span><span[^>]*>[^<]+</span><span[^>]*><a href="'+ids+r'\.html"[^>]*>[^<]+</a></span>'+end,'',html)
+    html=re.sub(r'<div class="rg">重量級</div>(?:<a href="'+ids+r'\.html"[^>]*>[^<]*</a>)+','',html)
+    html=re.sub(r'<a href="'+ids+r'\.html"[^>]*>[^<]*</a>','',html)
+    if name=='sched.html':
+        clause='!'+json.dumps(FUTURE_DUTIES)+'.includes({var}.id)&&'
+        for var in ('x','r'):
+            pattern=f'RAIDS.filter({var}=>{var}.cat===c)'
+            html=html.replace(pattern,f'RAIDS.filter({var}=>'+clause.replace('{var}',var)+f'{var}.cat===c)')
+    if name in ('index.html','index-b.html','index-c.html'):
+        codes={'M9S','M10S','M11S','M12S','DMU'}
+        html=re.sub(r'(?:M9S 致命美人|M10S 極限兄弟|M11S 霸王|M12S 林德布魯姆|DMU Dancing Mad)　✦　','',html)
+        def search(m):
+            rows=[row for row in json.loads(m[2]) if row['c'] not in codes]
+            return m[1]+json.dumps(rows,ensure_ascii=False)+';'
+        html=re.sub(r'(<script>\{const D=)(\[.*?\]);',search,html)
+        data=re.search(r'<script>\{const D=(\[.*?\]);',html)
+        if data:
+            rows=json.loads(data[1])
+            counts={'sv':'savage','ex':'ex','ul':'ult','other':'other'}
+            for label,key in counts.items():
+                n=sum(row['k']==key for row in rows)
+                html=re.sub(r'(data-duty-count="'+label+r'"><b>)\d+',lambda m:m[1]+str(n),html)
+            html=re.sub(r'(data-duty-count="total"><b>)\d+',lambda m:m[1]+str(len(rows)),html)
+    return html
+
+
 def install(source, output):
     (output/ASSET).write_bytes((source/ASSET).read_bytes())
     for name in ("note-share.html","rn-note-share.js","rn-note-share.css","rn-usage.js","admin-stats.html","rn-stats-admin.js","usage-privacy.html","feedback.html","rn-feedback.js","rn-direct-guide.js","rn-direct-guide.css"):
@@ -133,10 +175,10 @@ def install(source, output):
         t=f.read_text(encoding='utf-8-sig')
         if LINK in t or '<link rel="stylesheet" href="rn_ui.css">' in t or '<link rel="stylesheet" href="rn_ui.css?v=timeline1">' in t:
             new=re.sub(r'<link rel="stylesheet" href="rn_ui\.css(?:\?v=timeline1)?">',LINK,merge_timeline_nav(t),count=1)
-            new=add_usage_summary(share_sheet_ui(new,f.name),f.name)
+            new=public_duty_entries(add_usage_summary(share_sheet_ui(new,f.name),f.name),f.name)
             if new!=t:
                 f.write_text(new,encoding="utf-8",newline="\n")
             continue
-        new=add_usage_summary(share_sheet_ui(apply_ui(t,f.name),f.name),f.name)
+        new=public_duty_entries(add_usage_summary(share_sheet_ui(apply_ui(t,f.name),f.name),f.name),f.name)
         if new!=t:
             f.write_text(new,encoding='utf-8',newline='\n')
