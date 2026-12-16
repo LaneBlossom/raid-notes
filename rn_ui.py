@@ -112,18 +112,29 @@ const rnLegacyHelp=document.getElementById("sop-q");if(rnLegacyHelp){const paren
     return base.replace('</head>','<link rel="stylesheet" href="rn-note-share.css?v=1"><script src="rn-note-share.js?v=1" defer></script></head>',1)
 
 
+def add_usage_summary(html, name):
+    if name in {'google-privacy.html','usage-privacy.html','admin-stats.html'}:
+        return html
+    entry='<script src="rn-usage.js?v=1" defer></script>'
+    if entry not in html and '</head>' in html:
+        html=html.replace('</head>',entry+'</head>',1)
+    if name in {'index.html','index-b.html','index-c.html'} and 'href="usage-privacy.html"' not in html:
+        html=html.replace('</footer>',' <a href="usage-privacy.html">使用統計說明</a></footer>',1)
+    return html
+
+
 def install(source, output):
     (output/ASSET).write_bytes((source/ASSET).read_bytes())
-    for name in ("note-share.html","rn-note-share.js","rn-note-share.css"):
+    for name in ("note-share.html","rn-note-share.js","rn-note-share.css","rn-usage.js","admin-stats.html","rn-stats-admin.js","usage-privacy.html"):
         (output/name).write_bytes((source/name).read_bytes())
     for f in sorted(output.glob('*.html')):
         t=f.read_text(encoding='utf-8-sig')
         if LINK in t or '<link rel="stylesheet" href="rn_ui.css">' in t:
             new=merge_timeline_nav(t).replace('<link rel="stylesheet" href="rn_ui.css">',LINK,1)
-            new=share_sheet_ui(new,f.name)
+            new=add_usage_summary(share_sheet_ui(new,f.name),f.name)
             if new!=t:
                 f.write_text(new,encoding="utf-8",newline="\n")
             continue
-        new=share_sheet_ui(apply_ui(t,f.name),f.name)
+        new=add_usage_summary(share_sheet_ui(apply_ui(t,f.name),f.name),f.name)
         if new!=t:
             f.write_text(new,encoding='utf-8',newline='\n')

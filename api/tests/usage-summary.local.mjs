@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import {readFileSync,createReadStream,statSync} from 'node:fs';
+import {DatabaseSync} from 'node:sqlite';
+import {fileURLToPath} from 'node:url';
+import {createServer} from 'node:http';
+import {resolve,extname,sep} from 'node:path';
+import worker from '../worker.js';
+const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON');
+for(const f of ['../schema.sql','../migrations/011_note_shares.sql','../migrations/012_usage_summary.sql'])sql.exec(readFileSync(new URL(f,import.meta.url),'utf8'));
+const op=(query,params)=>{const ps=sql.prepare(query);return {first:async()=>ps.get(...params)??null,all:async()=>({results:ps.all(...params)}),run:async()=>({meta:{changes:Number(ps.run(...params).changes)}}),_run:()=>({meta:{changes:Number(ps.run(...params).changes)}})}};
+const DB={prepare(q){return {...op(q,[]),bind:(...params)=>op(q,params)}},async batch(ps){sql.exec('BEGIN');try{const res=ps.map(p=>p._run());sql.exec('COMMIT');return res;}catch(e){sql.exec('ROLLBACK');throw e}}};
+const env={DB,RN_ANALYTICS_SETUP:'only-for-automated-synthetic-tests'};
+const ctx={waitUntil(v){v.catch(e=>console.error(e))}};
+async function call(M,path,who,data,status=200,origin='https://laneblossom.github.io'){
+ const r=await worker.fetch(new Request('http://127.0.0.1:8765'+path,{method:M,headers:{Origin:origin,'Content-Type':'application/json',...(who?{Authorization:'Bearer '+who.code}:{})},body:data===undefined?undefined:JSON.stringify(data)}),env,ctx);
+ const v=await r.json();assert.equal(r.status,status,JSON.stringify(v));return v;
+}
+const reg=ign=>call('POST','/api/register',null,{prof:{ign,main:'騎士'}});
+const api='/api/usage-summary';
+const run=async()=>{
+ const a=await reg('網站管理測試'),b=await reg('普通訪客測試');
+ await call('GET',api,null,undefined,401);
+ assert.deepEqual(await call('GET',api+'/access',a),{admin:false,canSetup:true});
+ await call('POST',api+'/activate',b,{code:'wrong'},403);
+ await call('POST',api+'/activate',a,{code:env.RN_ANALYTICS_SETUP});
+ await call('POST',api+'/activate',b,{code:env.RN_ANALYTICS_SETUP},403);
+ await call('GET',api,b,undefined,403);
+ const data={feature:'bis',page:'a'.repeat(32),browser:'b'.repeat(32),seconds:30,errors:0,private:'此字串不得儲存'};
+ await call('POST',api+'/event',null,data,403,'https://example.com');
+ await call('POST',api+'/event',null,data);
+ await call('POST',api+'/event',null,{...data,seconds:45,errors:1,mask:2});
+ await call('POST',api+'/event',null,{...data,seconds:10,errors:0});
+ await call('POST',api+'/event',null,{...data,seconds:21,errors:0,page:'c'.repeat(32),feature:'timeline'});
+ await call('POST',api+'/event',null,{...data,seconds:0,errors:0,page:'d'.repeat(32),browser:'e'.repeat(32),feature:'team'});
+ await call('POST',api+'/event',null,{...data,feature:'任意頁面'},400);
+ const report=await call('GET',api,a);assert.equal(report.top.accounts,2);assert.equal(report.trend[0].browsers,2);assert.equal(report.trend[0].opens,3);assert.equal(report.trend[0].errors,1);
+ const bis=report.features.find(x=>x.feature==='bis');assert.equal(bis.opens,1);assert.equal(bis.seconds,45);assert.equal(bis.async_errors,1);assert.equal(bis.script_errors,0);
+ assert(!JSON.stringify(report).includes('此字串不得儲存'));assert(!JSON.stringify(report).includes('普通訪客測試'));
+ assert.deepEqual(sql.prepare("SELECT name FROM pragma_table_info('rn_usage_daily') ORDER BY cid").all().map(x=>x.name),['day','feature','page_id','browser_day','seconds','errors','error_mask']);
+ console.log('Analytics D1/Worker PASS: permission, one-time activation, anonymous counts, dedup, duration and no raw visitor data');
+};
+if(!process.argv.includes('--serve'))await run();
+else{
+ const root=resolve(fileURLToPath(new URL('../../../release-stats-main/',import.meta.url)));
+ const accounts={admin:await reg('網站管理測試'),reader:await reg('普通訪客測試')};
+ const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.webp':'image/webp','.png':'image/png'};
+ createServer(async(req,res)=>{
+  const u=new URL(req.url,'http://127.0.0.1:8765');
+  if(u.pathname==='/__stats_test_accounts'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(accounts));return;}
+  if(!u.pathname.startsWith('/api/')){
+   const f=resolve(root,'.'+(u.pathname==='/'?'/index.html':u.pathname));
+   if(!f.startsWith(root+sep)){res.writeHead(404).end();return}
+   try{if(!statSync(f).isFile())throw Error();res.writeHead(200,{'Content-Type':mime[extname(f)]||'application/octet-stream'});createReadStream(f).pipe(res);}catch{res.writeHead(404).end();}return;
+  }
+  const chunks=[];for await(const part of req)chunks.push(part);
+  const r=await worker.fetch(new Request(u,{method:req.method,headers:req.headers,body:['GET','HEAD'].includes(req.method)?undefined:Buffer.concat(chunks)}),env,ctx);
+  res.writeHead(r.status,Object.fromEntries(r.headers));res.end(Buffer.from(await r.arrayBuffer()));
+ }).listen(8765,'127.0.0.1',()=>console.log('Stats local browser harness'));
+}

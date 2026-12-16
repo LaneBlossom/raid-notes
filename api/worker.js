@@ -1,3 +1,4 @@
+import { analyticsRoute } from './usage-summary.js';
 import { noteShareRoute } from './note-shares.js';
 import { googleRoute, googleUser, googleBearer } from './google-auth.js';
 // Raid Notes 團練喬時間 API（Cloudflare Worker + D1）
@@ -761,6 +762,7 @@ async function handle(req, env, ctx) {
   if (p.startsWith('/cal/') && M === 'GET') return icsFeed(env, p.slice(5).replace(/\.ics$/, ''));
   if (!p.startsWith('/api/')) return new Response('Raid Notes API', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   if (/^\/api\/(?:note-shares|saved-note-shares)(?:\/|$)/.test(p)) return noteShareRoute(req,env,auth,bad);
+  if(p==='/api/usage-summary'||p.startsWith('/api/usage-summary/'))return analyticsRoute(req,env,auth,bad);
   const body = (M === 'GET' || M === 'DELETE') ? {} : await req.json().catch(() => ({}));
   if(p.startsWith('/api/google/'))return googleRoute(req,env,body,auth,sha,bad);
   const ip = req.headers.get('CF-Connecting-IP') || 'x';
