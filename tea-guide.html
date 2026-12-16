@@ -265,12 +265,15 @@ html:not([data-home]) .controls{top:var(--gn-off,0px)!important;transition:top .
 html[data-skin="future"] .gn{border-bottom-color:color-mix(in srgb,var(--gn-a) 35%,transparent);box-shadow:0 1px 18px color-mix(in srgb,var(--gn-a) 18%,transparent)}
 html[data-skin="future"] .gn-logo{font-family:Orbitron,"Noto Sans TC",sans-serif}
 html[data-skin="future"] .gn-mmi{border-radius:0;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%)}
-html[data-skin="pixel"] .gn{border-bottom:3px solid var(--fg);background:var(--bg);backdrop-filter:none;--gn-sv:var(--fg);--gn-ex:var(--fg);--gn-ul:var(--fg)}
+/* Pixel home uses data-home="b", not data-skin. Use its palette in the shared nav and the sibling drawer. */
+html:is([data-home="b"],[data-skin="pixel"]) :is(.gn,.gn-drawer){
+  --gn-bg:var(--bg);--gn-sv:var(--fg);--gn-ex:var(--fg);--gn-ul:var(--fg)}
+html:is([data-home="b"],[data-skin="pixel"]) .gn{border-bottom:3px solid var(--fg);background:var(--gn-bg);backdrop-filter:none}
 html[data-skin="pixel"] .gn *{border-radius:0!important}
 html[data-skin="pixel"] .gn-logo{font-family:"Press Start 2P",monospace;font-size:.62rem;letter-spacing:.06em;font-weight:400}
 html[data-skin="pixel"] .gn-logo i{transform:none;background:var(--fg);border-color:var(--fg)}
 html[data-skin="pixel"] .gn-mmi{border:3px solid var(--fg);box-shadow:6px 6px 0 var(--fg);border-top-width:3px}
-html[data-skin="pixel"] .gn-lk a:hover,html[data-skin="pixel"] .gn-lk a[aria-current]{color:var(--bg)}
+html:is([data-home="b"],[data-skin="pixel"]) .gn-lk a:is(:hover,:focus-visible,[aria-current]){background:var(--fg);color:var(--bg)}
 html[data-skin="crystal"] .gn-logo{font-family:Cinzel,"Noto Serif TC",serif;letter-spacing:.14em;font-weight:700}
 html[data-skin="crystal"] .gn-logo i{border-radius:3px;border:0;background:linear-gradient(135deg,#8ea6ff,#b9a3ff,#f5a8d6)}
 html[data-skin="crystal"] .gn-mmi{border-radius:20px;border-top:1px solid var(--line);position:relative;overflow:hidden}
@@ -278,6 +281,7 @@ html[data-skin="crystal"] .gn-mmi::before{content:"";position:absolute;inset:0 0
 @media (max-width:860px){
   /* Use the resolved palette, including automatic OS color scheme and each skin. */
   html:root{--gn-mobile:color-mix(in srgb,var(--panel,var(--surface,Canvas)) 96%,var(--fg,CanvasText))}
+  html:root:is([data-home="b"],[data-skin="pixel"]){--gn-mobile:var(--bg)}
   html:root .gn{background:var(--gn-mobile);backdrop-filter:none}
   html:root .gn .gn-burger,html:root .gn .rnu-b,html:root .gn .rnu-p{background:var(--gn-mobile);color:var(--fg);border-color:color-mix(in srgb,var(--fg) 32%,var(--gn-mobile))}
   html:root .gn-drawer{background:var(--gn-mobile)}
