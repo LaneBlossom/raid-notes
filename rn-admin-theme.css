@@ -25,3 +25,7 @@
 .rn-admin .trend-readout strong,.rn-admin .trend-rank strong{color:var(--admin-ink)}
 @media(max-width:360px){.rn-admin .stats-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+
+.rn-admin .stats-detail-block>summary{cursor:pointer;font-weight:700;color:var(--admin-ink);padding:2px 0}
+.rn-admin .stats-detail-block[open]>summary{margin-bottom:8px}
+.rn-admin .stats-roster-section .directory>summary{min-height:0;padding-block:2px}

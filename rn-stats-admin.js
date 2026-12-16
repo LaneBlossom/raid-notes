@@ -132,12 +132,12 @@ function directory(){
    results.replaceChildren();nav.replaceChildren();msg.textContent='查詢中…';
    try{
      const {rows,more}=await api('/directory',{kind:kind.value,query:query.value,page,exact});if(id!==rev)return;
-     msg.textContent=rows.length?(teams?'展開團名查看團員。':'僅列已填遊戲 ID 的帳號，同名不代表同一人。最近驗證請求以台灣時間顯示到小時，可能含背景更新，不代表正在使用網站。'):'找不到符合的資料。';
+     msg.textContent=rows.length?(teams?'展開團名查看團員。':'僅列已填遊戲 ID 的帳號，同名不代表同一人。最近帳號活動是網站收到有效請求的台灣時段，可能是背景更新，不代表正在線上。'):'找不到符合的資料。';
      for(const row of rows){
        const item=e('article');results.append(item);
        if(!teams){
          item.append(e('strong',row.ign),e('span',row.world?' · '+row.world:''));
-         const metadata=e('p');metadata.className='directory-meta';metadata.textContent='註冊 '+(row.registeredDay||'—')+'　·　最近驗證請求 '+(row.recentHour?row.recentHour.replace('T',' ')+':00 時段':'尚無註冊後紀錄');item.append(metadata);
+         const metadata=e('p');metadata.className='directory-meta';metadata.textContent='註冊 '+(row.registeredDay||'—')+'　·　最近帳號活動 '+(row.recentHour?row.recentHour.replace('T',' ')+':00 時段':'尚無註冊後紀錄');item.append(metadata);
          const links=e('div');links.className='directory-links';
          for(const t of row.teams||[])links.append(jump('teams',t.name,t.name+' · '+t.slot));
          item.append(links.childElementCount?links:e('div','沒有固定團紀錄'));continue;
@@ -191,10 +191,10 @@ async function load(){
    if(type){c.type='button';c.className='stats-directory-card';c.append(e('small',hint));c.onclick=()=>lookup.navigate(type);}
    cards.append(c);
   }
-  a.append(cards,lookup.element);
-  const b=e('section');b.append(e('h2','各功能用量（近 14 天）'),e('p','前景秒數只計前景操作。每瀏覽器日平均把同一瀏覽器同一天的多次開啟合起來；使用不同裝置不會合併成同一玩家。'));
-  b.append(info.features.length?table(['功能','今天活躍瀏覽器','開啟','每次平均秒數','每瀏覽器日平均秒數','錯誤'],info.features.map(r=>[labels[r.feature]||r.feature,n(r.today_browsers),n(r.opens),n(Math.round(r.seconds/Math.max(1,r.opens))),n(Math.round(r.seconds/Math.max(1,r.browser_days))),n(r.errors)])):e('p','剛開始收集，還沒有使用紀錄。'));
-  const inbox=e('section');root.append(a,trendUI(info),b,flowUI(info),inbox);
+  a.append(cards);const directoryPanel=e("section");directoryPanel.className="stats-roster-section";directoryPanel.append(lookup.element);
+  const b=e('section'),moreMetrics=e('details');moreMetrics.className='stats-detail-block';moreMetrics.append(e('summary','各功能用量（近 14 天）'),e('p','前景秒數只計前景操作。每瀏覽器日平均把同一瀏覽器同一天的多次開啟合起來；使用不同裝置不會合併成同一玩家。'));
+  moreMetrics.append(info.features.length?table(['功能','今天活躍瀏覽器','開啟','每次平均秒數','每瀏覽器日平均秒數','錯誤'],info.features.map(r=>[labels[r.feature]||r.feature,n(r.today_browsers),n(r.opens),n(Math.round(r.seconds/Math.max(1,r.opens))),n(Math.round(r.seconds/Math.max(1,r.browser_days))),n(r.errors)])):e('p','剛開始收集，還沒有使用紀錄。'));
+  b.append(moreMetrics);const inbox=e('section');root.append(a,trendUI(info),directoryPanel,b,flowUI(info),inbox);
   if(window.RaidNotesFeedback?.mount)window.RaidNotesFeedback.mount(inbox,api);else inbox.append(e('h2','站內回報'),e('p','收件匣目前無法載入。'));
  }catch(error){status.textContent=error.message;}
 }
