@@ -66,7 +66,7 @@ html :is(header.gn > .gn-in,.bar > .bari).rn-dock-ready{max-width:1560px}
 @media(max-width:1500px){
  .rn-dock-ready :is(.gn-nen,.nen){display:none}
 }
-</style><link rel="stylesheet" href="rn_ui.css?v=timeline1"></head>
+</style><link rel="stylesheet" href="rn_ui.css?v=timeline1"><link rel="stylesheet" href="rn-note-share.css?v=1"><script src="rn-note-share.js?v=1" defer></script></head>
 <body>
 <style>.rn-mit-dialog{box-sizing:border-box;width:min(860px,calc(100vw - 22px));max-height:calc(100dvh - 32px);overflow:auto;padding:clamp(14px,3vw,28px);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px}.rn-mit-dialog::backdrop{background:#111a2aaa}.rn-mit-dialog h2{margin-top:0}.rn-mit-dialog textarea,.rn-mit-dialog select{width:100%;box-sizing:border-box;color:var(--fg);background:var(--bg);border:1px solid var(--line);padding:7px;border-radius:4px;font:inherit}.rn-mit-dialog textarea{resize:vertical;min-height:100px}.rn-mit-help{color:var(--muted);display:block}.rn-mit-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:15px}.rn-mit-actions button{padding:.55em .8em}.rn-mit-row{border:1px solid var(--line);padding:10px;margin-bottom:9px;border-radius:5px;overflow-wrap:anywhere}.rn-mit-row.needs-review{border-left:3px solid #e4a62d}.rn-mit-fields{display:grid;grid-template-columns:2fr 1fr 1.5fr;gap:8px;margin:6px 0}.rn-mit-fields label,.rn-mit-fields select{min-width:0}.rn-mit-fields span{display:block;font-size:.88em}.rn-mit-keep{display:inline-flex;align-items:center;gap:6px;margin-top:4px}.rn-mit-status{min-height:1em}.rn-mit-raw{font-weight:600}@media(max-width:560px){.rn-mit-fields{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}.rn-mit-fields label:first-child{grid-column:1/-1}}
 
@@ -1526,7 +1526,7 @@ function mergeImport(o,pick,takePress){
   for(const sl of pick){const j=(o.party||{})[sl];if(j&&j!==DEF_PARTY[sl])custom.party[sl]=j;else delete custom.party[sl]}
   if(takePress)for(const [id,v] of Object.entries(o.press||{}))if(ROWBYID[id])custom.press[id]=v}
 let impImgs=null;
-document.getElementById("ed-import").onclick=()=>{impImgs=null;openModal("匯入分享碼","把隊友給你的分享碼貼在下面，或選擇隊友給你的檔案。下一步可以選要匯入哪些職責。","下一步","",false,importStep);
+document.getElementById("ed-import").onclick=()=>{impImgs=null;openModal("從備份復原","請選備份檔（可含圖片），或貼以前的分享碼。核對後才會復原勾選項目。","下一步","",false,importStep);
   const box=document.getElementById("ed-modal-opts");box.textContent="";box.hidden=false;
   const fi=document.createElement("input");fi.type="file";fi.accept=".json,application/json";fi.hidden=true;
   const fb=el("button","filebtn","📂 從檔案匯入");fb.type="button";fb.onclick=()=>fi.click();
@@ -1933,7 +1933,22 @@ if(typeof module==='object'&&module.exports)module.exports=MitText;
   document.querySelectorAll('dialog,#ed-modal,#add-pop').forEach(x=>new MutationObserver(pos).observe(x,{attributes:true,attributeFilter:['open','hidden']}));
 })();
 
-imgLoad().then(()=>{if(Object.keys(NIMG).length)render()});
+window.RaidNoteShareConfig={duty:"m4s"};
+window.RaidNoteSnapshot=async()=>{await rnShareImagesReady;return data.flatMap(group=>group.rows).map(r=>({
+ id:encodeURIComponent(r._id),time:String(r.t||'—'),name:String(r.name||r.full||'時間軸'),
+ plan:[...assignOf(r).map(x=>x.s+' '+x.k),r.press?'按鍵：'+r.press:''].filter(Boolean).join('、'),
+ pos:posOf(r),images:(NIMG[r._id]||[]).map(NPS).filter(x=>/^data:image\/(?:png|jpeg|webp);base64,/.test(x))
+}));};
+const rnLegacyExport=document.getElementById("ed-export");
+if(rnLegacyExport){rnLegacyExport.textContent="下載備份檔";rnLegacyExport.onclick=async()=>{
+ await rnShareImagesReady;
+ const backup={app:"raid-notes",code:P1,v:1,data:custom,imgs:NIMG};
+ const url=URL.createObjectURL(new Blob([JSON.stringify(backup)],{type:"application/json"}));
+ const a=document.createElement("a");a.href=url;a.download=document.title.replace(/[<>:"/|?*]/g,"_")+".json";
+ document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},1000);toastMsg("已下載備份檔");};}
+const rnLegacyImport=document.getElementById("ed-import");if(rnLegacyImport)rnLegacyImport.textContent="從備份復原";
+const rnLegacyHelp=document.getElementById("sop-q");if(rnLegacyHelp){const parent=rnLegacyHelp.closest(".sophelp");if(parent)parent.hidden=true;}
+const rnShareImagesReady=imgLoad().then(()=>{if(Object.keys(NIMG).length)render()});
 
 /* 一頁塞滿：自動選欄數＋縮放，讓時間軸塞進一個畫面 */
 function fitTl(){const tl=document.getElementById("tl");
@@ -2393,7 +2408,7 @@ function editGroup(label,items,cls){
 }
 var importButton=document.getElementById("ed-import"),exportButton=document.getElementById("ed-export"),reset=document.getElementById("ed-reset"),q=document.getElementById("sop-q");
 bx.append(
-  editGroup("分享與備份",[importButton,exportButton,q?.closest(".sophelp")||q],"rn-ed-share"),
+  editGroup("備份與復原",[importButton,exportButton,q?.closest(".sophelp")||q],"rn-ed-share"),
   editGroup("復原與重設",[w,reset],"rn-ed-history"),
   editGroup("結束編輯",[dn],"rn-ed-finish")
 );bx.classList.add("rn-ed-groups");
