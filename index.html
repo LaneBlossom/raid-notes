@@ -373,6 +373,11 @@ main{overflow-x:clip}
 .rn-home-demo-block{border-top:1px solid var(--line);margin-top:10px;padding-top:9px}
 
 .rn-home-note-start{margin:0 0 8px}
+.rn-home-note-start.rn-home-search{margin:0 0 8px}
+.rn-home-tour-link{display:inline-block;margin-top:6px;font-size:.78rem;text-underline-offset:3px;color:var(--fg)}
+.rn-home-tour-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.rn-home-start .rn-start-links{margin-top:8px}
+
 .rn-home-note-start .rn-home-group-main{padding-block:8px}
 .rn-home-tools #home-note-search{scroll-margin-top:72px}
 .rn-home-gear-link{display:inline-flex;align-items:center;gap:5px;color:var(--fg);font-size:.8rem;text-underline-offset:3px;margin:7px 0 0}
@@ -605,37 +610,29 @@ html[data-skin="crystal"] .gn-mmi::before{content:"";position:absolute;inset:0 0
       <h1>RAID NOTES</h1>
       <ul class="lede rn-home-features" aria-label="三大功能"><li><div><strong>空白筆記</strong><span>跟著副本時間軸排減傷、記站位，也能分享給隊友。</span></div></li><li><div><strong>固定團</strong><span>比對固定隊友的空檔，找出每週能一起團練的時段。</span></div></li><li><div><strong>揪團</strong><span>看群組裡哪些人同時有空，快速約一場出團。</span></div></li></ul>
       <div class="stats"><div class="stat sv" data-duty-count="sv"><b>12</b><span>零式</span></div><div class="stat ex" data-duty-count="ex"><b>5</b><span>極神</span></div><div class="stat ul" data-duty-count="ul"><b>7</b><span>絕境戰</span></div><div class="stat other" data-duty-count="other"><b>3</b><span>其他高難</span></div><div class="stat total" data-duty-count="total"><b>27</b><span>副本總數</span></div></div>
-      <div class="rn-home-tools"><section class="rn-home-search" id="home-note-search" aria-label="副本搜尋"><div class="cpl"><label for="q">找副本</label></div>
-  <div class="srch"><input id="q" type="search" autocomplete="off" placeholder="M8S、絕亞、TEA…" aria-controls="res" aria-describedby="qh"><span id="qh" class="cpn">按 Enter 開第一個結果</span></div>
-  <ul class="res" id="res" aria-live="polite"></ul></section><section class="rn-home-clock" aria-labelledby="homeResetTitle"><h2 id="homeResetTitle">繁中服重置倒數 <small>台灣時間（UTC+8）</small></h2><div class="rst">
+      <div class="rn-home-tools"><section class="rn-home-clock" aria-labelledby="homeResetTitle"><h2 id="homeResetTitle">繁中服重置倒數 <small>台灣時間（UTC+8）</small></h2><div class="rst">
     <div><span>每日重置<small>每天 23:00</small></span><b data-cd="d">--:--:--</b></div>
     <div><span>每週重置<small>週二 16:00</small></span><b data-cd="w">--</b></div>
   </div></section></div>
     </div>
     <div class="pfw"><img class="stk neon" src="img/home/neon1.webp" alt="" aria-hidden="true" style="left:-46px;top:-40px;width:92px;animation-delay:-2s"><img class="stk neon" src="img/home/neon3.webp" alt="" aria-hidden="true" style="right:-34px;top:38%;width:72px;animation-delay:-4s"><img class="stk neon" src="img/home/neon2.webp" alt="" aria-hidden="true" style="left:-30px;bottom:-30px;width:64px"><section class="cp" aria-label="快速入口">
   <div class="cph"><b>快速入口</b><small>QUICK START</small></div>
-<div class="rn-home-group rn-home-note-start"><a class="rn-home-group-main" href="#home-note-search" data-home-search-link><i class="ic ic-book"></i><span><b>找副本／開空白筆記</b><small>輸入副本名稱或代碼</small></span><span class="rn-go" aria-hidden="true">→</span></a></div><div class="rn-home-quick-grid"><section class="rn-home-group" aria-label="固定團捷徑"><a class="rn-home-group-main" href="sched.html"><i class="ic ic-cal"></i><span><b>固定團</b><small>加入或建立固定團</small></span><span class="rn-go" aria-hidden="true">→</span></a><div class="rn-home-joined" data-home-joined="fixed" hidden></div></section><section class="rn-home-group" aria-label="揪團捷徑"><a class="rn-home-group-main" href="pool.html"><i class="ic ic-users"></i><span><b>揪團</b><small>加入或建立揪團群組</small></span><span class="rn-go" aria-hidden="true">→</span></a><div class="rn-home-joined" data-home-joined="pool" hidden></div></section></div><a class="rn-home-gear-link" href="bis-check.html"><i class="ic ic-book"></i><span>BiS 健檢</span></a></section></div>
+<section class="rn-home-search rn-home-note-start" id="home-note-search" aria-label="找副本或開空白筆記"><div class="cpl"><label for="q">找副本／開空白筆記</label></div>
+  <div class="srch"><input id="q" type="search" autocomplete="off" placeholder="M8S、絕亞、TEA…" aria-controls="res" aria-describedby="qh"><span id="qh" class="cpn">按 Enter 開第一個結果</span></div>
+  <ul class="res" id="res" aria-live="polite"></ul><a class="rn-home-tour-link" id="rn-start-tour" href="m8s-tour.html">試用 M8S 筆記</a></section><div class="rn-home-quick-grid"><section class="rn-home-group" aria-label="固定團捷徑"><a class="rn-home-group-main" href="sched.html"><i class="ic ic-cal"></i><span><b>固定團</b><small>加入或建立固定團</small></span><span class="rn-go" aria-hidden="true">→</span></a><div class="rn-home-joined" data-home-joined="fixed" hidden></div></section><section class="rn-home-group" aria-label="揪團捷徑"><a class="rn-home-group-main" href="pool.html"><i class="ic ic-users"></i><span><b>揪團</b><small>加入或建立揪團群組</small></span><span class="rn-go" aria-hidden="true">→</span></a><div class="rn-home-joined" data-home-joined="pool" hidden></div></section></div><a class="rn-home-gear-link" href="bis-check.html"><i class="ic ic-book"></i><span>BiS 健檢</span></a></section></div>
   </div>
   <details class="rn-home-week" id="home-week">
   <summary><strong>我的本週時間</strong><span>固定團＋揪團已排的場次</span></summary>
   <div class="mywk" data-mywk data-home-week></div>
 </details>
 <div class="rn-home-info">
-  <section class="rn-home-start" aria-labelledby="rn-home-start-title">
-    <h2 id="rn-home-start-title">網站導覽</h2>
-    <p id="rn-first-hint">用填好的 M8S 範例試切換視角、調整減傷，不會改到自己的筆記。</p>
-    <div class="rn-start-links">
-      <a id="rn-start-tour" href="m8s-tour.html">試用 M8S 筆記</a>
-      <button type="button" id="rn-skip-tour">略過</button>
-    </div>
-    <div class="rn-home-demo-block"><div class="rn-start-links"><a class="rn-home-demo" href="sched.html?demo#t=t-necron">試玩示範團</a></div><p class="rn-home-demo-note">示範團用的是測試資料，改時間不會動到你的實際隊伍。</p></div>
-  </section>
+  <section class="rn-home-start" aria-labelledby="rn-home-start-title"><h2 id="rn-home-start-title">試玩示範團</h2><p class="rn-home-demo-note">示範使用測試資料，不會改到正式隊伍。</p><div class="rn-start-links"><a class="rn-home-demo" href="sched.html?demo#t=t-necron">開啟固定團示範</a></div></section>
   <section class="rn-home-board" id="updates" aria-labelledby="rn-home-board-title">
     <h2 id="rn-home-board-title">公告欄</h2>
     <ul><li><time datetime="2026-12-11">12/11</time>：新增 M8S 網站導覽、貼文字排減傷、當版極神與幻巧空白筆記，以及滅本和力之塔筆記。</li><li><time datetime="2026-12-11">12/11</time>：揪團新增「我的出團」，固定團週表從週二起算，裝備分配可套用建議。</li><li><time datetime="2026-11-20">11/20</time>：空白筆記支援編輯減傷、站位與機制標籤，也可匯入／匯出分享碼。</li></ul>
   </section>
 </div>
-<script>(()=>{const key='rn:first-tour-seen',hint=document.getElementById('rn-first-hint'),skip=document.getElementById('rn-skip-tour');const hide=()=>{hint.hidden=true;skip.hidden=true;try{localStorage.setItem(key,'1')}catch(e){}};try{if(localStorage.getItem(key)==='1')hide()}catch(e){} skip.onclick=hide;document.getElementById('rn-start-tour').addEventListener('click',hide)})();</script>
+
 <section class="rn-home-notes" aria-labelledby="homeNotesTitle"><h2 class="sec" id="homeNotesTitle">我的筆記<small>MY NOTES</small></h2><div class="mn-body"></div></section>
   <h2 class="sec">使用說明<small>HOW TO USE</small></h2>
   <ul class="notes">
@@ -1321,13 +1318,13 @@ function events(ws,home=false){const out={},put=(date,e)=>{(out[date]=out[date]|
   if(T?.me?.id){const me=T.me.id;
     Object.entries(T.teams||{}).forEach(([id,t])=>{if(!(t.members||[]).some(m=>m.uid===me))return;
       (t.conf||[]).forEach(c=>{const off=t.avail?.[me]?.ov?.[c.date]?.off;
-        addEvent(c.date,{from:c.from,to:c.to,name:t.name,what:'團練',kind:'tm',off,warn:!!c.warn,href:'sched.html#t='+id})})})}
+        addEvent(c.date,{from:c.from,to:c.to,name:t.name,what:'團練',kind:'tm',off,warn:!!c.warn,href:'sched.html'+(demo?'?demo':'')+'#t='+encodeURIComponent(id)})})})}
   const Pd=home?(sameHomeAccount?feedPool:null):poolData();
   if(Pd){const me=Pd.me;
     Object.entries(Pd.groups||{}).forEach(([id,g])=>{if(!(g.members||[]).includes(me))return;
       (g.sess||[]).forEach(s=>{if(s.state!=='lock')return;if(!(s.lu||[]).some(x=>x&&x.uid===me))return;
         const off=(s.no||[]).includes(me),n=(s.lu||[]).filter(x=>x&&!(s.no||[]).includes(x.uid)).length,wait=!(s.ok||[]).includes(me)&&!off;
-        addEvent(s.date,{from:s.from,to:s.from+(s.duration??120),name:g.name,what:s.rn||s.raid,kind:'pl',off,warn:n<8,wait,href:'pool.html#g='+id})});
+        addEvent(s.date,{from:s.from,to:s.from+(s.duration??120),name:g.name,what:s.rn||s.raid,kind:'pl',off,warn:n<8,wait,href:'pool.html'+(demo?'?demo':'')+'#g='+encodeURIComponent(id)})});
       const st=g.st?.[me];if(st&&st.k!=='free'){const lab={busy:'暫停',today:'今天不排',week:'這週不排'}[st.k];
         for(let i=0;i<7;i++){const d=iso(addD(ws,i));if(st.k==='busy'||d<=st.until&&(st.k!=='today'||d===st.until))(out['_n'+d]=out['_n'+d]||[]).push(lab+'（'+g.name+'）')}}})}
   return out}
@@ -1365,9 +1362,6 @@ return {mount,render,time};})();
 </script><script>
     (()=>{const panel=document.getElementById('home-week');
       if(location.hash==='#home-week')panel.open=true;
-      document.querySelector('[data-home-search-link]').addEventListener('click',()=>{
-        requestAnimationFrame(()=>document.getElementById('q').focus({preventScroll:true}));
-      });
       RNWeek.mount();
     })();
     </script></body>

@@ -40,6 +40,7 @@ if(!R.hasAttribute("data-home")){
 }
 if(k!=="std"&&!R.hasAttribute("data-home")){R.setAttribute("data-skin",k);var F={future:"Orbitron:wght@500;700;800",pixel:"DotGothic16&family=Press+Start+2P",crystal:"Cinzel:wght@500;700&family=Noto+Serif+TC:wght@600;700"}[k];document.write('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family='+F+'&display=swap">')}})();</script>
 <style>
+html{font-size:clamp(15px,calc(10px + .45vw),18px)}
 .rn-tz-badge{display:inline-block;white-space:nowrap;font:600 .75rem/1.25 system-ui,sans-serif;vertical-align:middle;border:1px solid currentColor;border-radius:999px;padding:2px 7px}
 /* ===== 全站風格（首頁三版以外的頁面）：future 未來科技／pixel 像素 Y2K／crystal 冰藍羽翼，各有淺色與深色 ===== */
 html:root[data-skin="future"]:not([data-home]){--bg:#eef3fa;--panel:#fff;--surface:#fff;--fg:#0b1626;--muted:#4b5d78;--line:#c9d8ea;--chip:#e3ebf6;--accent:#0891b2;--st:#0891b2;--st-bg:#d7f3fa;--st-fg:#064a5c;--st-ring:#22b8d8;--self:#c026d3;--self-bg:#f8dcfb;--self-fg:#5c0a66;--mt:#2563eb;--dps:#7c3aed;--warn:#e11d48;--warn-bg:#fde2e8;--on-badge:#fff;--p1:#f97316;--p2:#0891b2;--p3:#c026d3;--p4:#16a34a;--hl-ok:#bff3e9;--hl-ok-line:#0d9488;--hl-red:#ffd0da;--f-disp:"Orbitron","Noto Sans TC",sans-serif;--glow:rgba(8,145,178,.18);color-scheme:light}
@@ -1489,8 +1490,8 @@ html[data-skin="crystal"] .gn-mmi::before{content:"";position:absolute;inset:0 0
 <nav class="sitenav" hidden></nav>
 <main class="sc" id="app">
   <header class="rn-hub-head"><h1><i class="ic ic-cal"></i> 固定團排時間</h1>
-    <p class="rn-hub-sub">固定隊友一起練，先排好位置和時間，缺人再找支援。</p></header>
-  <p class="demo"><i class="ic ic-flask"></i> 試用版：目前用假資料，只存在這台瀏覽器。正式版會接雲端，所有團員同步。</p>
+    <p class="rn-hub-sub">不用每週重問一遍誰有空，直接找出固定團全員都能打的時段。</p></header>
+  <p class="demo"><i class="ic ic-flask"></i> 示範使用測試資料，不會改到正式隊伍。</p>
 
   <section id="teamList" hidden>
     <div class="mywk" data-mywk></div>
@@ -1987,13 +1988,13 @@ function events(ws,home=false){const out={},put=(date,e)=>{(out[date]=out[date]|
   if(T?.me?.id){const me=T.me.id;
     Object.entries(T.teams||{}).forEach(([id,t])=>{if(!(t.members||[]).some(m=>m.uid===me))return;
       (t.conf||[]).forEach(c=>{const off=t.avail?.[me]?.ov?.[c.date]?.off;
-        addEvent(c.date,{from:c.from,to:c.to,name:t.name,what:'團練',kind:'tm',off,warn:!!c.warn,href:'sched.html#t='+id})})})}
+        addEvent(c.date,{from:c.from,to:c.to,name:t.name,what:'團練',kind:'tm',off,warn:!!c.warn,href:'sched.html'+(demo?'?demo':'')+'#t='+encodeURIComponent(id)})})})}
   const Pd=home?(sameHomeAccount?feedPool:null):poolData();
   if(Pd){const me=Pd.me;
     Object.entries(Pd.groups||{}).forEach(([id,g])=>{if(!(g.members||[]).includes(me))return;
       (g.sess||[]).forEach(s=>{if(s.state!=='lock')return;if(!(s.lu||[]).some(x=>x&&x.uid===me))return;
         const off=(s.no||[]).includes(me),n=(s.lu||[]).filter(x=>x&&!(s.no||[]).includes(x.uid)).length,wait=!(s.ok||[]).includes(me)&&!off;
-        addEvent(s.date,{from:s.from,to:s.from+(s.duration??120),name:g.name,what:s.rn||s.raid,kind:'pl',off,warn:n<8,wait,href:'pool.html#g='+id})});
+        addEvent(s.date,{from:s.from,to:s.from+(s.duration??120),name:g.name,what:s.rn||s.raid,kind:'pl',off,warn:n<8,wait,href:'pool.html'+(demo?'?demo':'')+'#g='+encodeURIComponent(id)})});
       const st=g.st?.[me];if(st&&st.k!=='free'){const lab={busy:'暫停',today:'今天不排',week:'這週不排'}[st.k];
         for(let i=0;i<7;i++){const d=iso(addD(ws,i));if(st.k==='busy'||d<=st.until&&(st.k!=='today'||d===st.until))(out['_n'+d]=out['_n'+d]||[]).push(lab+'（'+g.name+'）')}}})}
   return out}
