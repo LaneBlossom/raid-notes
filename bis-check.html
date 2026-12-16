@@ -652,6 +652,23 @@ html:has(#gearPhotoDialog[open]){overflow:hidden}
 .gearcheck .gcd-feedback .gcd-trial-actions{margin-left:0}
 @media(max-width:520px){.gearcheck .gcd-adjust .gcd-fit{gap:7px 10px}.gearcheck .gcd-fit .gcd-current{padding-inline-start:10px}.gearcheck .gcd-fit .gcd-meld-only{border:0;padding-inline-start:0;flex-basis:100%}}
 @media(forced-colors:active){.gearcheck .gcd-meld-only input{appearance:auto;width:auto;min-width:0}.gearcheck .gcd-meld-only input:before{display:none}}
+</style><style>
+ .personal-entry{margin-inline-start:auto!important;font-weight:750}
+ #personalPlan{box-sizing:border-box;width:min(510px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;padding:12px;border:1px solid var(--line,#a0bad3);border-radius:9px;color:var(--fg,#182436);background:var(--panel,#fff)}
+ #personalPlan::backdrop{background:#0b172d80}
+ #personalPlan header,#personalPlan .personal-controls{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
+ #personalPlan h2{margin:0;font-size:1rem}
+ #personalPlan .personal-controls{justify-content:flex-start;margin:5px 0 10px;font-size:.85rem}
+ #personalPlan .personal-result{padding:8px;background:var(--chip);border-radius:6px}
+ #personalPlan p{margin:3px 0!important}
+ #personalPlan .personal-list{padding-left:24px;margin:6px 0}
+ #personalPlan li{padding:3px 0;border-bottom:1px solid var(--line)}
+ #personalPlan li small{display:block}
+ #personalPlan li .ref-gem{display:inline-block;margin:2px 4px 0 0}
+ #personalPlan button[hidden]{display:none}
+ #personalPlan footer{text-align:right;margin-top:6px}
+ #personalPlan button{min-height:34px}
+ @media(pointer:coarse){#personalPlan button{min-height:44px}}
 </style></head><body>
 <main class="gearcheck" data-stage="setup" data-geared="no"><header class="gear-intro"><h1>BiS 裝備健檢</h1><button id="demo" type="button">看操作範例</button></header><nav id="bisFlowNav" class="bis-flow-nav" aria-label="BiS 健檢步驟"><button type="button" data-bis-stage="setup" aria-current="step"><span class="flow-step" aria-hidden="true">1</span>選比較目標</button><button type="button" data-bis-stage="gear"><span class="flow-step" aria-hidden="true">2</span>我的裝備與比較</button></nav><p id="bisFlowContext" class="bis-flow-context"></p>
 <section class="flow-setup" aria-labelledby="flowSetup"><h2 class="flow-title" id="flowSetup"><span class="flow-step" aria-hidden="true">1</span>選比較目標 <a class="flow-version" href="https://www.ffxiv.com.tw/web/special/dawntrail/patch_7_3/" target="_blank" rel="noopener noreferrer">繁中服 7.3</a> <a class="heavy-bis-preview" href="https://cycleapple.github.io/xiv-tc-battle-guide/savage/heavy/gearing/" target="_blank" rel="noopener noreferrer" title="國際服 7.4 資料，繁中服開放時間以官方公告為準">M9～M12 配裝預覽 ↗</a></h2><div class="flow-fields"><label>副本<select id="profileDuty" aria-label="副本" aria-describedby="dutySyncTitle"><option value="" disabled>請選副本</option><option value="ucob">絕巴哈</option><option value="uwu">絕神兵</option><option value="tea">絕亞歷山大</option><option value="dsr">絕龍詩</option><option value="top">絕歐米茄</option><option value="fru">絕伊甸</option><option value="cruiser">次重量級零式</option></select><small class="duty-sync-title" id="dutySyncTitle" aria-live="polite"></small></label><label>職業<span class="gear-job-select"><img class="gear-job-icon" id="profileJobIcon" alt="" width="16" height="16"><select id="profileJob"><optgroup label="坦克"><option value="PLD">騎士</option><option value="WAR">戰士</option><option value="DRK">暗黑騎士</option><option value="GNB">絕槍戰士</option></optgroup><optgroup label="治療"><option value="WHM">白魔法師</option><option value="SCH">學者</option><option value="AST">占星術師</option><option value="SGE">賢者</option></optgroup><optgroup label="近戰"><option value="MNK">武僧</option><option value="DRG">龍騎士</option><option value="NIN">忍者</option><option value="SAM">武士</option><option value="RPR">奪魂者</option><option value="VPR">毒蛇劍士</option></optgroup><optgroup label="物理遠程"><option value="BRD">吟遊詩人</option><option value="MCH">機工士</option><option value="DNC">舞者</option></optgroup><optgroup label="魔法遠程"><option value="BLM">黑魔道士</option><option value="SMN">召喚士</option><option value="RDM">赤魔道士</option><option value="PCT">繪靈法師</option></optgroup></select></span></label><label id="presetField">參考配裝<select id="profilePreset"></select></label></div><div class="cruiser-views" id="cruiserViews" role="group" aria-label="零式配裝階段" hidden><button type="button" data-cruiser-view="bis" aria-controls="cruiserBisView" aria-pressed="true">畢業 BiS</button><button type="button" data-cruiser-view="prog" aria-controls="cruiserProg" aria-pressed="false">開荒配裝</button></div><section class="cruiser-prog" id="cruiserProg" aria-label="開荒配裝" hidden><label id="cruiserSpeedControl">GCD<select id="cruiserProgSpeed" aria-label="開荒 GCD" title="依配裝原表標示；本站試算不含食物"></select></label><span id="cruiserFixedSpeed" class="cruiser-fixed-speed" hidden></span><button type="button" class="gear-mini" id="previewCruiserProg">試用開荒套</button><a id="cruiserProgSource" target="_blank" rel="noopener noreferrer">攻略來源 ↗</a><small id="cruiserProgStatus" role="status"></small><div id="cruiserProgList"></div></section><div class="flow-links" id="cruiserBisView"><section id="referenceDetails" aria-labelledby="referenceHeading"><h3 id="referenceHeading">參考配裝與來源</h3><div id="referenceList"></div></section><div class="reference-actions"><button type="button" id="applyTeaPreset">設為參考</button><small id="referenceApplyStatus" role="status"></small></div></div></section>
@@ -2359,6 +2376,214 @@ function gcdProposedPieces(path){
  const l=pieces['左戒']?.gear,r=pieces['右戒']?.gear;
  return l?.id&&l.id===r?.id&&meldData[l.id]?.[2]?null:pieces;
 }
+let personalOffer=null,personalUndo=null,personalRun=0;
+const personalFloor=.995;
+const personalEffort={market:1,tokens:2,poetics:2,dungeon:3,upgrade:4,extreme:4,oldraid:5,raid:6,relic:7,ultimate:8};
+function personalStats(v){return comparedGearStats.map(a=>v[a]||0)}
+function personalValues(v){return Object.fromEntries(comparedGearStats.map((a,i)=>[a,v[i]]))}
+function personalCountMelds(a=[],b=[]){return Array.from({length:Math.max(a.length,b.length)},(_,i)=>+(+a[i]||0)!==+(+b[i]||0)).filter(Boolean).length}
+function personalSlotChoices(k,row,base,target,onlyMeld,allowRemeld=false){
+ const current=row.gear,orig=assess(current,row.melds).synced,original=personalStats(orig);
+ const opts=[],seen=new Map();
+ const reference=sourcePiece(k);
+ const graduation=dutyKey==='cruiser'&&goalMode!=='shared'&&goalMode!=='sync'&&!trialReference&&reference?.g?.id?reference:null;
+ const isGraduation=g=>!!graduation&&g.id===graduation.g.id;
+ const ownGrad=isGraduation(current);
+ const installed=row.melds||[];
+ const safeRef=(g,i)=>{
+  const id=graduation?.melds?.[i]||0;
+  return id&&canMeld(g,i,id)?id:0;
+ };
+ function add(gear,melds){
+  const swap=gear.id!==current.id||statusId(gear)!==statusId(current);
+  const stone=swap?melds.filter(Boolean).length:personalCountMelds(row.melds,melds);
+  if(!swap&&!stone)return;
+  if(!swap&&!allowRemeld&&installed.some((id,i)=>id&&(melds[i]||0)!==id))return;
+  if(swap&&ownGrad)return;
+  if(swap&&(!verifiedTwGear(gear)||requiresThisClear(gear)||!Number.isFinite(dutyCap())&&gear.il<current.il||itemRoute(gear).type==='unknown'||!sourceMatches(itemRoute(gear),gear)))return;
+  if(melds.some((id,i)=>id&&!canMeld(gear,i,id)))return;
+  const stats=assess(gear,melds).synced;if(!stats||(stats.w||0)<(orig.w||0))return;
+  const d=personalStats(stats).map((v,i)=>v-original[i]);if(d.every(v=>!v))return;
+  const route=itemRoute(gear),cost=swap?(personalEffort[route.type]??9):0;
+  const signature=gear.id+':'+d.join(',');
+  const opt={k,gear,melds,d,swap:+swap,stone,cost,route};
+  const old=seen.get(signature);if(old&&old.stone<=stone)return;
+  seen.set(signature,opt);
+ }
+ if(keptGear(row))return opts;
+ const config=meldData[current.id];
+ if(current.il<=dutyCap()&&!current.custom&&config?.[0]){
+  let states=[row.melds||[]];
+  for(let i=0;i<config[0];i++){
+   if(installed[i]&&!allowRemeld)continue;
+   const m=states.slice();
+   // Standard sockets only, even if the player explicitly allows re-melding.
+   const refStone=ownGrad?safeRef(current,i):0;
+   const candidates=ownGrad&&!allowRemeld?(refStone?[refStone]:[]):candidateStones(current,i).filter(id=>stones[id][0]!=='p');
+   for(const prior of states)for(const id of [...candidates,...(allowRemeld?[0]:[])]){
+    if((prior[i]||0)===id)continue;
+    if(!id&&prior.slice(config[0]).some(Boolean))continue;
+    const next=[...prior];next[i]=id;add(current,next);m.push(next);
+   }
+   states=m;
+  }
+ }
+ if(!onlyMeld&&!ownGrad){
+  const ref=reference,from=(gearOptionsBySlot[k]||[]).slice(0,8);
+  const trySwap=(g,melds=[])=>{
+   const limit=meldData[g.id]?.[0]||0;
+   if(isGraduation(g)&&!allowRemeld){
+    add(g,Array.from({length:limit},(_,i)=>safeRef(g,i)));return;
+   }
+   add(g,melds.slice(0,limit));
+   if(g.il<=dutyCap()&&!g.custom&&limit){
+    for(let i=0;i<limit;i++)for(const id of candidateStones(g,i)){
+     if(stones[id][0]==='p')continue;
+     const m=melds.slice(0,limit);m[i]=id;add(g,m);
+    }
+   }
+  };
+  for(const o of from)if(o.g.id!==current.id)trySwap(o.g,o.melds);
+  if(ref?.g&&ref.g.id!==current.id)trySwap(ref.g,ref.melds);
+  // Include obtainable sync alternatives even if they are not a standalone DPS increase.
+  const aliases=new Map();
+  for(const g of C){
+   if(g.slot!==gearKind(k)||g.custom||g.id===current.id||!verifiedTwGear(g)||requiresThisClear(g)||
+    !Number.isFinite(dutyCap())&&g.il<current.il||!sourceMatches(itemRoute(g),g))continue;
+   const r=itemRoute(g);if((personalEffort[r.type]??9)>5)continue;
+   const v=assess(g).synced;if(!v||(v.w||0)<(orig.w||0))continue;
+   const vec=personalStats(v),sig=vec.join(',')+':'+r.type;
+   if(aliases.has(sig))continue;
+   const total=personalValues(base.map((b,i)=>b+vec[i]-original[i]));
+   aliases.set(sig,{g,score:teaHitIndex(total)||0,distance:upgradeGcdDistance(teaGcd(total),target)});
+  }
+  const options=[...aliases.values()];
+  const best=options.sort((a,b)=>b.score-a.score).slice(0,4);
+  const closer=options.sort((a,b)=>a.distance-b.distance||b.score-a.score).slice(0,4);
+  for(const g of new Set([...best,...closer].map(x=>x.g)))trySwap(g);
+ }
+ const buckets=new Map();
+ for(const o of seen.values()){
+  const v=personalValues(base.map((n,i)=>n+o.d[i]));
+  o.score=teaHitIndex(v)||0;
+  const key=[o.swap,o.stone,o.d[6]].join(':');
+  if(!buckets.has(key))buckets.set(key,[]);
+  buckets.get(key).push(o);
+ }
+ for(const b of buckets.values())opts.push(...b.sort((a,b)=>b.score-a.score||a.cost-b.cost).slice(0,3));
+ return opts;
+}
+function findPersonalPlan({onlyMeld=false, floor=personalFloor, maxSwap=2, allowRemeld=false}={}){
+ const actual=gearTotals(),ref=selectedGoal().values;
+ if(actual.afterN!==slotOrder.length||slotOrder.some(k=>plan.pieces[k]?.gear?.simulated||uniqueRingConflict(k,plan.pieces[k]?.gear)))return {error:'先補齊並核對整套裝備，再找配法。'};
+ const want=teaHitIndex(ref),before=teaHitIndex(actual.after),target=replacementTargetGcd(ref);
+ const snapshot={ratio:before/want,gcd:teaGcd(actual.after)};
+ if(!want||!before||!Number.isFinite(target))return {error:'目前沒有足夠的比較資料。'};
+ const startGap=upgradeGcdDistance(snapshot.gcd,target);
+ if(!startGap&&snapshot.ratio>=floor)return {start:snapshot,end:snapshot,target,floor,path:[],reached:true};
+ const base=personalStats(actual.after),searchSlots=slotOrder.filter(k=>!keptGear(plan.pieces[k]));
+ let states=[{v:base,path:[],swap:0,stone:0,cost:0,gap:startGap,gcd:snapshot.gcd,score:before}];
+ const byEffort=(a,b)=>a.swap-b.swap||a.stone-b.stone||a.cost-b.cost||b.score-a.score;
+ for(const k of searchSlots){
+  const opts=personalSlotChoices(k,plan.pieces[k],base,target,onlyMeld||maxSwap===0,allowRemeld);
+  if(!opts.length)continue;
+  const buckets=new Map();
+  const putState=t=>{
+   const ring=k==='左戒'||k==='右戒'?t.path.filter(e=>e.k==='左戒'||e.k==='右戒').map(e=>e.gear.id).join(','):'';
+   const key=[t.swap,t.stone,t.v[6],ring].join(':');
+   const b=buckets.get(key);
+   if(!b||b.score<t.score||b.score===t.score&&b.cost>t.cost)buckets.set(key,t);
+  };
+  for(const state of states){
+   putState(state);
+   for(const o of opts){
+    if(state.swap+o.swap>maxSwap)continue;
+    const v=state.v.map((x,i)=>x+o.d[i]),vals=personalValues(v),gcd=teaGcd(vals),score=teaHitIndex(vals)||0;
+    putState({v,path:[...state.path,o],swap:state.swap+o.swap,stone:state.stone+o.stone,cost:state.cost+o.cost,score,gcd,gap:upgradeGcdDistance(gcd,target)});
+   }
+  }
+  const list=[...buckets.values()], reached=t=>!t.gap&&t.score>=want*floor&&t.score>=before-1e-9;
+  const score=(a,b)=>b.score-a.score||a.gap-b.gap||byEffort(a,b);
+  const near=(a,b)=>a.gap-b.gap||score(a,b);
+  const ladder=new Map();
+  for(const t of list.sort(score)){
+   const key=t.swap+':'+Math.min(t.stone,20);
+   if(!ladder.has(key))ladder.set(key,t);
+  }
+  states=[...new Set([...list.filter(reached).sort(byEffort).slice(0,24),...list.sort(near).slice(0,56),...list.sort(score).slice(0,42),...[...ladder.values()].slice(0,70)])];
+ }
+ let closer=null;
+ const worthy=t=>t.path.length&&t.gap<=startGap&&t.score>=before-1e-9&&
+  (t.gap<startGap||!t.gap&&t.score>=want*floor||t.score-before>=want*.0005);
+ const eligible=states.filter(worthy);
+ const bestGap=Math.min(...eligible.map(t=>t.gap)),bestScore=Math.max(...eligible.filter(t=>t.gap===bestGap).map(t=>t.score));
+ for(const st of eligible
+  .sort((a,b)=>{
+   const good=t=>!t.gap&&t.score>=want*floor;
+   const nearBest=t=>t.gap===bestGap&&t.score>=bestScore-want*.001;
+   return Number(good(b))-Number(good(a))||(good(a)&&good(b)?byEffort(a,b):
+    a.gap-b.gap||Number(nearBest(b))-Number(nearBest(a))||(nearBest(a)&&nearBest(b)?byEffort(a,b):b.score-a.score||byEffort(a,b)));
+  })){
+  const pieces=gcdProposedPieces(st.path);if(!pieces)continue;
+  const after=gearTotals(pieces).after,gcd=teaGcd(after),score=teaHitIndex(after);
+  if(!score||Math.abs(score-st.score)>1e-8||gcd!==st.gcd)continue;
+  closer={path:st.path,pieces,start:snapshot,end:{ratio:score/want,gcd},target,floor,reached:!st.gap&&score>=want*floor};break;
+ }
+ return closer||{start:snapshot,end:snapshot,target,floor,path:[],reached:false};
+}
+function personalStamp(){return JSON.stringify([gcdPlanKey(),selectedPreset(),selectedGoal().values,[...upgradeSourceFilter].sort(),sampleMode])}
+function renderPersonalPlan(result,body){
+ const stats=(p)=>(p.ratio*100).toFixed(2)+'%';
+ if(result.error){body.textContent=result.error;return}
+ const {start,end,target,floor,path,reached}=result,keep=slotOrder.length-path.filter(o=>o.swap).length;
+ const summary=path.length?(reached?'接近參考，保留 '+keep+' 件裝':'還沒到目標，這是找到的較接近方案'):
+  reached?'這套可以直接留用':'在目前限制下沒有值得改的方案，先沿用現有裝備';
+ body.innerHTML='<div class="personal-result"><strong>'+summary+'</strong><p>單擊估算 <b>'+stats(start)+' → '+stats(end)+'</b>（參考＝100%）</p><p>GCD '+start.gcd.toFixed(2)+' → '+end.gcd.toFixed(2)+' 秒・目標 '+target.toFixed(2)+' 秒</p></div>'+
+  (path.length?'<p class="personal-count">換 '+path.filter(o=>o.swap).length+' 件・鑲嵌／調整 '+path.reduce((n,o)=>n+o.stone,0)+' 格</p><ol class="personal-list">'+path.map(o=>{
+   const prior=plan.pieces[o.k];
+   return '<li><b>'+esc(o.k)+'</b> '+(o.swap?esc(prior.gear.n)+' → <strong>'+esc(o.gear.n)+'</strong><small>'+esc(o.route.short)+(o.melds.some(Boolean)?'・新裝魔晶石如下':'')+'</small>'+conciseEffectiveMelds(o.gear,o.melds):'保留 '+esc(o.gear.n)+gcdMeldDiff(prior,o))+'</li>';
+  }).join('')+'</ol>':'')+
+  '<small>以目前候選試算，達標優先少換裝，再少動石。接近門檻 '+(floor*100).toFixed(1)+'%，不是進本門檻或實戰 DPS。只改本站配裝，不會改遊戲。</small>';
+}
+function runPersonalPlan(){
+ const dialog=document.querySelector('#personalPlan'),body=dialog.querySelector('.personal-body'),apply=dialog.querySelector('[data-personal-apply]');
+ const ticket=++personalRun,key=personalStamp();
+ personalOffer=null;apply.hidden=true;body.textContent='正在試算…';body.setAttribute('aria-busy','true');
+ const onlyMeld=dialog.querySelector('[data-personal-meld-only]').checked,allowRemeld=dialog.querySelector('[data-personal-remeld]').checked,floor=Number(dialog.querySelector('[data-personal-floor]').value);
+ const limit=dialog.querySelector('[data-personal-limit]');limit.disabled=onlyMeld;
+ const maxSwap=onlyMeld?0:Number(limit.value);
+ setTimeout(()=>{
+  if(ticket!==personalRun||!dialog.open)return;
+  try{
+   const result=findPersonalPlan({onlyMeld,floor,maxSwap,allowRemeld});
+   if(ticket!==personalRun||key!==personalStamp())return;
+   personalOffer=result.path?.length?{...result,key}:null;
+   renderPersonalPlan(result,body);apply.hidden=!personalOffer;
+  }catch(e){console.error(e);body.textContent='這次沒有完成試算，原配裝未更動。';}
+  finally{body.setAttribute('aria-busy','false')}
+ },32);
+}
+function openPersonalPlan(){
+ if(pendingReferenceMode||swapTrial||gcdTrial)return;
+ const dialog=document.querySelector('#personalPlan');
+ dialog.querySelector('[data-personal-meld-only]').checked=gcdMeldOnly;
+ dialog.querySelector('[data-personal-remeld]').checked=false;
+ dialog.showModal();runPersonalPlan();
+}
+function applyPersonalPlan(){
+ const offer=personalOffer;
+ if(!offer||offer.key!==personalStamp()||swapTrial||gcdTrial)return;
+ const prev=plan;
+ plan={...plan,pieces:offer.pieces,panel:{}};
+ personalUndo={before:prev,key:personalStamp()};
+ remember();document.querySelector('#personalPlan').close();drawTracker();drawShotFrames();drawPhotoSide();
+ document.querySelector('[data-personal-undo]')?.focus({preventScroll:true});
+}
+function undoPersonalPlan(){
+ if(!personalUndo||personalUndo.key!==personalStamp()||swapTrial||gcdTrial)return;
+ plan=personalUndo.before;personalUndo=null;remember();drawTracker();drawShotFrames();drawPhotoSide();
+ document.querySelector('[data-personal-open]')?.focus({preventScroll:true});
+}
 function gcdGemName(id){
  const st=stones[id];
  return st?.[1]>0?labels[st[0]]+' '+(roman[st[2]]||st[2])+'（+'+st[1]+'）':'未鑲嵌';
@@ -2520,7 +2745,8 @@ function drawTotals(){
  }
  const source=getPresets()[gearJob]?.[selectedPreset()]?.sourceURL||(dutyKey!=='tea'?'bis-sources.html?duty='+dutyKey+'&job='+gearJob:gearJob==='PLD'?'https://xivgear.app/?page=bis%7Cpld%7Cultimate%7Ctea':gearJob==='WAR'?warSource:'https://xivgear.app/bis/dnc/ultimate/tea');
  presetControl();
- totals.innerHTML='<div class="total-heading"><h2 class="flow-title">整套差異</h2>'+outputBadge(good,z.after,goal.values)+endgameProgress(gcdTrial?.pieces||plan.pieces)+'</div>'+
+ totals.innerHTML='<div class="total-heading"><h2 class="flow-title">整套差異</h2>'+outputBadge(good,z.after,goal.values)+endgameProgress(gcdTrial?.pieces||plan.pieces)+
+   (good&&!pendingReferenceMode&&!swapTrial&&!gcdTrial?'<button type="button" class="gear-mini personal-entry" data-personal-open>找我的配法</button>'+(personalUndo?.key===personalStamp()?'<button type="button" class="gear-mini" data-personal-undo>復原配法</button>':''):'')+'</div>'+
   '<div class="total-scroll" role="region" tabindex="0" aria-label="整套裝備屬性對照"><table class="totals-table"><thead><tr><th scope="col">裝備加成</th>'+keys.map(k=>'<th scope="col">'+labels[k]+'</th>').join('')+'<th scope="col" class="gcd-column" title="副本內共通冷卻，不含食物">GCD</th></tr></thead><tbody>'+
   data('我的原始屬性',z.before,'total-before',!!z.n,false,avgText(rawIL,false))+data(gcdTrial?(gcdTrial.loot?'試穿後同步屬性':'GCD 試算同步屬性'):swapTrial?'試穿後同步屬性':'我的同步後屬性',z.after,'total-current',!!z.afterN,good,avgText(syncedIL,true))+data('參考裝同步屬性',goal.values,'total-target',true,true,avgText(targetIL,true))+
   '<tr class="total-delta"><th scope="row" class="row-anchor">我 − 參考</th>'+keys.map(delta).join('')+gcdDelta+'</tr></tbody></table></div>'+(Object.values(statParts).some(hasMeldBreakdown)?meldBreakdownKey():'')+gcdFitHTML(good,actual.after,goal.values)+'<div class="gear-compare-meta">'+damageFormulaHTML(formulaOpen)+
@@ -2763,6 +2989,8 @@ function mountTracker(){
  });
  root.addEventListener('click',e=>{
    const t=e.target.closest('button');if(!t)return;
+   if(t.hasAttribute('data-personal-open')){openPersonalPlan();return;}
+   if(t.hasAttribute('data-personal-undo')){undoPersonalPlan();return;}
    if(t.hasAttribute('data-open-meld')){openMeldPicker(Number(t.dataset.openMeld));return;}
   if(t.hasAttribute('data-clear-native-filters')){
    gearNativeFilters.clear();root.querySelectorAll('[data-gear-native-filter]').forEach(input=>input.checked=false);
@@ -4120,6 +4348,14 @@ document.querySelector('#photoCanvas').addEventListener('click',e=>{
  meldSupplyDialog.setAttribute('aria-labelledby','meldSupplyTitle');
  meldSupplyDialog.innerHTML='<form method="dialog"><h2 id="meldSupplyTitle">魔晶石備料</h2><div id="meldSupplyBody"></div><button type="submit">關閉</button></form>';
  document.body.append(meldSupplyDialog);
+ const personalDialog=document.createElement('dialog');
+ personalDialog.id='personalPlan';
+ personalDialog.setAttribute('aria-labelledby','personalPlanTitle');
+ personalDialog.innerHTML='<header><h2 id="personalPlanTitle">找我的配法</h2><form method="dialog"><button type="submit" aria-label="關閉">×</button></form></header><div class="personal-controls"><label>接近參考 <select data-personal-floor aria-label="接近參考的門檻"><option value="0.995">至少 99.5%</option><option value="0.99">至少 99%</option><option value="0.98">至少 98%</option></select></label><label>最多換 <select data-personal-limit aria-label="最多更換幾件"><option value="1">1 件</option><option value="2" selected>2 件</option><option value="3">3 件</option><option value="12">不限</option></select></label><label><input type="checkbox" data-personal-meld-only>只調魔晶石</label><label><input type="checkbox" data-personal-remeld>允許更換已鑲嵌的石頭</label></div><div class="personal-body" role="status"></div><footer><button type="button" data-personal-apply hidden>套用到我的裝備</button></footer>';
+ document.querySelector('#results').parentElement.append(personalDialog);
+ personalDialog.addEventListener('change',runPersonalPlan);
+ personalDialog.addEventListener('close',()=>{personalRun++;personalOffer=null;document.querySelector('[data-personal-open]')?.focus({preventScroll:true})});
+ personalDialog.querySelector('[data-personal-apply]').addEventListener('click',applyPersonalPlan);
  const meldPicker=document.createElement('dialog');
  meldPicker.id='meldPicker';
  meldPicker.setAttribute('aria-labelledby','meldPickerTitle');
