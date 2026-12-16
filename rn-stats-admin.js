@@ -44,21 +44,23 @@ function rankingUI(info){
 }
 function trendUI(data){
  const area=e('section'),widget=e('div'),form=e('form');
- area.className='stats-trend';area.append(e('h2','使用趨勢'));
+ area.id='stats-trend';area.className='stats-trend';area.append(e('h2','使用趨勢'));
  const select=(name,items,selected)=>{const l=e('label',name),s=e('select');s.setAttribute('aria-label',name);for(const [k,t] of Object.entries(items)){const o=e('option',t);o.value=k;o.selected=k===selected;s.append(o);}l.append(' ',s);form.append(l);return s;};
  const period=select('期間',periodNames,data.grain||'day');
  const date=e('input'),dateText=e('span'),dateLabel=e('label');
- date.type='date';date.required=true;date.max=data.today;date.min=data.cutoff;date.value=data.date||data.today;
+ date.type='date';date.required=true;date.max=data.today;date.min=data.firstRecordedDay||data.cutoff;date.value=data.date||data.today;
  dateLabel.append(dateText,date);form.append(dateLabel);
  const feature=select('功能',{all:'全部功能',...labels},data.feature||'all');
  const metric=select('指標',metricNames,'browsers');
  area.append(form,widget);form.onsubmit=ev=>ev.preventDefault();
  let current=data,rev=0;
+ if(data.firstRecordedDay===data.today&&data.grain==='day')period.value='hour';
  function caption(){dateText.textContent=period.value==='hour'?'台灣日期':'截至（台灣）';}
  function draw(){
   widget.replaceChildren();caption();
   if(!current?.ranking){widget.append(e('p','統計服務更新中，請稍後重新整理。'));return;}
   const {grain,date:day,from,trend}=current,key=metric.value;
+  const since=e('p',current.firstRecordedDay?'最早紀錄（台灣）：'+current.firstRecordedDay:'目前沒有使用紀錄。');since.className='trend-range';widget.append(since);
   const valueName=grain==='month'&&key==='browsers'?'瀏覽器日':metricNames[key];
   const range=grain==='hour'?day:from+' 至 '+day;
   const title=e('h3',range+' · '+(labels[current.feature]||'全部功能')+' · '+valueName);
@@ -100,13 +102,13 @@ function trendUI(data){
    const p=new URLSearchParams({grain:period.value,date:date.value});
    if(feature.value!=='all')p.set('feature',feature.value);
    const next=await api('?'+p);
-   if(id===rev){current=next;date.min=next.cutoff;date.max=next.today;draw();}
+   if(id===rev){current=next;date.min=next.firstRecordedDay||next.cutoff;date.max=next.today;draw();}
   }catch(err){
    if(id!==rev)return;
    const retry=e('button','重試');retry.onclick=refresh;widget.replaceChildren(e('p',err.message),retry);
   }
  }
- period.onchange=feature.onchange=date.onchange=refresh;metric.onchange=()=>{if(current)draw()};draw();return area;
+ period.onchange=feature.onchange=date.onchange=refresh;metric.onchange=()=>{if(current)draw()};if(period.value===data.grain)draw();else refresh();return area;
 }
 function flowUI(info){
  const f=e('section');f.append(e('h2','流程卡點與錯誤'),e('p','確定失敗和沒有完成分開算。沒有完成可能是看完離開、沒選到合適的裝或網路中斷，不直接當成 Bug。'));
@@ -130,12 +132,12 @@ function directory(){
    results.replaceChildren();nav.replaceChildren();msg.textContent='查詢中…';
    try{
      const {rows,more}=await api('/directory',{kind:kind.value,query:query.value,page,exact});if(id!==rev)return;
-     msg.textContent=rows.length?(teams?'展開團名查看團員。':'僅列已填遊戲 ID 的帳號，同名不代表同一人。最近驗證請求以台灣時間顯示到小時，可能含背景更新，不代表正在使用網站。'):'找不到符合的資料。';
+     msg.textContent=rows.length?(teams?'展開團名查看團員。':'僅列已填遊戲 ID 的帳號，同名不代表同一人。最近帳號活動是網站收到有效請求的台灣時段，可能是背景更新，不代表正在線上。'):'找不到符合的資料。';
      for(const row of rows){
        const item=e('article');results.append(item);
        if(!teams){
          item.append(e('strong',row.ign),e('span',row.world?' · '+row.world:''));
-         const metadata=e('p');metadata.className='directory-meta';metadata.textContent='註冊 '+(row.registeredDay||'—')+'　·　最近驗證請求 '+(row.recentHour?row.recentHour.replace('T',' ')+':00 時段':'尚無註冊後紀錄');item.append(metadata);
+         const metadata=e('p');metadata.className='directory-meta';metadata.textContent='註冊 '+(row.registeredDay||'—')+'　·　最近帳號活動 '+(row.recentHour?row.recentHour.replace('T',' ')+':00 時段':'尚無註冊後紀錄');item.append(metadata);
          const links=e('div');links.className='directory-links';
          for(const t of row.teams||[])links.append(jump('teams',t.name,t.name+' · '+t.slot));
          item.append(links.childElementCount?links:e('div','沒有固定團紀錄'));continue;
@@ -179,24 +181,31 @@ async function load(){
    if(!access.canSetup){status.textContent='這個帳號沒有後台數據權限。';return;}
    status.textContent='第一次啟用：登入網站管理員帳號，再輸入後台啟用碼。啟用碼不是個人同步碼。';
    const f=e('form'),l=e('label','後台啟用碼'),i=e('input'),b=e('button','啟用');i.type='password';i.autocomplete='off';i.required=true;l.append(i);b.type='submit';f.append(l,b);root.append(f);
-   f.onsubmit=async ev=>{ev.preventDefault();b.disabled=true;try{await api('/activate',{code:i.value});i.value='';await load();}catch(err){status.textContent=err.message;b.disabled=false;}};
+   f.onsubmit=async ev=>{ev.preventDefault();b.disabled=true;try{await api('/activate',{code:i.value});try{localStorage.setItem('rn-usage-role-epoch',String(Date.now()))}catch{}i.value='';await load();}catch(err){status.textContent=err.message;b.disabled=false;}};
    return;
   }
-  const info=await api();status.textContent='統計基準日（台灣）｜'+info.today;
+  const info=await api();status.textContent='統計基準日（台灣）｜'+info.today;const trendJump=e('a','看統計圖表');trendJump.href='#stats-trend';status.append(' · ',trendJump);
   const a=e('section');a.append(e('h2','網站目前規模'));const cards=e('div'),lookup=directory();cards.className='stats-kpis';
   for(const [label,v,type,hint] of [['已註冊帳號',info.top.accounts,'players','查玩家 ID'],['固定團',info.top.teams,'teams',info.top.emptyTeams?'看團員 · '+n(info.top.emptyTeams)+' 團尚無團員':'看團名與團員'],['揪團群組',info.top.groups,null,'']]){
    const c=e(type?'button':'div');c.append(e('strong',n(v)),e('span',label));
    if(type){c.type='button';c.className='stats-directory-card';c.append(e('small',hint));c.onclick=()=>lookup.navigate(type);}
    cards.append(c);
   }
-  a.append(cards,lookup.element);
-  const b=e('section');b.append(e('h2','各功能用量（近 14 天）'),e('p','前景秒數只計前景操作。每瀏覽器日平均把同一瀏覽器同一天的多次開啟合起來；使用不同裝置不會合併成同一玩家。'));
-  b.append(info.features.length?table(['功能','今天活躍瀏覽器','開啟','每次平均秒數','每瀏覽器日平均秒數','錯誤'],info.features.map(r=>[labels[r.feature]||r.feature,n(r.today_browsers),n(r.opens),n(Math.round(r.seconds/Math.max(1,r.opens))),n(Math.round(r.seconds/Math.max(1,r.browser_days))),n(r.errors)])):e('p','剛開始收集，還沒有使用紀錄。'));
-  const inbox=e('section');root.append(a,trendUI(info),b,flowUI(info),inbox);
+  a.append(cards);const directoryPanel=e("section");directoryPanel.className="stats-roster-section";directoryPanel.append(lookup.element);
+  const b=e('section'),moreMetrics=e('details');moreMetrics.className='stats-detail-block';moreMetrics.append(e('summary','各功能用量（近 14 天）'),e('p','前景秒數只計前景操作。每瀏覽器日平均把同一瀏覽器同一天的多次開啟合起來；使用不同裝置不會合併成同一玩家。'));
+  moreMetrics.append(info.features.length?table(['功能','今天活躍瀏覽器','開啟','每次平均秒數','每瀏覽器日平均秒數','錯誤'],info.features.map(r=>[labels[r.feature]||r.feature,n(r.today_browsers),n(r.opens),n(Math.round(r.seconds/Math.max(1,r.opens))),n(Math.round(r.seconds/Math.max(1,r.browser_days))),n(r.errors)])):e('p','剛開始收集，還沒有使用紀錄。'));
+  b.append(moreMetrics);const inbox=e('section');root.append(a,trendUI(info),directoryPanel,b,flowUI(info),inbox);
   if(window.RaidNotesFeedback?.mount)window.RaidNotesFeedback.mount(inbox,api);else inbox.append(e('h2','站內回報'),e('p','收件匣目前無法載入。'));
  }catch(error){status.textContent=error.message;}
 }
 window.addEventListener('storage',ev=>{if(ev.key==='raid-notes-sched'||ev.key===null){let prior;try{prior=JSON.parse(ev.oldValue)?.me?.code}catch{}if(!ev.key||prior!==auth())location.reload()}});
 window.addEventListener('pageshow',ev=>{if(ev.persisted)location.reload()});
+const themeButton=$('#adminTheme');
+if(themeButton){
+ const root=document.documentElement;
+ const paint=()=>{themeButton.textContent=root.dataset.theme==='dark'?'切換淺色':'切換深色';};
+ themeButton.onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('rn-admin-theme',root.dataset.theme)}catch{}paint();};
+ paint();
+}
 load();
 })();

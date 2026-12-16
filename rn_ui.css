@@ -54,22 +54,22 @@ body .gearcheck :is(button,a).rn-ui-button{min-block-size:var(--rn-action-min)!i
 
 /* The header keeps room for account and appearance controls; duty browsing is one entry. */
 .rn-timeline-nav{--c:var(--accent,var(--gn-a,var(--fg)))}
-/* The hit area starts directly below the trigger, including the narrow visual gutter. */
-.rn-timeline-nav{position:relative}
-.rn-timeline-nav > :is(.mm,.gn-mm){left:0;right:auto;width:min(520px,58vw);box-sizing:border-box;padding:4px 0 0;transform:none;clip-path:none}
+/* The full-width hit area starts under the trigger, with no pointer gap. */
+.rn-timeline-nav > :is(.mm,.gn-mm){left:0;right:0;width:auto;box-sizing:border-box;padding:4px clamp(12px,2.5vw,28px) 0;transform:none;clip-path:none}
 .rn-timeline-nav:is(.open,.gn-open) > :is(.mm,.gn-mm){clip-path:none}
-.rn-timeline-nav .rn-timeline-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:7px;max-height:min(72vh,640px);overflow:auto}
-.rn-timeline-cat>:is(.cols,.gn-cols){grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:6px}
-.rn-timeline-cat :is(.col li,.gn-col li){padding:4px 5px;column-gap:5px;grid-template-columns:38px minmax(0,1fr)}
-.rn-timeline-cat :is(.nm,.gn-nm){overflow-wrap:anywhere}
-.rn-timeline-cat{min-width:0;border:1px solid var(--line);border-radius:8px;color:var(--fg)}
+.rn-timeline-nav .rn-timeline-panel{max-width:1200px;margin-inline:auto;box-sizing:border-box;padding:10px 12px 12px;max-height:min(72vh,640px);overflow:auto}
+.rn-timeline-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.rn-timeline-tabs button{appearance:none;font:inherit;font-size:.9rem;font-weight:750;min-height:36px;padding:4px 6px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--fg);cursor:pointer}
+.rn-timeline-tabs button:is([aria-selected="true"],:hover){background:color-mix(in srgb,var(--c,var(--fg)) 11%,transparent);border-color:color-mix(in srgb,var(--c,var(--fg)) 40%,var(--line))}
+.rn-timeline-tabs button:focus-visible{outline:2px solid var(--accent,var(--fg));outline-offset:-3px}
+.rn-timeline-cat{min-width:0;color:var(--fg)}
+.rn-timeline-cat[hidden]{display:none!important}
 .rn-timeline-cat[data-cat="savage"]{--c:var(--gn-sv,var(--sv,var(--fg)))}
 .rn-timeline-cat:is([data-cat="ex"],[data-cat="other"]){--c:var(--gn-ex,var(--ex,var(--fg)))}
 .rn-timeline-cat[data-cat="ult"]{--c:var(--gn-ul,var(--ul,var(--fg)))}
-.rn-timeline-cat[open]{grid-column:1/-1}
-.rn-timeline-cat>summary{font-weight:750;color:var(--c,var(--fg));cursor:pointer;padding:7px 10px;line-height:1.35}
-.rn-timeline-cat>summary:focus-visible{outline:2px solid var(--accent,var(--c));outline-offset:-3px}
-.rn-timeline-cat>:is(.cols,.gn-cols){padding:3px 9px 9px}
+.rn-timeline-cat>:is(.cols,.gn-cols){grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:8px}
+.rn-timeline-cat :is(.col li,.gn-col li){padding:4px 5px;column-gap:5px;grid-template-columns:38px minmax(0,1fr)}
+.rn-timeline-cat :is(.nm,.gn-nm){overflow-wrap:anywhere}
 .rn-timeline-mobile{--c:var(--accent,var(--gn-a,var(--fg)))}
 .rn-timeline-mobile-groups{padding:0 8px 6px}
 .rn-timeline-mobile-groups>:is(.dc,.gn-dc):last-child{margin-bottom:2px}
