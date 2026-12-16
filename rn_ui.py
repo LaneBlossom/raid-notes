@@ -233,14 +233,22 @@ def admin_with_site_theme(html, source):
 
 def shared_note_view(html, source, output):
     from gnav import bar
+    from mynotes import EDIT_JS, SYNC_JS
     # Share the sheet's styling and navigation, but never run its saved-state editor.
     sheet=(source/'m8s.html').read_text(encoding='utf-8-sig')
     base_css=re.search(r'<style>([\s\S]*?)</style>',sheet)[1]
     (output/'rn-share-timeline.css').write_text(base_css,encoding='utf-8')
     theme=(source/'theme_head.html').read_text(encoding='utf-8')
-    head=theme+'<link rel="stylesheet" href="rn-share-timeline.css?v=1"><link rel="stylesheet" href="nav_shared.css?v=1">'
+    nav_css=(source/'nav_shared.css').read_text(encoding='utf-8')
+    head=theme+'<link rel="stylesheet" href="rn-share-timeline.css?v=1"><style>'+nav_css+'</style>'
     html=html.replace('<link rel="stylesheet" href="rn-note-share.css',head+'<link rel="stylesheet" href="rn-note-share.css',1)
-    return merge_timeline_nav(bar(html,'note-share.html'))
+    body=(source/'theme_body.html').read_text(encoding='utf-8')
+    html=html.replace('</body>',body+'</body>',1)
+    page=bar(html,'note-share.html')
+    # A read-only visit cannot initialise legacy synchronisation or an editable sheet.
+    assert page.count(EDIT_JS)==1 and page.count(SYNC_JS)==1
+    page=page.replace(EDIT_JS,'',1).replace(SYNC_JS,'',1)
+    return re.sub(r'(?m)^[ \t]+$', '', merge_timeline_nav(page))
 
 
 def install(source, output):
