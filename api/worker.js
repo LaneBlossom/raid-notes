@@ -106,11 +106,15 @@ async function userByCode(env, code) {
   if (!code) return null;
   return env.DB.prepare('SELECT * FROM users WHERE code_hash=?').bind(await sha(code.trim().toUpperCase())).first();
 }
-async function auth(req, env) {
+async function authorizeUser(req, env) {
   const h = req.headers.get('Authorization') || '';
   const token=h.replace(/^Bearer\s+/i,'');
   const u=googleBearer(token)?await googleUser(env,token,sha):await userByCode(env,token);
   if (!u) bad(401, '同步碼不正確');
+  return u;
+}
+async function auth(req, env) {
+  const u=await authorizeUser(req,env);
   if (now() - u.seen > 3600000) await env.DB.prepare('UPDATE users SET seen=? WHERE id=?').bind(now(), u.id).run();
   return u;
 }
@@ -762,7 +766,7 @@ async function handle(req, env, ctx) {
   if (p.startsWith('/cal/') && M === 'GET') return icsFeed(env, p.slice(5).replace(/\.ics$/, ''));
   if (!p.startsWith('/api/')) return new Response('Raid Notes API', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   if (/^\/api\/(?:note-shares|saved-note-shares)(?:\/|$)/.test(p)) return noteShareRoute(req,env,auth,bad);
-  if(p==='/api/usage-summary'||p.startsWith('/api/usage-summary/'))return analyticsRoute(req,env,auth,bad);
+  if(p==='/api/usage-summary'||p.startsWith('/api/usage-summary/'))return analyticsRoute(req,env,auth,bad,authorizeUser);
   const body = (M === 'GET' || M === 'DELETE') ? {} : await req.json().catch(() => ({}));
   if(p.startsWith('/api/google/'))return googleRoute(req,env,body,auth,sha,bad);
   const ip = req.headers.get('CF-Connecting-IP') || 'x';

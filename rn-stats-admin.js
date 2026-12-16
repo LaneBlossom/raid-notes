@@ -179,7 +179,7 @@ async function load(){
    if(!access.canSetup){status.textContent='這個帳號沒有後台數據權限。';return;}
    status.textContent='第一次啟用：登入網站管理員帳號，再輸入後台啟用碼。啟用碼不是個人同步碼。';
    const f=e('form'),l=e('label','後台啟用碼'),i=e('input'),b=e('button','啟用');i.type='password';i.autocomplete='off';i.required=true;l.append(i);b.type='submit';f.append(l,b);root.append(f);
-   f.onsubmit=async ev=>{ev.preventDefault();b.disabled=true;try{await api('/activate',{code:i.value});i.value='';await load();}catch(err){status.textContent=err.message;b.disabled=false;}};
+   f.onsubmit=async ev=>{ev.preventDefault();b.disabled=true;try{await api('/activate',{code:i.value});try{localStorage.setItem('rn-usage-role-epoch',String(Date.now()))}catch{}i.value='';await load();}catch(err){status.textContent=err.message;b.disabled=false;}};
    return;
   }
   const info=await api();status.textContent='統計基準日（台灣）｜'+info.today;

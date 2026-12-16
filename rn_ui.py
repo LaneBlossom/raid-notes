@@ -199,7 +199,8 @@ def add_usage_summary(html, name):
         return html
     if name in {"sched.html","pool.html","bis-check.html"} and "rn-direct-guide.js" not in html:
         html=html.replace("</head>",'<link rel="stylesheet" href="rn-direct-guide.css?v=1"><script src="rn-direct-guide.js?v=1" defer></script></head>',1)
-    entry='<script src="rn-usage.js?v=2" defer></script>'
+    entry='<script src="rn-usage.js?v=3" defer></script>'
+    html=re.sub(r'<script src="rn-usage\.js\?v=\d+" defer></script>',entry,html)
     if entry not in html and '</head>' in html:
         html=html.replace('</head>',entry+'</head>',1)
     if name in {'index.html','index-b.html','index-c.html'} and 'href="usage-privacy.html"' not in html:

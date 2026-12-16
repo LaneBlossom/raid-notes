@@ -25,6 +25,13 @@ const run=async()=>{
  await call('POST',api+'/activate',a,{code:env.RN_ANALYTICS_SETUP});
  await call('POST',api+'/activate',b,{code:env.RN_ANALYTICS_SETUP},403);
  await call('GET',api,b,undefined,403);
+ const eligibility=api+'/eligibility';
+ sql.prepare('UPDATE users SET seen=1').run();
+ await call('GET',eligibility,null,undefined,401);
+ await call('GET',eligibility,a,undefined,403,'https://example.com');
+ assert.deepEqual(await call('GET',eligibility,a),{allowed:false});
+ assert.deepEqual(await call('GET',eligibility,b),{allowed:true});
+ assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM users WHERE seen=1').get().n,2);
  const dir=api+'/directory',search={kind:'players',query:'訪客',page:0};
  await call('POST',dir,null,search,401);await call('POST',dir,b,search,403);
  await call('POST',dir,a,{...search,page:-1},400);

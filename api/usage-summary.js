@@ -19,7 +19,7 @@ const hour=(at=Date.now())=>new Date(at+8*3600000).toISOString().slice(0,13);
 const duration=24*3600000;
 function cleaned(x,max){return typeof x==='string'&&x.trim()&&x.length<=max&&!/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(x)?x.trim():null;}
 const publicId=()=>[...crypto.getRandomValues(new Uint8Array(9))].map(x=>x.toString(16).padStart(2,'0')).join('');
-export async function analyticsRoute(req,env,auth,bad){
+export async function analyticsRoute(req,env,auth,bad,authorizeUser){
  const p=new URL(req.url).pathname,m=req.method,db=env.DB;
  if(p==='/api/usage-summary/event'&&m==='POST'){
    if(!origins.has(req.headers.get('Origin')))bad(403,'不接受這個來源');
@@ -49,6 +49,12 @@ export async function analyticsRoute(req,env,auth,bad){
    const w=await db.prepare('INSERT INTO rn_feedback(id,day,browser,kind,feature,title,detail,status,created,updated) SELECT ?,?,?,?,?,?,?,\'open\',?,? WHERE (SELECT COUNT(*) FROM rn_feedback WHERE day=? AND browser=?)<5 AND (SELECT COUNT(*) FROM rn_feedback WHERE day=?)<250').bind(id,d,x.browser,kind,feature,title,detail,now,now,d,x.browser,d).run();
    if(!w.meta.changes)bad(429,'今天的回報已達上限，請晚點再試。');
    return {id};
+ }
+ if(p==='/api/usage-summary/eligibility'&&m==='GET'){
+  if(!origins.has(req.headers.get('Origin')))bad(403,'不接受這個來源');
+  const u=await authorizeUser(req,env);
+  const owner=await db.prepare('SELECT uid FROM rn_analytics_admins WHERE singleton=1').first();
+  return {allowed:owner?.uid!==u.id};
  }
  const u=await auth(req,env),owner=await db.prepare('SELECT uid FROM rn_analytics_admins WHERE singleton=1').first();
  if(p==='/api/usage-summary/access'&&m==='GET')return {admin:owner?.uid===u.id,canSetup:!owner&&Boolean(env.RN_ANALYTICS_SETUP)};
