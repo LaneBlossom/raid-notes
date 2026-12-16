@@ -51,3 +51,17 @@ body .gearcheck :is(button,a).rn-ui-button{min-block-size:var(--rn-action-min)!i
  .rn-ui-brand-wordmark{display:none}
  :is(header.gn .gn-logo,.bar .bari .logo){overflow:visible;min-inline-size:48px}
 }
+
+/* The header keeps room for account and appearance controls; duty browsing is one entry. */
+.rn-timeline-nav{--c:var(--accent,var(--gn-a,var(--fg)))}
+.rn-timeline-panel{display:grid;gap:6px;max-height:min(72vh,720px);overflow:auto}
+.rn-timeline-cat{min-width:0;border:1px solid var(--line);border-radius:8px;color:var(--fg)}
+.rn-timeline-cat[data-cat="savage"]{--c:var(--gn-sv,var(--sv,var(--fg)))}
+.rn-timeline-cat:is([data-cat="ex"],[data-cat="other"]){--c:var(--gn-ex,var(--ex,var(--fg)))}
+.rn-timeline-cat[data-cat="ult"]{--c:var(--gn-ul,var(--ul,var(--fg)))}
+.rn-timeline-cat>summary{font-weight:750;color:var(--c,var(--fg));cursor:pointer;padding:7px 10px;line-height:1.35}
+.rn-timeline-cat>summary:focus-visible{outline:2px solid var(--accent,var(--c));outline-offset:-3px}
+.rn-timeline-cat>:is(.cols,.gn-cols){padding:3px 9px 9px}
+.rn-timeline-mobile{--c:var(--accent,var(--gn-a,var(--fg)))}
+.rn-timeline-mobile-groups{padding:0 8px 6px}
+.rn-timeline-mobile-groups>:is(.dc,.gn-dc):last-child{margin-bottom:2px}
