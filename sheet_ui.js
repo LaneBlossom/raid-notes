@@ -11,6 +11,14 @@
   const tour=document.querySelector('.rn-tour'),timeline=document.getElementById('tl');
   if(!tour||!timeline)return;
   const start=document.getElementById('rn-tour-start');
+  // The sample star is deliberately local to this page; no account or storage access.
+  const star=document.getElementById('rn-tour-save-demo'),starNote=document.getElementById('rn-tour-save-demo-note');
+  if(star&&starNote)star.addEventListener('click',()=>{
+    const saved=star.getAttribute('aria-pressed')!=='true';
+    star.setAttribute('aria-pressed',String(saved));
+    star.textContent=saved?'★ 已存到我的筆記（示範）':'☆ 存到我的筆記';
+    starNote.textContent=saved?'正式筆記會出現在「我的筆記」。這裡不會存到你的帳號。':'這是示範，按了不會存到你的帳號。';
+  });
   const sample=el('header','rn-tour-example');sample.id='rn-tour-example';
   sample.append(el('h2',null,'已排好的 M8S 範例'),el('p',null,'這就是完成的筆記：每招下方能看到誰要放什麼減傷，還可以加站位和自己的筆記。'));
   timeline.before(sample);
@@ -22,7 +30,7 @@
     {title:'貼整段文字排減傷',sel:'#rn-mit-text',how:'點「貼文字排減傷」。可貼時間、招式和站位技能，先預覽再套用。',done:'關閉貼文字視窗後可繼續。只有你確定套用，才會新增到這份示範。'},
     {title:'逐招手動編輯',sel:'#edit-btn',how:'點「編輯減傷」，下面每招就會出現可編輯的按鈕。',done:'已開啟編輯時，可以試著在下面加一筆。'},
     {title:'對一招新增減傷',sel:'#tl .chipadd',first:true,edit:true,how:'按這招旁的「＋ 減傷」，選一個站位和技能試試看。',done:'這裡按「新增」只會改示範筆記，正式的小抄不會受影響。'},
-    {title:'把排好的時間軸分享給隊友',sel:'#rn-tour-share',how:'正式筆記上方按「分享連結」。先確認標題和附圖，再把連結貼給隊友。',done:'對方點開先看原作者和時間軸；想留著再點星星另存，自己的軸不會被覆蓋。這個導覽不會發出正式連結。'},
+    {title:'把排好的時間軸分享給隊友',sel:'#rn-tour-share',how:'展開「了解分享與收藏」，看分享按鈕在哪裡，也可以試點收藏星星。',done:'對方點開先看原作者和時間軸；想留著再點星星另存，自己的軸不會被覆蓋。這個導覽不會發出正式連結。'},
     {title:'存成圖片',sel:'#exp-btn',how:'點小抄上方的圖片圖示。它會把現在的職責、前後半和版面輸出成圖片。',done:'之後要快速對照減傷，開圖片也能看，不用重新打開小抄。'}
   ];
   const box=el('aside','rn-walk');box.hidden=true;box.setAttribute('aria-label','操作導覽');

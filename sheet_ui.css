@@ -18,3 +18,14 @@
 .rn-walk-tools button:disabled{opacity:.5;cursor:default}
 html body .rn-walk-target{outline:3px solid var(--accent)!important;outline-offset:2px!important;box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 25%,transparent)!important;scroll-margin-top:90px}
 @media(max-width:650px){.rn-walk{max-height:min(245px,42dvh)}.rn-walk-tools button{min-height:38px}.rn-tour-example{--rn-tour-clear:260px}}
+
+.rn-tour-share{margin-top:12px;border-top:1px solid var(--line);padding-top:6px}
+.rn-tour-share>summary{width:fit-content;cursor:pointer;font-weight:700;padding:8px 4px}
+.rn-tour-share-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:8px}
+.rn-tour-share-grid>section{min-width:0;border:1px solid var(--line);border-radius:6px;padding:10px}
+.rn-tour-share h3{font-size:1rem;margin:0 0 4px}
+.rn-tour-share-demo{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--muted)}
+.rn-tour-share-demo b{padding:3px 7px;border:1px solid var(--accent);border-radius:4px;color:var(--fg)}
+.rn-tour-share button{min-height:36px}
+.rn-tour-share :is(summary,button):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(pointer:coarse){.rn-tour-share button,.rn-tour-share>summary{min-height:44px;box-sizing:border-box}}
