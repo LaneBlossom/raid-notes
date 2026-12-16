@@ -881,7 +881,7 @@ html[data-skin="crystal"] .gn-mmi::before{content:"";position:absolute;inset:0 0
     <div class="eyebrow">AAC Heavyweight M3 Savage · 霸王 · 空白筆記</div>
     <h1 class="rn-ui-title">M11S 空白筆記 <span id="h-role">· 全隊</span></h1>
     <p class="strat" id="strat"></p>
-    <p class="sub">每個 P 各自從 00:00 算起（P1 從開怪，之後每個 P 從該 P 的第一招算），圈數字是這招第幾次出現，（×N）是連續打 N 下。有隨機分支的地方只列其中一種順序。</p><div class="blanknote"><b>空白筆記</b>：只有 Boss 技能時間軸和機制標籤，減傷、站位都是空的。按「編輯減傷」填上你們隊伍的減傷，每一行也可以寫自己的筆記；填好後可以匯出分享碼給隊友匯入。設定只存在你自己的瀏覽器。</div><div class="setup" id="setup" aria-live="polite"></div>
+    <p class="sub">每個 P 各自從 00:00 算起（P1 從開怪，之後每個 P 從該 P 的第一招算），圈數字是這招第幾次出現，（×N）是連續打 N 下。有隨機分支的地方只列其中一種順序。</p><div class="blanknote"><b>空白筆記</b>：只有 Boss 技能時間軸和機制標籤，減傷、站位都是空的。按「編輯減傷」填上你們隊伍的減傷，每一行也可以寫自己的筆記；填好後按「分享連結」，隊友打開就能看，也可以收藏成自己的版本。</div><div class="setup" id="setup" aria-live="polite"></div>
   </header>
 
   <div class="controls">
@@ -1208,7 +1208,7 @@ function openTags(r,anchor){partyPop.hidden=true;addPop.textContent="";
   const cancel=el("button",null,"取消");cancel.type="button";cancel.onclick=()=>addPop.hidden=true;
   const ok=el("button","primary","儲存");ok.type="button";ok.onclick=()=>{setTags(r,L);addPop.hidden=true;toastMsg("已儲存標籤")};
   acts.append(cancel,ok);draw();
-  addPop.append(cur,el("p","hint2","點下面的常用標籤加入或拿掉，也可以自己打。分享碼和檔案都會帶上標籤。"),pre,row,acts);placePop(addPop,anchor);addPop.hidden=false;inp.focus()}
+  addPop.append(cur,el("p","hint2","點下面的常用標籤加入或拿掉，也可以自己打。下載備份檔會保留自訂標籤。"),pre,row,acts);placePop(addPop,anchor);addPop.hidden=false;inp.focus()}
 function hintsOf(r){return HINTS.filter(([k])=>r.m.includes(k)&&!(false)).map(x=>x[1]).concat(HINT_T[r._id]||HINT_T[r.t]||[])}
 function shortName(r){return SHORT[r.t]||r.m.replace(/（[^）]{7,}）/g,"")}
 function renderTimeline(){
@@ -1325,7 +1325,7 @@ function openStrat(anchor){partyPop.hidden=true;addPop.textContent="";addPop.app
   const cancel=el("button",null,"取消");cancel.type="button";cancel.onclick=()=>addPop.hidden=true;
   const ok=el("button","primary","儲存");ok.type="button";ok.onclick=()=>{const v=inp.value.trim().replace(/\s+/g," ");if(v===STRAT)delete custom.strat;else custom.strat=v;saveCustom();addPop.hidden=true;drawStrat();toastMsg("已儲存打法")};
   inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();ok.click()}};
-  acts.append(cancel,ok);addPop.append(inp,el("p","hint2","寫這份減傷軸、站位和標籤是照哪個攻略組或哪部影片的打法，隊友匯入時一看就知道。分享碼和檔案都會帶上。"),acts);placePop(addPop,anchor);addPop.hidden=false;inp.focus()}
+  acts.append(cancel,ok);addPop.append(inp,el("p","hint2","寫這份減傷軸、站位和標籤是照哪個攻略組或哪部影片的打法，方便你之後回頭核對；下載備份檔會保留打法來源。"),acts);placePop(addPop,anchor);addPop.hidden=false;inp.focus()}
 function render(){drawStrat();
   document.body.dataset.role=role;
   document.body.classList.toggle("compact",view==="compact"||view==="fit");
@@ -1450,7 +1450,7 @@ function openPos(r,anchor){partyPop.hidden=true;addPop.textContent="";
   const cancel=el("button",null,"取消");cancel.type="button";cancel.onclick=()=>addPop.hidden=true;
   const ok=el("button","primary","儲存");ok.type="button";ok.onclick=()=>{const v=ta.value.trim().replace(/\s+/g," ");custom.pos=custom.pos||{};if(v===(r.pos||""))delete custom.pos[r._id];else custom.pos[r._id]=v;saveCustom();addPop.hidden=true;render();toastMsg(v?"已儲存站位":"已清空站位")};
   ta.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();ok.click()}};
-  acts.append(cancel,ok);addPop.append(ta,el("p","hint2","全隊共用一行站位，可以寫各職責站哪。清空後儲存就是不顯示。分享碼和檔案都會帶上站位。Enter 儲存。"),acts);placePop(addPop,anchor);addPop.hidden=false;ta.focus()}
+  acts.append(cancel,ok);addPop.append(ta,el("p","hint2","全隊共用一行站位，可以寫各職責站哪。清空後儲存就是不顯示。分享連結與備份檔都會保留站位。Enter 儲存。"),acts);placePop(addPop,anchor);addPop.hidden=false;ta.focus()}
 function openNote(r,anchor){partyPop.hidden=true;addPop.textContent="";
   addPop.append(el("h4",null,"我的筆記：「"+shortName(r)+"」"+r.t));
   const ta=document.createElement("textarea");ta.rows=4;ta.maxLength=300;ta.className="notearea";ta.placeholder="想提醒自己的事，例如：這裡記得先吃藥、站 C左 最後面";ta.value=custom.notes[r._id]||"";ta.setAttribute("aria-label","筆記內容");
@@ -1468,7 +1468,7 @@ function openNote(r,anchor){partyPop.hidden=true;addPop.textContent="";
   const cancel=el("button",null,"取消");cancel.type="button";cancel.onclick=()=>addPop.hidden=true;
   const ok=el("button","primary","儲存");ok.type="button";ok.onclick=()=>{const v=ta.value.trim();if(v)custom.notes[r._id]=v;else delete custom.notes[r._id];if(pics.length)NIMG[r._id]=pics.map(x=>x.l?{s:x.s,l:x.l}:x.s);else delete NIMG[r._id];saveCustom();imgSave();addPop.hidden=true;render();toastMsg(v||pics.length?"已儲存筆記":"已刪除筆記")};
   ta.onkeydown=e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey))ok.click()};
-  acts.append(cancel,ok);addPop.append(ta,pw,el("p","hint2","筆記只有你自己看得到。可以加最多 4 張圖（選檔案，或在文字框直接貼上截圖）。分享碼只帶文字，要連圖片一起給請用「下載成檔案」。Ctrl＋Enter 儲存。"),acts);placePop(addPop,anchor);ta.focus()}
+  acts.append(cancel,ok);addPop.append(ta,pw,el("p","hint2","筆記只有你自己看得到。可以加最多 4 張圖（選檔案，或在文字框直接貼上截圖）。分享連結預設帶圖；想自己備份則用「下載備份檔」。Ctrl＋Enter 儲存。"),acts);placePop(addPop,anchor);ta.focus()}
 function editRemove(r,i){const L=assignOf(r).slice();const x=L.splice(i,1)[0];custom.rows[r._id]=L;saveCustom();applyAssign();render();toastMsg("已刪除 "+x.s+" "+x.k)}
 
 (function(){const q=document.getElementById("sop-q"),pop=document.getElementById("sop-pop");let pin=false;
@@ -2666,3 +2666,5 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!menu.hidde
 window.addEventListener("storage",function(e){if(e.key==="raid-notes-theme")setT(e.newValue,false);if(e.key==="raid-notes-skin"&&!home)setK(e.newValue,false)});
 var k=get("raid-notes-skin","");if(!k)k={a:"future",b:"pixel",c:"crystal"}[get("raid-notes-home","")]||"future";
 setT(get("raid-notes-theme","auto"),false);setK(k,false)})();</script>
+
+<footer class="rn-context-report" style="max-width:1080px;margin:20px auto 38px;padding:0 16px;font:14px/1.55 system-ui;text-align:right"><a href="feedback.html?feature=timeline" style="color:var(--muted,CanvasText);text-underline-offset:3px">回報這頁問題／提建議</a></footer>
