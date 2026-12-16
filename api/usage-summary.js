@@ -44,10 +44,17 @@ export async function analyticsRoute(req,env,auth,bad,authorizeUser){
  if(p==='/api/usage-summary/feedback'&&m==='POST'){
    if(!origins.has(req.headers.get('Origin')))bad(403,'不接受這個來源');
    const x=await payload(req,bad,6500),kind=x?.kind,feature=x?.feature,title=cleaned(x?.title,100),detail=cleaned(x?.detail,1200);
+   const rawContact=x?.contact, contact=rawContact==null||rawContact===''?null:cleaned(rawContact,64);
+   if(rawContact!=null&&rawContact!==''&&!contact)bad(400,'請確認聯絡方式，不超過 64 字。');
    if(!['issue','suggestion'].includes(kind)||!(FEATURES.has(feature)||feature==='other')||!title||!detail||typeof x.browser!=='string'||!key.test(x.browser))bad(400,'請填問題類型、主旨和內容。');
-   if(/\b[ABCDEFGHJKLMNPQRSTUVWXYZ2-9]{4}-[ABCDEFGHJKLMNPQRSTUVWXYZ2-9]{4}-[ABCDEFGHJKLMNPQRSTUVWXYZ2-9]{4}\b/i.test(title+' '+detail))bad(400,'內容看起來包含同步碼，請刪掉後再送出。');
+   if(/\b[ABCDEFGHJKLMNPQRSTUVWXYZ2-9]{4}-[ABCDEFGHJKLMNPQRSTUVWXYZ2-9]{4}-[ABCDEFGHJKLMNPQRSTUVWXYZ2-9]{4}\b/i.test(title+' '+detail+' '+(contact||''))||/^[ABCDEFGHJKLMNPQRSTUVWXYZ2-9]{12}$/i.test(contact||'')||/^https?:/i.test(contact||''))bad(400,'內容看起來包含同步碼，請刪掉後再送出。');
+   let origin='guest';
+   if(req.headers.get('Authorization')){
+     try{await authorizeUser(req,env);origin='signed-in'}
+     catch(error){if(error?.s!==401&&error?.s!==403)throw error;}
+   }
    const id=publicId(),now=Date.now(),d=day();
-   const w=await db.prepare('INSERT INTO rn_feedback(id,day,browser,kind,feature,title,detail,status,created,updated) SELECT ?,?,?,?,?,?,?,\'open\',?,? WHERE (SELECT COUNT(*) FROM rn_feedback WHERE day=? AND browser=?)<5 AND (SELECT COUNT(*) FROM rn_feedback WHERE day=?)<250').bind(id,d,x.browser,kind,feature,title,detail,now,now,d,x.browser,d).run();
+   const w=await db.prepare('INSERT INTO rn_feedback(id,day,browser,kind,feature,title,detail,status,created,updated,origin,contact) SELECT ?,?,?,?,?,?,?,\'open\',?,?,?,? WHERE (SELECT COUNT(*) FROM rn_feedback WHERE day=? AND browser=?)<5 AND (SELECT COUNT(*) FROM rn_feedback WHERE day=?)<250').bind(id,d,x.browser,kind,feature,title,detail,now,now,origin,contact,d,x.browser,d).run();
    if(!w.meta.changes)bad(429,'今天的回報已達上限，請晚點再試。');
    return {id};
  }
@@ -89,7 +96,7 @@ export async function analyticsRoute(req,env,auth,bad,authorizeUser){
  }
  if(p==='/api/usage-summary/feedback'&&m==='GET'){
    if(owner?.uid!==u.id)bad(403,'只有網站管理員可以看回報');
-   const r=await db.prepare('SELECT id,kind,feature,title,detail,status,created,updated FROM rn_feedback ORDER BY (status=\'open\') DESC,updated DESC LIMIT 120').all();
+   const r=await db.prepare('SELECT id,kind,feature,title,detail,status,created,updated,origin,contact FROM rn_feedback ORDER BY (status=\'open\') DESC,updated DESC LIMIT 120').all();
    return {reports:r.results};
  }
  const feedbackId=p.match(/^\/api\/usage-summary\/feedback\/([a-f0-9]{18})$/);

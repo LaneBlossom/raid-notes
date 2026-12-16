@@ -7,6 +7,7 @@
     bis:'BiS 健檢', guides:'攻略與導覽', profile:'個人設定',
     'shared-notes':'筆記分享與同步', other:'其他'
   });
+  const origins=Object.freeze({guest:'未登入訪客','signed-in':'已登入',unknown:'未分類／舊紀錄'});
   const states = Object.freeze({open:'待處理',resolved:'已處理'});
   const valid = (map, key) => Object.prototype.hasOwnProperty.call(map, key);
   const label = (map, key, fallback) => valid(map, key) ? map[key] : fallback;
@@ -57,7 +58,8 @@
       const feature = String(data.get('feature') || '');
       const title = String(data.get('title') || '').trim();
       const detail = String(data.get('detail') || '').trim();
-      if (!valid(kinds, kind) || !valid(features, feature) || !title || title.length > 100 || !detail || detail.length > 1200) {
+      const contact=String(data.get('contact')||'').trim();
+      if (!valid(kinds, kind) || !valid(features, feature) || !title || title.length > 100 || !detail || detail.length > 1200 || contact.length > 64) {
         publicStatus(status, '請選擇類型和功能，並填寫符合長度限制的標題與詳細說明。', 'error');
         return;
       }
@@ -68,10 +70,15 @@
       const abort = typeof AbortController === 'function' ? new AbortController() : null;
       const timer = abort ? setTimeout(() => abort.abort(), 12000) : null;
       try {
-        const body = {kind, feature, title, detail, browser:browserId()};
+        const body = {kind, feature, title, detail, browser:browserId(),...(contact?{contact}:{})};
+        const headers={'Content-Type':'application/json'};
+        try{
+          const code=JSON.parse(localStorage.getItem('raid-notes-sched')||'null')?.me?.code;
+          if(typeof code==='string'&&code.length<=1500&&/^[A-Za-z0-9._-]+$/.test(code))headers.Authorization='Bearer '+code;
+        }catch(_){}
         const res = await window.fetch(publicEndpoint(), {
           method:'POST', credentials:'omit', redirect:'error', cache:'no-store',
-          referrerPolicy:'no-referrer', headers:{'Content-Type':'application/json'},
+          referrerPolicy:'no-referrer', headers,
           body:JSON.stringify(body), ...(abort ? {signal:abort.signal} : {})
         });
         if (!res.ok) {
@@ -162,8 +169,13 @@
       const option = el('option', text); option.value = key; filter.appendChild(option);
     }
     filterLabel.appendChild(filter);
+    const originLabel=el('label','回報來源'),originFilter=el('select');
+    for(const [key,text] of [['all','全部來源'],...Object.entries(origins)]){
+      const option=el('option',text);option.value=key;originFilter.append(option);
+    }
+    originLabel.append(originFilter);
     const refresh = action('重新載入', () => void load());
-    tools.append(filterLabel, refresh);
+    tools.append(filterLabel, originLabel, refresh);
     const status = el('p', '', 'rn-fb-inbox-status');
     status.setAttribute('role','status'); status.tabIndex = -1;
     const list = el('ul', null, 'rn-fb-inbox-list');
@@ -173,7 +185,7 @@
     function render() {
       list.replaceChildren();
       if (!listData) return;
-      const visible = listData.filter(row => filter.value === 'all' || row.status === filter.value);
+      const visible=listData.filter(row=>(filter.value==='all'||row.status===filter.value)&&(originFilter.value==='all'||(valid(origins,row.origin)?row.origin:'unknown')===originFilter.value));
       const empty = visible.length === 0;
       if (empty) list.appendChild(el('li', '目前沒有符合條件的回饋。'));
       for (const row of visible) {
@@ -193,7 +205,11 @@
           button.dataset.reportId = id;
           meta.appendChild(button);
         }
-        item.append(header,description,meta); list.appendChild(item);
+                meta.append(el('span',label(origins,row.origin,origins.unknown)));
+        const details=el('details');
+        details.append(el('summary','查看內容與聯絡方式'),description,
+          el('p',row.contact?'回覆聯絡方式：'+row.contact:'未留聯絡方式','rn-fb-inbox-meta'));
+        item.append(header,meta,details); list.appendChild(item);
       }
     }
     async function load() {
@@ -221,16 +237,92 @@
       } catch (_) { say('未能更新狀態，請重新載入確認。'); }
       finally { writing = false; button.disabled = false; refresh.disabled = false; }
     }
-    filter.addEventListener('change',render);
+    filter.addEventListener('change',render);originFilter.addEventListener('change',render);
     void load();
     return {refresh:load};
   }
-  window.RaidNotesFeedback = Object.freeze({mount});
-  const form = document.getElementById('rn-feedback-form');
-  if(form){
-    const prefill=new URLSearchParams(location.search).get('feature');
-    if(prefill&&valid(features,prefill))form.elements.feature.value=prefill;
+  // A single trusted template serves both the fallback page and the native dialog.
+  const publicFormHtml = `<form id="rn-feedback-form" method="post" aria-describedby="rn-feedback-privacy">
+  <fieldset><legend>回饋類型（必填）</legend><div class="rn-fb-kinds">
+   <label><input type="radio" name="kind" value="issue" required> 回報問題</label>
+   <label><input type="radio" name="kind" value="suggestion"> 提出建議</label>
+  </div></fieldset>
+  <label class="rn-fb-field"><span class="rn-fb-label">哪個功能？（必填）</span><select name="feature" required>
+   <option value="" selected disabled>請選擇功能</option>
+   <option value="home">首頁</option><option value="timeline">時間軸筆記</option>
+   <option value="team">固定團</option><option value="pool">揪團</option>
+   <option value="bis">BiS 健檢</option><option value="guides">攻略與導覽</option>
+   <option value="profile">個人設定</option><option value="shared-notes">筆記分享與同步</option>
+   <option value="other">其他</option>
+  </select></label>
+  <label class="rn-fb-field"><span class="rn-fb-label">標題（必填）</span><input name="title" maxlength="100" required autocomplete="off" aria-describedby="rn-feedback-title-limit">
+   <small id="rn-feedback-title-limit">最多 100 字</small>
+  </label>
+  <label class="rn-fb-field"><span class="rn-fb-label">詳細說明（必填）</span><textarea name="detail" rows="6" maxlength="1200" required aria-describedby="rn-feedback-detail-limit"></textarea>
+   <small id="rn-feedback-detail-limit">最多 1200 字。回報問題時，可寫下你做了什麼、看到什麼、原本預期什麼。</small>
+  </label>
+  <label class="rn-fb-field"><span class="rn-fb-label">回覆聯絡方式（選填）</span><input name="contact" maxlength="64" autocomplete="off" placeholder="例如遊戲 ID 或 Discord 名稱"></label>
+  <p id="rn-feedback-privacy" class="rn-fb-note">請勿填入同步碼、隊伍邀請碼、含有私密資料的網址或其他個資。聯絡方式只有站方管理員看得到。系統只記「已登入／未登入」、防濫送代碼與你填寫的內容，不會保存你的帳號、同步碼、網址或附件。</p>
+  <div class="rn-fb-foot">
+   <button type="submit" disabled>送出回饋</button>
+   <p class="rn-fb-status" role="status" aria-atomic="true" tabindex="-1"></p>
+  </div>
+ </form>`;
+  function publicForm(host, prefill) {
+    const template = document.createElement('template');
+    template.innerHTML = publicFormHtml;
+    const form = template.content.firstElementChild;
+    if (valid(features,prefill)) {
+      for(const option of form.elements.feature.options)option.defaultSelected=option.value===prefill;
+      form.elements.feature.value=prefill;
+    }
+    host.append(form);installPublic(form);return form;
   }
-
-  if (form) installPublic(form);
+  function openDialog(feature,restore){
+    let dialog=document.querySelector('.rn-fb-dialog');
+    if(dialog?.open)return;
+    if(!dialog){
+      dialog=el('dialog',null,'rn-fb-dialog');dialog.setAttribute('aria-labelledby','rn-fb-dialog-title');
+      const header=el('header'),title=el('h2','問題回報與建議'),close=action('關閉',()=>{if(!dialog.querySelector('[aria-busy=true]'))dialog.close()});
+      title.id='rn-fb-dialog-title';header.append(title,close);dialog.append(header);
+      const style=el('style',`
+.rnu-p .rn-fb-launch{display:flex;align-items:center;width:100%;box-sizing:border-box;margin-top:10px;padding:8px 10px;border-radius:8px;font:inherit;font-size:.875rem;min-height:36px}
+.rn-fb-dialog{width:min(540px,calc(100% - 24px));max-height:min(86dvh,700px);overflow:auto;box-sizing:border-box;padding:16px;color:var(--fg,CanvasText);background:var(--panel,Canvas);font:16px/1.45 system-ui,"Noto Sans TC",sans-serif;border:1px solid var(--line,currentColor);border-top:3px solid var(--accent,currentColor);border-radius:12px}
+.rn-fb-dialog::backdrop{background:#0008}
+.rn-fb-dialog>header,.rn-fb-dialog .rn-fb-kinds,.rn-fb-dialog .rn-fb-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.rn-fb-dialog>header{justify-content:space-between;margin-bottom:12px}
+.rn-fb-dialog h2,.rn-fb-dialog p{margin:0}.rn-fb-dialog h2{font-size:1.2rem}
+.rn-fb-dialog form,.rn-fb-dialog .rn-fb-field{display:grid;gap:10px}.rn-fb-dialog .rn-fb-field{gap:3px}
+.rn-fb-dialog fieldset{margin:0;padding:0;border:0;min-width:0}.rn-fb-dialog legend,.rn-fb-dialog .rn-fb-label{font-weight:700}
+.rn-fb-dialog .rn-fb-kinds label{display:inline-flex;gap:5px;align-items:center;min-height:38px}
+.rn-fb-dialog .rn-fb-field :is(input,select,textarea),.rn-fb-dialog button{font:inherit;color:inherit;background:var(--bg,var(--panel,Canvas));padding:6px 8px;border:1px solid var(--line,currentColor);border-radius:6px;min-height:36px;box-sizing:border-box}
+.rn-fb-dialog .rn-fb-field :is(input,select,textarea){width:100%}.rn-fb-dialog textarea{resize:vertical;min-height:96px}
+.rn-fb-dialog button{cursor:pointer}.rn-fb-dialog button[type=submit]{border-color:var(--accent,currentColor);font-weight:700}
+.rn-fb-dialog :focus-visible{outline:2px solid var(--accent,currentColor);outline-offset:2px}
+.rn-fb-dialog .rn-fb-note,.rn-fb-dialog small{color:var(--muted,currentColor);font-size:.875rem}
+.rn-fb-dialog .rn-fb-status{overflow-wrap:anywhere}.rn-fb-dialog .rn-fb-status[data-state=error]{color:var(--bad,currentColor)}
+@media(pointer:coarse){.rn-fb-dialog button,.rn-fb-dialog .rn-fb-kinds label,.rn-fb-dialog .rn-fb-field :is(input,select){min-height:44px}}
+html[data-skin=pixel] .rn-fb-dialog,html[data-skin=future] .rn-fb-dialog{border-radius:2px}
+`);
+      document.head.append(style);document.body.append(dialog);
+      const form=publicForm(dialog,feature);form.elements.detail.rows=4;
+      dialog.addEventListener('cancel',e=>{if(form.getAttribute('aria-busy')==='true')e.preventDefault()});
+    }
+    dialog.onclose=()=>{if(restore?.isConnected)restore.focus({preventScroll:true})};
+    dialog.showModal();
+    dialog.querySelector('header button').focus();
+  }
+  document.addEventListener('click',event=>{
+    const trigger=event.target.closest?.('a.rn-fb-launch');
+    if(!trigger||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    const chip=trigger.closest('.rnu'), fallback=chip?.querySelector('.rnu-b');
+    if(typeof HTMLDialogElement==='undefined'||!HTMLDialogElement.prototype.showModal)return;
+    event.preventDefault();
+    const feature=new URL(trigger.href,location.href).searchParams.get('feature');
+    chip?.classList.remove('open');fallback?.setAttribute('aria-expanded','false');
+    openDialog(feature,fallback||trigger);
+  });
+  window.RaidNotesFeedback = Object.freeze({mount});
+  const host=document.getElementById('rn-feedback-page');
+  if(host)publicForm(host,new URLSearchParams(location.search).get('feature'));
 })();
