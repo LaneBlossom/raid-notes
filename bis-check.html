@@ -929,8 +929,9 @@ const levelData={70:{main:292,sub:364,div:900,tank:105,other:125},80:{main:340,s
 const urlArgs=new URLSearchParams(location.search);
 const teamGearId=/^[a-zA-Z0-9_-]{1,64}$/.test(urlArgs.get('teamGear')||'')?urlArgs.get('teamGear'):'';
 const teamGearURL=()=> 'bis.html'+(urlArgs.has('demo')?'?demo'+(urlArgs.has('gearDemo')?'&gearDemo=1':''):'')+'#t='+encodeURIComponent(teamGearId);
-const pagePref=k=>{try{return localStorage.getItem('rn.bischeck.'+k)}catch{return null}};
-const savePagePref=(k,v)=>{try{localStorage.setItem('rn.bischeck.'+k,v)}catch{}};
+const rnBiSTourKey=new URLSearchParams(location.search).get('tour')==='1'?'rn.bis-tour.':'rn.bischeck.';
+const pagePref=k=>{try{return localStorage.getItem((rnBiSTourKey+'')+k)}catch{return null}};
+const savePagePref=(k,v)=>{try{localStorage.setItem((rnBiSTourKey+'')+k,v)}catch{}};
 function priorRaidDuty(){
  if(!document.referrer)return null;
  try{
@@ -1242,12 +1243,12 @@ const meldPickerOrder=['c','h','t','s','p','n'];
 const meldItemRanks=['','壹','貳','參','肆','伍','陸','柒','捌','玖','拾','拾壹','拾貳'];
 let meldUseItemNames=false,gearShowSource=false;
 try{
- meldUseItemNames=localStorage.getItem('rn.bischeck.meldNames')==='full';
- gearShowSource=localStorage.getItem('rn.bischeck.gearSources')==='show';
+ meldUseItemNames=localStorage.getItem((rnBiSTourKey+'meldNames'))==='full';
+ gearShowSource=localStorage.getItem((rnBiSTourKey+'gearSources'))==='show';
 }catch{}
 function saveMeldNames(full){
  meldUseItemNames=full;
- try{localStorage.setItem('rn.bischeck.meldNames',full?'full':'short')}catch{}
+ try{localStorage.setItem((rnBiSTourKey+'meldNames'),full?'full':'short')}catch{}
 }
 function meldItemName(z){
  const base=z[0]==='s'?(z[6]==='magic'?'詠唱':'戰技'):{c:'武略',h:'神眼',t:'雄略',p:'信力',n:'剛柔'}[z[0]];
@@ -2429,7 +2430,7 @@ function gearIcon(g,priority=false){
  if(!id)return iconPlaceholder(g);
  return '<img class="gear-icon live-art" width="36" height="36" alt="" data-fallback="'+esc(g.slot.slice(0,1))+'" decoding="async" '+(priority?'fetchpriority="high"':'loading="lazy"')+' referrerpolicy="no-referrer" src="'+esc(remoteIconURL(id))+'">';
 }
-const trackerKey=()=>'rn.bischeck.'+dutyKey+'.'+gearJob.toLowerCase()+'.v1';
+const trackerKey=()=>(rnBiSTourKey+'')+dutyKey+'.'+gearJob.toLowerCase()+'.v1';
 let slotOrder=jobSlots();function jobSlots(){return ['武器','頭','身體','手','腿','腳',...(gearJob==='PLD'?['盾牌']:[]),'耳環','項鍊','手鐲','左戒','右戒']}
 const estimateKeys=['d','c','t','h','w'];
 const tomeCost={武器:'500 亞拉戈數理神典石＋通用規格神典石 v2.0',頭:'495 亞拉戈數理神典石',身體:'825 亞拉戈數理神典石',手:'495 亞拉戈數理神典石',腿:'825 亞拉戈數理神典石',腳:'495 亞拉戈數理神典石',耳環:'375 亞拉戈數理神典石',項鍊:'375 亞拉戈數理神典石',手鐲:'375 亞拉戈數理神典石',戒指:'375 亞拉戈數理神典石'};
@@ -3885,7 +3886,7 @@ function mountTracker(){
    const gear=t.hasAttribute('data-gear-show-source');
    if(gear){
     gearShowSource=!gearShowSource;
-    try{localStorage.setItem('rn.bischeck.gearSources',gearShowSource?'show':'hide')}catch{}
+    try{localStorage.setItem((rnBiSTourKey+'gearSources'),gearShowSource?'show':'hide')}catch{}
    }else saveMeldNames(!meldUseItemNames);
    drawReference();drawTracker();
    document.querySelector(gear?'[data-gear-show-source]':'[data-meld-show-names]')?.focus({preventScroll:true});return;
@@ -4167,7 +4168,7 @@ function recognizeCells(cells){
 
  shotState.manual=false;shotState.active=nextShotFrame();
  showMarkers();photoStep();
- if(added)remember();
+ if(added){remember();rnGearFlow("done");}
  drawTracker();drawShotFrames();drawPhotoSide();
  return {added,waiting,confirmed,unresolved};
 }
@@ -4847,7 +4848,7 @@ photoSide.addEventListener('click',e=>{
  }
  const b=e.target.closest('[data-photo-pick]');if(!b)return;
  const f=shotState.frames?.[shotState.active],g=C.find(x=>x.id===Number(b.dataset.photoPick));
- if(commitPhotoGear(f,g))focusShotPanel();
+ if(commitPhotoGear(f,g)){rnGearFlow("done");focusShotPanel();}
  else photoStatus('沒有帶入裝備，請先核對職業和部位，再選一次。');
 });
 // Gold job glyph silhouettes derived from xivapi/classjob-icons (Square Enix art).
@@ -4949,15 +4950,18 @@ function setShotCanvas(raw){
  const c=document.querySelector('#photoCanvas');c.width=raw.width;c.height=raw.height;c.style.setProperty('--photo-width',Math.min(420,Math.round(530*raw.width/raw.height),Math.max(300,raw.width))+'px');
  shotState.ctx=raw.getContext('2d',{willReadFrequently:true});showMarkers();
 }
+let rnGearFlowPending=false;
+function rnGearFlow(phase){if(phase==='started'){rnGearFlowPending=true;}else{if(!rnGearFlowPending)return;rnGearFlowPending=false;}dispatchEvent(new CustomEvent('rn-flow',{detail:{flow:'gear_photo',phase}}));}
 async function showScreenshot(file,trustJob=false){
+ if(!trustJob)rnGearFlow('started');
  photoMeldReview=null;resetShotJobGate();
  const run=++shotLoad;
- if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type)){photoStatus('請選 PNG、JPG 或 WebP 截圖。');return}
- if(file.size>20*1024*1024){photoStatus('圖片超過 20 MB，請先縮小。');return}
+ if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type)){rnGearFlow('failed');photoStatus('請選 PNG、JPG 或 WebP 截圖。');return}
+ if(file.size>20*1024*1024){rnGearFlow('failed');photoStatus('圖片超過 20 MB，請先縮小。');return}
  try{
   shotJobFile=file;shotJobTrust=trustJob;
   photoStatus('正在準備裝備比對…');
-  if(!await loadShotTemplates()){if(run===shotLoad)photoStatus('無法讀取職業的比對資料，請用下方裝備格選裝。');return}
+  if(!await loadShotTemplates()){rnGearFlow('failed');if(run===shotLoad)photoStatus('無法讀取職業的比對資料，請用下方裝備格選裝。');return}
   document.querySelector('.photo-score-rule').textContent=shotState.fingerprints?'辨識分只用來排候選，請點選確認':'自動勾選：≥88 分＋圖示明確';
   const img=await createImageBitmap(file);if(run!==shotLoad){img.close();return}
   const ratio=Math.min(1,2400/Math.max(img.width,img.height)),raw=document.createElement('canvas');
@@ -4985,7 +4989,7 @@ async function showScreenshot(file,trustJob=false){
   }
   if(layout)finishShotLayout(layout);
   else photoStatus('沒找到裝備區，先保留原圖。按「手動定位」後照提示點 5 格。');
- }catch(e){console.error(e);photoStatus('這張圖暫時無法讀取，請換 PNG 或直接點裝備格挑選。')}
+ }catch(e){rnGearFlow('failed');console.error(e);photoStatus('這張圖暫時無法讀取，請換 PNG 或直接點裝備格挑選。')}
 }
 document.querySelector('#photoManual').addEventListener('click',()=>{
  if(!shotState.ctx)return;
@@ -4995,7 +4999,7 @@ document.querySelector('#photoManual').addEventListener('click',()=>{
 });
 
 
-const savedBuildsKey='rn.bischeck.builds.v1',sharedPreviewKey='rn-bis=';
+const savedBuildsKey=(rnBiSTourKey+'builds.v1'),sharedPreviewKey='rn-bis=';
 let buildPreviewName='',buildPreviewRecord=null,openedBuildBackup=null,openedBuildId='';
 function savedBuilds(){
  try{const x=JSON.parse(localStorage.getItem(savedBuildsKey)||'[]');return Array.isArray(x)?x.filter(e=>e&&typeof e.id==='string'&&e.build?.v===1):[]}catch{return []}

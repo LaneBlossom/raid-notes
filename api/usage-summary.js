@@ -2,17 +2,23 @@ const FEATURES=new Set(['home','timeline','team','pool','bis','guides','profile'
 const origins=new Set(['https://laneblossom.github.io','http://localhost:8765','http://127.0.0.1:8765']);
 const key=/^[a-f0-9]{32}$/;
 function day(at=Date.now()){return new Date(at+8*3600000).toISOString().slice(0,10);}
-async function payload(r,bad){
- if(Number(r.headers.get('Content-Length')||0)>3072)bad(413,'資料太大');
+async function payload(r,bad,max=3072){
+ if(Number(r.headers.get('Content-Length')||0)>max)bad(413,'資料太大');
  const reader=r.body?.getReader();if(!reader)bad(400,'需要資料');
  let n=0,t='';const d=new TextDecoder();
- for(;;){const {done,value}=await reader.read();if(done)break;if((n+=value.length)>3072){await reader.cancel();bad(413,'資料太大');}t+=d.decode(value,{stream:true});}
+ for(;;){const {done,value}=await reader.read();if(done)break;if((n+=value.length)>max){await reader.cancel();bad(413,'資料太大');}t+=d.decode(value,{stream:true});}
  try{return JSON.parse(t+d.decode())}catch{bad(400,'資料格式不正確')}
 }
 async function equals(a,b){
  const e=new TextEncoder(),h=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',e.encode(s)));
  const x=await h(a),y=await h(b);let d=0;for(let i=0;i<x.length;i++)d|=x[i]^y[i];return d===0;
 }
+const flows=new Map([['note_share','timeline'],['gear_photo','bis']]);
+const integer=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max;
+const hour=(at=Date.now())=>new Date(at+8*3600000).toISOString().slice(0,13);
+const duration=24*3600000;
+function cleaned(x,max){return typeof x==='string'&&x.trim()&&x.length<=max&&!/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(x)?x.trim():null;}
+const publicId=()=>[...crypto.getRandomValues(new Uint8Array(9))].map(x=>x.toString(16).padStart(2,'0')).join('');
 export async function analyticsRoute(req,env,auth,bad){
  const p=new URL(req.url).pathname,m=req.method,db=env.DB;
  if(p==='/api/usage-summary/event'&&m==='POST'){
@@ -23,7 +29,26 @@ export async function analyticsRoute(req,env,auth,bad){
        !Number.isInteger(d.errors)||d.errors<0||d.errors>4)bad(400,'統計事件格式不正確');
    const mask=d.mask??0;if(!Number.isInteger(mask)||mask<0||mask>7)bad(400,'錯誤類型不正確');
    await db.prepare('INSERT INTO rn_usage_daily(day,feature,page_id,browser_day,seconds,errors,error_mask) VALUES(?,?,?,?,?,?,?) ON CONFLICT(day,feature,page_id) DO UPDATE SET seconds=MAX(seconds,excluded.seconds),errors=MAX(errors,excluded.errors),error_mask=error_mask | excluded.error_mask WHERE browser_day=excluded.browser_day').bind(day(),d.feature,d.page,d.browser,d.seconds,d.errors,mask).run();
+   if(d.hourSeconds!==undefined&&integer(d.hourSeconds,3600)&&integer(d.hourErrors,4)){
+    await db.prepare('INSERT INTO rn_usage_hourly(period,feature,page_id,browser_day,seconds,errors) VALUES(?,?,?,?,?,?) ON CONFLICT(period,feature,page_id) DO UPDATE SET seconds=MAX(seconds,excluded.seconds),errors=MAX(errors,excluded.errors) WHERE browser_day=excluded.browser_day').bind(hour(),d.feature,d.page,d.browser,d.hourSeconds,d.hourErrors).run();
+   }
+   if(d.flows&&typeof d.flows==='object'&&!Array.isArray(d.flows)){
+    for(const [k,v] of Object.entries(d.flows)){
+      if(flows.get(k)!==d.feature||!v||![v.started,v.done,v.failed].every(n=>integer(n,8))||v.done+v.failed>v.started)continue;
+      await db.prepare('INSERT INTO rn_usage_flows(day,flow,page_id,started,done,failed) VALUES(?,?,?,?,?,?) ON CONFLICT(day,flow,page_id) DO UPDATE SET started=MAX(started,excluded.started),done=MAX(done,excluded.done),failed=MAX(failed,excluded.failed)').bind(day(),k,d.page,v.started,v.done,v.failed).run();
+    }
+   }
    return {ok:true};
+ }
+ if(p==='/api/usage-summary/feedback'&&m==='POST'){
+   if(!origins.has(req.headers.get('Origin')))bad(403,'不接受這個來源');
+   const x=await payload(req,bad,6500),kind=x?.kind,feature=x?.feature,title=cleaned(x?.title,100),detail=cleaned(x?.detail,1200);
+   if(!['issue','suggestion'].includes(kind)||!(FEATURES.has(feature)||feature==='other')||!title||!detail||typeof x.browser!=='string'||!key.test(x.browser))bad(400,'請填問題類型、主旨和內容。');
+   if(/\b[ABCDEFGHJKLMNPQRSTUVWXYZ2-9]{4}-[ABCDEFGHJKLMNPQRSTUVWXYZ2-9]{4}-[ABCDEFGHJKLMNPQRSTUVWXYZ2-9]{4}\b/i.test(title+' '+detail))bad(400,'內容看起來包含同步碼，請刪掉後再送出。');
+   const id=publicId(),now=Date.now(),d=day();
+   const w=await db.prepare('INSERT INTO rn_feedback(id,day,browser,kind,feature,title,detail,status,created,updated) SELECT ?,?,?,?,?,?,?,\'open\',?,? WHERE (SELECT COUNT(*) FROM rn_feedback WHERE day=? AND browser=?)<5 AND (SELECT COUNT(*) FROM rn_feedback WHERE day=?)<250').bind(id,d,x.browser,kind,feature,title,detail,now,now,d,x.browser,d).run();
+   if(!w.meta.changes)bad(429,'今天的回報已達上限，請晚點再試。');
+   return {id};
  }
  const u=await auth(req,env),owner=await db.prepare('SELECT uid FROM rn_analytics_admins WHERE singleton=1').first();
  if(p==='/api/usage-summary/access'&&m==='GET')return {admin:owner?.uid===u.id,canSetup:!owner&&Boolean(env.RN_ANALYTICS_SETUP)};
@@ -33,16 +58,39 @@ export async function analyticsRoute(req,env,auth,bad){
   const w=await db.prepare('INSERT OR IGNORE INTO rn_analytics_admins(singleton,uid,created) VALUES(1,?,?)').bind(u.id,Date.now()).run();
   if(!w.meta.changes)bad(409,'管理員已啟用');return {ok:true};
  }
+ if(p==='/api/usage-summary/feedback'&&m==='GET'){
+   if(owner?.uid!==u.id)bad(403,'只有網站管理員可以看回報');
+   const r=await db.prepare('SELECT id,kind,feature,title,detail,status,created,updated FROM rn_feedback ORDER BY (status=\'open\') DESC,updated DESC LIMIT 120').all();
+   return {reports:r.results};
+ }
+ const feedbackId=p.match(/^\/api\/usage-summary\/feedback\/([a-f0-9]{18})$/);
+ if(feedbackId&&m==='POST'){
+   if(owner?.uid!==u.id)bad(403,'只有網站管理員可以處理回報');
+   const x=await payload(req,bad);if(!['open','resolved'].includes(x?.status))bad(400,'狀態不正確');
+   const w=await db.prepare('UPDATE rn_feedback SET status=?,updated=? WHERE id=?').bind(x.status,Date.now(),feedbackId[1]).run();
+   if(!w.meta.changes)bad(404,'找不到這筆回報');return {status:x.status};
+ }
  if(p==='/api/usage-summary'&&m==='GET'){
   if(owner?.uid!==u.id)bad(403,'只有網站管理員可以看數據');
-  const from=day(Date.now()-13*86400000);
-  await db.prepare('DELETE FROM rn_usage_daily WHERE day<?').bind(day(Date.now()-90*86400000)).run();
-  const [top,features,trend]=await Promise.all([
+  const q=new URL(req.url).searchParams,grain=['hour','day','month'].includes(q.get('grain'))?q.get('grain'):'day',feature=FEATURES.has(q.get('feature'))?q.get('feature'):null;
+  const now=Date.now(),from=grain==='hour'?hour(now-23*3600000):grain==='month'?day(now-180*duration):day(now-29*duration),today=day(now),recent=day(now-13*duration);
+  const sqlFeature=feature?' AND feature=?':'',args=feature?[from,feature]:[from];
+  const period=grain==='hour'?'period':grain==='month'?"substr(day,1,7)":'day';
+  const table=grain==='hour'?'rn_usage_hourly':'rn_usage_daily',stamp=grain==='hour'?'period':'day';
+  const browser=grain==='month'?"day||':'||browser_day":'browser_day';
+  const [top,features,trend,steps]=await Promise.all([
    db.prepare('SELECT (SELECT COUNT(*) FROM users) AS accounts,(SELECT COUNT(*) FROM teams) AS teams,(SELECT COUNT(*) FROM pool_groups) AS groups').first(),
-   db.prepare('SELECT feature,COUNT(*) AS opens,SUM(seconds) AS seconds,SUM(errors) AS errors,SUM((error_mask & 1)>0) AS script_errors,SUM((error_mask & 2)>0) AS async_errors,SUM((error_mask & 4)>0) AS task_errors FROM rn_usage_daily WHERE day>=? GROUP BY feature ORDER BY opens DESC').bind(from).all(),
-   db.prepare('SELECT day,COUNT(DISTINCT browser_day) AS browsers,COUNT(*) AS opens,SUM(errors) AS errors FROM rn_usage_daily WHERE day>=? GROUP BY day ORDER BY day DESC').bind(from).all()
+   db.prepare("SELECT feature,COUNT(*) AS opens,COUNT(DISTINCT CASE WHEN day=? THEN browser_day END) AS today_browsers,COUNT(DISTINCT day||':'||browser_day) AS browser_days,SUM(seconds) AS seconds,SUM(errors) AS errors,SUM((error_mask & 1)>0) AS script_errors,SUM((error_mask & 2)>0) AS async_errors,SUM((error_mask & 4)>0) AS task_errors FROM rn_usage_daily WHERE day>=? GROUP BY feature ORDER BY opens DESC").bind(today,recent).all(),
+   db.prepare('SELECT '+period+' AS day,COUNT(DISTINCT '+browser+') AS browsers,COUNT(*) AS opens,SUM(seconds) AS seconds,SUM(errors) AS errors FROM '+table+' WHERE '+stamp+'>=?'+sqlFeature+' GROUP BY '+period+' ORDER BY '+period+' ASC').bind(...args).all(),
+   db.prepare('SELECT flow,SUM(started) AS started,SUM(done) AS done,SUM(failed) AS failed FROM rn_usage_flows WHERE day>=? GROUP BY flow').bind(recent).all()
   ]);
-  return {from,today:day(),top,features:features.results,trend:trend.results};
+  const cutoff=day(now-185*duration),oldHour=hour(now-72*3600000);
+  await db.batch([
+   db.prepare('DELETE FROM rn_usage_daily WHERE day<?').bind(cutoff),
+   db.prepare('DELETE FROM rn_usage_flows WHERE day<?').bind(cutoff),
+   db.prepare('DELETE FROM rn_usage_hourly WHERE period<?').bind(oldHour)
+  ]);
+  return {from,today,grain,feature,recent,top,features:features.results,trend:trend.results,flows:steps.results};
  }
  bad(404,'找不到統計操作');
 }

@@ -7,7 +7,7 @@ BUTTONS={
  'm8s-tour.html':{'rn-tour-start':'primary'}, 'sched.html':{}, 'pool.html':{'glJoin':'adaptive','glMake':'adaptive'}, 'me.html':{'backupCopy':'primary','backupAck':'secondary'}
 }
 ASSET='rn_ui.css'
-LINK='<link rel="stylesheet" href="rn_ui.css?v=timeline1">'
+LINK='<link rel="stylesheet" href="rn_ui.css?v=timeline2">'
 
 def add_class(m, role):
     tag=m.group(0)
@@ -40,7 +40,7 @@ def merge_timeline_nav(html):
                 f'<summary>{choices[category]}</summary>{marker}{cards}</div></details>')
         grouped=(f'<li class="{prefix}ni rn-timeline-nav" data-cat="timeline">'
                  f'<button type="button" class="{prefix}nb" aria-expanded="false" aria-controls="{key}">'
-                 f'<span class="{prefix}nzh">時間軸筆記</span><span class="{prefix}car" aria-hidden="true"></span></button>'
+                 f'<i class="ic ic-book" aria-hidden="true"></i><span class="{prefix}nzh">時間軸筆記</span><span class="{prefix}nen" aria-hidden="true">NOTES</span><span class="{prefix}car" aria-hidden="true"></span></button>'
                  f'<div class="{prefix}mm" id="{key}" role="region" aria-label="時間軸筆記">'
                  f'<div class="{prefix}mmi rn-timeline-panel">{"".join(group_rows)}</div></div></li>')
         html=html[:matches[0].start()]+grouped+html[matches[-1].end():]
@@ -51,7 +51,7 @@ def merge_timeline_nav(html):
         if any(a.end()!=b.start() for a,b in zip(matches,matches[1:])):
             raise ValueError('Unexpected mobile duty entries')
         inner=''.join(m[0] for m in matches)
-        html=html[:matches[0].start()]+f'<details class="{prefix}dc rn-timeline-mobile"><summary><span class="{prefix}nzh">時間軸筆記</span></summary><div class="rn-timeline-mobile-groups">{inner}</div></details>'+html[matches[-1].end():]
+        html=html[:matches[0].start()]+f'<details class="{prefix}dc rn-timeline-mobile"><summary><i class="ic ic-book" aria-hidden="true"></i><span class="{prefix}nzh">時間軸筆記</span><span class="{prefix}nen" aria-hidden="true">NOTES</span></summary><div class="rn-timeline-mobile-groups">{inner}</div></details>'+html[matches[-1].end():]
         html=html.replace(f'<ul class="{prefix}nav" aria-label="副本分類">',f'<ul class="{prefix}nav" aria-label="網站導覽">',1)
     # The single explicit trigger opens on click/keyboard, not hover then unintentional click-close.
     return html.replace("if(hover){n.addEventListener('mouseenter'","if(hover&&!n.classList.contains('rn-timeline-nav')){n.addEventListener('mouseenter'")
@@ -109,28 +109,30 @@ const rnLegacyHelp=document.getElementById("sop-q");if(rnLegacyHelp){const paren
     base=html.replace(marker,bridge+"const rnShareImagesReady="+marker,1)
     base=base.replace('editGroup("分享與備份"','editGroup("備份與復原"')
     base=base.replace('openModal("匯入分享碼","把隊友給你的分享碼貼在下面，或選擇隊友給你的檔案。下一步可以選要匯入哪些職責。"','openModal("從備份復原","請選備份檔（可含圖片），或貼以前的分享碼。核對後才會復原勾選項目。"')
-    return base.replace('</head>','<link rel="stylesheet" href="rn-note-share.css?v=1"><script src="rn-note-share.js?v=1" defer></script></head>',1)
+    return base.replace('</head>','<link rel="stylesheet" href="rn-note-share.css?v=1"><script src="rn-note-share.js?v=2" defer></script></head>',1)
 
 
 def add_usage_summary(html, name):
-    if name in {'google-privacy.html','usage-privacy.html','admin-stats.html'}:
+    if name in {'google-privacy.html','usage-privacy.html','admin-stats.html','feedback.html'}:
         return html
-    entry='<script src="rn-usage.js?v=1" defer></script>'
+    if name in {"sched.html","pool.html","bis-check.html"} and "rn-direct-guide.js" not in html:
+        html=html.replace("</head>",'<link rel="stylesheet" href="rn-direct-guide.css?v=1"><script src="rn-direct-guide.js?v=1" defer></script></head>',1)
+    entry='<script src="rn-usage.js?v=2" defer></script>'
     if entry not in html and '</head>' in html:
         html=html.replace('</head>',entry+'</head>',1)
     if name in {'index.html','index-b.html','index-c.html'} and 'href="usage-privacy.html"' not in html:
-        html=html.replace('</footer>',' <a href="usage-privacy.html">使用統計說明</a></footer>',1)
+        html=html.replace('</footer>',' <a href="usage-privacy.html">使用統計說明</a> <a href="feedback.html">回報問題／提建議</a></footer>',1)
     return html
 
 
 def install(source, output):
     (output/ASSET).write_bytes((source/ASSET).read_bytes())
-    for name in ("note-share.html","rn-note-share.js","rn-note-share.css","rn-usage.js","admin-stats.html","rn-stats-admin.js","usage-privacy.html"):
+    for name in ("note-share.html","rn-note-share.js","rn-note-share.css","rn-usage.js","admin-stats.html","rn-stats-admin.js","usage-privacy.html","feedback.html","rn-feedback.js","rn-direct-guide.js","rn-direct-guide.css"):
         (output/name).write_bytes((source/name).read_bytes())
     for f in sorted(output.glob('*.html')):
         t=f.read_text(encoding='utf-8-sig')
-        if LINK in t or '<link rel="stylesheet" href="rn_ui.css">' in t:
-            new=merge_timeline_nav(t).replace('<link rel="stylesheet" href="rn_ui.css">',LINK,1)
+        if LINK in t or '<link rel="stylesheet" href="rn_ui.css">' in t or '<link rel="stylesheet" href="rn_ui.css?v=timeline1">' in t:
+            new=re.sub(r'<link rel="stylesheet" href="rn_ui\.css(?:\?v=timeline1)?">',LINK,merge_timeline_nav(t),count=1)
             new=add_usage_summary(share_sheet_ui(new,f.name),f.name)
             if new!=t:
                 f.write_text(new,encoding="utf-8",newline="\n")

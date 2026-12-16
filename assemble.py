@@ -211,9 +211,9 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
     )
     _note_start=('<section class="rn-home-search rn-home-note-start" id="home-note-search" aria-label="找副本或開空白筆記">'+
         _search.replace('>找副本</label>','>找副本／開空白筆記</label><small>排減傷、記站位</small>')+
-        '<a class="rn-home-tour-link" href="guides.html#notes">時間軸筆記導覽</a>'+'</section>')
+        ''+'</section>')
     _gear_link='<a class="rn-home-gear-link" href="bis-check.html">'+_ic('book')+'<span>BiS 健檢</span></a>'
-    _shortcuts='<aside id="rn-welcome" aria-labelledby="rn-welcome-title" hidden><h2 id="rn-welcome-title">第一次用 Raid Notes？</h2><p>建議先填個人資料並存好同步碼。換瀏覽器或裝置時，要用同一組同步碼才能登入同一身分。想先看看也可以。</p><div class="rng-links"><a href="me.html">設定個人資料</a><a href="guides.html">挑一個功能導覽</a><button id="rn-welcome-skip" type="button">先不用</button></div></aside>'+_note_start+'<div class="rn-home-quick-grid">'+_shortcut_tiles+'</div>'+_gear_link
+    _shortcuts='<aside id="rn-welcome" aria-labelledby="rn-welcome-title" hidden><h2 id="rn-welcome-title">第一次用 Raid Notes？</h2><p>建議先填個人資料並存好同步碼。換瀏覽器或裝置時，要用同一組同步碼才能登入同一身分。想先看看也可以。</p><div class="rng-links"><a href="me.html">設定個人資料</a><a href="#feature-guides">挑一個功能導覽</a><button id="rn-welcome-skip" type="button">先不用</button></div></aside>'+_note_start+'<div class="rn-home-quick-grid">'+_shortcut_tiles+'</div>'+_gear_link
     h=(h[:_search_a]+_shortcuts+h[_quick_end:]).replace('<!--RN_PORTAL_TOOLS-->',_tools,1)
     h=h.replace('</head>','<style>.ni[data-cat="team"]{--c:#f59e0b}.rn-team{text-decoration:none;color:inherit}.rn-team .ic{color:#f59e0b}'
       '.rn-dteam{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;text-decoration:none;color:var(--fg);border:1px solid color-mix(in srgb,#f59e0b 45%,var(--line));border-radius:12px;padding:10px 14px;margin:44px 0 10px}.rn-dteam+.rn-dteam{margin-top:0}.rn-dteam .ic{grid-row:span 2;width:1.6em;height:1.6em;color:#f59e0b}.rn-dteam small{color:var(--muted);font-size:.75rem}'

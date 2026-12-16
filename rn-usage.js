@@ -8,7 +8,8 @@ if(!local&&location.origin!=='https://laneblossom.github.io')return;
 const endpoint=(local?'http://127.0.0.1:8765':'https://raid-notes-api.laneblossom-dev.workers.dev')+'/api/usage-summary/event';
 const random=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(n=>n.toString(16).padStart(2,'0')).join('');
 const day=()=>new Date(Date.now()+8*3600000).toISOString().slice(0,10);
-let page=random(),date=day(),seconds=0,errors=0,mask=0,visibleAt=null,last=0;
+const hour=()=>new Date(Date.now()+8*3600000).toISOString().slice(0,13);
+let page=random(),date=day(),block=hour(),seconds=0,hourSeconds=0,errors=0,hourErrors=0,mask=0,visibleAt=null,last=0,flowStats={};
 function id(){
  try{
    if(localStorage.getItem(KEY)==='1')return null;
@@ -19,8 +20,9 @@ function id(){
 }
 function tally(){
  const now=Date.now();
- if(date!==day()){page=random();date=day();seconds=0;errors=0;mask=0;seen.clear();last=0;visibleAt=null;}
- if(visibleAt!==null)seconds=Math.min(3600,seconds+Math.min(45,Math.floor((now-visibleAt)/1000)));
+ if(date!==day()){page=random();date=day();seconds=0;errors=0;mask=0;seen.clear();flowsSeen.clear();flowStats={};last=0;visibleAt=null;}
+ if(block!==hour()){block=hour();hourSeconds=0;hourErrors=0;hourSeen.clear();visibleAt=null;last=0;}
+ if(visibleAt!==null){const delta=Math.max(0,Math.min(45,Math.floor((now-visibleAt)/1000)));seconds=Math.min(3600,seconds+delta);hourSeconds=Math.min(3600,hourSeconds+delta);}
  visibleAt=document.visibilityState==='visible'&&document.hasFocus()?now:null;
 }
 function emit(force=false){
@@ -28,13 +30,23 @@ function emit(force=false){
  if(!navigator.onLine||!force&&Date.now()-last<23500||seconds===0&&errors===0&&last!==0)return;
  const browser=id();if(!browser)return;
  last=Date.now();
- fetch(endpoint,{method:'POST',mode:'cors',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({feature,page,browser,seconds,errors,mask}),keepalive:true,referrerPolicy:'no-referrer'}).catch(()=>{});
+ fetch(endpoint,{method:'POST',mode:'cors',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({feature,page,browser,seconds,errors,mask,hourSeconds,hourErrors,flows:flowStats}),keepalive:true,referrerPolicy:'no-referrer'}).catch(()=>{});
 }
-let seen=new Set();
-function noteError(kind){if(!seen.has(kind)){seen.add(kind);mask|=({script:1,promise:2,task:4})[kind]||0;errors=Math.min(4,errors+1);}}
+let seen=new Set();const hourSeen=new Set(),flowsSeen=new Set();
+function noteError(kind){if(!hourSeen.has(kind)){hourSeen.add(kind);hourErrors=Math.min(4,hourErrors+1);}if(!seen.has(kind)){seen.add(kind);mask|=({script:1,promise:2,task:4})[kind]||0;errors=Math.min(4,errors+1);}}
 window.addEventListener('error',event=>{if(event.target===window)noteError('script');});
 window.addEventListener('unhandledrejection',()=>noteError('promise'));
 window.addEventListener('rn-usage-error',()=>noteError('task'));
+window.addEventListener('rn-flow',event=>{
+ const {flow,phase}=event.detail||{};
+ if(({note_share:'timeline',gear_photo:'bis'})[flow]!==feature||!['started','done','failed'].includes(phase))return;
+ tally();
+ const f=flowStats[flow]??={started:0,done:0,failed:0};
+ if(phase==='started'){if(f.started>=8)return;f.started++;flowsSeen.add(flow);}
+ else if(flowsSeen.has(flow)&&f.done+f.failed<f.started){f[phase]++;flowsSeen.delete(flow);if(phase==='failed')noteError('task');}
+ // Send a deliberate action quickly; later heartbeats are idempotent updates.
+ if(navigator.onLine)emit(true);
+});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')emit(true);else tally();});
 window.addEventListener('blur',()=>emit(true));window.addEventListener('focus',tally);window.addEventListener('pagehide',()=>emit(true));
 tally();if(document.visibilityState==='visible')emit(true);
