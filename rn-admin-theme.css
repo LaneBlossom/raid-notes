@@ -29,3 +29,19 @@
 .rn-admin .stats-detail-block>summary{cursor:pointer;font-weight:700;color:var(--admin-ink);padding:2px 0}
 .rn-admin .stats-detail-block[open]>summary{margin-bottom:8px}
 .rn-admin .stats-roster-section .directory>summary{min-height:0;padding-block:2px}
+
+/* Directory dialog: searches and pagination stay put while only the roster scrolls. */
+.rn-admin .directory-dialog{width:min(720px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 24px);box-sizing:border-box;padding:0;border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:8px;background:var(--panel);color:var(--fg);overflow:hidden}
+.rn-admin .directory-dialog::backdrop{background:rgb(10 20 33 / .56)}
+.rn-admin .directory-frame{box-sizing:border-box;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;max-height:min(680px,calc(100dvh - 32px));padding:14px;gap:7px}
+.rn-admin .directory-frame>header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rn-admin .directory-frame h2{margin:0}
+.rn-admin .directory-frame>form,.rn-admin .directory-frame>p,.rn-admin .directory-frame>nav{margin:0}
+.rn-admin .directory-frame>p{font-size:.87rem;color:var(--muted);line-height:1.35}
+.rn-admin .directory-results{overflow:auto;overscroll-behavior:contain;min-height:2rem;scrollbar-gutter:stable;padding-inline-end:6px}
+.rn-admin .directory-results article{padding:6px 0}
+.rn-admin .directory-dialog nav:empty{display:none}
+@media(max-width:440px){.rn-admin .directory-frame{padding:10px}.rn-admin .directory-frame>form input{min-width:0;width:32%;}}
+
+.rn-admin .directory-results summary{display:list-item;min-height:0;padding:4px 1px;line-height:1.5}
+.rn-admin .directory-results summary small{color:var(--muted);font-weight:400}
