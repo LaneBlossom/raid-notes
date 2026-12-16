@@ -219,10 +219,25 @@ def add_context_feedback(html, name):
     return html.replace('</body>',report+'</body>',1) if '</body>' in html else html+'\n'+report+'\n'
 
 
+def admin_with_site_theme(html, source):
+    if 'class="rng-page rn-admin"' in html:
+        return html
+    theme=(source/'theme_head.html').read_text(encoding='utf-8')
+    check='if(!/^(future|pixel|crystal)$/.test(k))k="future";'
+    assert theme.count(check)==1
+    theme=theme.replace(check,'k="future";',1)
+    html=html.replace('<body class="rng-page">','<body class="rng-page rn-admin">',1)
+    assert 'class="rng-page rn-admin"' in html
+    return html.replace('</head>',theme+'<link rel="stylesheet" href="rn-admin-theme.css?v=1"></head>',1)
+
+
 def install(source, output):
     (output/ASSET).write_bytes((source/ASSET).read_bytes())
     for name in ("note-share.html","rn-note-share.js","rn-note-share.css","rn-usage.js","admin-stats.html","rn-stats-admin.js","usage-privacy.html","feedback.html","rn-feedback.js","rn-direct-guide.js","rn-direct-guide.css"):
         (output/name).write_bytes((source/name).read_bytes())
+    admin=output/'admin-stats.html'
+    admin.write_text(admin_with_site_theme(admin.read_text(encoding='utf8'), source),encoding='utf8',newline='\n')
+    (output/'rn-admin-theme.css').write_bytes((source/'rn-admin-theme.css').read_bytes())
     for f in sorted(output.glob('*.html')):
         t=f.read_text(encoding='utf-8-sig')
         if LINK in t or '<link rel="stylesheet" href="rn_ui.css">' in t or re.search(r'<link rel="stylesheet" href="rn_ui\.css\?v=timeline[13]">',t):
