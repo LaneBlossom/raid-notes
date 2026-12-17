@@ -231,7 +231,8 @@ async function compose(){
     const total=photos.checked?count:0,budget=imageBudget(total);let done=0;const payload=[];
     for(const r of rows){const images=[];if(photos.checked)for(const url of r.images){say(stat,'處理圖片 '+(++done)+'／'+total+'…');images.push((await shrinkImage(url,budget)).url);}payload.push({...r,images});}
     if(total)say(stat,'上傳中…');
-    const r=await api('note-shares','POST',{title:title.value,duty:config.duty,rows:payload,...(config.teamId?{teamId:config.teamId}:{})});
+    let native;try{native=typeof window.RaidNoteNative==='function'?window.RaidNoteNative():undefined}catch{native=undefined}
+    const r=await api('note-shares','POST',{title:title.value,duty:config.duty,rows:payload,...(native?{native}:{}),...(config.teamId?{teamId:config.teamId}:{})});
     dispatchEvent(new CustomEvent('rn-flow',{detail:{flow:'note_share',phase:'done'}}));
     if(!d.open)return;const link=new URL(href('share',r.id),location.href).href, out=el('input'), l=el('label','分享網址'), a=el('a','開啟分享頁');
     out.readOnly=true;out.value=link;l.append(out);a.href=link;form.hidden=true;say(stat,'連結已建立。');
