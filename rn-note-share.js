@@ -75,9 +75,9 @@ function toJpeg(url){return new Promise((resolve,reject)=>{
  }reject(Error('圖片還是太大，請先縮小再分享。'));};im.src=url;});
 }
 async function compose(){
- const d=dialog('分享連結'),stat=el('p',null,'rns-status');stat.setAttribute('role','status');d.append(stat);d.showModal();
- const a=current();if(!a?.code){say(stat,'先登入並在個人設定填好遊戲 ID，才會有正確的作者署名。');d.append(authLink());return;}
- let profile;try{profile=await api('note-shares/profile')}catch(e){say(stat,e.message,true);return;}
+ const d=dialog('分享連結'),stat=el('p',null,'rns-status');stat.setAttribute('role','status');d.append(stat);d.showModal();if(config.demo)dispatchEvent(new Event('rn-share-dialog'));
+ const a=config.demo?null:current();if(!config.demo&&!a?.code){say(stat,'先登入並在個人設定填好遊戲 ID，才會有正確的作者署名。');d.append(authLink());return;}
+ let profile;try{profile=config.demo?{author:'示範作者'}:await api('note-shares/profile')}catch(e){say(stat,e.message,true);return;}
  if(!profile.author){say(stat,'先在個人設定填好遊戲 ID，才會有正確的作者署名。');d.append(authLink());return;}
  let rows;try{rows=await window.RaidNoteSnapshot()}catch{say(stat,'無法讀取這份時間軸，請重新整理。',true);return;}
  if(!d.open)return;
@@ -87,9 +87,10 @@ async function compose(){
  photos.type='checkbox';photos.checked=true;photos.disabled=!count;check.append(photos,document.createTextNode('帶上目前筆記的圖片'+(count?'（'+count+' 張）':'（目前沒有圖片）')));
  const preview=el('details');preview.append(el('summary','預覽對方會看到的內容'));
  const paint=()=>{const old=preview.querySelector('.rns-timeline');old?.remove();preview.append(renderRows(rows.map(r=>({...r,images:photos.checked?r.images:[]}))))};photos.onchange=()=>{if(preview.open)paint()};preview.ontoggle=()=>{if(preview.open)paint()};
- const submit=el('button','確認發布','rns-primary');submit.type='submit';form.append(label,info,check,note,preview,submit);stat.before(form);
+ const submit=el('button',config.demo?'模擬發布':'確認發布','rns-primary');submit.type='submit';form.append(label,info,check,note,preview,submit);stat.before(form);
  form.onsubmit=async event=>{
-   event.preventDefault();if(submit.disabled)return;if(photos.checked&&count>8){say(stat,'最多 8 張圖。可取消帶圖，或先減少要發出的圖片。',true);return;}
+   event.preventDefault();if(submit.disabled)return;
+   if(config.demo){say(stat,'示範完成，沒有建立正式連結。隊友收到連結，點開就能看到含圖片的唯讀時間軸；按星星會另存一份，不會蓋掉原有筆記。');return;}if(photos.checked&&count>8){say(stat,'最多 8 張圖。可取消帶圖，或先減少要發出的圖片。',true);return;}
    submit.disabled=true;say(stat,'準備分享連結…');
    dispatchEvent(new CustomEvent('rn-flow',{detail:{flow:'note_share',phase:'started'}}));
    try{
@@ -139,9 +140,9 @@ async function view(){
  }catch(e){say(status,e.message,true);if(e.status===401)status.append(' ',authLink());}
 }
 if(window.RaidNoteSnapshot||$('#rnsMain')){
- const shelfButton=btn('我的筆記',()=>shelf());shelfButton.classList.add('rns-rail');document.body.append(shelfButton);
+ if(!config.demo){const shelfButton=btn('我的筆記',()=>shelf());shelfButton.classList.add('rns-rail');document.body.append(shelfButton);}
  if(window.RaidNoteSnapshot){
-   const anchor=$('#edit-btn');if(anchor){const b=btn('分享連結',compose);b.classList.add('rns-share-entry');anchor.after(b);}
+   const anchor=$('#edit-btn');if(anchor){const b=btn('分享連結',compose);b.id='rn-share-link';b.classList.add('rns-share-entry');anchor.after(b);}
  }else view();
 }
 })();
