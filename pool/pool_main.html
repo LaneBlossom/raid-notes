@@ -757,8 +757,8 @@ function seed(){
   return {me:'u1',users,ext,groups:{g2,g1:{wk,st:{u4:{k:'busy',until:''}},name:'週末刷坐騎小隊',code:'K7Q2-PX',owner:'u1',deps:['u2'],raids:['vali','zoraal','byakko','unreal'],unrealName:'幻 白虎征魂戰',open:'all',minExp:3,members:Object.keys(users),sess:[],plays:{u2:5,u4:4,u6:4,u12:5,u9:3}}},cur:'g1'};
 }
 const DEMO=new URLSearchParams(location.search).has('demo');
-const POOL_API=localStorage.getItem('raid-notes-api')||
-  (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'http://127.0.0.1:8787':'https://raid-notes-api.laneblossom-dev.workers.dev');
+// 後端位址：有設 raid-notes-api 就用它；本機沒設就不連後端（只能看 ?demo 示範群組）。
+const POOL_API=/*rn-api-root*/(()=>{let o='';try{o=localStorage.getItem('raid-notes-api')||''}catch{}const h=location.hostname;return o.replace(/\/+$/,'')||(h===''||h==='localhost'||h.endsWith('.localhost')||h==='[::1]'||/^(127|10)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)?'':'https://raid-notes-api.laneblossom-dev.workers.dev')})();
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}};
 const code=()=>stored('raid-notes-sched')?.me?.code||'';
 const demoKey=new URLSearchParams(location.search).has('outings')?KEY+'-outings':KEY;
@@ -767,6 +767,7 @@ let snap=structuredClone(db),pending=false,loaded=DEMO,lastRefresh=0,queue=Promi
 const ph=location.hash.match(/^#g=([\w-]+)$/);
 if(DEMO&&ph&&db.groups[ph[1]])db.cur=ph[1];
 async function poolRequest(method,path,body,token=''){
+  if(!POOL_API)throw new Error('本機預覽未連後端，這次沒有送出');
   const root=new URL(POOL_API);
   if(root.origin!=='https://raid-notes-api.laneblossom-dev.workers.dev'&&
       !(['localhost','127.0.0.1'].includes(root.hostname)&&['localhost','127.0.0.1'].includes(location.hostname)))throw new Error('無法使用這個後端網址');
@@ -792,6 +793,11 @@ function adopt(next,preferred){
 }
 async function refreshPool(){
   if(DEMO||pending)return;
+  if(!POOL_API){
+    $('#poolNotice').hidden=false;
+    $('#poolNotice').innerHTML='本機預覽未連後端，不會讀寫正式群組。可以先看<a href="pool.html?demo">示範群組</a>。';
+    render();return;
+  }
   if(!code()){
     $('#poolNotice').hidden=false;
     $('#poolNotice').innerHTML='有邀請連結或加入碼，可以直接加入群組。要建立自己的群組，請先完成<a href="me.html">個人設定</a>。';

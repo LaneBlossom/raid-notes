@@ -103,7 +103,9 @@ async function fetchWeek(){
   if(feedKey!==code){feedTeam=feedPool=null;feedKey=code;lastFeed=0}
   try{
     const local=['localhost','127.0.0.1'].includes(location.hostname);
-    const api=new URL(localStorage.getItem('raid-notes-api')||(local?'http://127.0.0.1:8787':'https://raid-notes-api.laneblossom-dev.workers.dev'));
+    const root=/*rn-api-root*/(()=>{let o='';try{o=localStorage.getItem('raid-notes-api')||''}catch{}const h=location.hostname;return o.replace(/\/+$/,'')||(h===''||h==='localhost'||h.endsWith('.localhost')||h==='[::1]'||/^(127|10)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)?'':'https://raid-notes-api.laneblossom-dev.workers.dev')})();
+    if(!root)return;
+    const api=new URL(root);
     if(api.origin!=='https://raid-notes-api.laneblossom-dev.workers.dev'&&!(local&&['localhost','127.0.0.1'].includes(api.hostname)))return;
     feeding=true;
     const get=async path=>{const r=await fetch(api.origin+path,{cache:'no-store',headers:{Authorization:'Bearer '+code}});return r.ok?r.json():null};

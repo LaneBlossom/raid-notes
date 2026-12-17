@@ -2,7 +2,6 @@
 'use strict';
 const $=s=>document.querySelector(s), el=(tag,t,cls)=>{const n=document.createElement(tag);if(t!=null)n.textContent=t;if(cls)n.className=cls;return n};
 const config=window.RaidNoteShareConfig||{};
-const root=location.hostname==='127.0.0.1'||location.hostname==='localhost'?'http://127.0.0.1:8765':'https://raid-notes-api.laneblossom-dev.workers.dev';
 const current=()=>{try{return JSON.parse(localStorage.getItem('raid-notes-sched')||'null')?.me??null}catch{return null}};
 const returnURL=()=>location.pathname.split('/').pop()+location.search+location.hash;
 const href=(which,id)=>'note-share.html?'+new URLSearchParams({[which]:id});
@@ -10,7 +9,8 @@ const btn=(t,fn,primary=false)=>{const n=el('button',t,primary?'rns-primary':nul
 function say(node,t,error=false){node.textContent=t;node.classList.toggle('rns-error',error);if(node.dataset)delete node.dataset.transient;}
 function flash(t){const n=$('#rnsStatus');if(!n)return;say(n,t);if(n.dataset)n.dataset.transient='';}
 async function api(path,method='GET',body,session=current()){
- const a=session;let r;
+ const a=session;let r;const root=/*rn-api-root*/(()=>{let o='';try{o=localStorage.getItem('raid-notes-api')||''}catch{}const h=location.hostname;return o.replace(/\/+$/,'')||(h===''||h==='localhost'||h.endsWith('.localhost')||h==='[::1]'||/^(127|10)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)?'':'https://raid-notes-api.laneblossom-dev.workers.dev')})();
+ if(!root)throw Object.assign(new Error('本機預覽未連後端，這次沒有做任何變更。'),{status:0});
  try{r=await fetch(root+'/api/'+path,{method,headers:{...(a?.code?{Authorization:'Bearer '+a.code}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',referrerPolicy:'no-referrer'});}
  catch{throw Object.assign(new Error('連不上伺服器，請確認網路後再試。這次沒有做任何變更。'),{status:0});}
  const data=await r.json().catch(()=>null);if(!r.ok||!data)throw Object.assign(new Error(data?.error||(method==='GET'?'暫時無法讀取筆記，請稍後再試。':'這次沒有完成，請稍後再試。')),{status:r.status});return data;

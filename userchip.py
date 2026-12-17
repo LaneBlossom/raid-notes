@@ -74,7 +74,7 @@ JS = r'''<script>
 var RAIDS=__RAIDS__;
 if(navigator.userAgentData?.mobile===true||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
   ||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('rn-sync-handheld');
-var API=(function(){try{return localStorage.getItem('raid-notes-api')||'https://raid-notes-api.laneblossom-dev.workers.dev'}catch(e){return 'https://raid-notes-api.laneblossom-dev.workers.dev'}})();
+var API=/*rn-api-root*/(()=>{let o='';try{o=localStorage.getItem('raid-notes-api')||''}catch{}const h=location.hostname;return o.replace(/\/+$/,'')||(h===''||h==='localhost'||h.endsWith('.localhost')||h==='[::1]'||/^(127|10)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)?'':'https://raid-notes-api.laneblossom-dev.workers.dev')})();   // 本機沒設 raid-notes-api 時是空字串：不連後端
 var KEY='raid-notes-sched';   // 跟團練喬時間共用的本機快取；正式資料在 Cloudflare
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -102,7 +102,7 @@ function paintRaidStatus(box,me){
   box.querySelectorAll('[data-raid-mode]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.raidMode===k));b.disabled=raidPending});
 }
 async function requestRaidStatus(box,kind){
-  var db=load(),token=db?.me?.code;if(!token||raidPending)return;
+  var db=load(),token=db?.me?.code;if(!token||raidPending||!API)return;
   var btnStatus=box.querySelector('.rnu-status-feedback');
   if(kind){raidPending=true;raidRevision++;paintRaidStatus(box,db.me)}
   var revision=raidRevision;
@@ -119,7 +119,7 @@ async function requestRaidStatus(box,kind){
   finally{if(kind){raidPending=false;paintRaidStatus(box,load()?.me)}}
 }
 function saveDb(db){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}dispatchEvent(new Event('rn-user-changed'));
-  if(db&&db.me&&db.me.code){clearTimeout(pt);pt=setTimeout(function(){fetch(API+'/api/me',{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+db.me.code},body:JSON.stringify({prof:db.me.prof})}).catch(function(){})},300)}}
+  if(API&&db&&db.me&&db.me.code){clearTimeout(pt);pt=setTimeout(function(){fetch(API+'/api/me',{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+db.me.code},body:JSON.stringify({prof:db.me.prof})}).catch(function(){})},300)}}
 function render(box){
   var db=load(), me=db&&db.me&&db.me.code?db.me:null, p=me&&me.prof||{};
   var r=jr(p.main), av=p.main?p.main.slice(0,1):(p.ign?p.ign.slice(0,1):'?');

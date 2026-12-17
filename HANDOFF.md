@@ -52,7 +52,7 @@ python3 tools/build_site.py ../raid-notes --release   # 發布組裝：工作樹
 - 用 Cloudflare 後台的線上編輯器：Workers → raid-notes-api → 編輯程式碼，把 `api/worker.js` 整份貼上 → 部署。
 - 或用 wrangler：`cd api && npx wrangler deploy`（需要 Cloudflare 登入或 API token）。
 - 資料表有變動時，要到 D1 主控台手動執行 SQL（例如之前加過 `ALTER TABLE teams ADD COLUMN deps TEXT NOT NULL DEFAULT '[]';`）。
-- 本機測試：`cd api && npx wrangler dev --local --port 8787`，網頁在 localStorage 設 `raid-notes-api` = `http://127.0.0.1:8787` 就會連本機後端。
+- 本機測試：`cd api && npx wrangler dev --local --port 8787`，網頁在 localStorage 設 `raid-notes-api` = `http://127.0.0.1:8787` 就會連本機後端。本機網址沒設時一律不連後端（不會打到正式站），詳見 docs/release-and-checks.md 的「本機連後端」。
 
 ## 安全注意
 - 每個人用「同步碼」登入，網頁上要遮起來，只在自己按「顯示」時才看得到。不要放進 repo 或截圖。

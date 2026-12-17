@@ -9,7 +9,9 @@ if(qa)return;
 const feature=/^index(?:-[bc])?\.html$/.test(path)?'home':path==='sched.html'?'team':path==='pool.html'?'pool':path==='bis-check.html'||path==='bis.html'?'bis':path==='me.html'?'profile':path==='guides.html'||path==='m8s-tour.html'?'guides':path==='note-share.html'?'shared-notes':/\.html$/.test(path)?'timeline':null;
 if(!feature||q.has('demo')||q.has('gearDemo')||path==='admin-stats.html'||path==='usage-privacy.html'||path==='google-privacy.html'||navigator.globalPrivacyControl===true||navigator.doNotTrack==='1')return;
 if(!local&&location.origin!=='https://laneblossom.github.io')return;
-const endpoint=(local?'http://127.0.0.1:8765':'https://raid-notes-api.laneblossom-dev.workers.dev')+'/api/usage-summary/event';
+const root=/*rn-api-root*/(()=>{let o='';try{o=localStorage.getItem('raid-notes-api')||''}catch{}const h=location.hostname;return o.replace(/\/+$/,'')||(h===''||h==='localhost'||h.endsWith('.localhost')||h==='[::1]'||/^(127|10)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)?'':'https://raid-notes-api.laneblossom-dev.workers.dev')})();
+if(!root)return;  // 本機沒設 raid-notes-api：不送統計
+const endpoint=root+'/api/usage-summary/event';
 const accountKey='raid-notes-sched', roleEpochKey='rn-usage-role-epoch';
 // Request budget (Cloudflare free quota is shared): time is tallied locally every 30 s without network;
 // the server only hears about it every few minutes, when the page is hidden or closed, or after a deliberate action.

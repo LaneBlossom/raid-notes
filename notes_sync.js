@@ -29,10 +29,9 @@ function bindEmptyBrowser(){
 let busy=false,timer,conflicts=new Map(),msg='',draw=()=>{};
 function status(s){msg=s;draw()}
 function still(a){return enabled()&&session()?.code===a.code&&session()?.id===a.id}
+const apiRoot=()=>/*rn-api-root*/(()=>{let o='';try{o=localStorage.getItem('raid-notes-api')||''}catch{}const h=location.hostname;return o.replace(/\/+$/,'')||(h===''||h==='localhost'||h.endsWith('.localhost')||h==='[::1]'||/^(127|10)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)?'':'https://raid-notes-api.laneblossom-dev.workers.dev')})();
 async function api(a,method,k='',body){
- // 本機測試可用 localStorage 的 raid-notes-api 指定（同固定團／揪團）
- let root='';try{root=localStorage.getItem('raid-notes-api')||''}catch{}
- root=(root||(['localhost','127.0.0.1'].includes(location.hostname)?'http://127.0.0.1:8787':'https://raid-notes-api.laneblossom-dev.workers.dev')).replace(/\/+$/,'');
+ const root=apiRoot();
  const r=await fetch(root+'/api/personal-notes'+(k?'/'+encodeURIComponent(k):''),{method,headers:{Authorization:'Bearer '+a.code,...(body?{'Content-Type':'application/json'}:{})},cache:'no-store',body:body?JSON.stringify(body):undefined});
  const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||'暫時無法同步');e.status=r.status;throw e}return j;
 }
@@ -45,6 +44,7 @@ function adopt(k,p,updated){
 }
 async function run(){
  if(busy||edit()||!enabled()||paused(session()))return;
+ if(!apiRoot()){status('本機預覽未連後端，筆記只存在這個瀏覽器。');return}
  const a=session();busy=true;conflicts=new Map();status('正在同步…');
  let failed=0;
  try{

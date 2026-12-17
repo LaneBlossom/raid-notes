@@ -34,11 +34,8 @@
     return id;
   }
   function publicEndpoint() {
-    const host = window.location.hostname;
-    const base = ['localhost','127.0.0.1','[::1]','::1',''].includes(host)
-      ? 'http://127.0.0.1:8765'
-      : 'https://raid-notes-api.laneblossom-dev.workers.dev';
-    return base + '/api/usage-summary/feedback';
+    const base = /*rn-api-root*/(()=>{let o='';try{o=localStorage.getItem('raid-notes-api')||''}catch{}const h=location.hostname;return o.replace(/\/+$/,'')||(h===''||h==='localhost'||h.endsWith('.localhost')||h==='[::1]'||/^(127|10)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)?'':'https://raid-notes-api.laneblossom-dev.workers.dev')})();
+    return base ? base + '/api/usage-summary/feedback' : '';
   }
   function publicStatus(node, message, state) {
     if (!node) return;
@@ -62,6 +59,10 @@
       const contact=String(data.get('contact')||'').trim();
       if (!valid(kinds, kind) || !valid(features, feature) || !title || title.length > 100 || !detail || detail.length > 1200 || contact.length > 64) {
         publicStatus(status, '請選擇類型和功能，並填寫符合長度限制的標題與詳細說明。', 'error');
+        return;
+      }
+      if (!publicEndpoint()) {
+        publicStatus(status, '本機預覽未連後端，這次沒有送出；內容還在。');
         return;
       }
       sending = true;

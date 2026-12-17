@@ -38,9 +38,6 @@ if(CLOUD&&PAGE==='me'){
       }catch(e){msg.textContent=e.message||'無法開啟 Google 登入'}
       finally{setBusy(false)}
     }
-    // 本機沒設 raid-notes-api 時不問正式 API（來源不被允許，只會留 CORS 錯誤）
-    let localApi='';try{localApi=localStorage.getItem('raid-notes-api')||''}catch{}
-    if(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&!localApi)return;
     try{if(!(await api('GET',path+'config',undefined,true)).enabled)return}catch{return}
     $('#googleLoginBox').hidden=false;
     $('#gLogin').onclick=()=>start('login');
