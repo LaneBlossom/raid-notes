@@ -100,7 +100,7 @@ body a.rns-rail[aria-expanded="true"]{background:var(--rn-tab-on-bg);border-colo
 /* 筆記頁起步提示（取代「尚未編輯」那段說明） */
 .rn-start-hint{margin:0 0 10px;padding:8px 12px;border-left:3px solid var(--rn-focus,var(--accent));border-radius:0 8px 8px 0;background:var(--rn-action-tint,var(--panel));color:var(--rn-text,var(--fg));font-size:15px}
 .rn-start-hint[hidden]{display:none}
-body.rn-has-start-hint .blanknote{display:none}
+body.rn-has-start-hint .blanknote,body.rn-setup-pending .blanknote{display:none}
 </style>'''
 
 
@@ -275,10 +275,14 @@ function startHint(){
   if(!eb||!entry||!p||!document.querySelector('.blanknote'))return;
   var c=null;try{c=JSON.parse(g(p.k+'custom')||'null')}catch(e){}
   var used=c&&['rows','press','notes','pos','tags','party'].some(function(k){return c[k]&&Object.keys(c[k]).length})||c&&c.strat;
-  var show=!used&&g(p.k+'tpl')!=='author'&&eb.getAttribute('aria-pressed')!=='true',hint=document.getElementById('rn-start-hint');
+  // 「開始前先設定／要從哪一版開始」還沒選時，那張卡就是第一步：不再疊一行提示和「尚未編輯」說明
+  var setup=document.getElementById('setup'),pending=!!(setup&&!setup.classList.contains('mini')&&setup.offsetParent);
+  document.body.classList.toggle('rn-setup-pending',pending&&!used);
+  var show=!used&&!pending&&g(p.k+'tpl')!=='author'&&eb.getAttribute('aria-pressed')!=='true',hint=document.getElementById('rn-start-hint');
   if(show&&!hint){hint=mk('p','rn-start-hint','還沒排減傷。先按「編輯減傷」，從第一招開始填。');hint.id='rn-start-hint';entry.after(hint)}
   if(hint)hint.hidden=!show;document.body.classList.toggle('rn-has-start-hint',show);
-  if(!eb.dataset.rnHint){eb.dataset.rnHint='1';new MutationObserver(startHint).observe(eb,{attributes:true,attributeFilter:['aria-pressed']})}
+  if(!eb.dataset.rnHint){eb.dataset.rnHint='1';new MutationObserver(startHint).observe(eb,{attributes:true,attributeFilter:['aria-pressed']});
+    if(setup)new MutationObserver(startHint).observe(setup,{attributes:true,attributeFilter:['class','hidden','style']})}
 }
 function all(){document.querySelectorAll('.mn-body,[data-rn-local-notes]').forEach(fill);resumeLinks();markEdited();if(typeof document.querySelector!=='function')return;enhanceCatalog();notesPanel();if(panel&&!panel.hidden)panel.redraw();startHint()}
 recordNote();all();
