@@ -90,9 +90,13 @@ const sameChar = (a, aw, b, bw) => lc(a) && lc(a) === lc(b) && (!lc(aw) || !lc(b
 function confShort(T, c) {
   const d = new Date(c.date + 'T00:00Z'); let n = 99; const miss = new Set();
   for (let t = c.from; t < c.to; t += STEP) { const r = fill(T, d, t); n = Math.min(n, r.n); r.miss.forEach(x => miss.add(x)); }
-  const ms = T.comp.filter(x => miss.has(x) && T.members.some(m => m.slot === x)), sig = ms.join(',');   // 還沒人報名的空位不算
-  return { n, total: T.comp.length, miss: ms, short: ms.length > 0, warn: ms.length > 0 && c.keep !== sig };
+  // 空位（還沒人報名的位置）也算缺人，顯示時標「空位」；n 是實際能到的人數
+  const open = T.comp.filter(x => !T.members.some(m => m.slot === x)), ms = T.comp.filter(x => miss.has(x)), sig = ms.join(',');
+  return { n, total: T.comp.length, miss: ms, open, missTxt: ms.map(x => open.includes(x) ? x + '（空位）' : x), short: ms.length > 0, warn: ms.length > 0 && c.keep !== sig };
 }
+/* 場次版本比對用：只看會影響排程的欄位，順序不影響 */
+const confKey = list => JSON.stringify((Array.isArray(list) ? list : []).filter(c => c && typeof c === 'object').map(c => [String(c.date), +c.from, +c.to, String(c.keep || ''), !!c.done, Array.isArray(c.floors) ? c.floors.map(String) : []]).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]));
+const CONF_CONFLICT = '別人剛改過這團的排程，已重新載入';
 const subTxt = b => b.subs && b.subs.length ? '・' + b.subs.map(x => `${x.slot} 由支援 ${nameOf(x.m)} 補`).join('、') : '';
 
 /* ---------- 讀資料 ---------- */
@@ -131,7 +135,7 @@ async function loadTeam(env, id) {
     users[uid]={weekly:a.weekly??baseUsers[uid].weekly,ov:a.ov||{},status:baseUsers[uid].status};
   });
   const mids = new Set(ms.map(m => m.user_id));
-  return { id: t.id, name: t.name, raid: t.raid, savage:t.savage_tier?{tier:t.savage_tier,progress:t.savage_progress}:null, code: t.code, leader: t.leader, deps: J(t.deps || '[]', []).filter(x => mids.has(x) && x !== t.leader), comp: J(t.comp, DEF_COMP), conf: J(t.conf, []), dc: J(t.dc, {}),
+  return { id: t.id, name: t.name, raid: t.raid, savage:t.savage_tier?{tier:t.savage_tier,progress:t.savage_progress}:null, code: t.code, leader: t.leader, deps: J(t.deps || '[]', []).filter(x => mids.has(x) && x !== t.leader), comp: J(t.comp, DEF_COMP), conf: J(t.conf, []), confRaw: t.conf, dc: J(t.dc, {}),
     members: ms.map(m => { const pf = J(m.prof, {}); return { uid: m.user_id, slot: m.slot, job: m.job, ign: m.ign, world: clip(pf.world, 30), jobs: [pf.main, ...(pf.alts || [])].filter(Boolean), tp: pf.tp || 'any', title: pf.title || '', titles: Array.isArray(pf.titles) ? pf.titles : [], covers: J(m.covers, []) }; }).map((m, _, all) => (m.ign && m.world && all.some(x => x.uid !== m.uid && lc(x.ign) === lc(m.ign)) ? Object.assign(m, { disp: m.ign + ' #' + wShort(m.world) }) : m)), users, baseUsers, avail };
 }
 const teamOut = T => ({ name: T.name, raid: T.raid, savage:T.savage, code: T.code, leader: T.leader, deps: T.deps, comp: T.comp, conf: T.conf, members: T.members, avail:T.avail,
@@ -164,7 +168,7 @@ function boardPayload(T) {
   sg.sort((a, b) => (a.d - b.d) + (a.from - b.from) * 60000 || b.n - a.n || (b.to - b.from) - (a.to - a.from));
   const desc = conf.length ? conf.map(c => { const d = new Date(c.date + 'T00:00Z'); const sh = confShort(T, c);
     if(confClosed(c,at))return `**${c.done?'已完成團練':'團練時段已過'}：${dayName(d)}　${tl(c.from)} – ${tlL(c.to)}**`;
-    return `${sh.warn ? '⚠️' : '⚔️'} **已確定團練：${dayName(d)}　${tl(c.from)} – ${tlL(c.to)}**　${sh.short ? `${sh.n}/${sh.total}・缺 ${sh.miss.join('、')}${sh.warn ? '（等團長決定）' : '（照樣打）'}` : `${sh.total}/${sh.total}`}${c.floors?.length?'｜這場打 '+c.floors.map(floorLabel).join('、'):''}`; }).join('\n') : '還沒確定團練時間';
+    return `${sh.warn ? '⚠️' : '⚔️'} **已確定團練：${dayName(d)}　${tl(c.from)} – ${tlL(c.to)}**　${sh.short ? `${sh.n}/${sh.total}・缺 ${sh.missTxt.join('、')}${sh.warn ? '（等團長決定）' : '（照樣打）'}` : `${sh.total}/${sh.total}`}${c.floors?.length?'｜這場打 '+c.floors.map(floorLabel).join('、'):''}`; }).join('\n') : '還沒確定團練時間';
   const cand = sg.slice(0, 4).map(x => `${x.n >= x.total ? '◆' : '·'} ${dayName(x.d)}　${tl(x.from)}–${tlL(x.to)}　${(x.to-x.from)/STEP} 飯・${x.n}/${x.total}${x.miss.length ? '・缺 ' + x.miss.join('、') : ''}${subTxt(x)}`).join('\n') || '這週沒有還能預約的推薦時段';
   const byS = {}; T.members.forEach(m => { if (m.slot !== 'SUB') byS[m.slot] = m; });
   // 跟網站一樣：橫軸是星期、縱軸是每個人
@@ -1137,7 +1141,11 @@ async function handle(req, env, ctx) {
         }
         return result;
       });
-      await env.DB.prepare('UPDATE teams SET conf=? WHERE id=?').bind(JSON.stringify(conf), id).run();
+      // 版本檢查：base＝前端上次載入時看到的場次。和現在的不一樣，代表別人剛改過，不覆蓋。
+      // 沒帶 base 的舊頁面照舊接受，但寫入時仍以「讀到的那份」為條件，避免讀寫之間被插隊。
+      if (body.base !== undefined && confKey(body.base) !== confKey(T.conf)) bad(409, CONF_CONFLICT);
+      const w = await env.DB.prepare('UPDATE teams SET conf=? WHERE id=? AND conf=?').bind(JSON.stringify(conf), id, T.confRaw).run();
+      if (!w.meta?.changes) bad(409, CONF_CONFLICT);
       const added = conf.filter(c => !T.conf.some(o => o.date === c.date));
       const who = T.leader === u.id ? '團長' : '副團長', today = iso(twNow());
       const removed = T.conf.filter(o => o.date >= today && !conf.some(c => c.date === o.date));
@@ -1145,7 +1153,7 @@ async function handle(req, env, ctx) {
         ...removed.map(c => ({ k: 'c' + c.date, t: `❌ ${who}取消了 **${dayName(new Date(c.date + 'T00:00Z'))} ${tl(c.from)}–${tlL(c.to)}** 的團練` }))];
       const note = lines.length ? { uid: 'leader', lines } : null;
       ctx.waitUntil(dcNotifyFn(env, [id], note));
-      return { ok: true };
+      return { ok: true, conf };
     }
     if (sub === '/discord' && M === 'PUT') {
       const T = await requireLeader(env, u, id);

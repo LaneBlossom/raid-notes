@@ -138,6 +138,7 @@ html[data-theme="dark"] .sc{--crown-silver:#c4d2e4;--crown-gold:#ffbf50}
 .sc .cf.done .cf-w{color:var(--fg);font-weight:700}
 .sc .cf.past .cf-a button{opacity:1}
 .sc .cf.warn{border-color:color-mix(in srgb,#f59e0b 70%,transparent);background:linear-gradient(90deg,color-mix(in srgb,#f59e0b 20%,transparent),color-mix(in srgb,#f59e0b 5%,transparent))}
+.sc .cf-clash{margin:0 0 12px;padding:10px 14px;border-radius:12px;border:1px solid color-mix(in srgb,#f59e0b 70%,transparent);background:color-mix(in srgb,#f59e0b 12%,transparent)}.sc .cf-clash p{margin:0 0 4px}.sc .cf-clash ul{margin:4px 0 8px;padding-left:1.2em}
 .sc .cf-miss{color:#b45309}.sc .cf .sm{font-size:.8rem;padding:4px 10px}
 .sc .cf-d,.sc .sr-d{display:flex;flex-direction:column;align-items:center;min-width:3.4em;line-height:1.15}
 .sc .cf-d .dw,.sc .sr-d .dw{font-size:.75rem;color:var(--muted)}.sc .cf-d .dd{font-size:1.25rem;font-weight:800}.sc .sr-d .dd{font-weight:800}
@@ -215,6 +216,12 @@ html[data-skin="future"] .sc .cf,html[data-skin="future"] .sc .srl{border-radius
 .sc #monthView .mo-mini{display:none}
 .sc #monthView .mo-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .sc #monthView .mo-heading .nav{margin-left:auto;min-width:0}
+/* 週顯示標題：手機上週次切換換到下一行，標題不會被擠成一字一行、整頁也不會橫向捲動 */
+.sc #weekView>.card>h2{flex-wrap:wrap}
+@media(max-width:620px){
+  .sc #weekView>.card>h2 .nav{flex-basis:100%;justify-content:space-between;margin:0!important;gap:6px}
+  .sc #weekView>.card>h2 .nav button{min-width:44px;min-height:44px}
+}
 .sc #monthView .mo-zone{margin:0 0 8px}
 @media(max-width:620px){
   .sc #monthView>.card{min-width:0;padding-inline:8px}
@@ -669,7 +676,7 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
     <div class="row"><label><input type="checkbox" id="dcNotify" checked> 有人請假、團長確定團練時，另外發一行通知</label></div>
     <p class="hint" id="dcLocal"><i class="ic ic-warn"></i> 試用版：Webhook 網址只存在<b>這台瀏覽器</b>，所以只有在這台改東西才會更新 Discord。正式版會由伺服器發送，誰改都會更新，網址也不會給其他人看到。</p>
     <p class="hint" id="dcMsg"></p>
-    <div class="dlgbtns"><button type="button" id="dcCopy">只複製文字</button><button value="cancel">關閉</button><button type="button" class="pri" id="dcSend">發送看板</button></div>
+    <div class="dlgbtns"><button type="button" id="dcCopy">只複製文字</button><button type="button" data-dlg-cancel>關閉</button><button type="button" class="pri" id="dcSend">發送看板</button></div>
   </form></dialog>
 
   <dialog id="mobileScanDlg" aria-labelledby="mobileScanTitle">
@@ -689,7 +696,7 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
     </ol>
     <p class="hint">掃不到的話：手機打開 Raid Notes →「<i class="ic ic-user"></i> 我的資料」→「換裝置」輸入同步碼 <b class="code sm" id="qrCode"></b></p>
     <p class="hint"><i class="ic ic-warn"></i> 這個 QR code 跟同步碼一樣是你的鑰匙，<b>不要截圖分享到群組</b>。</p>
-    <div class="dlgbtns"><button value="cancel">關閉</button></div>
+    <div class="dlgbtns"><button type="button" data-dlg-cancel>關閉</button></div>
   </form></dialog>
 
   <dialog id="dayDlg"><form method="dialog">
@@ -699,7 +706,7 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
     <div class="row"><label>這天</label>
       <span class="seg" role="group"><button type="button" data-dm="tpl">照平常</button><button type="button" data-dm="custom">改時間</button><button type="button" data-dm="off">請假</button></span></div>
     <div id="dayTimes"><div class="row"><label>時間</label><b id="dLab"></b><span class="sp"></span><button type="button" id="dAll">整天</button><label class="tb-full" style="margin-left:6px"><input type="checkbox" id="dFull"> 顯示整天</label></div><div class="tbar" id="dBar"></div><select id="dFrom" hidden></select><select id="dTo" hidden></select></div>
-    <div class="dlgbtns"><button value="cancel">取消</button><button class="pri" id="daySave" value="ok">儲存</button></div>
+    <div class="dlgbtns"><button type="button" data-dlg-cancel>取消</button><button class="pri" id="daySave" value="ok">儲存</button></div>
   </form></dialog>
 
   <dialog id="joinDlg"><form method="dialog">
@@ -717,7 +724,7 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
     </div>
     <hr style="border:0;border-top:1px solid var(--line,#3a3f52);margin:12px 0">
     <div class="row" id="mkRow"><button type="button" id="mkTeam"><i class="ic ic-plus"></i> 我是團長，建立新團隊</button></div>
-    <div class="dlgbtns"><button value="cancel">取消</button><button class="pri" id="jOk" value="ok" disabled>加入</button></div>
+    <div class="dlgbtns"><button type="button" data-dlg-cancel>取消</button><button class="pri" id="jOk" value="ok" disabled>加入</button></div>
   </form></dialog>
 
   <dialog id="mkDlg"><form method="dialog">
@@ -726,7 +733,7 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
     <div class="row"><label>團名</label><input type="text" id="mkName" placeholder="不填就用副本名稱"></div>
     <div class="row"><label>配置</label><select id="mkT"><option>1</option><option selected>2</option><option>3</option></select> 坦 <select id="mkH"><option>1</option><option selected>2</option><option>3</option><option>4</option></select> 奶</div>
     <p class="hint">建好後選你自己的定位，再按「<i class="ic ic-link"></i> 邀請連結」貼到群組。團員打開小抄時會直接是自己的定位視角。</p>
-    <div class="dlgbtns"><button value="cancel">取消</button><button class="pri" id="mkOk" value="ok">建立</button></div>
+    <div class="dlgbtns"><button type="button" data-dlg-cancel>取消</button><button class="pri" id="mkOk" value="ok">建立</button></div>
   </form></dialog>
 
   <dialog id="mePoolDlg"><form id="mePoolForm">
@@ -751,7 +758,7 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
     <h3 style="margin-top:14px"><i class="ic ic-users"></i> 成員</h3>
     <p class="hint">選擇新站位後按「調整」。有團員占位時，可互換相符的站位，不必退團。</p><div id="cMems" class="memlist"></div><p class="hint">每列的圖示可設定副團長、轉交團長或移除成員。副團長最多 3 位。</p>
     </section></div>
-    <div class="dlgbtns"><button value="cancel">取消</button><button class="pri" id="cOk" value="ok">套用</button></div>
+    <div class="dlgbtns"><button type="button" data-dlg-cancel>取消</button><button class="pri" id="cOk" value="ok">套用</button></div>
   </form></dialog>
 
 
@@ -873,7 +880,7 @@ async function ensureUser(){
 function cacheSave(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(_){} dispatchEvent(new Event('rn-user-changed'))}
 async function sync(){
   syncT=null; if(syncing){syncT=setTimeout(sync,400);return}
-  const cur=snapOf(), old=snap?JSON.parse(snap):{p:null,a:null,t:{}}; syncing=true;
+  const cur=snapOf(), old=snap?JSON.parse(snap):{p:null,a:null,t:{}}; syncing=true; let clash=null;
   try{
     const hasMine=!!(cur.p.ign||cur.p.main||Object.values(cur.a.weekly||{}).some(w=>w.on)||Object.keys(cur.a.ov||{}).length);
     if(!db.me.code){ if(hasMine) await ensureUser(); setStatus('ok'); return }
@@ -883,10 +890,34 @@ async function sync(){
     if(JSON.stringify(cur.a)!==JSON.stringify(old.a)){const note=pendingNote;pendingNote=null;await api('PUT','/api/avail',{...cur.a,note})}
     for(const [id,t] of Object.entries(cur.t)){const o=old.t[id]; if(!o) continue;
       if(t.lead&&(t.name!==o.name||t.raid!==o.raid||JSON.stringify(t.savage)!==JSON.stringify(o.savage)||JSON.stringify(t.comp)!==JSON.stringify(o.comp))) await api('PATCH','/api/teams/'+id,{name:t.name,raid:t.raid,savage:t.savage,comp:t.comp});
-      if(JSON.stringify(t.conf)!==JSON.stringify(o.conf)) await api('PUT','/api/teams/'+id+'/conf',{conf:t.conf});}
+      if(JSON.stringify(t.conf)!==JSON.stringify(o.conf)){const sent=JSON.stringify(t.conf);
+        try{const r=await api('PUT','/api/teams/'+id+'/conf',{conf:t.conf,base:o.conf});
+          /* 存下伺服器整理過的版本，下次比對版本才會一致；送出後使用者又改了就先不蓋 */
+          if(Array.isArray(r.conf)){if(db.teams[id]&&JSON.stringify(db.teams[id].conf)===sent)db.teams[id].conf=r.conf;t.conf=r.conf}}
+        catch(e){if(e.status!==409)throw e;clash={id,intent:confIntent(o.conf,JSON.parse(sent))};break}}}
+    if(clash){syncing=false;await resolveConfConflict(clash.id,clash.intent);return}
     snap=JSON.stringify(cur); setStatus('ok');
   }catch(e){setStatus('err',e.message); if(e.status===401){toast('同步碼失效了，請重新登入');} else {toast('沒存到雲端：'+e.message+'（等一下會再試）'); syncT=setTimeout(sync,15000)}}
   finally{syncing=false}
+}
+/* 排程版本衝突：別人先改了這團的場次。重新載入後，別人沒動到的日子直接套用自己的變更；
+   同一天兩邊都改了，就留在畫面上讓使用者決定要不要用自己的再存一次。 */
+let confClash=null;
+const confK=c=>c?JSON.stringify([c.date,c.from,c.to,c.keep||'',!!c.done,c.floors||[]]):'';
+function confIntent(before,after){const dates=new Set([...before,...after].map(c=>c.date)),out=[];
+  dates.forEach(d=>{const was=before.find(c=>c.date===d)||null,mine=after.find(c=>c.date===d)||null;if(confK(was)!==confK(mine))out.push({date:d,was,mine})});return out}
+function applyConfIntent(t,x){t.conf=t.conf.filter(c=>c.date!==x.date);if(x.mine)t.conf.push(x.mine)}
+async function resolveConfConflict(id,intent){
+  await loadState(true);
+  const t=db.teams[id];if(!t){toast('別人剛改過這團的排程，已重新載入');return}
+  const auto=[],clash=[];
+  intent.forEach(x=>{const now=t.conf.find(c=>c.date===x.date)||null;if(confK(now)===confK(x.mine))return;if(confK(now)===confK(x.was))auto.push(x);else clash.push({...x,now})});
+  auto.forEach(x=>applyConfIntent(t,x));
+  confClash=clash.length?{teamId:id,items:clash}:null;
+  if(auto.length)save();
+  render();
+  if(clash.length){toast('別人剛改過這團的排程，已重新載入；有 '+clash.length+' 場你的變更還沒存');document.getElementById('confClash')?.scrollIntoView({block:'nearest'})}
+  else toast('別人剛改過這團的排程，已重新載入，你的變更也保留了',true);
 }
 async function loadState(force){
   if(!CLOUD||!db.me.code) return;
@@ -996,7 +1027,9 @@ function fill(d,t,duration=STEP){
 }
 function confShort(c){const d=new Date(c.date+'T00:00');let n=99;const miss=new Set(),sb=new Map();
   for(let t=c.from;t<c.to;t+=STEP){const r=fill(d,t);n=Math.min(n,r.n);r.miss.forEach(x=>miss.add(x));r.subs.forEach(x=>sb.set(x.slot,x))}
-  const ms=comp().filter(x=>miss.has(x)&&team().members.some(m=>m.slot===x)),sig=ms.join(',');return {n,total:comp().length,miss:ms,subs:[...sb.values()],sig,short:ms.length>0,warn:ms.length>0&&c.keep!==sig}}
+  /* 空位（還沒人報名的位置）也算缺人，標「空位」；n 是實際能到的人數 */
+  const open=comp().filter(x=>!team().members.some(m=>m.slot===x)),ms=comp().filter(x=>miss.has(x)),sig=ms.join(',');
+  return {n,total:comp().length,miss:ms,open,missTxt:ms.map(x=>open.includes(x)?x+'（空位）':x),subs:[...sb.values()],sig,short:ms.length>0,warn:ms.length>0&&c.keep!==sig}}
 function bestOfDay(d,minDuration=30,earliest=0){
   const total=comp().length, minimum=Math.min(6,total);
   let best=null;
@@ -1016,6 +1049,9 @@ function bestOfDay(d,minDuration=30,earliest=0){
   }
   return best;
 }
+/* 沒有推薦時段時說原因：人數不夠，還是時間湊不起來 */
+function noSugWhy(scope){const t=team(),need=Math.min(6,comp().length),n=t.members.filter(m=>isSub(m)||comp().includes(m.slot)).length;
+  return n<need?`這團目前 ${n} 人，至少要 ${need} 人同時有空才會推薦時段。把加入碼 ${t.code} 給團員就能加入。`:`${scope}沒有 ${need} 人以上同時有空的時段（推薦至少要 ${need} 人）。`}
 const subTxt=b=>b.subs&&b.subs.length?'・'+b.subs.map(x=>`${x.slot} 由支援 ${nameOf(x.m)} 補`).join('、'):'';
 // Compare the actual start instant, including overnight slots and any display time zone.
 const confStarted=c=>TZ.instant(c.date,c.from)<=Date.now();
@@ -1072,10 +1108,13 @@ function renderWeek(){
   const subs=b=>b&&b.subs&&b.subs.length?b.subs.map(x=>`${x.slot}←${esc(nameOf(x.m))}`).join('、'):'';
   const dayT=d=>`<span class="dw">週${WD[wdi(d)]}</span><span class="dd">${md(d)}</span>`;
   let h='';
+  const clash=confClash&&confClash.teamId===db.cur?confClash.items:null;
+  if(clash){const when=c=>c?`${TZ.at(c.date,c.from).clock}–${TZ.at(c.date,c.to).clock}`:'沒有排';
+    h+=`<div class="cf-clash" id="confClash" role="alert"><p><b>別人剛改過這團的排程，已重新載入。</b>下面${clash.length>1?'這幾':'這'}場你剛才的變更還沒存：</p><ul>${clash.map(x=>{const d=new Date(x.date+'T00:00');return `<li>週${WD[wdi(d)]} ${md(d)}：你要${x.mine?' '+when(x.mine):'取消這場'}，現在是 ${when(x.now)}</li>`}).join('')}</ul><div class="row"><button type="button" class="pri sm" data-clash="mine">用我的再存一次</button><button type="button" class="sm" data-clash="theirs">保留現在的</button></div></div>`}
   if(conf.length){
     h+=`<div class="cfl-h"><i class="ic ic-check"></i> 已確定的團練${MOBILE&&conf.length>1?`<button type="button" class="pri sm" data-icsall="week"><i class="ic ic-calplus"></i> 這週 ${conf.length} 場全部加入行事曆</button>`:''}</div><div class="cfl">`
       +conf.map(c=>{const d=new Date(c.date+'T00:00'),b=confShort(c),past=confEnded(c),done=!!c.done;
-        const who=past?(done?'已完成':'時段已過・未標記完成'):`${b.short?`<b class="cf-miss">缺 ${b.miss.join('、')}</b>　${b.n}/${b.total} 人`:`${b.total}/${b.total} 人到齊`}${subs(b)?'・支援 '+subs(b):''}${b.short&&!b.warn?'・照樣打':''}`;
+        const who=past?(done?'已完成':'時段已過・未標記完成'):`${b.short?`<b class="cf-miss">⚠ 缺 ${b.missTxt.join('、')}</b>　${b.n}/${b.total} 人`:`${b.n}/${b.total} 人到齊`}${subs(b)?'・支援 '+subs(b):''}${b.short&&!b.warn?'・照樣打':''}`;
         const history=lead&&confStarted(c)?`<button type="button" class="${done?'lnk':'sm'}" data-conf-done="${c.date}">${done?'取消完成標記':'練完了'}</button>`:'';
         const dec=b.warn&&!past?(lead?`<button type="button" class="pri sm" data-keep="${c.date}|${b.sig}">照樣打</button><button type="button" class="sm" data-unconf="${c.date}">取消這場</button>`:'<span class="hint">等團長決定</span>'):'';
         const editable=!past&&lead&&!confStarted(c);
@@ -1089,7 +1128,7 @@ function renderWeek(){
       +rest.map(s=>{const full=s.n===s.total,sb=subs(s);
         return `<div class="sr"><div class="sr-d">${dayT(TZ.parseDay(TZ.at(s.date,s.from).date))}</div><div class="sr-t">${TZ.at(s.date,s.from).clock} – ${TZ.at(s.date,s.to).date===TZ.at(s.date,s.from).date?TZ.at(s.date,s.to).clock:'週'+WD[wdi(TZ.parseDay(TZ.at(s.date,s.to).date))]+' '+TZ.at(s.date,s.to).clock}</div><div class="sr-n"><span class="pill ${full?'ok':'warn'}">${s.n}/${s.total}${full?' 全員':''}</span> <span class="pill" title="${s.to-s.from} 分鐘">${(s.to-s.from)/STEP} 飯</span>${s.miss.length?`<span class="miss">缺 ${s.miss.join('、')}</span>`:''}${sb?`<span class="subs">支援 ${sb}</span>`:''}</div><div class="sr-a">${lead?`<button type="button" class="pri" data-conf="${s.date}|${s.from}|${s.to}">調整並確認</button>`:''}</div></div>`}).join('')+'</div>';
   }
-  $('#sug').innerHTML=h||'<p class="none">這週沒有還能預約的推薦時段。</p>';
+  $('#sug').innerHTML=h+(conf.length||rest.length?'':`<p class="none">${esc(noSugWhy('這週剩下的時間裡'))}</p>`);
   // 週表
   let g='<div></div>'; for(let k=0;k<7;k++){const d=addD(wkStart,k);const cfk=t.conf.find(c=>c.date===iso(d)),warn=cfk&&!confEnded(cfk)&&confShort(cfk).warn;g+=`<div class="hd${iso(d)===today?' today':''}${cfk?' cfd':''}">週${WD[wdi(d)]}<small>${md(d)}</small>${cfk?`<span class="cfb${warn?' w':''}">${cfk.done?'已完成':confEnded(cfk)?'已過':warn?'缺人':'團練 '+dayClock(iso(d),cfk.from)}</span>`:''}</div>`}
   const mem=[...t.members].sort((a,b)=>(isSub(a)-isSub(b))||SLOTS.indexOf(a.slot)-SLOTS.indexOf(b.slot));
@@ -1528,6 +1567,9 @@ document.addEventListener('click',e=>{
     if(!c||!canConf(t)||!confStarted(c))return;
     c.done=!c.done;save();renderWeek();toast(c.done?'這場已標記完成':'已取消完成標記',true);return;
   }
+  const cl=e.target.closest('[data-clash]');if(cl){const c0=confClash;confClash=null;
+    if(c0&&cl.dataset.clash==='mine'&&db.teams[c0.teamId]&&canConf(db.teams[c0.teamId])){c0.items.forEach(x=>applyConfIntent(db.teams[c0.teamId],x));save();toast('已用你的時段再存一次',true)}
+    renderWeek();return}
   const uc=e.target.closest('[data-unconf]'); if(uc){team().conf=team().conf.filter(c=>c.date!==uc.dataset.unconf);save();dcAuto(null);renderWeek();return}
   const ph=e.target.closest('[data-phone]'); if(ph){openPhone();return}
   const ic=e.target.closest('[data-ics]'); if(ic){ics(...ic.dataset.ics.split('|'));return}
@@ -1565,7 +1607,7 @@ function openDay(k){
   const b=bestOfDay(d,STEP,nextSlot(d,Date.now())), c=team().conf.find(x=>x.date===k), lead=canConf(team());
   $('#dayTeam').innerHTML=c?`<span class="hint"><i class="ic ic-swords"></i> 這天已確定團練 ${zoneRange(k,c.from,c.to)}</span>${lead&&!confStarted(c)&&!confEnded(c)?` <button type="button" data-conf-edit="${k}">改時間</button>`:''}`
     :b?`<span class="hint"><i class="ic ic-users"></i> 全團：${zoneRange(k,b.from,b.to)}，${b.n}/${b.total} 人${b.miss.length?'（缺 '+b.miss.join('、')+'）':'，全員到齊'}${subTxt(b)}</span>${lead?` <button type="button" data-conf="${k}|${b.from}|${b.to}">調整並確認</button>`:''}`
-    :'<span class="hint"><i class="ic ic-users"></i> 這天沒有還能預約的推薦時段</span>';
+    :`<span class="hint"><i class="ic ic-users"></i> ${esc(noSugWhy('這天剩下的時間裡'))}</span>`;
   setDayMode(o?(o.off?'off':'custom'):'tpl'); if((a.from!=null&&a.from<17*60))barFull=true; drawDayBar(); $('#dayDlg').showModal();
 }
 document.querySelectorAll('[data-dm]').forEach(b=>b.addEventListener('click',()=>setDayMode(b.dataset.dm)));
@@ -1603,6 +1645,12 @@ function showLook(hit,c){
   if(pre){const b=document.querySelector(`[data-js="${pre}"]`);if(b)pickSlot(b,cur?cur.job:null,cur&&cur.covers)}
 }
 $('#jCode').addEventListener('input',e=>lookCode(e.target.value));
+/* 對話框的「取消／關閉」不是 submit 按鈕：在欄位裡按 Enter 會交給主要按鈕（加入、建立、儲存），不會把視窗關掉 */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-dlg-cancel]');if(b)b.closest('dialog')?.close('cancel')});
+/* 加入碼按 Enter：還沒選定位時，帶到定位選擇；查不到就立刻查一次 */
+$('#jCode').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||!$('#jOk').disabled)return;e.preventDefault();
+  if(!$('#jStep2').hidden){$('#jSlots').querySelector('button:not([disabled])')?.focus();return}
+  lookCode($('#jCode').value)});
 function openJoin(code,welcome,made){$('#jCode').value=code||'';$('#jWelcome').hidden=!welcome||!!made;$('#jTitle').textContent=made?'最後一步：選你自己在這團的位置':'加入團隊';
   $('#jMade').hidden=!made;if(made)$('#jMade').innerHTML=`<i class="ic ic-check"></i> 團隊「${esc(made)}」建立好了！你是團長。現在選你自己的定位和職業，按「完成」就好。<br><small>團員的邀請連結之後在上方「邀請連結」按鈕就拿得到。</small>`;
   $('#jCodeRow').hidden=!!made;$('#jFound').hidden=!!made;$('#mkRow').hidden=!!made;$('#jOk').textContent=made?'完成':'加入';
