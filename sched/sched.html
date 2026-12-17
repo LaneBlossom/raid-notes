@@ -1469,7 +1469,7 @@ function renderBackupAlert(){
   const google=isGoogleCredential(db.me.code),code=!!db.me.code&&!google;
   let ack=false;
   try{ack=localStorage.getItem(backupKey())==='1'}catch{}
-  $('#backupCodeAlert').hidden=google||ack;
+  $('#backupCodeAlert').hidden=!code||ack;  // 還沒有同步碼（第一次來、或用 Google 登入）時沒有東西可存，不先擋在表單前面
   $('#backupCopy').hidden=$('#backupAck').hidden=!code;
 }
 $('#backupCopy').addEventListener('click',async()=>{
@@ -1646,7 +1646,8 @@ function mkCat(c){$('#mkCat').innerHTML=CATS.map(k=>`<button type="button" data-
   $('#mkRaid').innerHTML=RAIDS.filter(x=>x.cat===c).map(x=>`<option value="${x.id}">${esc(x.code)} ${esc(x.name)}</option>`).join('')}
 $('#mkCat').addEventListener('click',e=>{const b=e.target.closest('[data-mc]');if(b)mkCat(b.dataset.mc)});
 $('#mkOk').addEventListener('click',e=>{
-  if(!$('#mkName').value.trim()){e.preventDefault();toast('請幫團隊取個名字，之後團隊筆記也會用這個名字');$('#mkName').focus();return}
+  // 欄位提示寫「不填就用副本名稱」：空白時照做，不擋下來
+  if(!$('#mkName').value.trim()){const r=RAIDS.find(x=>x.id===$('#mkRaid').value);$('#mkName').value=r?r.code+' '+r.name:$('#mkRaid').value}
   if(CLOUD){const body={name:$('#mkName').value.trim(),raid:$('#mkRaid').value,comp:makeComp(+$('#mkT').value,+$('#mkH').value)};
     (async()=>{try{await ensureUser(); const r=await api('POST','/api/teams',body); db.cur=r.id; await loadState(true); setTimeout(()=>openJoin(r.code,false,body.name),80)}catch(e){toast(e.message)}})(); return}
   const name=$('#mkName').value.trim();

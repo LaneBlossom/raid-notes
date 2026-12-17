@@ -16,7 +16,8 @@ main.sc .rn-hub-head p,main.pl .rn-hub-head p{margin:0;color:var(--muted);font-s
 .mywk .wh button[data-wk]:focus-visible{outline:2px solid var(--accent,var(--fg));outline-offset:2px}
 .mywk .wh button[disabled]{opacity:.4;cursor:default}
 .mywk .wg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-@media (max-width:760px){.mywk .wg{grid-template-columns:1fr}}
+@media (max-width:760px){.mywk .wg{grid-template-columns:1fr}.mywk .wd{min-height:0}.mywk .wd.none{display:none}}
+.mywk .wk-empty{margin:0;padding:10px 12px;border:1px dashed color-mix(in srgb,var(--line) 60%,transparent);border-radius:10px;color:var(--muted);font-size:.85rem}
 .mywk .wd{border:1px solid color-mix(in srgb,var(--line) 60%,transparent);border-radius:10px;padding:6px;min-height:88px;display:flex;flex-direction:column;gap:4px;background:color-mix(in srgb,var(--fg) 2%,transparent)}
 .mywk .wd.td{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .mywk .wd.past{opacity:.55}
@@ -152,12 +153,15 @@ function render(el){
   const isNow=iso(ws)===iso(now);
   let h=`<div class="wh">${el.hasAttribute('data-home-week')?'':'<h2>我的這週</h2>'}<span class="rg">${ws.getMonth()+1}/${ws.getDate()} – ${addD(ws,6).getMonth()+1}/${addD(ws,6).getDate()}</span><span class="sp"></span><small class="rn-tz-badge">${esc(zoneLabel())}</small>
     <button type="button" data-wk="-1">◀ 上一週</button><button type="button" class="now" data-wk="0"${isNow?' disabled':''}>回到這週</button><button type="button" data-wk="1">下一週 ▶</button></div><div class="wg">`;
-  let any=false;
-  for(let i=0;i<7;i++){const d=addD(ws,i),k=iso(d),es=(ev[k]||[]).sort((a,b)=>a.sort-b.sort),ns=ev['_n'+k]||[];if(es.length)any=true;
-    h+=`<div class="wd${k===td?' td':''}${k<td?' past':''}"><div class="dh"><span>週${WD[wdi(d)]}</span><span>${d.getMonth()+1}/${d.getDate()}</span></div>`+
+  let any=false,anyNote=false,days='';
+  for(let i=0;i<7;i++){const d=addD(ws,i),k=iso(d),es=(ev[k]||[]).sort((a,b)=>a.sort-b.sort),ns=ev['_n'+k]||[];if(es.length)any=true;if(ns.length)anyNote=true;
+    days+=`<div class="wd${k===td?' td':''}${k<td?' past':''}${es.length||ns.length?'':' none'}"><div class="dh"><span>週${WD[wdi(d)]}</span><span>${d.getMonth()+1}/${d.getDate()}</span></div>`+
       es.map(e=>`<a class="ev ${e.kind}${e.warn?' warn':''}${e.off?' off':''}" href="${e.href}"><b>${e.start}–${e.end}${e.warn?'<span class="tg2">缺人</span>':''}${e.wait?'<span class="tg2" style="background:#d97706">待確認</span>':''}</b>${esc(e.name)}・${esc(e.what)}${e.off?'（你不打）':''}</a>`).join('')+
       ns.map(n=>`<span class="nt">${esc(n)}</span>`).join('')+(es.length?'':'<span class="empty">沒有排</span>')+'</div>'}
-  h+=`</div><div class="lg"><span><i style="background:#d97706"></i>固定團團練</span><span><i style="background:#0d9488"></i>揪團</span><span><i style="background:#dc2626"></i>缺人</span>${any?'':'<span>這週還沒有確定的場次</span>'}</div>`;
+  // 整週沒有場次也沒有狀態：收成一行，不擺 7 張空卡把下面的操作推走
+  if(!any&&!anyNote){el.innerHTML=h.slice(0,-'<div class="wg">'.length)+'<p class="wk-empty">這週沒有排定的場次</p>';
+    el.onclick=e=>{const b=e.target.closest('[data-wk]');if(!b)return;const n=+b.dataset.wk;shown=n===0?resetWeek(parseDay(viewNow().date)):addD(shown,7*n);render(el)};return}
+  h+=days+`</div><div class="lg"><span><i style="background:#d97706"></i>固定團團練</span><span><i style="background:#0d9488"></i>揪團</span><span><i style="background:#dc2626"></i>缺人</span>${any?'':'<span>這週還沒有確定的場次</span>'}</div>`;
   el.innerHTML=h;
   el.onclick=e=>{const b=e.target.closest('[data-wk]');if(!b)return;const n=+b.dataset.wk;shown=n===0?resetWeek(parseDay(viewNow().date)):addD(shown,7*n);render(el)}}
 function mount(){const els=document.querySelectorAll('[data-mywk]');els.forEach(render);renderHomeJoined();if(els.length)fetchWeek()}
