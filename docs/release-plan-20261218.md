@@ -9,6 +9,7 @@
 | `work/css-share-plan-20261217`（5090cdf、ee1bdcb） | 31 個時間軸頁的共同樣式改成共用檔 `rn-timeline.css?v=<內容 hash>`；我的筆記、時間軸筆記入口也改連它，不再輸出 `rn-share-timeline.css`。M8S 7 張「看圖」截圖搬到 `img/m8s/fig/`。`tools/check.py` 加重複內嵌樣式、共用檔版本兩條檢查。 | 只有前端 |
 | `work/groups-fix-20261217`（af05aac、27b17b5） | af05aac：固定團場次改用版本比對（舊頁面互相蓋掉場次 → 409 不覆蓋）；空位算缺人（不再顯示「8/8 人到齊」）；揪團和固定團的對話框 Enter、手機寬度、沒有建議時段的原因等。詳見 `docs/qa-groups-20261217.md`。<br>27b17b5：改團名帶版本，別人剛改過回 409；同一天第二場或時間重疊的場次回 400（只擋新加或改過的）；實穿配裝的職業名稱改成全站用的釤鐮客／蝰蛇劍士（以前這兩職存不進去）；共用的 `weekly_editor.js`「複製到」用鍵盤時方向鍵只選、按 Enter 才複製；固定團對話框捲動、手機團名、團隊頁「退出這團」、揪團偏好連點排隊等。 | Worker、`sched/`、`pool/`、`weekly_editor.js`；**不用 D1 遷移** |
 | `work/share-s0-20261217`（3f5eca2） | 分享帶上頁面原本的筆記格式（`native`，私人筆記文字不存），日後可直接回到編輯器；分享列的招式名稱不再變成「時間軸」。 | **D1 遷移 016**、Worker、`rn_ui.py`、`rn-note-share.js` |
+| 移除 11 種選不到的面板主題（站主 12/17 同意） | 刪掉 bushido、contrast、cyber、deepsea、fluffy、ink、island、journal、matcha、rgb、sakura 的樣式、SVG 背景，以及只有它們用到的特效動畫。這 11 種在組裝後的頁面已經選不到（舊的頁內主題切換由 `assemble.reskin()` 拿掉，站內選單只接受 future／pixel／crystal）。改的是 23 個時間軸來源頁的第一段 `<style>`，其他內容沒動。`rn-timeline.css` 從 221,876 bytes 降到 34,831 bytes（gzip 24,661 → 7,878）。 | 只有前端 |
 
 三條合併都沒有衝突；groups-fix 第三輪 27b17b5 之後再合入一次（3daed58），也沒有衝突。share-s0 沒有動到 note-share 的樣式連結，組裝後由 `timeline_css.py` 改連 `rn-timeline.css`。
 
@@ -27,7 +28,8 @@
   - 釤鐮客／蝰蛇劍士的實穿配裝又會存不進去（400）。
 - **快取**：
   - `rn-note-share.js?v=9`（原本 v=8）。
-  - `rn-timeline.css?v=9a24a069`，內容一改版本號就會跟著變。
+  - `rn-timeline.css?v=ed55fb22`（刪主題前是 9a24a069），內容一改版本號就會跟著變。
+  - 存著舊主題名的使用者，不管存在 `raid-notes-skin`，還是舊頁內切換寫進的 `raid-notes-theme`，都會落回 future，和刪之前一樣。
   - `rn-note-share.css?v=4` 不變。
   - 固定團和揪團的程式都內嵌在頁面裡，跟著 HTML 更新。
 
@@ -51,6 +53,11 @@
   - weekly editor（`me.html?demo` →「平常能玩的時間」→ 週二）：「複製到」按方向鍵選到平日、週末、每天時，都沒有套用；按 Enter 才把時間複製到每天（2 個「不排時段」變成 0）。用滑鼠選「每天」會立刻複製。
   - 對照組：拿合併 27b17b5 之前的 3c7556d 跑同一組，「方向鍵不套用」那項會失敗（按第一下就套用平日，選不到每天）。
 - **時間軸共用樣式的逐像素／計算後樣式比對**：見 `docs/perf-phase3-plan.md` 的「實作結果」。
+- **刪除 11 種主題（a8259b7 之上，改前＝a8259b7 的組裝）**：
+  - `check.py` 全過。
+  - 舊主題名落回：localStorage 分別存 `raid-notes-skin=sakura`＋`theme=dark`、只存 `raid-notes-theme=bushido`（舊頁內切換的寫法）、`skin=rgb`＋`theme=ink` 三種情況。m1s、tea、首頁、me，桌機和手機改前改後的 `data-skin`、`data-theme`、body 背景和文字顏色都相同，時間軸頁一律是 future。
+  - 計算後樣式：33 頁 × 桌機／手機＝66 組、83,720 個元素，65 組完全一致；m8s 手機有 8 個元素不同，重跑後是 0（和上一輪一樣是載入時間差）。
+  - 截圖：m1s、m8s、tea × future／pixel／crystal × 淺／深 × 桌機／手機＝36 組，主題都有套用，沒有錯誤。有像素差的組合，最多差 5,238 像素（70/255），都在噪訊範圍內：同一份改前頁面拍兩次最多差 10,575 像素（85/255）。
 
 ## 上線順序：D1 016 → Worker → 網站
 
@@ -106,7 +113,7 @@ commit 訊息最後一行寫 `Source: build-src@<SHA>`，然後 push。
 
 ### 5. 上線後驗收（正式站，用測試帳號；網址加 `?qa=1` 避免計入統計）
 - [ ] `build-info.json` 的 commit 等於 build-src 的 SHA，而且 `dirty: false`。
-- [ ] 時間軸頁（m1s、m8s、tea、任一絕本）載入 `rn-timeline.css?v=9a24a069` 回 200；版面和上線前截圖相同（桌機、手機各看一次，淺色和深色各一次）。
+- [ ] 時間軸頁（m1s、m8s、tea、任一絕本）載入 `rn-timeline.css?v=ed55fb22` 回 200；版面和上線前截圖相同（桌機、手機各看一次，淺色和深色各一次）。
 - [ ] m8s「看圖」7 張都顯示，Network 裡 `img/m8s/fig/*.jpg` 回 200。
 - [ ] 正式站已經沒有 `rn-share-timeline.css`（回 404），但沒有任何頁面還在請求它。
 - [ ] 我的筆記、時間軸筆記入口、分享頁版面正常（它們也改用共用檔）。
@@ -140,4 +147,5 @@ commit 訊息最後一行寫 `Source: build-src@<SHA>`，然後 push。
 - Discord 看板實際送出的文字（只跑了 Worker 單元測試）。
 - 27b17b5 的其他畫面修正（固定團對話框捲動、手機團名、退出這團、揪團偏好連點排隊、群組管理連結）只在 group-qa 那邊驗過，這裡沒有逐項抽查。
 - 兩個真人同時改固定團（只有單元測試和 QA 報告裡的重現）。
-- 11 種使用者選不到的主題沒有截圖；要不要刪，等站主決定。
+- 刪掉的 11 種主題沒有截圖比對：使用者選不到，刪除後也會落回 future。
+- 頁面裡還留著已經不會被呼叫的 `fxSpawn()` 特效程式（幾百 bytes），以及沒有被引用的 `themes.json`。這次沒動。
