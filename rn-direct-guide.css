@@ -36,3 +36,16 @@
   .rn-direct-guide { max-width: 100%; padding: .65rem .75rem; }
   .rn-direct-guide button { min-height: 2.75rem; }
 }
+
+/* BiS coachmark: outside the sheet's flow so the highlighted control does not move. */
+.rn-direct-guide.rn-direct-coach{
+ position:fixed;inset:auto;z-index:65;width:min(320px,calc(100vw - 16px));max-width:none;
+ max-height:min(44dvh,280px);overflow:auto;margin:0;padding:8px 10px;
+ border-inline-start-width:3px;box-shadow:0 8px 24px #0004;
+}
+.rn-direct-coach[hidden]{display:none!important}
+.rn-direct-coach h2{font-size:1rem;margin:3px 0}
+.rn-direct-coach .rn-guide-label,.rn-direct-coach .rn-guide-desc{font-size:.875rem}
+.rn-direct-coach .rn-guide-desc{margin:3px 0 6px}
+.rn-direct-coach button{min-height:36px;padding:3px 8px}
+@media(pointer:coarse){.rn-direct-coach button{min-height:44px}}
