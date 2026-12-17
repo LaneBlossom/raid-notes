@@ -63,7 +63,7 @@ function g(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function ago(t){if(!t)return '';var d=(Date.now()-t)/1000;return d<90?'剛剛':d<3600?Math.round(d/60)+' 分鐘前':d<86400?Math.round(d/3600)+' 小時前':Math.round(d/86400)+' 天前'}
 var SL={mt:'MT',st:'ST',h1:'H1',h2:'H2',d1:'D1',d2:'D2',d3:'D3',d4:'D4',team:'全隊'};
-function mine(){var out=[];P.forEach(function(p){var c=null;try{c=JSON.parse(g(p.k+'custom')||'null')}catch(e){}
+function mine(){var out=[],owner=g("rn-note-sync-owner");if(owner&&resumeScope()!=="acct:"+owner)return out;P.forEach(function(p){var c=null;try{c=JSON.parse(g(p.k+'custom')||'null')}catch(e){}
   var tpl=g(p.k+'tpl');var n=c?Object.keys(c.rows||{}).length+Object.keys(c.press||{}).length:0,m=c?Object.keys(c.notes||{}).length:0,o=c?Object.keys(c.pos||{}).length+Object.keys(c.tags||{}).length+(c.strat?1:0):0;
   if(!(n||m||o))return;   // 只有真的改過才算一份筆記；單純選底稿、開過頁面不算
   var bits=[];if(tpl==='author')bits.push('底稿：版主的版本');if(n)bits.push('改了 '+n+' 招');if(m)bits.push('筆記 '+m+' 則');if(o&&!n&&!m)bits.push('有改站位／標籤');
