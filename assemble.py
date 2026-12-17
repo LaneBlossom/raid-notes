@@ -407,6 +407,11 @@ for _page in Path(R).glob("*.html"):
     _clean=hide_necron_public_link(_orig)
     if _clean!=_orig: _page.write_text(_clean,encoding="utf8")
 
+# necronx.html is retired: serve a redirect to necronx-blank.html that moves this device's old notes once.
+# (The page is still assembled above because extra_notes builds necronx-blank from it.)
+shutil.copy(W+'necron/necronx-redirect.html',R+'necronx.html')
+_brand_pages()
+
 # 全站用語統一成「時間軸筆記」（只改看得到的字，放最後）
 import terms
 terms.install(R)
