@@ -67,7 +67,7 @@ def timeline(pi):
             if r.get('nst') and '爆發' not in r['nst']: mit_h+=f'<span class="oth">ST：{r["nst"]}</span>'
             fb=''.join(f'<button type="button" class="figbtn'+(' rofig" data-roles="'+' '.join(x[3])+'"' if len(x)>3 else '"')+f' data-fig="{x[1]}">{x[2]}</button>' for x in FIGMAP if x[0] in r['m'])
             pz=POI.get((pi,r['t']))
-            pz_h=(f'<div class="poi"><img src="{IC("vac_a" if "疫苗" in pz else "poison_a")}" alt="" width="18" height="24">{pz}</div>') if pz else ''
+            pz_h=(f'<div class="poi"><img src="{IC("vac_a" if "疫苗" in pz else "poison_a")}" alt="" width="18" height="24" loading="lazy">{pz}</div>') if pz else ''
             if r.get('poi'):
                 pr=''.join(f'<span class="poiro" data-ro="{k}"><b>{k.upper()}：</b>{r["poi"].get(k) or "這次不用傳"}</span>' for k in ['mt','st','h1','h2','d1','d2','d3','d4'])
                 pz_h+=f'<div class="poit">{r["poi"]["team"]}<br>{pr}</div>'
@@ -128,10 +128,10 @@ DROP={'P1 全機制時間軸'}
 
 
 import base64 as _b64
-def IC(k): return 'data:image/png;base64,'+_b64.b64encode(open(D+f'tea/icons/{k}.png','rb').read()).decode()
+def IC(k): return f'img/tea/icons/{k}.png'  # 圖檔在 img/tea/icons/，不再內嵌 base64
 def db(sym,bg,name,desc,fg='#fff',shape='sq',icon=None):
     if icon:
-        ic=''.join(f'<img class="dbimg" src="{IC(k)}" alt="" width="24" height="32">' for k in icon.split())
+        ic=''.join(f'<img class="dbimg" src="{IC(k)}" alt="" width="24" height="32" loading="lazy">' for k in icon.split())
         return f'<li><span class="dbis">{ic}</span><span><b>{name}</b>　{desc}</span></li>'
     return (f'<li><span class="dbi dbi-{shape}" style="background:{bg};color:{fg}" aria-hidden="true">{sym}</span>'
             f'<span><b>{name}</b>　{desc}</span></li>')
@@ -169,7 +169,7 @@ def rowicons(m):
     for kw,v in ICONMAP:
         if kw in m and not (kw=="時停" and m!="時停"):
             ks+= [k for k in v.split() if k not in ks]
-    return ''.join(f'<img class="rowic" src="{IC(k)}" alt="" width="18" height="24">' for k in ks)
+    return ''.join(f'<img class="rowic" src="{IC(k)}" alt="" width="18" height="24" loading="lazy">' for k in ks)
 def dbbox(pid):
     if pid not in DEBUFF: return ''
     return ('<div class="dbox"><div class="dbh">要看的 debuff／buff</div><ul class="dbl">'+''.join(DEBUFF[pid])+
