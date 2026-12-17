@@ -1,6 +1,6 @@
 # 發布計畫：2026-12-18 整合批
 
-> **狀態：發布候選版，只在本機。** 分支 `work/integration-20261218`（從 build-src 6fb92b7 開）。還沒 push、沒部署；D1 遷移、Worker 部署、push build-src、發布前端，每一步都要**站主本人核准**。
+> **已於 2026-12-18 上線**（站主核准）。結果見文末「發布紀錄」。
 
 ## 範圍
 
@@ -191,3 +191,30 @@ commit 訊息最後一行寫 `Source: build-src@<SHA>`，然後 push。
 - 刪掉的 11 種主題沒有截圖比對：使用者選不到，刪除後也會落回 future。
 - 導覽 A＋我的筆記 B 只在桌機 1280 寬抽查過，手機版面和鍵盤操作沒有另外檢查（看 guide-mine 那邊的驗收）。另外，有 `rn-notebook` 索引的多份筆記（同一個副本多份）要等筆記第 3 批才會寫入，這次只測了從各頁舊資料推出來的清單。
 - 頁面裡還留著已經不會被呼叫的 `fxSpawn()` 特效程式（幾百 bytes），以及沒有被引用的 `themes.json`。這次沒動。
+
+## 發布紀錄（2026-12-18）
+
+- **build-src**：6fb92b7 → f4b216b（整合分支 fast-forward）。
+- **D1 016**：套用前查 `native` 欄位不存在，套用後存在（1 列）。這次沒有遇到「fetch failed」。
+- **Worker `raid-notes-api`**：回退點 `97f8481b-261e-493f-83e1-2d784ea04cba`（12-17 發布）→ 新版 `14082aa5-d1a3-4a97-9580-0d795e6b60c7`。dry-run 綁定只有 `DB`（raid-notes）和 `DISCORD_CLIENT_ID`，`keep_vars = true`。
+- **Worker 實測（前端還是舊版時）**：16/16。新建測試帳號 `uWNB5PVBYXN`（ign「QA測試二」；12-17 那個帳號的同步碼沒有保存）：
+  - 舊格式分享 200，讀回沒有 native；帶 native 的分享 200，讀回有 native、沒有私人筆記；native `v:2` 回 400；兩份都撤下（再開回 404）。
+  - 測試團 `t443NPNJ2AD`：確定一場後讀回正確；帶舊的 base 回 409，場次沒變；同一天第二場回 400，原本那場還在。
+  - 改團名：帶舊 base 回 409、團名維持；不帶 base 照常改。
+  - 釤鐮客、蝰蛇劍士的實穿配裝都回 200。測完清空場次。
+  - `wrangler tail` 抓到 18 筆，狀態只有 200／400／404／409，沒有例外或 5xx。
+  - 沒有刪團、刪帳號的 API，測試帳號和測試團留在 D1。
+- **前端**：main 962cc35 → d782828（作者 Raid Notes，`Source: build-src@f4b216b`）。新增 `rn-timeline.css`、`img/m8s/fig/`（7 檔），刪除 `rn-share-timeline.css`，修改 54 檔；README 第 23 行改指 `necronx-blank.html`。Pages 更新後 295 個檔案逐一和提交內容比對 SHA-256，全部相同。
+- **上線後（無頭 Chrome、全新設定檔、全部 `?qa=1`）**：
+  - `build-info.json` 的 commit 是 f4b216b，`dirty: false`。
+  - 51 頁沒有失敗請求、例外或主控台錯誤；沒有任何頁面請求 `rn-share-timeline.css` 或 `rn-direct-guide.*`（直接開 `rn-share-timeline.css` 回 404）。
+  - m1s、m8s、tea、dsr、note-share、timeline-notes 都載入 `rn-timeline.css?v=ed55fb22`（200，362 條規則）。
+  - m8s 19 顆「看圖」，7 張圖都載入。
+  - `necronx.html?qa=1#st` 轉到 `necronx-blank.html?qa=1#st`。
+  - 首頁沒有「功能導覽」、沒有「時間軸小抄」、沒有連到 `necronx.html`；4 個示範連結都打得開。TEA 目錄也沒有「時間軸小抄」。
+  - `sched.html?demo&tour=1`、`pool.html?demo&tour=1`、`bis-check.html?tour=1` 打得開，沒有導覽。
+  - 固定團示範頁 375 寬沒有橫向捲動。首頁、m8s（桌機 1280、手機 390）、固定團（手機 375）截圖目視正常。
+- **未驗證**：
+  - 兩個分頁同時改場次／團名的畫面提示、揪團「改成不能來」、對話框捲動、「退出這團」。只驗了 Worker 回應。
+  - 新固定團的三步清單、我的筆記數字和收藏（正式站要登入，只在本機驗過）。
+  - 站長自己的瀏覽器開 `necronx.html` 的情況、Discord 看板文字、淺色主題截圖、真機和 Safari。
