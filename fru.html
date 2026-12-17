@@ -66,7 +66,7 @@ html :is(header.gn > .gn-in,.bar > .bari).rn-dock-ready{max-width:1560px}
 @media(max-width:1500px){
  .rn-dock-ready :is(.gn-nen,.nen){display:none}
 }
-</style><link rel="stylesheet" href="rn_ui.css?v=timeline5"><link rel="stylesheet" href="rn-note-share.css?v=1"><script src="rn-note-share.js?v=2" defer></script><script src="rn-usage.js?v=3" defer></script></head>
+</style><link rel="stylesheet" href="rn_ui.css?v=timeline5"><link rel="stylesheet" href="rn-note-share.css?v=1"><script src="rn-note-share.js?v=2" defer></script><script src="rn-usage.js?v=4" defer></script><script src="rn-feedback.js?v=4" data-feedback-feature="timeline" defer></script></head>
 <body>
 <style>.rn-mit-dialog{box-sizing:border-box;width:min(860px,calc(100vw - 22px));max-height:calc(100dvh - 32px);overflow:auto;padding:clamp(14px,3vw,28px);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px}.rn-mit-dialog::backdrop{background:#111a2aaa}.rn-mit-dialog h2{margin-top:0}.rn-mit-dialog textarea,.rn-mit-dialog select{width:100%;box-sizing:border-box;color:var(--fg);background:var(--bg);border:1px solid var(--line);padding:7px;border-radius:4px;font:inherit}.rn-mit-dialog textarea{resize:vertical;min-height:100px}.rn-mit-help{color:var(--muted);display:block}.rn-mit-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:15px}.rn-mit-actions button{padding:.55em .8em}.rn-mit-row{border:1px solid var(--line);padding:10px;margin-bottom:9px;border-radius:5px;overflow-wrap:anywhere}.rn-mit-row.needs-review{border-left:3px solid #e4a62d}.rn-mit-fields{display:grid;grid-template-columns:2fr 1fr 1.5fr;gap:8px;margin:6px 0}.rn-mit-fields label,.rn-mit-fields select{min-width:0}.rn-mit-fields span{display:block;font-size:.88em}.rn-mit-keep{display:inline-flex;align-items:center;gap:6px;margin-top:4px}.rn-mit-status{min-height:1em}.rn-mit-raw{font-weight:600}@media(max-width:560px){.rn-mit-fields{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}.rn-mit-fields label:first-child{grid-column:1/-1}}
 
@@ -2389,6 +2389,7 @@ function render(box){
      +'<div class="rnu-f"><a class="rnu-a rnu-qr" href="me.html#qr"><i class="ic ic-phone"></i> 讓另一台手機掃 QR 碼</a><a class="rnu-a" href="me.html#login"><i class="ic ic-key"></i> 輸入同步碼</a></div>'
      +'';
   }
+  h+="<a class=\"rnu-a rn-fb-launch\" aria-haspopup=\"dialog\" href=\"feedback.html?feature=timeline\">問題回報與建議</a>";
   box.querySelector('.rnu-p').innerHTML=h;
   paintRaidStatus(box,me);
 }
@@ -2763,7 +2764,7 @@ window.addEventListener("storage",function(e){if(e.key==="raid-notes-theme")setT
 var k=get("raid-notes-skin","");if(!k)k={a:"future",b:"pixel",c:"crystal"}[get("raid-notes-home","")]||"future";
 setT(get("raid-notes-theme","auto"),false);setK(k,false)})();</script>
 
-<footer class="rn-context-report" style="max-width:1080px;margin:20px auto 38px;padding:0 16px;font:14px/1.55 system-ui;text-align:right"><a href="feedback.html?feature=timeline" style="color:var(--muted,CanvasText);text-underline-offset:3px">回報這頁問題／提建議</a></footer>
+
 <script>(()=>{
  document.querySelectorAll('.rn-timeline-tabs').forEach(list=>{
   const tabs=[...list.querySelectorAll('[role="tab"]')];

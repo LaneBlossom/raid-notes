@@ -76,7 +76,7 @@ function emit(force=false){
  if(!navigator.onLine||!force&&Date.now()-last<23500||seconds===0&&errors===0&&last!==0)return;
  const browser=id();if(!browser)return;
  last=Date.now();
- fetch(endpoint,{method:'POST',mode:'cors',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({feature,page,browser,seconds,errors,mask,hourSeconds,hourErrors,flows:flowStats}),keepalive:true,referrerPolicy:'no-referrer'}).catch(()=>{});
+ fetch(endpoint,{method:'POST',mode:'cors',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({feature,page,browser,audience:identity===null?'guest':'signed_in',seconds,errors,mask,hourSeconds,hourErrors,flows:flowStats}),keepalive:true,referrerPolicy:'no-referrer'}).catch(()=>{});
 }
 let seen=new Set();const hourSeen=new Set(),flowsSeen=new Set();
 function noteError(kind){if(!refreshRole())return;if(!hourSeen.has(kind)){hourSeen.add(kind);hourErrors=Math.min(4,hourErrors+1);}if(!seen.has(kind)){seen.add(kind);mask|=({script:1,promise:2,task:4})[kind]||0;errors=Math.min(4,errors+1);}}
