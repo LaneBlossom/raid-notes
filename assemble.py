@@ -202,6 +202,7 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
     _links=(
         ('fixed','sched.html','cal','固定團','找固定隊友每週都能打的時間'),
         ('pool','pool.html','users','揪團','找誰同時有空，約一場出團'),
+        ('gear','bis-check.html','shield','BiS 健檢','檢查裝備能不能沿用'),
     )
     _shortcut_tiles=''.join(
         f'<section class="rn-home-group" aria-label="{label}捷徑">'
@@ -212,8 +213,8 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
     _note_start=('<section class="rn-home-search rn-home-note-start" id="home-note-search" aria-label="找副本或開空白筆記">'+
         _search.replace('>找副本</label>','>找副本／開空白筆記</label><small>排減傷、記站位</small>')+
         ''+'</section>')
-    _gear_link='<a class="rn-home-gear-link" href="bis-check.html">'+_ic('book')+'<span>BiS 健檢</span></a>'
-    _shortcuts='<aside id="rn-welcome" aria-labelledby="rn-welcome-title" hidden><h2 id="rn-welcome-title">第一次用 Raid Notes？</h2><p>建議先填個人資料並存好同步碼。換瀏覽器或裝置時，要用同一組同步碼才能登入同一身分。想先看看也可以。</p><div class="rng-links"><a href="me.html">設定個人資料</a><a href="#feature-guides">挑一個功能導覽</a><button id="rn-welcome-skip" type="button">先不用</button></div></aside>'+_note_start+'<div class="rn-home-quick-grid">'+_shortcut_tiles+'</div>'+_gear_link
+    _gear_link='<a class="rn-home-gear-link" href="bis-check.html">'+_ic('shield')+'<span>BiS 健檢</span></a>'
+    _shortcuts='<aside id="rn-welcome" aria-labelledby="rn-welcome-title" hidden><h2 id="rn-welcome-title">第一次來？</h2><p>先設定個人資料；換裝置時用同步碼登入。</p><div class="rng-links"><a href="me.html">設定個人資料</a><button id="rn-welcome-skip" type="button">先不用</button></div></aside>'+_note_start+'<div class="rn-home-quick-grid">'+_shortcut_tiles+'</div>'
     h=(h[:_search_a]+_shortcuts+h[_quick_end:]).replace('<!--RN_PORTAL_TOOLS-->',_tools,1)
     h=h.replace('</head>','<style>.ni[data-cat="team"]{--c:#f59e0b}.rn-team{text-decoration:none;color:inherit}.rn-team .ic{color:#f59e0b}'
       '.rn-dteam{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;text-decoration:none;color:var(--fg);border:1px solid color-mix(in srgb,#f59e0b 45%,var(--line));border-radius:12px;padding:10px 14px;margin:44px 0 10px}.rn-dteam+.rn-dteam{margin-top:0}.rn-dteam .ic{grid-row:span 2;width:1.6em;height:1.6em;color:#f59e0b}.rn-dteam small{color:var(--muted);font-size:.75rem}'
@@ -364,12 +365,15 @@ _LOGO=('<style>.gn-logo i,.logo>i{width:48px!important;height:34px!important;tra
        '@media (prefers-color-scheme:dark){html:not([data-theme]) .gn-logo i,html:not([data-theme]) .logo>i{filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}}</style>')
 _TOPNAV='<style>'+Path(W+'nav_shared.css').read_text(encoding='utf8')+'</style>'
 import glob as _g
-for _f in _g.glob(R+'*.html'):
-    _t=open(_f,encoding='utf8').read()
-    if 'img/brand/favicon' in _t: continue
-    _t=re.sub(r'(<head[^>]*>)',lambda m_:m_.group(1)+_BR,_t,count=1)
-    _t=_t.replace('</head>',_LOGO+_TOPNAV+'</head>',1) if '</head>' in _t else _LOGO+_t
-    open(_f,'w',encoding='utf8').write(_t)
+def _brand_pages():
+    for _f in _g.glob(R+'*.html'):
+        _t=open(_f,encoding='utf8').read()
+        if 'img/brand/favicon' in _t: continue
+        _nav='' if 'rn-dock-ready > :is' in _t else _TOPNAV
+        _t=re.sub(r'(<head[^>]*>)',lambda m_:m_.group(1)+_BR,_t,count=1)
+        _t=_t.replace('</head>',_LOGO+_nav+'</head>',1) if '</head>' in _t else _LOGO+_t
+        open(_f,'w',encoding='utf8').write(_t)
+_brand_pages()
 
 # Raid Notes shared design assets and designated visual roles (not a deployment step).
 for asset in ('guides.html','rn-first-visit.js','rn-guides.css'):
@@ -377,6 +381,7 @@ for asset in ('guides.html','rn-first-visit.js','rn-guides.css'):
 
 import rn_ui
 rn_ui.install(Path(W), Path(R))
+_brand_pages()  # rn_ui 產生的頁（時間軸筆記、我的筆記、回報）也要有全站 logo 與網站圖示
 
 # Keep only the generic Extreme blank timeline and the guide in public navigation.
 def hide_necron_public_link(h):
@@ -391,3 +396,7 @@ for _page in Path(R).glob("*.html"):
     _orig=_page.read_text(encoding="utf8")
     _clean=hide_necron_public_link(_orig)
     if _clean!=_orig: _page.write_text(_clean,encoding="utf8")
+
+# 全站用語統一成「時間軸筆記」（只改看得到的字，放最後）
+import terms
+terms.install(R)

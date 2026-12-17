@@ -34,6 +34,12 @@ CSS = r'''<style>
 .mn-it .mn-cd{grid-row:span 2;font:700 .72rem/1 ui-monospace,monospace;padding:5px 6px;border-radius:6px;background:color-mix(in srgb,#a855f7 16%,transparent);color:var(--fg);min-width:38px;text-align:center}
 .mn-it b{font-size:.9rem}.mn-it small{color:var(--muted);font-size:.74rem;grid-column:2/4}
 .mn-it .mn-tg{font-size:.7rem;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.rn-edited{display:inline-block;margin-inline-start:6px;padding:0 6px;border-radius:999px;font-size:.7rem;line-height:1.6;color:var(--fg);border:1px solid color-mix(in srgb,#a855f7 45%,transparent);white-space:nowrap}
+.mn-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.mn-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 10px 0;font-size:.88rem}
+.mn-go{display:inline-flex;align-items:center;min-height:32px;box-sizing:border-box;padding:5px 8px;border-radius:6px;border:1px solid var(--line);color:var(--fg);background:var(--chip,var(--surface));text-decoration:none;font:inherit}
+.mn-go:hover{border-color:color-mix(in srgb,#a855f7 45%,var(--line))}
+@media(max-width:650px){.mn-go{min-height:44px}}
 .mn-empty{color:var(--muted);font-size:.82rem;line-height:1.6;margin:2px 0;padding:6px 10px}
 .mn-soon{font-size:.72rem;color:var(--muted);margin:6px 10px 0}
 html[data-skin="pixel"] .mn-it,html[data-skin="pixel"] .mn-it .mn-cd{border-radius:0}
@@ -46,6 +52,55 @@ html[data-skin="pixel"] .mn-it,html[data-skin="pixel"] .mn-it .mn-cd{border-radi
 .rn-sync-actions,.rn-sync-conflict{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .rn-sync-conflict{padding:8px 0;border-top:1px solid var(--line)}.rn-sync-conflict strong{flex-basis:100%}
 @media(max-width:650px){.rn-note-sync-dialog button,[data-note-sync-open]{min-height:44px}}
+/* 入口頁「繼續上次」橫條 */
+.rns-catalog-continue .rn-resume-strip{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:0 0 14px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--rn-focus,var(--accent)) 55%,var(--rn-border,var(--line)));border-radius:10px;background:var(--rn-surface,var(--panel))}
+.rn-resume-text{flex:1 1 220px;min-width:0;margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.rn-resume-k{color:var(--rn-muted,var(--muted));font-weight:650;font-size:.88rem}
+.rn-resume-text b{font-size:1.05rem}.rn-resume-text small{color:var(--rn-muted,var(--muted));font-size:.85rem}
+.rns-catalog-continue .rn-resume-go{flex:none;text-decoration:none}
+/* 入口頁目錄：寫過的副本 */
+.rns-catalog li.rn-has-note{box-shadow:inset 3px 0 0 var(--rn-focus,var(--accent))}
+.rns-catalog .rn-note-meta{display:block;font-size:.78rem;font-weight:500;color:var(--rn-muted,var(--muted));line-height:1.35}
+.rns-catalog .rn-note-pick[hidden]{display:none}
+.rns-catalog.rn-mine-on .rn-timeline-cat{display:none!important}
+.rn-mine-list[hidden]{display:none}
+.rn-mine-list .rn-np-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:2px 16px}
+.rn-mine-foot{margin:10px 0 2px}
+/* 筆記清單列（入口頁「我的筆記」與懸浮面板共用） */
+.rn-np-list{list-style:none;margin:0;padding:0}
+.rn-np-row{display:grid;grid-template-columns:3.4em minmax(0,1fr) auto;align-items:center;gap:10px;min-height:48px;box-sizing:border-box;padding:6px 10px;border-radius:8px;color:var(--rn-text,var(--fg));text-decoration:none}
+.rn-np-row:hover{background:var(--rn-tab-hover,color-mix(in srgb,var(--fg) 9%,transparent))}
+.rn-np-row:focus-visible{outline:2px solid var(--rn-text,var(--fg));outline-offset:-2px}
+.rn-np-row.is-current{background:var(--rn-action-tint,var(--panel));box-shadow:inset 3px 0 0 var(--rn-focus,var(--accent))}
+.rn-np-code{font:700 .8rem/1 "Chakra Petch",ui-monospace,monospace;color:var(--rn-focus,var(--accent))}
+.rn-np-txt{min-width:0}.rn-np-txt b{display:block;font-weight:700;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rn-np-txt small{display:block;color:var(--rn-muted,var(--muted));font-size:.8rem;line-height:1.3}
+.rn-np-tag{font-size:.75rem;padding:1px 8px;border-radius:999px;border:1px solid var(--rn-tab-line,var(--line));color:var(--rn-muted,var(--muted));white-space:nowrap}
+/* 懸浮「我的筆記」面板 */
+.rn-np{position:fixed;z-index:62;top:var(--rn-nav-height,64px);right:0;bottom:0;width:min(380px,100vw);box-sizing:border-box;display:flex;flex-direction:column;background:var(--rn-surface,var(--panel));color:var(--rn-text,var(--fg));border-left:1px solid var(--rn-border,var(--line));box-shadow:-12px 0 32px rgb(0 0 0/.3)}
+.rn-np[hidden],.rn-np-scrim[hidden],.rn-np-search[hidden]{display:none}
+.rn-np-head{display:flex;align-items:center;gap:8px;padding:12px 12px 8px 16px}
+.rn-np-head h2{flex:1;margin:0;font-size:var(--rn-section-type,20px)}
+.rn-np-count{color:var(--rn-muted,var(--muted));font-size:.85rem;font-weight:650}
+.rn-np-close{width:40px;height:40px;display:grid;place-items:center;font:inherit;border-radius:var(--rn-radius-control,7px);border:1px solid var(--rn-tab-line,var(--line));background:transparent;color:inherit;cursor:pointer}
+.rn-np-close:hover{background:var(--rn-tab-hover)}.rn-np-close:focus-visible{outline:2px solid var(--rn-text,var(--fg));outline-offset:2px}
+.rn-np-search{margin:0 16px 8px;min-height:40px;box-sizing:border-box;padding:6px 10px;font:inherit;border-radius:var(--rn-radius-control,7px);border:1px solid var(--rn-tab-line,var(--line));background:transparent;color:inherit}
+.rn-np-body{flex:1;overflow:auto;overscroll-behavior:contain;padding:0 8px 8px}
+.rn-np-sec{margin:8px 10px 4px;font-size:.75rem;font-weight:700;letter-spacing:.04em;color:var(--rn-muted,var(--muted))}
+.rn-np-empty{margin:8px 10px;color:var(--rn-muted,var(--muted))}
+.rn-np-foot{display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--rn-border,var(--line))}
+.rn-np-foot a{flex:1;justify-content:center;text-decoration:none}
+body a.rns-rail[aria-expanded="true"]{background:var(--rn-tab-on-bg);border-color:var(--rn-tab-on-bg);color:var(--rn-tab-on-fg)}
+.rn-np-scrim{display:none}
+@media(max-width:650px){
+ .rn-np{top:auto;left:0;width:auto;height:76dvh;border-left:0;border-top:1px solid var(--rn-border,var(--line));border-radius:14px 14px 0 0;box-shadow:0 -12px 32px rgb(0 0 0/.45)}
+ .rn-np-scrim{display:block;position:fixed;inset:0;z-index:61;background:rgb(0 0 0/.45)}
+ .rn-np-row{min-height:52px}.rn-np-close{width:44px;height:44px}.rn-np-search{min-height:44px}
+}
+/* 筆記頁起步提示（取代「尚未編輯」那段說明） */
+.rn-start-hint{margin:0 0 10px;padding:8px 12px;border-left:3px solid var(--rn-focus,var(--accent));border-radius:0 8px 8px 0;background:var(--rn-action-tint,var(--panel));color:var(--rn-text,var(--fg));font-size:15px}
+.rn-start-hint[hidden]{display:none}
+body.rn-has-start-hint .blanknote{display:none}
 </style>'''
 
 
@@ -92,6 +147,7 @@ function resumeLinks(){
   if(!host)return;
   var last=P.find(function(x){return x.h===allViews.last}),link=host.querySelector('.rn-resume-link');
   var saved=scope&&scope.startsWith('acct:')&&allViews.saved&&/^[a-f0-9]{36}$/.test(allViews.saved.id)&&typeof allViews.saved.title==='string'?allViews.saved:null;
+  if(host.classList.contains('rns-catalog-continue')){resumeStrip(host,last,saved,allViews);return;}
   if(!last&&!saved){link?.remove();return;}
   if(!link){link=document.createElement('a');link.className='rn-resume-link';host.append(link);}
   var title='回到上次看的筆記：'+(saved?saved.title:(g('rn-note-title:'+(g('rn-note-sync-owner')||'device')+':'+last.k)||last.n)),href=saved?'note-share.html?note='+saved.id:last.h;
@@ -113,29 +169,122 @@ function fill(box){
     var empty=box.parentElement.querySelector('.rns-library-empty');if(empty)empty.hidden=box.childElementCount>0||box.getAttribute('aria-busy')==='true';
     return;
   }
-  var canonical=false;
-  var ms=mine(),ts=teams(),h='';
-  h+='<div class="mn-sec"><h4><i class="ic ic-users"></i>團隊筆記</h4>';
-  if(ts.length){ts.forEach(function(x){var slot=x.m.slot==='SUB'?'替補':x.m.slot,role=/^(MT|ST|H[12]|D[1-4])$/.test(x.m.slot)?'#'+x.m.slot.toLowerCase():'';
-    h+=x.p?'<a class="mn-it" href="'+x.p.h+role+'"><span class="mn-cd">'+esc(x.p.c)+'</span><b>'+esc(x.t.name)+'</b><span class="mn-tg">'+esc(slot)+(x.m.job?' '+esc(x.m.job):'')+'</span><small>'+esc(x.p.n)+'</small></a>'
-      :'<a class="mn-it" href="sched.html"><span class="mn-cd">—</span><b>'+esc(x.t.name)+'</b><span class="mn-tg">'+esc(slot)+'</span><small>還沒選要打的副本</small></a>'});
-    h+='<p class="mn-soon">團隊共用編輯（團長排好、每人看到自己的職位）準備中，目前先連到這團要打的小抄。</p>'}
-  else h+='<p class="mn-empty">還沒加入團隊。到<a href="sched.html">團練</a>建團或用邀請連結加入，這裡就會列出來。</p>';
-  h+='</div><div class="mn-sec"><h4><i class="ic ic-user"></i>這台瀏覽器的筆記</h4>';
-  if(ms.length)(canonical?ms:ms.slice(0,12)).forEach(function(x){h+='<div class="mn-row"><a class="mn-it" href="'+x.p.h+(x.role!=='team'?'#'+x.role:'')+'"><span class="mn-cd">'+esc(x.p.c)+'</span><b>'+esc(x.p.n)+'</b><span class="mn-tg">'+(SL[x.role]||'全隊')+'</span><small>'+esc(x.bits.join('・'))+(x.t?'・'+ago(x.t):'')+'</small></a>'+(canonical?'':'<button type="button" class="mn-del" data-del="'+x.p.k+'" title="刪除這份筆記">&times;</button>')+'</div>'});
-  else h+='<p class="mn-empty">還沒有編輯過的筆記。打開任一副本的小抄按「編輯減傷」，改過的就會出現在這裡（常用的排前面）。</p>';
-  if(!canonical)h+='<p class="mn-soon">按 &times; 可以刪除；未啟用同步時，筆記只存在這台瀏覽器。'+(new URLSearchParams(location.search).has("demo")||location.pathname.endsWith("/m8s-tour.html")?"":' <button type="button" data-note-sync-open>筆記同步</button>')+'</p>';
-  h+='</div>';
+  // 首頁：一份清單（跟「我的筆記」頁同一批本機原稿、同樣的自訂名稱），刪除、改名都到「我的筆記」頁做
+  var ms=mine(),ts=teams(),rows='',h,demo=new URLSearchParams(location.search).has("demo")||location.pathname.endsWith("/m8s-tour.html");
+  var owner=g('rn-note-sync-owner')||'device';
+  ms.slice(0,5).forEach(function(x){
+    rows+='<li><a class="mn-it" href="'+x.p.h+(x.role!=='team'&&Object.hasOwn(SL,x.role)?'#'+x.role:'')+'"><span class="mn-cd">'+esc(x.p.c)+'</span><b>'+esc(g('rn-note-title:'+owner+':'+x.p.k)||x.p.n)+'</b><span class="mn-tg">'+(SL[x.role]||'全隊')+'</span><small>'+esc(x.bits.join('・'))+(x.t?'・'+ago(x.t):'')+'</small></a></li>'});
+  ts.forEach(function(x){if(!x.p)return;var slot=x.m.slot==='SUB'?'替補':x.m.slot,role=/^(MT|ST|H[12]|D[1-4])$/.test(x.m.slot)?'#'+x.m.slot.toLowerCase():'';
+    rows+='<li><a class="mn-it" href="'+x.p.h+role+'"><span class="mn-cd">'+esc(x.p.c)+'</span><b>'+esc(x.p.n)+'</b><span class="mn-tg">'+esc(slot)+(x.m.job?' '+esc(x.m.job):'')+'</span><small>固定團「'+esc(x.t.name)+'」要打的副本</small></a></li>'});
+  if(!rows)h='<div class="mn-sec mn-one"><p class="mn-empty">還沒有筆記。</p><div class="mn-foot"><a class="mn-go" href="timeline-notes.html">選副本開始寫</a></div></div>';
+  else h='<div class="mn-sec mn-one"><ul class="mn-list">'+rows+'</ul><div class="mn-foot"><a class="mn-go" href="note-share.html?mine=1">全部筆記</a>'+(demo?'':'<button type="button" data-note-sync-open>筆記同步</button>')+'</div></div>';
   box.innerHTML=h}
 function del(k){try{Object.keys(localStorage).filter(function(x){return x.indexOf(k)===0}).forEach(function(x){localStorage.removeItem(x)})}catch(e){}
   try{var q=indexedDB.open('raid-notes',1);q.onsuccess=function(){try{q.result.transaction('imgs','readwrite').objectStore('imgs').delete(k+'img')}catch(e){}}}catch(e){}}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.mn-del');if(!b)return;e.preventDefault();e.stopPropagation();
   if(!b.classList.contains('arm')){document.querySelectorAll('.mn-del.arm').forEach(function(x){x.classList.remove('arm');x.innerHTML='&times;'});b.classList.add('arm');b.textContent='確定刪除？';return}
   del(b.dataset.del);dispatchEvent(new CustomEvent("rn-note-delete",{detail:b.dataset.del}));all();if(location.pathname.indexOf(P.filter(function(p){return p.k===b.dataset.del})[0].h)>=0)location.reload()},true);
-function all(){document.querySelectorAll('.mn-body,[data-rn-local-notes]').forEach(fill);resumeLinks()}
+// 副本選單與時間軸筆記入口：自己編輯過的副本加「已編輯」，沒編輯的不另外標
+function markEdited(){var ed={};mine().forEach(function(x){ed[x.p.h]=1});
+  document.querySelectorAll('.gn-lk a,.lk a').forEach(function(a){if(a.closest('.rns-catalog'))return;var h=(a.getAttribute('href')||'').split('#')[0],on=!!ed[h],tag=a.parentElement.querySelector('.rn-edited[data-for="'+h+'"]');
+    if(on&&!tag){tag=document.createElement('span');tag.className='rn-edited';tag.dataset.for=h;tag.textContent='已編輯';a.after(tag)}else if(!on&&tag)tag.remove()})}
+
+function titleOf(p){return g('rn-note-title:'+(g('rn-note-sync-owner')||'device')+':'+p.k)||p.n}
+function full(p){var t=titleOf(p);return t.indexOf(p.c)===0?t:p.c+' '+t}
+function metaOf(x){return x.bits.filter(function(b){return b.indexOf('底稿')!==0}).concat(x.t?[ago(x.t)]:[]).join('・')}
+function mk(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+// 入口頁「繼續上次」：一條橫條，右邊一個按鈕
+function resumeStrip(host,last,saved,views){
+  if(!last&&!saved){if(host.firstChild)host.replaceChildren();return}
+  var href=saved?'note-share.html?note='+saved.id:last.h,name=saved?saved.title:full(last);
+  var meta=saved?'收藏':[SL[g(last.k+'role')||'team']||'全隊',views.views&&views.views[last.h]?ago(views.views[last.h]):''].filter(Boolean).join('・');
+  var box=host.querySelector('.rn-resume-strip');
+  if(!box){box=mk('div','rn-resume-strip');var t=mk('p','rn-resume-text');t.append(mk('span','rn-resume-k','繼續上次'),mk('b'),mk('small'));
+    var go=mk('a','rn-ui-button rn-ui-primary rn-resume-go','繼續');box.append(t,go);host.replaceChildren(box)}
+  box.querySelector('b').textContent=name;box.querySelector('small').textContent=meta;
+  var go=box.querySelector('a');if(go.getAttribute('href')!==href)go.href=href;go.setAttribute('aria-label','繼續上次：'+name);
+}
+function noteRow(x,cur){var a=mk('a','rn-np-row'+(cur?' is-current':''));a.href=x.p.h+(x.role!=='team'&&Object.hasOwn(SL,x.role)?'#'+x.role:'');
+  if(cur)a.setAttribute('aria-current','page');
+  var txt=mk('span','rn-np-txt');txt.append(mk('b',null,titleOf(x.p)),mk('small',null,metaOf(x)));
+  a.append(mk('span','rn-np-code',x.p.c),txt,mk('span','rn-np-tag',SL[x.role]||'全隊'));return a}
+// 入口頁目錄（3B）：寫過的副本直接標進度；分類頁籤最後多一個「我的筆記」
+function enhanceCatalog(){
+  var cat=document.querySelector('.rns-catalog'),f=cat&&cat.querySelector('.rns-catalog-filters');if(!f)return;
+  var ms=mine(),by={};ms.forEach(function(x){by[x.p.h]=x});
+  cat.querySelectorAll('.rn-edited').forEach(function(t){t.remove()}); // 從頂欄面板複製來的小標籤；這裡改用進度文字
+  cat.querySelectorAll('.rn-timeline-cat li').forEach(function(li){
+    var a=li.querySelector('.gn-lk a,.lk a'),h=a&&(a.getAttribute('href')||'').split('#')[0],x=by[h],m=li.querySelector('.rn-note-meta');
+    li.classList.toggle('rn-has-note',!!x);
+    if(x){if(!m){m=mk('small','rn-note-meta');(li.querySelector('.gn-nm,.nm')||a.parentElement).append(m)}var t=metaOf(x);if(m.textContent!==t)m.textContent=t}else if(m)m.remove();
+    if(!li.querySelector('[data-note-pick]')){var slot=mk('span','rn-note-pick');slot.dataset.notePick='';slot.hidden=true;li.append(slot)} // 預留：之後「選哪一份／新增一份」
+  });
+  var tab=f.querySelector('.rn-mine-tab'),list=cat.querySelector('.rn-mine-list');
+  if(!ms.length){if(tab){if(tab.getAttribute('aria-pressed')==='true'){var first=f.querySelector('button');first&&first.click()}tab.remove();list&&list.remove()}return}
+  if(!tab){
+    tab=mk('button','rn-ui-button rn-ui-secondary rn-mine-tab');tab.type='button';tab.setAttribute('aria-pressed','false');f.append(tab);
+    list=mk('div','rn-mine-list');list.hidden=true;f.after(list);
+    tab.addEventListener('click',function(){if(tab.getAttribute('aria-pressed')==='true')return;
+      f.querySelectorAll('button:not(.rn-mine-tab)').forEach(function(b){b.setAttribute('aria-pressed','false')});
+      tab.setAttribute('aria-pressed','true');cat.classList.add('rn-mine-on');list.hidden=false});
+    f.querySelectorAll('button:not(.rn-mine-tab)').forEach(function(b){b.addEventListener('click',function(){tab.setAttribute('aria-pressed','false');cat.classList.remove('rn-mine-on');list.hidden=true},true)});
+  }
+  tab.textContent='我的筆記 '+ms.length;tab.setAttribute('aria-label','我的筆記，'+ms.length+' 份');
+  var ul=mk('ul','rn-np-list');ms.forEach(function(x){var li=mk('li');li.append(noteRow(x));ul.append(li)});
+  var foot=mk('div','rn-mine-foot'),all=mk('a','rn-ui-button rn-ui-secondary','管理全部筆記');all.href='note-share.html?mine=1';foot.append(all);
+  list.replaceChildren(ul,foot);
+}
+// 右側懸浮「我的筆記」：展開成快速切換面板（只列這台瀏覽器的筆記；沒有 JS 時仍是連到我的筆記頁的連結）
+var panel=null;
+function notesPanel(){
+  var btn=document.querySelector('a.rns-rail');if(!btn||btn.dataset.rnPanel)return;btn.dataset.rnPanel='1';
+  var here=location.pathname.split('/').pop();
+  panel=mk('aside','rn-np');panel.id='rnNotesPanel';panel.hidden=true;panel.setAttribute('role','dialog');panel.setAttribute('aria-labelledby','rnNotesPanelTitle');
+  var scrim=mk('div','rn-np-scrim');scrim.hidden=true;
+  var head=mk('div','rn-np-head'),h=mk('h2',null,'我的筆記');h.id='rnNotesPanelTitle';var count=mk('span','rn-np-count');
+  var x=mk('button','rn-np-close');x.type='button';x.setAttribute('aria-label','關閉');x.innerHTML='<span aria-hidden="true">&#10005;</span>';head.append(h,count,x);
+  var search=mk('input','rn-np-search');search.type='search';search.placeholder='搜尋副本或名稱';search.setAttribute('aria-label','搜尋筆記');
+  var body=mk('div','rn-np-body'),foot=mk('div','rn-np-foot');
+  var nw=mk('a','rn-ui-button rn-ui-secondary','開新筆記');nw.href='timeline-notes.html';var mg=mk('a','rn-ui-button rn-ui-secondary','管理全部筆記');mg.href='note-share.html?mine=1';foot.append(nw,mg);
+  panel.append(head,search,body,foot);document.body.append(scrim,panel);
+  btn.setAttribute('role','button');btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-controls','rnNotesPanel');
+  function draw(){
+    var ms=mine(),q=search.value.trim().toLowerCase();count.textContent=ms.length+' 份';search.hidden=ms.length<=8;if(search.hidden)q='';
+    body.replaceChildren();
+    if(!ms.length){body.append(mk('p','rn-np-empty','還沒有筆記。'));return}
+    var cur=ms.filter(function(x){return x.p.h===here}),rest=ms.filter(function(x){return x.p.h!==here||q}).filter(function(x){return !q||(x.p.c+' '+titleOf(x.p)+' '+x.p.n).toLowerCase().indexOf(q)>=0});
+    function sec(label,items,isCur){if(!items.length)return;body.append(mk('h3','rn-np-sec',label));var ul=mk('ul','rn-np-list');items.forEach(function(x){var li=mk('li');li.append(noteRow(x,isCur));ul.append(li)});body.append(ul)}
+    if(q){sec('搜尋結果',rest,false);if(!rest.length)body.append(mk('p','rn-np-empty','找不到「'+search.value.trim()+'」'))}
+    else{sec('目前開著',cur,true);sec('最近編輯',rest,false)}
+  }
+  function set(on){panel.hidden=scrim.hidden=!on;btn.setAttribute('aria-expanded',String(on));
+    if(on){search.value='';draw();(search.hidden?panel.querySelector('.rn-np-row,.rn-np-foot a'):search).focus()}else btn.focus()}
+  btn.addEventListener('click',function(e){e.preventDefault();set(panel.hidden)});
+  btn.addEventListener('keydown',function(e){if(e.key===' '){e.preventDefault();set(panel.hidden)}});
+  x.onclick=scrim.onclick=function(){set(false)};search.oninput=draw;
+  panel.addEventListener('keydown',function(e){
+    if(e.key==='Escape'){e.preventDefault();set(false);return}
+    if(e.key!=='Tab'||!matchMedia('(max-width:650px)').matches)return; // 手機是全螢幕底部面板：焦點留在面板內
+    var f=[].filter.call(panel.querySelectorAll('a,button,input:not([hidden])'),function(n){return n.offsetParent});if(!f.length)return;
+    if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&document.activeElement===f[f.length-1]){e.preventDefault();f[0].focus()}});
+  panel.redraw=draw;
+}
+// 筆記頁：還沒排過時，在時間軸上方的工具列下放一行起步提示
+function startHint(){
+  var eb=document.getElementById('edit-btn'),entry=document.querySelector('.rn-edit-entry'),here=location.pathname.split('/').pop(),p=P.find(function(x){return x.h===here});
+  if(!eb||!entry||!p||!document.querySelector('.blanknote'))return;
+  var c=null;try{c=JSON.parse(g(p.k+'custom')||'null')}catch(e){}
+  var used=c&&['rows','press','notes','pos','tags','party'].some(function(k){return c[k]&&Object.keys(c[k]).length})||c&&c.strat;
+  var show=!used&&g(p.k+'tpl')!=='author'&&eb.getAttribute('aria-pressed')!=='true',hint=document.getElementById('rn-start-hint');
+  if(show&&!hint){hint=mk('p','rn-start-hint','還沒排減傷。先按「編輯減傷」，從第一招開始填。');hint.id='rn-start-hint';entry.after(hint)}
+  if(hint)hint.hidden=!show;document.body.classList.toggle('rn-has-start-hint',show);
+  if(!eb.dataset.rnHint){eb.dataset.rnHint='1';new MutationObserver(startHint).observe(eb,{attributes:true,attributeFilter:['aria-pressed']})}
+}
+function all(){document.querySelectorAll('.mn-body,[data-rn-local-notes]').forEach(fill);resumeLinks();markEdited();if(typeof document.querySelector!=='function')return;enhanceCatalog();notesPanel();if(panel&&!panel.hidden)panel.redraw();startHint()}
 recordNote();all();
 addEventListener('pageshow',all);addEventListener('storage',all);addEventListener('rn-user-changed',all);
 addEventListener('rn-notes-changed',all);addEventListener('rn-notes-synced',all);addEventListener('rn-shelf-ready',all);
+if(document.readyState!=='complete')addEventListener('load',all);
 })();
 </script>'''.replace('__PAGES__', json.dumps(PAGES, ensure_ascii=False))
 

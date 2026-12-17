@@ -54,7 +54,7 @@ def merge_timeline_nav(html):
         html=html[:matches[0].start()]+f'<details class="{prefix}dc rn-timeline-mobile"><summary><i class="ic ic-book" aria-hidden="true"></i><span class="{prefix}nzh">時間軸筆記</span><span class="{prefix}nen" aria-hidden="true">NOTES</span></summary><div class="rn-timeline-mobile-groups">{inner}</div></details>'+html[matches[-1].end():]
         html=html.replace(f'<ul class="{prefix}nav" aria-label="副本分類">',f'<ul class="{prefix}nav" aria-label="網站導覽">',1)
     # Adapt the two header templates by their existing menu state class.
-    return order_notes_navigation(timeline_directory_link(timeline_tabs(timeline_hover(html))))
+    return timeline_entry_links(order_notes_navigation(timeline_tabs(timeline_hover(html))))
 
 
 def order_notes_navigation(html):
@@ -85,6 +85,33 @@ def order_notes_navigation(html):
     if team and mine and team.start()<mine.start():
         html=html[:team.start()]+mine[0]+html[team.start():mine.start()]+html[mine.end():]
     return html.replace('class="rn-timeline-mobile-groups"', 'class="rn-timeline-mobile-groups" data-order="rn-notes-order-v1"',1)
+
+
+def timeline_entry_links(html):
+    """「時間軸筆記」本身就是入口頁連結；展開只列副本，不另放「入口頁」按鈕。"""
+    if 'rn-timeline-mobile-link' in html:
+        return html
+    for p in ('gn-',''):
+        # 桌機頂欄：按鈕改成連結，保留展開狀態給滑過與鍵盤用
+        html=re.sub(r'(<li class="'+p+r'ni rn-timeline-nav" data-cat="timeline">)<button type="button" class="'+p+r'nb"( aria-expanded="false" aria-controls="[^"]+">.*?)</button>',
+                    lambda m:m[1]+'<a class="'+p+'nb" href="timeline-notes.html"'+m[2]+'</a>',html,count=1,flags=re.S)
+        # 手機選單：名稱是連結，右側小按鈕展開副本清單
+        head=('<details class="'+p+'dc rn-timeline-mobile"><summary><i class="ic ic-book" aria-hidden="true"></i><span class="'+p+'nzh">時間軸筆記</span>'
+              '<span class="'+p+'nen" aria-hidden="true">NOTES</span></summary>')
+        i=html.find(head)
+        if i<0:
+            continue
+        depth=0;end=None
+        for t in re.finditer(r'</?details\b[^>]*>',html[i:]):
+            depth+=(-1 if t[0].startswith('</') else 1)
+            if not depth:
+                end=i+t.end();break
+        inner=html[i+len(head):end-len('</details>')]
+        html=(html[:i]+'<div class="'+p+'dc rn-timeline-mobile">'
+              '<a class="rn-timeline-mobile-link" href="timeline-notes.html"><i class="ic ic-book" aria-hidden="true"></i><b>時間軸筆記</b><small>排減傷、記站位</small></a>'
+              '<details class="rn-timeline-mobile-more"><summary aria-label="列出副本"><span class="rn-chev" aria-hidden="true"></span></summary>'
+              +inner+'</details></div>'+html[end:])
+    return html
 
 
 def timeline_directory_link(html):
@@ -119,11 +146,15 @@ def timeline_hover(html):
        }}
      }},150);
    }});
-   b.addEventListener('click',function(){{
+   /* 「時間軸筆記」本身是連到入口頁的連結：點了就走，不在這裡開關選單 */
+   n.addEventListener('focusin',function(e){{
+     if(e.target!==b||!b.matches(':focus-visible'))return;
      clearTimeout(timer);
-     if(!n.classList.contains('{state}'))open(n);
-     else if(!preview)close();
-     preview=false;
+     if(!n.classList.contains('{state}')){{preview=true;open(n)}}
+   }});
+   b.addEventListener('keydown',function(e){{
+     if(e.key!=='ArrowDown')return;e.preventDefault();open(n);
+     var t=n.querySelector('[role="tab"][aria-selected="true"]');if(t)t.focus();
    }});
  }}else{{{start}}}''',1)
     return html.replace("if(hover){n.addEventListener('mouseenter'",skip)
@@ -346,6 +377,11 @@ def shared_note_view(html, source, output):
     # A read-only visit cannot initialise legacy synchronisation or an editable sheet.
     assert page.count(EDIT_JS)==1 and page.count(SYNC_JS)==1
     page=page.replace(EDIT_JS,'',1).replace(SYNC_JS,'',1)
+    # 我的筆記空狀態給下一步（只加連結，不動清單與刪除邏輯）
+    empty_next=('<script>addEventListener("rn-shelf-ready",function(){var p=document.querySelector(".rns-library-empty");'
+                'if(!p||p.querySelector("a"))return;var a=document.createElement("a");a.href="timeline-notes.html";'
+                'a.className="rn-ui-button rn-ui-secondary rns-empty-next";a.textContent="選副本開始寫";p.append(document.createElement("br"),a)})</script>')
+    page=page.replace('</body>',empty_next+'</body>',1)
     return re.sub(r'(?m)^[ \t]+$', '', merge_timeline_nav(page))
 
 

@@ -5,10 +5,29 @@
   const launch=el("button","rn-mit-launch","貼文字排減傷");launch.type="button";launch.id="rn-mit-text";launch.setAttribute("aria-haspopup","dialog");
   const editButton=document.getElementById("edit-btn"),displayControls=editButton?.closest(".controls");
   if(displayControls&&editButton){
+    // 工具列放在時間軸正上方（編輯面板之前），捲動時黏在頂欄下；「編輯減傷」是主按鈕
     const entry=el("section","rn-edit-entry");entry.setAttribute("aria-label","減傷筆記");
-    const header=el("div","rn-edit-entry-label");header.append(el("strong",null,"減傷筆記"),el("small",null,"貼整段排程，或逐招手動編輯"));
-    const methods=el("div","rn-edit-entry-actions");methods.append(launch,editButton);
-    entry.append(header,methods);displayControls.before(entry);
+    const slot=el("div","rn-edit-entry-slot");slot.dataset.notePicker="";slot.hidden=true; // 預留：之後「選哪一份／新增一份」
+    const methods=el("div","rn-edit-entry-actions");methods.append(editButton,launch);
+    entry.append(slot,methods);
+    const target=document.getElementById("edbar")||document.getElementById("tl");
+    (target&&target.parentElement===displayControls.parentElement?target:displayControls).before(entry);
+    const header=document.querySelector("body > header.gn, header.gn");
+    // 黏在「頂欄」和「顯示設定列」（兩者本來就會黏住）的下緣，不互相蓋住
+    let queued=false;
+    const stick=()=>{queued=false;let top=0;
+      for(const box of [header,displayControls]){if(!box)continue;const s=getComputedStyle(box);if(s.position!=="sticky"&&s.position!=="fixed")continue;const r=box.getBoundingClientRect();if(r.bottom>0&&r.top<=parseFloat(s.top||"0")+1)top=Math.max(top,r.bottom);}
+      entry.style.setProperty("--rn-edit-top",Math.round(top+6)+"px")};
+    const later=()=>{if(!queued){queued=true;requestAnimationFrame(stick)}};
+    stick();addEventListener("resize",later);addEventListener("scroll",later,{passive:true});header?.addEventListener("transitionend",later);
+    // 分享連結由別的模組插在編輯鈕後面；移到最後，讓 Tab 順序和畫面順序一致
+    const tail=()=>{const share=document.getElementById("rn-share-link");if(share&&share.parentElement===methods&&methods.lastElementChild!==share)methods.append(share)};
+    new MutationObserver(tail).observe(methods,{childList:true});tail();
+    // 還沒選視角時，原本的點擊會捲到「開始前先設定一下」；這裡再把焦點移到第一個選項，鍵盤和讀屏也能直接選
+    editButton.addEventListener("click",()=>{setTimeout(()=>{
+      const setup=document.getElementById("setup");
+      if(editButton.getAttribute("aria-pressed")!=="true"&&setup&&!setup.classList.contains("mini"))setup.querySelector("button")?.focus({preventScroll:true});
+    },0)});
   }else anchor.before(launch);
   const dialog=el("dialog","rn-mit-dialog");dialog.setAttribute("aria-labelledby","rn-mit-title");document.body.append(dialog);
   const title=el("h2",null,"貼文字排減傷");title.id="rn-mit-title";

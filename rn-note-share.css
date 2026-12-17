@@ -57,4 +57,15 @@ body a.rns-rail.rn-ui-button:hover{background:var(--rn-action-tint);border-color
 body.rns-view .rns-catalog-filters button.rn-ui-button[aria-pressed=true]{background:var(--rn-action-tint);border-color:var(--rn-focus)}
 .rns-catalog :is(.gn-cols,.cols){display:grid;align-items:start}
 .rns-catalog-continue:empty{display:none}
+/* 整列可點：副本名稱與標籤都通往第一個連結；其他連結（如攻略整合）仍可單獨點 */
+.rns-catalog li{position:relative;border-radius:8px;min-height:44px}
+.rns-catalog li .gn-lk a:first-child::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.rns-catalog li .gn-lk a+a{position:relative;z-index:1}
+.rns-catalog li:hover{background:color-mix(in srgb,var(--rn-focus) 8%,transparent)}
+.rns-catalog li:has(a:first-child:focus-visible){outline:2px solid var(--rn-focus);outline-offset:1px}
 @media(max-width:650px){body a.rns-rail.rn-ui-button{min-height:44px}}
+
+/* 時間軸筆記入口與我的筆記：跟固定團／揪團同一個版寬（置中，最寬 1180px）；閱讀分享時間軸不受影響 */
+body.rns-library-page #rnsMain{box-sizing:border-box;width:100%;max-width:1180px;margin-inline:auto;padding-inline:14px}
+/* 入口頁（3B）：目錄本身就是說明，不再放一行介紹 */
+#rnsMain > .rns-library-title + .rn-ui-help:has(+ .rns-catalog-continue){display:none}
