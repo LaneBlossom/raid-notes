@@ -27,7 +27,7 @@ CSS = r'''<style>
 .mn-sec h4{margin:0 0 6px;font-size:.8rem;letter-spacing:.06em;color:var(--muted);display:flex;align-items:center;gap:6px}
 .mn-sec h4 .ic{color:#a855f7}
 .mn-it{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;text-decoration:none;color:var(--fg);padding:7px 10px;border-radius:10px;border:1px solid transparent}
-.rn-resume-link{display:block;width:fit-content;margin-top:8px;color:var(--accent,var(--fg));font-weight:700;font-size:.88rem}.rn-resume-note{display:block;font-size:.74rem;color:var(--muted);white-space:normal}.mn-row{display:flex;align-items:center;gap:4px}.mn-row .mn-it{flex:1;min-width:0}
+.rn-account-versions{display:flex;flex-wrap:wrap;gap:3px 5px;width:100%;min-width:0}.rn-account-versions a{max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rn-resume-link{display:block;width:fit-content;margin-top:8px;color:var(--accent,var(--fg));font-weight:700;font-size:.88rem}.rn-resume-note{display:block;font-size:.74rem;color:var(--muted);white-space:normal}.mn-row{display:flex;align-items:center;gap:4px}.mn-row .mn-it{flex:1;min-width:0}
 .mn-del{all:unset;cursor:pointer;flex:none;font-size:1rem;line-height:1;color:var(--muted);padding:4px 7px;border-radius:8px;opacity:.55}.mn-del:hover{opacity:1;color:#dc2626;background:color-mix(in srgb,#dc2626 10%,transparent)}
 .mn-del.arm{opacity:1;font-size:.72rem;font-weight:700;color:#fff;background:#dc2626}
 .mn-it:hover{background:color-mix(in srgb,#a855f7 10%,transparent);border-color:color-mix(in srgb,#a855f7 35%,transparent)}
@@ -79,23 +79,60 @@ function resumeScope(){
 function recordNote(){
   var here=location.pathname.split('/').pop(),scope=resumeScope(),p=P.find(function(x){return x.h===here});
   var q=new URLSearchParams(location.search);
-  if(!scope||scope==='guest'&&initialScope!==scope||!p||!document.getElementById('tl')||q.has('demo')||q.has('tour')||q.has('qa')||q.has('noStats')||q.has('gearDemo'))return;
+  if(!scope||scope==='guest'&&initialScope!==scope||!p||!document.getElementById('tl')||q.has('demo')||q.has('tour')||q.has('preview')||q.has('qa')||q.has('noStats')||q.has('gearDemo'))return;
   try{
     var k='rn-resume:'+scope,previous=JSON.parse(g(k)||'{}'),views=previous.views&&typeof previous.views==='object'?previous.views:{};
     views[p.h]=Date.now();localStorage.setItem(k,JSON.stringify({last:p.h,views:views}));
   }catch(e){}
 }
-var initialScope=resumeScope();
+var initialScope=resumeScope(),versionsScope=null,versions=null,versionsAt=0,versionFlight=null;
+function versionsAuth(){
+  try{var me=JSON.parse(g('raid-notes-sched')||'null')?.me;return typeof me?.code==='string'?me.code:null}catch(e){return null}
+}
+function loadVersions(){
+  var auth=versionsAuth(),scope=resumeScope();
+  if(!auth||!scope||scope==='guest')return;
+  if(versionsScope===scope&&(versionFlight||Date.now()-versionsAt<60000))return;
+  versionsScope=scope;versions=null;versionsAt=0;
+  var local=['localhost','127.0.0.1'].includes(location.hostname);
+  var base=local?'http://127.0.0.1:8765':'https://raid-notes-api.laneblossom-dev.workers.dev';
+  var req=fetch(base+'/api/saved-note-shares',{headers:{Authorization:'Bearer '+auth},credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'})
+    .then(function(r){if(!r.ok)throw Error('saved notes');return r.json()})
+    .then(function(data){
+      if(versionFlight!==req||versionsAuth()!==auth||resumeScope()!==scope)return;
+      versions=Array.isArray(data.notes)?data.notes.filter(function(n){return /^[a-f0-9]{36}$/.test(n?.id)&&typeof n.title==='string'&&typeof n.duty==='string'}):[];
+      versionsAt=Date.now();resumeLinks();
+    }).catch(function(){}).finally(function(){if(versionFlight===req)versionFlight=null});
+  versionFlight=req;
+}
+function attachVersions(a,p,scope){
+  if(!a.closest('.gn-lk'))return;
+  var old=a.parentElement.querySelector('.rn-account-versions');
+  var list=scope&&versionsScope===scope&&versions?versions.filter(function(n){return n.duty.replace(/-blank$/,'')===p.id}):[];
+  if(!list.length){old?.remove();return;}
+  var signature=JSON.stringify(list.map(function(n){return [n.id,n.title]}));
+  if(old?.dataset.signature===signature)return;
+  old?.remove();
+  var group=document.createElement('span');group.className='rn-account-versions';group.dataset.signature=signature;
+  group.setAttribute('aria-label','這個副本的帳號筆記');
+  list.slice(0,3).forEach(function(n){
+    var link=document.createElement('a');link.href='note-share.html?note='+n.id;link.title=n.title;link.textContent=n.title;group.append(link);
+  });
+  if(list.length>3){var all=document.createElement('a');all.href='note-share.html?mine=1';all.textContent='查看全部';group.append(all);}
+  a.after(group);
+}
+
 function resumeLinks(){
   var scope=resumeScope(),allViews={};if(scope){try{allViews=JSON.parse(g('rn-resume:'+scope)||'{}')||{}}catch(e){}}
   var notes=mine().sort(function(a,b){return ((allViews.views||{})[b.p.h]||0)-((allViews.views||{})[a.p.h]||0)||b.t-a.t});
   var host=document.getElementById('home-note-search');
   var nav=document.querySelectorAll('.gn a[href],.gn-drawer a[href],#home-note-search a[href]');
   nav.forEach(function(a){
-    if(a.classList.contains('rn-resume-link'))return;
+    if(a.classList.contains('rn-resume-link')||a.closest('.rn-account-versions'))return;
     var original=a.dataset.rnResumeOriginal||a.getAttribute('href');
     var p=P.find(function(x){return x.h===original&&!x.n.includes('（版主筆記）')});
     if(!p)return;
+    attachVersions(a,p,scope);
     var saved=notes.find(function(x){return x.p.id===p.id});
     var badge=a.querySelector('.rn-resume-note');
     var plain=a.childElementCount===0&&a.textContent.trim()==='空白筆記';
@@ -113,10 +150,11 @@ function resumeLinks(){
   });
   if(!host)return;
   var last=P.find(function(x){return x.h===allViews.last}),link=host.querySelector('.rn-resume-link');
-  if(!last){link?.remove();return;}
+  var saved=scope&&scope.startsWith('acct:')&&allViews.saved&&/^[a-f0-9]{36}$/.test(allViews.saved.id)&&typeof allViews.saved.title==='string'?allViews.saved:null;
+  if(!last&&!saved){link?.remove();return;}
   if(!link){link=document.createElement('a');link.className='rn-resume-link';host.append(link);}
-  var title='回到上次看的筆記：'+last.n;
-  if(link.getAttribute('href')!==last.h)link.href=last.h;
+  var title='回到上次看的筆記：'+(saved?saved.title:last.n),href=saved?'note-share.html?note='+saved.id:last.h;
+  if(link.getAttribute('href')!==href)link.href=href;
   if(link.textContent!==title)link.textContent=title;
 }
 function teams(){var db=null;try{db=JSON.parse(g('raid-notes-sched')||'null')}catch(e){}if(!db||!db.me||!db.teams)return [];
@@ -142,7 +180,13 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
   del(b.dataset.del);dispatchEvent(new CustomEvent("rn-note-delete",{detail:b.dataset.del}));all();if(location.pathname.indexOf(P.filter(function(p){return p.k===b.dataset.del})[0].h)>=0)location.reload()},true);
 function all(){document.querySelectorAll('.mn-body').forEach(fill);resumeLinks()}
 recordNote();all();var finder=document.getElementById('home-note-search');if(finder)new MutationObserver(resumeLinks).observe(finder,{childList:true,subtree:true});
-addEventListener('pageshow',all);addEventListener('storage',all);addEventListener('rn-user-changed',all);addEventListener('rn-notes-changed',all);addEventListener('rn-notes-synced',all);
+function invalidateVersions(){versionsScope=null;versions=null;versionsAt=0;versionFlight=null;all();}
+addEventListener('pageshow',all);addEventListener('storage',function(e){if(e.key==='raid-notes-sched'||!e.key)invalidateVersions();else all()});
+addEventListener('rn-user-changed',invalidateVersions);
+document.querySelectorAll('.gn [data-cat]:not([data-cat="team"]):not([data-cat="pool"]):not([data-cat="bis"]):not([data-cat="mine"]),.gn-drawer .gn-dc').forEach(function(n){
+  n.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse'&&n.querySelector('.gn-lk'))loadVersions()});
+  n.querySelector('.gn-nb,summary')?.addEventListener('click',loadVersions);
+});addEventListener('rn-user-changed',all);addEventListener('rn-notes-changed',all);addEventListener('rn-notes-synced',all);
 document.querySelectorAll('[data-cat="mine"] > button').forEach(function(b){b.addEventListener('mouseenter',all);b.addEventListener('click',all)});
 })();
 </script>'''.replace('__PAGES__', json.dumps(PAGES, ensure_ascii=False))

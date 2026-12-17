@@ -12,6 +12,7 @@ class Node {
  constructor(tag){this.tag=tag;this.children=[];this.textContent='';this.dataset={};this.classList={contains:x=>this.className===x};}
  append(node){this.children.push(node);node.parent=this;}
  remove(){this.parent.children=this.parent.children.filter(n=>n!==this);}
+ closest(){return null;}
  getAttribute(k){return this[k]??null;}
  querySelector(sel){return this.children.find(n=>'.'+n.className===sel);}
  get childElementCount(){return this.children.length;}
@@ -37,4 +38,7 @@ assert(!store.get('rn-resume:acct:a').includes('never-persist'));
 account('b');assert.equal(run('/index.html').home.children.length,0);
 run('/note-share.html','?note=anything');assert(!store.has('rn-resume:acct:b'));
 assert.equal(JSON.parse(store.get('tea-custom')).notes.a,'my own note');
+store.set('rn-resume:acct:a',JSON.stringify({views:{},saved:{id:'a'.repeat(36),title:'帳號筆記 A'}}));
+assert.equal(run('/index.html').home.children.length,0);
+account('a');assert.equal(run('/index.html').home.children[0].href,'note-share.html?note='+'a'.repeat(36));
 console.log('Clean launcher, existing local edits, per-account recent route, demo/share exclusion PASS');
