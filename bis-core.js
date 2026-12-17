@@ -8,7 +8,7 @@
 // bis-check.html loads it (tools/check.py fails while they differ), so no browser keeps a stale copy.
 (function(root){
 'use strict';
-const VERSION='1';
+const VERSION='2';
 
 function create(data){
  if(!data||!Array.isArray(data.catalog)||!data.dutyConfig||!data.meldData||!data.stones)throw new Error('BisCore.create: catalog, dutyConfig, meldData and stones are required');
@@ -626,6 +626,13 @@ function create(data){
    const {div}=roundedLevel(),speed=mealAdjusted(g,'s',meal);
    return Math.floor(Math.floor((1000-Math.floor(130*speed/div))*2.5)*(100-traitHaste())/1000)/100;
   }
+  // GCD worn in town (not in the duty): raw gear and melds at the top level with no sync or slot caps, that level's
+  // trait haste, and the same meal as teaGcd with its cap read at that level. Added after the v1 port (not in 76c4935).
+  function townGcd(g,meal=activeCruiserMeal()){
+   const top=levelData[Math.max(...Object.keys(levelData).map(Number))];
+   const speed=(g.s||0)+mealDelta(g,'s',meal,gearJob,top);
+   return Math.floor(Math.floor((1000-Math.floor(130*speed/top.div))*2.5)*(100-(profiles[gearJob].haste||0))/1000)/100;
+  }
   // v1 :3395-3408
   function teaHitIndex(g,job=gearJob,meal=job===gearJob?activeCruiserMeal():null){
    if(meal)g={...g,...Object.fromEntries(['c','t','h','n'].map(key=>[key,mealAdjusted(g,key,meal)]))};
@@ -1213,7 +1220,7 @@ function create(data){
   return {
    duty:dutyKey,job:gearJob,slots:jobSlots(),labels:{...labels},caps:JSON.parse(JSON.stringify(caps)),catalog:C,dutyCap,roundedLevel,traitHaste,
    assess,canMeld,meldInfo,meldedValues,candidateStones,gearTotals,relicKnown,relicAttrs,relicRules,relicConfig,withRelic,optimizeRelic,
-   teaGcd,teaHitIndex,setMetrics,mealDelta,mealAdjusted,mealFill,mealGain,mealCounts,mealStatName,topMealsBySig,presetSourceMeal,dutyDefaultMeal,resolveDefaultMeal,
+   teaGcd,townGcd,teaHitIndex,setMetrics,mealDelta,mealAdjusted,mealFill,mealGain,mealCounts,mealStatName,topMealsBySig,presetSourceMeal,dutyDefaultMeal,resolveDefaultMeal,
    subStatRates,statBase,statTierValue,statTierSteps,statRateText,statTierText,
    itemRoute,requiresThisClear,savageFinalWeapon,blockedAsUpgrade,syncRepresentative,referenceGearDraft,validReferenceGear,getPresets,presetPiece,sourcePiece,slotReference,selectedGoal,replacementTargetGcd,trackedSavageTarget,
    fitGcdOptions,findGcdFit,routeSlotOptions,routeMeldStates,routeSpeedRange,routeSteps,routeSearch,finishRoute,routeStoneText,gcdGemName,
