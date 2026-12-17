@@ -288,7 +288,7 @@ def admin_with_site_theme(html, source):
     theme=theme.replace(pref,'t="dark";try{if(localStorage.getItem("rn-admin-theme")==="light")t="light"}catch(e){}',1)
     html=html.replace('<body class="rng-page">','<body class="rng-page rn-admin">',1)
     assert 'class="rng-page rn-admin"' in html
-    return html.replace('</head>',theme+'<link rel="stylesheet" href="rn-admin-theme.css?v=2"></head>',1)
+    return html.replace('</head>',theme+'<link rel="stylesheet" href="rn-admin-theme.css?v=3"></head>',1)
 
 
 def shared_note_view(html, source, output):
