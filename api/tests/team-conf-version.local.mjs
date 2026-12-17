@@ -78,5 +78,17 @@ const {me}=await call('GET','/api/state',a);
 const ics=await (await worker.fetch(new Request('http://127.0.0.1/cal/'+me.cal+'.ics'),{DB},ctx)).text();
 assert.match(ics,/團練（缺人）/);
 await settle();
+// 同一天只能一場、時段不能重疊；舊頁面沒帶 base 也一樣擋
+const cur=await confOf();
+await call('PUT','/api/teams/'+id+'/conf',a,{conf:[...cur,{date:sat.date,from:1380,to:1440}],base:cur},400);
+await call('PUT','/api/teams/'+id+'/conf',a,{conf:[...cur,{date:sun.date,from:1200,to:1320}],base:cur});
+await settle();
+// 改團名的版本檢查：base 的團名和現在不一樣就 409、不覆蓋
+await call('PATCH','/api/teams/'+id,a,{name:'改名一',base:{name:'Test'}});
+await call('PATCH','/api/teams/'+id,a,{name:'改名二',base:{name:'Test'}},409);
+assert.equal((await call('GET','/api/state',a)).teams[id].name,'改名一');
+await call('PATCH','/api/teams/'+id,a,{name:'改名三'});
+assert.equal((await call('GET','/api/state',a)).teams[id].name,'改名三','沒帶 base 照舊接受');
+await settle();
 console.log('PASS: fixed-team schedule version check (409, no overwrite, no false Discord cancel) and empty seats count as missing');
 sql.close();
