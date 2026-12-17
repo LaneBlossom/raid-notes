@@ -115,7 +115,7 @@ SHARED_STYLE_LIMIT = 20 * 1024
 SHARED_STYLE_PAGES = 3
 # 暫時允許的重複樣式（用樣式開頭辨認），每一項都要寫原因。
 SHARED_STYLE_ALLOW = {
-    'html{font-size:clamp(15px,calc(10px + .45vw),18px)}': '固定團／個人設定／BiS 頁共用的 49 KB 樣式（sched/），group-qa 正在改這一區，等那邊告一段落再做成共用檔。',
+    'html{font-size:clamp(15px,calc(10px + .45vw),18px)}': '固定團／個人設定／BiS 頁共用的 49 KB 樣式（sched/）。2026-12-18 合入 groups-fix 後 bis、me、sched 仍各內嵌同一份（pool 是另一份 43 KB），等 group-qa 告一段落再做成共用檔。',
 }
 _STYLE = re.compile(r'<style[^>]*>([\s\S]*?)</style>')
 

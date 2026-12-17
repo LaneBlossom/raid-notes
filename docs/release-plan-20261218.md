@@ -1,0 +1,123 @@
+# 發布計畫：2026-12-18 整合批
+
+> **狀態：發布候選版，只在本機。** 分支 `work/integration-20261218`（從 build-src 6fb92b7 開）。還沒 push、沒部署；D1 遷移、Worker 部署、push build-src、發布前端，每一步都要**站主本人核准**。
+
+## 範圍
+
+| 合入 | 內容 | 碰到 |
+|---|---|---|
+| `work/css-share-plan-20261217`（5090cdf、ee1bdcb） | 31 個時間軸頁的共同樣式改成共用檔 `rn-timeline.css?v=<內容 hash>`；我的筆記、時間軸筆記入口也改連它，不再輸出 `rn-share-timeline.css`。M8S 7 張「看圖」截圖搬到 `img/m8s/fig/`。`tools/check.py` 加重複內嵌樣式、共用檔版本兩條檢查。 | 只有前端 |
+| `work/groups-fix-20261217`（af05aac） | 固定團場次改用版本比對（舊頁面互相蓋掉場次 → 409 不覆蓋）；空位算缺人（不再顯示「8/8 人到齊」）；揪團和固定團的對話框 Enter、手機寬度、沒有建議時段的原因等。詳見 `docs/qa-groups-20261217.md`。 | Worker、`sched/`、`pool/`；**不用 D1 遷移** |
+| `work/share-s0-20261217`（3f5eca2） | 分享帶上頁面原本的筆記格式（`native`，私人筆記文字不存），日後可直接回到編輯器；分享列的招式名稱不再變成「時間軸」。 | **D1 遷移 016**、Worker、`rn_ui.py`、`rn-note-share.js` |
+
+三條合併都沒有衝突。share-s0 沒有動到 note-share 的樣式連結，組裝後由 `timeline_css.py` 改連 `rn-timeline.css`。
+
+## 相容性（新舊版同時在跑）
+
+- **D1 016** 只加一個可為空的欄位 `note_shares.native`。舊 Worker 的 INSERT 有列出欄位名稱，所以不受影響；舊分享的 `native` 是 NULL，照舊顯示。
+- **新 Worker ＋ 舊頁面**：
+  - 分享時沒帶 `native`，照舊存。
+  - 固定團沒帶 `base`，照舊接受；但寫入改成「讀到的那份沒被改過才寫」，被插隊時回 409，舊頁面會顯示一般的錯誤訊息。
+- **新頁面 ＋ 舊 Worker**（例如 Worker 回退後）：
+  - 舊 Worker 會忽略 `native` 和 `base`。
+  - 新頁面只在回應帶有 `conf` 時才採用（`Array.isArray(r.conf)`），沒有就照舊。
+- **快取**：
+  - `rn-note-share.js?v=9`（原本 v=8）。
+  - `rn-timeline.css?v=9a24a069`，內容一改版本號就會跟著變。
+  - `rn-note-share.css?v=4` 不變。
+  - 固定團和揪團的程式都內嵌在頁面裡，跟著 HTML 更新。
+
+## 發布前已驗（本機，2026-12-18，整合分支 3c7556d）
+
+- **`python tools/check.py`**：全過。D1 資料表一致、19 項測試（含 `note-share-native.test.mjs`、`team-conf-version.local.mjs`）、組裝 51 頁；內嵌圖片放寬 0 頁；時間軸頁都連到共用檔，版本號和內容一致。
+  - 重複樣式的暫時放寬只剩 bis／me／sched 那段 49 KB。合入 groups-fix 後這 3 頁仍各內嵌同一份（pool 是另一份 43 KB），所以先維持。
+- **本機 D1（一次性 wrangler 4.x，資料放暫存資料夾）**：10/10。
+  - 基礎表加上 001–016 依序套用，結果和 `schema.sql` 一致（42/42 個物件），`native` 欄位存在。
+  - `wrangler dev` 起來後，`pool.local.mjs` 通過。
+  - 透過 HTTP：帶 `native` 的分享成功，讀回時有 native、沒有私人筆記；不帶 `native` 的舊格式分享照常；`v:2` 的 native 回 400。
+- **組裝後抽查（無頭 Chrome）**：13/13。
+  - m1s、tea、necronx、note-share、timeline-notes：都載入 `rn-timeline.css`（482 條規則），頁面沒有再內嵌那段樣式，沒有失敗請求。
+  - m8s、m8s-blank、m8s-tour：19 顆「看圖」，7 張圖都載入，尺寸正確。
+  - 分享快照：m8s 73 列、m1s 74 列、tea 87 列，沒有一列被叫成「時間軸」。native 的列數和快照相同，也沒有私人筆記。
+  - 固定團（`sched.html?demo`）：全員到時顯示「8/8 人到齊」；把 D4 移出團隊後，顯示「⚠ 缺 D4（空位） 7/8 人」。
+- **時間軸共用樣式的逐像素／計算後樣式比對**：見 `docs/perf-phase3-plan.md` 的「實作結果」。
+
+## 上線順序：D1 016 → Worker → 網站
+
+### 0. 發布前
+1. 站主核准後，把 `work/integration-20261218` push 到 build-src（CI 會再跑一次 check）。
+2. 記下回退點：
+   ```
+   cd api
+   npx wrangler deployments list     # 目前 active 應該是 97f8481b-261e-493f-83e1-2d784ea04cba（12-17 發布）
+   ```
+   前端回退點是 main `962cc35`。
+
+### 1. D1 遷移 016（要站主核准）
+先確認還沒套過：
+```
+npx wrangler d1 execute raid-notes --remote --command "SELECT name FROM pragma_table_info('note_shares') WHERE name='native'"
+```
+沒有結果才執行：
+```
+npx wrangler d1 execute raid-notes --remote --file migrations/016_note_share_native.sql
+```
+再跑一次上面的查詢，應該回一列 `native`。這一步不影響目前上線的 Worker 和頁面。
+
+### 2. 部署 Worker（要站主核准）
+```
+npx wrangler deploy
+```
+- 先用 `--dry-run` 確認綁定只有 `DB`（raid-notes）和 `DISCORD_CLIENT_ID`，並且 `keep_vars = true`。
+- 部署後到後台確認變數還在。
+
+### 3. 用測試帳號實測正式 Worker（前端還是舊版）
+- [ ] 舊版頁面分享一份筆記：成功；讀回時沒有 `native`。
+- [ ] 用 API 送一份帶 `native` 的分享：成功；讀回時有 native、沒有 `custom.notes`。測完撤下。
+- [ ] 固定團：用測試帳號建一個團，確定一場後讀回，`conf` 正確。帶錯的 `base` 更新，回 409，場次沒變。測完刪團。
+- [ ] `wrangler tail` 沒有例外或 5xx。
+
+任何一項失敗就跳到「回退」。
+
+### 4. 發布前端（要站主核准）
+```
+python tools/build_site.py ../raid-notes --release
+```
+在 main 的資料夾執行 `git status`，應該看到：
+- 新增：`rn-timeline.css`、`img/m8s/fig/`（7 個檔）。
+- 刪除：`rn-share-timeline.css`。
+- 修改：所有時間軸頁、note-share、timeline-notes、sched、pool 等。
+
+commit 訊息最後一行寫 `Source: build-src@<SHA>`，然後 push。
+
+### 5. 上線後驗收（正式站，用測試帳號；網址加 `?qa=1` 避免計入統計）
+- [ ] `build-info.json` 的 commit 等於 build-src 的 SHA，而且 `dirty: false`。
+- [ ] 時間軸頁（m1s、m8s、tea、任一絕本）載入 `rn-timeline.css?v=9a24a069` 回 200；版面和上線前截圖相同（桌機、手機各看一次，淺色和深色各一次）。
+- [ ] m8s「看圖」7 張都顯示，Network 裡 `img/m8s/fig/*.jpg` 回 200。
+- [ ] 正式站已經沒有 `rn-share-timeline.css`（回 404），但沒有任何頁面還在請求它。
+- [ ] 我的筆記、時間軸筆記入口、分享頁版面正常（它們也改用共用檔）。
+- [ ] 分享一份 m8s 筆記：分享頁的招式名稱正確（不是「時間軸」）；這份分享在 D1 裡有 `native`。
+- [ ] 固定團：確定場次後顯示真實人數，少人時顯示「⚠ 缺 …（空位）」；Discord 看板的文字也一樣。
+- [ ] 兩個分頁同時改同一團的場次：後送的那邊顯示「別人剛改過這團的排程」，沒有蓋掉對方的場次。
+- [ ] 揪團：確認之後可以「改成不能來」；建立群組時按 Enter 會建立，不會取消。
+- [ ] 手機 375 寬的固定團頁沒有橫向捲動。
+- [ ] 51 頁沒有失敗請求或主控台錯誤。
+
+## 回退
+
+| 狀況 | 做法 | 影響 |
+|---|---|---|
+| 前端有錯 | main 上 `git revert <發布提交>` 後 push（回到 962cc35 的內容） | 新 Worker 照收舊頁面；舊頁面又會連 `rn-share-timeline.css`，revert 會把這個檔放回來 |
+| Worker 有錯 | `npx wrangler rollback <步驟 0 記下的 version id>` | 新頁面照常可用：`native`、`base` 會被忽略，固定團回到可能互蓋的舊行為；帶 native 存過的分享仍保留在 D1 |
+| 兩邊都要退 | 先退前端，再退 Worker | D1 016 **不用退**：多一個可為空的欄位，舊 Worker 不讀它 |
+| D1 016 套用失敗 | 不部署 Worker，停在這一步 | 舊 Worker 和舊頁面不受影響 |
+
+不要對正式 D1 刪除 `native` 欄位：已經有分享存了資料，刪掉會遺失，而且舊程式也不需要刪。
+
+## 沒驗的
+
+- 正式 D1、正式 Worker、正式站（這批還沒發布）。
+- 真機和 Safari。
+- Discord 看板實際送出的文字（只跑了 Worker 單元測試）。
+- 兩個真人同時改固定團（只有單元測試和 QA 報告裡的重現）。
+- 11 種使用者選不到的主題沒有截圖；要不要刪，等站主決定。
