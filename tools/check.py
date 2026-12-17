@@ -25,7 +25,7 @@ EXCLUDED = {
 TEST_TIMEOUT = 180
 BUILD_TIMEOUT = 600
 # 組裝後一定要有的檔案；少了代表組裝流程漏步驟。
-EXPECTED = ['index.html', 'm8s.html', 'sched.html', 'pool.html', 'bis-check.html', 'note-share.html', 'build-info.json', 'rn-config.json']
+EXPECTED = ['index.html', 'm8s.html', 'sched.html', 'pool.html', 'bis-check.html', 'bis-core.js', 'note-share.html', 'build-info.json', 'rn-config.json']
 
 
 def collect():
@@ -124,6 +124,21 @@ def run_d1_schema():
     return not problems
 
 
+def bis_core_problems(out):
+    """bis-check.html must load bis-core.js with ?v= equal to the core's VERSION (a stale cached core would mix versions)."""
+    page, core = out / 'bis-check.html', out / 'bis-core.js'
+    if not page.is_file() or not core.is_file():
+        return []
+    version = re.search(r"const VERSION='([^']+)'", core.read_text(encoding='utf8'))
+    loads = re.findall(r'<script src="bis-core\.js\?v=([^"]+)"></script>', page.read_text(encoding='utf8'))
+    if not version:
+        return ['bis-core.js 找不到 VERSION']
+    if loads != [version.group(1)]:
+        return ['bis-check.html 載入 bis-core.js 的版本 %s 和檔案的 VERSION %s 不一致（改了 bis-core.js 要一起改兩邊）'
+                % ('、'.join(loads) or '（沒有載入）', version.group(1))]
+    return []
+
+
 def run_build(keep):
     import build_site
     out = Path(tempfile.mkdtemp(prefix='rn-check-'))
@@ -149,12 +164,17 @@ def run_build(keep):
                   % (RASTER_DATA_LIMIT // 1024, ANY_DATA_LIMIT // 1024, len(DATA_URI_ALLOW) - len(stale)))
         for st in stale:
             print('  提醒  %s 已經沒有大的內嵌圖片，可以從 DATA_URI_ALLOW 拿掉' % st)
+        core_bad = bis_core_problems(out)
+        for p in core_bad:
+            print('  FAIL  ' + p)
+        if not core_bad and (out / 'bis-core.js').is_file():
+            print('  PASS  bis-check.html 載入的 bis-core.js 版本和檔案一致')
         noimg = missing_image_problems(out, pages)
         if noimg:
             print('  FAIL  頁面引用的圖檔不存在：' + '、'.join(noimg[:20]) + ('…等 %d 個' % len(noimg) if len(noimg) > 20 else ''))
         else:
             print('  PASS  頁面引用的 img/ 圖檔都在')
-        return not missing and not unbranded and not big and not noimg
+        return not missing and not unbranded and not big and not noimg and not core_bad
     except SystemExit as e:
         print('  FAIL  ' + str(e))
         return False

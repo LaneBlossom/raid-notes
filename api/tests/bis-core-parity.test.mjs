@@ -37,21 +37,20 @@ function loadV1(){
   Image:function(){return inert()},ResizeObserver:function(){return {observe:noop,disconnect:noop}},IntersectionObserver:function(){return {observe:noop,disconnect:noop}},MutationObserver:function(){return {observe:noop,disconnect:noop}},HTMLElement:function(){},Element:function(){},
  };
  sandbox.window=sandbox;sandbox.self=sandbox;
+ // v1 loads bis-core.js with a <script> tag before its own script.
+ if(/<script src="bis-core\.js\?v=\d+"><\/script>/.test(html))runInNewContext(coreSrc,sandbox,{filename:'bis-core.js (loaded by v1)'});
  runInNewContext(code+`
 ;// Switching duty/job redraws the whole page; the drawing is irrelevant here and costs ~0.3 s a switch.
 for(const name of ['drawTracker','drawShotFrames','drawPhotoSide','photoStep','drawBuildShelf','togglePhotoUpload','photoStatus','updateProfileJobIcon'])eval(name+'=()=>{}');
 globalThis.__v1={
  use(d,j,{goal='author',meal='none',target='',pieces={}}={}){
   switchContext(d,j,{chooseDuty:false});
-  goalMode=goal;trialReference=null;gcdOverride=target;plan={pieces,panel:{},prices:{}};
-  mealChoiceBucket=profileBucket();mealChoice=meal;routeCache=null;routeRelicMemo.clear();routeExcluded().clear();
+  goalMode=goal;gcdOverride=target;plan={pieces,panel:{},prices:{}};
+  mealChoiceBucket=profileBucket();mealChoice=meal;routeCache=null;if(typeof routeRelicMemo!=='undefined')routeRelicMemo.clear();routeExcluded().clear();
  },
  get duty(){return dutyKey},get job(){return gearJob},get slots(){return slotOrder.slice()},get labels(){return {...labels}},get caps(){return JSON.parse(JSON.stringify(caps))},get catalog(){return C},
- levelData,profiles,assess,meldInfo,canMeld,candidateStones,gearTotals,relicRules,relicConfig,withRelic,optimizeRelic,teaGcd,teaHitIndex,setMetrics,
- mealDelta,mealFill,topMealsBySig,presetSourceMeal,dutyDefaultMeal,foodById,subStatRates,statTierSteps,statTierText,statRateText,statTierValue,
- itemRoute,requiresThisClear,blockedAsUpgrade,getPresets,presetPiece,selectedGoal,referenceGearDraft,syncRepresentative,replacementTargetGcd,
- routeSearch,routeDrain,routeBundle:()=>{routeCache=null;return routeDrain(routeBundleGen())},
- hydrateBuild,buildCode,readBuildCode,makePlayerReference,suggIlvl,routeDamageText,routeSigned,routePct,pctSign,fmt,ratePct,gcdGemName,routeStoneText,
+ routeBundle:()=>{routeCache=null;return routeDrain(routeBundleGen())},
+ ${["levelData", "profiles", "assess", "meldInfo", "canMeld", "candidateStones", "gearTotals", "relicRules", "relicConfig", "withRelic", "optimizeRelic", "teaGcd", "teaHitIndex", "setMetrics", "mealDelta", "mealFill", "topMealsBySig", "presetSourceMeal", "dutyDefaultMeal", "foodById", "subStatRates", "statTierSteps", "statTierText", "statRateText", "statTierValue", "itemRoute", "requiresThisClear", "blockedAsUpgrade", "getPresets", "presetPiece", "selectedGoal", "referenceGearDraft", "syncRepresentative", "replacementTargetGcd", "routeSearch", "routeDrain", "hydrateBuild", "buildCode", "readBuildCode", "makePlayerReference", "suggIlvl", "routeDamageText", "routeSigned", "routePct", "pctSign", "fmt", "ratePct", "gcdGemName", "routeStoneText"].map(n=>n+':'+(`typeof ${n}!=='undefined'?${n}:(...a)=>pageCtx().${n}(...a)`)).join(',\n ')}
 };`,sandbox,{filename:'bis-check.html#script'});
  return sandbox.__v1;
 }
@@ -124,6 +123,11 @@ for(const duty of duties)for(const job of jobs){
    same(mtag+' metrics',s1,s2);
    same(mtag+' score-only',v1.setMetrics(t1.after,{job,meal:m1,only:'score'}),c.setMetrics(t2.after,{job,meal:m2,only:'score'}));
    same(mtag+' food fill',v1.mealFill(m1,t1.after,job),c.mealFill(m2,t2.after,job));
+   if(id){
+    // The food the page has chosen, read by the calculations themselves (no meal passed in).
+    v1.use(duty,job,{goal,meal:String(id)});
+    same(mtag+' page food',v1.setMetrics(t1.after),core.context({duty,job,reference:{kind:'preset',index:i},meal:m2}).setMetrics(t2.after));
+   }
    for(const k of ['c','h','t','s','n']){
     const food1=v=>m1?v1.mealDelta({...t1.after,[k]:v},k,m1,job):0,food2=v=>m2?c.mealDelta({...t2.after,[k]:v},k,m2,job):0;
     const r1=v1.statTierSteps(k,t1.after[k]||0,{food:food1,gcdAt:k==='s'?v=>v1.teaGcd({...t1.after,s:v},m1):null});

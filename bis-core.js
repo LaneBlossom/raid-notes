@@ -1,9 +1,11 @@
 // Raid Notes BiS calculation core (shared by bis-check.html and the v2 compare page).
 // Pure calculations only: no DOM, no storage, no page globals. Everything a page used to read from its own
 // state (duty, job, my gear, the reference set, food, target GCD) is passed in through BisCore.create(data).context(...).
-// The functions below are ported from bis-check.html; each carries the v1 line it came from ("v1 :123").
-// api/tests/bis-core-parity.test.mjs runs both on the same inputs and fails on any difference, so a fix made on one
-// side only cannot drift unnoticed. Change both together until v1 loads this file itself.
+// The functions below were ported verbatim from bis-check.html; "v1 :123" is the line they came from in bis-check.html
+// before it started loading this file (commit 76c4935). bis-check.html now calls these instead of its own copies.
+// api/tests/bis-core-parity.test.mjs checks the results against frozen answers (api/tests/fixtures/bis-v1-golden.json);
+// a deliberate change of results means refreezing them. When this file changes, bump VERSION and the ?v= with which
+// bis-check.html loads it (tools/check.py fails while they differ), so no browser keeps a stale copy.
 (function(root){
 'use strict';
 const VERSION='1';
@@ -192,9 +194,21 @@ function create(data){
   return m&&presetsFor(b.d)[b.j]?.[Number(m[1])]?b.g:null;
  }
 
+ // v1 :1123-1131
+ function allGearFor(j){
+  return allGear.filter(g=>g.jobs?.includes(j)).map(g=>{
+   // The special main-stat value in item data is only active inside the Occult Crescent.
+   // All targets in this checker are outside. Keep the game's unmodified equipment stats.
+   if(occultRaidBase.has(g.id))return occultRaidBase.get(g.id);
+   const v=g.mainVariants?.[profiles[j].main];
+   return v?{...g,v:v[0],nq:v[1]}:tankJob(j)&&g.tankV?{...g,v:g.tankV,nq:g.tankNq}:g;
+  });
+ }
+ // One job's gear, built once per job and shared by every context (pages keep these objects as their catalog).
+ const gearFor=j=>{if(!gearByJob.has(j))gearByJob.set(j,allGearFor(j));return gearByJob.get(j);};
  // One duty + job. Options stand in for what bis-check.html keeps as page state:
  //   pieces    my gear { slot: {gear, melds, choice} }            (v1 plan.pieces)
- //   meal      food object or null                                 (v1 activeCruiserMeal())
+ //   meal      food object or null, or a function giving it        (v1 activeCruiserMeal(); a page passes its own, read on use)
  //   target    target GCD as '2.42', '' = the reference's GCD      (v1 gcdOverride)
  //   reference {kind:'author'} | {kind:'preset',index} | {kind:'sync'} | {kind:'shared',ref:makePlayerReference(...)}
  //   pool      { slot: [{g}] } candidate gear for duties without an item-level cap (v1 gearOptionsBySlot)
@@ -205,12 +219,12 @@ function create(data){
   const dutyKey=duty,gearJob=job,plan={pieces};
   const ref=reference||{kind:'author'};
   const goalMode=ref.kind==='preset'?(ref.index?'preset:'+ref.index:'author'):ref.kind==='sync'?'sync':ref.kind==='shared'?'shared':'author';
-  const trialReference=null,gcdOverride=target?String(target):'',gearOptionsBySlot=pool||{},routeRelicMemo=new Map(),routeExclusions=excluded||new Set();
-  const activeCruiserMeal=()=>meal;
+  const gcdOverride=target?String(target):'',gearOptionsBySlot=pool||{},routeRelicMemo=new Map(),routeExclusions=excluded||new Set();
+  const activeCruiserMeal=typeof meal==='function'?meal:()=>meal;
   const playerReference=()=>ref.kind==='shared'?ref.ref||null:null;
   const presetTitle=i=>getPresets()[gearJob]?.[i]?.name||'';
   const routeExcluded=()=>routeExclusions;
-  const selectedPreset=()=>trialReference?.index??(goalMode.startsWith('preset:')?Number(goalMode.slice(7)):0);
+  const selectedPreset=()=>goalMode.startsWith('preset:')?Number(goalMode.slice(7)):0;
   const labels={d:mainLabel(gearJob),c:'暴擊',h:'直擊',t:'信念',s:magicJob(gearJob)?'詠速':'技速',w:magicJob(gearJob)?'魔攻':'物攻',n:'堅韌',p:'信仰'};
   const slotOrder=['武器','頭','身體','手','腿','腳',...(gearJob==='PLD'?['盾牌']:[]),'耳環','項鍊','手鐲','左戒','右戒'];
   const jobSlots=()=>slotOrder.slice();
@@ -218,16 +232,6 @@ function create(data){
   const cfg=dutyConfig;
   // v1 :1103
   const weaponCaps=(j,d=dutyKey)=>{const cs=cfg.caps[d];return j==='PLD'?cs.單手:[...cs.武器.slice(0,2),magicJob(j)?cs.magicalWeapon:cs.武器[2]];};
-  // v1 :1123-1131
-  function allGearFor(j){
-   return allGear.filter(g=>g.jobs?.includes(j)).map(g=>{
-    // The special main-stat value in item data is only active inside the Occult Crescent.
-    // All targets in this checker are outside. Keep the game's unmodified equipment stats.
-    if(occultRaidBase.has(g.id))return occultRaidBase.get(g.id);
-    const v=g.mainVariants?.[profiles[j].main];
-    return v?{...g,v:v[0],nq:v[1]}:tankJob(j)&&g.tankV?{...g,v:g.tankV,nq:g.tankNq}:g;
-   });
-  }
   const getPresets=(d=dutyKey)=>presetsFor(d);
   // v1 :1168-1171
   function canMeld(g,idx,id){
@@ -369,21 +373,19 @@ function create(data){
   }
   // v1 :2192-2195
   function sourcePiece(k){
-   if(!trialReference&&goalMode==='shared'){const row=playerReference()?.plan.pieces[k];return row?{g:row.gear,melds:row.melds,values:assess(row.gear,row.melds).synced}:null;}
+   if(goalMode==='shared'){const row=playerReference()?.plan.pieces[k];return row?{g:row.gear,melds:row.melds,values:assess(row.gear,row.melds).synced}:null;}
    return presetPiece(k,getPresets()[gearJob]?.[selectedPreset()]?.slots[k]);
   }
   // v1 :2206-2213
   function slotReference(k){
-   if(!trialReference&&goalMode==='sync'){
+   if(goalMode==='sync'){
     const [d,c,w]=caps[gearKind(k)];return {name:'通用同步範例（非 BiS）',values:{d,c,t:c,...(w?{w}:{})}};
    }
-   const actual=trialReference?.pieces?.[k],source=sourcePiece(k);
-   const v=actual?assess(actual.gear,actual.melds).synced:source?.values;
-   return v?{name:trialReference?.name||(goalMode==='shared'?playerReference()?.record.n:presetTitle(selectedPreset())),values:v,gear:actual?.gear||source?.g,melds:actual?.melds||source?.melds||[]}:null;
+   const source=sourcePiece(k),v=source?.values;
+   return v?{name:goalMode==='shared'?playerReference()?.record.n:presetTitle(selectedPreset()),values:v,gear:source?.g,melds:source?.melds||[]}:null;
   }
   // v1 :1534-1547
   function selectedGoal(){
-   if(trialReference)return {values:trialReference.values,note:trialReference.name+'。'};
    if(goalMode==='shared'&&playerReference())return {values:playerReference().values,note:'玩家分享：'+playerReference().record.n+'。'};
    const first=dutyKey==='tea'&&['PLD','DNC'].includes(gearJob)?teaGoals[gearJob==='PLD'?'pldTrue':'dncRelic']:{values:{},note:'這套參考尚無同步數值'};
    if(goalMode==='sync'){
@@ -412,7 +414,7 @@ function create(data){
   function replacementTargetGcd(reference=selectedGoal().values){return gcdOverride?Number(gcdOverride):teaGcd(reference);}
   // v1 :2280-2289
   function trackedSavageTarget(k){
-   if(dutyKey!=='cruiser'||goalMode==='sync'||goalMode==='shared'||trialReference)return null;
+   if(dutyKey!=='cruiser'||goalMode==='sync'||goalMode==='shared')return null;
    let ref=sourcePiece(k);
    if(k==='左戒'||k==='右戒'){
     const left=sourcePiece('左戒'),right=sourcePiece('右戒'),l=slotGear('左戒'),r=slotGear('右戒');
@@ -1120,7 +1122,7 @@ function create(data){
    if(typeof b.c!=='string'||(b.c&&(!/^\d\.\d{2}$/.test(b.c)||+b.c<1.75||+b.c>2.5)))return null;
    if(b.d!==dutyKey||b.j!==gearJob)return context({duty:b.d,job:b.j}).hydrateBuild(b);
    {
-    const slots=jobSlots(),catalog=new Map(allGearFor(b.j).map(g=>[g.id,g])),draft=blankPlan(),unique=new Set();
+    const slots=jobSlots(),catalog=new Map(gearFor(b.j).map(g=>[g.id,g])),draft=blankPlan(),unique=new Set();
     for(const row of b.p){
      if(!Array.isArray(row)||row.length!==5)return null;
      const [i,id,m,q,choice]=row,k=slots[i];
@@ -1192,8 +1194,7 @@ function create(data){
    return !!draft&&slotOrder.every(k=>{const row=draft.pieces[k];return row?.gear&&assess(row.gear,row.melds||[]).synced;});
   }
   for(const k of ['盾牌','頭','身體','手','腿','腳','耳環','項鍊','手鐲','戒指'])caps[k]=cfg.caps[dutyKey][k];caps.武器=weaponCaps(gearJob,dutyKey);
-  if(!gearByJob.has(gearJob))gearByJob.set(gearJob,allGearFor(gearJob));
-  const C=gearByJob.get(gearJob);
+  const C=gearFor(gearJob);
   // Main route plus the easier one when the best needs a new relic or a savage / ultimate drop (v1 routeBundleGen :3858).
   function* routeBundleGen(){
    const full=yield* routeSearch();
@@ -1218,6 +1219,7 @@ function create(data){
    fitGcdOptions,findGcdFit,routeSlotOptions,routeMeldStates,routeSpeedRange,routeSteps,routeSearch,finishRoute,routeStoneText,gcdGemName,
    route:opts=>routeDrain(routeSearch(opts)),routeBundle:()=>routeDrain(routeBundleGen()),routeBundleGen,
    hydrateBuild,suggIlvl,routeDamageText,uniqueRingConflict,
+   weaponCaps,dutyInfo,savageFinalWeapon,alongSavageRoute,slotGear,
   };
  }
  // A shared build as a comparison set: its pieces and summed synced values (v1 makePlayerReference :6100).
@@ -1235,7 +1237,10 @@ function create(data){
   return {record,plan:p,values};
  }
  return {VERSION,context,makePlayerReference,buildCode,readBuildCode,buildGoal,supportedDuty,supportedJob,duties:DUTIES,levelData,profiles,
-  foodById,cruiserMeal,fmt,ratePct,routePct,routeSigned,pctSign,keptGear,gearKind,comparedGearStats};
+  foodById,cruiserMeal,fmt,ratePct,routePct,routeSigned,pctSign,keptGear,gearKind,comparedGearStats,
+  // Also used by bis-check.html directly.
+  gearFor,presetsFor,tankJob,mainLabel,magicJob,healerJob,occultRaidBase,actualPieceFilter,isFruReward,stoneStats,roman,tomeCost,equalGearStats,blankPlan,
+  ROUTE_TIE,ROUTE_EASY,routeLevelNames,routeDrain,mealStatKeys,mealSig,verifiedTwGear,followsGraduationSockets,routePick,routeSig};
 }
 root.BisCore={VERSION,create};
 })(typeof globalThis!=='undefined'?globalThis:window);
