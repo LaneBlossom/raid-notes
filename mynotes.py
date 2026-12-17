@@ -27,7 +27,7 @@ CSS = r'''<style>
 .mn-sec h4{margin:0 0 6px;font-size:.8rem;letter-spacing:.06em;color:var(--muted);display:flex;align-items:center;gap:6px}
 .mn-sec h4 .ic{color:#a855f7}
 .mn-it{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;text-decoration:none;color:var(--fg);padding:7px 10px;border-radius:10px;border:1px solid transparent}
-.mn-row{display:flex;align-items:center;gap:4px}.mn-row .mn-it{flex:1;min-width:0}
+.rn-resume-link{display:block;width:fit-content;margin-top:8px;color:var(--accent,var(--fg));font-weight:700;font-size:.88rem}.rn-resume-note{display:block;font-size:.74rem;color:var(--muted);white-space:normal}.mn-row{display:flex;align-items:center;gap:4px}.mn-row .mn-it{flex:1;min-width:0}
 .mn-del{all:unset;cursor:pointer;flex:none;font-size:1rem;line-height:1;color:var(--muted);padding:4px 7px;border-radius:8px;opacity:.55}.mn-del:hover{opacity:1;color:#dc2626;background:color-mix(in srgb,#dc2626 10%,transparent)}
 .mn-del.arm{opacity:1;font-size:.72rem;font-weight:700;color:#fff;background:#dc2626}
 .mn-it:hover{background:color-mix(in srgb,#a855f7 10%,transparent);border-color:color-mix(in srgb,#a855f7 35%,transparent)}
@@ -69,6 +69,56 @@ function mine(){var out=[];P.forEach(function(p){var c=null;try{c=JSON.parse(g(p
   var bits=[];if(tpl==='author')bits.push('底稿：版主的版本');if(n)bits.push('改了 '+n+' 招');if(m)bits.push('筆記 '+m+' 則');if(o&&!n&&!m)bits.push('有改站位／標籤');
   out.push({p:p,t:+(g(p.k+'mt')||0),role:g(p.k+'role')||'team',bits:bits})});
   out.sort(function(a,b){return b.t-a.t});return out}
+function resumeScope(){
+  try{
+    var me=JSON.parse(g('raid-notes-sched')||'null')?.me;
+    if(me?.id&&/^[a-zA-Z0-9_-]{1,128}$/.test(me.id))return 'acct:'+me.id;
+    return me?.code?null:'guest';
+  }catch(e){return null}
+}
+function recordNote(){
+  var here=location.pathname.split('/').pop(),scope=resumeScope(),p=P.find(function(x){return x.h===here});
+  var q=new URLSearchParams(location.search);
+  if(!scope||scope==='guest'&&initialScope!==scope||!p||!document.getElementById('tl')||q.has('demo')||q.has('tour')||q.has('qa')||q.has('noStats')||q.has('gearDemo'))return;
+  try{
+    var k='rn-resume:'+scope,previous=JSON.parse(g(k)||'{}'),views=previous.views&&typeof previous.views==='object'?previous.views:{};
+    views[p.h]=Date.now();localStorage.setItem(k,JSON.stringify({last:p.h,views:views}));
+  }catch(e){}
+}
+var initialScope=resumeScope();
+function resumeLinks(){
+  var scope=resumeScope(),allViews={};if(scope){try{allViews=JSON.parse(g('rn-resume:'+scope)||'{}')||{}}catch(e){}}
+  var notes=mine().sort(function(a,b){return ((allViews.views||{})[b.p.h]||0)-((allViews.views||{})[a.p.h]||0)||b.t-a.t});
+  var host=document.getElementById('home-note-search');
+  var nav=document.querySelectorAll('.gn a[href],.gn-drawer a[href],#home-note-search a[href]');
+  nav.forEach(function(a){
+    if(a.classList.contains('rn-resume-link'))return;
+    var original=a.dataset.rnResumeOriginal||a.getAttribute('href');
+    var p=P.find(function(x){return x.h===original&&!x.n.includes('（版主筆記）')});
+    if(!p)return;
+    var saved=notes.find(function(x){return x.p.id===p.id});
+    var badge=a.querySelector('.rn-resume-note');
+    var plain=a.childElementCount===0&&a.textContent.trim()==='空白筆記';
+    if(saved){
+      a.dataset.rnResumeOriginal=original;
+      if(plain){a.dataset.rnResumeText='空白筆記';a.textContent='繼續上次筆記';}
+      else if(!a.dataset.rnResumeText&&!badge){badge=document.createElement('small');badge.className='rn-resume-note';badge.textContent='繼續上次筆記';a.append(badge);}
+      if(a.getAttribute('href')!==saved.p.h)a.href=saved.p.h;
+    }else if(a.dataset.rnResumeOriginal){
+      a.href=original;
+      delete a.dataset.rnResumeOriginal;
+      if(a.dataset.rnResumeText){a.textContent=a.dataset.rnResumeText;delete a.dataset.rnResumeText;}
+      else badge?.remove();
+    }
+  });
+  if(!host)return;
+  var last=P.find(function(x){return x.h===allViews.last}),link=host.querySelector('.rn-resume-link');
+  if(!last){link?.remove();return;}
+  if(!link){link=document.createElement('a');link.className='rn-resume-link';host.append(link);}
+  var title='回到上次看的筆記：'+last.n;
+  if(link.getAttribute('href')!==last.h)link.href=last.h;
+  if(link.textContent!==title)link.textContent=title;
+}
 function teams(){var db=null;try{db=JSON.parse(g('raid-notes-sched')||'null')}catch(e){}if(!db||!db.me||!db.teams)return [];
   var r=[];Object.keys(db.teams).forEach(function(id){var t=db.teams[id];var m=(t.members||[]).filter(function(x){return x.uid===db.me.id})[0];if(!m)return;
     var p=P.filter(function(x){return x.id===t.raid&&!/（版主筆記）/.test(x.n)})[0];r.push({t:t,m:m,p:p,id:id})});return r}
@@ -90,8 +140,9 @@ function del(k){try{Object.keys(localStorage).filter(function(x){return x.indexO
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.mn-del');if(!b)return;e.preventDefault();e.stopPropagation();
   if(!b.classList.contains('arm')){document.querySelectorAll('.mn-del.arm').forEach(function(x){x.classList.remove('arm');x.innerHTML='&times;'});b.classList.add('arm');b.textContent='確定刪除？';return}
   del(b.dataset.del);dispatchEvent(new CustomEvent("rn-note-delete",{detail:b.dataset.del}));all();if(location.pathname.indexOf(P.filter(function(p){return p.k===b.dataset.del})[0].h)>=0)location.reload()},true);
-function all(){document.querySelectorAll('.mn-body').forEach(fill)}
-all();addEventListener('storage',all);addEventListener('rn-user-changed',all);addEventListener('rn-notes-changed',all);addEventListener('rn-notes-synced',all);
+function all(){document.querySelectorAll('.mn-body').forEach(fill);resumeLinks()}
+recordNote();all();var finder=document.getElementById('home-note-search');if(finder)new MutationObserver(resumeLinks).observe(finder,{childList:true,subtree:true});
+addEventListener('pageshow',all);addEventListener('storage',all);addEventListener('rn-user-changed',all);addEventListener('rn-notes-changed',all);addEventListener('rn-notes-synced',all);
 document.querySelectorAll('[data-cat="mine"] > button').forEach(function(b){b.addEventListener('mouseenter',all);b.addEventListener('click',all)});
 })();
 </script>'''.replace('__PAGES__', json.dumps(PAGES, ensure_ascii=False))
