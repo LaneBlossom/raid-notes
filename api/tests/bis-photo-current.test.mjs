@@ -62,6 +62,41 @@ assert.equal(draftVM.referenceFillUndo.pieces.hand.gear.id,1);
 assert.equal(draftVM.plan.prices.a,3);
 assert.equal(draftTools.applyPhotoDraft(),false);
 console.log('New screenshot is staged separately; explicit apply replaces gear and preserves a reversible copy.');
+{
+ // Applying only the checked slots keeps every other slot; a duplicate unique ring left on is taken off.
+ const ring={id:50,slot:'ring'},mk=(pieces)=>({pieces,panel:{c:1}});
+ const st={draft:{},frames:{hand:{slot:'hand',id:null},left:{slot:'left',id:null},body:{slot:'body',id:null}},applied:false};
+ let status='';
+ const vm={shotState:st,plan:mk({hand:{gear:g},body:{gear:{id:7}},right:{gear:ring}}),slotOrder:['hand','body','left','right'],gearKind:k=>k==='left'||k==='right'?'ring':k,
+  uniqueRingConflict:(k,x,p)=>{const o=k==='left'?'right':k==='right'?'left':null;return o&&p[o]?.gear?.id===x?.id?o:null},
+  swapTrial:null,relicSuggestion:null,issues:[],referenceFillUndo:null,remember(){},copyGearStatus(t){status=t},drawTracker(){},rnGearFlow(){}};
+ vm.planForStorage=()=>JSON.parse(JSON.stringify(vm.plan));
+ vm.placeGear=(k,x)=>{vm.plan.pieces[k]={gear:x,choice:''};return true};vm.keptGear=()=>false;
+ const tools=runInNewContext(draftSource+';({choosePhotoDraft,applyPhotoDraft})',vm);
+ assert.equal(tools.choosePhotoDraft(st.frames.hand,{id:8,slot:'hand'}),true);
+ assert.equal(tools.choosePhotoDraft(st.frames.left,ring),true);
+ assert.equal(tools.applyPhotoDraft(),true);
+ assert.deepEqual(Object.keys(vm.plan.pieces).sort(),['body','hand','left']);
+ assert.equal(vm.plan.pieces.hand.gear.id,8);assert.equal(vm.plan.pieces.body.gear.id,7);assert.equal(vm.plan.pieces.left.gear.id,50);
+ assert.equal(vm.referenceFillUndo.pieces.right.gear.id,50);
+ assert.match(status,/已套用截圖的 2 件，其他 1 格維持原本的裝備；right和截圖的戒指重複，已取下，可復原。/);
+}
+console.log('Screenshot apply replaces only checked slots, keeps the rest, removes a duplicate unique ring, and stays undoable.');
+{
+ // Food is remembered per duty + job.
+ const store=new Map();
+ const mealSrc=src.slice(src.indexOf(' const mealPrefKey='),src.indexOf(' function syncMealChoice(')) ;
+ const syncSrc=src.slice(src.indexOf(' function syncMealChoice('),src.indexOf('\n',src.indexOf(' function syncMealChoice(')));
+ const env={dutyKey:'tea',gearJob:'GNB',rnFoodData:{foods:{46002:{}}},pagePref:k=>store.get(k)??null,profileBucket:(d=env.dutyKey,j=env.gearJob)=>d+':'+j};
+ runInNewContext('var dutyKey=this.dutyKey,gearJob=this.gearJob;'+mealSrc+syncSrc+';this.api={mealPrefKey,syncMealChoice,set:v=>{mealChoice=v},setScope:(d,j)=>{dutyKey=d;gearJob=j}};',env);const m=env;
+ assert.equal(m.api.syncMealChoice(),'source');
+ store.set(m.api.mealPrefKey(),'46002');m.api.set('46002');
+ m.api.setScope('tea','PLD');assert.equal(m.api.syncMealChoice(),'source');
+ m.api.setScope('cruiser','GNB');assert.equal(m.api.syncMealChoice(),'source');
+ m.api.setScope('tea','GNB');assert.equal(m.api.syncMealChoice(),'46002');
+ assert.match(src,/savePagePref\(mealPrefKey\(\),mealChoice\)/);
+}
+console.log('Food choice is kept per duty and job; an unchosen pair uses the source sheet food.');
 const allSlots=['武器','盾牌','頭','身體','手','腿','腳','耳環','項鍊','手鐲','左戒','右戒'];
 const ilCtx={slotOrder:allSlots,slotGear:()=>null,dutyCap:()=>475};
 const measure=runInNewContext(extract('itemLevelSlotWeight','gearFigureIlvl')+';averageGearIlvl',ilCtx);
@@ -203,7 +238,8 @@ console.log('Shared-art versions: unique, several, none, confirmed-fixed, same-l
  const levelSrc=src.slice(src.indexOf('const levelData='),src.indexOf(';',src.indexOf('const levelData='))+1);
  const env={};runInNewContext(levelSrc+';this.levelData=levelData',env);
  let lv=100;
- const rates=runInNewContext(extract('subStatRates','projection')+';({subStatRates,statRateNote,statRateDelta,ratePct})',{levelData:env.levelData,roundedLevel:()=>env.levelData[lv],fmt:n=>new Intl.NumberFormat('zh-TW').format(n)});
+ const ctx={levelData:env.levelData,roundedLevel:()=>env.levelData[lv],fmt:n=>new Intl.NumberFormat('zh-TW').format(n),esc:s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]),labels:{d:'力量',c:'暴擊',h:'直擊',t:'信念',s:'技速',w:'物攻',n:'堅韌',p:'信仰'},statRateView:false};
+ const rates=runInNewContext(extract('subStatRates','statText')+';({subStatRates,statRateDelta,ratePct,statBase,statPanelParts,statBreakdownText,statCellHTML,statRateText,statTierSteps,statTierText,statTierTag})',ctx);
  const L100=env.levelData[100];
  // Player panel at Lv.100: crit 3332 -> 25.9% / 160.9%, direct hit 1176 -> 14.9%.
  const p=rates.subStatRates({c:3332,h:1176},L100);
@@ -216,26 +252,77 @@ console.log('Shared-art versions: unique, several, none, confirmed-fixed, same-l
  // Base sub-stat only: 5.0% crit, 140.0% crit damage, 0% direct hit, at every level.
  for(const l of [70,80,90,100]){const b=rates.subStatRates({c:env.levelData[l].sub,h:env.levelData[l].sub},env.levelData[l]);assert.deepEqual([b.crit,b.critDamage,b.dh],[50,1400,0]);}
  // The totals table shows gear bonus; the note adds the level's base (3332 - 420 = 2912).
- assert.match(rates.statRateNote('c',2912),/暴擊率 25\.9%<\/small><small class="stat-rate">暴擊傷害 160\.9%/);
- assert.match(rates.statRateNote('h',756),/直擊率 14\.9%/);
- assert.equal(rates.statRateNote('t',1000),'');
- assert.match(rates.statRateDelta('c',2912,2905),/暴擊率 \+0\.1%/);
- assert.match(rates.statRateDelta('h',756,756),/直擊率 ＝0%/);
- // Sync level comes from the duty: the same bonus reads differently at Lv.80.
- // The shown panel value is the one converted: re-derive the printed rate from the printed panel.
- for(const [k,bonus] of [['c',2926],['c',2912],['h',648],['h',702],['c',2905],['c',2906]]){
-  const html=rates.statRateNote(k,bonus),panel=Number(html.match(/data-panel="(\d+)"/)[1]);
-  assert.equal(panel,bonus+L100.sub);
-  assert(html.includes('面板 '+new Intl.NumberFormat('zh-TW').format(panel)+'<'));
-  const r=rates.subStatRates({[k]:panel},L100);
-  assert(html.includes((k==='c'?'暴擊率 ':'直擊率 ')+rates.ratePct(k==='c'?r.crit:r.dh)));
+ // Cells show one panel value (base + gear + materia + food); the breakdown sits in the tip and adds up to it.
+ const shown=html=>(html.match(/aria-hidden="true">(.*?)<\/span><\/button>/)||[])[1]?.replace(/<[^>]+>/g,' ').trim();
+ const tip=html=>html.match(/data-stat-tip="([^"]*)"/)[1];
+ const num=t=>Number(t.replace(/,/g,''));
+ lv=80;
+ const L80=env.levelData[80];
+ // The user's set: direct hit = 0 gear + 192 materia -> 572; crit bonus 1,354 -> 1,734.
+ assert.equal(shown(rates.statCellHTML('h',192,{meld:192})),'572');
+ assert.equal(shown(rates.statCellHTML('c',1354)),'1,734');
+ assert.equal(tip(rates.statCellHTML('h',192,{meld:192})),'直擊：基礎 380（Lv.80 起點，不算效果）＋裝備 0＋魔晶石 192＝572，有效 192 → 直擊率 8.1%。');
+ assert.equal(shown(rates.statCellHTML('c',1354,{rate:true})),'25.8%｜160.8%');
+ assert.equal(shown(rates.statCellHTML('h',192,{rate:true})),'8.1%');
+ // No panel line anywhere in a cell; one number only.
+ assert.doesNotMatch(rates.statCellHTML('c',1354),/面板|stat-panel/);
+ // Base only: "380 基礎", rate 0.0%, and the tip says nothing is in effect yet.
+ assert.equal(shown(rates.statCellHTML('h',0)),'380 基礎');
+ assert.equal(shown(rates.statCellHTML('h',0,{rate:true})),'0.0%');
+ assert.match(tip(rates.statCellHTML('h',0)),/等級起點，還沒加上任何直擊，所以直擊率是 0%/);
+ // Main number = level base + bonus; parts add up to it, for every sub stat, row and level.
+ for(const level of [70,80,90,100])for(const k of ['c','h','t','s','n','p'])for(const [bonus,meld,food] of [[0,0,0],[192,192,0],[1391,0,85],[1632,16,142]]){
+  const l=env.levelData[level],html=rates.statCellHTML(k,bonus,{meld,food,l}),base=k==='t'||k==='p'?l.main:l.sub;
+  assert.equal(num(shown(html).replace(' 基礎','')),base+bonus);
+  const t=tip(html).replace(/&amp;/g,'&');const sum=[...t.split('＝')[0].matchAll(/(?:基礎|裝備|魔晶石|食物) ([\d,]+)/g)].reduce((a,m)=>a+num(m[1]),0);
+  assert.equal(sum,base+bonus,k+' '+level+' '+t);
+  assert(t.includes('＝'+new Intl.NumberFormat('zh-TW').format(base+bonus)));
  }
- // Table 2,926 (gear bonus) is panel 3,346 -> 26.0%; the player's panel 3,332 -> 25.9%. Higher panel, higher rate.
- assert.match(rates.statRateNote('c',2926),/面板 3,346<\/small><small class="stat-rate">暴擊率 26\.0%/);
- assert.match(rates.statRateNote('c',3332-420),/面板 3,332<\/small><small class="stat-rate">暴擊率 25\.9%/);
- assert.match(rates.statRateNote('h',648),/面板 1,068<\/small><small class="stat-rate">直擊率 12\.8%/);
- lv=80;assert.match(rates.statRateNote('c',400),/暴擊率 11\.1%/);
- assert.match(extract('expected','subStatRates'),/div=1300/); // left as is; see report
+ // Determination and piety start at the main value; Lv.80 determination 340.
+ assert.equal(rates.statBase('t',L80),340);assert.equal(rates.statBase('h',L80),380);assert.equal(rates.statBase('d',L80),0);
+ // Main stat keeps the gear value (race/job bonus unknown).
+ assert.equal(rates.statCellHTML('d',1309),'1,309');
+ // Delta row in rate mode: rate differences.
+ assert.equal(rates.statRateDelta('c',1391,1384,L80),'+0.2%｜+0.2%'); // floor(200·1391/1300)=214, floor(200·1384/1300)=212
+ assert.equal(rates.statRateDelta('h',176,176,L80),'＝0%');
+ lv=100;
+ assert.equal(shown(rates.statCellHTML('c',2912,{rate:true})),'25.9%｜160.9%');
+ assert.equal(shown(rates.statCellHTML('c',2926)),'3,346');
+ lv=80;assert.equal(shown(rates.statCellHTML('c',400,{rate:true})),'11.1%｜146.1%');
+ // Tier steps (−n ＋n): points of gear stat before the effect moves one step; each candidate is recomputed.
+ const step=(k,v,o={})=>{const t=rates.statTierSteps(k,v,{l:L80,...o});return [t.down,t.up]};
+ // Crit at Lv.80 (step 6.5): 13 sits exactly on a step.
+ assert.deepEqual(step('c',12),[6,1]);assert.deepEqual(step('c',13),[1,7]);assert.deepEqual(step('c',14),[2,6]);
+ // Direct hit at Lv.80 (step 1300/550 ≈ 2.36): 26 sits exactly on a step.
+ assert.deepEqual(step('h',25),[2,1]);assert.deepEqual(step('h',26),[1,3]);assert.deepEqual(step('h',27),[2,2]);
+ // Skill speed via the real GCD: 0 -> 2.50, 10 -> 2.49, 50 -> 2.48 (no haste). Base only has no "−".
+ const gcdAt=v=>Math.floor(Math.floor((1000-Math.floor(130*v/L80.div))*2.5)*100/1000)/100;
+ assert.deepEqual(step('s',0,{gcdAt}),[null,10]);assert.deepEqual(step('s',10,{gcdAt}),[1,40]);assert.deepEqual(step('s',49,{gcdAt}),[40,1]);
+ assert.equal(rates.statTierText(rates.statTierSteps('s',10,{l:L80,gcdAt}),L80),'再加 40 點技速，GCD 再快 0.01 秒，變 2.48 秒；少 1 點會慢到 2.50 秒。');
+ // Base only: just "＋n".
+ assert.equal(rates.statTierTag(rates.statTierSteps('h',0,{l:L80})),'<small class="stat-tier">＋3</small>');
+ assert.equal(rates.statTierText(rates.statTierSteps('h',26,{l:L80}),L80),'再加 3 點直擊，直擊率升到 1.2%；少 1 點會降到 1.0%。');
+ // Food (crit 10%, cap 85): below the cap each point brings food along; at the cap it is a flat +85.
+ const food=v=>Math.min(85,Math.floor((v+L80.sub)*10/100));
+ assert.equal(food(469),84);assert.equal(food(470),85);
+ assert.deepEqual(step('c',469,{food}),[1,5]); // 553 -> tier 85; +5 -> 474+85=559 -> 86; −1 -> 468+84=552 -> 84
+ assert.deepEqual(step('c',400,{food}),[3,3]);assert.deepEqual(step('c',400),[4,3]); // below the cap food follows the stat: 478 -> 73, +3 -> 481 (74), −3 -> 474 (72)
+ assert.deepEqual(step('c',600,{food}),step('c',685)); // capped: same as +85 without food
+ // Lv.100 (step 13.9): 139 sits exactly on a step.
+ const L100b=env.levelData[100];
+ assert.deepEqual([rates.statTierSteps('c',139,{l:L100b}).down,rates.statTierSteps('c',139,{l:L100b}).up],[1,14]);
+ assert.deepEqual([rates.statTierSteps('h',140,{l:L100b}).down,rates.statTierSteps('h',140,{l:L100b}).up],[4,2]); // 140 -> 27.7‰; 142 -> 28, 136 -> 26
+ // Only my row gets the tier; reference and difference rows do not.
+ assert.match(src,/tier:row==='total-current'\?statTierSteps\(/);
+ // Header toggle and table wording.
+ assert.match(src,/data-stat-rate aria-pressed="'\+statRateView\+'"/);
+ assert.match(src,/savePagePref\('rateView'/);
+ assert.match(src,/面板屬性<small class="stat-head-note">含等級基礎/);
+ assert.match(src,/副屬性從等級基礎值（Lv\.'\+lv\+' 是 '\+fmt\(l\.sub\)\+'）往上加才開始有效果；機率請點暴擊或直擊的標題切換/);
+ // Unused damage helpers are gone; the one cyanRuns keeps the relaxed thresholds.
+ assert.doesNotMatch(src,/function (expected|projection|panelReady)\(/);
+ assert.equal(src.match(/function cyanRuns\(/g).length,1);
+ assert.match(src,/function cyanRuns\(p,relaxed=false\)/);
 }
 console.log('Crit/DH rates: player panel example, floor thresholds, base values per level, gear-bonus totals shown as the panel value they convert, deltas.');
 {
@@ -294,7 +381,7 @@ console.log('Meals: source meal reproduces TEA GNB 2.40 (gear-only 2.42); floor,
  // Meal menu: stat pairs only (no names or levels); each pair is computed with its highest-level TW HQ meal.
  const levelData={80:{main:340,sub:380,div:1300}};
  const foods={39872:['燒烤暗色茄子',640,[[44,10,103],[3,10,143],[27,10,62]]],44178:['圖萊尤拉燉沼澤鬼魚',710,[[44,10,132],[3,10,203],[27,10,79]]],46003:['高級瑪黛茶餅乾',740,[[44,10,142],[3,10,246],[27,10,85]]],46002:['甜瑪黛茶',740,[[27,10,142],[3,10,246],[45,10,85]]],46007:['烤乳酪莫雷特',740,[[27,10,142],[3,10,246],[46,10,85]]],46004:['羊駝濃湯',740,[[6,10,142],[3,10,246],[44,10,85]]]};
- const env={rnFoodData:{foods},cruiserMealData:{},pagePref:()=>null,roundedLevel:()=>levelData[80],gearJob:'GNB',magicJob:j=>j==='SCH',healerJob:j=>j==='SCH',tankJob:j=>j==='GNB',activeCruiserMeal:()=>null};
+ const env={rnFoodData:{foods},cruiserMealData:{},pagePref:()=>null,dutyKey:'tea',profileBucket:()=>'tea:GNB',roundedLevel:()=>levelData[80],gearJob:'GNB',magicJob:j=>j==='SCH',healerJob:j=>j==='SCH',tankJob:j=>j==='GNB',activeCruiserMeal:()=>null};
  const code='const mealStatKeys={6:\'p\',19:\'n\',22:\'h\',27:\'c\',44:\'t\',45:\'s\',46:\'s\'};const foodCache=new Map();'+extract('foodById','cruiserMeal')+
   'const mealStatName=(key,job=gearJob)=>({c:\'暴擊\',h:\'直擊\',t:\'信念\',s:magicJob(job)?\'詠速\':\'技速\',n:\'堅韌\',p:\'信仰\'})[key];const mealCounts=(id,job=gearJob)=>!!mealStatKeys[id]&&(id!==45||!magicJob(job))&&(id!==46||magicJob(job));const mealSig=meal=>(meal?.stats||[]).filter(([id])=>mealStatKeys[id]).map(([id])=>id).join(\'-\');'+
   'const topMealCache=new Map();'+extract('topMealsBySig','resolveDefaultMeal')+extract('resolveDefaultMeal','referenceValuesForMeal')+extract('mealOptionLabel','mealControl')+

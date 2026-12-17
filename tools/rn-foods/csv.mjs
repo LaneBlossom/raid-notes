@@ -1,0 +1,2 @@
+import fs from 'fs';
+export function readCsv(f){const s=fs.readFileSync(f,'utf8');const rows=[];let row=[],cur='',q=false;for(let i=0;i<s.length;i++){const c=s[i];if(q){if(c==='"'){if(s[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}else if(c==='"')q=true;else if(c===','){row.push(cur);cur=''}else if(c==='\n'){row.push(cur.replace(/\r$/,''));rows.push(row);row=[];cur=''}else cur+=c}if(cur||row.length){row.push(cur);rows.push(row)}const h=rows[0];return {h,rows:rows.slice(1),col:n=>h.indexOf(n)}}

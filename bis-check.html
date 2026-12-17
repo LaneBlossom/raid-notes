@@ -26,6 +26,20 @@
 .total-scroll{overflow-x:auto}.totals-table{width:100%;border-collapse:collapse;min-width:455px;font-size:.89rem;font-variant-numeric:tabular-nums;text-align:right}
 .totals-table th,.totals-table td{padding:4px 8px;border-bottom:1px solid var(--line);white-space:nowrap}.totals-table :is(th,td):first-child{text-align:left}.totals-table th[scope=row]{width:105px}
 .totals-table .stat-rate{display:block;font-size:.74rem;font-weight:500;opacity:.9}.totals-table .stat-panel{margin-top:2px;font-weight:650}.stat-rate-key{display:block}
+html .gearcheck .totals-table button.stat-val,html .totals-table button.stat-val{all:unset;box-sizing:border-box;display:inline-flex;flex-wrap:nowrap;align-items:baseline;justify-content:flex-end;gap:3px;min-height:28px;width:auto;padding:2px 3px;margin:0;border:0;border-radius:4px;background:transparent;box-shadow:none;color:inherit;font:inherit;font-weight:inherit;cursor:help;white-space:nowrap;text-decoration:underline dotted color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px}
+html .totals-table button.stat-val>span{display:inline-flex;align-items:baseline;gap:3px;white-space:nowrap}
+html .totals-table button.stat-val:hover{background:var(--chip)}
+html .totals-table button.stat-val:focus-visible{outline:2px solid var(--accent,#20a4d8);outline-offset:1px}
+html .totals-table button.stat-val>span{flex-wrap:wrap;justify-content:flex-end;row-gap:0}
+.totals-table .stat-tier{font-size:.68rem;font-weight:500;color:var(--gear-muted,var(--muted));margin-inline-start:4px;letter-spacing:-.01em}
+@media(max-width:570px){.totals-table .stat-tier{flex-basis:100%;text-align:right;margin:0;line-height:1.1}}
+.totals-table .stat-base-tag{font-size:.72rem;font-weight:500;color:var(--gear-muted,var(--muted));text-decoration:none}
+.totals-table .stat-head-note{display:block;font-size:.7rem;font-weight:500;color:var(--gear-muted,var(--muted))}
+html .gearcheck .totals-table button.stat-rate-toggle,html .totals-table button.stat-rate-toggle{display:inline-flex;align-items:center;justify-content:flex-end;gap:3px;min-height:32px;padding:2px 6px;margin:0;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;font:inherit;font-weight:inherit;cursor:pointer;white-space:nowrap}
+html .totals-table button.stat-rate-toggle[aria-pressed=true]{background:var(--chip);border-color:var(--gear-link,var(--accent));color:var(--gear-link,var(--accent))}
+.totals-table .stat-rate-sign{display:inline-grid;place-items:center;min-width:1.25em;height:1.25em;border-radius:50%;border:1px solid currentColor;font-size:.7rem;font-weight:800;line-height:1}
+@media(pointer:coarse),(max-width:570px){html .gearcheck .totals-table button.stat-rate-toggle,html .totals-table button.stat-rate-toggle{min-height:44px;min-width:44px}html .gearcheck .totals-table button.stat-val,html .totals-table button.stat-val{min-height:44px;min-width:44px;align-items:center}}
+.stat-tip{position:fixed;z-index:1000;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--box,Canvas);color:var(--fg,CanvasText);box-shadow:0 6px 18px #0006;font-size:.82rem;line-height:1.45;white-space:normal}
 .total-current{background:var(--chip);font-weight:700}.total-target{background:var(--ok-bg);color:var(--ok-text);font-weight:750}.total-delta{font-size:.81rem}.total-caption{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px;color:var(--ink)}.total-caption details{font-size:.8rem}.total-caption details[open]{flex-basis:100%}.total-caption summary{cursor:pointer;color:var(--accent)}
 .relic-editor{margin:7px 0;padding:8px;border:1px solid var(--line);border-radius:5px}.relic-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.relic-fields label{font-size:.8rem}.relic-fields :is(input,select){display:block;width:100%;max-width:100%;padding:4px;margin-top:3px}.relic-editor summary{cursor:pointer}
  .photo-step{font-weight:800;font-size:1rem;padding:8px;border:2px solid #e9a62d;background:var(--gap-bg);color:var(--gap-text);border-radius:6px}.photo-notice:not(:empty){padding:7px;border-left:3px solid var(--accent)}.photo-review{display:flex;gap:4px;flex-wrap:wrap}.photo-review button{margin:0 0 4px}.photo-step[hidden]{display:none}
@@ -1615,7 +1629,12 @@ let cruiserView=urlArgs.get('view')==='prog'?'prog':'bis';
   foodCache.set(key,value);return value;
  }
  // 'source' follows the reference set; 'none' and a food id apply to both sides of the comparison.
- let mealChoice=(()=>{const v=pagePref('meal');if(v==='none'||v==='source'||rnFoodData.foods[v])return v;return pagePref('cruiserMeal')==='off'?'none':'source';})();
+ // Food is remembered per duty and job; never chosen means the source sheet's food (or RN's default).
+ const mealPrefKey=(d=dutyKey,j=gearJob)=>'meal:'+profileBucket(d,j);
+ function savedMealChoice(){const v=pagePref(mealPrefKey());if(v==='none'||v==='source'||rnFoodData.foods[v])return v;return dutyKey==='cruiser'&&pagePref('cruiserMeal')==='off'?'none':'source';}
+ let statRateView=pagePref('rateView')==='1';
+ let mealChoice=savedMealChoice(),mealChoiceBucket=profileBucket();
+ function syncMealChoice(){const b=profileBucket();if(b!==mealChoiceBucket){mealChoiceBucket=b;mealChoice=savedMealChoice();}return mealChoice;}
  function cruiserMeal(code){
   if(!code)return null;
   if(cruiserMealCodes.has(code))return cruiserMealCodes.get(code);
@@ -1693,12 +1712,12 @@ let cruiserView=urlArgs.get('view')==='prog'?'prog':'bis';
  }
  function currentCruiserMeal(){return referenceMealInfo()?.meal||null;}
  function chosenMeal(){
-  if(mealChoice==='none'||mealChoice==='source')return null;
+  if(syncMealChoice()==='none'||mealChoice==='source')return null;
   const meal=foodById(mealChoice);
   return meal&&topMealsBySig().get(mealSig(meal))?.id===meal.id?meal:null;
  }
  function activeCruiserMeal(){
-  if(mealChoice==='none')return null;
+  if(syncMealChoice()==='none')return null;
   return chosenMeal()||currentCruiserMeal();
  }
  function mealDelta(g,key,meal=activeCruiserMeal(),job=gearJob,level=roundedLevel(job)){
@@ -1735,7 +1754,7 @@ let cruiserView=urlArgs.get('view')==='prog'?'prog':'bis';
  }
  // Food sits next to the target GCD (it changes the GCD); options are stat pairs only.
  function mealPickerHTML(locked=false){
-  const pick=chosenMeal(),value=pick?String(pick.id):mealChoice==='none'?'none':'source';
+  const pick=chosenMeal(),value=pick?String(pick.id):syncMealChoice()==='none'?'none':'source';
   const html=mealOptionsHTML().replace(/<option value="([^"]*)"/g,(m,v)=>v===value?m+' selected':m);
   return '<label class="total-meal"><span>食物</span><select id="gcdMeal" aria-label="食物" title="'+esc(mealHintText())+'"'+(locked?' disabled':'')+'>'+html+'</select></label>';
  }
@@ -2698,17 +2717,6 @@ function remember({keepReferenceUndo=false}={}){
  try{localStorage.setItem(trackerKey(),JSON.stringify(stored));persistOK=true}catch{persistOK=false}
 }
 function statusId(g){return JSON.stringify([g.id,g.n,g.il,g.v,g.custom])}
-function panelReady(p){
- return estimateKeys.every(k=>Number.isInteger(p[k])&&p[k]>=(k==='w'?1:k==='d'||k==='t'?340:380));
-}
-function expected(p){
- const f=Math.floor,div=1300,crit=p.c-380,dh=p.h-380;
- const critRate=(50+f(200*crit/div))/1000;
- const critBonus=(1400+f(200*crit/div))/1000-1;
- const dhRate=f(550*dh/div)/1000;
- const det=(1000+f(140*(p.t-340)/div))/1000;
- return (100+f(165*(p.d-340)/340))*(p.w+39)*det*(1+critRate*critBonus)*(1+dhRate*.25);
-}
 // Crit / direct hit chance from a synced panel value, using the duty's sync level.
 // Results are in tenths of a percent (259 -> 25.9%).
 function subStatRates(panel,l=roundedLevel()){
@@ -2716,25 +2724,76 @@ function subStatRates(panel,l=roundedLevel()){
  return {crit:50+c,critDamage:1400+c,dh:f(550*((panel.h??l.sub)-l.sub)/l.div)};
 }
 const ratePct=n=>(n/10).toFixed(1)+'%';
-// Totals show gear bonus only (as teaGcd does); the panel adds the level's base sub-stat.
-function statRateNote(k,bonus,l=roundedLevel()){
- if(k!=='c'&&k!=='h')return '';
- // Show the panel value the rates come from, so it matches the in-game character window.
- const panel=bonus+l.sub,r=subStatRates({[k]:panel},l);
- // Each label stays with its number; crit rate and crit damage take a line each.
- return '<small class="stat-rate stat-panel" data-panel="'+panel+'">面板 '+fmt(panel)+'</small>'+(k==='c'?'<small class="stat-rate">暴擊率 '+ratePct(r.crit)+'</small><small class="stat-rate">暴擊傷害 '+ratePct(r.critDamage)+'</small>':'<small class="stat-rate">直擊率 '+ratePct(r.dh)+'</small>');
+// Totals show panel values, as in the character window: level base + gear + materia + food.
+// Crit, direct hit, skill/spell speed and tenacity start at the level's sub value; determination and piety at its main value.
+// Main stat (strength etc.) also has race/job bonuses we do not know, so it stays the gear value.
+const panelKeys=new Set(['c','h','t','s','n','p']);
+function statBase(k,l=roundedLevel()){return k==='c'||k==='h'||k==='s'||k==='n'?l.sub:k==='t'||k==='p'?l.main:0}
+const maxLevel=()=>Math.max(...Object.keys(levelData).map(Number));
+function levelOf(l){return Number(Object.keys(levelData).find(n=>levelData[n]===l))||''}
+function statRateText(k,panel,l=roundedLevel()){
+ const r=subStatRates({[k]:panel},l);
+ return k==='c'?ratePct(r.crit)+'｜'+ratePct(r.critDamage):k==='h'?ratePct(r.dh):'';
+}
+function statPanelParts(k,bonus,meld=0,food=0,l=roundedLevel()){
+ const base=statBase(k,l);
+ return {base,gear:bonus-meld-food,meld,food,panel:base+bonus};
+}
+// Hover / focus / tap text: every part, its sum, and what actually takes effect.
+function statBreakdownText(k,p,l=roundedLevel()){
+ const name=labels[k],lv=levelOf(l);
+ const terms=[...(p.base?['基礎 '+fmt(p.base)+'（Lv.'+lv+' 起點，不算效果）']:[]),'裝備 '+fmt(p.gear),...(p.meld?['魔晶石 '+fmt(p.meld)]:[]),...(p.food?['食物 '+fmt(p.food)]:[])];
+ let t=name+'：'+terms.join('＋')+'＝'+fmt(p.panel);
+ if(!p.base)return t;
+ const eff=p.panel-p.base;
+ if(eff<=0)return t+'。等級起點，還沒加上任何'+name+'，所以'+(k==='c'?'暴擊率是起點的 5.0%':k==='h'?'直擊率是 0%':'沒有額外效果')+'。';
+ const r=subStatRates({[k]:p.panel},l);
+ return t+'，有效 '+fmt(eff)+(k==='c'?' → 暴擊率 '+ratePct(r.crit)+'｜暴擊傷害 '+ratePct(r.critDamage):k==='h'?' → 直擊率 '+ratePct(r.dh):'')+'。';
+}
+// "−n ＋n" next to my panel values: points of gear stat to lose / gain before the effect moves one step.
+// One step = one ‰ of crit rate, direct hit rate, determination or tenacity bonus; for speed, 0.01 s of GCD.
+// The search really recomputes each candidate (food included, with its cap), so no formula is inverted.
+function statTierValue(k,panel,l=roundedLevel()){
+ const f=Math.floor;
+ return k==='c'?f(200*(panel-l.sub)/l.div):k==='h'?f(550*(panel-l.sub)/l.div):k==='t'?f(140*(panel-l.main)/l.div):k==='n'?f(112*(panel-l.sub)/l.div):k==='s'?f(130*(panel-l.sub)/l.div):null;
+}
+function statTierSteps(k,bonus,{l=roundedLevel(),food=()=>0,gcdAt=null,limit=800}={}){
+ if(!['c','h','t','s','n'].includes(k))return null;
+ const base=statBase(k,l),speed=k==='s'&&gcdAt;
+ const tier=v=>speed?-Math.round(gcdAt(v)*100):statTierValue(k,base+v+food(v),l);
+ const now=tier(bonus);let up=null,down=null;
+ for(let d=1;d<=limit;d++)if(tier(bonus+d)>now){up=d;break}
+ if(bonus+food(bonus)>0)for(let d=1;d<=Math.min(limit,bonus);d++)if(tier(bonus-d)<now){down=d;break}
+ const at=v=>speed?gcdAt(v):base+v+food(v);
+ return {k,up,down,now:at(bonus),upAt:up&&at(bonus+up),downAt:down&&at(bonus-down)};
+}
+function statTierText(t,l=roundedLevel()){
+ if(!t||!t.up&&!t.down)return '';
+ const name=labels[t.k],r=p=>subStatRates({[t.k]:p},l);
+ const say=p=>t.k==='c'?'暴擊率 '+ratePct(r(p).crit)+'（暴擊傷害 '+ratePct(r(p).critDamage)+'）':t.k==='h'?'直擊率 '+ratePct(r(p).dh):t.k==='t'?'信念加成 +'+(statTierValue('t',p,l)/10).toFixed(1)+'%':t.k==='n'?'堅韌加成 +'+(statTierValue('n',p,l)/10).toFixed(1)+'%':'';
+ if(t.k==='s')return (t.up?'再加 '+fmt(t.up)+' 點'+name+'，GCD 再快 0.01 秒，變 '+t.upAt.toFixed(2)+' 秒':'')+(t.up&&t.down?'；':'')+(t.down?'少 '+fmt(t.down)+' 點會慢到 '+t.downAt.toFixed(2)+' 秒':'')+'。';
+ return (t.up?'再加 '+fmt(t.up)+' 點'+name+'，'+say(t.upAt).replace(/^(\S+) /,'$1升到 '):'')+(t.up&&t.down?'；':'')+(t.down?'少 '+fmt(t.down)+' 點會降到 '+say(t.downAt).replace(/^\S+ /,''):'')+'。';
+}
+function statTierTag(t){
+ if(!t||!t.up&&!t.down)return '';
+ return '<small class="stat-tier">'+(t.down?'−'+fmt(t.down)+' ':'')+(t.up?'＋'+fmt(t.up):'')+'</small>';
+}
+function statCellHTML(k,bonus,{meld=0,food=0,l=roundedLevel(),rate=statRateView,tier=null}={}){
+ if(!panelKeys.has(k)){
+  const desc=labels[k]+'：裝備 '+fmt(bonus-meld-food)+(meld?'＋魔晶石 '+fmt(meld):'')+(food?'＋食物 '+fmt(food):'')+'＝'+fmt(bonus);
+  return meld||food?'<button type="button" class="stat-val" data-stat-tip="'+esc(desc)+'" aria-label="'+esc(desc)+'">'+fmt(bonus)+'</button>':fmt(bonus);
+ }
+ const p=statPanelParts(k,bonus,meld,food,l),tierText=statTierText(tier,l),desc=statBreakdownText(k,p,l)+(tierText?' '+tierText:''),showRate=rate&&(k==='c'||k==='h');
+ const onlyBase=p.panel<=p.base;
+ const shown=showRate?statRateText(k,p.panel,l):fmt(p.panel)+(onlyBase?'<small class="stat-base-tag">基礎</small>':'');
+ const tag=statTierTag(tier);
+ return '<button type="button" class="stat-val" data-stat-tip="'+esc(desc)+'" aria-label="'+esc(desc)+'"><span aria-hidden="true">'+shown+tag+'</span></button>';
 }
 function statRateDelta(k,a,b,l=roundedLevel()){
  if(k!=='c'&&k!=='h')return '';
+ if(k==='c'){const x=subStatRates({c:a+l.sub},l),y=subStatRates({c:b+l.sub},l),dd=n=>n===0?'＝0%':(n>0?'+':'−')+ratePct(Math.abs(n));return dd(x.crit-y.crit)+'｜'+dd(x.critDamage-y.critDamage);}
  const pick=r=>k==='c'?r.crit:r.dh,d=pick(subStatRates({[k]:a+l.sub},l))-pick(subStatRates({[k]:b+l.sub},l));
- return '<small class="stat-rate">'+(k==='c'?'暴擊率 ':'直擊率 ')+(d===0?'＝0%':(d>0?'+':'−')+ratePct(Math.abs(d)))+'</small>';
-}
-function projection(base,current,next){
- const a=current.synced,b=next.synced;if(!a||!b||!panelReady(base))return null;
- const panel=Object.fromEntries(estimateKeys.map(k=>[k,base[k]+(b[k]||0)-(a[k]||0)]));
- if(!panelReady(panel))return null;
- const sameSpeed=gearJob==='DNC'&&(a.s||0)===(b.s||0);
- return {panel,pct:sameSpeed?100*(expected(panel)/expected(base)-1):null};
+ return d===0?'＝0%':(d>0?'+':'−')+ratePct(Math.abs(d));
 }
 const fmt=n=>new Intl.NumberFormat('zh-TW').format(n);
 function statText(x){
@@ -4142,6 +4201,42 @@ function totalDifferenceChart(keys,current,goal,ready,trial){
   rows.map(([k,d])=>'<li class="chart-row"><span class="chart-label">'+esc(labels[k])+'</span><span class="chart-track" aria-hidden="true">'+(d?'<span class="chart-bar '+(d>0?'plus':'minus')+(k==='s'?' speed':'')+'" style="--bar:'+Math.abs(d)*50/scale+'%"></span>':'')+'</span><span class="chart-value">'+signed(d)+'</span></li>').join('')+
   '</ul><figcaption class="chart-extra"><span>'+esc(weaponStat)+' <b>'+signed(wd)+'</b></span></figcaption><p>條長是屬性點數差，不是傷害百分比。</p></figure>';
 }
+// One shared tip for the totals numbers: shown on hover, keyboard focus or tap; Esc or leaving hides it.
+let statTipOwner=null,statTipPinned=false;
+function statTipEl(){
+ let el=document.querySelector('#statTip');
+ if(!el){el=document.createElement('div');el.id='statTip';el.className='stat-tip';el.setAttribute('role','tooltip');el.hidden=true;document.body.append(el);}
+ return el;
+}
+function showStatTip(btn){
+ const el=statTipEl();el.textContent=btn.dataset.statTip||'';el.hidden=false;statTipOwner=btn;btn.setAttribute('aria-expanded','true');
+ const r=btn.getBoundingClientRect(),w=Math.min(300,innerWidth-16);el.style.maxWidth=w+'px';
+ const tw=el.offsetWidth,th=el.offsetHeight;
+ el.style.left=Math.max(8,Math.min(innerWidth-tw-8,r.left+r.width/2-tw/2))+'px';
+ el.style.top=(r.bottom+6+th>innerHeight?r.top-th-6:r.bottom+6)+'px';
+}
+function hideStatTip(){const el=document.querySelector('#statTip');if(el)el.hidden=true;statTipOwner?.setAttribute('aria-expanded','false');statTipOwner=null;statTipPinned=false;}
+// A click pins the tip open (even if hover already showed it); a second click on the same number closes it.
+function toggleStatTip(btn){if(statTipOwner===btn&&statTipPinned&&!statTipEl().hidden)hideStatTip();else{showStatTip(btn);statTipPinned=true;}}
+document.addEventListener('pointerover',e=>{const b=e.target.closest?.('.stat-val');if(b&&e.pointerType==='mouse'&&!statTipPinned)showStatTip(b);});
+document.addEventListener('pointerout',e=>{const b=e.target.closest?.('.stat-val');if(b&&e.pointerType==='mouse'&&!b.contains(e.relatedTarget)&&document.activeElement!==b&&!statTipPinned)hideStatTip();});
+document.addEventListener('focusin',e=>{const b=e.target.closest?.('.stat-val');if(b&&b.matches(':focus-visible'))showStatTip(b);else if(statTipOwner&&!e.target.closest?.('.stat-val'))hideStatTip();});
+document.addEventListener('focusout',e=>{if(e.target===statTipOwner&&!e.relatedTarget?.closest?.('.stat-val'))hideStatTip();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&statTipOwner&&!statTipEl().hidden){hideStatTip();}},true);
+document.addEventListener('pointerdown',e=>{if(statTipOwner&&!e.target.closest?.('.stat-val,#statTip'))hideStatTip();});
+addEventListener('scroll',()=>{if(statTipOwner)hideStatTip()},{passive:true,capture:true});
+function statHeadHTML(k){
+ if(k==='c'||k==='h'){
+  const what=k==='c'?'暴擊率｜暴擊傷害':'直擊率';
+  return '<th scope="col" class="stat-rate-col"><button type="button" class="stat-rate-toggle" data-stat-rate aria-pressed="'+statRateView+'" title="'+(statRateView?'換回面板數值':'暴擊、直擊兩欄換成機率：暴擊欄是暴擊率｜暴擊傷害，直擊欄是直擊率')+'" aria-label="'+labels[k]+'，'+(statRateView?'目前顯示'+what+'，按一下換回面板數值':'按一下讓暴擊、直擊兩欄換成機率')+'">'+labels[k]+' <span class="stat-rate-sign" aria-hidden="true">%</span></button>'+(statRateView?'<small class="stat-head-note" aria-hidden="true">'+(k==='c'?'暴擊率｜傷害':'直擊率')+'</small>':'')+'</th>';
+ }
+ return '<th scope="col">'+labels[k]+(k==='d'?'<small class="stat-head-note">裝備</small>':'')+'</th>';
+}
+function statTableKey(meal){
+ const l=roundedLevel(),lv=levelOf(l);
+ return '<small class="stat-rate-key">表內是角色視窗上的面板值：Lv.'+lv+' 基礎＋裝備＋魔晶石'+(meal?'＋食物（'+esc(meal.name)+'，兩邊同一餐）':'')+'。'+esc(labels.d)+'不含種族和職業加成，只算裝備。「我的原始屬性」是不同步的 Lv.'+maxLevel()+' 數值。點數字看拆解。</small>'+
+  '<small class="stat-rate-key">副屬性從等級基礎值（Lv.'+lv+' 是 '+fmt(l.sub)+'）往上加才開始有效果；機率請點暴擊或直擊的標題切換'+(statRateView?'，機率不含團輔和增益':'')+'。</small>';
+}
 function drawTotals(){
  if(gcdTrial&&(gcdTrial.key!==gcdPlanKey()||swapTrial))gcdTrial=null;
  const meld=activeMeldPreview(),actual=gearTotals(),pieces=gcdTrial?.pieces||(meld?{...plan.pieces,[meld.k]:{...meld.row,melds:meld.melds}}:plan.pieces);
@@ -4172,7 +4267,9 @@ function drawTotals(){
   if(!visible)return '<td class="'+c+'">—</td>';
   const food=row==='total-before'?0:mealDelta(amount,k);
   const val=isGcd?teaGcd(amount):(amount[k]||0)+food;
-  const v=(meld&&row==='total-current'?meldPreviewShift(isGcd?teaGcd(actual.after):mealAdjusted(actual.after,k),val,isGcd):'')+(isGcd?val.toFixed(2)+' 秒'+(foodOn&&row!=='total-before'&&teaGcd(amount,null)!==val?'<small class="stat-rate">只算裝備 '+teaGcd(amount,null).toFixed(2)+'</small>':''):statWithMeld(val,statParts[row]?.[k],food))+(row==='total-before'||isGcd?'':statRateNote(k,val));
+  const lvl=row==='total-before'?levelData[maxLevel()]:roundedLevel(),base=isGcd?0:statBase(k,lvl);
+  let partMeld=statParts[row]?.[k]||0,partFood=food;if(partMeld<0||partMeld+partFood>val){partMeld=0;partFood=0}
+  const v=(meld&&row==='total-current'?meldPreviewShift(isGcd?teaGcd(actual.after):mealAdjusted(actual.after,k)+base,isGcd?val:val+base,isGcd):'')+(isGcd?val.toFixed(2)+' 秒'+(foodOn&&row!=='total-before'&&teaGcd(amount,null)!==val?'<small class="stat-rate">只算裝備 '+teaGcd(amount,null).toFixed(2)+'</small>':''):statCellHTML(k,val,{meld:partMeld,food:partFood,l:lvl,tier:row==='total-current'?statTierSteps(k,amount[k]||0,{l:lvl,food:v=>mealDelta({...amount,[k]:v},k),gcdAt:v=>teaGcd({...amount,s:v})}):null}));
   if(!good||row!=='total-current')return '<td class="'+c+'">'+v+'</td>';
   const other=row==='total-current'?goal.values:z.after;
   const d=isGcd?Math.round((teaGcd(amount)-teaGcd(other))*100):mealAdjusted(amount,k)-mealAdjusted(other,k);
@@ -4187,7 +4284,7 @@ function drawTotals(){
    if(!good)return '<td>—</td>';
    const d=mealAdjusted(z.after,k)-mealAdjusted(goal.values,k),speed=k==='s',gcdChanged=speed&&teaGcd(z.after)!==teaGcd(goal.values);
    const cls=d<0?'total-lack':gcdChanged?'total-warn':'total-met',meaning=d<0?'少於參考':gcdChanged?'GCD 與參考不同':d===0?'與參考相同':'高於參考';
-   return '<td class="'+cls+'" title="'+meaning+'"><span class="visually-hidden">'+meaning+' </span>'+(d===0?'＝0':(d>0?'+':'−')+fmt(Math.abs(d)))+statRateDelta(k,mealAdjusted(z.after,k),mealAdjusted(goal.values,k))+'</td>';
+   return '<td class="'+cls+'" title="'+meaning+'"><span class="visually-hidden">'+meaning+' </span>'+(statRateView&&(k==='c'||k==='h')?statRateDelta(k,mealAdjusted(z.after,k),mealAdjusted(goal.values,k)):d===0?'＝0':(d>0?'+':'−')+fmt(Math.abs(d)))+'</td>';
  }
  const source=dutyKey==='cruiser'?miaoshuWorkbook:getPresets()[gearJob]?.[selectedPreset()]?.sourceURL||(dutyKey!=='tea'?'bis-sources.html?duty='+dutyKey+'&job='+gearJob:gearJob==='PLD'?'https://xivgear.app/?page=bis%7Cpld%7Cultimate%7Ctea':gearJob==='WAR'?warSource:'https://xivgear.app/bis/dnc/ultimate/tea');
  presetControl();
@@ -4202,9 +4299,9 @@ function drawTotals(){
     (good&&!gcdTrial&&!swapTrial&&!meld&&!pendingReferenceMode?'<p id="gcdRouteSummary" class="gcd-route-summary" aria-live="polite"></p>':'')+
     '<p class="total-ref-name total-summary-meta">'+(!good?'已換算 '+z.afterN+'／'+slotOrder.length+' 件':'')+(refName?' <span>參考裝：'+esc(refName)+'</span>':'')+'</p>'+
    '<div id="totalDetails"'+(totalExpanded?'':' hidden')+'><div class="total-details-top">'+totalViewSwitch()+'</div>'+
-   mealControl(meal)+(totalView==='chart'?totalDifferenceChart(keys,z.after,goal.values,good,!!(meld||swapTrial||gcdTrial)):'<div class="total-scroll" role="region" tabindex="0" aria-label="整套裝備屬性對照"><table class="totals-table"><thead><tr><th scope="col">'+(foodOn?'裝備＋食物加成':'裝備加成')+'</th>'+keys.map(k=>'<th scope="col">'+labels[k]+'</th>').join('')+'<th scope="col" class="gcd-column" title="副本內共通冷卻，依目前食物設定">GCD</th></tr></thead><tbody>'+
+   mealControl(meal)+(totalView==='chart'?totalDifferenceChart(keys,z.after,goal.values,good,!!(meld||swapTrial||gcdTrial)):'<div class="total-scroll" role="region" tabindex="0" aria-label="整套裝備屬性對照"><table class="totals-table"><thead><tr><th scope="col">面板屬性<small class="stat-head-note">含等級基礎'+(foodOn?'、食物':'')+'</small></th>'+keys.map(statHeadHTML).join('')+'<th scope="col" class="gcd-column" title="副本內共通冷卻，依目前食物設定">GCD</th></tr></thead><tbody>'+
   data('我的原始屬性',meld?actual.before:z.before,'total-before',!!z.n,false,avgText(rawIL,false))+data(meld?'魔晶石試算後':gcdTrial?(gcdTrial.loot?'試穿後同步屬性':'GCD 試算同步屬性'):swapTrial?'試穿後同步屬性':'我的同步後屬性',z.after,'total-current',!!z.afterN,good,avgText(syncedIL,true))+data('參考裝同步屬性',goal.values,'total-target',true,true,avgText(targetIL,true))+
-  '<tr class="total-delta"><th scope="row" class="row-anchor">'+(meld?'試算後 − 參考':'我 − 參考')+'</th>'+keys.map(delta).join('')+gcdDelta+'</tr></tbody></table></div>'+(foodOn||Object.values(statParts).some(hasMeldBreakdown)?meldBreakdownKey(foodOn):''))+'<div class="total-caption"><small>'+esc(status)+'</small>'+(totalView==='chart'?'':'<small class="stat-rate-key">表內數值是'+(foodOn?'裝備＋食物加成（'+esc(meal.name)+'，兩邊同一餐）':'裝備加成（不含食物）')+'；暴擊、直擊下方的「面板」是加上 Lv.'+dutyInfo()[1]+' 基礎 '+roundedLevel().sub+' 後的值，可對照遊戲角色視窗，機率依公式由它換算，不含團輔和增益。</small>')+'</div></div>';
+  '<tr class="total-delta"><th scope="row" class="row-anchor">'+(meld?'試算後 − 參考':'我 − 參考')+'</th>'+keys.map(delta).join('')+gcdDelta+'</tr></tbody></table></div>')+'<div class="total-caption"><small>'+esc(status)+'</small>'+(totalView==='chart'?'':statTableKey(meal))+'</div></div>';
   const drawer=document.querySelector('#compareDrawer');
   drawer.dataset.note=goal.note||'';
   drawer.dataset.source=source;
@@ -4482,7 +4579,7 @@ function mountTracker(){
   }
   if(t.matches('[data-priority],[data-relic-stat]')){refreshRelic(e);return}
   if(t.id==='gcdTarget'){gcdOverride=t.value;drawTracker();document.querySelector('#gcdTarget')?.focus({preventScroll:true});return}
-  if(t.id==='gcdMeal'){mealChoice=t.value;savePagePref('meal',mealChoice);gcdTrial=null;slotMeldDraft=null;lastGearGcdChange=null;drawTracker();document.querySelector('#gcdMeal')?.focus({preventScroll:true});return}
+  if(t.id==='gcdMeal'){syncMealChoice();mealChoice=t.value;savePagePref(mealPrefKey(),mealChoice);gcdTrial=null;slotMeldDraft=null;lastGearGcdChange=null;drawTracker();document.querySelector('#gcdMeal')?.focus({preventScroll:true});return}
   if(t.dataset.gearNativeFilter){
    const key=t.dataset.gearNativeFilter;
    if(t.checked)gearNativeFilters.add(key);else gearNativeFilters.delete(key);
@@ -4496,6 +4593,8 @@ function mountTracker(){
  root.addEventListener('click',e=>{
    const t=e.target.closest('button');if(!t)return;
     if(t.dataset.compareDrawer){openCompareDrawer(t.dataset.compareDrawer);return;}
+    if(t.hasAttribute('data-stat-rate')){const col=t.closest('th')?.cellIndex;statRateView=!statRateView;savePagePref('rateView',statRateView?'1':'0');hideStatTip();drawTotals();root.querySelectorAll('.totals-table thead th')[col]?.querySelector('[data-stat-rate]')?.focus({preventScroll:true});return;}
+    if(t.classList.contains('stat-val')){toggleStatTip(t);return;}
     if(t.hasAttribute('data-toggle-totals')){
     totalExpanded=!totalExpanded;t.setAttribute('aria-expanded',String(totalExpanded));
     root.querySelector('#totalDetails').hidden=!totalExpanded;
@@ -4908,7 +5007,16 @@ function applyPhotoDraft(){
  const before=planForStorage();
  const undo=JSON.parse(JSON.stringify(before));
  swapTrial=null;relicSuggestion=null;issues=[];
- plan={...before,pieces:{},panel:{}};
+ // Only the checked slots change; every other slot keeps the gear already there.
+ const pieces=JSON.parse(JSON.stringify(before.pieces||{}));
+ for(const k of accepted)delete pieces[k];
+ const dropped=[];
+ for(const k of accepted){
+  const other=uniqueRingConflict(k,draft[k].gear,pieces);
+  if(other&&!accepted.includes(other)){delete pieces[other];dropped.push(other);}
+ }
+ const kept=slotOrder.filter(k=>pieces[k]).length;
+ plan={...before,pieces,panel:accepted.length?{}:before.panel};
  for(const k of accepted){
    const d=draft[k];
    if(!placeGear(k,d.gear,{defer:true})){
@@ -4919,7 +5027,7 @@ function applyPhotoDraft(){
  shotState.applied=true;
  if(Object.keys(undo.pieces).length)referenceFillUndo=undo;
  remember({keepReferenceUndo:true});
- copyGearStatus('已套用截圖裝備'+(Object.keys(undo.pieces).length?'，可復原原配裝。':'。'));
+ copyGearStatus('已套用截圖的 '+accepted.length+' 件'+(kept?'，其他 '+kept+' 格維持原本的裝備':'')+(dropped.length?'；'+dropped.join('、')+'和截圖的戒指重複，已取下':'')+(Object.keys(undo.pieces).length?'，可復原。':'。'));
  drawTracker();rnGearFlow('done');return true;
 }
 function shotCellVisible(canvas,{x,y,pitch}){
@@ -5034,26 +5142,6 @@ function cyanRuns(p,relaxed=false){
  return {data,lines};
 }
 
-function cyanRuns(p){
- const w=p.canvas.width,h=p.canvas.height,{data}=p.getImageData(0,0,w,h),lines=[],gap=Math.max(5,Math.min(15,Math.round(w/175)));
- for(let y=8;y<h-8;y++){
-  let start=-1,end=-1,count=0;
-  const save=()=>{
-   const span=end-start+1;if(count<9||span<15||span>135||count/span<.31)return;
-   const prev=lines.find(o=>Math.abs(o.y-y)<Math.max(4,span*.14)&&Math.abs(o.end-end)<Math.max(4,span*.14)&&Math.abs(o.start-start)<Math.max(4,span*.16));
-   if(!prev)lines.push({start,end,count,span,y});else if(span+count*.4>prev.span+prev.count*.4)Object.assign(prev,{start,end,count,span,y});
-  };
-  for(let x=0,i=y*w*4;x<w;x++,i+=4){
-   const r=data[i],g=data[i+1],b=data[i+2];
-   if(g<160||b<143||g-r<68||b-r<60||Math.abs(g-b)>73)continue;
-   if(start<0||x-end>gap){if(start>=0)save();start=x;count=0}
-   end=x;count++;
-  }
-  if(start>=0)save();
- }
- lines.sort((a,b)=>b.count-a.count);
- return {data,lines};
-}
 function findGearWindow(p,near=null,relaxed=false){
  const w=p.canvas.width,h=p.canvas.height;if(w<420||h<250)return null;
  const {data,lines}=cyanRuns(p,relaxed),shortlist=[];
