@@ -94,6 +94,9 @@ main.pl{--pl-line:color-mix(in srgb,var(--line) 55%,var(--fg) 25%);--tk:#2563eb;
 .pl .slot .q{width:30px;height:30px;margin:3px auto 2px;border-radius:50%;border:2px dashed #e5a24a;display:flex;align-items:center;justify-content:center;color:var(--amb);font-weight:800}
 .pl .slot .ck{position:absolute;top:4px;right:5px;font-size:.62rem;font-weight:800}
 .pl .slot .ck.y{color:var(--ok)}.pl .slot .ck.n{color:var(--muted)}.pl .slot.no{opacity:.45}
+/* 手機格子窄：確認狀態改放在位置名稱下面，不蓋住 MT／D1 */
+@media(max-width:560px){.pl .slot .ck{position:static;display:block;line-height:1.2}
+  .pl .sh .acts{flex-wrap:wrap;align-items:center;margin-left:0;width:100%}.pl .sh .acts>*{white-space:nowrap}}
 .pl .tg{font-size:.64rem;font-weight:800;padding:0 5px;border-radius:5px;display:inline-block}
 .pl .tg.need{background:color-mix(in srgb,#e11d48 14%,transparent);color:#e11d48}.pl .tg.exp{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
 .pl .bench{margin-top:8px;font-size:.78rem;color:var(--muted)}.pl .bench b{color:var(--fg);font-weight:600}
@@ -437,14 +440,15 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 .pl #poolInviteDlg :is(input,select){box-sizing:border-box;width:100%;min-width:0;min-height:44px;font-size:16px}
 .pl #poolInviteDlg .row{flex-wrap:wrap;gap:8px}
 .pl #poolInviteDlg button{min-height:44px}
+.pl .ed-why{margin:6px 0 2px;color:var(--fg);border-inline-start:3px solid #c47d22;padding-inline-start:8px;font-size:.9rem}
 .pl #poolInviteError{margin:8px 0;font-weight:650;color:var(--fg);border-inline-start:3px solid #c47d22;padding-inline-start:8px}
 </style>
 <nav class="sitenav" hidden></nav>
 <main class="pl" id="pl">
 <div class="pv" id="demoNotice" hidden>示範使用測試資料，不會改到正式隊伍。<button type="button" id="reset">重設模擬資料</button></div>
 <dialog id="groupDialog"><form id="groupForm">
-  <h2 id="groupTitle"></h2><label><span id="groupField"></span> <input id="groupInput" autocapitalize="characters" autocomplete="off"></label>
-  <div class="row"><button type="submit" value="cancel" formnovalidate>取消</button><button type="submit" value="ok" class="pri">確定</button></div>
+  <h2 id="groupTitle"></h2><label><span id="groupField"></span> <input id="groupInput" autocapitalize="characters" autocomplete="off" required></label>
+  <div class="row"><button type="button" id="groupCancel">取消</button><button type="submit" value="ok" class="pri">確定</button></div>
 </form></dialog>
 <dialog id="poolInviteDlg" aria-labelledby="poolInviteTitle"><form id="poolInviteForm">
   <h2 id="poolInviteTitle">加入揪團</h2>
@@ -959,9 +963,10 @@ function groupPrompt(mode,val='',trigger=null){
   $('#groupInput').maxLength=create?24:12;
   $('#groupDialog').showModal();
 }
+/* 取消不是 submit 按鈕，所以在輸入框按 Enter 會送出（建立／加入），不會變成取消 */
+$('#groupCancel').addEventListener('click',()=>$('#groupDialog').close());
 $('#groupForm').addEventListener('submit',e=>{
   e.preventDefault();
-  if(e.submitter?.value==='cancel'){$('#groupDialog').close();return}
   const input=$('#groupInput').value.trim();if(!input)return;
   $('#groupDialog').close();
   const create=groupMode==='create';
@@ -1088,6 +1093,21 @@ function suggestions(){
     picks.sort((a,b)=>a.h-b.h).forEach(x=>out.push(x))}
   return out}
 
+/* 沒有 8 人建議場次時說原因：想打的人不夠、同時有空的人不夠，還是職能湊不齊 */
+function poolNoSugWhy(){
+  const g=G();if(!g.raids?.length)return '團主還沒選要打的副本。';
+  const willing=g.members.filter(u=>g.raids.some(r=>wants(u,r)));
+  if(willing.length<8)return `群組裡想打的只有 ${willing.length} 人，要 8 人才排得出一場。`;
+  const at=Date.now(),first=TZ.parseDay(TZ.nowTaipei(at).date),locked=g.sess.filter(s=>s.state==='lock');let best=null;
+  for(let i=0;i<7;i++){const d=addD(first,i),di=iso(d);for(const r of g.raids)for(let h=0;h<24*60;h+=30){
+    if(TZ.instant(di,h)<=at||locked.some(s=>poolTimeOverlap(d,h,30,s)))continue;
+    const c=g.members.filter(u=>wants(u,r)&&freeAt(u,d,h,30));if(!best||c.length>best.c.length)best={c,r}}}
+  const most=best?best.c.length:0;
+  if(most<8)return `同一個時段最多只有 ${most} 人有空，要 8 人。`;
+  const m=match(best.c,best.r),cnt={};m.a.forEach((x,k)=>{if(!x){const n=poolSlotName(k,true);cnt[n]=(cnt[n]||0)+1}});
+  const miss=Object.entries(cnt).map(([n,k])=>k>1?n+'×'+k:n);
+  return miss.length?`同時有空的 ${most} 人湊不出標準編制，缺 ${miss.join('、')}${miss.some(n=>/近戰|遠程|法系/.test(n))?'（D1、D2 要近戰，D3 物理遠程，D4 法系）':''}。`:'';
+}
 /* ===== 畫面 ===== */
 let editing=null,pickK=null; // editing: {kind:'sug'|'lock', key, lineup, ...}
 function slotHTML(v,k,r,opt,standard){const pos=POS[k];
@@ -1109,12 +1129,21 @@ function sesCard(o){ // o:{key,d,h,r,lu,cands,kind:'sug'|'lock',sess}
   const s=o.sess,duration=s?poolDuration(s):isEd?editing.duration:o.duration;
   const validDurations=isEd&&!s?POOL_DURATIONS.filter(len=>o.h+len<=1800&&!poolGroupConflict(o.d,o.h,len)&&lu.every(v=>!v||freeAt(v.uid,o.d,o.h,len))):[];
   const durationPicker=isEd&&!s?'<label>出團時長 <select data-meal-duration>'+[...new Set([duration,...validDurations])].sort((a,b)=>a-b).map(n=>'<option value="'+n+'"'+(n===duration?' selected':'')+(!validDurations.includes(n)?' disabled':'')+'>'+poolMealLabel(n)+'</option>').join('')+'</select></label> ':'';
-  let acts='';
+  let acts='',edWhy='';
   if(s?.state==='done')acts='';
   else if(s?.started)acts=(s.by===db.me||staff(db.me))?'<button type="button" data-lifecycle="finish" data-session="'+esc(s.id)+'">結束出團</button>':'';
-  else if(isEd)acts=durationPicker+`<button type="button" data-ed-cancel>取消</button><button type="button" class="pri" data-ed-ok${!s&&!validDurations.includes(duration)?' disabled':''}>${o.kind==='lock'?'儲存名單':(DEMO||G().dcOn?'定案並通知':'定案')}</button>`;
+  else if(isEd){
+    /* 定案按不了時，就地說是哪個原因 */
+    let why='';
+    if(!s&&!validDurations.includes(duration)){
+      const busy=lu.filter(v=>v&&!freeAt(v.uid,o.d,o.h,duration)).map(v=>P(v.uid).ign);
+      why=busy.length?`${busy.join('、')} 這段時間沒空，換人或改短時長才能定案`:poolGroupConflict(o.d,o.h,duration)?'和這群組另一場時間重疊，改短時長才能定案':o.h+duration>1800?'結束時間太晚，改短時長才能定案':'這個時長排不進去，請改時長';
+    }
+    edWhy=why;
+    acts=durationPicker+`<button type="button" data-ed-cancel>取消</button><button type="button" class="pri" data-ed-ok${!s&&!validDurations.includes(duration)?' disabled':''}>${o.kind==='lock'?'儲存名單':(DEMO||G().dcOn?'定案並通知':'定案')}</button>`;}
   else if(o.kind==='sug')acts=canOpen()?`<button type="button" ${full?'class="pri"':''} data-open="${o.key}">${full?'我要開這場':'開這場（再找人）'}</button>`:'';
-  else{const mine=lu.find(x=>x&&x.uid===db.me);acts=(mine&&!s.ok.includes(db.me)&&!s.no.includes(db.me)?`<button type="button" data-no="${s.id}">不能來</button><button type="button" class="pri" data-yes="${s.id}">確認</button>`:'')
+  else{const mine=lu.find(x=>x&&x.uid===db.me);acts=(mine&&!s.ok.includes(db.me)&&!s.no.includes(db.me)?`<button type="button" data-no="${s.id}">不能來</button><button type="button" class="pri" data-yes="${s.id}">確認</button>`
+      :mine&&s.ok.includes(db.me)?`<span class="hint">你已確認</span><button type="button" data-no="${s.id}" data-was-ok="1">改成不能來</button>`:'')
     +(s.by===db.me||staff(db.me)?`<button type="button" class="pri" data-lifecycle="start" data-session="${esc(s.id)}">開始出團</button><button type="button" data-adj="${s.id}">調整</button><button type="button" data-cancel="${s.id}">取消這場</button>`:'')}
   const fills=s?.fills||[],ownFill=fills.find(f=>f.uid===db.me),manage=s&&(s.by===db.me||staff(db.me));
   const fillRows=o.kind==='lock'&&!s.started&&s.state==='lock'&&!isEd&&manage?fills.filter(f=>f.uid!==db.me).map(f=>`<div class="fill-entry"><span>${esc(P(f.uid).ign)}：${POS[f.slot][0]}・${esc(f.job)}</span><button type="button" data-fill-review="fill-approve" data-session="${esc(s.id)}" data-applicant="${esc(f.uid)}">同意</button><button type="button" data-fill-review="fill-reject" data-session="${esc(s.id)}" data-applicant="${esc(f.uid)}">不接受</button></div>`).join(''):'';
@@ -1122,7 +1151,7 @@ function sesCard(o){ // o:{key,d,h,r,lu,cands,kind:'sug'|'lock',sess}
   const pill=o.kind==='lock'?`<span class="pill lk">${s.state==='done'?'已結束':s.started?'開打中':nn===8?'已成團':'招募中'} · ${nn}/8</span>`:`<span class="pill ${nn===8?'ok':'sh'}">${nn}/8</span>`;
   const meta=[nn<8?`缺 <span class="w">${miss.join('、')}</span>`:'',`熟手 <b>${exp}</b>${exp<minE?' <span class="w">（少於 '+minE+'）</span>':''}`,need?`<b>${need}</b> 人想刷`:''].filter(Boolean).join('・');
   const inLu=new Set(lu.filter(Boolean).map(x=>x.uid));const bench=(o.cands||[]).filter(u=>!inLu.has(u));
-  return `<div class="ses ${isEd?'edit':o.kind==='lock'?'lock':nn===8?'ok':'short'}" data-key="${o.key}"><div class="sh"><span class="when">${localSpan(o.d,o.h,o.h+duration)}</span><span class="rn">${esc(dispName(o.r))}</span>${pill}<span class="meta">${meta}</span><span class="acts">${acts}</span></div>
+  return `<div class="ses ${isEd?'edit':o.kind==='lock'?'lock':nn===8?'ok':'short'}" data-key="${o.key}"><div class="sh"><span class="when">${localSpan(o.d,o.h,o.h+duration)}</span><span class="rn">${esc(dispName(o.r))}</span>${pill}<span class="meta">${meta}</span><span class="acts">${acts}</span></div>${edWhy?`<div class="ed-why" role="status">${esc(edWhy)}</div>`:''}
   <div class="lu">${lu.map((v,k)=>slotHTML(v,k,o.r,o.kind==='lock'&&!s.started&&s.state==='lock'&&!isEd?s:null,standard)).join('')}</div>
   ${ownFillRow}${fillRows?`<div class="fill-review"><b>補位申請</b>${fillRows}</div>`:''}
   ${isEd?pickHTML(lu,o.r,o.d,o.h,duration,standard)+'<div class="hint" style="margin-top:6px">點位置換人</div>':''}
@@ -1428,7 +1457,7 @@ function render(){
   if(!editing)SUG=suggestions();
   const card=(x,i)=>sesCard({key:'S'+i,d:x.d,h:x.h,r:x.r,duration:x.duration,lu:x.m.a,cands:x.c,kind:'sug'});
   const full=SUG.map((x,i)=>x.m.n===8?card(x,i):'').filter(Boolean);
-  $('#sugg').innerHTML=poolSuggestionList(full,showAll,'more','未來 7 天還湊不出 8 人的一飯時段');
+  $('#sugg').innerHTML=poolSuggestionList(full,showAll,'more','未來 7 天還湊不出 8 人的一飯時段。'+(full.length?'':esc(poolNoSugWhy())));
   const short=SUG.map((x,i)=>x.m.n===7?card(x,i):'').filter(Boolean);
   $('#short').innerHTML=poolSuggestionList(short,showAllShort,'moreShort','目前沒有');
 }
@@ -2128,6 +2157,8 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-ttlreset]')){e.
     const action=t.dataset.yes?'yes':t.dataset.no?'no':'cancel';
     const s=g.sess.find(s=>s.id===t.dataset[action]);if(!s)return;
     if(action==='cancel'&&!t.dataset.sure){t.dataset.sure=1;t.textContent='確定取消？';return}
+    /* 已確認後改不能來會空出位置，給一次確認 */
+    if(action==='no'&&t.dataset.wasOk&&!t.dataset.sure){t.dataset.sure=1;t.textContent='確定不能來？會空出位置';return}
     poolCommand(()=>poolApi('PATCH',gp(db.cur,'sessions/'+s.id),{action,revision:s.revision}),{yes:'已確認',no:'已回覆不能來',cancel:'這場已取消'}[action]);return;
   }
   if(!DEMO&&t.id==='poolRotate'){
@@ -2141,7 +2172,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-ttlreset]')){e.
     poolCommand(()=>poolApi('DELETE',gp(db.cur,'members/'+encodeURIComponent(uid))),uid===db.me?'已退出群組':'已移除成員');return;
   }
   if(t.dataset.yes){const s=g.sess.find(s=>s.id===t.dataset.yes);s.ok.push(db.me);save();render();toast('已確認',1);return}
-  if(t.dataset.no){const s=g.sess.find(s=>s.id===t.dataset.no);s.no.push(db.me);save();render();toast('（預覽）會通知開團的人找候補',1);return}
+  if(t.dataset.no){const s=g.sess.find(s=>s.id===t.dataset.no);s.ok=s.ok.filter(u=>u!==db.me);s.no.push(db.me);save();render();toast('（預覽）會通知開團的人找候補',1);return}
   if(t.dataset.cancel){const s=g.sess.find(s=>s.id===t.dataset.cancel);if(t.dataset.sure){s.state='cancel';save();render();toast('這場已取消',1)}else{t.dataset.sure=1;t.textContent='確定取消？'}return}
   if(t.dataset.ver){sVer=t.dataset.ver;renderSet();return}
   if(t.dataset.o){sDraft.open=t.dataset.o;renderSet();return}
