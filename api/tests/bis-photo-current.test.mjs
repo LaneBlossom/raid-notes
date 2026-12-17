@@ -500,3 +500,33 @@ console.log('Meal menu: stat pairs only, highest-level TW meal per pair, sheet/7
  assert.doesNotMatch(part('function recommendationSettings(','function damageFormulaHTML('),/data-gcd-route/);
  console.log('Unified rules: single picks land on target GCD via setMetrics, slot marks and count follow the route, relic trial label, food next to target.');
 }
+{
+ // Suggested gear rows and change colours: one rule everywhere (faster = better, less damage = worse).
+ const part=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i+1);assert.ok(i>=0&&j>i,a);return src.slice(i,j);};
+ const env={esc:s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]),labels:{c:'暴擊',h:'直擊',t:'信念',s:'技速',n:'堅韌',p:'信仰'},
+  dutyCap:()=>475,gearIcon:g=>'<i data-icon="'+g.id+'"></i>',stones:{1:['c',36,10],2:['s',36,10]}};
+ const h=runInNewContext(part('function routePct(','function routeDamageText(')+';({routePct,routeSigned,deltaHTML,pctSign,suggIlvl,suggGearHTML,suggStoneHTML,routeStoneHTML,gcdChangeHTML,routeDamageHTML})',env);
+ assert.equal(h.suggIlvl({il:660}),'i660 → 同步 i475');assert.equal(h.suggIlvl({il:470}),'i470');
+ const row=h.suggGearHTML({id:7,n:'測試頭盔',il:660});
+ assert.match(row,/data-icon="7"/);assert.match(row,/測試頭盔/);assert.match(row,/i660 → 同步 i475/);
+ // GCD faster = good, slower = bad, same = neutral; signs stay in the text.
+ assert.match(h.gcdChangeHTML(2.50,2.42),/class="delta-good">2\.50 → 2\.42（−0\.08）/);
+ assert.match(h.gcdChangeHTML(2.48,2.50),/class="delta-bad">2\.48 → 2\.50（\+0\.02）/);
+ assert.match(h.gcdChangeHTML(2.50,2.50),/class="delta-flat"/);
+ // Damage down is bad even when the speed target was the player's choice; speed up is good.
+ const dmg=h.routeDamageHTML({score:100,gcd:2.50},{score:97.36,gcd:2.42});
+ assert.match(dmg,/class="delta-bad">單擊傷害 −2\.64%/);assert.match(dmg,/class="delta-good">出手速度 \+3\.31%/);
+ assert.match(h.routeDamageHTML({score:100,gcd:2.5},{score:100,gcd:2.5}),/class="delta-flat">單擊傷害 ±0\.00%/);
+ // Materia: stat-coloured pearl, stat and count.
+ assert.match(h.routeStoneHTML([0,0],[1,1]),/meld-pearl power[^]*暴擊石 ×2/);
+ assert.match(h.routeStoneHTML([2],[0]),/拆 1 顆/);
+ assert.match(h.suggStoneHTML('s',4),/meld-pearl speed[^]*技速石 ×4/);
+ // Every suggestion surface uses the shared row / colours.
+ assert.match(part('function routeStepWhat(','function routeStepHTML('),/suggGearHTML\(g\)/);
+ assert.match(part('function routeNeedHTML(','function routeCardHTML('),/suggGearHTML\(s\.edit\.gear/);
+ assert.match(part('function routeAltsHTML(','function gcdRoutePanel('),/routeStepWhat\(s\)/);
+ assert.match(part('function optionHTML(','let gearGroups='),/suggIlvl\(g\)[^]*delta-bad/);
+ assert.match(part('function inlineTrialChanges(','function swapPreviewHTML('),/suggGearHTML\(a\.gear\)[^]*suggGearHTML\(b\.gear\)/);
+ assert.match(part('function swapPreviewHTML(','function '+'gcdActionButtons'),/d===0\?'delta-flat':d<0\?'delta-bad':'delta-good'/);
+ console.log('Suggested gear: icon + name + item level, coloured changes with signs.');
+}
