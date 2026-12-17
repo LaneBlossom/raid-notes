@@ -3,7 +3,8 @@ import ast, json, shutil, os, sys
 from pathlib import Path
 import gnav, titles, mywk, extra_notes
 W=str(Path(__file__).resolve().parent)+os.sep
-R=str(Path(sys.argv[1] if len(sys.argv)>1 else Path(W).parent/'raid-notes').resolve())+os.sep
+if len(sys.argv)<2: sys.exit('用法：python assemble.py <輸出資料夾>（必填；發布請用 python tools/build_site.py <輸出資料夾> --release）')
+R=str(Path(sys.argv[1]).resolve())+os.sep
 assert Path(W).resolve()!=Path(R).resolve(), '請指定獨立的組裝輸出資料夾'
 os.makedirs(R,exist_ok=True)
 head=open(W+'page_head.txt',encoding='utf8').read()
@@ -324,7 +325,11 @@ _qr_reader=Path(W+'sched/vendor/jsQR-1.4.0.js').read_text(encoding='utf8')
 _qr_license=Path(W+'sched/vendor/jsQR-LICENSE.txt').read_text(encoding='utf8')
 _m=_m.replace('<script>/* qrcode-generator', '<script>/*! jsQR 1.4.0, cozmo/jsQR (Apache-2.0)\n'+_qr_license+'*/\n'+_qr_reader+'</script>\n<script>/* qrcode-generator',1)
 open(R+'me.html','w',encoding='utf8').write(with_week_editor(shared_sched_ui(with_loot(fixed_extremes(_m)))))
-shutil.copyfile(W+'google-privacy.html',R+'google-privacy.html')
+# 原始檔沒有 <head>，補上才拿得到網站圖示（_brand_pages 只在 <head> 裡插入）。
+_gp=Path(W+'google-privacy.html').read_text(encoding='utf8')
+if '<head' not in _gp: _gp=_gp.replace('<html lang="zh-Hant">','<html lang="zh-Hant"><head>',1).replace('</style>','</style></head>',1)
+assert '<head>' in _gp and '</head>' in _gp, 'google-privacy.html 的版型變了'
+Path(R+'google-privacy.html').write_text(_gp,encoding='utf8')
 # 揪團（預覽）
 _s=open(W+'sched/sched.html',encoding='utf8').read()
 _hd=_s[:_s.index('<style>')].replace('固定團排時間｜Raid Notes','揪團｜Raid Notes')
@@ -364,19 +369,23 @@ _LOGO=('<style>.gn-logo i,.logo>i{width:48px!important;height:34px!important;tra
        '@media (prefers-color-scheme:dark){html:not([data-theme]) .gn-logo i,html:not([data-theme]) .logo>i{filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}}</style>')
 _TOPNAV='<style>'+Path(W+'nav_shared.css').read_text(encoding='utf8')+'</style>'
 import glob as _g
-for _f in _g.glob(R+'*.html'):
-    _t=open(_f,encoding='utf8').read()
-    if 'img/brand/favicon' in _t: continue
-    _t=re.sub(r'(<head[^>]*>)',lambda m_:m_.group(1)+_BR,_t,count=1)
-    _t=_t.replace('</head>',_LOGO+_TOPNAV+'</head>',1) if '</head>' in _t else _LOGO+_t
-    open(_f,'w',encoding='utf8').write(_t)
+def _brand_pages():
+    for _f in _g.glob(R+'*.html'):
+        _t=open(_f,encoding='utf8').read()
+        if 'img/brand/favicon' in _t: continue
+        _nav='' if 'rn-dock-ready > :is' in _t else _TOPNAV
+        _t=re.sub(r'(<head[^>]*>)',lambda m_:m_.group(1)+_BR,_t,count=1)
+        _t=_t.replace('</head>',_LOGO+_nav+'</head>',1) if '</head>' in _t else _LOGO+_t
+        open(_f,'w',encoding='utf8').write(_t)
+_brand_pages()
 
 # Raid Notes shared design assets and designated visual roles (not a deployment step).
-for asset in ('guides.html','rn-first-visit.js','rn-guides.css'):
+for asset in ('guides.html','rn-first-visit.js','rn-guides.css','rn-config.json'):
     shutil.copy2(W+asset,R+asset)
 
 import rn_ui
 rn_ui.install(Path(W), Path(R))
+_brand_pages()  # rn_ui 產生的頁（時間軸筆記、我的筆記、回報）也要有全站 logo 與網站圖示
 
 # Keep only the generic Extreme blank timeline and the guide in public navigation.
 def hide_necron_public_link(h):

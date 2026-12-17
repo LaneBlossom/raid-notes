@@ -1,0 +1,71 @@
+# 一鍵檢查與發布來源紀錄
+
+## 一鍵檢查
+
+```
+python tools/check.py              # 全部：Node 測試＋組裝一次到暫存資料夾（約 35 秒）
+python tools/check.py --no-build   # 只跑測試（約 10 秒），結果標「部分完成」
+python tools/check.py --keep       # 保留組裝輸出，路徑會印出來
+cd api && npm test                 # 等同 python tools/check.py
+```
+
+- 測試自動收集：`tests-*.mjs`、`api/tests/*.test.mjs`、`api/tests/*.local.mjs`、`tools/*.test.mjs`。新加的測試照這些檔名放就會被跑到，不用登記。
+- 排除清單在 `tools/check.py` 的 `EXCLUDED`，每一項都要寫原因。目前只排除 `api/tests/pool.local.mjs`：它打的是 `wrangler dev --local --port 8787` 的真 HTTP，發布前要手動開本機 Worker 再跑。
+- 其他 `*.local.mjs` 是在 Node 裡直接載入 `worker.js`，用 `node:sqlite` 的記憶體資料庫，不需要任何憑證或服務，所以會跑。需要 Node 22.13 以上。
+- 判定：任何一項失敗、逾時、一項都沒收集到、組裝失敗或組裝輸出缺少必要頁面，就算失敗（結束碼 1）。
+- 組裝輸出放在系統暫存資料夾，跑完就刪。
+
+## CI
+
+`.github/workflows/check.yml`：push 或 PR 到 `build-src` 時，在 Ubuntu（Node 24、Python 3.12、時區 Asia/Taipei）跑 `python tools/check.py`。不需要任何密鑰，也不部署、不寫 main。也可以在 Actions 頁手動執行。
+
+## 發布組裝與來源紀錄
+
+```
+python tools/build_site.py <輸出資料夾>            # 預覽；未提交改動會記在 build-info.json
+python tools/build_site.py <輸出資料夾> --release  # 發布；工作樹不乾淨就拒絕
+```
+
+- `assemble.py` 現在一定要給輸出資料夾；`build_site.py` 另外拒絕輸出到原始碼資料夾裡面。
+- 組裝成功後，輸出資料夾會有 `build-info.json`：
+
+```json
+{
+  "format": 1,
+  "source": {"repo": "LaneBlossom/raid-notes", "commit": "<build-src 的完整 SHA>", "branch": "build-src", "dirty": false, "changed_files": 0},
+  "release": true,
+  "built_at": "2026-12-17T02:58:03Z",
+  "builder": "tools/build_site.py"
+}
+```
+
+- 正式站上可以直接開 `https://laneblossom.github.io/raid-notes/build-info.json` 查目前是哪個版本。只有這一個檔會因為來源不同而變，頁面本身不加東西，所以 main 的差異不會變多。
+- main 的提交訊息最後一行加上組裝時印出的那一行：
+
+```
+Publish <這次的內容>
+
+Source: build-src@<完整 SHA>
+```
+
+- 要回退時：看 main 上一個提交的 `Source:`，`git switch --detach <那個 SHA>` 後重新組裝，或直接 revert main 那個提交。
+
+## 發布順序（不變）
+
+1. build-src 改動 commit、`python tools/check.py` 全過、push 到 build-src（CI 會再跑一次）。
+2. `python tools/build_site.py ../raid-notes --release`（`../raid-notes` 是 main 的 clone）。
+3. 在 main 的資料夾 commit（帶 `Source:` 行），版主同意後 push。
+
+## D1 資料表（schema.sql 和 migrations）
+
+- 正式 D1 的實際來源是 `api/migrations/NNN_*.sql`，依編號套用。
+- `api/schema-baseline.sql`：遷移 001 開始前的資料表（取自 2cf2e09），凍結不改。
+- `api/schema.sql`：**自動產生**＝基礎表依序套完全部 migrations 的結果，給本機測試和全新建庫用。不要手改，也不要對正式 D1 執行。
+- 改資料表的步驟：新增下一個編號的 migration → `python tools/d1_schema.py --write` → `python tools/check.py`。
+- `tools/check.py` 會自動比對；忘了重新產生、手改 schema.sql、遷移編號跳號或重複，都會失敗。
+- 比對只在記憶體裡的 SQLite 跑，不碰本機或正式 D1。比對的是 SQLite 存下的完整建表語句（含 CHECK、預設值、欄位順序、索引、檢視、觸發器）。
+
+## 組裝後的全站檢查
+
+- 每個輸出 HTML 都要有網站圖示（`img/brand/favicon`）和全站 logo（`img/brand/rn-logo.png`），少一頁就失敗。
+- 2026-12-17 曾因注入步驟早於 `rn_ui.install`，漏掉 6 頁；`google-privacy.html` 因為原始檔沒有 `<head>` 只拿到 logo、沒拿到網站圖示。
