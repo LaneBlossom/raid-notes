@@ -3,14 +3,23 @@ const ID=/^[a-f0-9]{36}$/;
 const DUTY=/^[a-z0-9][a-z0-9-]{1,31}$/;
 const ROW=/^[A-Za-z0-9][A-Za-z0-9_%:#.-]{0,59}$/;
 const newId=()=>[...crypto.getRandomValues(new Uint8Array(18))].map(v=>v.toString(16).padStart(2,'0')).join('');
+// Size limits for shared images (decoded bytes). The browser shrinks images first (rn-note-share.js IMG),
+// so these only stop old cached pages or hand-made requests. Phase 1 keeps every image an old page can send
+// (old JPEG path: <=300000 base64 chars = 225000 bytes, at most 8 per share). Phase 2, once old pages are gone:
+// SHARE_IMAGES_MAX_BYTES=1250000 and MAX_BODY=2000000.
+export const IMAGE_MAX_BYTES=230*1024, SHARE_IMAGES_MAX_BYTES=1800000, SHARE_IMAGES_PHASE2_BYTES=1250000;
 const MAX_BODY=2700000;
+const mb=n=>(n/1e6).toFixed(1).replace(/\.0$/,'')+' MB';
 const clean=(x,max)=>typeof x==='string'&&x.length<=max&&!/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(x)?x.trim():null;
 function checkImage(x,bad){
-  if(typeof x!=='string'||x.length>320000||!/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(x))bad(400,'請用 PNG、JPG 或 WebP，最佳化後每張約 230 KB 以下。');
+  if(typeof x!=='string'||!/^data:image\/(?:png|jpeg|webp);base64,/.test(x))bad(400,'圖片請用 PNG、JPG 或 WebP。');
+  if(x.length>Math.ceil(IMAGE_MAX_BYTES*4/3)+40)bad(413,'有一張圖片太大（每張上限 230 KB）。請重新整理頁面再分享，新版會自動壓縮圖片。');
+  if(!/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(x))bad(400,'圖片格式不正確');
   let d;try{d=atob(x.slice(x.indexOf(',')+1));}catch{bad(400,'圖片格式不正確');}
   const valid=x.startsWith('data:image/png;')?d.length>=24&&d.startsWith('\x89PNG\r\n\x1a\n'):x.startsWith('data:image/jpeg;')?d.length>=4&&d.startsWith('\xff\xd8\xff'):d.length>=16&&d.startsWith('RIFF')&&d.slice(8,12)==='WEBP';
   if(!valid)bad(400,'圖片內容不正確');
-  return x;
+  if(d.length>IMAGE_MAX_BYTES)bad(413,'有一張圖片太大（每張上限 230 KB）。請重新整理頁面再分享，新版會自動壓縮圖片。');
+  return [x,d.length];
 }
 async function bodyLimit(req,bad){
   const size=Number(req.headers.get('Content-Length')||0);if(size>MAX_BODY)bad(413,'分享內容太大');
@@ -23,14 +32,15 @@ async function bodyLimit(req,bad){
 function validate(body,bad){
   const title=clean(body?.title,100),duty=body?.duty;
   if(!title||typeof duty!=='string'||!DUTY.test(duty)||!Array.isArray(body.rows)||!body.rows.length||body.rows.length>240)bad(400,'請確認名稱和副本');
-  let count=0;const keys=new Set(),images=[];
+  let count=0,bytes=0;const keys=new Set(),images=[];
   const timeline=body.rows.map(row=>{
     const id=row?.id,time=clean(row?.time,20),name=clean(row?.name,130),plan=clean(row?.plan??'',1000),pos=clean(row?.pos??'',700);
     if(typeof id!=='string'||!ROW.test(id)||keys.has(id)||!time||!name||plan===null||pos===null||!Array.isArray(row.images)||row.images.length>4)bad(400,'時間軸內容不正確');
     keys.add(id);count+=row.images.length;if(count>8)bad(400,'連結最多可分享 8 張圖片');
-    row.images.forEach((image,i)=>images.push([id,i,checkImage(image,bad)]));
+    row.images.forEach((image,i)=>{const [x,n]=checkImage(image,bad);bytes+=n;images.push([id,i,x]);});
     return {id,time,name,plan,pos};
   });
+  if(bytes>SHARE_IMAGES_MAX_BYTES)bad(413,'這份分享的圖片加起來太大（上限 '+mb(SHARE_IMAGES_MAX_BYTES)+'）。請少帶幾張圖，或重新整理頁面再分享。');
   if(JSON.stringify(timeline).length>220000)bad(413,'時間軸太長');
   return {title,duty,timeline,images};
 }
