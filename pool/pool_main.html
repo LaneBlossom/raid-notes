@@ -441,7 +441,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 .pl #poolInviteDlg .row{flex-wrap:wrap;gap:8px}
 .pl #poolInviteDlg button{min-height:44px}
 .pl button.danger{border-color:#dc2626;color:#dc2626;font-weight:700}
-.pl .ed-why{margin:6px 0 2px;color:var(--fg);border-inline-start:3px solid #c47d22;padding-inline-start:8px;font-size:.9rem}
+.pl .ed-why{margin:6px 0 2px;color:var(--fg);border-inline-start:3px solid var(--rn-warning,#c47d22);padding-inline-start:8px;font-size:.9rem}
 .rn-skip{position:fixed;left:8px;top:-80px;z-index:200;padding:10px 16px;border-radius:8px;background:var(--panel,#fff);color:var(--fg,#111);border:2px solid var(--accent,#3b6fd8);font-weight:700;text-decoration:none}
 .rn-skip:focus{top:8px}main[tabindex="-1"]:focus{outline:none}
 .pl #poolInviteError{margin:8px 0;font-weight:650;color:var(--fg);border-inline-start:3px solid #c47d22;padding-inline-start:8px}
@@ -1126,7 +1126,22 @@ function poolNoSugWhy(){
   const miss=Object.entries(cnt).map(([n,k])=>k>1?n+'×'+k:n);
   return miss.length?`同時有空的 ${most} 人湊不出標準編制，缺 ${miss.join('、')}${miss.some(n=>/近戰|遠程|法系/.test(n))?'（D1、D2 要近戰，D3 物理遠程，D4 法系）':''}。`:'';
 }
+/* 沒有建議場次時的下一步：跟原因對應，只給一個 */
+function poolNoSugNext(){
+  const g=G();
+  if(!g.raids?.length)return canManagePool()?'<button type="button" class="lnk" data-no-sug="admin">到「群組管理」選副本</button>':'';
+  if(g.members.filter(u=>g.raids.some(r=>wants(u,r))).length<8){
+    // 人數本來就不夠 8 人才找人；人夠了只是大家還沒勾想打，先請自己勾（自己勾過就不再塞按鈕）
+    if(g.members.length<8)return '<button type="button" class="lnk" data-no-sug="invite">複製邀請連結</button>';
+    return g.raids.some(r=>wants(db.me,r))?'':'<button type="button" class="lnk" data-no-sug="raids">勾我想打的副本</button>';
+  }
+  return '<button type="button" class="lnk" data-no-sug="time">改我在這群組的時間</button>';
+}
 /* ===== 畫面 ===== */
+/* 沒有建議場次時，原因句後面的下一步（poolNoSugNext） */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-no-sug]');if(!b)return;
+  if(b.dataset.noSug==='invite'){$('#cpInv')?.click();return}
+  openMyPoolPrefs(false,{admin:'admin',raids:'raids'}[b.dataset.noSug]||'time')});
 let editing=null,pickK=null; // editing: {kind:'sug'|'lock', key, lineup, ...}
 function slotHTML(v,k,r,opt,standard){const pos=POS[k];
   if(!v){
@@ -1476,7 +1491,8 @@ function render(){
   if(!editing)SUG=suggestions();
   const card=(x,i)=>sesCard({key:'S'+i,d:x.d,h:x.h,r:x.r,duration:x.duration,lu:x.m.a,cands:x.c,kind:'sug'});
   const full=SUG.map((x,i)=>x.m.n===8?card(x,i):'').filter(Boolean);
-  $('#sugg').innerHTML=poolSuggestionList(full,showAll,'more','未來 7 天還湊不出 8 人的一飯時段。'+(full.length?'':esc(poolNoSugWhy())));
+  const why=full.length?'':poolNoSugWhy();
+  $('#sugg').innerHTML=poolSuggestionList(full,showAll,'more','未來 7 天還湊不出 8 人的一飯時段。'+(why?'<p class="rn-why">'+esc(why)+' '+poolNoSugNext()+'</p>':''));
   const short=SUG.map((x,i)=>x.m.n===7?card(x,i):'').filter(Boolean);
   $('#short').innerHTML=poolSuggestionList(short,showAllShort,'moreShort','目前沒有');
 }

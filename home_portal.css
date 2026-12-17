@@ -6,7 +6,7 @@
 .lcd2 .lcd{grid-template-columns:repeat(5,minmax(0,1fr))}
 .lcd2 .lcd .stat{min-width:0;padding-inline:8px}
 .lcd2 .lcd .stat span{font-size:.78rem;white-space:nowrap}
-.rn-home-info{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:12px;margin:16px 0}
+.rn-home-info{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:12px;margin:16px 0}
 .rn-home-info>.rn-home-start{min-width:0;margin:0}
 .rn-home-board{box-sizing:border-box;min-width:0;border:1px solid var(--line);border-inline-start:3px solid var(--accent,var(--line));border-radius:8px;background:var(--panel);padding:12px 16px}
 .rn-home-board h2{font-size:1rem;margin:0 0 6px}
@@ -47,6 +47,13 @@
 .rn-home-group-main .rn-go{color:var(--accent)}
 .rn-home-group-main:is(:hover,:focus-visible),.rn-home-joined a:is(:hover,:focus-visible){background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .rn-home-joined[hidden]{display:none}
+/* 示範入口：工具卡上的次要連結（12/18 取代首頁「功能導覽」） */
+.rn-home-demo{display:inline-flex;align-items:center;min-height:32px;box-sizing:border-box;padding:2px 8px 4px;font-size:.78rem;color:var(--muted);text-underline-offset:3px}
+.rn-home-demo:hover{color:var(--fg)}
+.rn-home-demo:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;color:var(--fg)}
+.rn-home-group .rn-home-demo{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent);width:100%}
+.rn-home-note-start .rn-home-demo{padding-inline:0}
+@media(pointer:coarse){.rn-home-demo{min-height:40px}}
 .rn-home-joined{border-top:1px solid var(--line);padding:5px 6px 6px}
 .rn-home-joined-label{font-size:.67rem;color:var(--muted);margin:0 3px 3px}
 .rn-home-joined-scroll{display:grid;gap:3px;max-height:6.5rem;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}

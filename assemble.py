@@ -77,7 +77,7 @@ for f in ['m1s','m2s','m3s','m4s','m5s','m6s','m7s','m8s','m8s-blank','tea','tea
     s=extra_notes.sheet(f) if f in extra_notes.CATALOG else open(W+('m8s' if f=='m8s-tour' else f)+'.html',encoding='utf8').read()
     if f=='m8s-tour':
         s=re.sub(r'(?<=")m8s-(?=(?:role|mode|view|span|pos|mit|self|note|custom|img|arena|theme|relseen)")','m8stour-',s)
-        s=re.sub(r'<title>[^<]*</title>','<title>時間軸筆記導覽｜Raid Notes</title>',s,count=1)
+        s=re.sub(r'<title>[^<]*</title>','<title>M8S 範例筆記｜Raid Notes</title>',s,count=1)
         s=s.replace('<div class="controls">', TOUR_PANEL+'<div class="controls">',1)
 
     if f=='tea-guide':
@@ -201,19 +201,20 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
     )
     assert h.count('<!--RN_PORTAL_TOOLS-->')==1,src_
     _links=(
-        ('fixed','sched.html','cal','固定團','找固定隊友每週都能打的時間'),
-        ('pool','pool.html','users','揪團','找誰同時有空，約一場出團'),
-        ('gear','bis-check.html','shield','BiS 健檢','檢查裝備能不能沿用'),
+        ('fixed','sched.html','cal','固定團','找固定隊友每週都能打的時間','sched.html?demo#t=t-necron','看示範團（假資料）'),
+        ('pool','pool.html','users','揪團','找誰同時有空，約一場出團','pool.html?demo#g=g1','看示範群組（假資料）'),
+        ('gear','bis-check.html','shield','BiS 健檢','檢查裝備能不能沿用','guides.html#bis','看操作影片'),
     )
     _shortcut_tiles=''.join(
         f'<section class="rn-home-group" aria-label="{label}捷徑">'
         f'<a class="rn-home-group-main" href="{url}">{_ic(icon)}<span><b>{label}</b><small>{desc}</small></span><span class="rn-go" aria-hidden="true">→</span></a>'
-        f'<div class="rn-home-joined" data-home-joined="{kind}" hidden></div></section>'
-        for kind,url,icon,label,desc in _links
+        f'<div class="rn-home-joined" data-home-joined="{kind}" hidden></div>'
+        f'<a class="rn-home-demo" href="{demo}">{demo_label}</a></section>'
+        for kind,url,icon,label,desc,demo,demo_label in _links
     )
     _note_start=('<section class="rn-home-search rn-home-note-start" id="home-note-search" aria-label="找副本或開空白筆記">'+
         _search.replace('>找副本</label>','>找副本／開空白筆記</label><small>排減傷、記站位</small>')+
-        ''+'</section>')
+        '<a class="rn-home-demo" href="m8s-tour.html">看完成的範例（M8S）</a></section>')
     _gear_link='<a class="rn-home-gear-link" href="bis-check.html">'+_ic('shield')+'<span>BiS 健檢</span></a>'
     _shortcuts='<aside id="rn-welcome" aria-labelledby="rn-welcome-title" hidden><h2 id="rn-welcome-title">第一次來？</h2><p>先設定個人資料；換裝置時用同步碼登入。</p><div class="rng-links"><a href="me.html">設定個人資料</a><button id="rn-welcome-skip" type="button">先不用</button></div></aside>'+_note_start+'<div class="rn-home-quick-grid">'+_shortcut_tiles+'</div>'
     h=(h[:_search_a]+_shortcuts+h[_quick_end:]).replace('<!--RN_PORTAL_TOOLS-->',_tools,1)
