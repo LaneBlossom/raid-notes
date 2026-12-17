@@ -111,18 +111,27 @@ async function view(){
  const q=new URLSearchParams(location.search),share=q.get('share'),id=q.get('note'),status=$('#rnsStatus');
  document.body.classList.add('rns-view');
  if(q.has('mine')&&!share&&!id){
-  const title='帳號筆記';
+  const title='我的筆記';
   document.title=title+'｜Raid Notes';
   status.remove();
-  main.append(titleHeader(title,'用相同的同步碼登入，就能在不同裝置打開這些筆記。'));
-  return shelf(main);
+  const account=el('section'),other=el('details',null,'rns-notes-secondary'),localNotes=el('div',null,'mn-body');
+  account.append(el('h2','帳號收藏'));
+  localNotes.setAttribute('data-rn-local-notes','');other.append(el('summary','本機與團隊筆記'),localNotes);
+  main.append(titleHeader(title,'用同一帳號登入，就能在不同裝置找回收藏。'),account,other);
+  dispatchEvent(new Event('rn-shelf-ready'));
+  return shelf(account);
  }
 
  if(!share&&!id){say(status,'請打開隊友給你的分享連結，或從「我的筆記」挑一份。');return}
  if(!/^[a-f0-9]{36}$/.test(share||id)){say(status,'筆記連結格式不正確。',true);return;}
  if(id&&!current()?.code){say(status,'登入後才看得到你的收藏。');main.append(authLink());return;}
  try{
+  const authorized=current();
   const s=await api((share?'note-shares/':'saved-note-shares/')+(share||id));
+  if(!share&&!['demo','tour','preview','qa','noStats'].some(k=>q.has(k))&&authorized?.code&&/^[a-zA-Z0-9_-]{1,128}$/.test(authorized.id||'')&&current()?.code===authorized.code&&current()?.id===authorized.id){
+   const k='rn-resume:acct:'+authorized.id;
+   try{const previous=JSON.parse(localStorage.getItem(k)||'{}');localStorage.setItem(k,JSON.stringify({views:previous.views||{},saved:{id,title:s.title}}));}catch{}
+  }
   document.title=s.title+'｜Raid Notes';const h=titleHeader(s.title,s.duty.toUpperCase()+' ・ 原作者：'+s.author+(s.revisedBy?' ・ 改編：'+s.revisedBy:''));
   if(share){
    const star=btn('☆ 存到我的筆記',async()=>{
