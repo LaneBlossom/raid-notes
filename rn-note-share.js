@@ -7,10 +7,13 @@ const current=()=>{try{return JSON.parse(localStorage.getItem('raid-notes-sched'
 const returnURL=()=>location.pathname.split('/').pop()+location.search+location.hash;
 const href=(which,id)=>'note-share.html?'+new URLSearchParams({[which]:id});
 const btn=(t,fn,primary=false)=>{const n=el('button',t,primary?'rns-primary':null);n.type='button';n.onclick=fn;return n};
-function say(node,t,error=false){node.textContent=t;node.classList.toggle('rns-error',error);}
+function say(node,t,error=false){node.textContent=t;node.classList.toggle('rns-error',error);if(node.dataset)delete node.dataset.transient;}
+function flash(t){const n=$('#rnsStatus');if(!n)return;say(n,t);if(n.dataset)n.dataset.transient='';}
 async function api(path,method='GET',body,session=current()){
- const a=session, r=await fetch(root+'/api/'+path,{method,headers:{...(a?.code?{Authorization:'Bearer '+a.code}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',referrerPolicy:'no-referrer'});
- const data=await r.json().catch(()=>null);if(!r.ok||!data)throw Object.assign(new Error(data?.error||'暫時無法讀取筆記，請稍後再試。'),{status:r.status});return data;
+ const a=session;let r;
+ try{r=await fetch(root+'/api/'+path,{method,headers:{...(a?.code?{Authorization:'Bearer '+a.code}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',referrerPolicy:'no-referrer'});}
+ catch{throw Object.assign(new Error('連不上伺服器，請確認網路後再試。這次沒有做任何變更。'),{status:0});}
+ const data=await r.json().catch(()=>null);if(!r.ok||!data)throw Object.assign(new Error(data?.error||(method==='GET'?'暫時無法讀取筆記，請稍後再試。':'這次沒有完成，請稍後再試。')),{status:r.status});return data;
 }
 function authLink(){const e=el('a','到個人設定登入');e.href='me.html#login';return e}
 function dialog(title,cls=''){
@@ -62,7 +65,7 @@ async function manageShares(){
          confirm.disabled=true;
          try{await api('note-shares/'+s.id,'DELETE');q.close();row.remove();say(status,list.childElementCount?'分享連結已關閉。':'分享連結已關閉，目前沒有分享中的連結。');}
          catch(e){say(feedback,e.message,true);confirm.disabled=false;}
-       },true);
+       });confirm.className='rns-danger';
        q.append(el('p','已存到「我的筆記」的副本不受影響。'),confirm,feedback);q.showModal();
      });
      row.append(link,close);list.append(row);
@@ -78,6 +81,7 @@ function noteItem({title,duty,meta,url,origin='',rename,remove,deletion}){
  link.href=url;details.append(name,el('small',meta));link.append(badge,details);
  if(origin)link.append(el('span',origin,'rns-note-origin'));
  const actions=btn('⋯',()=>{
+   const top=$('#rnsStatus');if(top?.dataset&&'transient' in top.dataset)say(top,'');
    const d=dialog(name.textContent),state=el('p',null,'rns-status');state.setAttribute('role','status');d.append(state);
    const form=el('form'),label=el('label','筆記名稱'),input=el('input'),save=el('button','儲存名稱','rns-primary');
    input.required=true;input.maxLength=100;input.value=name.textContent;label.append(input);form.append(label,save);
@@ -85,16 +89,16 @@ function noteItem({title,duty,meta,url,origin='',rename,remove,deletion}){
    form.onsubmit=async e=>{
      e.preventDefault();const title=input.value.trim();if(!title){say(state,'請填寫筆記名稱。',true);return;}
      save.disabled=true;
-     try{const updated=await rename(title);name.textContent=updated||title;actions.setAttribute('aria-label',title);d.close();say($('#rnsStatus'),'已改名。');}
+     try{const updated=await rename(title);name.textContent=updated||title;actions.setAttribute('aria-label','管理筆記：'+name.textContent);d.close();flash('已改名。');}
      catch(e){say(state,e.message,true);save.disabled=false;}
    };
    const erase=btn('刪除筆記',()=>{
      form.hidden=true;erase.hidden=true;d.append(el('p',deletion));
      const back=btn('返回',()=>{d.close();actions.click()}),confirm=btn('確定刪除',async()=>{
        confirm.disabled=true;
-       try{await remove();row.remove();libraryEmpty(rowList);d.close();(rowList.querySelector('.rns-note-menu')||document.querySelector('.rns-library-title h1'))?.focus();say($('#rnsStatus'),'筆記已刪除。');}
+       try{await remove();row.remove();libraryEmpty(rowList);d.close();(rowList.querySelector('.rns-note-menu')||document.querySelector('.rns-library-title h1'))?.focus();flash('筆記已刪除。');}
        catch(e){say(state,e.message,true);confirm.disabled=false;}
-     });d.append(back,confirm);confirm.focus();
+     });confirm.className='rns-danger';d.append(back,confirm);confirm.focus();
    });d.append(form,erase);d.showModal();
  });
  const rowList=$('.rns-library .rns-list');
@@ -158,7 +162,8 @@ window.RaidNoteDeviceLibraryRow=makeDeviceRow;
 async function loadLibrary(list,status,manage){
  const owner=current()?.code;
  manage.hidden=!owner;
- if(!owner){libraryEmpty(list);return;}
+ const empty=list.parentElement?.querySelector('.rns-library-empty');if(empty?.dataset)delete empty.dataset.failed;
+ if(!owner){libraryEmpty(list);say(status,'目前只列出這台裝置的筆記。登入後，帳號同步的筆記和收藏也會出現在這裡。');status.append(' ',authLink());return;}
  list.setAttribute('aria-busy','true');
  libraryEmpty(list);
  try{
@@ -171,7 +176,7 @@ async function loadLibrary(list,status,manage){
        deletion:'只刪除你的這份副本和加註，不會影響原作者的分享連結。'}));
    }
  }catch(e){
-   if(current()?.code===owner){say(status,'暫時載不到帳號裡的筆記。',true);status.append(' ',btn('重試',()=>{say(status,'');loadLibrary(list,status,manage)}));}
+   if(current()?.code===owner){if(empty?.dataset)empty.dataset.failed='';say(status,'暫時載不到帳號裡的筆記和收藏，這台裝置上的筆記不受影響。',true);status.append(' ',btn('重試',()=>{say(status,'');loadLibrary(list,status,manage)}));}
  }finally{list.removeAttribute('aria-busy');libraryEmpty(list);}
 }
 function toJpeg(url){return new Promise((resolve,reject)=>{
@@ -217,7 +222,7 @@ function titleHeader(name,meta){
 function timelineHome(main,status){
  const heading=el('header',null,'rns-library-title'),title=el('h1','時間軸筆記','rn-ui-title');
  heading.append(title);
- const intro=el('p','選副本開啟時間軸，排團減、寫小抄，再分享給隊友。','rn-ui-help');
+ const intro=el('p','選副本開啟時間軸，排團減、寫筆記，再分享給隊友。','rn-ui-help');
  const continueHost=el('div',null,'rns-catalog-continue');continueHost.id='home-note-search';
  const list=el('section',null,'rns-catalog'),group=el('div',null,'rns-catalog-filters');
  const source=[...document.querySelectorAll('.rn-timeline-panel [role="tabpanel"]')],tabs=[...document.querySelectorAll('.rn-timeline-panel [role="tab"]')];

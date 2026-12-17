@@ -37,7 +37,7 @@ const test=async()=>{
  const again=await call('POST','/api/note-shares',b,{...doc,title:'阿海改版',from:n.id});
  assert.equal(again.author,'排軸小雨');assert.equal(again.revisedBy,'收藏阿海');
  const second=await call('POST','/api/note-shares',a,{...doc,title:'絕亞｜週末團'});
- await call('POST','/api/note-shares/'+second.id+'/save',b);
+ const {note:n2}=await call('POST','/api/note-shares/'+second.id+'/save',b);
  const listed=await call('GET','/api/saved-note-shares',b);assert.equal(listed.notes.length,2);
  await call('DELETE','/api/note-shares/'+s.id,b,undefined,404);
  await call('DELETE','/api/note-shares/'+s.id,a);await call('GET','/api/note-shares/'+s.id,null,undefined,404);
@@ -49,6 +49,12 @@ const test=async()=>{
  assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM saved_note_annotations WHERE saved_id=?').get(n.id).n,0);
  assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM note_shares WHERE id=?').get(s.id).n,1);
  assert.equal((await call('GET','/api/saved-note-shares',b)).notes.length,1);
+ // Deleting a saved copy must leave the author's live share readable and unrevoked.
+ await call('DELETE','/api/saved-note-shares/'+n2.id,b);
+ assert.equal((await call('GET','/api/note-shares/'+second.id)).title,'絕亞｜週末團');
+ assert.equal(sql.prepare('SELECT revoked FROM note_shares WHERE id=?').get(second.id).revoked,null);
+ assert.deepEqual((await call('GET','/api/note-shares',a)).shares.map(x=>x.id),[second.id]);
+ assert.equal((await call('GET','/api/saved-note-shares',b)).notes.length,0);
  assert.deepEqual((await call('GET','/api/personal-notes/teab-',b)).payload,untouched);
  const team=await call('POST','/api/teams',a,{name:'分享測試團',raid:'tea'});
  await call('POST','/api/join',a,{code:team.code,slot:'MT',job:'騎士',ign:'排軸小雨'});
