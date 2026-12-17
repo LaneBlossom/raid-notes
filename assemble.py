@@ -366,7 +366,7 @@ _LOGO=('<style>.gn-logo i,.logo>i{width:48px!important;height:34px!important;tra
        'background:url(img/brand/rn-logo.png) center/contain no-repeat!important;box-shadow:none!important;filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}'
        '.gn-logo i::before,.gn-logo i::after,.logo>i::before,.logo>i::after{display:none!important}'
        '.gn-logo,.logo{gap:8px!important}'
-       'html:not([data-theme="dark"]) .gn-logo i,html:not([data-theme="dark"]) .logo>i{filter:drop-shadow(0 0 .6px #1e1b4b) drop-shadow(0 0 .6px #1e1b4b) drop-shadow(0 2px 4px rgba(76,29,149,.35))}'
+       'html:not([data-theme="dark"]) .gn-logo i,html:not([data-theme="dark"]) .logo>i{filter:drop-shadow(0 0 .6px rgba(91,33,182,.95)) drop-shadow(0 0 .4px rgba(91,33,182,.7)) drop-shadow(0 1px 2px rgba(76,29,149,.3))}'
        '@media (prefers-color-scheme:dark){html:not([data-theme]) .gn-logo i,html:not([data-theme]) .logo>i{filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}}</style>')
 _TOPNAV='<style>'+Path(W+'nav_shared.css').read_text(encoding='utf8')+'</style>'
 import glob as _g

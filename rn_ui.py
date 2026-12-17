@@ -360,23 +360,27 @@ def admin_with_site_theme(html, source):
     return html.replace('</head>',theme+'<link rel="stylesheet" href="rn-admin-theme.css?v=3"></head>',1)
 
 
-def shared_note_view(html, source, output):
+def site_chrome(html, source, cur, before='</head>', extra=''):
+    """全站外觀：主題設定、共用導覽樣式、頂欄。筆記頁和回報頁共用這一份。"""
     from gnav import bar
+    theme=(source/'theme_head.html').read_text(encoding='utf-8')
+    nav_css=(source/'nav_shared.css').read_text(encoding='utf-8')
+    html=html.replace(before,theme+extra+'<style>'+nav_css+'</style>'+before,1)
+    body=(source/'theme_body.html').read_text(encoding='utf-8')
+    html=html.replace('</body>',body+'</body>',1)
+    page=bar(html,cur)
+    # A read-only visit cannot initialise legacy synchronisation or an editable sheet.
     from mynotes import EDIT_JS, SYNC_JS
+    assert page.count(EDIT_JS)==1 and page.count(SYNC_JS)==1
+    return page.replace(EDIT_JS,'',1).replace(SYNC_JS,'',1)
+
+
+def shared_note_view(html, source, output):
     # Share the sheet's styling and navigation, but never run its saved-state editor.
     sheet=(source/'m8s.html').read_text(encoding='utf-8-sig')
     base_css=re.search(r'<style>([\s\S]*?)</style>',sheet)[1]
     (output/'rn-share-timeline.css').write_text(base_css,encoding='utf-8')
-    theme=(source/'theme_head.html').read_text(encoding='utf-8')
-    nav_css=(source/'nav_shared.css').read_text(encoding='utf-8')
-    head=theme+'<link rel="stylesheet" href="rn-share-timeline.css?v=1"><style>'+nav_css+'</style>'
-    html=html.replace('<link rel="stylesheet" href="rn-note-share.css',head+'<link rel="stylesheet" href="rn-note-share.css',1)
-    body=(source/'theme_body.html').read_text(encoding='utf-8')
-    html=html.replace('</body>',body+'</body>',1)
-    page=bar(html,'note-share.html')
-    # A read-only visit cannot initialise legacy synchronisation or an editable sheet.
-    assert page.count(EDIT_JS)==1 and page.count(SYNC_JS)==1
-    page=page.replace(EDIT_JS,'',1).replace(SYNC_JS,'',1)
+    page=site_chrome(html,source,'note-share.html',before='<link rel="stylesheet" href="rn-note-share.css',extra='<link rel="stylesheet" href="rn-share-timeline.css?v=1">')
     # 我的筆記空狀態給下一步（只加連結，不動清單與刪除邏輯）
     empty_next=('<script>addEventListener("rn-shelf-ready",function(){var p=document.querySelector(".rns-library-empty");'
                 'if(!p||p.querySelector("a"))return;var a=document.createElement("a");a.href="timeline-notes.html";'
@@ -395,6 +399,8 @@ def install(source, output):
     catalog=re.sub(r'<title>.*?</title>','<title>時間軸筆記｜Raid Notes</title>',share_template,count=1)
     catalog=catalog.replace('<meta name="robots" content="noindex,nofollow">','',1)
     (output/'timeline-notes.html').write_text(shared_note_view(catalog,source,output),encoding='utf8',newline='\n')
+    feedback=output/'feedback.html'
+    feedback.write_text(site_chrome(feedback.read_text(encoding='utf-8'),source,'feedback.html'),encoding='utf-8',newline='\n')
     admin=output/'admin-stats.html'
     admin.write_text(admin_with_site_theme(admin.read_text(encoding='utf8'), source),encoding='utf8',newline='\n')
     (output/'rn-admin-theme.css').write_bytes((source/'rn-admin-theme.css').read_bytes())

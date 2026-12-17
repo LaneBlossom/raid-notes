@@ -7,7 +7,8 @@
 <title>問題回報與建議｜Raid Notes</title>
 <style>
  :root{color-scheme:light dark;--bg:#edf3fb;--panel:#fff;--text:#172843;--muted:#4c6078;--line:#b5c4d8;--accent:#075d98;--focus:#087abf;--bad:#a31c3b;--good:#17664e;--field:#f9fbfe}
- @media(prefers-color-scheme:dark){:root{--bg:#0c1323;--panel:#15213a;--text:#edf5ff;--muted:#a6b9d4;--line:#526b8e;--accent:#90d4ff;--focus:#94d5ff;--bad:#ffacc0;--good:#91e8c4;--field:#101a2f}}
+ @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c1323;--panel:#15213a;--text:#edf5ff;--muted:#a6b9d4;--line:#526b8e;--accent:#90d4ff;--focus:#94d5ff;--bad:#ffacc0;--good:#91e8c4;--field:#101a2f}}
+ :root[data-theme=dark]{--bg:#0c1323;--panel:#15213a;--text:#edf5ff;--muted:#a6b9d4;--line:#526b8e;--accent:#90d4ff;--focus:#94d5ff;--bad:#ffacc0;--good:#91e8c4;--field:#101a2f}
  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,"Noto Sans TC",sans-serif}
  .rn-fb-public{max-width:680px;margin:auto;padding:22px clamp(16px,5vw,32px) 54px}
  a{color:var(--accent);text-underline-offset:3px}.rn-fb-back{display:inline-block;padding:8px 0}
@@ -25,8 +26,8 @@
 <script src="rn-feedback.js?v=4" defer></script>
 </head>
 <body>
+<nav class="sitenav" hidden></nav>
 <main class="rn-fb-public">
- <a class="rn-fb-back" href="index.html">返回 Raid Notes</a>
  <h1>問題回報與建議</h1>
  <p class="rn-fb-intro">遇到問題，或有想改善的地方？告訴我們在哪個功能、你原本希望它怎麼做。</p>
  <noscript><p>要送出回饋，請先啟用 JavaScript。</p></noscript>
