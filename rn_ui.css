@@ -59,9 +59,7 @@ body .gearcheck :is(button,a).rn-ui-button{min-block-size:var(--rn-action-min)!i
 .rn-timeline-nav:is(.open,.gn-open) > :is(.mm,.gn-mm){clip-path:none}
 .rn-timeline-nav .rn-timeline-panel{max-width:1200px;margin-inline:auto;box-sizing:border-box;padding:10px 12px 12px;max-height:min(72vh,640px);overflow:auto}
 .rn-timeline-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
-.rn-timeline-tabs button{appearance:none;font:inherit;font-size:.9rem;font-weight:750;min-height:36px;padding:4px 6px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--fg);cursor:pointer}
-.rn-timeline-tabs button:is([aria-selected="true"],:hover){background:color-mix(in srgb,var(--c,var(--fg)) 11%,transparent);border-color:color-mix(in srgb,var(--c,var(--fg)) 40%,var(--line))}
-.rn-timeline-tabs button:focus-visible{outline:2px solid var(--accent,var(--fg));outline-offset:-3px}
+.rn-timeline-nav .rn-timeline-tabs button{position:relative;appearance:none;font:inherit;font-size:.9rem;font-weight:750;min-height:36px;padding:4px 6px;border:0;border-radius:0;background:none;color:var(--fg);box-shadow:none;cursor:pointer}
 .rn-timeline-cat{min-width:0;color:var(--fg)}
 .rn-timeline-cat[hidden]{display:none!important}
 .rn-timeline-cat[data-cat="savage"]{--c:var(--gn-sv,var(--sv,var(--fg)))}
@@ -82,3 +80,42 @@ body .gearcheck :is(button,a).rn-ui-button{min-block-size:var(--rn-action-min)!i
 /* Opaque navigation canvas on all homepage variants. */
 html:root[data-home] :is(.gn-mmi,.mmi,.gn-drawer,.drawer){background:var(--bg,#fff);backdrop-filter:none}
 #feature-guides{scroll-margin-top:90px}
+
+/* 手機選單：五個入口同樣間距、同樣框線語言；英文小字在選單裡不顯示（其他項目也沒有） */
+:is(.gn-drawer .gn-dteam,.drawer .dteam,.rn-dteam){margin:0 0 10px}
+:is(.gn-drawer,.drawer) .rn-timeline-mobile{border-color:color-mix(in srgb,var(--c) 45%,var(--line))}
+
+/* 手機選單的「時間軸筆記」：名稱連到入口頁，右側按鈕展開副本清單（跟其他四項同高、同圖示大小） */
+.rn-timeline-mobile{position:relative}
+.rn-timeline-mobile-link{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;min-height:59px;box-sizing:border-box;padding:10px 60px 10px 14px;text-decoration:none;color:var(--fg)}
+html body .rn-timeline-mobile-link .ic{grid-row:span 2;width:1.6em;height:1.6em;font-size:inherit;color:var(--c)}
+.rn-timeline-mobile-link small{color:var(--muted);font-size:.75rem}
+.rn-timeline-mobile-link:focus-visible{outline:2px solid var(--rn-focus);outline-offset:-3px;border-radius:12px}
+html body .rn-timeline-mobile-more>summary{position:absolute;top:0;right:0;box-sizing:border-box;width:52px;height:59px;padding:0;display:grid;place-items:center;list-style:none;cursor:pointer;border-inline-start:1px solid var(--line)}
+.rn-timeline-mobile-more>summary::-webkit-details-marker{display:none}
+.rn-timeline-mobile-more>summary:focus-visible{outline:2px solid var(--rn-focus);outline-offset:-3px;border-radius:0 12px 12px 0}
+.rn-chev{width:9px;height:9px;border-right:2px solid var(--fg);border-bottom:2px solid var(--fg);transform:translateY(-2px) rotate(45deg);transition:transform .15s}
+.rn-timeline-mobile-more[open]>summary .rn-chev{transform:translateY(2px) rotate(-135deg)}
+@media(prefers-reduced-motion:reduce){.rn-chev{transition:none}}
+
+/* 共用規格：分類分頁（零式／極神／其他高難／絕境戰）
+   選中＝實心底＋粗字；滑過＝淡底；鍵盤焦點＝文字色外框。不只靠顏色，淺深色都一樣的規則。 */
+:root{--rn-tab-on-bg:color-mix(in srgb,var(--rn-focus) 68%,#000);--rn-tab-on-fg:#fff;--rn-tab-line:color-mix(in srgb,var(--rn-text) 54%,transparent);--rn-tab-hover:color-mix(in srgb,var(--rn-text) 9%,transparent)}
+html[data-theme="dark"]{--rn-tab-on-bg:var(--rn-focus);--rn-tab-on-fg:#04121c;--rn-tab-line:color-mix(in srgb,var(--rn-text) 38%,transparent)}
+@media(prefers-color-scheme:dark){html:not([data-theme]){--rn-tab-on-bg:var(--rn-focus);--rn-tab-on-fg:#04121c;--rn-tab-line:color-mix(in srgb,var(--rn-text) 38%,transparent)}}
+html body:is(*,.rns-view) :is(.rn-timeline-tabs [role="tab"],.rns-catalog-filters > button.rn-ui-button){
+ position:relative;appearance:none;box-sizing:border-box;min-height:var(--rn-action-min);padding:4px 12px;
+ font:inherit;font-size:var(--rn-help-type);font-weight:650;line-height:1.3;
+ color:var(--rn-text);background:transparent;border:1px solid var(--rn-tab-line);border-radius:var(--rn-radius-control);box-shadow:none;cursor:pointer}
+html body:is(*,.rns-view) :is(.rn-timeline-tabs [role="tab"],.rns-catalog-filters > button.rn-ui-button)::after{content:none}
+html body:is(*,.rns-view) :is(.rn-timeline-tabs [role="tab"],.rns-catalog-filters > button.rn-ui-button):hover{background:var(--rn-tab-hover)}
+html body:is(*,.rns-view) :is(.rn-timeline-tabs [role="tab"][aria-selected="true"],.rns-catalog-filters > button.rn-ui-button[aria-pressed="true"]){
+ background:var(--rn-tab-on-bg);border-color:var(--rn-tab-on-bg);color:var(--rn-tab-on-fg);font-weight:800}
+html body:is(*,.rns-view) :is(.rn-timeline-tabs [role="tab"],.rns-catalog-filters > button.rn-ui-button):focus-visible{outline:2px solid var(--rn-text);outline-offset:2px}
+@media(pointer:coarse){html body:is(*,.rns-view) :is(.rn-timeline-tabs [role="tab"],.rns-catalog-filters > button.rn-ui-button){min-height:var(--rn-action-hit)}}
+/* 手機選單裡的分類是可收合清單：展開中的那一類加淡底與粗字 */
+.rn-timeline-mobile-groups>:is(.dc,.gn-dc)[open]>summary{background:var(--rn-tab-hover);border-radius:11px 11px 0 0}
+.rn-timeline-mobile-groups>:is(.dc,.gn-dc)>summary:focus-visible{outline:2px solid var(--rn-text);outline-offset:-2px}
+
+/* 筆記頁浮出視窗（隊伍職業等）要蓋在置頂的頂欄上，標題才不會被遮住 */
+body > .pop{z-index:60}

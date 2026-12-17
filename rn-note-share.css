@@ -22,4 +22,75 @@
 .rns-illustrations summary{cursor:pointer;color:var(--self,var(--accent));padding:4px 0}
 @media(max-width:480px){.rns-view .rns-wrap{padding-inline:12px}.rns-view .rns-heading{padding:12px;gap:.6rem}.rns-view .rns-heading button{margin:0}}
 
-.rns-rail{text-decoration:none}.rns-notes-secondary{margin-block:1rem}.rns-notes-secondary>summary{cursor:pointer;font-weight:700;margin-bottom:8px}
+.rns-rail{text-decoration:none}
+.rns-view .rns-library-title{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin:6px 0 14px}
+.rns-view.rns-library-page .rns-wrap{width:100%;max-width:1340px}
+.rns-library-title h1{margin:0}
+.rns-view .rns-library-manage{font-size:.875rem;min-height:36px;background:transparent}
+.rns-library-manage[hidden]{display:none!important}
+.rns-library .rns-list{overflow:hidden;border:1px solid var(--rns-line);border-radius:10px;background:var(--rns-paper)}
+.rns-library .rns-list:empty{display:none}
+.rns-library .rns-note-item{padding:0;border-top:0}
+.rns-library .rns-note-item+.rns-note-item{border-top:1px solid var(--rns-line)}
+.rns-library .rns-note-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding-inline-end:8px}
+.rns-library .rns-note-item>a{padding:8px 10px;display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:8px 10px;text-decoration:none}
+.rns-note-copy{display:grid;min-width:0}
+.rns-note-duty{min-inline-size:36px;text-align:center;border-radius:4px;padding:2px 5px;font-size:.72rem;font-weight:750;color:var(--rns-ink);background:color-mix(in srgb,var(--self,var(--rns-blue)) 14%,var(--rns-paper))}
+.rns-view .rns-note-menu{font-weight:750;min-width:36px;border:0;background:transparent;padding:4px 7px}
+.rns-view .rns-note-menu:hover{background:color-mix(in srgb,var(--rns-blue) 12%,var(--rns-paper))}
+.rns-dialog form[hidden],.rns-dialog button[hidden]{display:none!important}
+.rns-dialog .rns-primary{margin-block:8px}
+@media(max-width:550px){.rns-view .rns-note-menu{min-width:44px;min-height:44px}}
+.rns-library .rns-note-item>a:hover{background:color-mix(in srgb,var(--rns-blue) 8%,var(--rns-paper))}
+.rns-library .rns-note-item>a:is(:hover,:focus-visible) b{text-decoration:underline}
+.rns-library .rns-note-item b{min-width:0;overflow-wrap:anywhere}
+.rns-library .rns-note-item small{grid-column:1;overflow-wrap:anywhere}
+.rns-library .rns-note-origin{font-size:.78rem;color:var(--rns-muted);white-space:nowrap}
+.rns-library .rns-library-empty{margin:14px 0;color:var(--rns-muted)}
+.rns-library .rns-library-empty[hidden]{display:none!important}
+.rns-dialog .rns-share-management .rns-line{border-top:1px solid var(--rns-line);padding:12px 0}
+.rns-dialog .rns-share-management a{overflow-wrap:anywhere}
+body a.rns-rail.rn-ui-button{position:fixed;right:var(--rn-space-2,8px);min-height:var(--rn-action-min,36px);width:auto;max-width:calc(100vw - 20px);padding-inline:var(--rn-space-3,12px);white-space:nowrap}
+body a.rns-rail.rn-ui-button:hover{background:var(--rn-action-tint);border-color:var(--rn-focus)}
+.rns-catalog{margin-block:14px 24px;padding:12px 14px;border:1px solid var(--rn-border);border-radius:9px;background:var(--rn-surface)}
+.rns-catalog-filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+body.rns-view .rns-catalog-filters button.rn-ui-button[aria-pressed=true]{background:var(--rn-action-tint);border-color:var(--rn-focus)}
+.rns-catalog :is(.gn-cols,.cols){display:grid;align-items:start}
+.rns-catalog-continue:empty{display:none}
+/* 整列可點：副本名稱與標籤都通往第一個連結；其他連結（如攻略整合）仍可單獨點 */
+.rns-catalog li{position:relative;border-radius:8px;min-height:44px}
+.rns-catalog li .gn-lk a:first-child::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.rns-catalog li .gn-lk a+a{position:relative;z-index:1}
+.rns-catalog li:hover{background:color-mix(in srgb,var(--rn-focus) 8%,transparent)}
+.rns-catalog li:has(a:first-child:focus-visible){outline:2px solid var(--rn-focus);outline-offset:1px}
+@media(max-width:650px){body a.rns-rail.rn-ui-button{min-height:44px}}
+.rns-library .rns-library-empty[data-failed]{display:none!important}
+.rns-dialog :is(.rns-error,button.rns-danger),.rns-view .rns-error{color:color-mix(in srgb,#d0315a 62%,var(--rns-ink))}
+.rns-dialog button.rns-danger{font-weight:750;border-color:currentColor}
+@media(max-width:550px){.rns-dialog button{min-height:44px}}
+
+/* 時間軸筆記入口與我的筆記：跟固定團／揪團同一個版寬（置中，最寬 1180px）；閱讀分享時間軸不受影響 */
+body.rns-library-page #rnsMain{box-sizing:border-box;width:100%;max-width:1180px;margin-inline:auto;padding-inline:14px}
+/* 入口頁（3B）：目錄本身就是說明，不再放一行介紹 */
+#rnsMain > .rns-library-title + .rn-ui-help:has(+ .rns-catalog-continue:not(:empty)){display:none}
+
+/* 入口頁 3C：副本卡片格（只作用在入口頁的目錄；3B 的進度標示和「多份筆記」空位保留在卡片內） */
+#rnsMain > .rns-library-title + .rn-ui-help{margin:2px 0 14px;font-size:.95rem}
+#rnsMain > .rns-catalog{padding:0;border:0;background:transparent}
+.rns-catalog .rn-timeline-cat .gn-cols{grid-template-columns:minmax(0,1fr);gap:22px}
+.rns-catalog .gn-colh{display:flex;align-items:baseline;gap:10px;margin:0 0 10px;padding:0;border:0}
+.rns-catalog .gn-colh small{letter-spacing:.16em;opacity:.75}
+.rns-catalog .gn-colh::after{content:"";flex:1;height:1px;align-self:center;background:linear-gradient(90deg,color-mix(in srgb,var(--rn-focus) 60%,transparent),transparent)}
+.rns-catalog .rn-timeline-cat ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none}
+html body .rns-catalog .rn-timeline-cat li{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:none;align-content:start;gap:2px;min-height:112px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--rn-focus) 30%,var(--rn-border));border-radius:12px;background:linear-gradient(160deg,color-mix(in srgb,var(--rn-focus) 11%,var(--rn-surface)),var(--rn-surface) 62%);overflow:hidden;transition:transform .15s,border-color .15s,box-shadow .15s}
+html body .rns-catalog .rn-timeline-cat li>span{grid-area:auto;justify-self:start;margin:0;text-align:left;max-width:100%}
+html body .rns-catalog .rn-timeline-cat li:hover{transform:translateY(-2px);border-color:var(--rn-focus);box-shadow:0 8px 22px rgb(0 0 0/.22);background:linear-gradient(160deg,color-mix(in srgb,var(--rn-focus) 18%,var(--rn-surface)),var(--rn-surface) 62%)}
+html body .rns-catalog .rn-timeline-cat li.rn-has-note{box-shadow:inset 3px 0 0 var(--rn-focus)}
+html body .rns-catalog .rn-timeline-cat .gn-code{font:800 1.85rem/1 "Chakra Petch",ui-monospace,monospace;color:var(--rn-focus);min-width:0}
+html body .rns-catalog .rn-timeline-cat .gn-nm{font-size:1rem;font-weight:700;margin-top:4px}
+/* 整張卡片就是連結：不再每張重複「時間軸筆記」小標籤；沒寫過的寫一句狀態 */
+html body .rns-catalog .rn-timeline-cat .gn-lk a:first-child{font-size:0;padding:0;border:0;background:none;min-height:0}
+html body .rns-catalog .rn-timeline-cat li:not(.rn-has-note) .gn-lk a:first-child::before{content:"還沒開始・開空白筆記";font-size:.8rem;font-weight:500;color:var(--rn-muted)}
+html body .rns-catalog .rn-timeline-cat .gn-lk a+a{font-size:.8rem}
+@media(max-width:650px){.rns-catalog .rn-timeline-cat ul{grid-template-columns:repeat(2,minmax(0,1fr))}html body .rns-catalog .rn-timeline-cat li{min-height:96px;padding:12px}html body .rns-catalog .rn-timeline-cat .gn-code{font-size:1.5rem}}
+@media(prefers-reduced-motion:reduce){html body .rns-catalog .rn-timeline-cat li{transition:none}html body .rns-catalog .rn-timeline-cat li:hover{transform:none}}

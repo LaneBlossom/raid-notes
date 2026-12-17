@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "source": {
+    "repo": "LaneBlossom/raid-notes",
+    "commit": "8895c2e5687bca427a08d3d37f039d8d718dd42e",
+    "branch": "work/integration-20261217",
+    "dirty": false,
+    "changed_files": 0
+  },
+  "release": true,
+  "built_at": "2026-12-17T07:35:19Z",
+  "builder": "tools/build_site.py"
+}

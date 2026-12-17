@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>:root{color-scheme:light}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}[hidden]{display:none!important}</style>
-<style>.gn-logo i,.logo>i{width:48px!important;height:34px!important;transform:none!important;border:0!important;border-radius:0!important;background:url(img/brand/rn-logo.png) center/contain no-repeat!important;box-shadow:none!important;filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}.gn-logo i::before,.gn-logo i::after,.logo>i::before,.logo>i::after{display:none!important}.gn-logo,.logo{gap:8px!important}html:not([data-theme="dark"]) .gn-logo i,html:not([data-theme="dark"]) .logo>i{filter:drop-shadow(0 0 .6px #1e1b4b) drop-shadow(0 0 .6px #1e1b4b) drop-shadow(0 2px 4px rgba(76,29,149,.35))}@media (prefers-color-scheme:dark){html:not([data-theme]) .gn-logo i,html:not([data-theme]) .logo>i{filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}}</style><style>/* Match the homepage navigation across all pages. */
+<style>.gn-logo i,.logo>i{width:48px!important;height:34px!important;transform:none!important;border:0!important;border-radius:0!important;background:url(img/brand/rn-logo.png) center/contain no-repeat!important;box-shadow:none!important;filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}.gn-logo i::before,.gn-logo i::after,.logo>i::before,.logo>i::after{display:none!important}.gn-logo,.logo{gap:8px!important}html:not([data-theme="dark"]) .gn-logo i,html:not([data-theme="dark"]) .logo>i{filter:drop-shadow(0 0 .6px rgba(91,33,182,.95)) drop-shadow(0 0 .4px rgba(91,33,182,.7)) drop-shadow(0 1px 2px rgba(76,29,149,.3))}@media (prefers-color-scheme:dark){html:not([data-theme]) .gn-logo i,html:not([data-theme]) .logo>i{filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}}</style><style>/* Match the homepage navigation across all pages. */
 header.gn > .gn-in,.bar > .bari{box-sizing:border-box;max-width:1280px;height:var(--rn-nav-height,64px);gap:var(--rn-nav-gap,18px);padding-inline-start:clamp(14px,3vw,36px);align-items:center}
 header.gn > .gn-in{padding-inline-end:clamp(14px,3vw,36px)}
 .bar > .bari{padding-inline-end:150px}
@@ -18,10 +18,10 @@ header.gn .gn-nav,.bar .bari .nav{gap:4px;height:100%}
 :is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb) :is(.gn-nen,.nen){font-family:Orbitron,system-ui,sans-serif;font-size:var(--rn-nav-caption,10px);letter-spacing:.2em;color:var(--muted)}
 :is(header.gn .gn-nav,.bar .bari .nav)>[data-cat="team"]{--c:#d89222}
 :is(header.gn .gn-nav,.bar .bari .nav)>[data-cat="pool"]{--c:var(--accent,var(--cy,#009bbd))}
-:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb)::after{content:"";position:absolute;left:14px;right:14px;bottom:0;height:2px;border-radius:0;background:var(--c,var(--accent,#20a4d8));box-shadow:0 0 10px color-mix(in srgb,var(--c,var(--accent,#20a4d8)) 70%,transparent);transform:scaleX(0);transform-origin:left;transition:transform .24s ease-out;animation:none}
+:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb,.rn-timeline-tabs button)::after{content:"";position:absolute;left:14px;right:14px;bottom:0;height:2px;border-radius:0;background:var(--c,var(--accent,#20a4d8));box-shadow:0 0 10px color-mix(in srgb,var(--c,var(--accent,#20a4d8)) 70%,transparent);transform:scaleX(0);transform-origin:left;transition:transform .24s ease-out;animation:none}
 :is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb):is(:hover,:focus-visible,[aria-current="page"]),:is(header.gn .gn-ni.gn-open .gn-nb,.bar .bari .ni.open .nb){background:none;color:var(--fg);box-shadow:none}
-:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb):is(:hover,:focus-visible,[aria-current="page"])::after,:is(header.gn .gn-ni.gn-open .gn-nb,.bar .bari .ni.open .nb)::after,header.gn .gn-ni:has(a[aria-current="page"]) > .gn-nb::after{transform:scaleX(1)}
-:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb):focus-visible{outline:2px solid var(--accent,#20a4d8);outline-offset:-4px}
+:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb):is(:hover,:focus-visible,[aria-current="page"])::after,:is(header.gn .gn-ni.gn-open .gn-nb,.bar .bari .ni.open .nb)::after,header.gn .gn-ni:has(a[aria-current="page"]) > .gn-nb::after,.rn-timeline-tabs button:is(:hover,:focus-visible,[aria-selected="true"])::after{transform:scaleX(1)}
+:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb,.rn-timeline-tabs button):focus-visible{outline:2px solid var(--accent,#20a4d8);outline-offset:-4px}
 .gn-dteam[aria-current="page"]{color:var(--fg);background:transparent;box-shadow:none;border-inline-start:3px solid var(--accent)}
 .gn-dteam[aria-current="page"]::after{content:none}
 @media(max-width:1400px){
@@ -30,7 +30,7 @@ header.gn .gn-nav,.bar .bari .nav{gap:4px;height:100%}
   :is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb)::after{left:9px;right:9px}
 }
 @media(max-width:860px){header.gn > .gn-in,.bar > .bari{height:var(--rn-nav-height,64px);padding-inline-end:130px}}
-@media(prefers-reduced-motion:reduce){:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb)::after{transition:none}}
+@media(prefers-reduced-motion:reduce){:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb,.rn-timeline-tabs button)::after{transition:none}}
 
 /* Keep account, theme and mobile navigation in the same flex layout. */
 html :is(header.gn > .gn-in,.bar > .bari).rn-dock-ready{
@@ -66,15 +66,21 @@ html :is(header.gn > .gn-in,.bar > .bari).rn-dock-ready{max-width:1560px}
 @media(max-width:1500px){
  .rn-dock-ready :is(.gn-nen,.nen){display:none}
 }
-</style><link rel="stylesheet" href="rn_ui.css?v=timeline5"><link rel="stylesheet" href="rn-note-share.css?v=3"><script src="rn-note-share.js?v=7" defer></script><script src="rn-usage.js?v=4" defer></script><script src="rn-feedback.js?v=4" data-feedback-feature="timeline" defer></script></head>
+</style><link rel="stylesheet" href="rn_ui.css?v=timeline6"><link rel="stylesheet" href="rn-note-share.css?v=4"><script src="rn-note-share.js?v=8" defer></script><script src="rn-usage.js?v=5" defer></script><script src="rn-feedback.js?v=4" data-feedback-feature="timeline" defer></script><style>.blanknote:has(+ #setup:not(.mini)){display:none}</style></head>
 <body>
 <style>.rn-mit-dialog{box-sizing:border-box;width:min(860px,calc(100vw - 22px));max-height:calc(100dvh - 32px);overflow:auto;padding:clamp(14px,3vw,28px);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px}.rn-mit-dialog::backdrop{background:#111a2aaa}.rn-mit-dialog h2{margin-top:0}.rn-mit-dialog textarea,.rn-mit-dialog select{width:100%;box-sizing:border-box;color:var(--fg);background:var(--bg);border:1px solid var(--line);padding:7px;border-radius:4px;font:inherit}.rn-mit-dialog textarea{resize:vertical;min-height:100px}.rn-mit-help{color:var(--muted);display:block}.rn-mit-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:15px}.rn-mit-actions button{padding:.55em .8em}.rn-mit-row{border:1px solid var(--line);padding:10px;margin-bottom:9px;border-radius:5px;overflow-wrap:anywhere}.rn-mit-row.needs-review{border-left:3px solid #e4a62d}.rn-mit-fields{display:grid;grid-template-columns:2fr 1fr 1.5fr;gap:8px;margin:6px 0}.rn-mit-fields label,.rn-mit-fields select{min-width:0}.rn-mit-fields span{display:block;font-size:.88em}.rn-mit-keep{display:inline-flex;align-items:center;gap:6px;margin-top:4px}.rn-mit-status{min-height:1em}.rn-mit-raw{font-weight:600}@media(max-width:560px){.rn-mit-fields{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}.rn-mit-fields label:first-child{grid-column:1/-1}}
 
-.rn-edit-entry{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap;margin:10px 0;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--fg)}
-.rn-edit-entry-label{display:grid;gap:2px}.rn-edit-entry-label small{color:var(--muted);font-size:.8em}
-.rn-edit-entry-actions{display:flex;flex-wrap:wrap;gap:6px}
-.rn-edit-entry-actions button{min-height:36px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg);padding:5px 10px;font:inherit;cursor:pointer}
-html body .rn-edit-entry-actions .rn-mit-launch{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--panel));color:var(--fg);font-weight:800}
+.rn-edit-entry{position:sticky;top:var(--rn-edit-top,6px);z-index:20;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:10px 0;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--fg);box-shadow:0 6px 16px rgb(0 0 0/.18)}
+.rn-edit-entry-slot{display:flex;align-items:center;gap:6px}.rn-edit-entry-slot[hidden]{display:none}
+.rn-edit-entry-actions{display:flex;flex:1;flex-wrap:wrap;align-items:center;gap:6px}
+.rn-edit-entry-actions button{min-height:36px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg);padding:5px 12px;font:inherit;font-weight:650;cursor:pointer}
+.rn-edit-entry-actions button:hover{background:color-mix(in srgb,var(--fg) 8%,var(--panel))}
+.rn-edit-entry-actions button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.rn-edit-entry-actions .rn-mit-launch{order:2}
+.rn-edit-entry-actions #rn-share-link{order:3;margin-inline-start:auto}
+html body .rn-edit-entry-actions #edit-btn{order:1}
+html body .rn-edit-entry-actions #edit-btn:not([aria-pressed=true]){background:var(--rn-tab-on-bg,var(--accent));border-color:var(--rn-tab-on-bg,var(--accent));color:var(--rn-tab-on-fg,#fff);font-weight:800;box-shadow:none}
+html body .rn-edit-entry-actions #edit-btn:not([aria-pressed=true]):hover{filter:brightness(1.08)}
 html body .rn-edit-entry-actions #edit-btn[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:-2px;font-weight:700}
 #edbar .edtxt{flex-basis:100%}
 #edbar .rn-ed-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;width:100%;gap:8px}
@@ -88,8 +94,9 @@ html body .rn-edit-entry-actions #edit-btn[aria-pressed=true]{outline:2px solid 
 .rn-mit-dialog .rn-mit-actions button,.rn-mit-dialog .rn-mit-input-actions button{min-height:38px}
 .rn-mit-dialog [hidden]{display:none!important}
 @media(max-width:650px){
-  .rn-edit-entry-actions{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);width:100%}
-  .rn-edit-entry-actions button{min-height:44px}
+  .rn-edit-entry{position:static;padding:6px 8px;box-shadow:none} /* 手機上顯示設定列已經黏在頂端，工具列不再疊一層 */
+  .rn-edit-entry-actions{gap:6px}
+  .rn-edit-entry-actions button{min-height:44px;padding:5px 10px}
   #edbar .rn-ed-groups{grid-template-columns:1fr}
   #edbar .rn-ed-actions button:not(.qbtn),.rn-mit-dialog .rn-mit-actions button,.rn-mit-dialog .rn-mit-input-actions button{min-height:44px}
   #edbar .qbtn{width:40px;height:40px}
@@ -114,6 +121,17 @@ html body .rn-edit-entry-actions #edit-btn[aria-pressed=true]{outline:2px solid 
 .rn-walk-tools button:disabled{opacity:.5;cursor:default}
 html body .rn-walk-target{outline:3px solid var(--accent)!important;outline-offset:2px!important;box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 25%,transparent)!important;scroll-margin-top:90px}
 @media(max-width:650px){.rn-walk{max-height:min(245px,42dvh)}.rn-walk-tools button{min-height:38px}.rn-tour-example{--rn-tour-clear:260px}}
+
+.rn-tour-share{margin-top:12px;border-top:1px solid var(--line);padding-top:6px}
+.rn-tour-share>summary{width:fit-content;cursor:pointer;font-weight:700;padding:8px 4px}
+.rn-tour-share-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:8px}
+.rn-tour-share-grid>section{min-width:0;border:1px solid var(--line);border-radius:6px;padding:10px}
+.rn-tour-share h3{font-size:1rem;margin:0 0 4px}
+.rn-tour-share-demo{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--muted)}
+.rn-tour-share-demo b{padding:3px 7px;border:1px solid var(--accent);border-radius:4px;color:var(--fg)}
+.rn-tour-share button{min-height:36px}
+.rn-tour-share :is(summary,button):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(pointer:coarse){.rn-tour-share button,.rn-tour-share>summary{min-height:44px;box-sizing:border-box}}
 </style><style>div.wrap[data-rn-duty]{box-sizing:border-box!important;width:100%!important;max-width:1160px!important;margin-inline:auto!important;padding-inline:max(clamp(16px,3vw,34px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))!important}</style><script>
 (function(){
   'use strict';
@@ -222,7 +240,7 @@ html[data-rn-light-grid][data-skin] .mywk .wg .wd {background:var(--rn-grid-fill
 html[data-rn-light-grid][data-skin] .pl #mem tr:nth-child(even) {background:var(--rn-grid-fill)}
 html[data-rn-light-grid][data-skin] .pl #mem td {border-top-color:var(--rn-grid-line)}
 </style>
-<title>M2S 空白筆記</title>
+<title>M2S 時間軸筆記</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Chakra+Petch:wght@500;600;700&family=LXGW+WenKai+TC:wght@400;700&family=Noto+Serif+TC:wght@600;900&family=Orbitron:wght@600;800&display=swap">
 <style>
@@ -838,7 +856,7 @@ body.compact .mynote{font-size:12px;padding:2px 8px;flex-basis:100%}
 .gn-dc summary .gn-nzh{font-weight:800;color:var(--c)}.gn-dc summary .gn-nen{font-size:.6rem;letter-spacing:.14em;color:var(--muted)}
 .gn-dg{padding:0 8px 8px}.gn-dgh{font-size:.78rem;font-weight:700;color:var(--muted);margin:6px 4px}
 @media (max-width:860px){.gn-nav{display:none}.gn-burger{display:grid}.gn.gn-pad .gn-in{padding-right:120px}.gn.gn-pad .gn-burger{margin-left:auto}}
-/* 小抄頁的固定控制列在選單列出現時往下讓位 */
+/* 時間軸筆記頁的固定控制列在選單列出現時往下讓位 */
 html:not([data-home]) .controls{top:var(--gn-off,0px)!important;transition:top .28s ease}
 /* 舊的「首頁＋副本下拉」由全站選單列取代 */
 .sitenav>a[href="index.html"],.sitenav>details.rsw{display:none!important}
@@ -869,19 +887,19 @@ html[data-skin="crystal"] .gn-mmi::before{content:"";position:absolute;inset:0 0
   html:root .gn .gn-burger:focus-visible,html:root .gn .rnu-b:focus-visible{outline:2px solid var(--gn-a);outline-offset:2px}
 }
 @media (prefers-reduced-motion:reduce){.gn,.gn-mm,.gn-drawer{transition:none}}
-</style><header class="gn"><div class="gn-in"><a class="gn-logo" href="index.html" aria-label="Raid Notes 首頁"><i aria-hidden="true"></i><span class="rn-ui-brand-wordmark">RAID NOTES</span></a><ul class="gn-nav" aria-label="網站導覽"><li class="gn-ni rn-timeline-nav" data-cat="timeline"><button type="button" class="gn-nb" aria-expanded="false" aria-controls="gn-mm-timeline"><i class="ic ic-book" aria-hidden="true"></i><span class="gn-nzh">時間軸筆記</span><span class="gn-nen" aria-hidden="true">NOTES</span><span class="gn-car" aria-hidden="true"></span></button><div class="gn-mm" id="gn-mm-timeline" role="region" aria-label="時間軸筆記"><div class="gn-mmi rn-timeline-panel"><div class="rn-timeline-tabs" role="tablist" aria-label="副本分類"><button type="button" id="gn-mm-timeline-categories-savage-tab" role="tab" aria-controls="gn-mm-timeline-categories-savage-panel" data-cat="savage" aria-selected="true" tabindex="0">零式</button><button type="button" id="gn-mm-timeline-categories-ex-tab" role="tab" aria-controls="gn-mm-timeline-categories-ex-panel" data-cat="ex" aria-selected="false" tabindex="-1">極神</button><button type="button" id="gn-mm-timeline-categories-other-tab" role="tab" aria-controls="gn-mm-timeline-categories-other-panel" data-cat="other" aria-selected="false" tabindex="-1">其他高難</button><button type="button" id="gn-mm-timeline-categories-ult-tab" role="tab" aria-controls="gn-mm-timeline-categories-ult-panel" data-cat="ult" aria-selected="false" tabindex="-1">絕境戰</button></div><div class="rn-timeline-cat" data-cat="savage" id="gn-mm-timeline-categories-savage-panel" role="tabpanel" aria-labelledby="gn-mm-timeline-categories-savage-tab"><div class="gn-cols"><div class="gn-col"><div class="gn-colh"><b>輕重量級</b><small>LIGHT-HEAVYWEIGHT</small></div><ul><li><span class="gn-code">M1S</span><span class="gn-nm">黑貓</span><span class="gn-lk"><a href="m1s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M2S</span><span class="gn-nm">蜂蜂小甜心</span><span class="gn-lk"><a href="m2s.html" aria-current="page" class="">空白筆記</a></span></li><li><span class="gn-code">M3S</span><span class="gn-nm">野蠻炸彈</span><span class="gn-lk"><a href="m3s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M4S</span><span class="gn-nm">狡雷</span><span class="gn-lk"><a href="m4s.html" class="">空白筆記</a></span></li></ul></div><div class="gn-col"><div class="gn-colh"><b>中重量級</b><small>CRUISERWEIGHT</small></div><ul><li><span class="gn-code">M5S</span><span class="gn-nm">青蛙舞者</span><span class="gn-lk"><a href="m5s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M6S</span><span class="gn-nm">糖彩狂潮</span><span class="gn-lk"><a href="m6s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M7S</span><span class="gn-nm">野蠻憎惡</span><span class="gn-lk"><a href="m7s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M8S</span><span class="gn-nm">呼嘯之劍</span><span class="gn-lk"><a href="m8s-blank.html" class="">空白筆記</a></span></li></ul></div></div></div><div class="rn-timeline-cat" data-cat="ex" id="gn-mm-timeline-categories-ex-panel" role="tabpanel" aria-labelledby="gn-mm-timeline-categories-ex-tab" hidden><div class="gn-cols"><div class="gn-col"><div class="gn-colh"><b>7.0</b><small>DAWNTRAIL</small></div><ul><li><span class="gn-code">EX</span><span class="gn-nm">極 艷翼蛇鳥殲滅戰</span><span class="gn-lk"><a href="valigarmanda-ex.html" class="">空白筆記</a></span></li><li><span class="gn-code">EX</span><span class="gn-nm">極 佐拉加殲滅戰</span><span class="gn-lk"><a href="zoraal-ja-ex.html" class="">空白筆記</a></span></li></ul></div><div class="gn-col"><div class="gn-colh"><b>7.1–7.2</b><small>DAWNTRAIL</small></div><ul><li><span class="gn-code">EX</span><span class="gn-nm">極 永恆女王殲滅戰</span><span class="gn-lk"><a href="queen-eternal-ex.html" class="">空白筆記</a></span></li><li><span class="gn-code">EX</span><span class="gn-nm">極 澤蓮尼亞殲滅戰</span><span class="gn-lk"><a href="zelenia-ex.html" class="">空白筆記</a></span></li></ul></div><div class="gn-col"><div class="gn-colh"><b>7.3</b><small>DAWNTRAIL</small></div><ul><li><span class="gn-code">EX</span><span class="gn-nm">極永恆黑暗</span><span class="gn-lk"><a href="necronx-blank.html" class="">空白筆記</a><a href="necronx-guide.html" class="gn-own">攻略整合</a></span></li></ul></div></div></div><div class="rn-timeline-cat" data-cat="other" id="gn-mm-timeline-categories-other-panel" role="tabpanel" aria-labelledby="gn-mm-timeline-categories-other-tab" hidden><div class="gn-cols"><div class="gn-col"><div class="gn-colh"><b>幻巧・繁中 7.3</b><small>UNREAL</small></div><ul><li><span class="gn-code">幻</span><span class="gn-nm">青龍征魂戰</span><span class="gn-lk"><a href="seiryu-un.html" class="">空白筆記</a></span></li></ul></div><div class="gn-col"><div class="gn-colh"><b>多人高難</b><small>ALLIANCE</small></div><ul><li><span class="gn-code">滅</span><span class="gn-nm">黑暗之雲激鬥戰</span><span class="gn-lk"><a href="cloud-of-darkness-chaotic.html" class="">空白筆記</a></span></li><li><span class="gn-code">力之塔</span><span class="gn-nm">兩歧塔・新月島</span><span class="gn-lk"><a href="forked-tower-blood.html" class="">空白筆記</a></span></li></ul></div></div></div><div class="rn-timeline-cat" data-cat="ult" id="gn-mm-timeline-categories-ult-panel" role="tabpanel" aria-labelledby="gn-mm-timeline-categories-ult-tab" hidden><div class="gn-cols"><div class="gn-col"><div class="gn-colh"><b>紅蓮・漆黑</b><small>SB / ShB</small></div><ul><li><span class="gn-code">UCOB</span><span class="gn-nm">絕巴哈</span><span class="gn-lk"><a href="ucob.html" class="">空白筆記</a></span></li><li><span class="gn-code">UWU</span><span class="gn-nm">絕神兵</span><span class="gn-lk"><a href="uwu.html" class="">空白筆記</a></span></li><li><span class="gn-code">TEA</span><span class="gn-nm">絕亞歷山大</span><span class="gn-lk"><a href="tea-blank.html" class="">空白筆記</a><a href="tea-guide.html" class="gn-own">攻略整合</a></span></li></ul></div><div class="gn-col"><div class="gn-colh"><b>曉月・金曦</b><small>EW / DT</small></div><ul><li><span class="gn-code">DSR</span><span class="gn-nm">絕龍詩</span><span class="gn-lk"><a href="dsr.html" class="">空白筆記</a></span></li><li><span class="gn-code">TOP</span><span class="gn-nm">絕歐米茄</span><span class="gn-lk"><a href="top.html" class="">空白筆記</a></span></li><li><span class="gn-code">FRU</span><span class="gn-nm">絕伊甸</span><span class="gn-lk"><a href="fru.html" class="">空白筆記</a></span></li></ul></div></div></div></div></div></li><li class="gn-ni" data-cat="team"><a class="gn-nb gn-team" href="sched.html"><i class="ic ic-cal"></i><span class="gn-nzh">固定團</span><span class="gn-nen">TEAM</span></a></li><li class="gn-ni" data-cat="pool"><a class="gn-nb gn-team" href="pool.html"><i class="ic ic-users"></i><span class="gn-nzh">揪團</span><span class="gn-nen">PARTY</span></a></li><li class="gn-ni" data-cat="bis"><a class="gn-nb gn-team" href="bis-check.html"><i class="ic ic-book"></i><span class="gn-nzh">BiS 健檢</span><span class="gn-nen">GEAR</span></a></li><li class="gn-ni" data-cat="mine"><a class="gn-nb gn-team" href="note-share.html?mine=1"><i class="ic ic-book"></i><span class="gn-nzh">我的筆記</span><span class="gn-nen">MINE</span></a></li></ul><div class="rnu"><button type="button" class="rnu-b" aria-haspopup="true" aria-expanded="false" aria-label="使用者設定與同步碼"></button><div class="rnu-p" role="menu"></div></div><button type="button" class="gn-burger" aria-label="開啟副本選單" aria-expanded="false" aria-controls="gn-drawer"><span></span></button></div></header><div class="gn-scrim" aria-hidden="true"></div><nav class="gn-drawer" id="gn-drawer" aria-label="副本選單"><button type="button" class="gn-dclose" aria-label="關閉選單">✕</button><a class="gn-dteam" href="sched.html"><i class="ic ic-cal"></i><b>固定團</b><small>固定隊友一起練，缺人再找支援。</small></a><a class="gn-dteam" href="pool.html"><i class="ic ic-users"></i><b>揪團</b><small>群組裡看誰有空，每場再湊隊。</small></a><a class="gn-dteam" href="bis-check.html"><i class="ic ic-book"></i><b>BiS 健檢</b><small>檢查裝備能不能沿用，不用先加入團隊。</small></a><a class="gn-dteam" href="note-share.html?mine=1"><i class="ic ic-book"></i><b>我的筆記</b><small>收藏與編輯過的筆記</small></a><details class="gn-dc rn-timeline-mobile"><summary><i class="ic ic-book" aria-hidden="true"></i><span class="gn-nzh">時間軸筆記</span><span class="gn-nen" aria-hidden="true">NOTES</span></summary><div class="rn-timeline-mobile-groups"><details class="gn-dc gn-savage"><summary><span class="gn-nzh">零式</span><span class="gn-nen">SAVAGE</span></summary><div class="gn-dg"><div class="gn-dgh">輕重量級<small>LIGHT-HEAVYWEIGHT</small></div><div class="gn-dr"><span class="gn-code">M1S</span><span class="gn-nm">黑貓</span><span class="gn-lk"><a href="m1s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M2S</span><span class="gn-nm">蜂蜂小甜心</span><span class="gn-lk"><a href="m2s.html" aria-current="page" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M3S</span><span class="gn-nm">野蠻炸彈</span><span class="gn-lk"><a href="m3s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M4S</span><span class="gn-nm">狡雷</span><span class="gn-lk"><a href="m4s.html" class="">空白筆記</a></span></div></div><div class="gn-dg"><div class="gn-dgh">中重量級<small>CRUISERWEIGHT</small></div><div class="gn-dr"><span class="gn-code">M5S</span><span class="gn-nm">青蛙舞者</span><span class="gn-lk"><a href="m5s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M6S</span><span class="gn-nm">糖彩狂潮</span><span class="gn-lk"><a href="m6s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M7S</span><span class="gn-nm">野蠻憎惡</span><span class="gn-lk"><a href="m7s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M8S</span><span class="gn-nm">呼嘯之劍</span><span class="gn-lk"><a href="m8s-blank.html" class="">空白筆記</a></span></div></div></details><details class="gn-dc gn-ex"><summary><span class="gn-nzh">極神</span><span class="gn-nen">EXTREME</span></summary><div class="gn-dg"><div class="gn-dgh">7.0<small>DAWNTRAIL</small></div><div class="gn-dr"><span class="gn-code">EX</span><span class="gn-nm">極 艷翼蛇鳥殲滅戰</span><span class="gn-lk"><a href="valigarmanda-ex.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">EX</span><span class="gn-nm">極 佐拉加殲滅戰</span><span class="gn-lk"><a href="zoraal-ja-ex.html" class="">空白筆記</a></span></div></div><div class="gn-dg"><div class="gn-dgh">7.1–7.2<small>DAWNTRAIL</small></div><div class="gn-dr"><span class="gn-code">EX</span><span class="gn-nm">極 永恆女王殲滅戰</span><span class="gn-lk"><a href="queen-eternal-ex.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">EX</span><span class="gn-nm">極 澤蓮尼亞殲滅戰</span><span class="gn-lk"><a href="zelenia-ex.html" class="">空白筆記</a></span></div></div><div class="gn-dg"><div class="gn-dgh">7.3<small>DAWNTRAIL</small></div><div class="gn-dr"><span class="gn-code">EX</span><span class="gn-nm">極永恆黑暗</span><span class="gn-lk"><a href="necronx-blank.html" class="">空白筆記</a><a href="necronx-guide.html" class="gn-own">攻略整合</a></span></div></div></details><details class="gn-dc gn-other"><summary><span class="gn-nzh">其他高難</span><span class="gn-nen">OTHER</span></summary><div class="gn-dg"><div class="gn-dgh">幻巧・繁中 7.3<small>UNREAL</small></div><div class="gn-dr"><span class="gn-code">幻</span><span class="gn-nm">青龍征魂戰</span><span class="gn-lk"><a href="seiryu-un.html" class="">空白筆記</a></span></div></div><div class="gn-dg"><div class="gn-dgh">多人高難<small>ALLIANCE</small></div><div class="gn-dr"><span class="gn-code">滅</span><span class="gn-nm">黑暗之雲激鬥戰</span><span class="gn-lk"><a href="cloud-of-darkness-chaotic.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">力之塔</span><span class="gn-nm">兩歧塔・新月島</span><span class="gn-lk"><a href="forked-tower-blood.html" class="">空白筆記</a></span></div></div></details><details class="gn-dc gn-ult"><summary><span class="gn-nzh">絕境戰</span><span class="gn-nen">ULTIMATE</span></summary><div class="gn-dg"><div class="gn-dgh">紅蓮・漆黑<small>SB / ShB</small></div><div class="gn-dr"><span class="gn-code">UCOB</span><span class="gn-nm">絕巴哈</span><span class="gn-lk"><a href="ucob.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">UWU</span><span class="gn-nm">絕神兵</span><span class="gn-lk"><a href="uwu.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">TEA</span><span class="gn-nm">絕亞歷山大</span><span class="gn-lk"><a href="tea-blank.html" class="">空白筆記</a><a href="tea-guide.html" class="gn-own">攻略整合</a></span></div></div><div class="gn-dg"><div class="gn-dgh">曉月・金曦<small>EW / DT</small></div><div class="gn-dr"><span class="gn-code">DSR</span><span class="gn-nm">絕龍詩</span><span class="gn-lk"><a href="dsr.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">TOP</span><span class="gn-nm">絕歐米茄</span><span class="gn-lk"><a href="top.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">FRU</span><span class="gn-nm">絕伊甸</span><span class="gn-lk"><a href="fru.html" class="">空白筆記</a></span></div></div></details></div></details></nav><div class="wrap" data-rn-duty>
+</style><header class="gn"><div class="gn-in"><a class="gn-logo" href="index.html" aria-label="Raid Notes 首頁"><i aria-hidden="true"></i><span class="rn-ui-brand-wordmark">RAID NOTES</span></a><ul class="gn-nav" aria-label="網站導覽"><li class="gn-ni rn-timeline-nav" data-cat="timeline"><a class="gn-nb" href="timeline-notes.html" aria-expanded="false" aria-controls="gn-mm-timeline"><i class="ic ic-book" aria-hidden="true"></i><span class="gn-nzh">時間軸筆記</span><span class="gn-nen" aria-hidden="true">NOTES</span><span class="gn-car" aria-hidden="true"></span></a><div class="gn-mm" id="gn-mm-timeline" role="region" aria-label="時間軸筆記"><div class="gn-mmi rn-timeline-panel"><div class="rn-timeline-tabs" role="tablist" aria-label="副本分類"><button type="button" id="gn-mm-timeline-categories-savage-tab" role="tab" aria-controls="gn-mm-timeline-categories-savage-panel" data-cat="savage" aria-selected="true" tabindex="0">零式</button><button type="button" id="gn-mm-timeline-categories-ex-tab" role="tab" aria-controls="gn-mm-timeline-categories-ex-panel" data-cat="ex" aria-selected="false" tabindex="-1">極神</button><button type="button" id="gn-mm-timeline-categories-other-tab" role="tab" aria-controls="gn-mm-timeline-categories-other-panel" data-cat="other" aria-selected="false" tabindex="-1">其他高難</button><button type="button" id="gn-mm-timeline-categories-ult-tab" role="tab" aria-controls="gn-mm-timeline-categories-ult-panel" data-cat="ult" aria-selected="false" tabindex="-1">絕境戰</button></div><div class="rn-timeline-cat" data-cat="savage" id="gn-mm-timeline-categories-savage-panel" role="tabpanel" aria-labelledby="gn-mm-timeline-categories-savage-tab"><div class="gn-cols"><div class="gn-col"><div class="gn-colh"><b>輕重量級</b><small>LIGHT-HEAVYWEIGHT</small></div><ul><li><span class="gn-code">M1S</span><span class="gn-nm">黑貓</span><span class="gn-lk"><a href="m1s.html" class="">時間軸筆記</a></span></li><li><span class="gn-code">M2S</span><span class="gn-nm">蜂蜂小甜心</span><span class="gn-lk"><a href="m2s.html" aria-current="page" class="">時間軸筆記</a></span></li><li><span class="gn-code">M3S</span><span class="gn-nm">野蠻炸彈</span><span class="gn-lk"><a href="m3s.html" class="">時間軸筆記</a></span></li><li><span class="gn-code">M4S</span><span class="gn-nm">狡雷</span><span class="gn-lk"><a href="m4s.html" class="">時間軸筆記</a></span></li></ul></div><div class="gn-col"><div class="gn-colh"><b>中重量級</b><small>CRUISERWEIGHT</small></div><ul><li><span class="gn-code">M5S</span><span class="gn-nm">青蛙舞者</span><span class="gn-lk"><a href="m5s.html" class="">時間軸筆記</a></span></li><li><span class="gn-code">M6S</span><span class="gn-nm">糖彩狂潮</span><span class="gn-lk"><a href="m6s.html" class="">時間軸筆記</a></span></li><li><span class="gn-code">M7S</span><span class="gn-nm">野蠻憎惡</span><span class="gn-lk"><a href="m7s.html" class="">時間軸筆記</a></span></li><li><span class="gn-code">M8S</span><span class="gn-nm">呼嘯之劍</span><span class="gn-lk"><a href="m8s-blank.html" class="">時間軸筆記</a></span></li></ul></div></div></div><div class="rn-timeline-cat" data-cat="ex" id="gn-mm-timeline-categories-ex-panel" role="tabpanel" aria-labelledby="gn-mm-timeline-categories-ex-tab" hidden><div class="gn-cols"><div class="gn-col"><div class="gn-colh"><b>7.0</b><small>DAWNTRAIL</small></div><ul><li><span class="gn-code">EX</span><span class="gn-nm">極 艷翼蛇鳥殲滅戰</span><span class="gn-lk"><a href="valigarmanda-ex.html" class="">時間軸筆記</a></span></li><li><span class="gn-code">EX</span><span class="gn-nm">極 佐拉加殲滅戰</span><span class="gn-lk"><a href="zoraal-ja-ex.html" class="">時間軸筆記</a></span></li></ul></div><div class="gn-col"><div class="gn-colh"><b>7.1–7.2</b><small>DAWNTRAIL</small></div><ul><li><span class="gn-code">EX</span><span class="gn-nm">極 永恆女王殲滅戰</span><span class="gn-lk"><a href="queen-eternal-ex.html" class="">時間軸筆記</a></span></li><li><span class="gn-code">EX</span><span class="gn-nm">極 澤蓮尼亞殲滅戰</span><span class="gn-lk"><a href="zelenia-ex.html" class="">時間軸筆記</a></span></li></ul></div><div class="gn-col"><div class="gn-colh"><b>7.3</b><small>DAWNTRAIL</small></div><ul><li><span class="gn-code">EX</span><span class="gn-nm">極永恆黑暗</span><span class="gn-lk"><a href="necronx-blank.html" class="">時間軸筆記</a><a href="necronx-guide.html" class="gn-own">攻略整合</a></span></li></ul></div></div></div><div class="rn-timeline-cat" data-cat="other" id="gn-mm-timeline-categories-other-panel" role="tabpanel" aria-labelledby="gn-mm-timeline-categories-other-tab" hidden><div class="gn-cols"><div class="gn-col"><div class="gn-colh"><b>幻巧・繁中 7.3</b><small>UNREAL</small></div><ul><li><span class="gn-code">幻</span><span class="gn-nm">青龍征魂戰</span><span class="gn-lk"><a href="seiryu-un.html" class="">時間軸筆記</a></span></li></ul></div><div class="gn-col"><div class="gn-colh"><b>多人高難</b><small>ALLIANCE</small></div><ul><li><span class="gn-code">滅</span><span class="gn-nm">黑暗之雲激鬥戰</span><span class="gn-lk"><a href="cloud-of-darkness-chaotic.html" class="">時間軸筆記</a></span></li><li><span class="gn-code">力之塔</span><span class="gn-nm">兩歧塔・新月島</span><span class="gn-lk"><a href="forked-tower-blood.html" class="">時間軸筆記</a></span></li></ul></div></div></div><div class="rn-timeline-cat" data-cat="ult" id="gn-mm-timeline-categories-ult-panel" role="tabpanel" aria-labelledby="gn-mm-timeline-categories-ult-tab" hidden><div class="gn-cols"><div class="gn-col"><div class="gn-colh"><b>紅蓮・漆黑</b><small>SB / ShB</small></div><ul><li><span class="gn-code">UCOB</span><span class="gn-nm">絕巴哈</span><span class="gn-lk"><a href="ucob.html" class="">時間軸筆記</a></span></li><li><span class="gn-code">UWU</span><span class="gn-nm">絕神兵</span><span class="gn-lk"><a href="uwu.html" class="">時間軸筆記</a></span></li><li><span class="gn-code">TEA</span><span class="gn-nm">絕亞歷山大</span><span class="gn-lk"><a href="tea-blank.html" class="">時間軸筆記</a><a href="tea-guide.html" class="gn-own">攻略整合</a></span></li></ul></div><div class="gn-col"><div class="gn-colh"><b>曉月・金曦</b><small>EW / DT</small></div><ul><li><span class="gn-code">DSR</span><span class="gn-nm">絕龍詩</span><span class="gn-lk"><a href="dsr.html" class="">時間軸筆記</a></span></li><li><span class="gn-code">TOP</span><span class="gn-nm">絕歐米茄</span><span class="gn-lk"><a href="top.html" class="">時間軸筆記</a></span></li><li><span class="gn-code">FRU</span><span class="gn-nm">絕伊甸</span><span class="gn-lk"><a href="fru.html" class="">時間軸筆記</a></span></li></ul></div></div></div></div></div></li><li class="gn-ni" data-cat="mine"><a class="gn-nb gn-team" href="note-share.html?mine=1"><i class="ic ic-book"></i><span class="gn-nzh">我的筆記</span><span class="gn-nen">MINE</span></a></li><li class="gn-ni" data-cat="team"><a class="gn-nb gn-team" href="sched.html"><i class="ic ic-cal"></i><span class="gn-nzh">固定團</span><span class="gn-nen">TEAM</span></a></li><li class="gn-ni" data-cat="pool"><a class="gn-nb gn-team" href="pool.html"><i class="ic ic-users"></i><span class="gn-nzh">揪團</span><span class="gn-nen">PARTY</span></a></li><li class="gn-ni" data-cat="bis"><a class="gn-nb gn-team" href="bis-check.html"><i class="ic ic-shield"></i><span class="gn-nzh">BiS 健檢</span><span class="gn-nen">GEAR</span></a></li></ul><div class="rnu"><button type="button" class="rnu-b" aria-haspopup="true" aria-expanded="false" aria-label="使用者設定與同步碼"></button><div class="rnu-p" role="menu"></div></div><button type="button" class="gn-burger" aria-label="開啟副本選單" aria-expanded="false" aria-controls="gn-drawer"><span></span></button></div></header><div class="gn-scrim" aria-hidden="true"></div><nav class="gn-drawer" id="gn-drawer" aria-label="副本選單"><button type="button" class="gn-dclose" aria-label="關閉選單">✕</button><div class="gn-dc rn-timeline-mobile"><a class="rn-timeline-mobile-link" href="timeline-notes.html"><i class="ic ic-book" aria-hidden="true"></i><b>時間軸筆記</b><small>排減傷、記站位</small></a><details class="rn-timeline-mobile-more"><summary aria-label="列出副本"><span class="rn-chev" aria-hidden="true"></span></summary><div class="rn-timeline-mobile-groups" data-order="rn-notes-order-v1"><details class="gn-dc gn-savage"><summary><span class="gn-nzh">零式</span><span class="gn-nen">SAVAGE</span></summary><div class="gn-dg"><div class="gn-dgh">輕重量級<small>LIGHT-HEAVYWEIGHT</small></div><div class="gn-dr"><span class="gn-code">M1S</span><span class="gn-nm">黑貓</span><span class="gn-lk"><a href="m1s.html" class="">時間軸筆記</a></span></div><div class="gn-dr"><span class="gn-code">M2S</span><span class="gn-nm">蜂蜂小甜心</span><span class="gn-lk"><a href="m2s.html" aria-current="page" class="">時間軸筆記</a></span></div><div class="gn-dr"><span class="gn-code">M3S</span><span class="gn-nm">野蠻炸彈</span><span class="gn-lk"><a href="m3s.html" class="">時間軸筆記</a></span></div><div class="gn-dr"><span class="gn-code">M4S</span><span class="gn-nm">狡雷</span><span class="gn-lk"><a href="m4s.html" class="">時間軸筆記</a></span></div></div><div class="gn-dg"><div class="gn-dgh">中重量級<small>CRUISERWEIGHT</small></div><div class="gn-dr"><span class="gn-code">M5S</span><span class="gn-nm">青蛙舞者</span><span class="gn-lk"><a href="m5s.html" class="">時間軸筆記</a></span></div><div class="gn-dr"><span class="gn-code">M6S</span><span class="gn-nm">糖彩狂潮</span><span class="gn-lk"><a href="m6s.html" class="">時間軸筆記</a></span></div><div class="gn-dr"><span class="gn-code">M7S</span><span class="gn-nm">野蠻憎惡</span><span class="gn-lk"><a href="m7s.html" class="">時間軸筆記</a></span></div><div class="gn-dr"><span class="gn-code">M8S</span><span class="gn-nm">呼嘯之劍</span><span class="gn-lk"><a href="m8s-blank.html" class="">時間軸筆記</a></span></div></div></details><details class="gn-dc gn-ex"><summary><span class="gn-nzh">極神</span><span class="gn-nen">EXTREME</span></summary><div class="gn-dg"><div class="gn-dgh">7.0<small>DAWNTRAIL</small></div><div class="gn-dr"><span class="gn-code">EX</span><span class="gn-nm">極 艷翼蛇鳥殲滅戰</span><span class="gn-lk"><a href="valigarmanda-ex.html" class="">時間軸筆記</a></span></div><div class="gn-dr"><span class="gn-code">EX</span><span class="gn-nm">極 佐拉加殲滅戰</span><span class="gn-lk"><a href="zoraal-ja-ex.html" class="">時間軸筆記</a></span></div></div><div class="gn-dg"><div class="gn-dgh">7.1–7.2<small>DAWNTRAIL</small></div><div class="gn-dr"><span class="gn-code">EX</span><span class="gn-nm">極 永恆女王殲滅戰</span><span class="gn-lk"><a href="queen-eternal-ex.html" class="">時間軸筆記</a></span></div><div class="gn-dr"><span class="gn-code">EX</span><span class="gn-nm">極 澤蓮尼亞殲滅戰</span><span class="gn-lk"><a href="zelenia-ex.html" class="">時間軸筆記</a></span></div></div><div class="gn-dg"><div class="gn-dgh">7.3<small>DAWNTRAIL</small></div><div class="gn-dr"><span class="gn-code">EX</span><span class="gn-nm">極永恆黑暗</span><span class="gn-lk"><a href="necronx-blank.html" class="">時間軸筆記</a><a href="necronx-guide.html" class="gn-own">攻略整合</a></span></div></div></details><details class="gn-dc gn-other"><summary><span class="gn-nzh">其他高難</span><span class="gn-nen">OTHER</span></summary><div class="gn-dg"><div class="gn-dgh">幻巧・繁中 7.3<small>UNREAL</small></div><div class="gn-dr"><span class="gn-code">幻</span><span class="gn-nm">青龍征魂戰</span><span class="gn-lk"><a href="seiryu-un.html" class="">時間軸筆記</a></span></div></div><div class="gn-dg"><div class="gn-dgh">多人高難<small>ALLIANCE</small></div><div class="gn-dr"><span class="gn-code">滅</span><span class="gn-nm">黑暗之雲激鬥戰</span><span class="gn-lk"><a href="cloud-of-darkness-chaotic.html" class="">時間軸筆記</a></span></div><div class="gn-dr"><span class="gn-code">力之塔</span><span class="gn-nm">兩歧塔・新月島</span><span class="gn-lk"><a href="forked-tower-blood.html" class="">時間軸筆記</a></span></div></div></details><details class="gn-dc gn-ult"><summary><span class="gn-nzh">絕境戰</span><span class="gn-nen">ULTIMATE</span></summary><div class="gn-dg"><div class="gn-dgh">紅蓮・漆黑<small>SB / ShB</small></div><div class="gn-dr"><span class="gn-code">UCOB</span><span class="gn-nm">絕巴哈</span><span class="gn-lk"><a href="ucob.html" class="">時間軸筆記</a></span></div><div class="gn-dr"><span class="gn-code">UWU</span><span class="gn-nm">絕神兵</span><span class="gn-lk"><a href="uwu.html" class="">時間軸筆記</a></span></div><div class="gn-dr"><span class="gn-code">TEA</span><span class="gn-nm">絕亞歷山大</span><span class="gn-lk"><a href="tea-blank.html" class="">時間軸筆記</a><a href="tea-guide.html" class="gn-own">攻略整合</a></span></div></div><div class="gn-dg"><div class="gn-dgh">曉月・金曦<small>EW / DT</small></div><div class="gn-dr"><span class="gn-code">DSR</span><span class="gn-nm">絕龍詩</span><span class="gn-lk"><a href="dsr.html" class="">時間軸筆記</a></span></div><div class="gn-dr"><span class="gn-code">TOP</span><span class="gn-nm">絕歐米茄</span><span class="gn-lk"><a href="top.html" class="">時間軸筆記</a></span></div><div class="gn-dr"><span class="gn-code">FRU</span><span class="gn-nm">絕伊甸</span><span class="gn-lk"><a href="fru.html" class="">時間軸筆記</a></span></div></div></details></div></details></div><a class="gn-dteam" href="note-share.html?mine=1"><i class="ic ic-book"></i><b>我的筆記</b><small>查看收藏與編輯過的筆記。</small></a><a class="gn-dteam" href="sched.html"><i class="ic ic-cal"></i><b>固定團</b><small>固定隊友一起練，缺人再找支援。</small></a><a class="gn-dteam" href="pool.html"><i class="ic ic-users"></i><b>揪團</b><small>群組裡看誰有空，每場再湊隊。</small></a><a class="gn-dteam" href="bis-check.html"><i class="ic ic-shield"></i><b>BiS 健檢</b><small>檢查裝備能不能沿用，不用先加入團隊。</small></a></nav><div class="wrap" data-rn-duty>
   <header class="hd">
-    <nav class="sitenav" aria-label="切換頁面"><a href="index.html">⌂ 首頁</a><details class="rsw"><summary aria-label="切換副本"><span class="cat">零式・輕重量級</span>M2S 蜂蜂小甜心</summary><div class="rmenu"><div class="rg">零式・輕重量級</div><a href="m1s.html">M1S 黑貓</a><a href="m2s.html" aria-current="page">M2S 蜂蜂小甜心</a><a href="m3s.html">M3S 野蠻炸彈</a><a href="m4s.html">M4S 狡雷</a><div class="rg">零式・中重量級</div><a href="m5s.html">M5S 青蛙舞者</a><a href="m6s.html">M6S 糖彩狂潮</a><a href="m7s.html">M7S 野蠻憎惡</a><a href="m8s-blank.html">M8S 呼嘯之劍</a><div class="rg">零式・重量級</div><div class="rg">極神</div><a href="necronx-blank.html">極永恆黑暗</a><div class="rg">其他高難</div><a href="seiryu-un.html">幻 青龍征魂戰</a><a href="cloud-of-darkness-chaotic.html">滅 黑暗之雲激鬥戰</a><a href="forked-tower-blood.html">兩歧塔 力之塔</a><div class="rg">絕境戰</div><a href="ucob.html">絕巴哈</a><a href="uwu.html">絕神兵</a><a href="tea-blank.html">絕亞歷山大</a><a href="dsr.html">絕龍詩</a><a href="top.html">絕歐米茄</a><a href="fru.html">絕伊甸</a></div></details><div class="vers"><a href="m2s.html" aria-current="page">空白筆記</a></div><script>document.addEventListener("click",function(e){document.querySelectorAll("details.rsw[open]").forEach(function(d){if(!d.contains(e.target))d.open=false})});document.addEventListener("keydown",function(e){if(e.key==="Escape")document.querySelectorAll("details.rsw[open]").forEach(function(d){d.open=false})})</script></nav>
+    <nav class="sitenav" aria-label="切換頁面"><a href="index.html">⌂ 首頁</a><details class="rsw"><summary aria-label="切換副本"><span class="cat">零式・輕重量級</span>M2S 蜂蜂小甜心</summary><div class="rmenu"><div class="rg">零式・輕重量級</div><a href="m1s.html">M1S 黑貓</a><a href="m2s.html" aria-current="page">M2S 蜂蜂小甜心</a><a href="m3s.html">M3S 野蠻炸彈</a><a href="m4s.html">M4S 狡雷</a><div class="rg">零式・中重量級</div><a href="m5s.html">M5S 青蛙舞者</a><a href="m6s.html">M6S 糖彩狂潮</a><a href="m7s.html">M7S 野蠻憎惡</a><a href="m8s-blank.html">M8S 呼嘯之劍</a><div class="rg">零式・重量級</div><div class="rg">極神</div><a href="necronx-blank.html">極永恆黑暗</a><div class="rg">其他高難</div><a href="seiryu-un.html">幻 青龍征魂戰</a><a href="cloud-of-darkness-chaotic.html">滅 黑暗之雲激鬥戰</a><a href="forked-tower-blood.html">兩歧塔 力之塔</a><div class="rg">絕境戰</div><a href="ucob.html">絕巴哈</a><a href="uwu.html">絕神兵</a><a href="tea-blank.html">絕亞歷山大</a><a href="dsr.html">絕龍詩</a><a href="top.html">絕歐米茄</a><a href="fru.html">絕伊甸</a></div></details><div class="vers"><a href="m2s.html" aria-current="page">時間軸筆記</a></div><script>document.addEventListener("click",function(e){document.querySelectorAll("details.rsw[open]").forEach(function(d){if(!d.contains(e.target))d.open=false})});document.addEventListener("keydown",function(e){if(e.key==="Escape")document.querySelectorAll("details.rsw[open]").forEach(function(d){d.open=false})})</script></nav>
     <div class="hdtools">
       
       <button type="button" class="relbtn" id="exp-btn" title="把目前的畫面存成圖片" aria-label="匯出圖片"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="M4 17l5-4.5 3.5 3 3-2.5L20 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
       
     </div>
   
-    <div class="eyebrow">AAC Light-heavyweight M2 Savage · 阿卡狄亞零式登天鬥技場 輕重量級2 · 空白筆記</div>
-    <h1 class="rn-ui-title">M2S 空白筆記 <span id="h-role">· 全隊</span></h1>
+    <div class="eyebrow">AAC Light-heavyweight M2 Savage · 阿卡狄亞零式登天鬥技場 輕重量級2 · 時間軸筆記</div>
+    <h1 class="rn-ui-title">M2S 時間軸筆記 <span id="h-role">· 全隊</span></h1>
     <p class="strat" id="strat"></p>
-    <p class="sub">每一行是 Boss 技能的判定時間（以開怪為 00:00），圈數字是這招第幾次出現，（×N）是連續打 N 下。</p><div class="blanknote"><b>空白筆記</b>：只有 Boss 技能時間軸和機制標籤，減傷、站位都是空的。按「編輯減傷」填上你們隊伍的減傷，每一行也可以寫自己的筆記；填好後按「分享連結」，隊友打開就能看，也可以收藏成自己的版本。</div><div class="setup" id="setup" aria-live="polite"></div>
+    <p class="sub">每一行是 Boss 技能的判定時間（以開怪為 00:00），圈數字是這招第幾次出現，（×N）是連續打 N 下。</p><div class="blanknote"><b>尚未編輯</b>：只有 Boss 時間軸和機制標籤。按「編輯減傷」開始排，填好按「分享連結」給隊友。</div><div class="setup" id="setup" aria-live="polite"></div>
   </header>
 
   <div class="controls">
@@ -1679,10 +1697,29 @@ if(typeof module==='object'&&module.exports)module.exports=MitText;
   const launch=el("button","rn-mit-launch","貼文字排減傷");launch.type="button";launch.id="rn-mit-text";launch.setAttribute("aria-haspopup","dialog");
   const editButton=document.getElementById("edit-btn"),displayControls=editButton?.closest(".controls");
   if(displayControls&&editButton){
+    // 工具列放在時間軸正上方（編輯面板之前），捲動時黏在頂欄下；「編輯減傷」是主按鈕
     const entry=el("section","rn-edit-entry");entry.setAttribute("aria-label","減傷筆記");
-    const header=el("div","rn-edit-entry-label");header.append(el("strong",null,"減傷筆記"),el("small",null,"貼整段排程，或逐招手動編輯"));
-    const methods=el("div","rn-edit-entry-actions");methods.append(launch,editButton);
-    entry.append(header,methods);displayControls.before(entry);
+    const slot=el("div","rn-edit-entry-slot");slot.dataset.notePicker="";slot.hidden=true; // 預留：之後「選哪一份／新增一份」
+    const methods=el("div","rn-edit-entry-actions");methods.append(editButton,launch);
+    entry.append(slot,methods);
+    const target=document.getElementById("edbar")||document.getElementById("tl");
+    (target&&target.parentElement===displayControls.parentElement?target:displayControls).before(entry);
+    const header=document.querySelector("body > header.gn, header.gn");
+    // 黏在「頂欄」和「顯示設定列」（兩者本來就會黏住）的下緣，不互相蓋住
+    let queued=false;
+    const stick=()=>{queued=false;let top=0;
+      for(const box of [header,displayControls]){if(!box)continue;const s=getComputedStyle(box);if(s.position!=="sticky"&&s.position!=="fixed")continue;const r=box.getBoundingClientRect();if(r.bottom>0&&r.top<=parseFloat(s.top||"0")+1)top=Math.max(top,r.bottom);}
+      entry.style.setProperty("--rn-edit-top",Math.round(top+6)+"px")};
+    const later=()=>{if(!queued){queued=true;requestAnimationFrame(stick)}};
+    stick();addEventListener("resize",later);addEventListener("scroll",later,{passive:true});header?.addEventListener("transitionend",later);
+    // 分享連結由別的模組插在編輯鈕後面；移到最後，讓 Tab 順序和畫面順序一致
+    const tail=()=>{const share=document.getElementById("rn-share-link");if(share&&share.parentElement===methods&&methods.lastElementChild!==share)methods.append(share)};
+    new MutationObserver(tail).observe(methods,{childList:true});tail();
+    // 還沒選視角時，原本的點擊會捲到「開始前先設定一下」；這裡再把焦點移到第一個選項，鍵盤和讀屏也能直接選
+    editButton.addEventListener("click",()=>{setTimeout(()=>{
+      const setup=document.getElementById("setup");
+      if(editButton.getAttribute("aria-pressed")!=="true"&&setup&&!setup.classList.contains("mini"))setup.querySelector("button")?.focus({preventScroll:true});
+    },0)});
   }else anchor.before(launch);
   const dialog=el("dialog","rn-mit-dialog");dialog.setAttribute("aria-labelledby","rn-mit-title");document.body.append(dialog);
   const title=el("h2",null,"貼文字排減傷");title.id="rn-mit-title";
@@ -1819,15 +1856,14 @@ if(typeof module==='object'&&module.exports)module.exports=MitText;
   sample.append(el('h2',null,'已排好的 M8S 範例'),el('p',null,'這就是完成的筆記：每招下方能看到誰要放什麼減傷，還可以加站位和自己的筆記。'));
   timeline.before(sample);
   const steps=[
-    {title:'換成自己的職責',sel:'#role-sel',event:'change',how:'點這個選單，從「全隊」換成 ST 或其他站位。',done:'下方會突顯你選的位置；選回「全隊」就能看所有人的分工。'},
-    {title:'只看現在打的階段',sel:'#s-1,#s-2,#s-all',how:'試按「前半・門神」或「後半・本體」。',done:'下面只會留下選到的那段；按「全部」就能放回兩段。'},
-    {title:'選適合你的版面',sel:'#v-compact,#v-fit,#v-full',how:'試按「精簡」或「一頁塞滿」。',done:'精簡讓時間軸變短；一頁塞滿會再縮到你目前的畫面大小。想看細節就切回詳細。'},
-    {title:'開關機制標籤',sel:'#rn-mech-toggle',how:'按一下「機制標籤」，比較顯示和隱藏的差別。',done:'這只會隱藏顯示，不會刪掉你寫的標籤。'},
-    {title:'貼整段文字排減傷',sel:'#rn-mit-text',how:'點「貼文字排減傷」。可貼時間、招式和站位技能，先預覽再套用。',done:'關閉貼文字視窗後可繼續。只有你確定套用，才會新增到這份示範。'},
-    {title:'逐招手動編輯',sel:'#edit-btn',how:'點「編輯減傷」，下面每招就會出現可編輯的按鈕。',done:'已開啟編輯時，可以試著在下面加一筆。'},
-    {title:'對一招新增減傷',sel:'#tl .chipadd',first:true,edit:true,how:'按這招旁的「＋ 減傷」，選一個站位和技能試試看。',done:'這裡按「新增」只會改示範筆記，正式的小抄不會受影響。'},
-    {title:'把筆記帶給隊友',sel:'#ed-export,#ed-import',edit:true,how:'試按「匯出分享碼」或「匯入分享碼」。分享碼給隊友貼上；要連圖片一起帶走就下載檔案。',done:'關閉分享視窗就能繼續。匯出分享碼和存圖片是兩件不同的事。'},
-    {title:'存成圖片',sel:'#exp-btn',how:'點小抄上方的圖片圖示。它會把現在的職責、前後半和版面輸出成圖片。',done:'之後要快速對照減傷，開圖片也能看，不用重新打開小抄。'}
+    {title:'先看自己的職責',sel:'#role-sel',event:'change',how:'選 ST 或其他站位，下方會突顯你的減傷。',done:'選回「全隊」就能看所有人的分工。'},
+    {title:'切到現在打的階段',sel:'#s-1',how:'按「前半・門神」，先收起目前用不到的後半。',done:'按「全部」可以放回兩段。'},
+    {title:'一次排好多招減傷',sel:'#rn-mit-text',how:'貼上時間、招式和技能，先預覽，再套用到時間軸。',done:'關掉視窗後可以繼續。只有確認套用才會改到示範。'},
+    {title:'開啟逐招編輯',sel:'#edit-btn',how:'按「編輯減傷」，才能在每一招旁新增內容。',done:'每一招下方會多出減傷和筆記等操作。'},
+    {title:'替一招加上減傷',sel:'#tl .chipadd:not(.noteadd):not(.posadd)',edit:true,how:'按「＋ 減傷」，選站位和技能。',done:'選好並新增後，這招會顯示負責的站位與技能。'},
+    {title:'補一則自己的提醒',sel:'#tl .noteadd,#tl .mynote.ed',edit:true,how:'點「筆記」加個提醒。私人筆記文字不會放進分享連結。',done:'已加的提醒會顯示在同一招下方。'},
+    {title:'把整份時間軸分享給隊友',sel:'#rn-share-link',how:'點「分享連結」，可改標題、預覽內容和附圖。',done:'隊友點開就能看；按星星會另存一份。這裡不會真的發布。'},
+    {title:'備份和分享是兩回事',sel:'#ed-import',edit:true,how:'要帶回自己的舊檔，才按「從備份復原」。分享給人只需要連結。',done:'復原前會先核對內容；不必為了看隊友的筆記在這裡匯入。'}
   ];
   const box=el('aside','rn-walk');box.hidden=true;box.setAttribute('aria-label','操作導覽');
   const count=el('small','rn-walk-count'),title=el('h2',null),copy=el('p',null);copy.id='rn-walk-copy';copy.setAttribute('role','status');
@@ -1840,9 +1876,8 @@ if(typeof module==='object'&&module.exports)module.exports=MitText;
     sample.style.setProperty('--rn-tour-clear',Math.ceil((filters?.getBoundingClientRect().height||0)+(header?.getBoundingClientRect().height||0)+12)+'px');
     sample.scrollIntoView({block:'start',behavior:'smooth'});
   }
-  const see=button('看下方範例',revealExample);
   tour.querySelector('a[href="#rn-tour-example"]')?.addEventListener('click',e=>{e.preventDefault();revealExample()});
-  tools.append(prev,next,see,close);box.append(count,title,copy,tools);document.body.append(box);
+  tools.append(prev,next,close);box.append(count,title,copy,tools);document.body.append(box);
   let at=-1,targets=[],desc=new Map(),frame=0;
   const readyEdit=()=>document.getElementById('edit-btn')?.getAttribute('aria-pressed')==='true';
   const visible=x=>x&&!x.hidden&&x.getClientRects().length>0;
@@ -1858,7 +1893,7 @@ if(typeof module==='object'&&module.exports)module.exports=MitText;
     cancelAnimationFrame(frame);
     frame=requestAnimationFrame(()=>{
       if(at<0||sheetModal())return;
-      const vv=visualViewport,head=document.querySelector('.gn');
+      const vv=window.visualViewport,head=document.querySelector('.gn');
       const width=vv?.width||innerWidth,height=vv?.height||innerHeight,left=vv?.offsetLeft||0,top=vv?.offsetTop||0;
       const edge=Math.max(top+8,(head?.getBoundingClientRect().bottom||0)+8),foot=top+height-8;
       const visibleTargets=targets.map(x=>x.getBoundingClientRect()).filter(r=>r.bottom>edge&&r.top<foot);
@@ -1877,7 +1912,7 @@ if(typeof module==='object'&&module.exports)module.exports=MitText;
     if(!steps[i])return;
     clear();at=i;const s=steps[i];
     targets=[...document.querySelectorAll(s.edit&&!readyEdit()?'#edit-btn':s.sel)].filter(visible);
-    if(s.first)targets=targets.slice(0,1);
+    targets=targets.slice(0,1);
     for(const x of targets){desc.set(x,x.getAttribute('aria-describedby'));x.setAttribute('aria-describedby',((desc.get(x)||'')+' rn-walk-copy').trim());x.classList.add('rn-walk-target')}
     count.textContent=(i+1)+' / '+steps.length;title.textContent=s.title;
     copy.textContent=s.edit&&!readyEdit()?'先點「編輯減傷」，再試這一步。':s.how;
@@ -1905,11 +1940,15 @@ if(typeof module==='object'&&module.exports)module.exports=MitText;
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&at>=0&&!sheetModal()&&!box.hidden){finish(false);e.preventDefault()}});
   addEventListener('scroll',pos,{passive:true});
   addEventListener('resize',pos);
-  visualViewport?.addEventListener('resize',pos);
+  window.visualViewport?.addEventListener('resize',pos);
   document.querySelectorAll('dialog,#ed-modal,#add-pop').forEach(x=>new MutationObserver(pos).observe(x,{attributes:true,attributeFilter:['open','hidden']}));
+  document.addEventListener('close',pos,true);
+  new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes,...r.removedNodes].some(n=>n.nodeName==='DIALOG')))pos()}).observe(document.body,{childList:true});
+  window.addEventListener('rn-share-dialog',pos);
+
 })();
 
-window.RaidNoteShareConfig={duty:"m2s"};
+window.RaidNoteShareConfig={duty:"m2s",demo:false};
 window.RaidNoteSnapshot=async()=>{await rnShareImagesReady;return data.flatMap(group=>group.rows).map(r=>({
  id:encodeURIComponent(r._id),time:String(r.t||'—'),name:String(r.name||r.full||'時間軸'),
  plan:[...assignOf(r).map(x=>x.s+' '+x.k),r.press?'按鍵：'+r.press:''].filter(Boolean).join('、'),
@@ -2020,7 +2059,7 @@ function fxSpawn(skin){const box=document.getElementById("fx");box.textContent="
       const blob=await new Promise(r=>cv.toBlob(r,"image/png"));if(!blob)throw new Error("blob");
       const names={team:"全隊",st:"ST",mt:"MT",h1:"H1",h2:"H2",d1:"D1",d2:"D2",d3:"D3",d4:"D4"},sp={all:"全部",};
       const d=new Date(),ds=`${d.getMonth()+1}${String(d.getDate()).padStart(2,"0")}`;
-      const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`M2S空白筆記_${names[role]||role}_${sp[span]||span}_${ds}.png`;
+      const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`M2S時間軸筆記_${names[role]||role}_${sp[span]||span}_${ds}.png`;
       document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
       window.__lastExport={w:cv.width,h:cv.height,size:blob.size};
       say("圖片已下載",2500);
@@ -2064,7 +2103,7 @@ function done(){var m=get();box.textContent="";var p=mk("p");
   if(m==="solo"){var me=role!=="team"?role.toUpperCase():"";p.append(mk("b",null,"個人視角"),document.createTextNode("："+(me?"你是 "+me+" "+jobName(me)+"，畫面只顯示你自己的軸。":"")+"按「編輯減傷」開始填。"))}
   else p.append(mk("b",null,"全隊視角"),document.createTextNode("：8 人職業已設定，按「編輯減傷」開始排整隊的軸；上方「職責」可以切換看每個人。"));
   p.append(btn("重新設定","link",null,function(){set(null);ask()}));box.append(p)}
-function askTpl(back){box.textContent="";box.append(mk("h3",null,"要從哪一版開始？"),mk("p",null,"選一個當底稿，之後每一格都能自己改。之後想換也可以。"));
+function askTpl(back){box.textContent="";box.append(mk("h3",null,"要從哪一版開始？"),mk("p",null,"之後每一格都能改，也能再換。"));
   var o=mk("div","opts");
   Object.keys(TPL).forEach(function(k){var t=TPL[k];if(t.soon)return;var b=btn(t.name,"",t.desc,function(){tset(k);if(k!=="blank"&&!get())set("party");location.reload()});o.append(b)});
   o.append(btn("空白自己寫","",'只有 Boss 技能時間軸和機制標籤',function(){var was=tget();tset("blank");if(was&&was!=="blank")location.reload();else ask()}));
@@ -2078,7 +2117,7 @@ done=function(){var m=get(),k=HAS?tget():null;box.textContent="";box.classList.a
   p.append(mk("span","chip",m==="solo"?"個人視角"+(me?"・"+me+" "+jobName(me):""):"全隊視角"),btn("重新設定","link",null,function(){box.classList.remove("mini");set(null);ask()}));
   if(bn){p.append(btn("說明","link",null,function(){bn.hidden=!bn.hidden}))}
   box.append(p)};
-if(HAS){var k0=tget();if(k0&&TPL[k0]){var h1=document.querySelector("h1");if(h1&&h1.firstChild&&h1.firstChild.nodeType===3)h1.firstChild.textContent=h1.firstChild.textContent.replace("空白筆記","時間軸小抄");
+if(HAS){var k0=tget();if(k0&&TPL[k0]){var h1=document.querySelector("h1");if(h1&&h1.firstChild&&h1.firstChild.nodeType===3)h1.firstChild.textContent=h1.firstChild.textContent.replace("時間軸筆記","時間軸筆記");
   var bn=document.querySelector(".blanknote");if(bn)bn.innerHTML=TPL[k0].note}}
 var EB=document.getElementById("edit-btn");if(EB){EB.classList.add("edit-cta");if(EB.textContent==="編輯減傷")EB.innerHTML="&#9998; 編輯減傷"}
 HAS&&!tget()?askTpl():get()?done():ask();
@@ -2109,11 +2148,15 @@ items.forEach(function(n){var b=n.querySelector('.gn-nb');
        }
      },150);
    });
-   b.addEventListener('click',function(){
+   /* 「時間軸筆記」本身是連到入口頁的連結：點了就走，不在這裡開關選單 */
+   n.addEventListener('focusin',function(e){
+     if(e.target!==b||!b.matches(':focus-visible'))return;
      clearTimeout(timer);
-     if(!n.classList.contains('gn-open'))open(n);
-     else if(!preview)close();
-     preview=false;
+     if(!n.classList.contains('gn-open')){preview=true;open(n)}
+   });
+   b.addEventListener('keydown',function(e){
+     if(e.key!=='ArrowDown')return;e.preventDefault();open(n);
+     var t=n.querySelector('[role="tab"][aria-selected="true"]');if(t)t.focus();
    });
  }else{b.addEventListener('click',function(){n.classList.contains('gn-open')?close():open(n)});}
  n.addEventListener('focusout',function(e){if(!n.contains(e.relatedTarget)){n.classList.remove('gn-open');b.setAttribute('aria-expanded','false')}})});
@@ -2123,7 +2166,7 @@ B.addEventListener('click',function(){dr(!D.classList.contains('gn-open'))});S.a
 D.querySelector('.gn-dclose').addEventListener('click',function(){dr(false);B.focus()});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){var o=G.querySelector('.gn-ni.gn-open');close();if(o)o.querySelector('.gn-nb').focus();if(D.classList.contains('gn-open')){dr(false);B.focus()}}});
 document.addEventListener('click',function(e){if(!e.target.closest('.gn-ni'))close()});
-/* 往下捲收起、往上捲出現；小抄的固定控制列跟著讓位 */
+/* 往下捲收起、往上捲出現；時間軸筆記的固定控制列跟著讓位 */
 var R=document.documentElement,last=scrollY,h=G.offsetHeight;
 function off(){R.style.setProperty('--gn-off',G.classList.contains('gn-hide')||scrollY<1?'0px':h+'px')}
 addEventListener('scroll',function(){var y=scrollY;if(Math.abs(y-last)<6)return;
@@ -2265,7 +2308,7 @@ function render(box){
   var h;
   if(!me){
     h='<div class="rnu-h"><span class="rnu-av">?</span><div><b>還沒設定</b><small>第一次使用</small></div><a class="rnu-go" href="me.html"><i class="ic ic-gear"></i> 開始設定</a></div>'
-     +'<p class="rnu-demo" style="margin-top:10px">填好遊戲 ID 和主職，之後加入團隊、開小抄都會自動帶入。</p>'
+     +'<p class="rnu-demo" style="margin-top:10px">填好遊戲 ID 和主職，之後加入團隊、開時間軸筆記都會自動帶入。</p>'
      +'<div class="rnu-f"><a class="rnu-a" href="me.html"><i class="ic ic-user"></i> 開始設定</a><a class="rnu-a" href="me.html#login"><i class="ic ic-key"></i> 我有同步碼</a></div>';
   } else {
     var opts='<option value="">（還沒選）</option>'+['t','h','d'].map(function(k){return '<optgroup label="'+RN[k]+'">'+JOBS[k].map(function(j){return '<option'+(j===p.main?' selected':'')+'>'+j+'</option>'}).join('')+'</optgroup>'}).join('');
@@ -2330,13 +2373,19 @@ document.querySelectorAll('.rnu').forEach(function(box){
 .mn-sec h4{margin:0 0 6px;font-size:.8rem;letter-spacing:.06em;color:var(--muted);display:flex;align-items:center;gap:6px}
 .mn-sec h4 .ic{color:#a855f7}
 .mn-it{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;text-decoration:none;color:var(--fg);padding:7px 10px;border-radius:10px;border:1px solid transparent}
-.mn-row{display:flex;align-items:center;gap:4px}.mn-row .mn-it{flex:1;min-width:0}
+.rn-resume-link{display:block;width:fit-content;margin-top:8px;color:var(--accent,var(--fg));font-weight:700;font-size:.88rem}.mn-row{display:flex;align-items:center;gap:4px}.mn-row .mn-it{flex:1;min-width:0}
 .mn-del{all:unset;cursor:pointer;flex:none;font-size:1rem;line-height:1;color:var(--muted);padding:4px 7px;border-radius:8px;opacity:.55}.mn-del:hover{opacity:1;color:#dc2626;background:color-mix(in srgb,#dc2626 10%,transparent)}
 .mn-del.arm{opacity:1;font-size:.72rem;font-weight:700;color:#fff;background:#dc2626}
 .mn-it:hover{background:color-mix(in srgb,#a855f7 10%,transparent);border-color:color-mix(in srgb,#a855f7 35%,transparent)}
 .mn-it .mn-cd{grid-row:span 2;font:700 .72rem/1 ui-monospace,monospace;padding:5px 6px;border-radius:6px;background:color-mix(in srgb,#a855f7 16%,transparent);color:var(--fg);min-width:38px;text-align:center}
 .mn-it b{font-size:.9rem}.mn-it small{color:var(--muted);font-size:.74rem;grid-column:2/4}
 .mn-it .mn-tg{font-size:.7rem;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.rn-edited{display:inline-block;margin-inline-start:6px;padding:0 6px;border-radius:999px;font-size:.7rem;line-height:1.6;color:var(--fg);border:1px solid color-mix(in srgb,#a855f7 45%,transparent);white-space:nowrap}
+.mn-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.mn-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 10px 0;font-size:.88rem}
+.mn-go{display:inline-flex;align-items:center;min-height:32px;box-sizing:border-box;padding:5px 8px;border-radius:6px;border:1px solid var(--line);color:var(--fg);background:var(--chip,var(--surface));text-decoration:none;font:inherit}
+.mn-go:hover{border-color:color-mix(in srgb,#a855f7 45%,var(--line))}
+@media(max-width:650px){.mn-go{min-height:44px}}
 .mn-empty{color:var(--muted);font-size:.82rem;line-height:1.6;margin:2px 0;padding:6px 10px}
 .mn-soon{font-size:.72rem;color:var(--muted);margin:6px 10px 0}
 html[data-skin="pixel"] .mn-it,html[data-skin="pixel"] .mn-it .mn-cd{border-radius:0}
@@ -2349,6 +2398,55 @@ html[data-skin="pixel"] .mn-it,html[data-skin="pixel"] .mn-it .mn-cd{border-radi
 .rn-sync-actions,.rn-sync-conflict{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .rn-sync-conflict{padding:8px 0;border-top:1px solid var(--line)}.rn-sync-conflict strong{flex-basis:100%}
 @media(max-width:650px){.rn-note-sync-dialog button,[data-note-sync-open]{min-height:44px}}
+/* 入口頁「繼續上次」橫條 */
+.rns-catalog-continue .rn-resume-strip{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:0 0 14px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--rn-focus,var(--accent)) 55%,var(--rn-border,var(--line)));border-radius:10px;background:var(--rn-surface,var(--panel))}
+.rn-resume-text{flex:1 1 220px;min-width:0;margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.rn-resume-k{color:var(--rn-muted,var(--muted));font-weight:650;font-size:.88rem}
+.rn-resume-text b{font-size:1.05rem}.rn-resume-text small{color:var(--rn-muted,var(--muted));font-size:.85rem}
+.rns-catalog-continue .rn-resume-go{flex:none;text-decoration:none}
+/* 入口頁目錄：寫過的副本 */
+.rns-catalog li.rn-has-note{box-shadow:inset 3px 0 0 var(--rn-focus,var(--accent))}
+.rns-catalog .rn-note-meta{display:block;font-size:.78rem;font-weight:500;color:var(--rn-muted,var(--muted));line-height:1.35}
+.rns-catalog .rn-note-pick[hidden]{display:none}
+.rns-catalog.rn-mine-on .rn-timeline-cat{display:none!important}
+.rn-mine-list[hidden]{display:none}
+.rn-mine-list .rn-np-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:2px 16px}
+.rn-mine-foot{margin:10px 0 2px}
+/* 筆記清單列（入口頁「我的筆記」與懸浮面板共用） */
+.rn-np-list{list-style:none;margin:0;padding:0}
+.rn-np-row{display:grid;grid-template-columns:3.4em minmax(0,1fr) auto;align-items:center;gap:10px;min-height:48px;box-sizing:border-box;padding:6px 10px;border-radius:8px;color:var(--rn-text,var(--fg));text-decoration:none}
+.rn-np-row:hover{background:var(--rn-tab-hover,color-mix(in srgb,var(--fg) 9%,transparent))}
+.rn-np-row:focus-visible{outline:2px solid var(--rn-text,var(--fg));outline-offset:-2px}
+.rn-np-row.is-current{background:var(--rn-action-tint,var(--panel));box-shadow:inset 3px 0 0 var(--rn-focus,var(--accent))}
+.rn-np-code{font:700 .8rem/1 "Chakra Petch",ui-monospace,monospace;color:var(--rn-focus,var(--accent))}
+.rn-np-txt{min-width:0}.rn-np-txt b{display:block;font-weight:700;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rn-np-txt small{display:block;color:var(--rn-muted,var(--muted));font-size:.8rem;line-height:1.3}
+.rn-np-tag{font-size:.75rem;padding:1px 8px;border-radius:999px;border:1px solid var(--rn-tab-line,var(--line));color:var(--rn-muted,var(--muted));white-space:nowrap}
+/* 懸浮「我的筆記」面板 */
+.rn-np{position:fixed;z-index:62;top:var(--rn-nav-height,64px);right:0;bottom:0;width:min(380px,100vw);box-sizing:border-box;display:flex;flex-direction:column;background:var(--rn-surface,var(--panel));color:var(--rn-text,var(--fg));border-left:1px solid var(--rn-border,var(--line));box-shadow:-12px 0 32px rgb(0 0 0/.3)}
+.rn-np[hidden],.rn-np-scrim[hidden],.rn-np-search[hidden]{display:none}
+.rn-np-head{display:flex;align-items:center;gap:8px;padding:12px 12px 8px 16px}
+.rn-np-head h2{flex:1;margin:0;font-size:var(--rn-section-type,20px)}
+.rn-np-count{color:var(--rn-muted,var(--muted));font-size:.85rem;font-weight:650}
+.rn-np-close{width:40px;height:40px;display:grid;place-items:center;font:inherit;border-radius:var(--rn-radius-control,7px);border:1px solid var(--rn-tab-line,var(--line));background:transparent;color:inherit;cursor:pointer}
+.rn-np-close:hover{background:var(--rn-tab-hover)}.rn-np-close:focus-visible{outline:2px solid var(--rn-text,var(--fg));outline-offset:2px}
+.rn-np-search{margin:0 16px 8px;min-height:40px;box-sizing:border-box;padding:6px 10px;font:inherit;border-radius:var(--rn-radius-control,7px);border:1px solid var(--rn-tab-line,var(--line));background:transparent;color:inherit}
+.rn-np-body{flex:1;overflow:auto;overscroll-behavior:contain;padding:0 8px 8px}
+.rn-np-sec{margin:8px 10px 4px;font-size:.75rem;font-weight:700;letter-spacing:.04em;color:var(--rn-muted,var(--muted))}
+.rn-np-empty{margin:8px 10px;color:var(--rn-muted,var(--muted))}
+.rn-np-foot{display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--rn-border,var(--line))}
+.rn-np-foot a{flex:1;justify-content:center;text-decoration:none}
+body a.rns-rail[aria-expanded="true"]{background:var(--rn-tab-on-bg);border-color:var(--rn-tab-on-bg);color:var(--rn-tab-on-fg)}
+.rn-np-scrim{display:none}
+@media(max-width:650px){
+ .rn-np{top:auto;left:0;width:auto;height:76dvh;border-left:0;border-top:1px solid var(--rn-border,var(--line));border-radius:14px 14px 0 0;box-shadow:0 -12px 32px rgb(0 0 0/.45)}
+ .rn-np-scrim{display:block;position:fixed;inset:0;z-index:61;background:rgb(0 0 0/.45)}
+ .rn-np-row{min-height:52px}.rn-np-close{width:44px;height:44px}.rn-np-search{min-height:44px}
+}
+/* 筆記頁起步提示（取代「尚未編輯」那段說明） */
+.rn-start-hint{margin:0 0 10px;padding:8px 12px;border-left:3px solid var(--rn-focus,var(--accent));border-radius:0 8px 8px 0;background:var(--rn-action-tint,var(--panel));color:var(--rn-text,var(--fg));font-size:15px}
+.rn-start-hint[hidden]{display:none}
+body.rn-has-start-hint .blanknote,body.rn-setup-pending .blanknote{display:none}
 </style><script>
 (function(){
 var P=[{"k": "m1sb-", "h": "m1s.html", "c": "M1S", "n": "黑貓", "id": "m1s"}, {"k": "m2sb-", "h": "m2s.html", "c": "M2S", "n": "蜂蜂小甜心", "id": "m2s"}, {"k": "m3sb-", "h": "m3s.html", "c": "M3S", "n": "野蠻炸彈", "id": "m3s"}, {"k": "m4sb-", "h": "m4s.html", "c": "M4S", "n": "狡雷", "id": "m4s"}, {"k": "m5sb-", "h": "m5s.html", "c": "M5S", "n": "青蛙舞者", "id": "m5s"}, {"k": "m6sb-", "h": "m6s.html", "c": "M6S", "n": "糖彩狂潮", "id": "m6s"}, {"k": "m7sb-", "h": "m7s.html", "c": "M7S", "n": "野蠻憎惡", "id": "m7s"}, {"k": "m8sb-", "h": "m8s-blank.html", "c": "M8S", "n": "呼嘯之劍", "id": "m8s"}, {"k": "m9sb-", "h": "m9s.html", "c": "M9S", "n": "致命美人", "id": "m9s"}, {"k": "m10sb-", "h": "m10s.html", "c": "M10S", "n": "極限兄弟", "id": "m10s"}, {"k": "m11sb-", "h": "m11s.html", "c": "M11S", "n": "霸王", "id": "m11s"}, {"k": "m12sb-", "h": "m12s.html", "c": "M12S", "n": "林德布魯姆", "id": "m12s"}, {"k": "valigarmanda-exb-", "h": "valigarmanda-ex.html", "c": "EX", "n": "極 艷翼蛇鳥殲滅戰", "id": "valigarmanda-ex"}, {"k": "zoraal-ja-exb-", "h": "zoraal-ja-ex.html", "c": "EX", "n": "極 佐拉加殲滅戰", "id": "zoraal-ja-ex"}, {"k": "queen-eternal-exb-", "h": "queen-eternal-ex.html", "c": "EX", "n": "極 永恆女王殲滅戰", "id": "queen-eternal-ex"}, {"k": "zelenia-exb-", "h": "zelenia-ex.html", "c": "EX", "n": "極 澤蓮尼亞殲滅戰", "id": "zelenia-ex"}, {"k": "necronxb-", "h": "necronx.html", "c": "EX", "n": "極永恆黑暗", "id": "necronx"}, {"k": "necronempty-", "h": "necronx-blank.html", "c": "EX", "n": "極永恆黑暗", "id": "necronx"}, {"k": "seiryuun-", "h": "seiryu-un.html", "c": "幻", "n": "青龍征魂戰", "id": "seiryu-un"}, {"k": "cloudofdarknesschaotic-", "h": "cloud-of-darkness-chaotic.html", "c": "滅", "n": "黑暗之雲激鬥戰", "id": "cloud-of-darkness-chaotic"}, {"k": "forkedtowerblood-", "h": "forked-tower-blood.html", "c": "力之塔", "n": "兩歧塔・新月島", "id": "forked-tower-blood"}, {"k": "ucobb-", "h": "ucob.html", "c": "UCOB", "n": "絕巴哈", "id": "ucob"}, {"k": "uwub-", "h": "uwu.html", "c": "UWU", "n": "絕神兵", "id": "uwu"}, {"k": "teab-", "h": "tea-blank.html", "c": "TEA", "n": "絕亞歷山大", "id": "tea"}, {"k": "dsrb-", "h": "dsr.html", "c": "DSR", "n": "絕龍詩", "id": "dsr"}, {"k": "topb-", "h": "top.html", "c": "TOP", "n": "絕歐米茄", "id": "top"}, {"k": "frub-", "h": "fru.html", "c": "FRU", "n": "絕伊甸", "id": "fru"}, {"k": "dmub-", "h": "dmu.html", "c": "DMU", "n": "Dancing Mad（國際服 7.51）", "id": "dmu"}, {"k": "m8s-", "h": "m8s.html", "c": "M8S", "n": "呼嘯之劍（版主筆記）", "id": "m8s"}, {"k": "tea-", "h": "tea.html", "c": "TEA", "n": "絕亞歷山大（版主筆記）", "id": "tea"}];
@@ -2357,7 +2455,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 function ago(t){if(!t)return '';var d=(Date.now()-t)/1000;return d<90?'剛剛':d<3600?Math.round(d/60)+' 分鐘前':d<86400?Math.round(d/3600)+' 小時前':Math.round(d/86400)+' 天前'}
 var SL={mt:'MT',st:'ST',h1:'H1',h2:'H2',d1:'D1',d2:'D2',d3:'D3',d4:'D4',team:'全隊'};
 function mine(){var out=[],owner=g("rn-note-sync-owner");if(owner&&resumeScope()!=="acct:"+owner)return out;P.forEach(function(p){var c=null;try{c=JSON.parse(g(p.k+'custom')||'null')}catch(e){}
-  var tpl=g(p.k+'tpl');var n=c?Object.keys(c.rows||{}).length+Object.keys(c.press||{}).length:0,m=c?Object.keys(c.notes||{}).length:0,o=c?Object.keys(c.pos||{}).length+Object.keys(c.tags||{}).length+(c.strat?1:0):0;
+  var tpl=g(p.k+'tpl');var n=c?Object.keys(c.rows||{}).length+Object.keys(c.press||{}).length:0,m=c?Object.keys(c.notes||{}).length:0,o=c?Object.keys(c.pos||{}).length+Object.keys(c.tags||{}).length+Object.keys(c.party||{}).length+(c.strat?1:0):0;
   if(!(n||m||o))return;   // 只有真的改過才算一份筆記；單純選底稿、開過頁面不算
   var bits=[];if(tpl==='author')bits.push('底稿：版主的版本');if(n)bits.push('改了 '+n+' 招');if(m)bits.push('筆記 '+m+' 則');if(o&&!n&&!m)bits.push('有改站位／標籤');
   out.push({p:p,t:+(g(p.k+'mt')||0),role:g(p.k+'role')||'team',bits:bits})});
@@ -2385,9 +2483,10 @@ function resumeLinks(){
   if(!host)return;
   var last=P.find(function(x){return x.h===allViews.last}),link=host.querySelector('.rn-resume-link');
   var saved=scope&&scope.startsWith('acct:')&&allViews.saved&&/^[a-f0-9]{36}$/.test(allViews.saved.id)&&typeof allViews.saved.title==='string'?allViews.saved:null;
+  if(host.classList.contains('rns-catalog-continue')){resumeStrip(host,last,saved,allViews);return;}
   if(!last&&!saved){link?.remove();return;}
   if(!link){link=document.createElement('a');link.className='rn-resume-link';host.append(link);}
-  var title='回到上次看的筆記：'+(saved?saved.title:last.n),href=saved?'note-share.html?note='+saved.id:last.h;
+  var title='回到上次看的筆記：'+(saved?saved.title:(g('rn-note-title:'+(g('rn-note-sync-owner')||'device')+':'+last.k)||last.n)),href=saved?'note-share.html?note='+saved.id:last.h;
   if(link.getAttribute('href')!==href)link.href=href;
   if(link.textContent!==title)link.textContent=title;
 }
@@ -2395,29 +2494,137 @@ function teams(){var db=null;try{db=JSON.parse(g('raid-notes-sched')||'null')}ca
   var r=[];Object.keys(db.teams).forEach(function(id){var t=db.teams[id];var m=(t.members||[]).filter(function(x){return x.uid===db.me.id})[0];if(!m)return;
     var p=P.filter(function(x){return x.id===t.raid&&!/（版主筆記）/.test(x.n)})[0];r.push({t:t,m:m,p:p,id:id})});return r}
 function fill(box){
-  var canonical=box.hasAttribute('data-rn-local-notes');
-  var ms=mine(),ts=teams(),h='';
-  h+='<div class="mn-sec"><h4><i class="ic ic-users"></i>團隊筆記</h4>';
-  if(ts.length){ts.forEach(function(x){var slot=x.m.slot==='SUB'?'替補':x.m.slot,role=/^(MT|ST|H[12]|D[1-4])$/.test(x.m.slot)?'#'+x.m.slot.toLowerCase():'';
-    h+=x.p?'<a class="mn-it" href="'+x.p.h+role+'"><span class="mn-cd">'+esc(x.p.c)+'</span><b>'+esc(x.t.name)+'</b><span class="mn-tg">'+esc(slot)+(x.m.job?' '+esc(x.m.job):'')+'</span><small>'+esc(x.p.n)+'</small></a>'
-      :'<a class="mn-it" href="sched.html"><span class="mn-cd">—</span><b>'+esc(x.t.name)+'</b><span class="mn-tg">'+esc(slot)+'</span><small>還沒選要打的副本</small></a>'});
-    h+='<p class="mn-soon">團隊共用編輯（團長排好、每人看到自己的職位）準備中，目前先連到這團要打的小抄。</p>'}
-  else h+='<p class="mn-empty">還沒加入團隊。到<a href="sched.html">團練</a>建團或用邀請連結加入，這裡就會列出來。</p>';
-  h+='</div><div class="mn-sec"><h4><i class="ic ic-user"></i>這台瀏覽器的筆記</h4>';
-  if(ms.length)(canonical?ms:ms.slice(0,12)).forEach(function(x){h+='<div class="mn-row"><a class="mn-it" href="'+x.p.h+(x.role!=='team'?'#'+x.role:'')+'"><span class="mn-cd">'+esc(x.p.c)+'</span><b>'+esc(x.p.n)+'</b><span class="mn-tg">'+(SL[x.role]||'全隊')+'</span><small>'+esc(x.bits.join('・'))+(x.t?'・'+ago(x.t):'')+'</small></a>'+(canonical?'':'<button type="button" class="mn-del" data-del="'+x.p.k+'" title="刪除這份筆記">&times;</button>')+'</div>'});
-  else h+='<p class="mn-empty">還沒有編輯過的筆記。打開任一副本的小抄按「編輯減傷」，改過的就會出現在這裡（常用的排前面）。</p>';
-  if(!canonical)h+='<p class="mn-soon">按 &times; 可以刪除；未啟用同步時，筆記只存在這台瀏覽器。'+(new URLSearchParams(location.search).has("demo")||location.pathname.endsWith("/m8s-tour.html")?"":' <button type="button" data-note-sync-open>筆記同步</button>')+'</p>';
-  h+='</div>';
+  if(box.hasAttribute('data-rn-local-notes')){
+    box.querySelectorAll('[data-rn-device-note]').forEach(function(row){row.remove()});
+    mine().forEach(function(x){
+
+      if(!window.RaidNoteDeviceLibraryRow)return;
+      var url=x.p.h+(x.role!=='team'&&Object.hasOwn(SL,x.role)?'#'+x.role:'');
+      box.append(window.RaidNoteDeviceLibraryRow({key:x.p.k,title:x.p.n,duty:x.p.c,url:url,meta:[SL[x.role]||'全隊',x.t?ago(x.t):''].filter(Boolean).join(' · ')}));
+    });
+    var empty=box.parentElement.querySelector('.rns-library-empty');if(empty)empty.hidden=box.childElementCount>0||box.getAttribute('aria-busy')==='true';
+    return;
+  }
+  // 首頁：一份清單（跟「我的筆記」頁同一批本機原稿、同樣的自訂名稱），刪除、改名都到「我的筆記」頁做
+  var ms=mine(),ts=teams(),rows='',h,demo=new URLSearchParams(location.search).has("demo")||location.pathname.endsWith("/m8s-tour.html");
+  var owner=g('rn-note-sync-owner')||'device';
+  ms.slice(0,5).forEach(function(x){
+    rows+='<li><a class="mn-it" href="'+x.p.h+(x.role!=='team'&&Object.hasOwn(SL,x.role)?'#'+x.role:'')+'"><span class="mn-cd">'+esc(x.p.c)+'</span><b>'+esc(g('rn-note-title:'+owner+':'+x.p.k)||x.p.n)+'</b><span class="mn-tg">'+(SL[x.role]||'全隊')+'</span><small>'+esc(x.bits.join('・'))+(x.t?'・'+ago(x.t):'')+'</small></a></li>'});
+  ts.forEach(function(x){if(!x.p)return;var slot=x.m.slot==='SUB'?'替補':x.m.slot,role=/^(MT|ST|H[12]|D[1-4])$/.test(x.m.slot)?'#'+x.m.slot.toLowerCase():'';
+    rows+='<li><a class="mn-it" href="'+x.p.h+role+'"><span class="mn-cd">'+esc(x.p.c)+'</span><b>'+esc(x.p.n)+'</b><span class="mn-tg">'+esc(slot)+(x.m.job?' '+esc(x.m.job):'')+'</span><small>固定團「'+esc(x.t.name)+'」要打的副本</small></a></li>'});
+  if(!rows)h='<div class="mn-sec mn-one"><p class="mn-empty">還沒有筆記。</p><div class="mn-foot"><a class="mn-go" href="timeline-notes.html">選副本開始寫</a></div></div>';
+  else h='<div class="mn-sec mn-one"><ul class="mn-list">'+rows+'</ul><div class="mn-foot"><a class="mn-go" href="note-share.html?mine=1">全部筆記</a>'+(demo?'':'<button type="button" data-note-sync-open>筆記同步</button>')+'</div></div>';
   box.innerHTML=h}
 function del(k){try{Object.keys(localStorage).filter(function(x){return x.indexOf(k)===0}).forEach(function(x){localStorage.removeItem(x)})}catch(e){}
   try{var q=indexedDB.open('raid-notes',1);q.onsuccess=function(){try{q.result.transaction('imgs','readwrite').objectStore('imgs').delete(k+'img')}catch(e){}}}catch(e){}}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.mn-del');if(!b)return;e.preventDefault();e.stopPropagation();
   if(!b.classList.contains('arm')){document.querySelectorAll('.mn-del.arm').forEach(function(x){x.classList.remove('arm');x.innerHTML='&times;'});b.classList.add('arm');b.textContent='確定刪除？';return}
   del(b.dataset.del);dispatchEvent(new CustomEvent("rn-note-delete",{detail:b.dataset.del}));all();if(location.pathname.indexOf(P.filter(function(p){return p.k===b.dataset.del})[0].h)>=0)location.reload()},true);
-function all(){document.querySelectorAll('.mn-body').forEach(fill);resumeLinks()}
+// 副本選單與時間軸筆記入口：自己編輯過的副本加「已編輯」，沒編輯的不另外標
+function markEdited(){var ed={};mine().forEach(function(x){ed[x.p.h]=1});
+  document.querySelectorAll('.gn-lk a,.lk a').forEach(function(a){if(a.closest('.rns-catalog'))return;var h=(a.getAttribute('href')||'').split('#')[0],on=!!ed[h],tag=a.parentElement.querySelector('.rn-edited[data-for="'+h+'"]');
+    if(on&&!tag){tag=document.createElement('span');tag.className='rn-edited';tag.dataset.for=h;tag.textContent='已編輯';a.after(tag)}else if(!on&&tag)tag.remove()})}
+
+function titleOf(p){return g('rn-note-title:'+(g('rn-note-sync-owner')||'device')+':'+p.k)||p.n}
+function full(p){var t=titleOf(p);return t.indexOf(p.c)===0?t:p.c+' '+t}
+function metaOf(x){return x.bits.filter(function(b){return b.indexOf('底稿')!==0}).concat(x.t?[ago(x.t)]:[]).join('・')}
+function mk(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+// 入口頁「繼續上次」：一條橫條，右邊一個按鈕
+function resumeStrip(host,last,saved,views){
+  if(!last&&!saved){if(host.firstChild)host.replaceChildren();return}
+  var href=saved?'note-share.html?note='+saved.id:last.h,name=saved?saved.title:full(last);
+  var meta=saved?'收藏':[SL[g(last.k+'role')||'team']||'全隊',views.views&&views.views[last.h]?ago(views.views[last.h]):''].filter(Boolean).join('・');
+  var box=host.querySelector('.rn-resume-strip');
+  if(!box){box=mk('div','rn-resume-strip');var t=mk('p','rn-resume-text');t.append(mk('span','rn-resume-k','繼續上次'),mk('b'),mk('small'));
+    var go=mk('a','rn-ui-button rn-ui-primary rn-resume-go','繼續');box.append(t,go);host.replaceChildren(box)}
+  box.querySelector('b').textContent=name;box.querySelector('small').textContent=meta;
+  var go=box.querySelector('a');if(go.getAttribute('href')!==href)go.href=href;go.setAttribute('aria-label','繼續上次：'+name);
+}
+function noteRow(x,cur){var a=mk('a','rn-np-row'+(cur?' is-current':''));a.href=x.p.h+(x.role!=='team'&&Object.hasOwn(SL,x.role)?'#'+x.role:'');
+  if(cur)a.setAttribute('aria-current','page');
+  var txt=mk('span','rn-np-txt');txt.append(mk('b',null,titleOf(x.p)),mk('small',null,metaOf(x)));
+  a.append(mk('span','rn-np-code',x.p.c),txt,mk('span','rn-np-tag',SL[x.role]||'全隊'));return a}
+// 入口頁目錄（3B）：寫過的副本直接標進度；分類頁籤最後多一個「我的筆記」
+function enhanceCatalog(){
+  var cat=document.querySelector('.rns-catalog'),f=cat&&cat.querySelector('.rns-catalog-filters');if(!f)return;
+  var ms=mine(),by={};ms.forEach(function(x){by[x.p.h]=x});
+  cat.querySelectorAll('.rn-edited').forEach(function(t){t.remove()}); // 從頂欄面板複製來的小標籤；這裡改用進度文字
+  cat.querySelectorAll('.rn-timeline-cat li').forEach(function(li){
+    var a=li.querySelector('.gn-lk a,.lk a'),h=a&&(a.getAttribute('href')||'').split('#')[0],x=by[h],m=li.querySelector('.rn-note-meta');
+    li.classList.toggle('rn-has-note',!!x);
+    if(x){if(!m){m=mk('small','rn-note-meta');(li.querySelector('.gn-nm,.nm')||a.parentElement).append(m)}var t=metaOf(x);if(m.textContent!==t)m.textContent=t}else if(m)m.remove();
+    if(!li.querySelector('[data-note-pick]')){var slot=mk('span','rn-note-pick');slot.dataset.notePick='';slot.hidden=true;li.append(slot)} // 預留：之後「選哪一份／新增一份」
+  });
+  var tab=f.querySelector('.rn-mine-tab'),list=cat.querySelector('.rn-mine-list');
+  if(!ms.length){if(tab){if(tab.getAttribute('aria-pressed')==='true'){var first=f.querySelector('button');first&&first.click()}tab.remove();list&&list.remove()}return}
+  if(!tab){
+    tab=mk('button','rn-ui-button rn-ui-secondary rn-mine-tab');tab.type='button';tab.setAttribute('aria-pressed','false');f.append(tab);
+    list=mk('div','rn-mine-list');list.hidden=true;f.after(list);
+    tab.addEventListener('click',function(){if(tab.getAttribute('aria-pressed')==='true')return;
+      f.querySelectorAll('button:not(.rn-mine-tab)').forEach(function(b){b.setAttribute('aria-pressed','false')});
+      tab.setAttribute('aria-pressed','true');cat.classList.add('rn-mine-on');list.hidden=false});
+    f.querySelectorAll('button:not(.rn-mine-tab)').forEach(function(b){b.addEventListener('click',function(){tab.setAttribute('aria-pressed','false');cat.classList.remove('rn-mine-on');list.hidden=true},true)});
+  }
+  tab.textContent='我的筆記 '+ms.length;tab.setAttribute('aria-label','我的筆記，'+ms.length+' 份');
+  var ul=mk('ul','rn-np-list');ms.forEach(function(x){var li=mk('li');li.append(noteRow(x));ul.append(li)});
+  var foot=mk('div','rn-mine-foot'),all=mk('a','rn-ui-button rn-ui-secondary','管理全部筆記');all.href='note-share.html?mine=1';foot.append(all);
+  list.replaceChildren(ul,foot);
+}
+// 右側懸浮「我的筆記」：展開成快速切換面板（只列這台瀏覽器的筆記；沒有 JS 時仍是連到我的筆記頁的連結）
+var panel=null;
+function notesPanel(){
+  var btn=document.querySelector('a.rns-rail');if(!btn||btn.dataset.rnPanel)return;btn.dataset.rnPanel='1';
+  var here=location.pathname.split('/').pop();
+  panel=mk('aside','rn-np');panel.id='rnNotesPanel';panel.hidden=true;panel.setAttribute('role','dialog');panel.setAttribute('aria-labelledby','rnNotesPanelTitle');
+  var scrim=mk('div','rn-np-scrim');scrim.hidden=true;
+  var head=mk('div','rn-np-head'),h=mk('h2',null,'我的筆記');h.id='rnNotesPanelTitle';var count=mk('span','rn-np-count');
+  var x=mk('button','rn-np-close');x.type='button';x.setAttribute('aria-label','關閉');x.innerHTML='<span aria-hidden="true">&#10005;</span>';head.append(h,count,x);
+  var search=mk('input','rn-np-search');search.type='search';search.placeholder='搜尋副本或名稱';search.setAttribute('aria-label','搜尋筆記');
+  var body=mk('div','rn-np-body'),foot=mk('div','rn-np-foot');
+  var nw=mk('a','rn-ui-button rn-ui-secondary','開新筆記');nw.href='timeline-notes.html';var mg=mk('a','rn-ui-button rn-ui-secondary','管理全部筆記');mg.href='note-share.html?mine=1';foot.append(nw,mg);
+  panel.append(head,search,body,foot);document.body.append(scrim,panel);
+  btn.setAttribute('role','button');btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-controls','rnNotesPanel');
+  function draw(){
+    var ms=mine(),q=search.value.trim().toLowerCase();count.textContent=ms.length+' 份';search.hidden=ms.length<=8;if(search.hidden)q='';
+    body.replaceChildren();
+    if(!ms.length){body.append(mk('p','rn-np-empty','還沒有筆記。'));return}
+    var cur=ms.filter(function(x){return x.p.h===here}),rest=ms.filter(function(x){return x.p.h!==here||q}).filter(function(x){return !q||(x.p.c+' '+titleOf(x.p)+' '+x.p.n).toLowerCase().indexOf(q)>=0});
+    function sec(label,items,isCur){if(!items.length)return;body.append(mk('h3','rn-np-sec',label));var ul=mk('ul','rn-np-list');items.forEach(function(x){var li=mk('li');li.append(noteRow(x,isCur));ul.append(li)});body.append(ul)}
+    if(q){sec('搜尋結果',rest,false);if(!rest.length)body.append(mk('p','rn-np-empty','找不到「'+search.value.trim()+'」'))}
+    else{sec('目前開著',cur,true);sec('最近編輯',rest,false)}
+  }
+  function set(on){panel.hidden=scrim.hidden=!on;btn.setAttribute('aria-expanded',String(on));
+    if(on){search.value='';draw();(search.hidden?panel.querySelector('.rn-np-row,.rn-np-foot a'):search).focus()}else btn.focus()}
+  btn.addEventListener('click',function(e){e.preventDefault();set(panel.hidden)});
+  btn.addEventListener('keydown',function(e){if(e.key===' '){e.preventDefault();set(panel.hidden)}});
+  x.onclick=scrim.onclick=function(){set(false)};search.oninput=draw;
+  panel.addEventListener('keydown',function(e){
+    if(e.key==='Escape'){e.preventDefault();set(false);return}
+    if(e.key!=='Tab'||!matchMedia('(max-width:650px)').matches)return; // 手機是全螢幕底部面板：焦點留在面板內
+    var f=[].filter.call(panel.querySelectorAll('a,button,input:not([hidden])'),function(n){return n.offsetParent});if(!f.length)return;
+    if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&document.activeElement===f[f.length-1]){e.preventDefault();f[0].focus()}});
+  panel.redraw=draw;
+}
+// 筆記頁：還沒排過時，在時間軸上方的工具列下放一行起步提示
+function startHint(){
+  var eb=document.getElementById('edit-btn'),entry=document.querySelector('.rn-edit-entry'),here=location.pathname.split('/').pop(),p=P.find(function(x){return x.h===here});
+  if(!eb||!entry||!p||!document.querySelector('.blanknote'))return;
+  var c=null;try{c=JSON.parse(g(p.k+'custom')||'null')}catch(e){}
+  var used=c&&['rows','press','notes','pos','tags','party'].some(function(k){return c[k]&&Object.keys(c[k]).length})||c&&c.strat;
+  // 「開始前先設定／要從哪一版開始」還沒選時，那張卡就是第一步：不再疊一行提示和「尚未編輯」說明
+  var setup=document.getElementById('setup'),pending=!!(setup&&!setup.classList.contains('mini')&&setup.offsetParent);
+  document.body.classList.toggle('rn-setup-pending',pending&&!used);
+  var show=!used&&!pending&&g(p.k+'tpl')!=='author'&&eb.getAttribute('aria-pressed')!=='true',hint=document.getElementById('rn-start-hint');
+  if(show&&!hint){hint=mk('p','rn-start-hint','還沒排減傷。先按「編輯減傷」，從第一招開始填。');hint.id='rn-start-hint';entry.after(hint)}
+  if(hint)hint.hidden=!show;document.body.classList.toggle('rn-has-start-hint',show);
+  if(!eb.dataset.rnHint){eb.dataset.rnHint='1';new MutationObserver(startHint).observe(eb,{attributes:true,attributeFilter:['aria-pressed']});
+    if(setup)new MutationObserver(startHint).observe(setup,{attributes:true,attributeFilter:['class','hidden','style']})}
+}
+function all(){document.querySelectorAll('.mn-body,[data-rn-local-notes]').forEach(fill);resumeLinks();markEdited();if(typeof document.querySelector!=='function')return;enhanceCatalog();notesPanel();if(panel&&!panel.hidden)panel.redraw();startHint()}
 recordNote();all();
 addEventListener('pageshow',all);addEventListener('storage',all);addEventListener('rn-user-changed',all);
 addEventListener('rn-notes-changed',all);addEventListener('rn-notes-synced',all);addEventListener('rn-shelf-ready',all);
+if(document.readyState!=='complete')addEventListener('load',all);
 })();
 </script><script>
 (function(){
@@ -2691,8 +2898,6 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!menu.hidde
 window.addEventListener("storage",function(e){if(e.key==="raid-notes-theme")setT(e.newValue,false);if(e.key==="raid-notes-skin"&&!home)setK(e.newValue,false)});
 var k=get("raid-notes-skin","");if(!k)k={a:"future",b:"pixel",c:"crystal"}[get("raid-notes-home","")]||"future";
 setT(get("raid-notes-theme","auto"),false);setK(k,false)})();</script>
-
-
 <script>(()=>{
  document.querySelectorAll('.rn-timeline-tabs').forEach(list=>{
   const tabs=[...list.querySelectorAll('[role="tab"]')];

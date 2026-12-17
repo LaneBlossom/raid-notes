@@ -134,6 +134,20 @@ html[data-rn-light-grid][data-skin] .pl #mem td {border-top-color:var(--rn-grid-
 .total-scroll{overflow-x:auto}.totals-table{width:100%;border-collapse:collapse;min-width:455px;font-size:.89rem;font-variant-numeric:tabular-nums;text-align:right}
 .totals-table th,.totals-table td{padding:4px 8px;border-bottom:1px solid var(--line);white-space:nowrap}.totals-table :is(th,td):first-child{text-align:left}.totals-table th[scope=row]{width:105px}
 .totals-table .stat-rate{display:block;font-size:.74rem;font-weight:500;opacity:.9}.totals-table .stat-panel{margin-top:2px;font-weight:650}.stat-rate-key{display:block}
+html .gearcheck .totals-table button.stat-val,html .totals-table button.stat-val{all:unset;box-sizing:border-box;display:inline-flex;flex-wrap:nowrap;align-items:baseline;justify-content:flex-end;gap:3px;min-height:28px;width:auto;padding:2px 3px;margin:0;border:0;border-radius:4px;background:transparent;box-shadow:none;color:inherit;font:inherit;font-weight:inherit;cursor:help;white-space:nowrap;text-decoration:underline dotted color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px}
+html .totals-table button.stat-val>span{display:inline-flex;align-items:baseline;gap:3px;white-space:nowrap}
+html .totals-table button.stat-val:hover{background:var(--chip)}
+html .totals-table button.stat-val:focus-visible{outline:2px solid var(--accent,#20a4d8);outline-offset:1px}
+html .totals-table button.stat-val>span{flex-wrap:wrap;justify-content:flex-end;row-gap:0}
+.totals-table .stat-tier{font-size:.68rem;font-weight:500;color:var(--gear-muted,var(--muted));margin-inline-start:4px;letter-spacing:-.01em}
+@media(max-width:570px){.totals-table .stat-tier{flex-basis:100%;text-align:right;margin:0;line-height:1.1}}
+.totals-table .stat-base-tag{font-size:.72rem;font-weight:500;color:var(--gear-muted,var(--muted));text-decoration:none}
+.totals-table .stat-head-note{display:block;font-size:.7rem;font-weight:500;color:var(--gear-muted,var(--muted))}
+html .gearcheck .totals-table button.stat-rate-toggle,html .totals-table button.stat-rate-toggle{display:inline-flex;align-items:center;justify-content:flex-end;gap:3px;min-height:32px;padding:2px 6px;margin:0;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;font:inherit;font-weight:inherit;cursor:pointer;white-space:nowrap}
+html .totals-table button.stat-rate-toggle[aria-pressed=true]{background:var(--chip);border-color:var(--gear-link,var(--accent));color:var(--gear-link,var(--accent))}
+.totals-table .stat-rate-sign{display:inline-grid;place-items:center;min-width:1.25em;height:1.25em;border-radius:50%;border:1px solid currentColor;font-size:.7rem;font-weight:800;line-height:1}
+@media(pointer:coarse),(max-width:570px){html .gearcheck .totals-table button.stat-rate-toggle,html .totals-table button.stat-rate-toggle{min-height:44px;min-width:44px}html .gearcheck .totals-table button.stat-val,html .totals-table button.stat-val{min-height:44px;min-width:44px;align-items:center}}
+.stat-tip{position:fixed;z-index:1000;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--box,Canvas);color:var(--fg,CanvasText);box-shadow:0 6px 18px #0006;font-size:.82rem;line-height:1.45;white-space:normal}
 .total-current{background:var(--chip);font-weight:700}.total-target{background:var(--ok-bg);color:var(--ok-text);font-weight:750}.total-delta{font-size:.81rem}.total-caption{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px;color:var(--ink)}.total-caption details{font-size:.8rem}.total-caption details[open]{flex-basis:100%}.total-caption summary{cursor:pointer;color:var(--accent)}
 .relic-editor{margin:7px 0;padding:8px;border:1px solid var(--line);border-radius:5px}.relic-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.relic-fields label{font-size:.8rem}.relic-fields :is(input,select){display:block;width:100%;max-width:100%;padding:4px;margin-top:3px}.relic-editor summary{cursor:pointer}
  .photo-step{font-weight:800;font-size:1rem;padding:8px;border:2px solid #e9a62d;background:var(--gap-bg);color:var(--gap-text);border-radius:6px}.photo-notice:not(:empty){padding:7px;border-left:3px solid var(--accent)}.photo-review{display:flex;gap:4px;flex-wrap:wrap}.photo-review button{margin:0 0 4px}.photo-step[hidden]{display:none}
@@ -1058,12 +1072,44 @@ html:has(#gearPhotoDialog[open]){overflow:hidden}
  .gearcheck .route-alts li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start;padding:7px 8px;border:1px solid var(--line);border-radius:7px}
  .gearcheck .route-alts small{display:block;color:var(--gear-muted)}
  .gearcheck .route-step .gear-mini,.gearcheck .route-alts .gear-mini{margin:0;white-space:nowrap}
+ .gearcheck .delta-good{color:var(--ok-text);font-weight:750}
+ .gearcheck .delta-bad{color:var(--miss-text);font-weight:750}
+ .gearcheck .delta-flat{color:var(--gear-muted);font-weight:650}
+ .gearcheck .delta-good,.gearcheck .delta-bad,.gearcheck .delta-flat{white-space:nowrap}
+ .gearcheck .sugg-item{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;vertical-align:middle}
+ .gearcheck .sugg-icon{flex:0 0 28px;width:28px;height:28px;overflow:hidden;border-radius:4px;display:inline-block}
+ .gearcheck .sugg-icon img.gear-icon,.gearcheck .sugg-icon .gear-icon.fallback{width:28px;height:28px;margin:0}
+ .gearcheck .sugg-icon span.gear-icon:not(.fallback){transform:scale(.778);transform-origin:top left;margin:0}
+ .gearcheck .sugg-name{min-width:0;overflow-wrap:anywhere}
+ .gearcheck .sugg-name b{font-weight:700}
+ .gearcheck .sugg-ilvl,.gearcheck .sugg-source{color:var(--gear-muted);font-size:.76rem;white-space:nowrap;display:inline!important}
+ .gearcheck .sugg-stones{display:inline-flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+ .gearcheck .sugg-stone{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border:1px solid var(--line);border-radius:999px;font-size:.78rem;white-space:nowrap}
+ .gearcheck .sugg-stone .meld-pearl,.gearcheck .check-hole .meld-pearl,.gearcheck .gcd-meld-diff .meld-pearl{width:9px;height:9px;flex-basis:9px;margin-inline-end:2px;vertical-align:middle}
+ .gearcheck .sugg-what{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin:4px 0 2px}
+ .gearcheck .sugg-note{display:block;color:var(--gear-muted)}
+ .gearcheck .route-need-box{margin-top:8px}
+ .gearcheck .route-need-box>small{display:block;color:var(--gear-muted);font-size:.75rem}
+ .gearcheck .route-need{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:5px}
+ .gearcheck .route-alt-steps{list-style:none;margin:5px 0 0;padding:0;display:grid;gap:4px}
+ .gearcheck .route-alts li .route-alt-steps li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:0;border:0}
+ .gearcheck .sugg-slot{display:inline!important;color:var(--gear-muted);font-size:.76rem;white-space:nowrap}
+ .gearcheck .sugg-relic{display:block;line-height:1.7}
+ .gearcheck .sugg-swap{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+ .gearcheck .route-head dd .delta-good,.gearcheck .route-head dd .delta-bad,.gearcheck .route-head dd .delta-flat{font-weight:750}
+ .gearcheck .route-box,.gearcheck .route-step>div,.gearcheck .route-alts li>div{min-width:0}
  .gearcheck .total-meal{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:6px;padding:2px 6px;line-height:1.25;font-size:.86rem}
  .gearcheck .total-meal select{min-height:27px;padding:2px 3px;max-width:12rem}
  .gearcheck button.link-button{display:inline;min-height:0;margin:0 2px;padding:0;border:0;background:none;color:var(--gear-link);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
  @media(max-width:570px){.gearcheck .total-meal{flex-basis:100%}.gearcheck .total-meal select{flex:1;max-width:none;min-height:44px}.gearcheck #equipTotals .total-gcd-chip{display:flex;flex-wrap:wrap;flex-basis:100%}.gearcheck #equipTotals .total-gcd-chip button.gcd-route-entry{flex:1 0 100%;width:100%;min-height:44px}.gearcheck .route-actions button{min-height:44px}}
  @media(pointer:coarse){.gearcheck button.gcd-route-entry,.gearcheck .route-step .gear-mini,.gearcheck .route-alts .gear-mini,.gearcheck .route-excluded .gear-mini,.gearcheck .route-applied .gear-mini{min-height:44px}.gearcheck .route-actions button{min-height:44px}}
-</style><style>.gn-logo i,.logo>i{width:48px!important;height:34px!important;transform:none!important;border:0!important;border-radius:0!important;background:url(img/brand/rn-logo.png) center/contain no-repeat!important;box-shadow:none!important;filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}.gn-logo i::before,.gn-logo i::after,.logo>i::before,.logo>i::after{display:none!important}.gn-logo,.logo{gap:8px!important}html:not([data-theme="dark"]) .gn-logo i,html:not([data-theme="dark"]) .logo>i{filter:drop-shadow(0 0 .6px #1e1b4b) drop-shadow(0 0 .6px #1e1b4b) drop-shadow(0 2px 4px rgba(76,29,149,.35))}@media (prefers-color-scheme:dark){html:not([data-theme]) .gn-logo i,html:not([data-theme]) .logo>i{filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}}</style><style>/* Match the homepage navigation across all pages. */
+</style><style id="bis-page-heading">
+.gearcheck .gear-intro{align-items:flex-start;flex-wrap:nowrap;gap:6px 12px}
+.gearcheck .bis-page-title{min-width:0}
+.gearcheck .gear-intro h1,.gearcheck[data-stage] .gear-intro h1{font-size:1.35rem;line-height:1.35;margin:0 0 5px;font-weight:750;letter-spacing:normal;color:var(--fg)}
+.gearcheck .gear-intro .rn-hub-sub{font-size:.88rem;line-height:1.45;color:var(--gear-muted);margin:0}
+@media(max-width:570px){.gearcheck .gear-intro{flex-wrap:wrap}}
+</style><style>.gn-logo i,.logo>i{width:48px!important;height:34px!important;transform:none!important;border:0!important;border-radius:0!important;background:url(img/brand/rn-logo.png) center/contain no-repeat!important;box-shadow:none!important;filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}.gn-logo i::before,.gn-logo i::after,.logo>i::before,.logo>i::after{display:none!important}.gn-logo,.logo{gap:8px!important}html:not([data-theme="dark"]) .gn-logo i,html:not([data-theme="dark"]) .logo>i{filter:drop-shadow(0 0 .6px rgba(91,33,182,.95)) drop-shadow(0 0 .4px rgba(91,33,182,.7)) drop-shadow(0 1px 2px rgba(76,29,149,.3))}@media (prefers-color-scheme:dark){html:not([data-theme]) .gn-logo i,html:not([data-theme]) .logo>i{filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}}</style><style>/* Match the homepage navigation across all pages. */
 header.gn > .gn-in,.bar > .bari{box-sizing:border-box;max-width:1280px;height:var(--rn-nav-height,64px);gap:var(--rn-nav-gap,18px);padding-inline-start:clamp(14px,3vw,36px);align-items:center}
 header.gn > .gn-in{padding-inline-end:clamp(14px,3vw,36px)}
 .bar > .bari{padding-inline-end:150px}
@@ -1077,10 +1123,10 @@ header.gn .gn-nav,.bar .bari .nav{gap:4px;height:100%}
 :is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb) :is(.gn-nen,.nen){font-family:Orbitron,system-ui,sans-serif;font-size:var(--rn-nav-caption,10px);letter-spacing:.2em;color:var(--muted)}
 :is(header.gn .gn-nav,.bar .bari .nav)>[data-cat="team"]{--c:#d89222}
 :is(header.gn .gn-nav,.bar .bari .nav)>[data-cat="pool"]{--c:var(--accent,var(--cy,#009bbd))}
-:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb)::after{content:"";position:absolute;left:14px;right:14px;bottom:0;height:2px;border-radius:0;background:var(--c,var(--accent,#20a4d8));box-shadow:0 0 10px color-mix(in srgb,var(--c,var(--accent,#20a4d8)) 70%,transparent);transform:scaleX(0);transform-origin:left;transition:transform .24s ease-out;animation:none}
+:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb,.rn-timeline-tabs button)::after{content:"";position:absolute;left:14px;right:14px;bottom:0;height:2px;border-radius:0;background:var(--c,var(--accent,#20a4d8));box-shadow:0 0 10px color-mix(in srgb,var(--c,var(--accent,#20a4d8)) 70%,transparent);transform:scaleX(0);transform-origin:left;transition:transform .24s ease-out;animation:none}
 :is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb):is(:hover,:focus-visible,[aria-current="page"]),:is(header.gn .gn-ni.gn-open .gn-nb,.bar .bari .ni.open .nb){background:none;color:var(--fg);box-shadow:none}
-:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb):is(:hover,:focus-visible,[aria-current="page"])::after,:is(header.gn .gn-ni.gn-open .gn-nb,.bar .bari .ni.open .nb)::after,header.gn .gn-ni:has(a[aria-current="page"]) > .gn-nb::after{transform:scaleX(1)}
-:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb):focus-visible{outline:2px solid var(--accent,#20a4d8);outline-offset:-4px}
+:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb):is(:hover,:focus-visible,[aria-current="page"])::after,:is(header.gn .gn-ni.gn-open .gn-nb,.bar .bari .ni.open .nb)::after,header.gn .gn-ni:has(a[aria-current="page"]) > .gn-nb::after,.rn-timeline-tabs button:is(:hover,:focus-visible,[aria-selected="true"])::after{transform:scaleX(1)}
+:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb,.rn-timeline-tabs button):focus-visible{outline:2px solid var(--accent,#20a4d8);outline-offset:-4px}
 .gn-dteam[aria-current="page"]{color:var(--fg);background:transparent;box-shadow:none;border-inline-start:3px solid var(--accent)}
 .gn-dteam[aria-current="page"]::after{content:none}
 @media(max-width:1400px){
@@ -1089,7 +1135,7 @@ header.gn .gn-nav,.bar .bari .nav{gap:4px;height:100%}
   :is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb)::after{left:9px;right:9px}
 }
 @media(max-width:860px){header.gn > .gn-in,.bar > .bari{height:var(--rn-nav-height,64px);padding-inline-end:130px}}
-@media(prefers-reduced-motion:reduce){:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb)::after{transition:none}}
+@media(prefers-reduced-motion:reduce){:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb,.rn-timeline-tabs button)::after{transition:none}}
 
 /* Keep account, theme and mobile navigation in the same flex layout. */
 html :is(header.gn > .gn-in,.bar > .bari).rn-dock-ready{
@@ -1125,13 +1171,7 @@ html :is(header.gn > .gn-in,.bar > .bari).rn-dock-ready{max-width:1560px}
 @media(max-width:1500px){
  .rn-dock-ready :is(.gn-nen,.nen){display:none}
 }
-</style><style id="bis-page-heading">
-.gearcheck .gear-intro{align-items:flex-start;flex-wrap:nowrap;gap:6px 12px}
-.gearcheck .bis-page-title{min-width:0}
-.gearcheck .gear-intro h1,.gearcheck[data-stage] .gear-intro h1{font-size:1.35rem;line-height:1.35;margin:0 0 5px;font-weight:750;letter-spacing:normal;color:var(--fg)}
-.gearcheck .gear-intro .rn-hub-sub{font-size:.88rem;line-height:1.45;color:var(--gear-muted);margin:0}
-@media(max-width:570px){.gearcheck .gear-intro{flex-wrap:wrap}}
-</style><link rel="stylesheet" href="rn_ui.css?v=timeline5"><script src="rn-usage.js?v=4" defer></script><link rel="stylesheet" href="rn-direct-guide.css?v=2"><script src="rn-direct-guide.js?v=2" defer></script><script src="rn-feedback.js?v=4" data-feedback-feature="bis" defer></script></head><body><style>
+</style><link rel="stylesheet" href="rn_ui.css?v=timeline6"><link rel="stylesheet" href="rn-direct-guide.css?v=2"><script src="rn-direct-guide.js?v=2" defer></script><script src="rn-usage.js?v=5" defer></script><script src="rn-feedback.js?v=4" data-feedback-feature="bis" defer></script></head><body><style>
 /* ===== 全站選單列 gn- ===== */
 .gn{--gn-bg:var(--panel,var(--surface,#fff));--gn-a:var(--accent,var(--st,#3b6fd8));--gn-sv:#e2559a;--gn-ex:#14a89a;--gn-ul:#7c5cf0;
   position:sticky;top:0;z-index:58;margin:0 0 12px;background:color-mix(in srgb,var(--gn-bg) 86%,transparent);backdrop-filter:blur(12px) saturate(1.3);
@@ -1187,7 +1227,7 @@ html :is(header.gn > .gn-in,.bar > .bari).rn-dock-ready{max-width:1560px}
 .gn-dc summary .gn-nzh{font-weight:800;color:var(--c)}.gn-dc summary .gn-nen{font-size:.6rem;letter-spacing:.14em;color:var(--muted)}
 .gn-dg{padding:0 8px 8px}.gn-dgh{font-size:.78rem;font-weight:700;color:var(--muted);margin:6px 4px}
 @media (max-width:860px){.gn-nav{display:none}.gn-burger{display:grid}.gn.gn-pad .gn-in{padding-right:120px}.gn.gn-pad .gn-burger{margin-left:auto}}
-/* 小抄頁的固定控制列在選單列出現時往下讓位 */
+/* 時間軸筆記頁的固定控制列在選單列出現時往下讓位 */
 html:not([data-home]) .controls{top:var(--gn-off,0px)!important;transition:top .28s ease}
 /* 舊的「首頁＋副本下拉」由全站選單列取代 */
 .sitenav>a[href="index.html"],.sitenav>details.rsw{display:none!important}
@@ -1218,7 +1258,7 @@ html[data-skin="crystal"] .gn-mmi::before{content:"";position:absolute;inset:0 0
   html:root .gn .gn-burger:focus-visible,html:root .gn .rnu-b:focus-visible{outline:2px solid var(--gn-a);outline-offset:2px}
 }
 @media (prefers-reduced-motion:reduce){.gn,.gn-mm,.gn-drawer{transition:none}}
-</style><header class="gn"><div class="gn-in"><a class="gn-logo" href="index.html" aria-label="Raid Notes 首頁"><i aria-hidden="true"></i><span class="rn-ui-brand-wordmark">RAID NOTES</span></a><ul class="gn-nav" aria-label="網站導覽"><li class="gn-ni rn-timeline-nav" data-cat="timeline"><button type="button" class="gn-nb" aria-expanded="false" aria-controls="gn-mm-timeline"><i class="ic ic-book" aria-hidden="true"></i><span class="gn-nzh">時間軸筆記</span><span class="gn-nen" aria-hidden="true">NOTES</span><span class="gn-car" aria-hidden="true"></span></button><div class="gn-mm" id="gn-mm-timeline" role="region" aria-label="時間軸筆記"><div class="gn-mmi rn-timeline-panel"><div class="rn-timeline-tabs" role="tablist" aria-label="副本分類"><button type="button" id="gn-mm-timeline-categories-savage-tab" role="tab" aria-controls="gn-mm-timeline-categories-savage-panel" data-cat="savage" aria-selected="true" tabindex="0">零式</button><button type="button" id="gn-mm-timeline-categories-ex-tab" role="tab" aria-controls="gn-mm-timeline-categories-ex-panel" data-cat="ex" aria-selected="false" tabindex="-1">極神</button><button type="button" id="gn-mm-timeline-categories-other-tab" role="tab" aria-controls="gn-mm-timeline-categories-other-panel" data-cat="other" aria-selected="false" tabindex="-1">其他高難</button><button type="button" id="gn-mm-timeline-categories-ult-tab" role="tab" aria-controls="gn-mm-timeline-categories-ult-panel" data-cat="ult" aria-selected="false" tabindex="-1">絕境戰</button></div><div class="rn-timeline-cat" data-cat="savage" id="gn-mm-timeline-categories-savage-panel" role="tabpanel" aria-labelledby="gn-mm-timeline-categories-savage-tab"><div class="gn-cols"><div class="gn-col"><div class="gn-colh"><b>輕重量級</b><small>LIGHT-HEAVYWEIGHT</small></div><ul><li><span class="gn-code">M1S</span><span class="gn-nm">黑貓</span><span class="gn-lk"><a href="m1s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M2S</span><span class="gn-nm">蜂蜂小甜心</span><span class="gn-lk"><a href="m2s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M3S</span><span class="gn-nm">野蠻炸彈</span><span class="gn-lk"><a href="m3s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M4S</span><span class="gn-nm">狡雷</span><span class="gn-lk"><a href="m4s.html" class="">空白筆記</a></span></li></ul></div><div class="gn-col"><div class="gn-colh"><b>中重量級</b><small>CRUISERWEIGHT</small></div><ul><li><span class="gn-code">M5S</span><span class="gn-nm">青蛙舞者</span><span class="gn-lk"><a href="m5s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M6S</span><span class="gn-nm">糖彩狂潮</span><span class="gn-lk"><a href="m6s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M7S</span><span class="gn-nm">野蠻憎惡</span><span class="gn-lk"><a href="m7s.html" class="">空白筆記</a></span></li><li><span class="gn-code">M8S</span><span class="gn-nm">呼嘯之劍</span><span class="gn-lk"><a href="m8s-blank.html" class="">空白筆記</a></span></li></ul></div></div></div><div class="rn-timeline-cat" data-cat="ex" id="gn-mm-timeline-categories-ex-panel" role="tabpanel" aria-labelledby="gn-mm-timeline-categories-ex-tab" hidden><div class="gn-cols"><div class="gn-col"><div class="gn-colh"><b>7.0</b><small>DAWNTRAIL</small></div><ul><li><span class="gn-code">EX</span><span class="gn-nm">極 艷翼蛇鳥殲滅戰</span><span class="gn-lk"><a href="valigarmanda-ex.html" class="">空白筆記</a></span></li><li><span class="gn-code">EX</span><span class="gn-nm">極 佐拉加殲滅戰</span><span class="gn-lk"><a href="zoraal-ja-ex.html" class="">空白筆記</a></span></li></ul></div><div class="gn-col"><div class="gn-colh"><b>7.1–7.2</b><small>DAWNTRAIL</small></div><ul><li><span class="gn-code">EX</span><span class="gn-nm">極 永恆女王殲滅戰</span><span class="gn-lk"><a href="queen-eternal-ex.html" class="">空白筆記</a></span></li><li><span class="gn-code">EX</span><span class="gn-nm">極 澤蓮尼亞殲滅戰</span><span class="gn-lk"><a href="zelenia-ex.html" class="">空白筆記</a></span></li></ul></div><div class="gn-col"><div class="gn-colh"><b>7.3</b><small>DAWNTRAIL</small></div><ul><li><span class="gn-code">EX</span><span class="gn-nm">極永恆黑暗</span><span class="gn-lk"><a href="necronx-blank.html" class="">空白筆記</a><a href="necronx-guide.html" class="gn-own">攻略整合</a></span></li></ul></div></div></div><div class="rn-timeline-cat" data-cat="other" id="gn-mm-timeline-categories-other-panel" role="tabpanel" aria-labelledby="gn-mm-timeline-categories-other-tab" hidden><div class="gn-cols"><div class="gn-col"><div class="gn-colh"><b>幻巧・繁中 7.3</b><small>UNREAL</small></div><ul><li><span class="gn-code">幻</span><span class="gn-nm">青龍征魂戰</span><span class="gn-lk"><a href="seiryu-un.html" class="">空白筆記</a></span></li></ul></div><div class="gn-col"><div class="gn-colh"><b>多人高難</b><small>ALLIANCE</small></div><ul><li><span class="gn-code">滅</span><span class="gn-nm">黑暗之雲激鬥戰</span><span class="gn-lk"><a href="cloud-of-darkness-chaotic.html" class="">空白筆記</a></span></li><li><span class="gn-code">力之塔</span><span class="gn-nm">兩歧塔・新月島</span><span class="gn-lk"><a href="forked-tower-blood.html" class="">空白筆記</a></span></li></ul></div></div></div><div class="rn-timeline-cat" data-cat="ult" id="gn-mm-timeline-categories-ult-panel" role="tabpanel" aria-labelledby="gn-mm-timeline-categories-ult-tab" hidden><div class="gn-cols"><div class="gn-col"><div class="gn-colh"><b>紅蓮・漆黑</b><small>SB / ShB</small></div><ul><li><span class="gn-code">UCOB</span><span class="gn-nm">絕巴哈</span><span class="gn-lk"><a href="ucob.html" class="">空白筆記</a></span></li><li><span class="gn-code">UWU</span><span class="gn-nm">絕神兵</span><span class="gn-lk"><a href="uwu.html" class="">空白筆記</a></span></li><li><span class="gn-code">TEA</span><span class="gn-nm">絕亞歷山大</span><span class="gn-lk"><a href="tea-blank.html" class="">空白筆記</a><a href="tea-guide.html" class="gn-own">攻略整合</a></span></li></ul></div><div class="gn-col"><div class="gn-colh"><b>曉月・金曦</b><small>EW / DT</small></div><ul><li><span class="gn-code">DSR</span><span class="gn-nm">絕龍詩</span><span class="gn-lk"><a href="dsr.html" class="">空白筆記</a></span></li><li><span class="gn-code">TOP</span><span class="gn-nm">絕歐米茄</span><span class="gn-lk"><a href="top.html" class="">空白筆記</a></span></li><li><span class="gn-code">FRU</span><span class="gn-nm">絕伊甸</span><span class="gn-lk"><a href="fru.html" class="">空白筆記</a></span></li></ul></div></div></div></div></div></li><li class="gn-ni" data-cat="team"><a class="gn-nb gn-team" href="sched.html"><i class="ic ic-cal"></i><span class="gn-nzh">固定團</span><span class="gn-nen">TEAM</span></a></li><li class="gn-ni" data-cat="pool"><a class="gn-nb gn-team" href="pool.html"><i class="ic ic-users"></i><span class="gn-nzh">揪團</span><span class="gn-nen">PARTY</span></a></li><li class="gn-ni" data-cat="bis"><a class="gn-nb gn-team" href="bis-check.html" aria-current="page"><i class="ic ic-book"></i><span class="gn-nzh">BiS 健檢</span><span class="gn-nen">GEAR</span></a></li><li class="gn-ni" data-cat="mine"><a class="gn-nb gn-team" href="note-share.html?mine=1"><i class="ic ic-book"></i><span class="gn-nzh">我的筆記</span><span class="gn-nen">MINE</span></a></li></ul><div class="rnu"><button type="button" class="rnu-b" aria-haspopup="true" aria-expanded="false" aria-label="使用者設定與同步碼"></button><div class="rnu-p" role="menu"></div></div><button type="button" class="gn-burger" aria-label="開啟副本選單" aria-expanded="false" aria-controls="gn-drawer"><span></span></button></div></header><div class="gn-scrim" aria-hidden="true"></div><nav class="gn-drawer" id="gn-drawer" aria-label="副本選單"><button type="button" class="gn-dclose" aria-label="關閉選單">✕</button><a class="gn-dteam" href="sched.html"><i class="ic ic-cal"></i><b>固定團</b><small>固定隊友一起練，缺人再找支援。</small></a><a class="gn-dteam" href="pool.html"><i class="ic ic-users"></i><b>揪團</b><small>群組裡看誰有空，每場再湊隊。</small></a><a class="gn-dteam" href="bis-check.html" aria-current="page"><i class="ic ic-book"></i><b>BiS 健檢</b><small>檢查裝備能不能沿用，不用先加入團隊。</small></a><a class="gn-dteam" href="note-share.html?mine=1"><i class="ic ic-book"></i><b>我的筆記</b><small>收藏與編輯過的筆記</small></a><details class="gn-dc rn-timeline-mobile"><summary><i class="ic ic-book" aria-hidden="true"></i><span class="gn-nzh">時間軸筆記</span><span class="gn-nen" aria-hidden="true">NOTES</span></summary><div class="rn-timeline-mobile-groups"><details class="gn-dc gn-savage"><summary><span class="gn-nzh">零式</span><span class="gn-nen">SAVAGE</span></summary><div class="gn-dg"><div class="gn-dgh">輕重量級<small>LIGHT-HEAVYWEIGHT</small></div><div class="gn-dr"><span class="gn-code">M1S</span><span class="gn-nm">黑貓</span><span class="gn-lk"><a href="m1s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M2S</span><span class="gn-nm">蜂蜂小甜心</span><span class="gn-lk"><a href="m2s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M3S</span><span class="gn-nm">野蠻炸彈</span><span class="gn-lk"><a href="m3s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M4S</span><span class="gn-nm">狡雷</span><span class="gn-lk"><a href="m4s.html" class="">空白筆記</a></span></div></div><div class="gn-dg"><div class="gn-dgh">中重量級<small>CRUISERWEIGHT</small></div><div class="gn-dr"><span class="gn-code">M5S</span><span class="gn-nm">青蛙舞者</span><span class="gn-lk"><a href="m5s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M6S</span><span class="gn-nm">糖彩狂潮</span><span class="gn-lk"><a href="m6s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M7S</span><span class="gn-nm">野蠻憎惡</span><span class="gn-lk"><a href="m7s.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">M8S</span><span class="gn-nm">呼嘯之劍</span><span class="gn-lk"><a href="m8s-blank.html" class="">空白筆記</a></span></div></div></details><details class="gn-dc gn-ex"><summary><span class="gn-nzh">極神</span><span class="gn-nen">EXTREME</span></summary><div class="gn-dg"><div class="gn-dgh">7.0<small>DAWNTRAIL</small></div><div class="gn-dr"><span class="gn-code">EX</span><span class="gn-nm">極 艷翼蛇鳥殲滅戰</span><span class="gn-lk"><a href="valigarmanda-ex.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">EX</span><span class="gn-nm">極 佐拉加殲滅戰</span><span class="gn-lk"><a href="zoraal-ja-ex.html" class="">空白筆記</a></span></div></div><div class="gn-dg"><div class="gn-dgh">7.1–7.2<small>DAWNTRAIL</small></div><div class="gn-dr"><span class="gn-code">EX</span><span class="gn-nm">極 永恆女王殲滅戰</span><span class="gn-lk"><a href="queen-eternal-ex.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">EX</span><span class="gn-nm">極 澤蓮尼亞殲滅戰</span><span class="gn-lk"><a href="zelenia-ex.html" class="">空白筆記</a></span></div></div><div class="gn-dg"><div class="gn-dgh">7.3<small>DAWNTRAIL</small></div><div class="gn-dr"><span class="gn-code">EX</span><span class="gn-nm">極永恆黑暗</span><span class="gn-lk"><a href="necronx-blank.html" class="">空白筆記</a><a href="necronx-guide.html" class="gn-own">攻略整合</a></span></div></div></details><details class="gn-dc gn-other"><summary><span class="gn-nzh">其他高難</span><span class="gn-nen">OTHER</span></summary><div class="gn-dg"><div class="gn-dgh">幻巧・繁中 7.3<small>UNREAL</small></div><div class="gn-dr"><span class="gn-code">幻</span><span class="gn-nm">青龍征魂戰</span><span class="gn-lk"><a href="seiryu-un.html" class="">空白筆記</a></span></div></div><div class="gn-dg"><div class="gn-dgh">多人高難<small>ALLIANCE</small></div><div class="gn-dr"><span class="gn-code">滅</span><span class="gn-nm">黑暗之雲激鬥戰</span><span class="gn-lk"><a href="cloud-of-darkness-chaotic.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">力之塔</span><span class="gn-nm">兩歧塔・新月島</span><span class="gn-lk"><a href="forked-tower-blood.html" class="">空白筆記</a></span></div></div></details><details class="gn-dc gn-ult"><summary><span class="gn-nzh">絕境戰</span><span class="gn-nen">ULTIMATE</span></summary><div class="gn-dg"><div class="gn-dgh">紅蓮・漆黑<small>SB / ShB</small></div><div class="gn-dr"><span class="gn-code">UCOB</span><span class="gn-nm">絕巴哈</span><span class="gn-lk"><a href="ucob.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">UWU</span><span class="gn-nm">絕神兵</span><span class="gn-lk"><a href="uwu.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">TEA</span><span class="gn-nm">絕亞歷山大</span><span class="gn-lk"><a href="tea-blank.html" class="">空白筆記</a><a href="tea-guide.html" class="gn-own">攻略整合</a></span></div></div><div class="gn-dg"><div class="gn-dgh">曉月・金曦<small>EW / DT</small></div><div class="gn-dr"><span class="gn-code">DSR</span><span class="gn-nm">絕龍詩</span><span class="gn-lk"><a href="dsr.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">TOP</span><span class="gn-nm">絕歐米茄</span><span class="gn-lk"><a href="top.html" class="">空白筆記</a></span></div><div class="gn-dr"><span class="gn-code">FRU</span><span class="gn-nm">絕伊甸</span><span class="gn-lk"><a href="fru.html" class="">空白筆記</a></span></div></div></details></div></details></nav><nav class="sitenav" hidden></nav>
+</style><header class="gn"><div class="gn-in"><a class="gn-logo" href="index.html" aria-label="Raid Notes 首頁"><i aria-hidden="true"></i><span class="rn-ui-brand-wordmark">RAID NOTES</span></a><ul class="gn-nav" aria-label="網站導覽"><li class="gn-ni rn-timeline-nav" data-cat="timeline"><a class="gn-nb" href="timeline-notes.html" aria-expanded="false" aria-controls="gn-mm-timeline"><i class="ic ic-book" aria-hidden="true"></i><span class="gn-nzh">時間軸筆記</span><span class="gn-nen" aria-hidden="true">NOTES</span><span class="gn-car" aria-hidden="true"></span></a><div class="gn-mm" id="gn-mm-timeline" role="region" aria-label="時間軸筆記"><div class="gn-mmi rn-timeline-panel"><div class="rn-timeline-tabs" role="tablist" aria-label="副本分類"><button type="button" id="gn-mm-timeline-categories-savage-tab" role="tab" aria-controls="gn-mm-timeline-categories-savage-panel" data-cat="savage" aria-selected="true" tabindex="0">零式</button><button type="button" id="gn-mm-timeline-categories-ex-tab" role="tab" aria-controls="gn-mm-timeline-categories-ex-panel" data-cat="ex" aria-selected="false" tabindex="-1">極神</button><button type="button" id="gn-mm-timeline-categories-other-tab" role="tab" aria-controls="gn-mm-timeline-categories-other-panel" data-cat="other" aria-selected="false" tabindex="-1">其他高難</button><button type="button" id="gn-mm-timeline-categories-ult-tab" role="tab" aria-controls="gn-mm-timeline-categories-ult-panel" data-cat="ult" aria-selected="false" tabindex="-1">絕境戰</button></div><div class="rn-timeline-cat" data-cat="savage" id="gn-mm-timeline-categories-savage-panel" role="tabpanel" aria-labelledby="gn-mm-timeline-categories-savage-tab"><div class="gn-cols"><div class="gn-col"><div class="gn-colh"><b>輕重量級</b><small>LIGHT-HEAVYWEIGHT</small></div><ul><li><span class="gn-code">M1S</span><span class="gn-nm">黑貓</span><span class="gn-lk"><a href="m1s.html" class="">時間軸筆記</a></span></li><li><span class="gn-code">M2S</span><span class="gn-nm">蜂蜂小甜心</span><span class="gn-lk"><a href="m2s.html" class="">時間軸筆記</a></span></li><li><span class="gn-code">M3S</span><span class="gn-nm">野蠻炸彈</span><span class="gn-lk"><a href="m3s.html" class="">時間軸筆記</a></span></li><li><span class="gn-code">M4S</span><span class="gn-nm">狡雷</span><span class="gn-lk"><a href="m4s.html" class="">時間軸筆記</a></span></li></ul></div><div class="gn-col"><div class="gn-colh"><b>中重量級</b><small>CRUISERWEIGHT</small></div><ul><li><span class="gn-code">M5S</span><span class="gn-nm">青蛙舞者</span><span class="gn-lk"><a href="m5s.html" class="">時間軸筆記</a></span></li><li><span class="gn-code">M6S</span><span class="gn-nm">糖彩狂潮</span><span class="gn-lk"><a href="m6s.html" class="">時間軸筆記</a></span></li><li><span class="gn-code">M7S</span><span class="gn-nm">野蠻憎惡</span><span class="gn-lk"><a href="m7s.html" class="">時間軸筆記</a></span></li><li><span class="gn-code">M8S</span><span class="gn-nm">呼嘯之劍</span><span class="gn-lk"><a href="m8s-blank.html" class="">時間軸筆記</a></span></li></ul></div></div></div><div class="rn-timeline-cat" data-cat="ex" id="gn-mm-timeline-categories-ex-panel" role="tabpanel" aria-labelledby="gn-mm-timeline-categories-ex-tab" hidden><div class="gn-cols"><div class="gn-col"><div class="gn-colh"><b>7.0</b><small>DAWNTRAIL</small></div><ul><li><span class="gn-code">EX</span><span class="gn-nm">極 艷翼蛇鳥殲滅戰</span><span class="gn-lk"><a href="valigarmanda-ex.html" class="">時間軸筆記</a></span></li><li><span class="gn-code">EX</span><span class="gn-nm">極 佐拉加殲滅戰</span><span class="gn-lk"><a href="zoraal-ja-ex.html" class="">時間軸筆記</a></span></li></ul></div><div class="gn-col"><div class="gn-colh"><b>7.1–7.2</b><small>DAWNTRAIL</small></div><ul><li><span class="gn-code">EX</span><span class="gn-nm">極 永恆女王殲滅戰</span><span class="gn-lk"><a href="queen-eternal-ex.html" class="">時間軸筆記</a></span></li><li><span class="gn-code">EX</span><span class="gn-nm">極 澤蓮尼亞殲滅戰</span><span class="gn-lk"><a href="zelenia-ex.html" class="">時間軸筆記</a></span></li></ul></div><div class="gn-col"><div class="gn-colh"><b>7.3</b><small>DAWNTRAIL</small></div><ul><li><span class="gn-code">EX</span><span class="gn-nm">極永恆黑暗</span><span class="gn-lk"><a href="necronx-blank.html" class="">時間軸筆記</a><a href="necronx-guide.html" class="gn-own">攻略整合</a></span></li></ul></div></div></div><div class="rn-timeline-cat" data-cat="other" id="gn-mm-timeline-categories-other-panel" role="tabpanel" aria-labelledby="gn-mm-timeline-categories-other-tab" hidden><div class="gn-cols"><div class="gn-col"><div class="gn-colh"><b>幻巧・繁中 7.3</b><small>UNREAL</small></div><ul><li><span class="gn-code">幻</span><span class="gn-nm">青龍征魂戰</span><span class="gn-lk"><a href="seiryu-un.html" class="">時間軸筆記</a></span></li></ul></div><div class="gn-col"><div class="gn-colh"><b>多人高難</b><small>ALLIANCE</small></div><ul><li><span class="gn-code">滅</span><span class="gn-nm">黑暗之雲激鬥戰</span><span class="gn-lk"><a href="cloud-of-darkness-chaotic.html" class="">時間軸筆記</a></span></li><li><span class="gn-code">力之塔</span><span class="gn-nm">兩歧塔・新月島</span><span class="gn-lk"><a href="forked-tower-blood.html" class="">時間軸筆記</a></span></li></ul></div></div></div><div class="rn-timeline-cat" data-cat="ult" id="gn-mm-timeline-categories-ult-panel" role="tabpanel" aria-labelledby="gn-mm-timeline-categories-ult-tab" hidden><div class="gn-cols"><div class="gn-col"><div class="gn-colh"><b>紅蓮・漆黑</b><small>SB / ShB</small></div><ul><li><span class="gn-code">UCOB</span><span class="gn-nm">絕巴哈</span><span class="gn-lk"><a href="ucob.html" class="">時間軸筆記</a></span></li><li><span class="gn-code">UWU</span><span class="gn-nm">絕神兵</span><span class="gn-lk"><a href="uwu.html" class="">時間軸筆記</a></span></li><li><span class="gn-code">TEA</span><span class="gn-nm">絕亞歷山大</span><span class="gn-lk"><a href="tea-blank.html" class="">時間軸筆記</a><a href="tea-guide.html" class="gn-own">攻略整合</a></span></li></ul></div><div class="gn-col"><div class="gn-colh"><b>曉月・金曦</b><small>EW / DT</small></div><ul><li><span class="gn-code">DSR</span><span class="gn-nm">絕龍詩</span><span class="gn-lk"><a href="dsr.html" class="">時間軸筆記</a></span></li><li><span class="gn-code">TOP</span><span class="gn-nm">絕歐米茄</span><span class="gn-lk"><a href="top.html" class="">時間軸筆記</a></span></li><li><span class="gn-code">FRU</span><span class="gn-nm">絕伊甸</span><span class="gn-lk"><a href="fru.html" class="">時間軸筆記</a></span></li></ul></div></div></div></div></div></li><li class="gn-ni" data-cat="mine"><a class="gn-nb gn-team" href="note-share.html?mine=1"><i class="ic ic-book"></i><span class="gn-nzh">我的筆記</span><span class="gn-nen">MINE</span></a></li><li class="gn-ni" data-cat="team"><a class="gn-nb gn-team" href="sched.html"><i class="ic ic-cal"></i><span class="gn-nzh">固定團</span><span class="gn-nen">TEAM</span></a></li><li class="gn-ni" data-cat="pool"><a class="gn-nb gn-team" href="pool.html"><i class="ic ic-users"></i><span class="gn-nzh">揪團</span><span class="gn-nen">PARTY</span></a></li><li class="gn-ni" data-cat="bis"><a class="gn-nb gn-team" href="bis-check.html" aria-current="page"><i class="ic ic-shield"></i><span class="gn-nzh">BiS 健檢</span><span class="gn-nen">GEAR</span></a></li></ul><div class="rnu"><button type="button" class="rnu-b" aria-haspopup="true" aria-expanded="false" aria-label="使用者設定與同步碼"></button><div class="rnu-p" role="menu"></div></div><button type="button" class="gn-burger" aria-label="開啟副本選單" aria-expanded="false" aria-controls="gn-drawer"><span></span></button></div></header><div class="gn-scrim" aria-hidden="true"></div><nav class="gn-drawer" id="gn-drawer" aria-label="副本選單"><button type="button" class="gn-dclose" aria-label="關閉選單">✕</button><div class="gn-dc rn-timeline-mobile"><a class="rn-timeline-mobile-link" href="timeline-notes.html"><i class="ic ic-book" aria-hidden="true"></i><b>時間軸筆記</b><small>排減傷、記站位</small></a><details class="rn-timeline-mobile-more"><summary aria-label="列出副本"><span class="rn-chev" aria-hidden="true"></span></summary><div class="rn-timeline-mobile-groups" data-order="rn-notes-order-v1"><details class="gn-dc gn-savage"><summary><span class="gn-nzh">零式</span><span class="gn-nen">SAVAGE</span></summary><div class="gn-dg"><div class="gn-dgh">輕重量級<small>LIGHT-HEAVYWEIGHT</small></div><div class="gn-dr"><span class="gn-code">M1S</span><span class="gn-nm">黑貓</span><span class="gn-lk"><a href="m1s.html" class="">時間軸筆記</a></span></div><div class="gn-dr"><span class="gn-code">M2S</span><span class="gn-nm">蜂蜂小甜心</span><span class="gn-lk"><a href="m2s.html" class="">時間軸筆記</a></span></div><div class="gn-dr"><span class="gn-code">M3S</span><span class="gn-nm">野蠻炸彈</span><span class="gn-lk"><a href="m3s.html" class="">時間軸筆記</a></span></div><div class="gn-dr"><span class="gn-code">M4S</span><span class="gn-nm">狡雷</span><span class="gn-lk"><a href="m4s.html" class="">時間軸筆記</a></span></div></div><div class="gn-dg"><div class="gn-dgh">中重量級<small>CRUISERWEIGHT</small></div><div class="gn-dr"><span class="gn-code">M5S</span><span class="gn-nm">青蛙舞者</span><span class="gn-lk"><a href="m5s.html" class="">時間軸筆記</a></span></div><div class="gn-dr"><span class="gn-code">M6S</span><span class="gn-nm">糖彩狂潮</span><span class="gn-lk"><a href="m6s.html" class="">時間軸筆記</a></span></div><div class="gn-dr"><span class="gn-code">M7S</span><span class="gn-nm">野蠻憎惡</span><span class="gn-lk"><a href="m7s.html" class="">時間軸筆記</a></span></div><div class="gn-dr"><span class="gn-code">M8S</span><span class="gn-nm">呼嘯之劍</span><span class="gn-lk"><a href="m8s-blank.html" class="">時間軸筆記</a></span></div></div></details><details class="gn-dc gn-ex"><summary><span class="gn-nzh">極神</span><span class="gn-nen">EXTREME</span></summary><div class="gn-dg"><div class="gn-dgh">7.0<small>DAWNTRAIL</small></div><div class="gn-dr"><span class="gn-code">EX</span><span class="gn-nm">極 艷翼蛇鳥殲滅戰</span><span class="gn-lk"><a href="valigarmanda-ex.html" class="">時間軸筆記</a></span></div><div class="gn-dr"><span class="gn-code">EX</span><span class="gn-nm">極 佐拉加殲滅戰</span><span class="gn-lk"><a href="zoraal-ja-ex.html" class="">時間軸筆記</a></span></div></div><div class="gn-dg"><div class="gn-dgh">7.1–7.2<small>DAWNTRAIL</small></div><div class="gn-dr"><span class="gn-code">EX</span><span class="gn-nm">極 永恆女王殲滅戰</span><span class="gn-lk"><a href="queen-eternal-ex.html" class="">時間軸筆記</a></span></div><div class="gn-dr"><span class="gn-code">EX</span><span class="gn-nm">極 澤蓮尼亞殲滅戰</span><span class="gn-lk"><a href="zelenia-ex.html" class="">時間軸筆記</a></span></div></div><div class="gn-dg"><div class="gn-dgh">7.3<small>DAWNTRAIL</small></div><div class="gn-dr"><span class="gn-code">EX</span><span class="gn-nm">極永恆黑暗</span><span class="gn-lk"><a href="necronx-blank.html" class="">時間軸筆記</a><a href="necronx-guide.html" class="gn-own">攻略整合</a></span></div></div></details><details class="gn-dc gn-other"><summary><span class="gn-nzh">其他高難</span><span class="gn-nen">OTHER</span></summary><div class="gn-dg"><div class="gn-dgh">幻巧・繁中 7.3<small>UNREAL</small></div><div class="gn-dr"><span class="gn-code">幻</span><span class="gn-nm">青龍征魂戰</span><span class="gn-lk"><a href="seiryu-un.html" class="">時間軸筆記</a></span></div></div><div class="gn-dg"><div class="gn-dgh">多人高難<small>ALLIANCE</small></div><div class="gn-dr"><span class="gn-code">滅</span><span class="gn-nm">黑暗之雲激鬥戰</span><span class="gn-lk"><a href="cloud-of-darkness-chaotic.html" class="">時間軸筆記</a></span></div><div class="gn-dr"><span class="gn-code">力之塔</span><span class="gn-nm">兩歧塔・新月島</span><span class="gn-lk"><a href="forked-tower-blood.html" class="">時間軸筆記</a></span></div></div></details><details class="gn-dc gn-ult"><summary><span class="gn-nzh">絕境戰</span><span class="gn-nen">ULTIMATE</span></summary><div class="gn-dg"><div class="gn-dgh">紅蓮・漆黑<small>SB / ShB</small></div><div class="gn-dr"><span class="gn-code">UCOB</span><span class="gn-nm">絕巴哈</span><span class="gn-lk"><a href="ucob.html" class="">時間軸筆記</a></span></div><div class="gn-dr"><span class="gn-code">UWU</span><span class="gn-nm">絕神兵</span><span class="gn-lk"><a href="uwu.html" class="">時間軸筆記</a></span></div><div class="gn-dr"><span class="gn-code">TEA</span><span class="gn-nm">絕亞歷山大</span><span class="gn-lk"><a href="tea-blank.html" class="">時間軸筆記</a><a href="tea-guide.html" class="gn-own">攻略整合</a></span></div></div><div class="gn-dg"><div class="gn-dgh">曉月・金曦<small>EW / DT</small></div><div class="gn-dr"><span class="gn-code">DSR</span><span class="gn-nm">絕龍詩</span><span class="gn-lk"><a href="dsr.html" class="">時間軸筆記</a></span></div><div class="gn-dr"><span class="gn-code">TOP</span><span class="gn-nm">絕歐米茄</span><span class="gn-lk"><a href="top.html" class="">時間軸筆記</a></span></div><div class="gn-dr"><span class="gn-code">FRU</span><span class="gn-nm">絕伊甸</span><span class="gn-lk"><a href="fru.html" class="">時間軸筆記</a></span></div></div></details></div></details></div><a class="gn-dteam" href="note-share.html?mine=1"><i class="ic ic-book"></i><b>我的筆記</b><small>查看收藏與編輯過的筆記。</small></a><a class="gn-dteam" href="sched.html"><i class="ic ic-cal"></i><b>固定團</b><small>固定隊友一起練，缺人再找支援。</small></a><a class="gn-dteam" href="pool.html"><i class="ic ic-users"></i><b>揪團</b><small>群組裡看誰有空，每場再湊隊。</small></a><a class="gn-dteam" href="bis-check.html" aria-current="page"><i class="ic ic-shield"></i><b>BiS 健檢</b><small>檢查裝備能不能沿用，不用先加入團隊。</small></a></nav><nav class="sitenav" hidden></nav>
 <main class="gearcheck" data-stage="setup" data-geared="no"><header class="gear-intro rn-hub-head"><div class="bis-page-title"><h1 class="rn-ui-title">BiS 裝備健檢</h1><p class="rn-hub-sub">從開荒到畢業，幫你找換裝路線、配到目標 GCD，也找得到同步後能用的替代裝。</p></div></header><nav id="bisFlowNav" class="bis-flow-nav" aria-label="BiS 健檢步驟"><button type="button" data-bis-stage="setup" aria-current="step"><span class="flow-step" aria-hidden="true">1</span>選比較目標</button><button type="button" data-bis-stage="gear"><span class="flow-step" aria-hidden="true">2</span>我的裝備與比較</button></nav><p id="bisFlowContext" class="bis-flow-context"></p>
 <section class="flow-setup" aria-labelledby="flowSetup"><h2 class="flow-title rn-ui-section" id="flowSetup"><span class="flow-step" aria-hidden="true">1</span>選比較目標 <a class="flow-version" href="https://www.ffxiv.com.tw/web/special/dawntrail/patch_7_3/" target="_blank" rel="noopener noreferrer">繁中服 7.3</a></h2><div class="flow-fields"><label>副本<select id="profileDuty" aria-label="副本" aria-describedby="dutySyncTitle"><option value="" disabled>請選副本</option><option value="ucob">絕巴哈</option><option value="uwu">絕神兵</option><option value="tea">絕亞歷山大</option><option value="dsr">絕龍詩</option><option value="top">絕歐米茄</option><option value="fru">絕伊甸</option><option value="cruiser">次重量級零式</option></select><small class="duty-sync-title" id="dutySyncTitle" aria-live="polite"></small></label><label>職業<span class="gear-job-select"><img class="gear-job-icon" id="profileJobIcon" alt="" width="16" height="16"><select id="profileJob"><optgroup label="坦克"><option value="PLD">騎士</option><option value="WAR">戰士</option><option value="DRK">暗黑騎士</option><option value="GNB">絕槍戰士</option></optgroup><optgroup label="治療"><option value="WHM">白魔法師</option><option value="SCH">學者</option><option value="AST">占星術師</option><option value="SGE">賢者</option></optgroup><optgroup label="近戰"><option value="MNK">武僧</option><option value="DRG">龍騎士</option><option value="NIN">忍者</option><option value="SAM">武士</option><option value="RPR">奪魂者</option><option value="VPR">毒蛇劍士</option></optgroup><optgroup label="物理遠程"><option value="BRD">吟遊詩人</option><option value="MCH">機工士</option><option value="DNC">舞者</option></optgroup><optgroup label="魔法遠程"><option value="BLM">黑魔道士</option><option value="SMN">召喚士</option><option value="RDM">赤魔道士</option><option value="PCT">繪靈法師</option></optgroup></select></span></label><label id="presetField">參考配裝<select id="profilePreset"></select></label></div><div class="cruiser-views" id="cruiserViews" role="group" aria-label="零式配裝階段" hidden><button type="button" data-cruiser-view="bis" aria-controls="cruiserBisView" aria-pressed="true">畢業 BiS</button><button type="button" data-cruiser-view="prog" aria-controls="cruiserProg" aria-pressed="false">開荒配裝</button></div><section class="cruiser-prog cruiser-stage" id="cruiserProg" aria-label="開荒配裝" hidden><div class="cruiser-stage-bar"><label id="cruiserSpeedControl"><select id="cruiserProgSpeed" aria-label="開荒 GCD" title="依原表裝備、魔晶石和食物換算"></select></label><span id="cruiserFixedSpeed" class="cruiser-fixed-speed" hidden></span><button type="button" class="gear-mini" id="previewCruiserProg">試穿開荒裝和畢業裝比較</button><a id="cruiserProgSource" target="_blank" rel="noopener noreferrer">喵叔配裝原表 ↗</a></div><small id="cruiserProgStatus" role="status"></small><div class="cruiser-stage-list" id="cruiserProgList"></div></section><div class="flow-links" id="cruiserBisView"><section id="referenceDetails" aria-labelledby="referenceHeading"><h3 id="referenceHeading">參考配裝</h3><div class="cruiser-stage-bar reference-meta"><span id="cruiserBisSpeed" class="cruiser-fixed-speed" hidden></span><div class="reference-actions"><button type="button" id="applyTeaPreset">設為參考</button><small id="referenceApplyStatus" role="status"></small></div><a id="cruiserBisSource" target="_blank" rel="noopener noreferrer" hidden>喵叔配裝原表 ↗</a></div><div id="referenceList"></div></section></div></section>
 <details id="buildShelf" class="gearbox build-shelf"><summary>我的配裝</summary><div class="build-fields"><label class="visually-hidden" for="buildName">配裝名稱</label><input id="buildName" maxlength="48" placeholder="這套的名稱"><button type="button" id="saveBuild" title="儲存目前配置" aria-label="儲存目前配置">儲存</button><button type="button" id="restoreBuild" hidden>復原切換</button><button type="button" id="undoDeleteBuild" hidden>復原刪除</button></div><ul id="savedBuildRows"></ul><input id="buildShareValue" readonly hidden aria-label="可複製的分享連結或配裝碼"><form id="buildImport" aria-label="匯入分享配裝"><label class="visually-hidden" for="buildInput">RN 分享連結或配裝碼</label><input id="buildInput" maxlength="6000" placeholder="貼分享連結或配裝碼"><button class="build-icon-btn" type="submit" id="readBuild" title="確認匯入" aria-label="確認匯入並預覽"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.3 3 3 6-6"/></svg></button></form><p id="buildStatus" aria-live="polite"></p></details>
@@ -1872,7 +1912,12 @@ let cruiserView=urlArgs.get('view')==='prog'?'prog':'bis';
   foodCache.set(key,value);return value;
  }
  // 'source' follows the reference set; 'none' and a food id apply to both sides of the comparison.
- let mealChoice=(()=>{const v=pagePref('meal');if(v==='none'||v==='source'||rnFoodData.foods[v])return v;return pagePref('cruiserMeal')==='off'?'none':'source';})();
+ // Food is remembered per duty and job; never chosen means the source sheet's food (or RN's default).
+ const mealPrefKey=(d=dutyKey,j=gearJob)=>'meal:'+profileBucket(d,j);
+ function savedMealChoice(){const v=pagePref(mealPrefKey());if(v==='none'||v==='source'||rnFoodData.foods[v])return v;return dutyKey==='cruiser'&&pagePref('cruiserMeal')==='off'?'none':'source';}
+ let statRateView=pagePref('rateView')==='1';
+ let mealChoice=savedMealChoice(),mealChoiceBucket=profileBucket();
+ function syncMealChoice(){const b=profileBucket();if(b!==mealChoiceBucket){mealChoiceBucket=b;mealChoice=savedMealChoice();}return mealChoice;}
  function cruiserMeal(code){
   if(!code)return null;
   if(cruiserMealCodes.has(code))return cruiserMealCodes.get(code);
@@ -1950,12 +1995,12 @@ let cruiserView=urlArgs.get('view')==='prog'?'prog':'bis';
  }
  function currentCruiserMeal(){return referenceMealInfo()?.meal||null;}
  function chosenMeal(){
-  if(mealChoice==='none'||mealChoice==='source')return null;
+  if(syncMealChoice()==='none'||mealChoice==='source')return null;
   const meal=foodById(mealChoice);
   return meal&&topMealsBySig().get(mealSig(meal))?.id===meal.id?meal:null;
  }
  function activeCruiserMeal(){
-  if(mealChoice==='none')return null;
+  if(syncMealChoice()==='none')return null;
   return chosenMeal()||currentCruiserMeal();
  }
  function mealDelta(g,key,meal=activeCruiserMeal(),job=gearJob,level=roundedLevel(job)){
@@ -1992,7 +2037,7 @@ let cruiserView=urlArgs.get('view')==='prog'?'prog':'bis';
  }
  // Food sits next to the target GCD (it changes the GCD); options are stat pairs only.
  function mealPickerHTML(locked=false){
-  const pick=chosenMeal(),value=pick?String(pick.id):mealChoice==='none'?'none':'source';
+  const pick=chosenMeal(),value=pick?String(pick.id):syncMealChoice()==='none'?'none':'source';
   const html=mealOptionsHTML().replace(/<option value="([^"]*)"/g,(m,v)=>v===value?m+' selected':m);
   return '<label class="total-meal"><span>食物</span><select id="gcdMeal" aria-label="食物" title="'+esc(mealHintText())+'"'+(locked?' disabled':'')+'>'+html+'</select></label>';
  }
@@ -2955,17 +3000,6 @@ function remember({keepReferenceUndo=false}={}){
  try{localStorage.setItem(trackerKey(),JSON.stringify(stored));persistOK=true}catch{persistOK=false}
 }
 function statusId(g){return JSON.stringify([g.id,g.n,g.il,g.v,g.custom])}
-function panelReady(p){
- return estimateKeys.every(k=>Number.isInteger(p[k])&&p[k]>=(k==='w'?1:k==='d'||k==='t'?340:380));
-}
-function expected(p){
- const f=Math.floor,div=1300,crit=p.c-380,dh=p.h-380;
- const critRate=(50+f(200*crit/div))/1000;
- const critBonus=(1400+f(200*crit/div))/1000-1;
- const dhRate=f(550*dh/div)/1000;
- const det=(1000+f(140*(p.t-340)/div))/1000;
- return (100+f(165*(p.d-340)/340))*(p.w+39)*det*(1+critRate*critBonus)*(1+dhRate*.25);
-}
 // Crit / direct hit chance from a synced panel value, using the duty's sync level.
 // Results are in tenths of a percent (259 -> 25.9%).
 function subStatRates(panel,l=roundedLevel()){
@@ -2973,25 +3007,76 @@ function subStatRates(panel,l=roundedLevel()){
  return {crit:50+c,critDamage:1400+c,dh:f(550*((panel.h??l.sub)-l.sub)/l.div)};
 }
 const ratePct=n=>(n/10).toFixed(1)+'%';
-// Totals show gear bonus only (as teaGcd does); the panel adds the level's base sub-stat.
-function statRateNote(k,bonus,l=roundedLevel()){
- if(k!=='c'&&k!=='h')return '';
- // Show the panel value the rates come from, so it matches the in-game character window.
- const panel=bonus+l.sub,r=subStatRates({[k]:panel},l);
- // Each label stays with its number; crit rate and crit damage take a line each.
- return '<small class="stat-rate stat-panel" data-panel="'+panel+'">面板 '+fmt(panel)+'</small>'+(k==='c'?'<small class="stat-rate">暴擊率 '+ratePct(r.crit)+'</small><small class="stat-rate">暴擊傷害 '+ratePct(r.critDamage)+'</small>':'<small class="stat-rate">直擊率 '+ratePct(r.dh)+'</small>');
+// Totals show panel values, as in the character window: level base + gear + materia + food.
+// Crit, direct hit, skill/spell speed and tenacity start at the level's sub value; determination and piety at its main value.
+// Main stat (strength etc.) also has race/job bonuses we do not know, so it stays the gear value.
+const panelKeys=new Set(['c','h','t','s','n','p']);
+function statBase(k,l=roundedLevel()){return k==='c'||k==='h'||k==='s'||k==='n'?l.sub:k==='t'||k==='p'?l.main:0}
+const maxLevel=()=>Math.max(...Object.keys(levelData).map(Number));
+function levelOf(l){return Number(Object.keys(levelData).find(n=>levelData[n]===l))||''}
+function statRateText(k,panel,l=roundedLevel()){
+ const r=subStatRates({[k]:panel},l);
+ return k==='c'?ratePct(r.crit)+'｜'+ratePct(r.critDamage):k==='h'?ratePct(r.dh):'';
+}
+function statPanelParts(k,bonus,meld=0,food=0,l=roundedLevel()){
+ const base=statBase(k,l);
+ return {base,gear:bonus-meld-food,meld,food,panel:base+bonus};
+}
+// Hover / focus / tap text: every part, its sum, and what actually takes effect.
+function statBreakdownText(k,p,l=roundedLevel()){
+ const name=labels[k],lv=levelOf(l);
+ const terms=[...(p.base?['基礎 '+fmt(p.base)+'（Lv.'+lv+' 起點，不算效果）']:[]),'裝備 '+fmt(p.gear),...(p.meld?['魔晶石 '+fmt(p.meld)]:[]),...(p.food?['食物 '+fmt(p.food)]:[])];
+ let t=name+'：'+terms.join('＋')+'＝'+fmt(p.panel);
+ if(!p.base)return t;
+ const eff=p.panel-p.base;
+ if(eff<=0)return t+'。等級起點，還沒加上任何'+name+'，所以'+(k==='c'?'暴擊率是起點的 5.0%':k==='h'?'直擊率是 0%':'沒有額外效果')+'。';
+ const r=subStatRates({[k]:p.panel},l);
+ return t+'，有效 '+fmt(eff)+(k==='c'?' → 暴擊率 '+ratePct(r.crit)+'｜暴擊傷害 '+ratePct(r.critDamage):k==='h'?' → 直擊率 '+ratePct(r.dh):'')+'。';
+}
+// "−n ＋n" next to my panel values: points of gear stat to lose / gain before the effect moves one step.
+// One step = one ‰ of crit rate, direct hit rate, determination or tenacity bonus; for speed, 0.01 s of GCD.
+// The search really recomputes each candidate (food included, with its cap), so no formula is inverted.
+function statTierValue(k,panel,l=roundedLevel()){
+ const f=Math.floor;
+ return k==='c'?f(200*(panel-l.sub)/l.div):k==='h'?f(550*(panel-l.sub)/l.div):k==='t'?f(140*(panel-l.main)/l.div):k==='n'?f(112*(panel-l.sub)/l.div):k==='s'?f(130*(panel-l.sub)/l.div):null;
+}
+function statTierSteps(k,bonus,{l=roundedLevel(),food=()=>0,gcdAt=null,limit=800}={}){
+ if(!['c','h','t','s','n'].includes(k))return null;
+ const base=statBase(k,l),speed=k==='s'&&gcdAt;
+ const tier=v=>speed?-Math.round(gcdAt(v)*100):statTierValue(k,base+v+food(v),l);
+ const now=tier(bonus);let up=null,down=null;
+ for(let d=1;d<=limit;d++)if(tier(bonus+d)>now){up=d;break}
+ if(bonus+food(bonus)>0)for(let d=1;d<=Math.min(limit,bonus);d++)if(tier(bonus-d)<now){down=d;break}
+ const at=v=>speed?gcdAt(v):base+v+food(v);
+ return {k,up,down,now:at(bonus),upAt:up&&at(bonus+up),downAt:down&&at(bonus-down)};
+}
+function statTierText(t,l=roundedLevel()){
+ if(!t||!t.up&&!t.down)return '';
+ const name=labels[t.k],r=p=>subStatRates({[t.k]:p},l);
+ const say=p=>t.k==='c'?'暴擊率 '+ratePct(r(p).crit)+'（暴擊傷害 '+ratePct(r(p).critDamage)+'）':t.k==='h'?'直擊率 '+ratePct(r(p).dh):t.k==='t'?'信念加成 +'+(statTierValue('t',p,l)/10).toFixed(1)+'%':t.k==='n'?'堅韌加成 +'+(statTierValue('n',p,l)/10).toFixed(1)+'%':'';
+ if(t.k==='s')return (t.up?'再加 '+fmt(t.up)+' 點'+name+'，GCD 再快 0.01 秒，變 '+t.upAt.toFixed(2)+' 秒':'')+(t.up&&t.down?'；':'')+(t.down?'少 '+fmt(t.down)+' 點會慢到 '+t.downAt.toFixed(2)+' 秒':'')+'。';
+ return (t.up?'再加 '+fmt(t.up)+' 點'+name+'，'+say(t.upAt).replace(/^(\S+) /,'$1升到 '):'')+(t.up&&t.down?'；':'')+(t.down?'少 '+fmt(t.down)+' 點會降到 '+say(t.downAt).replace(/^\S+ /,''):'')+'。';
+}
+function statTierTag(t){
+ if(!t||!t.up&&!t.down)return '';
+ return '<small class="stat-tier">'+(t.down?'−'+fmt(t.down)+' ':'')+(t.up?'＋'+fmt(t.up):'')+'</small>';
+}
+function statCellHTML(k,bonus,{meld=0,food=0,l=roundedLevel(),rate=statRateView,tier=null}={}){
+ if(!panelKeys.has(k)){
+  const desc=labels[k]+'：裝備 '+fmt(bonus-meld-food)+(meld?'＋魔晶石 '+fmt(meld):'')+(food?'＋食物 '+fmt(food):'')+'＝'+fmt(bonus);
+  return meld||food?'<button type="button" class="stat-val" data-stat-tip="'+esc(desc)+'" aria-label="'+esc(desc)+'">'+fmt(bonus)+'</button>':fmt(bonus);
+ }
+ const p=statPanelParts(k,bonus,meld,food,l),tierText=statTierText(tier,l),desc=statBreakdownText(k,p,l)+(tierText?' '+tierText:''),showRate=rate&&(k==='c'||k==='h');
+ const onlyBase=p.panel<=p.base;
+ const shown=showRate?statRateText(k,p.panel,l):fmt(p.panel)+(onlyBase?'<small class="stat-base-tag">基礎</small>':'');
+ const tag=statTierTag(tier);
+ return '<button type="button" class="stat-val" data-stat-tip="'+esc(desc)+'" aria-label="'+esc(desc)+'"><span aria-hidden="true">'+shown+tag+'</span></button>';
 }
 function statRateDelta(k,a,b,l=roundedLevel()){
  if(k!=='c'&&k!=='h')return '';
+ if(k==='c'){const x=subStatRates({c:a+l.sub},l),y=subStatRates({c:b+l.sub},l),dd=n=>n===0?'＝0%':(n>0?'+':'−')+ratePct(Math.abs(n));return dd(x.crit-y.crit)+'｜'+dd(x.critDamage-y.critDamage);}
  const pick=r=>k==='c'?r.crit:r.dh,d=pick(subStatRates({[k]:a+l.sub},l))-pick(subStatRates({[k]:b+l.sub},l));
- return '<small class="stat-rate">'+(k==='c'?'暴擊率 ':'直擊率 ')+(d===0?'＝0%':(d>0?'+':'−')+ratePct(Math.abs(d)))+'</small>';
-}
-function projection(base,current,next){
- const a=current.synced,b=next.synced;if(!a||!b||!panelReady(base))return null;
- const panel=Object.fromEntries(estimateKeys.map(k=>[k,base[k]+(b[k]||0)-(a[k]||0)]));
- if(!panelReady(panel))return null;
- const sameSpeed=gearJob==='DNC'&&(a.s||0)===(b.s||0);
- return {panel,pct:sameSpeed?100*(expected(panel)/expected(base)-1):null};
+ return d===0?'＝0%':(d>0?'+':'−')+ratePct(Math.abs(d));
 }
 const fmt=n=>new Intl.NumberFormat('zh-TW').format(n);
 function statText(x){
@@ -3034,7 +3119,7 @@ function swapStatChips(before,after,showValues=false){
  if(!before||!after)return '';
  return ['d','w','c','t','h','n','s','p'].map(k=>{
   const a=before[k]||0,b=after[k]||0,d=b-a;if(!d)return '';
-  return '<span class="swap-stat '+(d>0?'piece-delta-met':'piece-delta-lack')+'">'+(d>0?'▲':'▼')+' '+labels[k]+' '+(d>0?'+':'−')+fmt(Math.abs(d))+(showValues?' <small>'+fmt(a)+' → '+fmt(b)+'</small>':'')+'</span>';
+  return '<span class="swap-stat '+(d>0?'delta-good':'delta-bad')+'">'+(d>0?'▲':'▼')+' '+labels[k]+' '+(d>0?'+':'−')+fmt(Math.abs(d))+(showValues?' <small>'+fmt(a)+' → '+fmt(b)+'</small>':'')+'</span>';
  }).join('');
 }
 function upgradeRouteHTML(o){
@@ -3042,14 +3127,14 @@ function upgradeRouteHTML(o){
  return source.cost||source.name!==label?'<details class="upgrade-source"><summary>'+esc(label)+'</summary><p>'+esc(source.name)+(source.cost?' ・ '+esc(source.cost):'')+'</p></details>':'<span>'+esc(label)+'</span>';
 }
 function optionHTML(o,easy=false,more=false){
- const g=o.g,caption=Math.abs(o.gain)<.005?'＝ 單擊近乎相同':(o.gain<0?'▼':'▲')+' 單擊 '+(o.gain>0?'+':'')+o.gain.toFixed(2)+'%',stones=conciseEffectiveMelds(g,o.melds);
- const gcd=o.gcdBefore===o.gcdAfter?'':'<small class="piece-delta-met">GCD '+o.gcdBefore.toFixed(2)+' → '+o.gcdAfter.toFixed(2)+(o.gcdDistance?'（接近目標）':'（達標）')+'</small>';
+ const g=o.g,gainSign=Math.abs(o.gain)<.005?0:Math.sign(o.gain),caption=!gainSign?'＝ 單擊近乎相同':(o.gain<0?'▼':'▲')+' 單擊 '+(o.gain>0?'+':'−')+Math.abs(o.gain).toFixed(2)+'%',stones=conciseEffectiveMelds(g,o.melds);
+ const gcd=o.gcdBefore===o.gcdAfter?'':'<small>GCD '+gcdChangeHTML(o.gcdBefore,o.gcdAfter)+esc(o.gcdDistance?'（接近目標）':'（達標）')+'</small>';
  const onlyMeld=g.id===slotGear(activeSlot)?.id&&o.customMelds;
  const minor=o.gcdBefore===o.gcdAfter&&o.gain>=0&&o.gain<.15;
  const trying=swapTrial?.estimate===o;
- return '<li class="upgrade-row'+(trying?' is-trying':'')+'"><div class="upgrade-head">'+gearIcon(g)+'<div class="upgrade-name">'+gearSourceTag(g)+'<b>'+esc(g.n)+'</b> <small>i'+g.il+'</small></div>'+
+ return '<li class="upgrade-row'+(trying?' is-trying':'')+'"><div class="upgrade-head">'+gearIcon(g)+'<div class="upgrade-name">'+gearSourceTag(g)+'<b>'+esc(g.n)+'</b> <small class="sugg-ilvl">'+esc(suggIlvl(g))+'</small></div>'+
   '<div class="upgrade-actions">'+itemInfoLink(g)+'<button type="button" class="try-swap" data-try-swap="'+g.id+'"'+(easy?' data-easy-swap':'')+(more?' data-more-swap':'')+(trying?' disabled':'')+'>'+(trying?'試穿中':'試穿')+'</button></div></div>'+
-  '<div class="upgrade-metrics"><b class="'+(o.gain<-.005?'piece-delta-lack':'piece-delta-met')+'">'+esc(caption)+'</b>'+gcd+swapStatChips(o.prior,o.sync)+'</div>'+
+  '<div class="upgrade-metrics"><b class="'+(gainSign<0?'delta-bad':gainSign>0?'delta-good':'delta-flat')+'">'+esc(caption)+'</b>'+gcd+swapStatChips(o.prior,o.sync)+'</div>'+
   '<div class="upgrade-meta">'+upgradeRouteHTML(o)+(onlyMeld?'<span>只換魔晶石</span>':'')+stones+(minor?'<span>差距小，可沿用</span>':'')+(!o.complete?'<span>空格用參考補算</span>':'')+'</div></li>';
 }
 let gearGroups=jobColumns();function jobColumns(){return [['武器','頭','身體','手','腿','腳'],[...(gearJob==='PLD'?['盾牌']:[]),'耳環','項鍊','手鐲','左戒','右戒']]}
@@ -3126,9 +3211,9 @@ function inlineTrialChanges(active){
   const gear=a.gear.id!==b.gear.id;
   const temp=gear&&b.gear.il===750&&itemRoute(b.gear).type==='tokens';
   const details=edit.tunedNew?'<small>新裝安全孔，照下列配法鑲嵌</small>':'';
-  const detail=gear?(active===edit.k?'':'<span class="trial-change-name">'+esc(a.gear.n)+' → '+esc(b.gear.n)+'</span>')+details+plannedMeldsByHole(b.gear,b.melds)+(temp?'<small class="trial-change-name">過渡配點，升 i760 後重新鑲嵌。</small>':''):gcdMeldDiff(a,b);
+  const detail=gear?(active===edit.k?'':'<span class="trial-change-name sugg-swap">'+suggGearHTML(a.gear)+'<span aria-label="換成">→</span>'+suggGearHTML(b.gear)+'</span>')+details+plannedMeldsByHole(b.gear,b.melds)+(temp?'<small class="trial-change-name">過渡配點，升 i760 後重新鑲嵌。</small>':''):gcdMeldDiff(a,b);
   const relic=!gear&&relicConfigChanged(a.gear,b.gear);
-  return '<li'+(active===edit.k?' class="trial-change-active"':'')+'><button type="button" class="gear-mini" data-gcd-piece="'+esc(edit.k)+'" aria-pressed="'+(active===edit.k)+'">'+esc(edit.k)+'・'+(gear?'換裝':relic?'改光武配點':'改魔晶石')+'</button><div>'+(relic?'<span class="trial-change-name">'+esc(relicChangeText(a.gear,b.gear))+'</span>':'')+detail+'</div></li>';
+  return '<li'+(active===edit.k?' class="trial-change-active"':'')+'><button type="button" class="gear-mini" data-gcd-piece="'+esc(edit.k)+'" aria-pressed="'+(active===edit.k)+'">'+esc(edit.k)+'・'+(gear?'換裝':relic?'改光武配點':'改魔晶石')+'</button><div>'+(relic?'<span class="trial-change-name sugg-relic">'+relicChangeHTML(a.gear,b.gear)+'</span>':'')+detail+'</div></li>';
  }).join('')+'</ul>'+savageChoicesHTML(t)+'</section>';
 }
 function swapPreviewHTML(k,gcd=false){
@@ -3140,15 +3225,16 @@ function swapPreviewHTML(k,gcd=false){
  const oldMeld=meldBreakdown(q.before.gear,q.before.melds,true),newMeld=meldBreakdown(next.gear,next.melds,true);
  const table='<table class="itemstats" aria-label="試穿前後同步屬性"><thead><tr><th scope="col">同步屬性</th><th scope="col">原本<small class="stat-ilvl-note">'+esc(showI(q.before.gear))+'</small></th><th scope="col" class="trial-stat">試穿後<small class="stat-ilvl-note">'+esc(showI(next.gear))+'</small></th><th scope="col">變化</th></tr></thead><tbody>'+keys.map(k=>{
   const x=a?.[k]||0,y=b?.[k]||0,d=y-x;
-  const cls=d===0?'':k==='s'?'piece-delta-shift':d<0?'piece-delta-lack':'piece-delta-met';
+  const cls=d===0?'delta-flat':d<0?'delta-bad':'delta-good';
   return '<tr><th scope="row">'+labels[k]+'</th><td>'+(a?statWithMeld(x,oldMeld[k]):'—')+'</td><td class="trial-stat '+cls+'">'+(b?(d?' <span aria-hidden="true">'+(d>0?'▲':'▼')+'</span> ':'')+statWithMeld(y,newMeld[k]):'—')+'</td><td class="trial-delta '+cls+'">'+(!a||!b?'—':d===0?'＝0':(d>0?'▲ +':'▼ −')+fmt(Math.abs(d)))+'</td></tr>';
  }).join('')+'</tbody></table>';
   const gems=plannedMeldsByHole(next.gear,next.melds);
  const meldChanges=sameItem?gcdMeldDiff(q.before,next):'';
  const confirmations=gcd?'<button type="button" data-gcd-cancel>取消</button><button type="button" data-gcd-confirm>'+(gcdTrial.miss?'仍套用（未達 GCD）':gcdTrial.path.length>1?'套用整組（'+gcdTrial.path.length+' 處）':'確定套用')+'</button>':
   '<button type="button" data-swap-undo>取消</button><button type="button" data-swap-keep>'+(sameItem?'確定套用':'確定更換')+'</button>';
- const pair=sameItem?'<span class="trial-item-name">'+gearIcon(next.gear)+'<b>'+esc(next.gear.n)+'・調整魔晶石</b></span>':
-  '<span class="trial-item-name" title="原本">'+gearIcon(q.before.gear)+'<b>'+esc(q.before.gear.n)+'</b></span><span class="trial-arrow" aria-label="換成">→</span><span class="trial-item-name" title="試穿後">'+gearIcon(next.gear)+'<b>'+esc(next.gear.n)+'</b></span>';
+ const ilv=g=>' <small class="sugg-ilvl">'+esc(suggIlvl(g))+'</small>';
+ const pair=sameItem?'<span class="trial-item-name">'+gearIcon(next.gear)+'<b>'+esc(next.gear.n)+'・調整魔晶石</b>'+ilv(next.gear)+'</span>':
+  '<span class="trial-item-name" title="原本">'+gearIcon(q.before.gear)+'<b>'+esc(q.before.gear.n)+'</b>'+ilv(q.before.gear)+'</span><span class="trial-arrow" aria-label="換成">→</span><span class="trial-item-name" title="試穿後">'+gearIcon(next.gear)+'<b>'+esc(next.gear.n)+'</b>'+ilv(next.gear)+'</span>';
  const multi=gcd&&gcdTrial.path.length>1,now=!gcd&&dutyKey==='cruiser'?completeGearGcd():null;
   const adjust=now!==null&&now!==replacementTargetGcd()?'<button type="button" class="gear-mini" data-swap-fit>試算配速</button><small class="swap-fit-note" role="status"></small>':'';
   const statTable=table+([oldMeld,newMeld].some(hasMeldBreakdown)?meldBreakdownKey():'');
@@ -3493,6 +3579,10 @@ function gearMeldBeads(k,row){
   slots.map((a,i)=>'<span>'+dot(a)+'<small>'+(a.over?'禁斷':'安全洞')+' '+(i+1)+'</small> '+esc(a.text)+'</span>').join('')+'</span>'};
 }
 function relicConfigChanged(a,b){return !!(a&&b&&a.id===b.id&&relicRules(b)&&JSON.stringify(a.relicConfig?.stats||{})!==JSON.stringify(b.relicConfig?.stats||{}));}
+function relicChangeHTML(a,b){
+ const x=a.relicConfig?.stats||{},y=b.relicConfig?.stats||{};
+ return [...new Set([...Object.keys(x),...Object.keys(y)])].filter(k=>(x[k]||0)!==(y[k]||0)).map(k=>{const d=(y[k]||0)-(x[k]||0);return deltaHTML(labels[k]+' '+(x[k]||0)+'→'+(y[k]||0)+'（'+(d>0?'+':'−')+Math.abs(d)+'）',Math.sign(d));}).join('、');
+}
 function relicChangeText(a,b){
  const x=a.relicConfig?.stats||{},y=b.relicConfig?.stats||{};
  return [...new Set([...Object.keys(x),...Object.keys(y)])].filter(k=>(x[k]||0)!==(y[k]||0)).map(k=>labels[k]+' '+(x[k]||0)+'→'+(y[k]||0)).join('、');
@@ -3811,7 +3901,7 @@ function routeSteps(from,to){
    title=k+'・改光武配點';detail='現有'+(itemRoute(b.gear).short||'光武')+(s0!==s1?'，'+labels.s+' '+s0+'→'+s1:'');
    if(meldChanged)detail+='；'+routeStoneText(b.gear,a.melds,b.melds);
   }else{title=k+'・'+routeStoneText(b.gear,a.melds,b.melds);detail='魔晶石・市場';}
-  steps.push({k,title,detail,level,relic,swap,key:swap?'swap:'+k+':'+b.gear.id:relic?'relic':'meld:'+k,
+  steps.push({k,title,detail,level,relic,swap,meldsBefore:swap?[]:[...(a.melds||[])],relicText:relicChanged&&!swap?detail:'',key:swap?'swap:'+k+':'+b.gear.id:relic?'relic':'meld:'+k,
    edit:{k,gear:b.gear,melds:[...(b.melds||[])],desc:title,shop:swap?route.name:''}});
  }
  const order=s=>s.relic?0:s.swap?2+s.level:1;
@@ -4074,12 +4164,44 @@ function* routeAltsGen(bundle){
 function routeAlternatives(bundle){return routeDrain(routeAltsGen(bundle))}
 function routePct(a,b){return b?100*(a/b-1):0}
 function routeSigned(x,digits=2){const v=Number(x.toFixed(digits));return (v>0?'+':v<0?'−':'±')+Math.abs(v).toFixed(digits)+'%'}
+// Suggested gear and changes look the same everywhere: icon + name + item level, materia as a stat-coloured
+// pearl with stat and count, and every change coloured by whether it is better (+), worse (−) or the same.
+// Faster casts count as better; lower single-hit damage counts as worse, whatever target the player picked.
+function deltaHTML(text,sign){return '<span class="'+(sign>0?'delta-good':sign<0?'delta-bad':'delta-flat')+'">'+esc(text)+'</span>'}
+function pctSign(x,digits=2){const v=Number(x.toFixed(digits));return v>0?1:v<0?-1:0}
+function suggIlvl(g){const cap=dutyCap();return g.il&&Number.isFinite(cap)&&g.il>cap?'i'+g.il+' → 同步 i'+cap:g.il?'i'+g.il:''}
+function suggGearHTML(g,extra=''){
+ if(!g)return '';
+ return '<span class="sugg-item"><span class="sugg-icon">'+gearIcon(g)+'</span><span class="sugg-name"><b>'+esc(g.n)+'</b>'+(suggIlvl(g)?' <small class="sugg-ilvl">'+esc(suggIlvl(g))+'</small>':'')+extra+'</span></span>';
+}
+function stoneMark(stat){return ['c','t','h','n'].includes(stat)?'power':stat==='s'?'speed':'faith'}
+function suggStoneHTML(stat,n,text=labels[stat]+'石'){return '<span class="sugg-stone"><span class="meld-pearl '+stoneMark(stat)+'" aria-hidden="true"></span>'+esc(text)+(n>1||n===1&&text===labels[stat]+'石'?' ×'+n:'')+'</span>'}
+function routeStoneHTML(before=[],after=[]){
+ const added=new Map();let removed=0;
+ for(let i=0;i<Math.max(before.length,after.length);i++){
+  const a=Number(before[i]||0),b=Number(after[i]||0);if(a===b)continue;
+  if(b&&stones[b]){const k=stones[b][0];added.set(k,(added.get(k)||0)+1);}else removed++;
+ }
+ const chips=[...added].map(([k,n])=>suggStoneHTML(k,n));
+ if(removed)chips.push('<span class="sugg-stone">拆 '+removed+' 顆</span>');
+ return chips.length?'<span class="sugg-stones">'+chips.join('')+'</span>':'';
+}
+function gcdChangeHTML(from,to){
+ if(from===to)return deltaHTML(to.toFixed(2)+'（＝）',0);
+ const d=to-from;return deltaHTML(from.toFixed(2)+' → '+to.toFixed(2)+'（'+(d<0?'−':'+')+Math.abs(d).toFixed(2)+'）',d<0?1:-1);
+}
+function routeDamageHTML(start,end){
+ const hit=routePct(end.score,start.score),hitHTML=deltaHTML('單擊傷害 '+routeSigned(hit),pctSign(hit));
+ if(start.gcd===end.gcd)return hitHTML;
+ const speed=routePct(start.gcd,end.gcd);
+ return hitHTML+'・'+deltaHTML('出手速度 '+routeSigned(speed),pctSign(speed));
+}
 function routeDamageText(start,end){
  const hit='單擊傷害 '+routeSigned(routePct(end.score,start.score));
  return start.gcd!==end.gcd?hit+'・出手速度 '+routeSigned(routePct(start.gcd,end.gcd)):hit;
 }
 function routeLevelTag(level){return '<span class="route-level" data-level="'+level+'">'+routeLevelNames[level]+'</span>'}
-function routeSummaryText(bundle){
+function routeSummaryText(bundle,html=false){
  const r=bundle.main,target=replacementTargetGcd().toFixed(2);
  if(r.error)return r.error;
  if(!r.reached){
@@ -4091,12 +4213,13 @@ function routeSummaryText(bundle){
  for(const s of core)if(!s.swap){const before=r.pieces0?.[s.k]?.melds||[];s.edit.melds.forEach((id,i)=>{if(id&&Number(before[i]||0)!==Number(id)){const n=labels[stones[id][0]]+'石';stoneCount.set(n,(stoneCount.get(n)||0)+1);}});}
  const parts=[...(core.some(s=>s.relic&&!s.swap)?['改光武配點']:[]),...core.filter(s=>s.swap).map(s=>'換'+s.k),...[...stoneCount].map(([n,c])=>'換 '+c+' 顆'+n)].join('＋')||'選做步驟';
  const level=r.maxLevel<=1?'都容易取得':'最難：'+routeLevelNames[r.maxLevel];
+ if(html)return esc((r.start.gcd===r.target?'同速度可再提高：':'最佳路線：')+parts+'・')+routeDamageHTML(r.start,r.metrics)+esc('・'+level);
  return (r.start.gcd===r.target?'同速度可再提高：':'最佳路線：')+parts+'・'+routeDamageText(r.start,r.metrics)+'・'+level;
 }
 function drawRouteSummary(){
  const host=document.querySelector('#gcdRouteSummary');if(!host)return;
  const ticket=++routeSummaryTicket,key=routeKey();
- if(routeCache?.key===key){host.textContent=routeSummaryText(routeCache);routeMarksDrawn=routeMarksSig();return;}
+ if(routeCache?.key===key){host.innerHTML=routeSummaryHTML(routeCache);routeMarksDrawn=routeMarksSig();return;}
  routeMarksDrawn='none';
  host.textContent='正在算路線…';
  // Wait for the page to settle (typing, clicking through melds) before searching.
@@ -4104,19 +4227,29 @@ function drawRouteSummary(){
   if(ticket!==routeSummaryTicket)return;
   routeRun(routeBundleGen(),()=>ticket!==routeSummaryTicket||routeKey()!==key).then(b=>{
    const now=document.querySelector('#gcdRouteSummary');
-   if(ticket===routeSummaryTicket&&now){now.textContent=routeSummaryText(b);refreshRouteMarks();}
+   if(ticket===routeSummaryTicket&&now){now.innerHTML=routeSummaryHTML(b);refreshRouteMarks();}
   },e=>{console.error(e);const now=document.querySelector('#gcdRouteSummary');if(now)now.textContent='這次沒算出路線，裝備沒有更動。'});
  },350);
+}
+function routeSummaryHTML(bundle){
+ const r=bundle.main;
+ return r.error||!r.reached||!r.steps.length?esc(routeSummaryText(bundle)):routeSummaryText(bundle,true);
 }
 function routeChosen(bundle){
  const alts=bundle.alts||[];
  if(!bundle.main.reached&&bundle.main.closest)return bundle.main.closest;
  return routeChoice&&alts[routeChoice-1]?alts[routeChoice-1].route:bundle.main;
 }
+function routeStepWhat(s){
+ const g=s.edit?.gear,stonesHTML=routeStoneHTML(s.meldsBefore||[],s.edit?.melds||[]);
+ if(s.swap)return {head:esc(s.k)+'・換裝',body:suggGearHTML(g)+stonesHTML,source:itemRoute(g).short};
+ if(s.relicText)return {head:esc(s.k)+'・改光武配點',body:suggGearHTML(g)+'<small class="sugg-note">'+esc(s.relicText)+'</small>',source:''};
+ return {head:esc(s.k)+'・換魔晶石',body:suggGearHTML(g)+stonesHTML,source:'魔晶石・市場'};
+}
 function routeStepHTML(s,i,start){
- const ex=s.relic?'先不要':'拿不到';
- return '<li class="route-step'+(s.optional?' optional':'')+'"><span class="route-no" aria-hidden="true">'+(s.optional?'＋':i+1)+'</span><div><b>'+esc(s.title)+(s.optional?'（選做，不影響 GCD）':'')+'</b>'+
-  '<small>'+routeLevelTag(s.level)+' '+esc(s.detail)+'</small><small class="route-after">→ '+s.after.gcd.toFixed(2)+'・單擊 '+routeSigned(routePct(s.after.score,start.score))+'</small></div>'+
+ const ex=s.relic?'先不要':'拿不到',w=routeStepWhat(s),hit=routePct(s.after.score,start.score);
+ return '<li class="route-step'+(s.optional?' optional':'')+'"><span class="route-no" aria-hidden="true">'+(s.optional?'＋':i+1)+'</span><div><b>'+w.head+(s.optional?'（選做，不影響 GCD）':'')+'</b>'+
+  '<div class="sugg-what">'+w.body+'</div><small>'+routeLevelTag(s.level)+(w.source?' '+esc(w.source):'')+'</small><small class="route-after">→ GCD '+gcdChangeHTML(start.gcd,s.after.gcd)+'・'+deltaHTML('單擊 '+routeSigned(hit),pctSign(hit))+'</small></div>'+
   '<button type="button" class="gear-mini" data-route-exclude="'+esc(s.key)+'" aria-label="'+esc(s.title)+'：'+ex+'">'+ex+'</button></li>';
 }
 function routeExcludedName(key){
@@ -4136,9 +4269,10 @@ function routeAltsHTML(bundle){
  if(!rows.length)return '<section class="route-alts" id="routeAlts"><h3>其他做得到的路線</h3><p class="hint">換別的取得方式，結果都跟最佳路線一樣。</p></section>';
  return '<section class="route-alts" id="routeAlts"><h3>其他做得到的路線</h3><ul>'+rows.map(a=>{
   const diff=routePct(a.route.metrics.score,main.metrics.score);
-  const vs=a.i?'・單擊比最佳'+(Math.abs(diff)<.005?'相同':(diff>0?'多 ':'少 ')+Math.abs(diff).toFixed(2)+'%')+(a.harder&&diff>0?'（不到 '+(ROUTE_EASY*100).toFixed(1)+'%，所以預設推上面那條）':''):'';
-  return '<li><div><b>'+esc(a.name)+'</b> '+routeLevelTag(a.route.maxLevel)+'<small>'+a.route.metrics.gcd.toFixed(2)+'・'+routeDamageText(a.route.start,a.route.metrics)+esc(vs)+'</small>'+
-   '<small>'+esc(a.route.steps.map(s=>s.title).join('、')||'不用改')+'</small></div><button type="button" class="gear-mini" data-route-choose="'+a.i+'" aria-label="改用：'+esc(a.name)+'">改用這條</button></li>';
+  const vs=a.i?'・'+deltaHTML('單擊比最佳'+(Math.abs(diff)<.005?'相同':' '+routeSigned(diff)),Math.abs(diff)<.005?0:Math.sign(diff))+(a.harder&&diff>0?esc('（不到 '+(ROUTE_EASY*100).toFixed(1)+'%，所以預設推上面那條）'):''):'';
+  const steps=a.route.steps.map(s=>{const w=routeStepWhat(s);return '<li><small class="sugg-slot">'+w.head+'</small>'+w.body+'</li>';}).join('');
+  return '<li><div><b>'+esc(a.name)+'</b> '+routeLevelTag(a.route.maxLevel)+'<small>GCD '+gcdChangeHTML(a.route.start.gcd,a.route.metrics.gcd)+'・'+routeDamageHTML(a.route.start,a.route.metrics)+vs+'</small>'+
+   (steps?'<ul class="route-alt-steps">'+steps+'</ul>':'<small>不用改</small>')+'</div><button type="button" class="gear-mini" data-route-choose="'+a.i+'" aria-label="改用：'+esc(a.name)+'">改用這條</button></li>';
  }).join('')+'</ul></section>';
 }
 function gcdRoutePanel(bundle=routeCache){
@@ -4165,11 +4299,21 @@ function routeNeedText(r){
  }
  return [...gear,...[...stonesBy].map(([n,c])=>n+' ×'+c)].join('、');
 }
+function routeNeedHTML(r){
+ const gear=[],stonesBy=new Map();
+ for(const s of r.steps){
+  if(s.swap)gear.push('<li>'+suggGearHTML(s.edit.gear,' <small class="sugg-source">'+esc(itemRoute(s.edit.gear).short)+'</small>')+'</li>');
+  const before=s.swap?[]:(r.pieces0?.[s.k]?.melds||plan.pieces[s.k]?.melds||[]);
+  s.edit.melds.forEach((id,i)=>{if(id&&Number(before[i]||0)!==Number(id)&&stones[id]){const k=stones[id][0];stonesBy.set(k,(stonesBy.get(k)||0)+1);}});
+ }
+ const stoneRow=stonesBy.size?'<li class="sugg-stones">'+[...stonesBy].map(([k,n])=>suggStoneHTML(k,n)).join('')+'</li>':'';
+ return gear.length||stoneRow?'<ul class="route-need">'+gear.join('')+stoneRow+'</ul>':'';
+}
 function routeCardHTML(r,name='',canApply=true){
- const need=routeNeedText(r);
+ const need=routeNeedHTML(r);
  const met=r.start.gcd===r.target;
- const head='<section class="route-box" tabindex="-1"><dl class="route-head"><div><dt>GCD</dt><dd>'+r.start.gcd.toFixed(2)+' → '+r.metrics.gcd.toFixed(2)+'</dd></div><div><dt>目前 → 配好後</dt><dd>'+routeDamageText(r.start,r.metrics)+'</dd></div></dl>'+
-  (need?'<p><small>要拿的東西</small> '+esc(need)+'</p>':'')+(name?'<p><small>路線</small> '+esc(name)+'</p>':'')+'</section>';
+ const head='<section class="route-box" tabindex="-1"><dl class="route-head"><div><dt>GCD</dt><dd>'+gcdChangeHTML(r.start.gcd,r.metrics.gcd)+'</dd></div><div><dt>目前 → 配好後</dt><dd>'+routeDamageHTML(r.start,r.metrics)+'</dd></div></dl>'+
+  (need?'<div class="route-need-box"><small>要拿的東西</small>'+need+'</div>':'')+(name?'<p><small>路線</small> '+esc(name)+'</p>':'')+'</section>';
  if(!r.steps.length)return head+'<p>'+(met?'目前配法已是這個速度下單擊最高的。':'不用改。')+'</p>';
  const note=r.metrics.gcd<r.start.gcd?'<p class="hint">加'+esc(labels.s)+'，單擊傷害本來就會下降；這是目標速度下單擊最高的配法。</p>':'';
  return head+note+'<h3>照順序做</h3><ol class="route-steps">'+r.steps.map((s,i)=>routeStepHTML(s,i,r.start)).join('')+'</ol>'+
@@ -4237,7 +4381,7 @@ function plannedMeldsByHole(gear,ids){
   const calc=gear.il>dutyCap()?null:meldInfo(gear,ids);
   const rows=ids.map((id,i)=>{
    const z=stones[id];if(!z)return '';
-   return '<span class="check-hole'+(i>=raw[0]?' extra':'')+'"><small>'+(i>=raw[0]?'禁斷':'安全')+(i+1)+'</small> '+esc(gcdGemName(id))+
+   return '<span class="check-hole'+(i>=raw[0]?' extra':'')+'"><small>'+(i>=raw[0]?'禁斷':'安全')+(i+1)+'</small> '+(z[1]>0?'<span class="meld-pearl '+stoneMark(z[0])+'" aria-hidden="true"></span>':'')+esc(gcdGemName(id))+
     (calc&&calc.applied[i]!==z[1]?' <small>實加 '+(calc.applied[i]||0)+'</small>':'')+'</span>';
   }).join('');
   return '<div class="check-holes">'+rows+'</div>';
@@ -4247,7 +4391,7 @@ function plannedMeldsByHole(gear,ids){
  const lines=Array.from({length:Math.max(a.length,b.length)},(_,i)=>{
   if(Number(a[i]||0)===Number(b[i]||0))return '';
   const type=i>=(meldData[before.gear.id]?.[0]||0)?'禁斷':'安全洞';
-  return '<span class="check-hole'+(type==='禁斷'?' extra':'')+'"><small>'+type+(i+1)+'</small> <span class="check-before">'+esc(gcdGemName(a[i]))+'</span> <b aria-label="改成">→</b> <strong>'+esc(gcdGemName(b[i]))+'</strong></span>';
+  return '<span class="check-hole'+(type==='禁斷'?' extra':'')+'"><small>'+type+(i+1)+'</small> <span class="check-before">'+esc(gcdGemName(a[i]))+'</span> <b aria-label="改成">→</b> <strong>'+(stones[b[i]]?.[1]>0?'<span class="meld-pearl '+stoneMark(stones[b[i]][0])+'" aria-hidden="true"></span>':'')+esc(gcdGemName(b[i]))+'</strong></span>';
  }).filter(Boolean);
  return lines.length?'<div class="gcd-meld-diff">'+lines.join('')+'</div>':'';
 }
@@ -4399,6 +4543,42 @@ function totalDifferenceChart(keys,current,goal,ready,trial){
   rows.map(([k,d])=>'<li class="chart-row"><span class="chart-label">'+esc(labels[k])+'</span><span class="chart-track" aria-hidden="true">'+(d?'<span class="chart-bar '+(d>0?'plus':'minus')+(k==='s'?' speed':'')+'" style="--bar:'+Math.abs(d)*50/scale+'%"></span>':'')+'</span><span class="chart-value">'+signed(d)+'</span></li>').join('')+
   '</ul><figcaption class="chart-extra"><span>'+esc(weaponStat)+' <b>'+signed(wd)+'</b></span></figcaption><p>條長是屬性點數差，不是傷害百分比。</p></figure>';
 }
+// One shared tip for the totals numbers: shown on hover, keyboard focus or tap; Esc or leaving hides it.
+let statTipOwner=null,statTipPinned=false;
+function statTipEl(){
+ let el=document.querySelector('#statTip');
+ if(!el){el=document.createElement('div');el.id='statTip';el.className='stat-tip';el.setAttribute('role','tooltip');el.hidden=true;document.body.append(el);}
+ return el;
+}
+function showStatTip(btn){
+ const el=statTipEl();el.textContent=btn.dataset.statTip||'';el.hidden=false;statTipOwner=btn;btn.setAttribute('aria-expanded','true');
+ const r=btn.getBoundingClientRect(),w=Math.min(300,innerWidth-16);el.style.maxWidth=w+'px';
+ const tw=el.offsetWidth,th=el.offsetHeight;
+ el.style.left=Math.max(8,Math.min(innerWidth-tw-8,r.left+r.width/2-tw/2))+'px';
+ el.style.top=(r.bottom+6+th>innerHeight?r.top-th-6:r.bottom+6)+'px';
+}
+function hideStatTip(){const el=document.querySelector('#statTip');if(el)el.hidden=true;statTipOwner?.setAttribute('aria-expanded','false');statTipOwner=null;statTipPinned=false;}
+// A click pins the tip open (even if hover already showed it); a second click on the same number closes it.
+function toggleStatTip(btn){if(statTipOwner===btn&&statTipPinned&&!statTipEl().hidden)hideStatTip();else{showStatTip(btn);statTipPinned=true;}}
+document.addEventListener('pointerover',e=>{const b=e.target.closest?.('.stat-val');if(b&&e.pointerType==='mouse'&&!statTipPinned)showStatTip(b);});
+document.addEventListener('pointerout',e=>{const b=e.target.closest?.('.stat-val');if(b&&e.pointerType==='mouse'&&!b.contains(e.relatedTarget)&&document.activeElement!==b&&!statTipPinned)hideStatTip();});
+document.addEventListener('focusin',e=>{const b=e.target.closest?.('.stat-val');if(b&&b.matches(':focus-visible'))showStatTip(b);else if(statTipOwner&&!e.target.closest?.('.stat-val'))hideStatTip();});
+document.addEventListener('focusout',e=>{if(e.target===statTipOwner&&!e.relatedTarget?.closest?.('.stat-val'))hideStatTip();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&statTipOwner&&!statTipEl().hidden){hideStatTip();}},true);
+document.addEventListener('pointerdown',e=>{if(statTipOwner&&!e.target.closest?.('.stat-val,#statTip'))hideStatTip();});
+addEventListener('scroll',()=>{if(statTipOwner)hideStatTip()},{passive:true,capture:true});
+function statHeadHTML(k){
+ if(k==='c'||k==='h'){
+  const what=k==='c'?'暴擊率｜暴擊傷害':'直擊率';
+  return '<th scope="col" class="stat-rate-col"><button type="button" class="stat-rate-toggle" data-stat-rate aria-pressed="'+statRateView+'" title="'+(statRateView?'換回面板數值':'暴擊、直擊兩欄換成機率：暴擊欄是暴擊率｜暴擊傷害，直擊欄是直擊率')+'" aria-label="'+labels[k]+'，'+(statRateView?'目前顯示'+what+'，按一下換回面板數值':'按一下讓暴擊、直擊兩欄換成機率')+'">'+labels[k]+' <span class="stat-rate-sign" aria-hidden="true">%</span></button>'+(statRateView?'<small class="stat-head-note" aria-hidden="true">'+(k==='c'?'暴擊率｜傷害':'直擊率')+'</small>':'')+'</th>';
+ }
+ return '<th scope="col">'+labels[k]+(k==='d'?'<small class="stat-head-note">裝備</small>':'')+'</th>';
+}
+function statTableKey(meal){
+ const l=roundedLevel(),lv=levelOf(l);
+ return '<small class="stat-rate-key">表內是角色視窗上的面板值：Lv.'+lv+' 基礎＋裝備＋魔晶石'+(meal?'＋食物（'+esc(meal.name)+'，兩邊同一餐）':'')+'。'+esc(labels.d)+'不含種族和職業加成，只算裝備。「我的原始屬性」是不同步的 Lv.'+maxLevel()+' 數值。點數字看拆解。</small>'+
+  '<small class="stat-rate-key">副屬性從等級基礎值（Lv.'+lv+' 是 '+fmt(l.sub)+'）往上加才開始有效果；機率請點暴擊或直擊的標題切換'+(statRateView?'，機率不含團輔和增益':'')+'。</small>';
+}
 function drawTotals(){
  if(gcdTrial&&(gcdTrial.key!==gcdPlanKey()||swapTrial))gcdTrial=null;
  const meld=activeMeldPreview(),actual=gearTotals(),pieces=gcdTrial?.pieces||(meld?{...plan.pieces,[meld.k]:{...meld.row,melds:meld.melds}}:plan.pieces);
@@ -4429,7 +4609,9 @@ function drawTotals(){
   if(!visible)return '<td class="'+c+'">—</td>';
   const food=row==='total-before'?0:mealDelta(amount,k);
   const val=isGcd?teaGcd(amount):(amount[k]||0)+food;
-  const v=(meld&&row==='total-current'?meldPreviewShift(isGcd?teaGcd(actual.after):mealAdjusted(actual.after,k),val,isGcd):'')+(isGcd?val.toFixed(2)+' 秒'+(foodOn&&row!=='total-before'&&teaGcd(amount,null)!==val?'<small class="stat-rate">只算裝備 '+teaGcd(amount,null).toFixed(2)+'</small>':''):statWithMeld(val,statParts[row]?.[k],food))+(row==='total-before'||isGcd?'':statRateNote(k,val));
+  const lvl=row==='total-before'?levelData[maxLevel()]:roundedLevel(),base=isGcd?0:statBase(k,lvl);
+  let partMeld=statParts[row]?.[k]||0,partFood=food;if(partMeld<0||partMeld+partFood>val){partMeld=0;partFood=0}
+  const v=(meld&&row==='total-current'?meldPreviewShift(isGcd?teaGcd(actual.after):mealAdjusted(actual.after,k)+base,isGcd?val:val+base,isGcd):'')+(isGcd?val.toFixed(2)+' 秒'+(foodOn&&row!=='total-before'&&teaGcd(amount,null)!==val?'<small class="stat-rate">只算裝備 '+teaGcd(amount,null).toFixed(2)+'</small>':''):statCellHTML(k,val,{meld:partMeld,food:partFood,l:lvl,tier:row==='total-current'?statTierSteps(k,amount[k]||0,{l:lvl,food:v=>mealDelta({...amount,[k]:v},k),gcdAt:v=>teaGcd({...amount,s:v})}):null}));
   if(!good||row!=='total-current')return '<td class="'+c+'">'+v+'</td>';
   const other=row==='total-current'?goal.values:z.after;
   const d=isGcd?Math.round((teaGcd(amount)-teaGcd(other))*100):mealAdjusted(amount,k)-mealAdjusted(other,k);
@@ -4444,7 +4626,7 @@ function drawTotals(){
    if(!good)return '<td>—</td>';
    const d=mealAdjusted(z.after,k)-mealAdjusted(goal.values,k),speed=k==='s',gcdChanged=speed&&teaGcd(z.after)!==teaGcd(goal.values);
    const cls=d<0?'total-lack':gcdChanged?'total-warn':'total-met',meaning=d<0?'少於參考':gcdChanged?'GCD 與參考不同':d===0?'與參考相同':'高於參考';
-   return '<td class="'+cls+'" title="'+meaning+'"><span class="visually-hidden">'+meaning+' </span>'+(d===0?'＝0':(d>0?'+':'−')+fmt(Math.abs(d)))+statRateDelta(k,mealAdjusted(z.after,k),mealAdjusted(goal.values,k))+'</td>';
+   return '<td class="'+cls+'" title="'+meaning+'"><span class="visually-hidden">'+meaning+' </span>'+(statRateView&&(k==='c'||k==='h')?statRateDelta(k,mealAdjusted(z.after,k),mealAdjusted(goal.values,k)):d===0?'＝0':(d>0?'+':'−')+fmt(Math.abs(d)))+'</td>';
  }
  const source=dutyKey==='cruiser'?miaoshuWorkbook:getPresets()[gearJob]?.[selectedPreset()]?.sourceURL||(dutyKey!=='tea'?'bis-sources.html?duty='+dutyKey+'&job='+gearJob:gearJob==='PLD'?'https://xivgear.app/?page=bis%7Cpld%7Cultimate%7Ctea':gearJob==='WAR'?warSource:'https://xivgear.app/bis/dnc/ultimate/tea');
  presetControl();
@@ -4459,9 +4641,9 @@ function drawTotals(){
     (good&&!gcdTrial&&!swapTrial&&!meld&&!pendingReferenceMode?'<p id="gcdRouteSummary" class="gcd-route-summary" aria-live="polite"></p>':'')+
     '<p class="total-ref-name total-summary-meta">'+(!good?'已換算 '+z.afterN+'／'+slotOrder.length+' 件':'')+(refName?' <span>參考裝：'+esc(refName)+'</span>':'')+'</p>'+
    '<div id="totalDetails"'+(totalExpanded?'':' hidden')+'><div class="total-details-top">'+totalViewSwitch()+'</div>'+
-   mealControl(meal)+(totalView==='chart'?totalDifferenceChart(keys,z.after,goal.values,good,!!(meld||swapTrial||gcdTrial)):'<div class="total-scroll" role="region" tabindex="0" aria-label="整套裝備屬性對照"><table class="totals-table"><thead><tr><th scope="col">'+(foodOn?'裝備＋食物加成':'裝備加成')+'</th>'+keys.map(k=>'<th scope="col">'+labels[k]+'</th>').join('')+'<th scope="col" class="gcd-column" title="副本內共通冷卻，依目前食物設定">GCD</th></tr></thead><tbody>'+
+   mealControl(meal)+(totalView==='chart'?totalDifferenceChart(keys,z.after,goal.values,good,!!(meld||swapTrial||gcdTrial)):'<div class="total-scroll" role="region" tabindex="0" aria-label="整套裝備屬性對照"><table class="totals-table"><thead><tr><th scope="col">面板屬性<small class="stat-head-note">含等級基礎'+(foodOn?'、食物':'')+'</small></th>'+keys.map(statHeadHTML).join('')+'<th scope="col" class="gcd-column" title="副本內共通冷卻，依目前食物設定">GCD</th></tr></thead><tbody>'+
   data('我的原始屬性',meld?actual.before:z.before,'total-before',!!z.n,false,avgText(rawIL,false))+data(meld?'魔晶石試算後':gcdTrial?(gcdTrial.loot?'試穿後同步屬性':'GCD 試算同步屬性'):swapTrial?'試穿後同步屬性':'我的同步後屬性',z.after,'total-current',!!z.afterN,good,avgText(syncedIL,true))+data('參考裝同步屬性',goal.values,'total-target',true,true,avgText(targetIL,true))+
-  '<tr class="total-delta"><th scope="row" class="row-anchor">'+(meld?'試算後 − 參考':'我 − 參考')+'</th>'+keys.map(delta).join('')+gcdDelta+'</tr></tbody></table></div>'+(foodOn||Object.values(statParts).some(hasMeldBreakdown)?meldBreakdownKey(foodOn):''))+'<div class="total-caption"><small>'+esc(status)+'</small>'+(totalView==='chart'?'':'<small class="stat-rate-key">表內數值是'+(foodOn?'裝備＋食物加成（'+esc(meal.name)+'，兩邊同一餐）':'裝備加成（不含食物）')+'；暴擊、直擊下方的「面板」是加上 Lv.'+dutyInfo()[1]+' 基礎 '+roundedLevel().sub+' 後的值，可對照遊戲角色視窗，機率依公式由它換算，不含團輔和增益。</small>')+'</div></div>';
+  '<tr class="total-delta"><th scope="row" class="row-anchor">'+(meld?'試算後 − 參考':'我 − 參考')+'</th>'+keys.map(delta).join('')+gcdDelta+'</tr></tbody></table></div>')+'<div class="total-caption"><small>'+esc(status)+'</small>'+(totalView==='chart'?'':statTableKey(meal))+'</div></div>';
   const drawer=document.querySelector('#compareDrawer');
   drawer.dataset.note=goal.note||'';
   drawer.dataset.source=source;
@@ -4581,8 +4763,8 @@ function emptySlotOptionsHTML(k){
  const rows=emptySlotOptions(k),top=rows.filter(o=>!o.more),more=rows.filter(o=>o.more);
  const render=o=>{
   const g=o.g,stats=['w','d','c','t','h','n','s','p'].filter(a=>o.sync[a]).map(a=>'<span class="swap-stat">'+labels[a]+' '+fmt(o.sync[a])+'</span>').join('');
-  return '<li class="upgrade-row"><div class="upgrade-head">'+gearIcon(g)+'<div class="upgrade-name">'+gearSourceTag(g)+'<b>'+esc(g.n)+'</b> <small>i'+g.il+'</small></div><div class="upgrade-actions">'+itemInfoLink(g)+'<button type="button" class="try-swap" data-fill-suggestion="'+g.id+'">放入</button></div></div>'+
-   '<div class="upgrade-metrics"><b>'+esc(o.label)+'</b>'+(o.gcd!==null?'<small class="'+(o.distance?'piece-delta-shift':'piece-delta-met')+'">GCD '+o.gcd.toFixed(2)+'</small>':'')+stats+'</div>'+
+  return '<li class="upgrade-row"><div class="upgrade-head">'+gearIcon(g)+'<div class="upgrade-name">'+gearSourceTag(g)+'<b>'+esc(g.n)+'</b> <small class="sugg-ilvl">'+esc(suggIlvl(g))+'</small></div><div class="upgrade-actions">'+itemInfoLink(g)+'<button type="button" class="try-swap" data-fill-suggestion="'+g.id+'">放入</button></div></div>'+
+   '<div class="upgrade-metrics"><b class="'+(/^[+]/.test(o.label)?'delta-good':/^−/.test(o.label)?'delta-bad':'delta-flat')+'">'+esc(o.label)+'</b>'+(o.gcd!==null?'<small class="delta-flat">GCD '+o.gcd.toFixed(2)+'</small>':'')+stats+'</div>'+
    '<div class="upgrade-meta">'+upgradeRouteHTML(o)+conciseEffectiveMelds(g,o.melds)+'</div></li>';
  };
  return '<details open class="gear-upgrades empty-slot-options"><summary>這格穿什麼？</summary>'+upgradeFilterUI()+
@@ -4739,7 +4921,7 @@ function mountTracker(){
   }
   if(t.matches('[data-priority],[data-relic-stat]')){refreshRelic(e);return}
   if(t.id==='gcdTarget'){gcdOverride=t.value;drawTracker();document.querySelector('#gcdTarget')?.focus({preventScroll:true});return}
-  if(t.id==='gcdMeal'){mealChoice=t.value;savePagePref('meal',mealChoice);gcdTrial=null;slotMeldDraft=null;lastGearGcdChange=null;drawTracker();document.querySelector('#gcdMeal')?.focus({preventScroll:true});return}
+  if(t.id==='gcdMeal'){syncMealChoice();mealChoice=t.value;savePagePref(mealPrefKey(),mealChoice);gcdTrial=null;slotMeldDraft=null;lastGearGcdChange=null;drawTracker();document.querySelector('#gcdMeal')?.focus({preventScroll:true});return}
   if(t.dataset.gearNativeFilter){
    const key=t.dataset.gearNativeFilter;
    if(t.checked)gearNativeFilters.add(key);else gearNativeFilters.delete(key);
@@ -4753,6 +4935,8 @@ function mountTracker(){
  root.addEventListener('click',e=>{
    const t=e.target.closest('button');if(!t)return;
     if(t.dataset.compareDrawer){openCompareDrawer(t.dataset.compareDrawer);return;}
+    if(t.hasAttribute('data-stat-rate')){const col=t.closest('th')?.cellIndex;statRateView=!statRateView;savePagePref('rateView',statRateView?'1':'0');hideStatTip();drawTotals();root.querySelectorAll('.totals-table thead th')[col]?.querySelector('[data-stat-rate]')?.focus({preventScroll:true});return;}
+    if(t.classList.contains('stat-val')){toggleStatTip(t);return;}
     if(t.hasAttribute('data-toggle-totals')){
     totalExpanded=!totalExpanded;t.setAttribute('aria-expanded',String(totalExpanded));
     root.querySelector('#totalDetails').hidden=!totalExpanded;
@@ -5165,7 +5349,16 @@ function applyPhotoDraft(){
  const before=planForStorage();
  const undo=JSON.parse(JSON.stringify(before));
  swapTrial=null;relicSuggestion=null;issues=[];
- plan={...before,pieces:{},panel:{}};
+ // Only the checked slots change; every other slot keeps the gear already there.
+ const pieces=JSON.parse(JSON.stringify(before.pieces||{}));
+ for(const k of accepted)delete pieces[k];
+ const dropped=[];
+ for(const k of accepted){
+  const other=uniqueRingConflict(k,draft[k].gear,pieces);
+  if(other&&!accepted.includes(other)){delete pieces[other];dropped.push(other);}
+ }
+ const kept=slotOrder.filter(k=>pieces[k]).length;
+ plan={...before,pieces,panel:accepted.length?{}:before.panel};
  for(const k of accepted){
    const d=draft[k];
    if(!placeGear(k,d.gear,{defer:true})){
@@ -5176,7 +5369,7 @@ function applyPhotoDraft(){
  shotState.applied=true;
  if(Object.keys(undo.pieces).length)referenceFillUndo=undo;
  remember({keepReferenceUndo:true});
- copyGearStatus('已套用截圖裝備'+(Object.keys(undo.pieces).length?'，可復原原配裝。':'。'));
+ copyGearStatus('已套用截圖的 '+accepted.length+' 件'+(kept?'，其他 '+kept+' 格維持原本的裝備':'')+(dropped.length?'；'+dropped.join('、')+'和截圖的戒指重複，已取下':'')+(Object.keys(undo.pieces).length?'，可復原。':'。'));
  drawTracker();rnGearFlow('done');return true;
 }
 function shotCellVisible(canvas,{x,y,pitch}){
@@ -5291,26 +5484,6 @@ function cyanRuns(p,relaxed=false){
  return {data,lines};
 }
 
-function cyanRuns(p){
- const w=p.canvas.width,h=p.canvas.height,{data}=p.getImageData(0,0,w,h),lines=[],gap=Math.max(5,Math.min(15,Math.round(w/175)));
- for(let y=8;y<h-8;y++){
-  let start=-1,end=-1,count=0;
-  const save=()=>{
-   const span=end-start+1;if(count<9||span<15||span>135||count/span<.31)return;
-   const prev=lines.find(o=>Math.abs(o.y-y)<Math.max(4,span*.14)&&Math.abs(o.end-end)<Math.max(4,span*.14)&&Math.abs(o.start-start)<Math.max(4,span*.16));
-   if(!prev)lines.push({start,end,count,span,y});else if(span+count*.4>prev.span+prev.count*.4)Object.assign(prev,{start,end,count,span,y});
-  };
-  for(let x=0,i=y*w*4;x<w;x++,i+=4){
-   const r=data[i],g=data[i+1],b=data[i+2];
-   if(g<160||b<143||g-r<68||b-r<60||Math.abs(g-b)>73)continue;
-   if(start<0||x-end>gap){if(start>=0)save();start=x;count=0}
-   end=x;count++;
-  }
-  if(start>=0)save();
- }
- lines.sort((a,b)=>b.count-a.count);
- return {data,lines};
-}
 function findGearWindow(p,near=null,relaxed=false){
  const w=p.canvas.width,h=p.canvas.height;if(w<420||h<250)return null;
  const {data,lines}=cyanRuns(p,relaxed),shortlist=[];
@@ -6741,11 +6914,15 @@ items.forEach(function(n){var b=n.querySelector('.gn-nb');
        }
      },150);
    });
-   b.addEventListener('click',function(){
+   /* 「時間軸筆記」本身是連到入口頁的連結：點了就走，不在這裡開關選單 */
+   n.addEventListener('focusin',function(e){
+     if(e.target!==b||!b.matches(':focus-visible'))return;
      clearTimeout(timer);
-     if(!n.classList.contains('gn-open'))open(n);
-     else if(!preview)close();
-     preview=false;
+     if(!n.classList.contains('gn-open')){preview=true;open(n)}
+   });
+   b.addEventListener('keydown',function(e){
+     if(e.key!=='ArrowDown')return;e.preventDefault();open(n);
+     var t=n.querySelector('[role="tab"][aria-selected="true"]');if(t)t.focus();
    });
  }else{b.addEventListener('click',function(){n.classList.contains('gn-open')?close():open(n)});}
  n.addEventListener('focusout',function(e){if(!n.contains(e.relatedTarget)){n.classList.remove('gn-open');b.setAttribute('aria-expanded','false')}})});
@@ -6755,7 +6932,7 @@ B.addEventListener('click',function(){dr(!D.classList.contains('gn-open'))});S.a
 D.querySelector('.gn-dclose').addEventListener('click',function(){dr(false);B.focus()});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){var o=G.querySelector('.gn-ni.gn-open');close();if(o)o.querySelector('.gn-nb').focus();if(D.classList.contains('gn-open')){dr(false);B.focus()}}});
 document.addEventListener('click',function(e){if(!e.target.closest('.gn-ni'))close()});
-/* 往下捲收起、往上捲出現；小抄的固定控制列跟著讓位 */
+/* 往下捲收起、往上捲出現；時間軸筆記的固定控制列跟著讓位 */
 var R=document.documentElement,last=scrollY,h=G.offsetHeight;
 function off(){R.style.setProperty('--gn-off',G.classList.contains('gn-hide')||scrollY<1?'0px':h+'px')}
 addEventListener('scroll',function(){var y=scrollY;if(Math.abs(y-last)<6)return;
@@ -6897,7 +7074,7 @@ function render(box){
   var h;
   if(!me){
     h='<div class="rnu-h"><span class="rnu-av">?</span><div><b>還沒設定</b><small>第一次使用</small></div><a class="rnu-go" href="me.html"><i class="ic ic-gear"></i> 開始設定</a></div>'
-     +'<p class="rnu-demo" style="margin-top:10px">填好遊戲 ID 和主職，之後加入團隊、開小抄都會自動帶入。</p>'
+     +'<p class="rnu-demo" style="margin-top:10px">填好遊戲 ID 和主職，之後加入團隊、開時間軸筆記都會自動帶入。</p>'
      +'<div class="rnu-f"><a class="rnu-a" href="me.html"><i class="ic ic-user"></i> 開始設定</a><a class="rnu-a" href="me.html#login"><i class="ic ic-key"></i> 我有同步碼</a></div>';
   } else {
     var opts='<option value="">（還沒選）</option>'+['t','h','d'].map(function(k){return '<optgroup label="'+RN[k]+'">'+JOBS[k].map(function(j){return '<option'+(j===p.main?' selected':'')+'>'+j+'</option>'}).join('')+'</optgroup>'}).join('');
@@ -6909,7 +7086,7 @@ function render(box){
      +'<label class="rnu-fl">主職<select data-k="main">'+opts+'</select></label>'
      +'<div class="rnu-fl">伺服器<a href="me.html" style="color:inherit">'+(p.world?esc(p.world):'<span style="color:var(--muted)">還沒選</span>')+' ✎</a></div>'
      +'<div class="rnu-save" hidden><button type="button" data-act="save">儲存</button><button type="button" data-act="cancel">取消</button></div><p class="rnu-saved" hidden>✓ 已儲存</p>'
-
+     
      +'<div class="rnu-f rnu-f2"><a class="rnu-a" href="me.html"><i class="ic ic-user"></i> 詳細資料<small>職業、伺服器</small></a><a class="rnu-a" href="me.html#teams"><i class="ic ic-users"></i> 我的團隊<small>加入或建立團隊</small></a></div>'
      +'<div class="rnu-sec"><i class="ic ic-key"></i> 同步碼</div>'
      +'<div class="rnu-code"><code>'+(shown?esc(code):mask)+'</code><button type="button" data-act="eye">'+(shown?'隱藏':'顯示')+'</button><button type="button" data-act="copy">複製</button></div>'
@@ -6962,13 +7139,19 @@ document.querySelectorAll('.rnu').forEach(function(box){
 .mn-sec h4{margin:0 0 6px;font-size:.8rem;letter-spacing:.06em;color:var(--muted);display:flex;align-items:center;gap:6px}
 .mn-sec h4 .ic{color:#a855f7}
 .mn-it{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;text-decoration:none;color:var(--fg);padding:7px 10px;border-radius:10px;border:1px solid transparent}
-.mn-row{display:flex;align-items:center;gap:4px}.mn-row .mn-it{flex:1;min-width:0}
+.rn-resume-link{display:block;width:fit-content;margin-top:8px;color:var(--accent,var(--fg));font-weight:700;font-size:.88rem}.mn-row{display:flex;align-items:center;gap:4px}.mn-row .mn-it{flex:1;min-width:0}
 .mn-del{all:unset;cursor:pointer;flex:none;font-size:1rem;line-height:1;color:var(--muted);padding:4px 7px;border-radius:8px;opacity:.55}.mn-del:hover{opacity:1;color:#dc2626;background:color-mix(in srgb,#dc2626 10%,transparent)}
 .mn-del.arm{opacity:1;font-size:.72rem;font-weight:700;color:#fff;background:#dc2626}
 .mn-it:hover{background:color-mix(in srgb,#a855f7 10%,transparent);border-color:color-mix(in srgb,#a855f7 35%,transparent)}
 .mn-it .mn-cd{grid-row:span 2;font:700 .72rem/1 ui-monospace,monospace;padding:5px 6px;border-radius:6px;background:color-mix(in srgb,#a855f7 16%,transparent);color:var(--fg);min-width:38px;text-align:center}
 .mn-it b{font-size:.9rem}.mn-it small{color:var(--muted);font-size:.74rem;grid-column:2/4}
 .mn-it .mn-tg{font-size:.7rem;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.rn-edited{display:inline-block;margin-inline-start:6px;padding:0 6px;border-radius:999px;font-size:.7rem;line-height:1.6;color:var(--fg);border:1px solid color-mix(in srgb,#a855f7 45%,transparent);white-space:nowrap}
+.mn-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.mn-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 10px 0;font-size:.88rem}
+.mn-go{display:inline-flex;align-items:center;min-height:32px;box-sizing:border-box;padding:5px 8px;border-radius:6px;border:1px solid var(--line);color:var(--fg);background:var(--chip,var(--surface));text-decoration:none;font:inherit}
+.mn-go:hover{border-color:color-mix(in srgb,#a855f7 45%,var(--line))}
+@media(max-width:650px){.mn-go{min-height:44px}}
 .mn-empty{color:var(--muted);font-size:.82rem;line-height:1.6;margin:2px 0;padding:6px 10px}
 .mn-soon{font-size:.72rem;color:var(--muted);margin:6px 10px 0}
 html[data-skin="pixel"] .mn-it,html[data-skin="pixel"] .mn-it .mn-cd{border-radius:0}
@@ -6981,6 +7164,55 @@ html[data-skin="pixel"] .mn-it,html[data-skin="pixel"] .mn-it .mn-cd{border-radi
 .rn-sync-actions,.rn-sync-conflict{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .rn-sync-conflict{padding:8px 0;border-top:1px solid var(--line)}.rn-sync-conflict strong{flex-basis:100%}
 @media(max-width:650px){.rn-note-sync-dialog button,[data-note-sync-open]{min-height:44px}}
+/* 入口頁「繼續上次」橫條 */
+.rns-catalog-continue .rn-resume-strip{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:0 0 14px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--rn-focus,var(--accent)) 55%,var(--rn-border,var(--line)));border-radius:10px;background:var(--rn-surface,var(--panel))}
+.rn-resume-text{flex:1 1 220px;min-width:0;margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.rn-resume-k{color:var(--rn-muted,var(--muted));font-weight:650;font-size:.88rem}
+.rn-resume-text b{font-size:1.05rem}.rn-resume-text small{color:var(--rn-muted,var(--muted));font-size:.85rem}
+.rns-catalog-continue .rn-resume-go{flex:none;text-decoration:none}
+/* 入口頁目錄：寫過的副本 */
+.rns-catalog li.rn-has-note{box-shadow:inset 3px 0 0 var(--rn-focus,var(--accent))}
+.rns-catalog .rn-note-meta{display:block;font-size:.78rem;font-weight:500;color:var(--rn-muted,var(--muted));line-height:1.35}
+.rns-catalog .rn-note-pick[hidden]{display:none}
+.rns-catalog.rn-mine-on .rn-timeline-cat{display:none!important}
+.rn-mine-list[hidden]{display:none}
+.rn-mine-list .rn-np-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:2px 16px}
+.rn-mine-foot{margin:10px 0 2px}
+/* 筆記清單列（入口頁「我的筆記」與懸浮面板共用） */
+.rn-np-list{list-style:none;margin:0;padding:0}
+.rn-np-row{display:grid;grid-template-columns:3.4em minmax(0,1fr) auto;align-items:center;gap:10px;min-height:48px;box-sizing:border-box;padding:6px 10px;border-radius:8px;color:var(--rn-text,var(--fg));text-decoration:none}
+.rn-np-row:hover{background:var(--rn-tab-hover,color-mix(in srgb,var(--fg) 9%,transparent))}
+.rn-np-row:focus-visible{outline:2px solid var(--rn-text,var(--fg));outline-offset:-2px}
+.rn-np-row.is-current{background:var(--rn-action-tint,var(--panel));box-shadow:inset 3px 0 0 var(--rn-focus,var(--accent))}
+.rn-np-code{font:700 .8rem/1 "Chakra Petch",ui-monospace,monospace;color:var(--rn-focus,var(--accent))}
+.rn-np-txt{min-width:0}.rn-np-txt b{display:block;font-weight:700;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rn-np-txt small{display:block;color:var(--rn-muted,var(--muted));font-size:.8rem;line-height:1.3}
+.rn-np-tag{font-size:.75rem;padding:1px 8px;border-radius:999px;border:1px solid var(--rn-tab-line,var(--line));color:var(--rn-muted,var(--muted));white-space:nowrap}
+/* 懸浮「我的筆記」面板 */
+.rn-np{position:fixed;z-index:62;top:var(--rn-nav-height,64px);right:0;bottom:0;width:min(380px,100vw);box-sizing:border-box;display:flex;flex-direction:column;background:var(--rn-surface,var(--panel));color:var(--rn-text,var(--fg));border-left:1px solid var(--rn-border,var(--line));box-shadow:-12px 0 32px rgb(0 0 0/.3)}
+.rn-np[hidden],.rn-np-scrim[hidden],.rn-np-search[hidden]{display:none}
+.rn-np-head{display:flex;align-items:center;gap:8px;padding:12px 12px 8px 16px}
+.rn-np-head h2{flex:1;margin:0;font-size:var(--rn-section-type,20px)}
+.rn-np-count{color:var(--rn-muted,var(--muted));font-size:.85rem;font-weight:650}
+.rn-np-close{width:40px;height:40px;display:grid;place-items:center;font:inherit;border-radius:var(--rn-radius-control,7px);border:1px solid var(--rn-tab-line,var(--line));background:transparent;color:inherit;cursor:pointer}
+.rn-np-close:hover{background:var(--rn-tab-hover)}.rn-np-close:focus-visible{outline:2px solid var(--rn-text,var(--fg));outline-offset:2px}
+.rn-np-search{margin:0 16px 8px;min-height:40px;box-sizing:border-box;padding:6px 10px;font:inherit;border-radius:var(--rn-radius-control,7px);border:1px solid var(--rn-tab-line,var(--line));background:transparent;color:inherit}
+.rn-np-body{flex:1;overflow:auto;overscroll-behavior:contain;padding:0 8px 8px}
+.rn-np-sec{margin:8px 10px 4px;font-size:.75rem;font-weight:700;letter-spacing:.04em;color:var(--rn-muted,var(--muted))}
+.rn-np-empty{margin:8px 10px;color:var(--rn-muted,var(--muted))}
+.rn-np-foot{display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--rn-border,var(--line))}
+.rn-np-foot a{flex:1;justify-content:center;text-decoration:none}
+body a.rns-rail[aria-expanded="true"]{background:var(--rn-tab-on-bg);border-color:var(--rn-tab-on-bg);color:var(--rn-tab-on-fg)}
+.rn-np-scrim{display:none}
+@media(max-width:650px){
+ .rn-np{top:auto;left:0;width:auto;height:76dvh;border-left:0;border-top:1px solid var(--rn-border,var(--line));border-radius:14px 14px 0 0;box-shadow:0 -12px 32px rgb(0 0 0/.45)}
+ .rn-np-scrim{display:block;position:fixed;inset:0;z-index:61;background:rgb(0 0 0/.45)}
+ .rn-np-row{min-height:52px}.rn-np-close{width:44px;height:44px}.rn-np-search{min-height:44px}
+}
+/* 筆記頁起步提示（取代「尚未編輯」那段說明） */
+.rn-start-hint{margin:0 0 10px;padding:8px 12px;border-left:3px solid var(--rn-focus,var(--accent));border-radius:0 8px 8px 0;background:var(--rn-action-tint,var(--panel));color:var(--rn-text,var(--fg));font-size:15px}
+.rn-start-hint[hidden]{display:none}
+body.rn-has-start-hint .blanknote,body.rn-setup-pending .blanknote{display:none}
 </style><script>
 (function(){
 var P=[{"k": "m1sb-", "h": "m1s.html", "c": "M1S", "n": "黑貓", "id": "m1s"}, {"k": "m2sb-", "h": "m2s.html", "c": "M2S", "n": "蜂蜂小甜心", "id": "m2s"}, {"k": "m3sb-", "h": "m3s.html", "c": "M3S", "n": "野蠻炸彈", "id": "m3s"}, {"k": "m4sb-", "h": "m4s.html", "c": "M4S", "n": "狡雷", "id": "m4s"}, {"k": "m5sb-", "h": "m5s.html", "c": "M5S", "n": "青蛙舞者", "id": "m5s"}, {"k": "m6sb-", "h": "m6s.html", "c": "M6S", "n": "糖彩狂潮", "id": "m6s"}, {"k": "m7sb-", "h": "m7s.html", "c": "M7S", "n": "野蠻憎惡", "id": "m7s"}, {"k": "m8sb-", "h": "m8s-blank.html", "c": "M8S", "n": "呼嘯之劍", "id": "m8s"}, {"k": "m9sb-", "h": "m9s.html", "c": "M9S", "n": "致命美人", "id": "m9s"}, {"k": "m10sb-", "h": "m10s.html", "c": "M10S", "n": "極限兄弟", "id": "m10s"}, {"k": "m11sb-", "h": "m11s.html", "c": "M11S", "n": "霸王", "id": "m11s"}, {"k": "m12sb-", "h": "m12s.html", "c": "M12S", "n": "林德布魯姆", "id": "m12s"}, {"k": "valigarmanda-exb-", "h": "valigarmanda-ex.html", "c": "EX", "n": "極 艷翼蛇鳥殲滅戰", "id": "valigarmanda-ex"}, {"k": "zoraal-ja-exb-", "h": "zoraal-ja-ex.html", "c": "EX", "n": "極 佐拉加殲滅戰", "id": "zoraal-ja-ex"}, {"k": "queen-eternal-exb-", "h": "queen-eternal-ex.html", "c": "EX", "n": "極 永恆女王殲滅戰", "id": "queen-eternal-ex"}, {"k": "zelenia-exb-", "h": "zelenia-ex.html", "c": "EX", "n": "極 澤蓮尼亞殲滅戰", "id": "zelenia-ex"}, {"k": "necronxb-", "h": "necronx.html", "c": "EX", "n": "極永恆黑暗", "id": "necronx"}, {"k": "necronempty-", "h": "necronx-blank.html", "c": "EX", "n": "極永恆黑暗", "id": "necronx"}, {"k": "seiryuun-", "h": "seiryu-un.html", "c": "幻", "n": "青龍征魂戰", "id": "seiryu-un"}, {"k": "cloudofdarknesschaotic-", "h": "cloud-of-darkness-chaotic.html", "c": "滅", "n": "黑暗之雲激鬥戰", "id": "cloud-of-darkness-chaotic"}, {"k": "forkedtowerblood-", "h": "forked-tower-blood.html", "c": "力之塔", "n": "兩歧塔・新月島", "id": "forked-tower-blood"}, {"k": "ucobb-", "h": "ucob.html", "c": "UCOB", "n": "絕巴哈", "id": "ucob"}, {"k": "uwub-", "h": "uwu.html", "c": "UWU", "n": "絕神兵", "id": "uwu"}, {"k": "teab-", "h": "tea-blank.html", "c": "TEA", "n": "絕亞歷山大", "id": "tea"}, {"k": "dsrb-", "h": "dsr.html", "c": "DSR", "n": "絕龍詩", "id": "dsr"}, {"k": "topb-", "h": "top.html", "c": "TOP", "n": "絕歐米茄", "id": "top"}, {"k": "frub-", "h": "fru.html", "c": "FRU", "n": "絕伊甸", "id": "fru"}, {"k": "dmub-", "h": "dmu.html", "c": "DMU", "n": "Dancing Mad（國際服 7.51）", "id": "dmu"}, {"k": "m8s-", "h": "m8s.html", "c": "M8S", "n": "呼嘯之劍（版主筆記）", "id": "m8s"}, {"k": "tea-", "h": "tea.html", "c": "TEA", "n": "絕亞歷山大（版主筆記）", "id": "tea"}];
@@ -6989,7 +7221,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 function ago(t){if(!t)return '';var d=(Date.now()-t)/1000;return d<90?'剛剛':d<3600?Math.round(d/60)+' 分鐘前':d<86400?Math.round(d/3600)+' 小時前':Math.round(d/86400)+' 天前'}
 var SL={mt:'MT',st:'ST',h1:'H1',h2:'H2',d1:'D1',d2:'D2',d3:'D3',d4:'D4',team:'全隊'};
 function mine(){var out=[],owner=g("rn-note-sync-owner");if(owner&&resumeScope()!=="acct:"+owner)return out;P.forEach(function(p){var c=null;try{c=JSON.parse(g(p.k+'custom')||'null')}catch(e){}
-  var tpl=g(p.k+'tpl');var n=c?Object.keys(c.rows||{}).length+Object.keys(c.press||{}).length:0,m=c?Object.keys(c.notes||{}).length:0,o=c?Object.keys(c.pos||{}).length+Object.keys(c.tags||{}).length+(c.strat?1:0):0;
+  var tpl=g(p.k+'tpl');var n=c?Object.keys(c.rows||{}).length+Object.keys(c.press||{}).length:0,m=c?Object.keys(c.notes||{}).length:0,o=c?Object.keys(c.pos||{}).length+Object.keys(c.tags||{}).length+Object.keys(c.party||{}).length+(c.strat?1:0):0;
   if(!(n||m||o))return;   // 只有真的改過才算一份筆記；單純選底稿、開過頁面不算
   var bits=[];if(tpl==='author')bits.push('底稿：版主的版本');if(n)bits.push('改了 '+n+' 招');if(m)bits.push('筆記 '+m+' 則');if(o&&!n&&!m)bits.push('有改站位／標籤');
   out.push({p:p,t:+(g(p.k+'mt')||0),role:g(p.k+'role')||'team',bits:bits})});
@@ -7017,9 +7249,10 @@ function resumeLinks(){
   if(!host)return;
   var last=P.find(function(x){return x.h===allViews.last}),link=host.querySelector('.rn-resume-link');
   var saved=scope&&scope.startsWith('acct:')&&allViews.saved&&/^[a-f0-9]{36}$/.test(allViews.saved.id)&&typeof allViews.saved.title==='string'?allViews.saved:null;
+  if(host.classList.contains('rns-catalog-continue')){resumeStrip(host,last,saved,allViews);return;}
   if(!last&&!saved){link?.remove();return;}
   if(!link){link=document.createElement('a');link.className='rn-resume-link';host.append(link);}
-  var title='回到上次看的筆記：'+(saved?saved.title:last.n),href=saved?'note-share.html?note='+saved.id:last.h;
+  var title='回到上次看的筆記：'+(saved?saved.title:(g('rn-note-title:'+(g('rn-note-sync-owner')||'device')+':'+last.k)||last.n)),href=saved?'note-share.html?note='+saved.id:last.h;
   if(link.getAttribute('href')!==href)link.href=href;
   if(link.textContent!==title)link.textContent=title;
 }
@@ -7027,29 +7260,137 @@ function teams(){var db=null;try{db=JSON.parse(g('raid-notes-sched')||'null')}ca
   var r=[];Object.keys(db.teams).forEach(function(id){var t=db.teams[id];var m=(t.members||[]).filter(function(x){return x.uid===db.me.id})[0];if(!m)return;
     var p=P.filter(function(x){return x.id===t.raid&&!/（版主筆記）/.test(x.n)})[0];r.push({t:t,m:m,p:p,id:id})});return r}
 function fill(box){
-  var canonical=box.hasAttribute('data-rn-local-notes');
-  var ms=mine(),ts=teams(),h='';
-  h+='<div class="mn-sec"><h4><i class="ic ic-users"></i>團隊筆記</h4>';
-  if(ts.length){ts.forEach(function(x){var slot=x.m.slot==='SUB'?'替補':x.m.slot,role=/^(MT|ST|H[12]|D[1-4])$/.test(x.m.slot)?'#'+x.m.slot.toLowerCase():'';
-    h+=x.p?'<a class="mn-it" href="'+x.p.h+role+'"><span class="mn-cd">'+esc(x.p.c)+'</span><b>'+esc(x.t.name)+'</b><span class="mn-tg">'+esc(slot)+(x.m.job?' '+esc(x.m.job):'')+'</span><small>'+esc(x.p.n)+'</small></a>'
-      :'<a class="mn-it" href="sched.html"><span class="mn-cd">—</span><b>'+esc(x.t.name)+'</b><span class="mn-tg">'+esc(slot)+'</span><small>還沒選要打的副本</small></a>'});
-    h+='<p class="mn-soon">團隊共用編輯（團長排好、每人看到自己的職位）準備中，目前先連到這團要打的小抄。</p>'}
-  else h+='<p class="mn-empty">還沒加入團隊。到<a href="sched.html">團練</a>建團或用邀請連結加入，這裡就會列出來。</p>';
-  h+='</div><div class="mn-sec"><h4><i class="ic ic-user"></i>這台瀏覽器的筆記</h4>';
-  if(ms.length)(canonical?ms:ms.slice(0,12)).forEach(function(x){h+='<div class="mn-row"><a class="mn-it" href="'+x.p.h+(x.role!=='team'?'#'+x.role:'')+'"><span class="mn-cd">'+esc(x.p.c)+'</span><b>'+esc(x.p.n)+'</b><span class="mn-tg">'+(SL[x.role]||'全隊')+'</span><small>'+esc(x.bits.join('・'))+(x.t?'・'+ago(x.t):'')+'</small></a>'+(canonical?'':'<button type="button" class="mn-del" data-del="'+x.p.k+'" title="刪除這份筆記">&times;</button>')+'</div>'});
-  else h+='<p class="mn-empty">還沒有編輯過的筆記。打開任一副本的小抄按「編輯減傷」，改過的就會出現在這裡（常用的排前面）。</p>';
-  if(!canonical)h+='<p class="mn-soon">按 &times; 可以刪除；未啟用同步時，筆記只存在這台瀏覽器。'+(new URLSearchParams(location.search).has("demo")||location.pathname.endsWith("/m8s-tour.html")?"":' <button type="button" data-note-sync-open>筆記同步</button>')+'</p>';
-  h+='</div>';
+  if(box.hasAttribute('data-rn-local-notes')){
+    box.querySelectorAll('[data-rn-device-note]').forEach(function(row){row.remove()});
+    mine().forEach(function(x){
+
+      if(!window.RaidNoteDeviceLibraryRow)return;
+      var url=x.p.h+(x.role!=='team'&&Object.hasOwn(SL,x.role)?'#'+x.role:'');
+      box.append(window.RaidNoteDeviceLibraryRow({key:x.p.k,title:x.p.n,duty:x.p.c,url:url,meta:[SL[x.role]||'全隊',x.t?ago(x.t):''].filter(Boolean).join(' · ')}));
+    });
+    var empty=box.parentElement.querySelector('.rns-library-empty');if(empty)empty.hidden=box.childElementCount>0||box.getAttribute('aria-busy')==='true';
+    return;
+  }
+  // 首頁：一份清單（跟「我的筆記」頁同一批本機原稿、同樣的自訂名稱），刪除、改名都到「我的筆記」頁做
+  var ms=mine(),ts=teams(),rows='',h,demo=new URLSearchParams(location.search).has("demo")||location.pathname.endsWith("/m8s-tour.html");
+  var owner=g('rn-note-sync-owner')||'device';
+  ms.slice(0,5).forEach(function(x){
+    rows+='<li><a class="mn-it" href="'+x.p.h+(x.role!=='team'&&Object.hasOwn(SL,x.role)?'#'+x.role:'')+'"><span class="mn-cd">'+esc(x.p.c)+'</span><b>'+esc(g('rn-note-title:'+owner+':'+x.p.k)||x.p.n)+'</b><span class="mn-tg">'+(SL[x.role]||'全隊')+'</span><small>'+esc(x.bits.join('・'))+(x.t?'・'+ago(x.t):'')+'</small></a></li>'});
+  ts.forEach(function(x){if(!x.p)return;var slot=x.m.slot==='SUB'?'替補':x.m.slot,role=/^(MT|ST|H[12]|D[1-4])$/.test(x.m.slot)?'#'+x.m.slot.toLowerCase():'';
+    rows+='<li><a class="mn-it" href="'+x.p.h+role+'"><span class="mn-cd">'+esc(x.p.c)+'</span><b>'+esc(x.p.n)+'</b><span class="mn-tg">'+esc(slot)+(x.m.job?' '+esc(x.m.job):'')+'</span><small>固定團「'+esc(x.t.name)+'」要打的副本</small></a></li>'});
+  if(!rows)h='<div class="mn-sec mn-one"><p class="mn-empty">還沒有筆記。</p><div class="mn-foot"><a class="mn-go" href="timeline-notes.html">選副本開始寫</a></div></div>';
+  else h='<div class="mn-sec mn-one"><ul class="mn-list">'+rows+'</ul><div class="mn-foot"><a class="mn-go" href="note-share.html?mine=1">全部筆記</a>'+(demo?'':'<button type="button" data-note-sync-open>筆記同步</button>')+'</div></div>';
   box.innerHTML=h}
 function del(k){try{Object.keys(localStorage).filter(function(x){return x.indexOf(k)===0}).forEach(function(x){localStorage.removeItem(x)})}catch(e){}
   try{var q=indexedDB.open('raid-notes',1);q.onsuccess=function(){try{q.result.transaction('imgs','readwrite').objectStore('imgs').delete(k+'img')}catch(e){}}}catch(e){}}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.mn-del');if(!b)return;e.preventDefault();e.stopPropagation();
   if(!b.classList.contains('arm')){document.querySelectorAll('.mn-del.arm').forEach(function(x){x.classList.remove('arm');x.innerHTML='&times;'});b.classList.add('arm');b.textContent='確定刪除？';return}
   del(b.dataset.del);dispatchEvent(new CustomEvent("rn-note-delete",{detail:b.dataset.del}));all();if(location.pathname.indexOf(P.filter(function(p){return p.k===b.dataset.del})[0].h)>=0)location.reload()},true);
-function all(){document.querySelectorAll('.mn-body').forEach(fill);resumeLinks()}
+// 副本選單與時間軸筆記入口：自己編輯過的副本加「已編輯」，沒編輯的不另外標
+function markEdited(){var ed={};mine().forEach(function(x){ed[x.p.h]=1});
+  document.querySelectorAll('.gn-lk a,.lk a').forEach(function(a){if(a.closest('.rns-catalog'))return;var h=(a.getAttribute('href')||'').split('#')[0],on=!!ed[h],tag=a.parentElement.querySelector('.rn-edited[data-for="'+h+'"]');
+    if(on&&!tag){tag=document.createElement('span');tag.className='rn-edited';tag.dataset.for=h;tag.textContent='已編輯';a.after(tag)}else if(!on&&tag)tag.remove()})}
+
+function titleOf(p){return g('rn-note-title:'+(g('rn-note-sync-owner')||'device')+':'+p.k)||p.n}
+function full(p){var t=titleOf(p);return t.indexOf(p.c)===0?t:p.c+' '+t}
+function metaOf(x){return x.bits.filter(function(b){return b.indexOf('底稿')!==0}).concat(x.t?[ago(x.t)]:[]).join('・')}
+function mk(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+// 入口頁「繼續上次」：一條橫條，右邊一個按鈕
+function resumeStrip(host,last,saved,views){
+  if(!last&&!saved){if(host.firstChild)host.replaceChildren();return}
+  var href=saved?'note-share.html?note='+saved.id:last.h,name=saved?saved.title:full(last);
+  var meta=saved?'收藏':[SL[g(last.k+'role')||'team']||'全隊',views.views&&views.views[last.h]?ago(views.views[last.h]):''].filter(Boolean).join('・');
+  var box=host.querySelector('.rn-resume-strip');
+  if(!box){box=mk('div','rn-resume-strip');var t=mk('p','rn-resume-text');t.append(mk('span','rn-resume-k','繼續上次'),mk('b'),mk('small'));
+    var go=mk('a','rn-ui-button rn-ui-primary rn-resume-go','繼續');box.append(t,go);host.replaceChildren(box)}
+  box.querySelector('b').textContent=name;box.querySelector('small').textContent=meta;
+  var go=box.querySelector('a');if(go.getAttribute('href')!==href)go.href=href;go.setAttribute('aria-label','繼續上次：'+name);
+}
+function noteRow(x,cur){var a=mk('a','rn-np-row'+(cur?' is-current':''));a.href=x.p.h+(x.role!=='team'&&Object.hasOwn(SL,x.role)?'#'+x.role:'');
+  if(cur)a.setAttribute('aria-current','page');
+  var txt=mk('span','rn-np-txt');txt.append(mk('b',null,titleOf(x.p)),mk('small',null,metaOf(x)));
+  a.append(mk('span','rn-np-code',x.p.c),txt,mk('span','rn-np-tag',SL[x.role]||'全隊'));return a}
+// 入口頁目錄（3B）：寫過的副本直接標進度；分類頁籤最後多一個「我的筆記」
+function enhanceCatalog(){
+  var cat=document.querySelector('.rns-catalog'),f=cat&&cat.querySelector('.rns-catalog-filters');if(!f)return;
+  var ms=mine(),by={};ms.forEach(function(x){by[x.p.h]=x});
+  cat.querySelectorAll('.rn-edited').forEach(function(t){t.remove()}); // 從頂欄面板複製來的小標籤；這裡改用進度文字
+  cat.querySelectorAll('.rn-timeline-cat li').forEach(function(li){
+    var a=li.querySelector('.gn-lk a,.lk a'),h=a&&(a.getAttribute('href')||'').split('#')[0],x=by[h],m=li.querySelector('.rn-note-meta');
+    li.classList.toggle('rn-has-note',!!x);
+    if(x){if(!m){m=mk('small','rn-note-meta');(li.querySelector('.gn-nm,.nm')||a.parentElement).append(m)}var t=metaOf(x);if(m.textContent!==t)m.textContent=t}else if(m)m.remove();
+    if(!li.querySelector('[data-note-pick]')){var slot=mk('span','rn-note-pick');slot.dataset.notePick='';slot.hidden=true;li.append(slot)} // 預留：之後「選哪一份／新增一份」
+  });
+  var tab=f.querySelector('.rn-mine-tab'),list=cat.querySelector('.rn-mine-list');
+  if(!ms.length){if(tab){if(tab.getAttribute('aria-pressed')==='true'){var first=f.querySelector('button');first&&first.click()}tab.remove();list&&list.remove()}return}
+  if(!tab){
+    tab=mk('button','rn-ui-button rn-ui-secondary rn-mine-tab');tab.type='button';tab.setAttribute('aria-pressed','false');f.append(tab);
+    list=mk('div','rn-mine-list');list.hidden=true;f.after(list);
+    tab.addEventListener('click',function(){if(tab.getAttribute('aria-pressed')==='true')return;
+      f.querySelectorAll('button:not(.rn-mine-tab)').forEach(function(b){b.setAttribute('aria-pressed','false')});
+      tab.setAttribute('aria-pressed','true');cat.classList.add('rn-mine-on');list.hidden=false});
+    f.querySelectorAll('button:not(.rn-mine-tab)').forEach(function(b){b.addEventListener('click',function(){tab.setAttribute('aria-pressed','false');cat.classList.remove('rn-mine-on');list.hidden=true},true)});
+  }
+  tab.textContent='我的筆記 '+ms.length;tab.setAttribute('aria-label','我的筆記，'+ms.length+' 份');
+  var ul=mk('ul','rn-np-list');ms.forEach(function(x){var li=mk('li');li.append(noteRow(x));ul.append(li)});
+  var foot=mk('div','rn-mine-foot'),all=mk('a','rn-ui-button rn-ui-secondary','管理全部筆記');all.href='note-share.html?mine=1';foot.append(all);
+  list.replaceChildren(ul,foot);
+}
+// 右側懸浮「我的筆記」：展開成快速切換面板（只列這台瀏覽器的筆記；沒有 JS 時仍是連到我的筆記頁的連結）
+var panel=null;
+function notesPanel(){
+  var btn=document.querySelector('a.rns-rail');if(!btn||btn.dataset.rnPanel)return;btn.dataset.rnPanel='1';
+  var here=location.pathname.split('/').pop();
+  panel=mk('aside','rn-np');panel.id='rnNotesPanel';panel.hidden=true;panel.setAttribute('role','dialog');panel.setAttribute('aria-labelledby','rnNotesPanelTitle');
+  var scrim=mk('div','rn-np-scrim');scrim.hidden=true;
+  var head=mk('div','rn-np-head'),h=mk('h2',null,'我的筆記');h.id='rnNotesPanelTitle';var count=mk('span','rn-np-count');
+  var x=mk('button','rn-np-close');x.type='button';x.setAttribute('aria-label','關閉');x.innerHTML='<span aria-hidden="true">&#10005;</span>';head.append(h,count,x);
+  var search=mk('input','rn-np-search');search.type='search';search.placeholder='搜尋副本或名稱';search.setAttribute('aria-label','搜尋筆記');
+  var body=mk('div','rn-np-body'),foot=mk('div','rn-np-foot');
+  var nw=mk('a','rn-ui-button rn-ui-secondary','開新筆記');nw.href='timeline-notes.html';var mg=mk('a','rn-ui-button rn-ui-secondary','管理全部筆記');mg.href='note-share.html?mine=1';foot.append(nw,mg);
+  panel.append(head,search,body,foot);document.body.append(scrim,panel);
+  btn.setAttribute('role','button');btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-controls','rnNotesPanel');
+  function draw(){
+    var ms=mine(),q=search.value.trim().toLowerCase();count.textContent=ms.length+' 份';search.hidden=ms.length<=8;if(search.hidden)q='';
+    body.replaceChildren();
+    if(!ms.length){body.append(mk('p','rn-np-empty','還沒有筆記。'));return}
+    var cur=ms.filter(function(x){return x.p.h===here}),rest=ms.filter(function(x){return x.p.h!==here||q}).filter(function(x){return !q||(x.p.c+' '+titleOf(x.p)+' '+x.p.n).toLowerCase().indexOf(q)>=0});
+    function sec(label,items,isCur){if(!items.length)return;body.append(mk('h3','rn-np-sec',label));var ul=mk('ul','rn-np-list');items.forEach(function(x){var li=mk('li');li.append(noteRow(x,isCur));ul.append(li)});body.append(ul)}
+    if(q){sec('搜尋結果',rest,false);if(!rest.length)body.append(mk('p','rn-np-empty','找不到「'+search.value.trim()+'」'))}
+    else{sec('目前開著',cur,true);sec('最近編輯',rest,false)}
+  }
+  function set(on){panel.hidden=scrim.hidden=!on;btn.setAttribute('aria-expanded',String(on));
+    if(on){search.value='';draw();(search.hidden?panel.querySelector('.rn-np-row,.rn-np-foot a'):search).focus()}else btn.focus()}
+  btn.addEventListener('click',function(e){e.preventDefault();set(panel.hidden)});
+  btn.addEventListener('keydown',function(e){if(e.key===' '){e.preventDefault();set(panel.hidden)}});
+  x.onclick=scrim.onclick=function(){set(false)};search.oninput=draw;
+  panel.addEventListener('keydown',function(e){
+    if(e.key==='Escape'){e.preventDefault();set(false);return}
+    if(e.key!=='Tab'||!matchMedia('(max-width:650px)').matches)return; // 手機是全螢幕底部面板：焦點留在面板內
+    var f=[].filter.call(panel.querySelectorAll('a,button,input:not([hidden])'),function(n){return n.offsetParent});if(!f.length)return;
+    if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&document.activeElement===f[f.length-1]){e.preventDefault();f[0].focus()}});
+  panel.redraw=draw;
+}
+// 筆記頁：還沒排過時，在時間軸上方的工具列下放一行起步提示
+function startHint(){
+  var eb=document.getElementById('edit-btn'),entry=document.querySelector('.rn-edit-entry'),here=location.pathname.split('/').pop(),p=P.find(function(x){return x.h===here});
+  if(!eb||!entry||!p||!document.querySelector('.blanknote'))return;
+  var c=null;try{c=JSON.parse(g(p.k+'custom')||'null')}catch(e){}
+  var used=c&&['rows','press','notes','pos','tags','party'].some(function(k){return c[k]&&Object.keys(c[k]).length})||c&&c.strat;
+  // 「開始前先設定／要從哪一版開始」還沒選時，那張卡就是第一步：不再疊一行提示和「尚未編輯」說明
+  var setup=document.getElementById('setup'),pending=!!(setup&&!setup.classList.contains('mini')&&setup.offsetParent);
+  document.body.classList.toggle('rn-setup-pending',pending&&!used);
+  var show=!used&&!pending&&g(p.k+'tpl')!=='author'&&eb.getAttribute('aria-pressed')!=='true',hint=document.getElementById('rn-start-hint');
+  if(show&&!hint){hint=mk('p','rn-start-hint','還沒排減傷。先按「編輯減傷」，從第一招開始填。');hint.id='rn-start-hint';entry.after(hint)}
+  if(hint)hint.hidden=!show;document.body.classList.toggle('rn-has-start-hint',show);
+  if(!eb.dataset.rnHint){eb.dataset.rnHint='1';new MutationObserver(startHint).observe(eb,{attributes:true,attributeFilter:['aria-pressed']});
+    if(setup)new MutationObserver(startHint).observe(setup,{attributes:true,attributeFilter:['class','hidden','style']})}
+}
+function all(){document.querySelectorAll('.mn-body,[data-rn-local-notes]').forEach(fill);resumeLinks();markEdited();if(typeof document.querySelector!=='function')return;enhanceCatalog();notesPanel();if(panel&&!panel.hidden)panel.redraw();startHint()}
 recordNote();all();
 addEventListener('pageshow',all);addEventListener('storage',all);addEventListener('rn-user-changed',all);
 addEventListener('rn-notes-changed',all);addEventListener('rn-notes-synced',all);addEventListener('rn-shelf-ready',all);
+if(document.readyState!=='complete')addEventListener('load',all);
 })();
 </script><script>
 (function(){
