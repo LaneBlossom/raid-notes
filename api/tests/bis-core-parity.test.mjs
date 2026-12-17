@@ -3,8 +3,13 @@
 // Covers every duty x job x built-in reference set (sync, materia, food, GCD, single-hit estimate, rates, tier steps,
 // item sources, build codes, relic allocation), the GCD route for 3 jobs x 3 targets (reached / already met /
 // out of reach), and the formatted strings the pages show.
+// The results are also checked against api/tests/fixtures/bis-v1-golden.json: hashes of what v1 gave before it
+// started loading bis-core.js. Once v1 calls the core, v1 and core agree by construction; the frozen answers are what
+// still catches a change to the calculations. `node api/tests/bis-core-parity.test.mjs --freeze` rewrites the file:
+// do that only for a deliberate calculation change, and say so in the commit.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {runInNewContext} from 'node:vm';
 
 const root=new URL('../../',import.meta.url);
@@ -63,7 +68,12 @@ const v1=loadV1(),core=loadCore();
 // Objects come from two VM realms; compare their JSON. Numbers are compared exactly.
 const json=x=>JSON.stringify(x,(k,v)=>v===Infinity?'Infinity':v===-Infinity?'-Infinity':Number.isNaN(v)?'NaN':v instanceof Map?[...v]:v instanceof Set?[...v]:v);
 const diffs=[];let checks=0;
-function same(label,a,b){checks++;const x=json(a),y=json(b);if(x!==y&&diffs.length<20)diffs.push(label+'\n   v1:   '+String(x).slice(0,400)+'\n   core: '+String(y).slice(0,400));else if(x!==y)diffs.push(label);}
+// Frozen answers: one hash per group of checks (a duty/job, or one reference set of it).
+const goldenFile=new URL('api/tests/fixtures/bis-v1-golden.json',root),freeze=process.argv.includes('--freeze');
+const groupOf=label=>(/^\S+\/\S+ set \d+/.exec(label)||/^\S+\/\S+/.exec(label)||[label.split(' ')[0]])[0];
+const hashes={v1:new Map(),core:new Map()};
+const feed=(side,label,x)=>{const g=groupOf(label);let h=hashes[side].get(g);if(!h)hashes[side].set(g,h=createHash('sha256'));h.update(label+'\u0000'+x+'\u0001');};
+function same(label,a,b){checks++;const x=json(a),y=json(b);feed('v1',label,x);feed('core',label,y);if(x!==y&&diffs.length<20)diffs.push(label+'\n   v1:   '+String(x).slice(0,400)+'\n   core: '+String(y).slice(0,400));else if(x!==y)diffs.push(label);}
 const piecesSummary=p=>Object.fromEntries(Object.entries(p||{}).map(([k,r])=>[k,{id:r.gear?.id,il:r.gear?.il,relic:r.gear?.relicConfig||null,melds:(r.melds||[]).map(Number),choice:r.choice||''}]));
 const routeSummary=r=>!r?null:r.error?{error:r.error}:{reached:r.reached,target:r.target,start:r.start&&{gcd:r.start.gcd,score:r.start.score},metrics:r.metrics&&{gcd:r.metrics.gcd,score:r.metrics.score},
  fastest:r.fastest,slowest:r.slowest,stuck:r.stuck,maxLevel:r.maxLevel,pieces:r.pieces&&piecesSummary(r.pieces),
@@ -187,5 +197,19 @@ for(const n of [50,259,1400,1234])same('ratePct '+n,v1.ratePct(n),core.ratePct(n
  for(const id of stoneIds)same('gcdGemName '+id,v1.gcdGemName(id),c.gcdGemName(id));
 }
 
+const digest=m=>Object.fromEntries([...m].map(([g,h])=>[g,h.digest('hex').slice(0,16)]));
+const got={v1:digest(hashes.v1),core:digest(hashes.core)};
+if(freeze){
+ if(diffs.length){console.error('Not freezing: v1 and bis-core.js differ ('+diffs.length+' checks).');process.exit(1);}
+ writeFileSync(goldenFile,JSON.stringify({note:'Hashes of the BiS results of bis-check.html v1 before it loaded bis-core.js; see bis-core-parity.test.mjs.',checks,groups:got.v1},null,1)+'\n');
+ console.log('Froze '+Object.keys(got.v1).length+' groups ('+checks+' checks) into '+goldenFile.pathname);process.exit(0);
+}
+const golden=JSON.parse(readFileSync(goldenFile,'utf8'));
+for(const side of ['v1','core']){
+ const off=Object.keys(golden.groups).filter(g=>got[side][g]!==golden.groups[g]),extra=Object.keys(got[side]).filter(g=>!(g in golden.groups));
+ if(off.length||extra.length)diffs.push((side==='v1'?'bis-check.html':'bis-core.js')+' no longer gives the frozen answers in '+(off.length+extra.length)+' groups: '+[...off,...extra].slice(0,12).join(', ')+(off.length+extra.length>12?' ...':'')
+  +'\n   (if the change is intended, rerun with --freeze; to see which check moved, compare against the commit before it)');
+}
+if(golden.checks!==checks)diffs.push('check count '+checks+' differs from the frozen '+golden.checks);
 if(diffs.length){console.error(diffs.length+' of '+checks+' checks differ between bis-check.html and bis-core.js:\n - '+diffs.join('\n - '));process.exit(1);}
 console.log('bis-core.js matches bis-check.html: '+checks+' checks, '+duties.length+' duties x '+jobs.length+' jobs, '+sets+' reference sets, '+relicRuns+' relic allocations, '+routeRuns+' routes ('+((Date.now()-t0)/1000).toFixed(1)+' s).');
