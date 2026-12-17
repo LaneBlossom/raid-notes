@@ -75,7 +75,7 @@ r('const HINT_T={"09:13":["二二踩塔"]};','const HINT_T={"01:48":["換T"]};')
 r('k==="剛刃一閃"&&r.m.includes("・終")','false')
 import sys,json,base64
 sys.path.insert(0,D+'tea'); from figs import FIGS,FIGMAP
-FIGD={k:'data:image/jpeg;base64,'+base64.b64encode(open(D+f'tea/figimg/{k}.jpg','rb').read()).decode() for k in FIGS}
+FIGD={k:f'img/tea/fig/{k}.jpg' for k in FIGS}  # 圖檔在 img/tea/fig/（由 tea/figimg 複製），不再內嵌 base64
 a=s.index('const FIG={'); b=s.index('\n',a)+1
 s=s[:a]+'const FIG='+json.dumps(FIGD)+';\n'+s[b:]
 a=s.index('const FIGMAP=['); b=s.index('\n',a)+1

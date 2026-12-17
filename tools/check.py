@@ -12,7 +12,7 @@
 結果判定看每一項的結束碼和實際跑到的數量，不只看最後的結束碼：
 有任何失敗、逾時或一項都沒跑到，就算失敗。
 """
-import argparse, os, shutil, subprocess, sys, tempfile, time
+import argparse, os, re, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parent.parent
@@ -63,6 +63,55 @@ def site_brand_problems(pages):
     return [p.name for p in pages if not all(m in p.read_text(encoding='utf-8', errors='replace') for m in BRAND_MARKERS)]
 
 
+# 內嵌圖片（data URI）上限。超過的圖要放成外部檔案（img/...），讓瀏覽器能快取、延後載入。
+# 點陣圖（PNG／JPEG／GIF／WebP 的 base64）一張不能超過 RASTER_DATA_LIMIT；
+# 其他 data URI（例如面板主題的 SVG 背景）一個不能超過 ANY_DATA_LIMIT。
+RASTER_DATA_LIMIT = 4 * 1024
+ANY_DATA_LIMIT = 128 * 1024
+# 暫時允許的頁面（只放寬點陣圖那一條），每一項都要寫原因；清掉後把它拿出清單。
+DATA_URI_ALLOW = {
+    'm8s.html': 'M8S 的 7 張影片截圖（每張約 46～66KB）還內嵌著，不在 2026-12-17 絕亞圖片外移的範圍；之後照 img/tea 的做法搬出去。',
+    'm8s-blank.html': '同 m8s.html。',
+    'm8s-tour.html': '同 m8s.html。',
+}
+_DATA_URI = re.compile(r'data:([a-z]+/[a-z0-9.+-]+)?((?:;[a-z0-9-]+=[^;,]*)*)(;base64)?,[A-Za-z0-9+/=%._~!$&*-]*', re.I)
+_RASTER = ('image/png', 'image/jpeg', 'image/gif', 'image/webp')
+
+
+def data_uri_problems(pages):
+    """回傳 (問題清單, 已經不需要放寬的頁面)。"""
+    problems, stale = [], []
+    for p in pages:
+        s = p.read_text(encoding='utf-8', errors='replace')
+        big_raster, huge = 0, []
+        for m in _DATA_URI.finditer(s):
+            n, kind = len(m.group(0)), (m.group(1) or '').lower()
+            if n > ANY_DATA_LIMIT:
+                huge.append(n)
+            elif kind in _RASTER and m.group(3) and n > RASTER_DATA_LIMIT:
+                big_raster += 1
+        if huge:
+            problems.append('%s：%d 個 data URI 超過 %d KB（最大 %d KB）' % (p.name, len(huge), ANY_DATA_LIMIT // 1024, max(huge) // 1024))
+        if big_raster and p.name not in DATA_URI_ALLOW:
+            problems.append('%s：%d 張內嵌點陣圖超過 %d KB，請改成外部圖檔' % (p.name, big_raster, RASTER_DATA_LIMIT // 1024))
+        if not big_raster and p.name in DATA_URI_ALLOW:
+            stale.append(p.name)
+    return problems, stale
+
+
+_IMG_REF = re.compile(r'(?<![\w/.-])(img/[A-Za-z0-9_./-]+\.(?:png|jpe?g|gif|webp|svg|ico))')
+
+
+def missing_image_problems(out, pages):
+    """頁面裡寫死的 img/... 路徑都要真的有檔案（圖片外移後，少複製一個資料夾就會破圖）。"""
+    miss = {}
+    for p in pages:
+        for ref in set(_IMG_REF.findall(p.read_text(encoding='utf-8', errors='replace'))):
+            if not (out / ref).is_file():
+                miss.setdefault(ref, p.name)
+    return ['%s（%s）' % (r, pg) for r, pg in sorted(miss.items())]
+
+
 def run_d1_schema():
     import d1_schema
     problems = d1_schema.check()
@@ -92,7 +141,20 @@ def run_build(keep):
             print('  FAIL  沒有全站 logo 或網站圖示：' + '、'.join(unbranded))
         else:
             print('  PASS  %d 頁都有全站 logo 和網站圖示' % len(pages))
-        return not missing and not unbranded
+        big, stale = data_uri_problems(pages)
+        for b in big:
+            print('  FAIL  ' + b)
+        if not big:
+            print('  PASS  沒有超過上限的內嵌圖片（點陣圖 %d KB、其他 %d KB；暫時放寬 %d 頁）'
+                  % (RASTER_DATA_LIMIT // 1024, ANY_DATA_LIMIT // 1024, len(DATA_URI_ALLOW) - len(stale)))
+        for st in stale:
+            print('  提醒  %s 已經沒有大的內嵌圖片，可以從 DATA_URI_ALLOW 拿掉' % st)
+        noimg = missing_image_problems(out, pages)
+        if noimg:
+            print('  FAIL  頁面引用的圖檔不存在：' + '、'.join(noimg[:20]) + ('…等 %d 個' % len(noimg) if len(noimg) > 20 else ''))
+        else:
+            print('  PASS  頁面引用的 img/ 圖檔都在')
+        return not missing and not unbranded and not big and not noimg
     except SystemExit as e:
         print('  FAIL  ' + str(e))
         return False

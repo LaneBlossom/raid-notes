@@ -319,18 +319,21 @@ def p4_cage():
 
 
 # ---------- P4：影片截圖與狀態圖示 ----------
-import base64 as _b64
 _TD = '/home/claude/work/tea/'
+# 圖檔在 img/tea/icons/、img/tea/fig/（由 tea/icons、tea/figimg 複製），不再內嵌 base64
+def _png_size(p):
+    b = open(p, 'rb').read(24)
+    return int.from_bytes(b[16:20], 'big'), int.from_bytes(b[20:24], 'big')
+
 def ICO(k, h=22):
-    d = _b64.b64encode(open(_TD + f'icons/{k}.png', 'rb').read()).decode()
-    return f'<img class="dbimg ico" src="data:image/png;base64,{d}" alt="" height="{h}">'
+    w0, h0 = _png_size(_TD + f'icons/{k}.png')
+    return f'<img class="dbimg ico" src="img/tea/icons/{k}.png" alt="" height="{h}" width="{round(w0 * h / h0)}" loading="lazy">'
 
 def SHOTS(items):
     """items = [(figimg 檔名, 說明)]：卡片裡直接顯示原影片截圖（點一下放大）"""
     o = []
     for k, cap in items:
-        d = _b64.b64encode(open(_TD + f'figimg/{k}.jpg', 'rb').read()).decode()
-        o.append(f'<figure class="vs"><img src="data:image/jpeg;base64,{d}" alt="影片截圖：{cap}"><figcaption>{cap}</figcaption></figure>')
+        o.append(f'<figure class="vs"><img src="img/tea/fig/{k}.jpg" alt="影片截圖：{cap}" width="800" height="450" loading="lazy"><figcaption>{cap}</figcaption></figure>')
     return '<div class="vsg">' + ''.join(o) + '</div>'
 
 VS_CSS = ('<style>.spgrid .vsg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}'
