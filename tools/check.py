@@ -17,6 +17,7 @@ from pathlib import Path
 
 SRC = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SRC / 'tools'))
+sys.path.insert(0, str(SRC))
 
 PATTERNS = ['tests-*.mjs', 'api/tests/*.test.mjs', 'api/tests/*.local.mjs', 'tools/*.test.mjs']
 EXCLUDED = {
@@ -69,11 +70,8 @@ def site_brand_problems(pages):
 RASTER_DATA_LIMIT = 4 * 1024
 ANY_DATA_LIMIT = 128 * 1024
 # 暫時允許的頁面（只放寬點陣圖那一條），每一項都要寫原因；清掉後把它拿出清單。
-DATA_URI_ALLOW = {
-    'm8s.html': 'M8S 的 7 張影片截圖（每張約 46～66KB）還內嵌著，不在 2026-12-17 絕亞圖片外移的範圍；之後照 img/tea 的做法搬出去。',
-    'm8s-blank.html': '同 m8s.html。',
-    'm8s-tour.html': '同 m8s.html。',
-}
+# 2026-12-17 M8S 的 7 張截圖搬到 img/m8s/ 之後，清單已經清空。
+DATA_URI_ALLOW = {}
 _DATA_URI = re.compile(r'data:([a-z]+/[a-z0-9.+-]+)?((?:;[a-z0-9-]+=[^;,]*)*)(;base64)?,[A-Za-z0-9+/=%._~!$&*-]*', re.I)
 _RASTER = ('image/png', 'image/jpeg', 'image/gif', 'image/webp')
 
@@ -110,6 +108,51 @@ def missing_image_problems(out, pages):
             if not (out / ref).is_file():
                 miss.setdefault(ref, p.name)
     return ['%s（%s）' % (r, pg) for r, pg in sorted(miss.items())]
+
+
+# 同一段大的內嵌樣式不要每頁各帶一份：做成共用檔，瀏覽器載一次就能重複用。
+SHARED_STYLE_LIMIT = 20 * 1024
+SHARED_STYLE_PAGES = 3
+# 暫時允許的重複樣式（用樣式開頭辨認），每一項都要寫原因。
+SHARED_STYLE_ALLOW = {
+    'html{font-size:clamp(15px,calc(10px + .45vw),18px)}': '固定團／個人設定／BiS 頁共用的 49 KB 樣式（sched/），group-qa 正在改這一區，等那邊告一段落再做成共用檔。',
+}
+_STYLE = re.compile(r'<style[^>]*>([\s\S]*?)</style>')
+
+
+def shared_style_problems(pages):
+    seen = {}
+    for p in pages:
+        for m in _STYLE.finditer(p.read_text(encoding='utf-8', errors='replace')):
+            b = m.group(1)
+            if len(b.encode('utf-8')) >= SHARED_STYLE_LIMIT:
+                seen.setdefault(b, set()).add(p.name)
+    out = []
+    for b, names in seen.items():
+        if len(names) >= SHARED_STYLE_PAGES and not any(b.lstrip().startswith(k) for k in SHARED_STYLE_ALLOW):
+            out.append('%d KB 的同一段樣式內嵌在 %d 頁（例如 %s），開頭：%s' % (len(b.encode('utf-8')) // 1024, len(names), '、'.join(sorted(names)[:3]), b.strip()[:40]))
+    return out
+
+
+def timeline_css_problems(out, pages):
+    """時間軸頁要連到共用的 rn-timeline.css，?v= 要等於檔案內容的 hash，頁面裡不能再內嵌那段樣式。"""
+    import timeline_css
+    f = out / timeline_css.CSS_NAME
+    if not f.is_file():
+        return ['組裝輸出沒有 ' + timeline_css.CSS_NAME]
+    want = timeline_css.version(f.read_text(encoding='utf-8'))
+    probs, linked = [], 0
+    for p in pages:
+        t = p.read_text(encoding='utf-8', errors='replace')
+        if timeline_css.MARKER in t:
+            probs.append(p.name + '：還內嵌著時間軸樣式')
+        for v in re.findall(r'rn-timeline\.css\?v=([0-9a-f]+)', t):
+            linked += 1
+            if v != want:
+                probs.append('%s：rn-timeline.css?v=%s，檔案內容的版本是 %s' % (p.name, v, want))
+    if not linked:
+        probs.append('沒有任何頁面連到 ' + timeline_css.CSS_NAME)
+    return probs
 
 
 def run_d1_schema():
@@ -149,12 +192,17 @@ def run_build(keep):
                   % (RASTER_DATA_LIMIT // 1024, ANY_DATA_LIMIT // 1024, len(DATA_URI_ALLOW) - len(stale)))
         for st in stale:
             print('  提醒  %s 已經沒有大的內嵌圖片，可以從 DATA_URI_ALLOW 拿掉' % st)
+        dup = shared_style_problems(pages) + timeline_css_problems(out, pages)
+        for d in dup:
+            print('  FAIL  ' + d)
+        if not dup:
+            print('  PASS  沒有重複內嵌的大段樣式；時間軸頁都連到共用的 rn-timeline.css，版本號和內容一致')
         noimg = missing_image_problems(out, pages)
         if noimg:
             print('  FAIL  頁面引用的圖檔不存在：' + '、'.join(noimg[:20]) + ('…等 %d 個' % len(noimg) if len(noimg) > 20 else ''))
         else:
             print('  PASS  頁面引用的 img/ 圖檔都在')
-        return not missing and not unbranded and not big and not noimg
+        return not missing and not unbranded and not big and not noimg and not dup
     except SystemExit as e:
         print('  FAIL  ' + str(e))
         return False

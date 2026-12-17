@@ -355,6 +355,8 @@ if os.path.exists(R+'img/badges'): shutil.rmtree(R+'img/badges')
 shutil.copytree(W+'img/badges',R+'img/badges')
 if os.path.exists(R+'img/tea'): shutil.rmtree(R+'img/tea')  # 絕亞頁的截圖和圖示（原本內嵌 base64）
 shutil.copytree(W+'img/tea',R+'img/tea')
+if os.path.exists(R+'img/m8s'): shutil.rmtree(R+'img/m8s')  # M8S 頁「看圖」的截圖（原本內嵌 base64）
+shutil.copytree(W+'img/m8s',R+'img/m8s')
 shutil.copytree(W+'img/steak',R+'img/steak',dirs_exist_ok=True)
 if os.path.exists(R+'img/brand'): shutil.rmtree(R+'img/brand')
 shutil.copytree(W+'img/brand',R+'img/brand')
@@ -407,3 +409,7 @@ for _page in Path(R).glob("*.html"):
 # 全站用語統一成「時間軸筆記」（只改看得到的字，放最後）
 import terms
 terms.install(R)
+
+# 時間軸頁的共同樣式改成共用檔 rn-timeline.css（放最後，前面的步驟都還看得到原本的內嵌樣式）
+import timeline_css
+timeline_css.install(W, R)
