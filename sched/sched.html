@@ -1469,7 +1469,7 @@ function renderBackupAlert(){
   const google=isGoogleCredential(db.me.code),code=!!db.me.code&&!google;
   let ack=false;
   try{ack=localStorage.getItem(backupKey())==='1'}catch{}
-  $('#backupCodeAlert').hidden=google||ack;
+  $('#backupCodeAlert').hidden=!code||ack;  // 還沒有同步碼（第一次來、或用 Google 登入）時沒有東西可存，不先擋在表單前面
   $('#backupCopy').hidden=$('#backupAck').hidden=!code;
 }
 $('#backupCopy').addEventListener('click',async()=>{

@@ -7,6 +7,7 @@ main.pl{--pl-line:color-mix(in srgb,var(--line) 55%,var(--fg) 25%);--tk:#2563eb;
 .pl button:disabled{opacity:.45;cursor:default}
 .pl .hint{color:var(--muted);font-size:.8rem}
 .pl .pv{display:flex;gap:10px;align-items:center;background:color-mix(in srgb,#f59e0b 14%,transparent);border:1px solid color-mix(in srgb,#f59e0b 45%,transparent);border-radius:10px;padding:6px 12px;font-size:.82rem;margin:6px 0 12px}
+.pl #poolNotice:not([hidden]){display:block;line-height:1.6} /* 一句話含連結：照文字排，不把連結切成一欄 */
 .pl .pv button{margin-left:auto;font-size:.78rem;padding:2px 10px}
 .pl .gh{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .pl .gh h1{font-size:2rem;margin:0;line-height:1.15;color:var(--fg)!important;-webkit-text-fill-color:currentColor;background:none!important}
