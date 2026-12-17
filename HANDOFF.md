@@ -21,16 +21,18 @@
 git clone -b build-src https://github.com/LaneBlossom/raid-notes work
 git clone -b main      https://github.com/LaneBlossom/raid-notes raid-notes
 ```
-`assemble.py` 裡的 `W=`（原始檔）和 `R=`（輸出到網站 repo）路徑要改成你自己的。
+輸出資料夾一定要在指令上指定（不給會報錯）；`W` 是 `assemble.py` 所在的資料夾，不用改。
 
 ## 怎麼產生網站
 ```
 cd work
 python3 build_blank.py   # 只有改到空白筆記／小抄引擎時才需要
-python3 assemble.py      # 組裝所有頁面到 raid-notes（main）資料夾
+python3 tools/check.py   # 一鍵檢查：所有 Node 測試＋組裝一次到暫存資料夾
+python3 tools/build_site.py ../raid-notes --release   # 發布組裝：工作樹要乾淨，會寫 build-info.json
 ```
+預覽可以用 `python3 tools/build_site.py <暫存資料夾>`（不加 --release，未提交改動會記在 build-info.json）。詳見 `docs/release-and-checks.md`。
 然後到 raid-notes 資料夾 `python3 -m http.server 8765`，開 http://127.0.0.1:8765/ 預覽。
-上傳：raid-notes 資料夾 commit 後 push 到 main；work 資料夾 push 到 build-src。
+上傳：先把 work 的改動 commit 並 push 到 build-src，再用 `--release` 組裝；raid-notes 資料夾 commit 時，訊息最後一行加上組裝時印出的 `Source: build-src@<commit>`，再 push 到 main。
 
 ## 主要檔案
 | 檔案 | 用途 |

@@ -3,7 +3,8 @@ import ast, json, shutil, os, sys
 from pathlib import Path
 import gnav, titles, mywk, extra_notes
 W=str(Path(__file__).resolve().parent)+os.sep
-R=str(Path(sys.argv[1] if len(sys.argv)>1 else Path(W).parent/'raid-notes').resolve())+os.sep
+if len(sys.argv)<2: sys.exit('用法：python assemble.py <輸出資料夾>（必填；發布請用 python tools/build_site.py <輸出資料夾> --release）')
+R=str(Path(sys.argv[1]).resolve())+os.sep
 assert Path(W).resolve()!=Path(R).resolve(), '請指定獨立的組裝輸出資料夾'
 os.makedirs(R,exist_ok=True)
 head=open(W+'page_head.txt',encoding='utf8').read()

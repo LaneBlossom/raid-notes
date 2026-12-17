@@ -1,0 +1,35 @@
+# 一鍵檢查：所有不需後端服務的 Node 測試＋組裝一次到暫存資料夾。
+# 不需要任何密鑰；不部署、不寫入 main。排除的測試與原因見 tools/check.py 的 EXCLUDED。
+name: check
+
+on:
+  push:
+    branches: [build-src]
+  pull_request:
+    branches: [build-src]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'   # node:sqlite 需要 22.13 以上
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run tools/check.py
+        env:
+          PYTHONIOENCODING: utf-8
+          TZ: Asia/Taipei
+        run: python tools/check.py
