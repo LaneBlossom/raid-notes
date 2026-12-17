@@ -1,8 +1,8 @@
 /* 從備份檔還原（12/18）：只給「自己下載的備份檔」用；拿別人的筆記走分享連結。
    - 全站入口：首頁「我的筆記」區、右下「我的筆記」面板、我的筆記管理頁、時間軸筆記入口頁的「我的筆記」分頁。
      選檔 → 用檔案裡的副本代碼（code）找到副本 → 確認 → 直接存成那個副本的筆記 → 打開那一頁顯示結果。
-   - 筆記頁的次要入口：工具列「⋯ 備份與還原」（下載備份檔、從備份檔還原、復原成還原前）。
-   - 預設整份取代；取代前自動留一份（<前綴>import-undo＋IndexedDB <IMGK>-undo），打開頁面可「復原成還原前」。
+   - 筆記頁的次要入口：工具列「⋯ 備份與還原」（下載備份檔、從備份檔還原、換回還原前的筆記）。
+   - 預設整份取代；取代前自動留一份（<前綴>import-undo＋IndexedDB <IMGK>-undo），打開頁面可「換回還原前的筆記」。
    - 不進編輯模式：編輯模式中帳號同步會暫停，所以還原後一定在非編輯狀態。
    副本代碼表 window.RN_CODE_PAGES 由 rn_ui.install 組裝時產生（rn-backup-pages.js）。 */
 (()=>{
@@ -95,7 +95,7 @@ if(NOTE)note=(()=>{
     localStorage.removeItem(UNDO);await idbPut(UNDO_IMG,null).catch(()=>{});
     if(!u.setup){sessionStorage.setItem('rn-restore-undone',JSON.stringify({k:PK,at:u.at}));location.reload();return}   // 回到還沒設定過的空白頁：重新整理，讓「開始前先設定一下」回來
     applyAssign();render();leaveEditing();
-    result(['已回到還原前的樣子（'+u.at+'）。'],false);refreshMenu();
+    result(['已換回還原前的筆記（'+u.at+'）。'],false);refreshMenu();
   }
   function setupDone(){
     // 備份帶了職業，就不用再問「開始前先設定一下」；「尚未編輯」那句也不對了
@@ -134,7 +134,7 @@ if(NOTE)note=(()=>{
     bar?.remove();bar=mk('div','rnb-result');bar.setAttribute('role','status');
     const txt=mk('p');txt.append(mk('b',null,'✓ '),document.createTextNode(lines[0]));if(lines[1])txt.append(mk('small',null,lines[1]));
     const acts=mk('div','rnb-acts');
-    if(canUndo&&undoInfo())acts.append(button('復原成還原前',undo,'rnb-btn'));
+    if(canUndo&&undoInfo())acts.append(button('換回還原前的筆記',undo,'rnb-btn'));
     acts.append(button('關閉',()=>{bar.remove();bar=null},'rnb-btn rnb-quiet'));
     bar.append(txt,acts);
     (share.closest('section')||share.parentElement).after(bar);bar.scrollIntoView({block:'nearest'});
@@ -163,7 +163,7 @@ if(NOTE)note=(()=>{
     if(now.length){
       const w=mk('div','rnb-warn');
       w.append(mk('h3',null,'⚠ 這頁已經有筆記'),mk('p',null,'目前：'+now.join('、')+'。'),
-        mk('p',null,'還原後這頁會換成備份裡的內容。還原前會自動留一份目前的筆記，之後可以按「復原成還原前」回來。'),
+        mk('p',null,'還原後這頁會換成備份裡的內容。還原前會自動留一份目前的筆記，之後可以按「換回還原前的筆記」回來。'),
         button('先下載目前的內容',()=>download(custom,NIMG,'_還原前'),'rnb-link'));
       d.append(w);
     }else d.append(mk('p','rnb-muted','這頁目前沒有筆記，還原後就是這份備份的內容。'));
@@ -196,7 +196,7 @@ if(NOTE)note=(()=>{
     menu.textContent='';
     menu.append(item('下載備份檔','減傷、職業、筆記、圖片、標籤全部',()=>download()),
       item('從備份檔還原…','選 .json 檔，還原前會先讓你確認',()=>fi.click()));
-    const u=undoInfo();if(u)menu.append(item('復原成還原前','回到 '+u.at+' 還原前的樣子',undo));
+    const u=undoInfo();if(u)menu.append(item('換回還原前的筆記','回到 '+u.at+' 還原前的樣子',undo));
   }
   const items=()=>[...menu.querySelectorAll('[role=menuitem]')];
   function toggle(on){
@@ -214,7 +214,7 @@ if(NOTE)note=(()=>{
   wrap.append(mb,fi);share.after(wrap);refreshMenu();
 
   try{const r=JSON.parse(sessionStorage.getItem('rn-restore-undone')||'null');
-    if(r&&r.k===PK){sessionStorage.removeItem('rn-restore-undone');result(['已回到還原前的樣子（'+r.at+'）。'],false)}}catch(e){}
+    if(r&&r.k===PK){sessionStorage.removeItem('rn-restore-undone');result(['已換回還原前的筆記（'+r.at+'）。'],false)}}catch(e){}
   // 從全站入口過來：內容已經存好，這裡只顯示結果
   try{const r=JSON.parse(sessionStorage.getItem('rn-restore-result')||'null');
     if(r&&r.k===PK){sessionStorage.removeItem('rn-restore-result');ready().then(()=>{if(count(custom.party))setupDone();done(r.file)})}}catch(e){}
@@ -235,7 +235,7 @@ function choose(j,t,file){
   if(cur.length){
     const w=mk('div','rnb-warn');
     w.append(mk('h3',null,'⚠ 這個副本已經有筆記'),mk('p',null,'目前：'+cur.join('、')+'。'),
-      mk('p',null,'還原後會換成備份裡的內容。還原前會自動留一份目前的筆記，打開頁面後可以按「復原成還原前」回來。'));
+      mk('p',null,'還原後會換成備份裡的內容。還原前會自動留一份目前的筆記，打開頁面後可以按「換回還原前的筆記」回來。'));
     d.append(w);
   }else d.append(mk('p','rnb-muted','這個副本目前沒有筆記，還原後就是這份備份的內容。'));
   const st=mk('p','rnb-err');st.setAttribute('role','alert');

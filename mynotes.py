@@ -1,6 +1,6 @@
 """上方選單「我的筆記」＋編輯模式的復原／放棄。
 - 我的筆記：列出這台瀏覽器編輯過的小抄（個人筆記），和你加入的團隊（哪一團、打哪本、你的職位）。
-- 編輯：每次改動自動存；加「↶ 復原」「放棄這次編輯」，Ctrl+Z 也能復原。"""
+- 編輯：每次改動自動存；加「↶ 上一步」「放棄這次編輯」，Ctrl+Z 也能復原。"""
 import json
 import gnav
 from pathlib import Path
@@ -399,7 +399,7 @@ saveCustom=function(){var nx=JSON.stringify(custom);if(!muted&&nx!==cur){stack.p
   if(PFX){try{localStorage.setItem(PFX+"mt",Date.now())}catch(e){}}dispatchEvent(new Event("rn-notes-changed"));ui()};
 var bx=document.querySelector("#edbar .edbtns"),dn=document.getElementById("ed-done");
 var w=document.createElement("span");w.className="edhist";
-var u=document.createElement("button");u.type="button";u.textContent="↶ 復原";u.title="復原上一步（Ctrl+Z）";
+var u=document.createElement("button");u.type="button";u.textContent="↶ 上一步";u.title="取消剛才的一個修改（Ctrl+Z）";
 var d=document.createElement("button");d.type="button";d.textContent="放棄這次編輯";
 w.append(u,d);
 function editGroup(label,items,cls){
@@ -416,7 +416,7 @@ bx.append(
 );bx.classList.add("rn-ed-groups");
 var editorText=document.querySelector("#edbar .edtxt");
 if(editorText)for(var child of editorText.childNodes)if(child.nodeType===Node.TEXT_NODE)child.textContent=child.textContent.replace("改動只存在你自己的瀏覽器。","改動會先存到這台瀏覽器。");
-var tip=document.createElement("small");tip.style.cssText="display:block;margin-top:4px;color:var(--muted)";tip.textContent="每改一格都會自動存。改錯按「↶ 復原」，整個不要按「放棄這次編輯」。";
+var tip=document.createElement("small");tip.style.cssText="display:block;margin-top:4px;color:var(--muted)";tip.textContent="每改一格都會自動存。改錯按「↶ 上一步」，整個不要按「放棄這次編輯」。";
 document.querySelector("#edbar .edtxt").append(tip);
 function ui(){u.disabled=!stack.length;d.disabled=snap===null||snap===cur;u.style.opacity=u.disabled?.45:1;d.style.opacity=d.disabled?.45:1}
 u.onclick=function(){if(stack.length)set(stack.pop())};
