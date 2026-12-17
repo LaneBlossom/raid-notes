@@ -17,5 +17,15 @@ check(phone,{left:35,right:320,top:200,bottom:246},{width:320,height:175},'below
 check(phone,{left:35,right:320,top:590,bottom:635},{width:320,height:175},'above');
 check(phone,{left:35,right:320,top:850,bottom:890},{width:320,height:175},'dock');
 check({...phone,bottom:410},{left:35,right:320,top:217,bottom:265},{width:320,height:175},'reserve');
-assert.match(source,/if\(bis\)\{position\(true\)/);
+assert.match(source,/render\(true\);position\(true\)/);
+assert.doesNotMatch(source,/data-rn-guide="action"|rn-guide-video|target\.click\(\)/);
+const input=name=>readFileSync(new URL(name,import.meta.url),'utf8');
+for(const [file,markers] of [
+  ['sched/sched.html',['id="tplCard"','data-wk="1"','data-conf=','id="mo"']],
+  ['pool/pool_main.html',['id="tplOpen"','data-open=','id="backG"']],
+  ['bis-check.html',['id="openGearPhoto"','data-cruiser-view="prog"','id="gcdTarget"']]
+]){
+ const html=input(file);
+ for(const marker of markers)assert(html.includes(marker),file+': '+marker);
+}
 console.log('PASS BiS coachmark desktop/mobile geometry and reserved-space modes');
