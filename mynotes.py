@@ -15,6 +15,9 @@ for k, z, e, groups in gnav.CAT:
                 lab = h[:-5]
                 key = {'m8s-blank': 'm8sb-', 'tea-blank': 'teab-', 'necronx-blank': 'necronempty-', 'seiryu-un': 'seiryuun-', 'cloud-of-darkness-chaotic': 'cloudofdarknesschaotic-', 'forked-tower-blood': 'forkedtowerblood-'}.get(lab, lab + 'b-')
                 PAGES.append({'k': key, 'h': h, 'c': code, 'n': name, 'id': lab.replace('-blank', '')})
+# necronx.html is retired (now a redirect to necronx-blank.html). Keep its old key so notes saved under it
+# still sync and stay listed; opening it moves them to necronx-blank.html on this device.
+PAGES += [{'k': 'necronxb-', 'h': 'necronx.html', 'c': 'EX', 'n': '極永恆黑暗（舊版）', 'id': 'necronx'}]
 PAGES += [{'k': 'm8s-', 'h': 'm8s.html', 'c': 'M8S', 'n': '呼嘯之劍（版主筆記）', 'id': 'm8s'},
           {'k': 'tea-', 'h': 'tea.html', 'c': 'TEA', 'n': '絕亞歷山大（版主筆記）', 'id': 'tea'}]
 

@@ -27,7 +27,7 @@ CAT = [
             ('EX', '極 永恆女王殲滅戰', [('queen-eternal-ex.html', '空白筆記')]),
             ('EX', '極 澤蓮尼亞殲滅戰', [('zelenia-ex.html', '空白筆記')]),
         ]),
-        ('7.3', 'DAWNTRAIL', [('EX', '極永恆黑暗', [('necronx.html', '時間軸小抄'), ('necronx-blank.html', '空白筆記'), ('necronx-guide.html', '攻略整合')])]),
+        ('7.3', 'DAWNTRAIL', [('EX', '極永恆黑暗', [('necronx-blank.html', '空白筆記'), ('necronx-guide.html', '攻略整合')])]),
     ]),
     ('other', '其他高難', 'OTHER', [
         ('幻巧・繁中 7.3', 'UNREAL', [('幻', '青龍征魂戰', [('seiryu-un.html', '空白筆記')])]),
