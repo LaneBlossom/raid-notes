@@ -9,6 +9,26 @@ const newId=()=>[...crypto.getRandomValues(new Uint8Array(18))].map(v=>v.toStrin
 // SHARE_IMAGES_MAX_BYTES=1250000 and MAX_BODY=2000000.
 export const IMAGE_MAX_BYTES=230*1024, SHARE_IMAGES_MAX_BYTES=1800000, SHARE_IMAGES_PHASE2_BYTES=1250000;
 const MAX_BODY=2700000;
+// The page's own note format travels with a share so it can be reopened in the editor (S0).
+// Same 96 KB cap as one synced personal note; private note text (custom.notes) is never stored.
+export const NATIVE_MAX_BYTES=96*1024;
+const NATIVE_KEYS=['party','rows','press','pos','tags','strat'];
+export function checkNative(n,bad){
+  if(n==null)return null;
+  if(typeof n!=='object'||Array.isArray(n)||n.v!==1||typeof n.page!=='string'||!/^[a-z0-9]{2,40}-$/.test(n.page))bad(400,'筆記格式不正確');
+  const c=n.custom;if(!c||typeof c!=='object'||Array.isArray(c))bad(400,'筆記格式不正確');
+  const valid=(o,depth=0)=>depth<12&&(!o||typeof o!=='object'||Object.entries(o).every(([k,x])=>!['__proto__','constructor','prototype'].includes(k)&&valid(x,depth+1)));
+  if(!valid(c))bad(400,'筆記內有不支援的欄位');
+  const map=k=>c[k]===undefined||(c[k]&&typeof c[k]==='object'&&!Array.isArray(c[k]));
+  if(!['party','rows','press','pos','tags'].every(map)||(c.strat!==undefined&&typeof c.strat!=='string'))bad(400,'筆記欄位格式不正確');
+  const all=(value,predicate)=>Object.values(value||{}).every(predicate),str=x=>typeof x==='string';
+  if(!all(c.rows,entries=>Array.isArray(entries)&&entries.every(x=>x&&str(x.s)&&str(x.k)&&(x.t==null||str(x.t))))||
+     !['party','press','pos'].every(k=>all(c[k],str))||!all(c.tags,x=>Array.isArray(x)&&x.every(str)))bad(400,'筆記內容格式不正確');
+  const custom={v:1};for(const k of NATIVE_KEYS)if(c[k]!==undefined)custom[k]=c[k];
+  const text=JSON.stringify({v:1,page:n.page,custom});
+  if(new TextEncoder().encode(text).length>NATIVE_MAX_BYTES)bad(413,'這份筆記的減傷資料太大（上限 96 KB），請精簡後再分享。');
+  return text;
+}
 const mb=n=>(n/1e6).toFixed(1).replace(/\.0$/,'')+' MB';
 const clean=(x,max)=>typeof x==='string'&&x.length<=max&&!/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(x)?x.trim():null;
 function checkImage(x,bad){
@@ -42,7 +62,7 @@ function validate(body,bad){
   });
   if(bytes>SHARE_IMAGES_MAX_BYTES)bad(413,'這份分享的圖片加起來太大（上限 '+mb(SHARE_IMAGES_MAX_BYTES)+'）。請少帶幾張圖，或重新整理頁面再分享。');
   if(JSON.stringify(timeline).length>220000)bad(413,'時間軸太長');
-  return {title,duty,timeline,images};
+  return {title,duty,timeline,images,native:checkNative(body?.native,bad)};
 }
 const asJson=rows=>({notes:rows.map(r=>({id:r.id,title:r.title,duty:r.duty,author:r.author,source:r.share_id,updated:r.updated}))});
 export async function noteShareRoute(req,env,auth,bad){
@@ -59,6 +79,7 @@ export async function noteShareRoute(req,env,auth,bad){
     const imgs=(await db.prepare('SELECT row_key,content FROM note_share_images WHERE share_id=? ORDER BY ordinal').bind(s.id).all()).results;
     for(const i of imgs)map.get(i.row_key)?.images.push(i.content);
     const out={id:s.id,title:s.title,duty:s.duty,author:s.author,revisedBy:s.revised_by,access:s.team_id?'team':'link',updated:s.created,rows:[...map.values()],...fields};
+    if(s.native)out.native=JSON.parse(s.native);
     if(uid)out.mine=uid===s.publisher;
     return out;
   }
@@ -86,7 +107,7 @@ export async function noteShareRoute(req,env,auth,bad){
     }
     const id=newId(),created=Date.now();
     // Batch runs transactionally. Images only write when the bounded parent insert succeeded.
-    const inserted=db.prepare('INSERT INTO note_shares(id,publisher,author,origin_uuid,revised_by,title,duty,team_id,timeline,created) SELECT ?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM note_shares WHERE publisher=? AND created>?)<30 AND (SELECT COUNT(*) FROM note_shares WHERE publisher=? AND revoked IS NULL)<60').bind(id,u.id,author,origin||id,revised,b.title,b.duty,team,JSON.stringify(b.timeline),created,u.id,created-86400000,u.id);
+    const inserted=db.prepare('INSERT INTO note_shares(id,publisher,author,origin_uuid,revised_by,title,duty,team_id,timeline,native,created) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM note_shares WHERE publisher=? AND created>?)<30 AND (SELECT COUNT(*) FROM note_shares WHERE publisher=? AND revoked IS NULL)<60').bind(id,u.id,author,origin||id,revised,b.title,b.duty,team,JSON.stringify(b.timeline),b.native,created,u.id,created-86400000,u.id);
     const rows=b.images.map(([k,i,x])=>db.prepare('INSERT INTO note_share_images(share_id,row_key,ordinal,content) SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM note_shares WHERE id=?)').bind(id,k,i,x,id));
     const batch=await db.batch([inserted,...rows]);if(!batch[0].meta.changes)bad(429,'已達發布上限，請稍後再試');
     return {id,title:b.title,author,revisedBy:revised};

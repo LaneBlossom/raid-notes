@@ -242,10 +242,17 @@ def share_sheet_ui(html, name):
     # Old note editor stays untouched: export a projection, never change its storage key.
     bridge="""window.RaidNoteShareConfig={duty:DUTY_VALUE,demo:DEMO_VALUE};
 window.RaidNoteSnapshot=async()=>{await rnShareImagesReady;return data.flatMap(group=>group.rows).map(r=>({
- id:encodeURIComponent(r._id),time:String(r.t||'—'),name:String(r.name||r.full||'時間軸'),
+ id:encodeURIComponent(r._id),time:String(r.t||'—'),name:String(r.name||r.m||r.full||'時間軸'),
  plan:[...assignOf(r).map(x=>x.s+' '+x.k),r.press?'按鍵：'+r.press:''].filter(Boolean).join('、'),
  pos:posOf(r),images:(NIMG[r._id]||[]).map(NPS).filter(x=>/^data:image\\/(?:png|jpeg|webp);base64,/.test(x))
 }));};
+// S0: the page's own note format, fully explicit (every row, every slot) so it opens the same on the author page or a blank one.
+// Private note text (custom.notes) and images are not part of it.
+window.RaidNoteNative=()=>{const rows={},press={},pos={},party={};
+ for(const g of data)for(const r of g.rows){rows[r._id]=assignOf(r).map(x=>({s:x.s,k:x.k,t:x.t}));const p=(r._id in custom.press)?custom.press[r._id]:r._press;if(p)press[r._id]=String(p);const v=posOf(r);if(v)pos[r._id]=v;}
+ for(const sl of SLOTS)party[sl]=jobOf(sl);
+ const c={party,rows,press,pos};if(custom.tags&&Object.keys(custom.tags).length)c.tags=custom.tags;const st=custom.strat??STRAT;if(st)c.strat=String(st);
+ return {v:1,page:IMGK.replace(/img$/,''),custom:c};};
 const rnLegacyExport=document.getElementById("ed-export");
 if(rnLegacyExport){rnLegacyExport.textContent="下載備份檔";rnLegacyExport.onclick=async()=>{
  await rnShareImagesReady;
@@ -259,7 +266,7 @@ const rnLegacyHelp=document.getElementById("sop-q");if(rnLegacyHelp){const paren
     base=html.replace(marker,bridge+"const rnShareImagesReady="+marker,1)
     base=base.replace('editGroup("分享與備份"','editGroup("備份與復原"')
     base=base.replace('openModal("匯入分享碼","把隊友給你的分享碼貼在下面，或選擇隊友給你的檔案。下一步可以選要匯入哪些職責。"','openModal("從備份復原","請選備份檔（可含圖片），或貼以前的分享碼。核對後才會復原勾選項目。"')
-    return base.replace('</head>','<link rel="stylesheet" href="rn-note-share.css?v=4"><script src="rn-note-share.js?v=8" defer></script></head>',1)
+    return base.replace('</head>','<link rel="stylesheet" href="rn-note-share.css?v=4"><script src="rn-note-share.js?v=9" defer></script></head>',1)
 
 
 def add_usage_summary(html, name):

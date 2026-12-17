@@ -1,5 +1,5 @@
 -- 自動產生，不要手改：python tools/d1_schema.py --write
--- 內容＝api/schema-baseline.sql 依序套用 api/migrations/001～015 的結果（正式 D1 的實際來源是 migrations）。
+-- 內容＝api/schema-baseline.sql 依序套用 api/migrations/001～016 的結果（正式 D1 的實際來源是 migrations）。
 -- 用途：本機測試、全新建庫。正式 D1 只套用還沒跑過的 migration，不要對正式 D1 執行這個檔。
 
 CREATE TABLE IF NOT EXISTS users (
@@ -185,7 +185,7 @@ CREATE TABLE IF NOT EXISTS note_shares (
   id TEXT PRIMARY KEY, publisher TEXT NOT NULL, author TEXT NOT NULL, origin_uuid TEXT NOT NULL,
   revised_by TEXT, title TEXT NOT NULL, duty TEXT NOT NULL, team_id TEXT, timeline TEXT NOT NULL,
   created INTEGER NOT NULL, revoked INTEGER
-);
+, native TEXT);
 
 CREATE INDEX IF NOT EXISTS note_shares_publisher_active ON note_shares(publisher, revoked);
 
