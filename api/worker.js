@@ -950,6 +950,9 @@ async function handle(req, env, ctx) {
     const id = tm[1], sub = tm[2] || '', arg = (tm[3] || '').slice(1);
     if (sub === '' && M === 'PATCH') {
       const T = await requireLeader(env, u, id);
+      // 版本檢查：base＝前端上次載入時的團名／副本／配置；和現在不一樣代表別人剛改過，不覆蓋（沒帶 base 的舊頁面照舊接受）
+      const base = body.base && typeof body.base === 'object' ? body.base : null;
+      if (base && ((base.name !== undefined && base.name !== T.name) || (base.raid !== undefined && base.raid !== T.raid) || (base.comp !== undefined && JSON.stringify(base.comp) !== JSON.stringify(T.comp)))) bad(409, '別人剛改過這團的團名或設定，已重新載入');
       const name = body.name != null ? clip(body.name, 30).trim() || T.name : T.name, raid = body.raid != null ? clip(body.raid, 30) : T.raid;
       const comp = body.comp ? cleanComp(body.comp) : T.comp;
       const isMem = x => T.members.some(m => m.uid === x);
@@ -980,7 +983,7 @@ async function handle(req, env, ctx) {
       if(body.variant!==null&&(!Number.isInteger(body.variant)||body.variant<0||body.variant>3))bad(400,'無效的畢業套裝');
       if(body.build!=null){
         const build=body.build, p=build?.p;
-        const jobs='騎士 戰士 暗黑騎士 絕槍戰士 白魔法師 學者 占星術士 賢者 武僧 龍騎士 忍者 武士 鐮刀士 毒蛇劍士 吟遊詩人 機工士 舞者 黑魔法師 召喚師 赤魔法師 繪靈法師'.split(' ');
+        const jobs='騎士 戰士 暗黑騎士 絕槍戰士 白魔法師 學者 占星術士 賢者 武僧 龍騎士 忍者 武士 釤鐮客 蝰蛇劍士 吟遊詩人 機工士 舞者 黑魔法師 召喚師 赤魔法師 繪靈法師'.split(' ');
         const codes='PLD WAR DRK GNB WHM SCH AST SGE MNK DRG NIN SAM RPR VPR BRD MCH DNC BLM SMN RDM PCT'.split(' ');
         if(build?.j!==codes[jobs.indexOf(me.job)])bad(400,'實穿職業不符');
         if(build?.d!=='cruiser'||!/^([A-Z]{3})$/.test(build?.j||'')||!Array.isArray(p)||!p.length||p.length>12||new Set(p.map(x=>x?.[0])).size!==p.length||
@@ -1141,6 +1144,11 @@ async function handle(req, env, ctx) {
         }
         return result;
       });
+      // 同一天只能一場、時間不能重疊（行事曆的 UID 用日期，重複會互相蓋掉）；只擋這次新加或改過的場次，舊資料不會卡住整團
+      { const isOld = c => T.conf.some(o => o.date === c.date && o.from === c.from && o.to === c.to);
+        const at = (c, k) => Date.parse(c.date + 'T00:00Z') + c[k] * 60000, list = [...conf].sort((a, b) => at(a, 'from') - at(b, 'from'));
+        for (let i = 1; i < list.length; i++) { const a = list[i - 1], b = list[i];
+          if ((a.date === b.date || at(b, 'from') < at(a, 'to')) && !(isOld(a) && isOld(b))) bad(400, a.date === b.date ? '同一天只能排一場團練' : '這場和另一場團練時間重疊'); } }
       // 版本檢查：base＝前端上次載入時看到的場次。和現在的不一樣，代表別人剛改過，不覆蓋。
       // 沒帶 base 的舊頁面照舊接受，但寫入時仍以「讀到的那份」為條件，避免讀寫之間被插隊。
       if (body.base !== undefined && confKey(body.base) !== confKey(T.conf)) bad(409, CONF_CONFLICT);

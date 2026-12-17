@@ -440,7 +440,10 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 .pl #poolInviteDlg :is(input,select){box-sizing:border-box;width:100%;min-width:0;min-height:44px;font-size:16px}
 .pl #poolInviteDlg .row{flex-wrap:wrap;gap:8px}
 .pl #poolInviteDlg button{min-height:44px}
+.pl button.danger{border-color:#dc2626;color:#dc2626;font-weight:700}
 .pl .ed-why{margin:6px 0 2px;color:var(--fg);border-inline-start:3px solid #c47d22;padding-inline-start:8px;font-size:.9rem}
+.rn-skip{position:fixed;left:8px;top:-80px;z-index:200;padding:10px 16px;border-radius:8px;background:var(--panel,#fff);color:var(--fg,#111);border:2px solid var(--accent,#3b6fd8);font-weight:700;text-decoration:none}
+.rn-skip:focus{top:8px}main[tabindex="-1"]:focus{outline:none}
 .pl #poolInviteError{margin:8px 0;font-weight:650;color:var(--fg);border-inline-start:3px solid #c47d22;padding-inline-start:8px}
 </style>
 <nav class="sitenav" hidden></nav>
@@ -464,7 +467,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
     <label>同步碼<input id="poolInviteSync" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
   </div>
   <p id="poolInviteError" role="alert" hidden></p>
-  <div class="row"><button class="pri" id="poolInviteSubmit" type="submit">加入群組</button><button type="button" id="poolInviteAlt">我有同步碼</button><button type="button" id="poolInviteClose">取消</button></div>
+  <div class="row"><button type="button" id="poolInviteClose">取消</button><button type="button" id="poolInviteAlt">我有同步碼</button><button class="pri" id="poolInviteSubmit" type="submit">加入群組</button></div>
 </form></dialog>
 <section id="gList" hidden>
   <header class="rn-hub-head"><div class="pool-home-head"><h1><i class="ic ic-users"></i> 揪團</h1><button type="button" id="myProgressOpen" title="坐騎、圖騰、熟練度和坦位偏好，各群組共用"><i class="ic ic-gear" aria-hidden="true"></i> 坐騎、圖騰與熟練度</button></div>
@@ -624,7 +627,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
   </div>
   <div class="pool-prefs-footer">
     <button type="button" id="sReset" hidden>還原未儲存變更</button>
-    <button type="submit" class="pri" id="sOk" form="poolAdminForm" hidden>儲存群組設定</button>
+    <button type="submit" class="pri" id="sOk" form="poolAdminForm" hidden>儲存群組設定</button><span class="hint" id="sSaved" role="status" hidden></span>
     <span class="hint" id="groupProgressStatus" role="status" hidden></span><button type="button" id="myGroupClose">完成</button>
   </div>
 </dialog>
@@ -698,6 +701,10 @@ const TZ=RNWeek.time;
 const twMinutes=()=>TZ.nowTaipei().minutes;
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+/* 跳到主內容：鍵盤使用者不用先 Tab 過整排導覽列（只加在這頁，不動全站頂欄） */
+(()=>{const m=document.querySelector('main');if(!m||document.querySelector('.rn-skip'))return;
+  const a=document.createElement('a');a.className='rn-skip';a.href='#'+m.id;a.textContent='跳到主內容';
+  a.addEventListener('click',e=>{e.preventDefault();m.tabIndex=-1;m.focus({preventScroll:true});m.scrollIntoView()});document.body.prepend(a)})();
 const wdi=d=>(d.getDay()+6)%7;
 const today=TZ.parseDay(TZ.nowTaipei().date);
 const localSpan=(d,from,to)=>TZ.range(iso(d),from,to);
@@ -817,14 +824,19 @@ function poolOpenResult(response){
   if(response?.discord==='sent')return {text:'已開團，Discord 通知已送出。'};
   return {text:'已開團。'};
 }
-function poolCommand(work,message){
-  if(pending){toast('還在儲存上一筆，請稍等');return}
-  pending=true;
+/* queued：個人設定這類「把目前差異存上去」的動作，連點時排隊依序送出，不會被吃掉；
+   還有排隊中的就先不拿伺服器資料蓋回畫面，避免剛點的選項閃回去 */
+let queuedSaves=0;
+function poolCommand(work,message,{queued=false}={}){
+  if(pending&&!queued){toast('還在儲存上一筆，請稍等');return}
+  pending=true;if(queued)queuedSaves++;
   const id=db.cur;
   let setup='';
   queue=queue.then(async()=>{
     try{
       const go=await work();
+      if(queued&&--queuedSaves>0){queued=false;return}
+      queued=false;
       adopt(await poolApi('GET'),go?.open||id);
       if(go?.open){listMode=false;history.pushState(null,'','#g='+db.cur);if(go.newMember===true)setup=go.open}
       else if(!db.cur){history.replaceState(null,'',location.pathname+location.search)}
@@ -833,9 +845,10 @@ function poolCommand(work,message){
       $('#poolNotice').hidden=!notice.warning;
       if(notice.warning)$('#poolNotice').textContent=notice.text;
     }catch(e){
+      if(queued){queuedSaves--;queued=false}
       try{adopt(await poolApi('GET'),id)}catch{db=structuredClone(snap);$('#poolNotice').hidden=false;$('#poolNotice').textContent='無法更新揪團資料，請重新整理。'}
       toast(e.message||'沒有存成功',0);
-    }finally{pending=false;render();if(setup&&setup===db.cur)openMyPoolPrefs(true)}
+    }finally{pending=queuedSaves>0;if(!pending)render();if(setup&&setup===db.cur)openMyPoolPrefs(true)}
   });
 }
 const changed=(a,b)=>JSON.stringify(a)!==JSON.stringify(b);
@@ -853,11 +866,16 @@ function save(){
   }
   const settings=a&&b?keysFor(['name','raids','open','minExp','unrealName'],a,b):{};
   if(!Object.keys(progress).length&&!Object.keys(prefs).length&&!Object.keys(settings).length)return;
+  /* snap 代表「排隊中的都送完後伺服器會有的樣子」：連點時下一筆才會跟上一筆比，
+     例如 想刷→陪打→想刷，第三下不會因為跟舊 snap 相同而被略過（失敗時 poolCommand 會重新抓伺服器資料） */
+  const sp=((snap.users[uid]??={}).prof??={}),sg=snap.groups[id];
+  for(const k in progress)sp[k]=structuredClone(progress[k]);
+  if(sg){for(const k in prefs)(sg[k]??={})[uid]=structuredClone(prefs[k]);for(const k in settings)sg[k]=structuredClone(settings[k])}
   poolCommand(async()=>{
     if(Object.keys(progress).length)await poolApi('PUT','/progress',progress);
     if(Object.keys(prefs).length)await poolApi('PUT',gp(id,'prefs'),prefs);
     if(Object.keys(settings).length)await poolApi('PATCH',gp(id,'settings'),settings);
-  });
+  },undefined,{queued:true});
 }
 const inviteFromHash=()=>location.hash.match(/^#join=([\w-]+)$/i)?.[1]||'';
 let inviteMode='new',inviteBusy=false;
@@ -1220,7 +1238,7 @@ function selectPoolPrefs(tab){
   if(tab==='admin'&&!canManagePool())tab='raids';
   if(tab==='admin'&&!sDraft)resetGroupAdmin();
   $('#poolWelcomeProgress').hidden=!(poolPrefsFirst&&tab==='raids');
-  $('#sOk').hidden=$('#sReset').hidden=tab!=='admin';
+  $('#sOk').hidden=$('#sReset').hidden=tab!=='admin';if(!$('#sSaved').hidden&&tab!=='admin')adminSaved(false);
   $('#myGroupIntro').textContent=poolPrefsFirst?(tab==='time'?'先填可打時間，再選想打的副本。':'可選想打的副本，刷本進度也可以之後再填。'):tab==='admin'?'群組管理的變更會影響所有團員。':'你的參加意願、可打時間和補位偏好只影響自己。';
   $('.pool-prefs-scroll').scrollTop=0;
   for(const [k,id] of Object.entries({raids:'poolPrefsBody',allraids:'poolAllRaids',time:'tplDlg',jobs:'poolPrefsJobs',admin:'poolAdminPanel'}))$('#'+id).hidden=tab!==k;
@@ -1230,6 +1248,7 @@ function selectPoolPrefs(tab){
   if(tab==='raids')renderGroupRaids();
 }
 $$('[data-pool-tab]').forEach(b=>b.addEventListener('click',()=>selectPoolPrefs(b.dataset.poolTab)));
+document.addEventListener('click',e=>{if(e.target.closest('[data-goto-admin]')){selectPoolPrefs('admin');$('[data-pool-tab="admin"]')?.focus()}});
 function openMyPoolPrefs(first=false,tab='raids'){
   if(!G()||$('#myGroupDlg').open)return;
   if(first&&!hasPoolWeekly())tab='time';
@@ -1287,7 +1306,7 @@ function renderGroupRaids(){
   $('#myRaids').innerHTML=g.raids.map(r=>{
     const v=baseSt(db.me,r);
     return `<div class="group-prog-row" data-inline-raid="${esc(r)}"><div class="group-prog-top"><div><strong>${esc(dispName(r))}</strong>${RB[r]?.m?'<small>'+esc(RB[r].m)+'</small>':''}</div><div class="seg sm" aria-label="參加意願">${[['need','想刷'],['help','陪打'],['no','不打']].map(([k,t])=>`<button type="button" data-st="${r}|${k}" aria-pressed="${v===k}" class="${v===k?'on':''}">${t}</button>`).join('')}</div></div>${groupProgField(r)}</div>`;
-  }).join('')||'<p class="hint">團主還沒選副本。</p>';
+  }).join('')||(canManagePool()?'<p class="hint">還沒選這個群組要刷的副本。<button type="button" class="lnk" data-goto-admin>到「群組管理」選副本</button></p>':'<p class="hint">團主還沒選副本。</p>');
 }
 function renderGroupProgress(){
   $('#groupProgressVer').innerHTML=EXP.map(([k,v])=>`<button type="button" data-group-version="${esc(k)}" aria-pressed="${k===groupProgressVersion}">${esc(k==='幻'?v:k)}</button>`).join('');
@@ -1308,7 +1327,7 @@ $('#myGroupDlg').addEventListener('change',e=>{
 });
 function finishGroupPrefs(){
   if(groupProgressSaving)return;
-  if(pending){groupProgressStatus('正在儲存上一筆，請稍後再按完成。');return}
+  if(pending){groupProgressStatus('正在儲存剛才的選擇，存好會自動完成…');queue.then(()=>{if($('#myGroupDlg').open)finishGroupPrefs()});return}
   if(!groupProgressDirty()){$('#myGroupDlg').close();return}
   const p=P(db.me),data={};
   for(const k of progressFields)if(Object.keys(groupDraft[k]).length)data[k]={...p[k],...groupDraft[k]};
@@ -2087,7 +2106,8 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();const r=openLv;openLv=null;render();$('[data-lvopen="'+CSS.escape(r)+'"]')?.focus();
 });
 document.addEventListener('click',e=>{if(e.target.closest('[data-ttlreset]')){e.preventDefault();if(pending)return;delete G().ttl[db.me];save();render();return}const t=e.target.closest('button,[data-k],a#backG');if(!t||!t.closest('#pl'))return;const g=G();
-  if(!DEMO&&pending){e.preventDefault();toast('正在儲存');return}
+  // 個人偏好（意願、稱號、坐騎、熟練度）走 save() 排隊送出，連點不擋；開團、確認這類動作仍要等上一筆存好
+  if(!DEMO&&pending&&!t.matches('[data-st],[data-ttl],[data-got],[data-lv],[data-lvopen]')){e.preventDefault();toast('正在儲存');return}
   {const og=t.closest('[data-open-g]');if(og){openG(og.dataset.openG,og.dataset.outSession);return}}
   if(t.id==='backG'){e.preventDefault();listMode=true;history.pushState(null,'',location.pathname+location.search);render();scrollTo({top:0});return}
   if(t.id==='glJoin'||t.id==='glMake'){groupPrompt(t.id==='glMake'?'create':'join','',t);return}
@@ -2168,7 +2188,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-ttlreset]')){e.
   const titleButton=e.target.closest('[data-group-title]');if(titleButton){openGroupTitle(titleButton.dataset.groupTitle);return}
   if(!DEMO&&t.dataset.poolRemove){
     const uid=t.dataset.poolRemove;
-    if(!confirm(uid===db.me?'退出這個群組？':'移除 '+P(uid).ign+'？'))return;
+    if(!t.dataset.sure){t.dataset.sure='1';t.dataset.was=t.textContent;t.textContent=uid===db.me?'確定退出這個群組？':'確定移除 '+P(uid).ign+'？';t.classList.add('danger');t.focus();return}
     poolCommand(()=>poolApi('DELETE',gp(db.cur,'members/'+encodeURIComponent(uid))),uid===db.me?'已退出群組':'已移除成員');return;
   }
   if(t.dataset.yes){const s=g.sess.find(s=>s.id===t.dataset.yes);s.ok.push(db.me);save();render();toast('已確認',1);return}
@@ -2200,11 +2220,17 @@ $('#poolAdminForm').addEventListener('submit',e=>{
       Object.assign(g,change);
       if(updatesHook)g.dcOn=!!hook;
       resetGroupAdmin();
+      adminSaved(true);
     },'群組設定已儲存');return;
   }
   if(updatesHook)g.dcOn=!!hook;
-  Object.assign(g,change);save();render();resetGroupAdmin();toast('群組設定已儲存',1);
+  Object.assign(g,change);save();render();resetGroupAdmin();toast('群組設定已儲存',1);adminSaved(true);
 });
+/* 移除／退出的「確定…？」離開按鈕就還原，不會留著等下次誤點 */
+document.addEventListener('focusout',e=>{const b=e.target.closest?.('[data-pool-remove][data-sure]');if(b){delete b.dataset.sure;b.textContent=b.dataset.was||b.textContent;b.classList.remove('danger')}});
+/* 存好後再改任何欄位，就把「已儲存」拿掉 */
+function adminSaved(on){$('#sSaved').textContent=on?'✓ 已儲存':'';$('#sSaved').hidden=!on;$('#sOk').disabled=$('#sReset').disabled=on}
+['input','change','click'].forEach(ev=>$('#poolAdminForm').addEventListener(ev,e=>{if((ev!=='click'||e.target.closest('button'))&&!$('#sSaved').hidden)adminSaved(false)}));
 addEventListener('rn-raid-status-changed',e=>{
   if(!DEMO&&db.users[db.me]){db.users[db.me].status=e.detail;if(G())render()}
 });

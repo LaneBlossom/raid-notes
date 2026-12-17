@@ -210,8 +210,8 @@ window.RNAvailability=(()=>{
         <label>開始<select data-av-from aria-label="${name} 開始">${opt(k,f,0,MAX-STEP)}</select></label>
         <label>結束<select data-av-to aria-label="${name} 結束">${opt(k,t,f+STEP,MAX)}</select></label>
         <button type="button" data-av-toggle aria-pressed="${w.on}">${w.on?'不排這天':'排這天'}</button>
-        <label>複製到<select data-av-dest aria-label="${name} 複製到其他天"${w.on?'':' disabled'}>${buttons}</select></label>
-      </div>${rail}</div>`;
+        <label>複製到<select data-av-dest aria-label="${name} 複製到其他天（方向鍵選好按 Enter）"${w.on?'':' disabled'}>${buttons}</select></label>
+      </div>${w.on?'':`<p class="hint rn-av-offnote" role="status">這天目前不排時段。按「排這天」，或直接改開始／結束時間就會排入。</p>`}${rail}</div>`;
       return '<div class="rn-av-day" data-av-row="'+k+'"'+(overview?' id="'+panelId+'"':'')+'><div class="rn-av-title"><div class="rn-av-when"><b>'+(overview?'編輯 ':'')+name+'</b><span data-av-summary>'+esc(w.on?range(k,f,t):'不排時段')+'</span></div><button type="button" data-av-off '+(w.on?'':'disabled')+'>不排這天</button></div>'+
        (rail+inputs)+'</div>';
     }
@@ -256,7 +256,7 @@ window.RNAvailability=(()=>{
     }
     function paintInlineDay(row,k,f,t){
       setDraft(k,{on:true,from:f,to:t});
-      delete row.dataset.off;
+      delete row.dataset.off;row.querySelector('.rn-av-offnote')?.remove();
       const toggle=row.querySelector('[data-av-toggle]');
       toggle.textContent='不排這天';toggle.setAttribute('aria-pressed','true');
       row.querySelector('[data-av-dest]').disabled=false;
@@ -318,16 +318,26 @@ window.RNAvailability=(()=>{
         const v=syncInputs(e);if(v)completeChange(v);
       }
       if(e.target.matches('[data-av-dest]')){
-        if(inlinePlace){
-          const select=e.target,row=select.closest('[data-av-row]'),k=+row.dataset.avRow,v=select.value,w=inlineDay?withDraft():currentRows();
-          if(!v||!w[k].on||busy)return;
-          const days=({wd:[0,1,2,3,4],we:[5,6],all:[0,1,2,3,4,5,6]})[v]??[+v];
-          days.filter(d=>d!==k).forEach(d=>{if(inlineDay)setDraft(d,{...w[k]});else w[d]={...w[k]}});
-          if(inlineDay)render(true);else if(autoCommit)queueAuto(w,'已複製週'+WD[k]+'的時間');
-          el.querySelector('[data-av-dest]')?.focus({preventScroll:true});
-        }else e.target.closest('.rn-av-copy').querySelector('button').disabled=!e.target.value;
+        if(inlinePlace){if(e.target.dataset.kbd!=='1')copyInline(e.target)}
+        else e.target.closest('.rn-av-copy').querySelector('button').disabled=!e.target.value;
       }
     });
+    function copyInline(select){
+      delete select.dataset.kbd;
+      const row=select.closest('[data-av-row]'),k=+row.dataset.avRow,v=select.value,w=inlineDay?withDraft():currentRows();
+      if(!v||!w[k].on||busy)return;
+      const days=({wd:[0,1,2,3,4],we:[5,6],all:[0,1,2,3,4,5,6]})[v]??[+v];
+      days.filter(d=>d!==k).forEach(d=>{if(inlineDay)setDraft(d,{...w[k]});else w[d]={...w[k]}});
+      if(inlineDay)render(true);else if(autoCommit)queueAuto(w,'已複製週'+WD[k]+'的時間');
+      el.querySelector('[data-av-dest]')?.focus({preventScroll:true});
+    }
+    /* 「複製到」用鍵盤：方向鍵只是選，按 Enter 才複製（不然按一下↓就直接套用「平日」，選不到「每天」） */
+    el.addEventListener('keydown',e=>{
+      const s=e.target;if(!inlinePlace||!s.matches?.('[data-av-dest]'))return;
+      if(e.key==='Enter'){e.preventDefault();copyInline(s);return}
+      if(/^(Arrow|Home|End|Page)/.test(e.key)||e.key.length===1)s.dataset.kbd='1';
+    });
+    el.addEventListener('focusout',e=>{const s=e.target;if(s.matches?.('[data-av-dest]')&&s.dataset.kbd==='1'){delete s.dataset.kbd;s.value=''}});
     el.addEventListener('click',async e=>{
       if(autoCommit&&!busy){
         if(e.target.closest('[data-av-retry]')){void flushAuto(context());return}

@@ -56,6 +56,8 @@ body{background:var(--bg);color:var(--fg);margin:0}
 .sc .who .cov{display:block;font-size:.65rem;color:var(--muted);font-weight:400;line-height:1.1}
 .sc .who .nm{overflow:hidden;text-overflow:ellipsis}
 .sc .card{background:var(--panel,#1c1f2b);border:1px solid var(--line,#3a3f52);border-radius:12px;padding:12px;margin-bottom:12px}
+.rn-skip{position:fixed;left:8px;top:-80px;z-index:200;padding:10px 16px;border-radius:8px;background:var(--panel,#fff);color:var(--fg,#111);border:2px solid var(--accent,#3b6fd8);font-weight:700;text-decoration:none}
+.rn-skip:focus{top:8px}main[tabindex="-1"]:focus{outline:none}
 .sc .card h2{font-size:1rem;margin:0 0 8px;display:flex;align-items:center;gap:8px}
 .sc .nav{display:flex;align-items:center;gap:8px}
 .sc .nav b{min-width:9em;text-align:center}
@@ -106,6 +108,8 @@ body{background:var(--bg);color:var(--fg);margin:0}
 .sc .teamhead{display:grid;gap:7px;margin:5px 0 9px;min-width:0}
 .sc .tn-row{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 12px;min-width:0}
 .sc .tn-name{min-width:0;overflow-wrap:anywhere}
+.sc .tn #tnIn{font-size:1rem;max-width:min(100%,16em)}.sc .tn #tnOk,.sc .tn #tnNo{font-size:.82rem;padding:4px 12px;vertical-align:middle}
+.sc .tn-leave{margin-inline-start:auto;font-size:.82rem}
 .sc .tn-raid{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px 7px;box-sizing:border-box;max-width:100%;padding:0 0 0 12px;border-inline-start:1px solid var(--line);color:var(--fg);font-size:clamp(.92rem,1.2vw,1.08rem);line-height:1.35}
 
 .sc .tn-raid.is-unset{color:var(--muted);font-size:.82rem}
@@ -326,6 +330,8 @@ html[data-skin="future"] .sc .seg button[aria-pressed=true]{color:#001218}
 .sc input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px}
 .sc .sg,.sc .tp,.sc .dy{border-radius:12px;border-color:color-mix(in srgb,var(--line) 85%,transparent);background:color-mix(in srgb,var(--accent) 3%,var(--surface,#fff))}
 .sc .sg{box-shadow:0 6px 16px -14px rgba(0,0,0,.5)}
+/* 對話框要固定在畫面上：上面那條 position:relative 會讓 modal 變成 absolute，頁面捲下去時視窗跑出畫面頂端 */
+.sc dialog{position:fixed}
 .sc dialog::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;border-radius:16px 16px 0 0;background:var(--accent)}
 .sc .demo{border-radius:12px}
 
@@ -415,6 +421,8 @@ html:root .sc .vtabs :is(button,a):is([aria-pressed=true],[aria-current=page]){c
 .sc .backl:not([hidden]){display:inline-flex;align-items:center;min-height:34px;margin:-4px 0 14px;font-size:.86rem;color:var(--accent);text-decoration:none;font-weight:700}
 .sc .backl:hover{text-decoration:underline}
 @media(max-width:650px){.sc .backl:not([hidden]){min-height:44px;margin-bottom:12px}}
+/* titles.py 有一個稱號徽章也叫 .tn（固定高 16px），團名標題換兩行時會蓋到下面的副本名，這裡把它還原 */
+.sc .teamhead .tn{height:auto;min-width:0;border-radius:0;justify-content:flex-start;padding:0}
 .sc .teamhead .tn{background:none!important;-webkit-text-fill-color:currentColor!important;color:var(--fg)!important;text-shadow:none!important}
 html:not([data-theme="dark"]) .sc button,html:not([data-theme="dark"]) .sc select{background-color:color-mix(in srgb,var(--fg) 5%,var(--surface,#fff));border-color:color-mix(in srgb,var(--line) 45%,var(--fg) 30%)}
 html:not([data-theme="dark"]) .sc button:not(.pri):not(.on):not([aria-pressed=true]):hover{background-color:color-mix(in srgb,var(--accent) 12%,var(--surface,#fff))}
@@ -606,7 +614,7 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
       <h2><i class="ic ic-user"></i> 個人資料 <span class="hint" id="pSaved" style="margin-left:auto"></span></h2>
       <p class="hint">填一次就好，改完按下面的「儲存」。加入新團時會自動帶入，還是可以在加入時改。</p>
       <div class="row"><label>遊戲 ID</label><input type="text" id="pIgn" placeholder="角色名稱"></div>
-      <div class="row"><label>伺服器</label><select id="pReg" aria-label="地區"></select><select id="pDc" aria-label="資料中心" hidden></select><select id="pWld" aria-label="伺服器" hidden></select><input type="text" id="pWorld" placeholder="伺服器名稱" hidden maxlength="30"></div>
+      <div class="row"><label>伺服器</label><select id="pReg" aria-label="地區"></select><select id="pDc" aria-label="資料中心" hidden></select><select id="pWld" aria-label="伺服器" hidden></select><input type="text" id="pWorld" placeholder="伺服器名稱" hidden maxlength="30"><span class="hint" id="pWorldHint" role="status" hidden>再選伺服器才會存下來（只選地區不會記錄）</span></div>
       <div class="row"><label>主職</label><select id="pMain"></select></div>
       <div class="row" style="align-items:flex-start"><label>其他會的職業</label><div id="pAlts" class="chips"></div></div>
       <div class="row"><label>坦的時候</label><select id="pTp"><option value="any">MT、ST 都可以</option><option value="MT">想當 MT</option><option value="ST">想當 ST</option></select></div>
@@ -799,6 +807,12 @@ const weekCellRange=(d,f,t)=>{
 const isTwDay=(f,t)=>TZ.zone===TZ.Taipei&&f===0&&t>=1440;
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const wdi=d=>(d.getDay()+6)%7; // 週一=0
+/* 改網址時保留測試旗標 ?qa=1，不然後續操作會被算進使用統計 */
+/* 跳到主內容：鍵盤使用者不用先 Tab 過整排導覽列（只加在這頁，不動全站頂欄） */
+(()=>{const m=document.querySelector('main');if(!m||document.querySelector('.rn-skip'))return;
+  const a=document.createElement('a');a.className='rn-skip';a.href='#'+m.id;a.textContent='跳到主內容';
+  a.addEventListener('click',e=>{e.preventDefault();m.tabIndex=-1;m.focus({preventScroll:true});m.scrollIntoView()});document.body.prepend(a)})();
+const qaQ=()=>/[?&]qa=1(&|$)/.test(location.search)?'?qa=1':'';
 const resetWeek=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((wdi(x)+6)%7));return x};
 const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const md=d=>(d.getMonth()+1)+'/'+d.getDate();
@@ -880,7 +894,7 @@ async function ensureUser(){
 function cacheSave(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(_){} dispatchEvent(new Event('rn-user-changed'))}
 async function sync(){
   syncT=null; if(syncing){syncT=setTimeout(sync,400);return}
-  const cur=snapOf(), old=snap?JSON.parse(snap):{p:null,a:null,t:{}}; syncing=true; let clash=null;
+  const cur=snapOf(), old=snap?JSON.parse(snap):{p:null,a:null,t:{}}; syncing=true; let clash=null,teamClash=null;
   try{
     const hasMine=!!(cur.p.ign||cur.p.main||Object.values(cur.a.weekly||{}).some(w=>w.on)||Object.keys(cur.a.ov||{}).length);
     if(!db.me.code){ if(hasMine) await ensureUser(); setStatus('ok'); return }
@@ -889,13 +903,17 @@ async function sync(){
       if(cl.length) toast('「'+cl.join('、')+'」裡已經有同伺服器的「'+cur.p.ign+'」，那團的名字沒有改'); }
     if(JSON.stringify(cur.a)!==JSON.stringify(old.a)){const note=pendingNote;pendingNote=null;await api('PUT','/api/avail',{...cur.a,note})}
     for(const [id,t] of Object.entries(cur.t)){const o=old.t[id]; if(!o) continue;
-      if(t.lead&&(t.name!==o.name||t.raid!==o.raid||JSON.stringify(t.savage)!==JSON.stringify(o.savage)||JSON.stringify(t.comp)!==JSON.stringify(o.comp))) await api('PATCH','/api/teams/'+id,{name:t.name,raid:t.raid,savage:t.savage,comp:t.comp});
+      if(t.lead&&(t.name!==o.name||t.raid!==o.raid||JSON.stringify(t.savage)!==JSON.stringify(o.savage)||JSON.stringify(t.comp)!==JSON.stringify(o.comp))){
+        try{await api('PATCH','/api/teams/'+id,{name:t.name,raid:t.raid,savage:t.savage,comp:t.comp,base:{name:o.name,raid:o.raid,comp:o.comp}})}
+        catch(e){if(e.status!==409)throw e;teamClash={id,name:t.name,was:o.name};break}}
       if(JSON.stringify(t.conf)!==JSON.stringify(o.conf)){const sent=JSON.stringify(t.conf);
         try{const r=await api('PUT','/api/teams/'+id+'/conf',{conf:t.conf,base:o.conf});
           /* 存下伺服器整理過的版本，下次比對版本才會一致；送出後使用者又改了就先不蓋 */
           if(Array.isArray(r.conf)){if(db.teams[id]&&JSON.stringify(db.teams[id].conf)===sent)db.teams[id].conf=r.conf;t.conf=r.conf}}
         catch(e){if(e.status!==409)throw e;clash={id,intent:confIntent(o.conf,JSON.parse(sent))};break}}}
     if(clash){syncing=false;await resolveConfConflict(clash.id,clash.intent);return}
+    if(teamClash){syncing=false;await loadState(true);const now=db.teams[teamClash.id]?.name;
+      toast(now&&now!==teamClash.name&&teamClash.name!==teamClash.was?'別人剛把團名改成「'+now+'」，你改的「'+teamClash.name+'」沒有存；要改請再改一次':'別人剛改過這團的設定，已重新載入；請再改一次');return}
     snap=JSON.stringify(cur); setStatus('ok');
   }catch(e){setStatus('err',e.message); if(e.status===401){toast('同步碼失效了，請重新登入');} else {toast('沒存到雲端：'+e.message+'（等一下會再試）'); syncT=setTimeout(sync,15000)}}
   finally{syncing=false}
@@ -936,7 +954,8 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#tlJoin')){openJoin('',false);return}
   if(e.target.closest('#tlMake')){$('#mkTeam').click();return}
   {const cp=e.target.closest('[data-cpcode]');if(cp){const url=location.origin+location.pathname.replace(/me\.html$/,'sched.html')+'#join='+cp.dataset.cpcode;(navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>toast('已複製邀請連結',true)).catch(()=>prompt('複製這個連結',url));return}}
-  if(e.target.closest('#tnEd')){const h=$('#teamHead .tn');h.innerHTML=`<input id="tnIn" maxlength="30" value="${esc(team().name)}"> <button type="button" class="pri" id="tnOk">儲存</button> <button type="button" id="tnNo">取消</button>`;$('#tnIn').focus();$('#tnIn').select();return}
+  if(e.target.closest('#tnEd')){const h=$('#teamHead .tn');h.innerHTML=`<input id="tnIn" maxlength="30" value="${esc(team().name)}" aria-label="團名"> <button type="button" class="pri sm" id="tnOk">儲存</button> <button type="button" class="sm" id="tnNo">取消</button>`;
+    $('#tnIn').addEventListener('keydown',ev=>{if(ev.isComposing)return;if(ev.key==='Enter'){ev.preventDefault();$('#tnOk').click()}else if(ev.key==='Escape'){ev.preventDefault();$('#tnNo').click()}});$('#tnIn').focus();$('#tnIn').select();return}
   if(e.target.closest('#tnOk')){const v=$('#tnIn').value.trim();if(!v){toast('團名不能空白');return}team().name=v;save();render();return}
   if(e.target.closest('#tnNo')){render();return}
 if(e.target.closest('#cloudSt')&&CLOUD&&db.me.code&&!syncing){setStatus('busy');loadState(true).then(()=>toast('已更新到最新',true))}});
@@ -1078,7 +1097,7 @@ function renderTop(){
    const r=raidOf(t.raid);
    const count=t.members.filter(m=>m.slot!=='SUB').length,support=t.members.length-count;
    $('#teamHead').innerHTML=`<div class="tn-row"><h2 class="tn"><span class="tn-name">${esc(t.name)}</span>${lead?' <button type="button" class="tn-ed" id="tnEd" title="改團名" aria-label="改團名"><i class="ic ic-pen" aria-hidden="true"></i></button>':''}</h2>${t.savage?`<span class="tn-raid"><strong>${esc(planText(t.savage))}</strong></span>`:r?`<span class="tn-raid" title="${esc(r.cat)}"><strong>${esc(r.name)}</strong></span>`:'<span class="tn-raid is-unset">尚未設定副本</span>'}</div>`
-    +`<div class="tn-sub"><span class="tn-code" title="新團員用這組加入碼加入">加入碼 <b>${esc(t.code)}</b><button type="button" class="tn-cp" data-cpcode="${esc(t.code)}" title="複製邀請連結" aria-label="複製邀請連結"><i class="ic ic-link" aria-hidden="true"></i></button></span>${lead?'<span class="leadtag"><i class="ic ic-crown"></i>你是團長</span>':dep?'<span class="leadtag dep"><i class="ic ic-crown"></i>你是副團長</span>':(ldr?`<span>團長：${esc(nameOf(ldr))}</span>`:'')}<span>${count}/${(t.comp||DEF_COMP).length} 人${support?'・支援 '+support:''}</span></div>`}
+    +`<div class="tn-sub"><span class="tn-code" title="新團員用這組加入碼加入">加入碼 <b>${esc(t.code)}</b><button type="button" class="tn-cp" data-cpcode="${esc(t.code)}" title="複製邀請連結" aria-label="複製邀請連結"><i class="ic ic-link" aria-hidden="true"></i></button></span>${lead?'<span class="leadtag"><i class="ic ic-crown"></i>你是團長</span>':dep?'<span class="leadtag dep"><i class="ic ic-crown"></i>你是副團長</span>':(ldr?`<span>團長：${esc(nameOf(ldr))}</span>`:'')}<span>${count}/${(t.comp||DEF_COMP).length} 人${support?'・支援 '+support:''}</span>${!lead&&myMem()?`<button type="button" class="lnk tn-leave" data-leave="${esc(t.code)}">退出這團</button>`:''}</div>`}
   const r=raidOf(team().raid), m0=myMem(), rk=m0?sheetRole(m0.slot):'team';
   $('#raidBar').innerHTML=(r?.sheet?`<a href="${r.sheet}#${rk}"><i class="ic ic-sheet"></i> 小抄${m0?'（'+m0.slot+' 視角）':''}</a>`:r?'<span class="hint">目前沒有本站小抄</span>':'')
     +(r?.guide?`<a href="${r.guide}#${rk}"><i class="ic ic-book"></i> 攻略</a>`:'');
@@ -1120,13 +1139,13 @@ function renderWeek(){
         const editable=!past&&lead&&!confStarted(c);
         const draft=editable&&practiceDraft?.teamId===db.cur&&practiceDraft.before===JSON.stringify(c)?practiceDraft:null;
         const times=editable?practiceTimeMarkup(c,draft):practiceDisplayTime(c);
-        return `<div class="cf${past?' past':''}${b.warn&&!past?' warn':''}${done?' done':''}"><div class="cf-d">${dayT(TZ.parseDay(TZ.at(c.date,c.from).date))}</div><div class="cf-m"><div class="cf-t">${times}</div><div class="cf-w">${who}${c.floors?.length?`・這場打 ${esc(floorsText(c.floors))}`: ''}</div>${draft?practiceDraftMarkup(c,draft):''}</div><div class="cf-a">${history}${!past&&MOBILE?`<button type="button" data-ics="${c.date}|${c.from}|${c.to}" title="加入手機行事曆"><i class="ic ic-calplus"></i></button>`:''}${dec||(!past&&lead?`<button type="button" class="lnk" data-unconf="${c.date}">取消</button>`:'')}</div></div>`}).join('')+'</div>';
+        return `<div class="cf${past?' past':''}${b.warn&&!past?' warn':''}${done?' done':''}"><div class="cf-d">${dayT(TZ.parseDay(TZ.at(c.date,c.from).date))}</div><div class="cf-m"><div class="cf-t">${times}</div><div class="cf-w">${who}${c.floors?.length?`・這場打 ${esc(floorsText(c.floors))}`: ''}</div>${draft?practiceDraftMarkup(c,draft):''}</div><div class="cf-a">${history}${!past&&MOBILE?`<button type="button" data-ics="${c.date}|${c.from}|${c.to}" title="加入手機行事曆"><i class="ic ic-calplus"></i></button>`:''}${dec||(!past&&lead?`<button type="button" class="lnk" data-unconf="${c.date}">取消這場</button>`:'')}</div></div>`}).join('')+'</div>';
   }
   const rest=sg.filter(s=>!conf.some(c=>c.date===s.date));
   if(rest.length){
     h+=`<div class="cfl-h sub"><i class="ic ic-spark"></i> ${conf.length?'其他可以的時段':'推薦時段'}<span class="hint">同一批人至少 6 位，1 飯＝30 分鐘</span>${lead?'':'<span class="hint">由團長確定</span>'}</div><div class="srl">`
       +rest.map(s=>{const full=s.n===s.total,sb=subs(s);
-        return `<div class="sr"><div class="sr-d">${dayT(TZ.parseDay(TZ.at(s.date,s.from).date))}</div><div class="sr-t">${TZ.at(s.date,s.from).clock} – ${TZ.at(s.date,s.to).date===TZ.at(s.date,s.from).date?TZ.at(s.date,s.to).clock:'週'+WD[wdi(TZ.parseDay(TZ.at(s.date,s.to).date))]+' '+TZ.at(s.date,s.to).clock}</div><div class="sr-n"><span class="pill ${full?'ok':'warn'}">${s.n}/${s.total}${full?' 全員':''}</span> <span class="pill" title="${s.to-s.from} 分鐘">${(s.to-s.from)/STEP} 飯</span>${s.miss.length?`<span class="miss">缺 ${s.miss.join('、')}</span>`:''}${sb?`<span class="subs">支援 ${sb}</span>`:''}</div><div class="sr-a">${lead?`<button type="button" class="pri" data-conf="${s.date}|${s.from}|${s.to}">調整並確認</button>`:''}</div></div>`}).join('')+'</div>';
+        return `<div class="sr"><div class="sr-d">${dayT(TZ.parseDay(TZ.at(s.date,s.from).date))}</div><div class="sr-t">${TZ.at(s.date,s.from).clock} – ${TZ.at(s.date,s.to).date===TZ.at(s.date,s.from).date?TZ.at(s.date,s.to).clock:'週'+WD[wdi(TZ.parseDay(TZ.at(s.date,s.to).date))]+' '+TZ.at(s.date,s.to).clock}</div><div class="sr-n"><span class="pill ${full?'ok':'warn'}">${s.n}/${s.total}${full?' 全員':''}</span> <span class="pill" title="${s.to-s.from} 分鐘">${(s.to-s.from)/STEP} 飯</span>${s.miss.length?`<span class="miss">缺 ${s.miss.join('、')}</span>`:''}${sb?`<span class="subs">支援 ${sb}</span>`:''}</div><div class="sr-a">${lead?`<button type="button" class="pri" data-conf="${s.date}|${s.from}|${s.to}" aria-label="調整並確認 ${esc(TZ.range(s.date,s.from,s.to))}">調整並確認</button>`:''}</div></div>`}).join('')+'</div>';
   }
   $('#sug').innerHTML=h+(conf.length||rest.length?'':`<p class="none">${esc(noSugWhy('這週剩下的時間裡'))}</p>`);
   // 週表
@@ -1140,7 +1159,7 @@ function renderWeek(){
     for(let k=0;k<7;k++){const dd=addD(wkStart,k),a=dayOf(m.uid,dd);
       const time=a.off?'請假':a.from==null?'沒填時間':isTwDay(a.from,a.to)?'整天':weekCellRange(iso(dd),a.from,a.to);
       const tip=esc(time+(me?'｜可點擊請假或改這天的時間':''));
-      const tg=me?`button type="button" data-day="${iso(dd)}" title="${tip}" aria-label="${tip}"`:`div title="${tip}"`, ct=me?'button':'div', my=me?' mycell':'';
+      const tg=me?`button type="button" data-day="${iso(dd)}" title="${tip}" aria-label="${esc('週'+WD[wdi(dd)]+' '+md(dd)+'：'+time+'｜點一下請假或改這天的時間')}"`:`div title="${tip}"`, ct=me?'button':'div', my=me?' mycell':'';
 
       if(a.off) g+=`<${tg} class="cell off${my}"></${ct}>`;
       else if(a.from==null) g+=`<${tg} class="cell empty${my}"><span class="lb">${me?'＋':'—'}</span></${ct}>`;
@@ -1238,7 +1257,7 @@ document.querySelectorAll('[data-my-settings]').forEach(b=>b.addEventListener('c
 let weeklyEditorTeam;
 function renderTpl(){
   if(weeklyEditorTeam!==db.cur){weeklyEditorTeam=db.cur;fixedTeamWeekUI.collapse()}
-  const own=ownTeamAvail(),w=RNAvailability.clone(own.weekly??mine().weekly),el=$('#tplSum'),on=WD.map((n,k)=>[n,w[k],k]).filter(x=>x[1].on);
+  const own=ownTeamAvail(),w=RNAvailability.clone(own.weekly??mine().weekly),el=$('#tplSum'),on=[1,2,3,4,5,6,0].map(k=>[WD[k],w[k],k]).filter(x=>x[1].on); // 和週表一樣從週二開始
   el.textContent=on.length?on.map(([n,x,k])=>'週'+n+' '+TZ.weekRange(k,x.from,x.to)).join('・'):'還沒填';
   el.className=on.length?'tpls':'tpls empty';
   const teamOverride=own.weekly!=null,hasRoutine=hasWeekly(w);
@@ -1350,7 +1369,8 @@ function worldUI(){const p=pDraft||prof(),cur=worldParse(p.world);
   ds.hidden=!R_||R_.dcs.length<2; ds.innerHTML=R_?R_.dcs.map(d=>`<option${d.n===st.d?' selected':''}>${d.n}</option>`).join(''):'';
   const D_=R_?(R_.dcs.find(d=>d.n===st.d)||R_.dcs[0]):null; if(D_)st.d=D_.n;
   ws.hidden=!D_; ws.innerHTML=D_?'<option value="">（選伺服器）</option>'+D_.w.map(w=>`<option${w===st.w?' selected':''}>${w}</option>`).join('')+`<option value="__other"${st.w==='__other'?' selected':''}>其他…</option>`:'';
-  oi.hidden=!(st.r==='__other'||st.w==='__other'); if(!oi.hidden&&document.activeElement!==oi)oi.value=st.o||'';}
+  oi.hidden=!(st.r==='__other'||st.w==='__other'); if(!oi.hidden&&document.activeElement!==oi)oi.value=st.o||'';
+  $('#pWorldHint').hidden=!(R_&&!st.w);}
 function worldSave(){const st=worldUI.st,R_=SERVERS.find(r=>r.id===st.r);let v='';
   if(st.r==='__other')v=st.o||'';else if(R_&&st.w)v=R_.n+(st.d?' '+st.d:'')+'・'+(st.w==='__other'?(st.o||''):st.w);
   if(st.w==='__other'&&!st.o)v='';PD().world=v.slice(0,30);profDirty()}
@@ -1606,7 +1626,7 @@ function openDay(k){
   timeOpts($('#dFrom'),a.from!=null?a.from:1140); timeOpts($('#dTo'),a.to!=null?a.to:1380,STEP);
   const b=bestOfDay(d,STEP,nextSlot(d,Date.now())), c=team().conf.find(x=>x.date===k), lead=canConf(team());
   $('#dayTeam').innerHTML=c?`<span class="hint"><i class="ic ic-swords"></i> 這天已確定團練 ${zoneRange(k,c.from,c.to)}</span>${lead&&!confStarted(c)&&!confEnded(c)?` <button type="button" data-conf-edit="${k}">改時間</button>`:''}`
-    :b?`<span class="hint"><i class="ic ic-users"></i> 全團：${zoneRange(k,b.from,b.to)}，${b.n}/${b.total} 人${b.miss.length?'（缺 '+b.miss.join('、')+'）':'，全員到齊'}${subTxt(b)}</span>${lead?` <button type="button" data-conf="${k}|${b.from}|${b.to}">調整並確認</button>`:''}`
+    :b?`<span class="hint"><i class="ic ic-users"></i> 全團：${zoneRange(k,b.from,b.to)}，${b.n}/${b.total} 人${b.miss.length?'（缺 '+b.miss.join('、')+'）':'，全員到齊'}${subTxt(b)}</span>${lead?` <button type="button" data-conf="${k}|${b.from}|${b.to}" aria-label="調整並確認 ${esc(TZ.range(k,b.from,b.to))}">調整並確認</button>`:''}`
     :`<span class="hint"><i class="ic ic-users"></i> ${esc(noSugWhy('這天剩下的時間裡'))}</span>`;
   setDayMode(o?(o.off?'off':'custom'):'tpl'); if((a.from!=null&&a.from<17*60))barFull=true; drawDayBar(); $('#dayDlg').showModal();
 }
@@ -1674,7 +1694,7 @@ $('#jOk').addEventListener('click',()=>{
   if(CLOUD){const job=$('#jJob').value.replace(/（.*）$/,''), ign=$('#jIgn').value.trim(), covers=[...document.querySelectorAll('[data-cov]:checked')].map(x=>x.dataset.cov), welcome=!$('#jWelcome').hidden;
     (async()=>{try{await ensureUser(); const r=await api('POST','/api/join',{code:$('#jCode').value.trim(),slot:jSlot,job,ign,covers});
       db.cur=r.id; await loadState(true); const p=prof(); if(!p.ign&&ign)p.ign=ign; if(!p.main)p.main=job; save(); render();
-      history.replaceState(null,'',location.pathname); toast(($('#jOk').textContent==='完成'?'✓ 團隊建立完成：':'✓ 已加入 ')+(team()?team().name:''),true);
+      history.replaceState(null,'',location.pathname+qaQ()); toast(($('#jOk').textContent==='完成'?'✓ 團隊建立完成：':'✓ 已加入 ')+(team()?team().name:''),true);
       if(PAGE==='me'){clearTimeout(syncT);syncT=null;await sync();location.href='sched.html'+(Object.values(mine().weekly).some(x=>x.on)?'':'#fill');return}
       const w=mine().weekly; if(!hasWeekly(w)||welcome)openWeekly()
     }catch(e){toast(e.message)}})(); return}
@@ -1682,7 +1702,7 @@ $('#jOk').addEventListener('click',()=>{
   const job=$('#jJob').value.replace(/（.*）$/,''), ign=$('#jIgn').value.trim(), p=prof();
   const mem={uid:db.me.id,slot:jSlot,job,ign}; if(jSlot==='SUB')mem.covers=[...document.querySelectorAll('[data-cov]:checked')].map(x=>x.dataset.cov);
   t.members.push(mem); if(!p.ign&&ign)p.ign=ign; if(!p.main)p.main=job; db.cur=jTeam;listMode=false;save();
-  history.replaceState(null,'',location.pathname);
+  history.replaceState(null,'',location.pathname+qaQ());
   const w=mine().weekly; const empty=!Object.values(w).some(x=>x.on);
   const guide=empty||!$('#jWelcome').hidden;
   if(guide){view='month';document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view==='month'));$('#weekView').hidden=true;$('#monthView').hidden=false;$('#meView').hidden=true;}
@@ -1847,7 +1867,7 @@ function openPlanSession(c,editing=false){
   const t=team(),plan=t?.savage;
   if(!canConf(t))return;
   planSession={date:c.date,id:db.cur,plan:JSON.stringify(plan),previous:editing?JSON.stringify(c):null};
-  $('#planSessionTitle').textContent=editing?'調整團練時段':'確認團練時段';
+  {const d=new Date(c.date+'T00:00');$('#planSessionTitle').textContent=(editing?'調整團練時段':'確認團練時段')+'：週'+WD[wdi(d)]+' '+md(d)}
   $('#planSessionSave').textContent=editing?'儲存新時間':'確認排程';
   $('#planSessionWhen').textContent=zoneHint()+'・30 分鐘一格。'+(editing?'原時段：':'推薦時段：')+zoneRange(c.date,c.from,c.to);
   const fromOpts=(lo,hi,selected)=>Array.from({length:(hi-lo)/STEP+1},(_,i)=>lo+i*STEP).map(m=>'<option value="'+m+'"'+(m===selected?' selected':'')+'>'+dayClock(c.date,m)+'</option>').join('');
@@ -2162,11 +2182,11 @@ render();
   if(PAGE!=='me'&&/^#(me|qr|login)$/.test(location.hash)){location.replace('me.html'+(location.hash==='#me'?'':location.hash));return}
   if(location.hash==='#availability')switchPersonalTime(true);
   if(location.hash==='#teams'){setTimeout(()=>$('#teams').scrollIntoView({behavior:'smooth',block:'start'}),300)}
-  if(location.hash==='#qr'){history.replaceState(null,'',location.pathname);setTimeout(openPhone,200)}
-  if(location.hash==='#login'){switchPersonalTime(false);history.replaceState(null,'',location.pathname);setTimeout(focusSyncInput,200)}
-  if(PAGE!=='me'&&location.hash==='#fill'&&team()){history.replaceState(null,'',location.pathname);setTimeout(()=>openWeekly(),200)}
+  if(location.hash==='#qr'){history.replaceState(null,'',location.pathname+qaQ());setTimeout(openPhone,200)}
+  if(location.hash==='#login'){switchPersonalTime(false);history.replaceState(null,'',location.pathname+qaQ());setTimeout(focusSyncInput,200)}
+  if(PAGE!=='me'&&location.hash==='#fill'&&team()){history.replaceState(null,'',location.pathname+qaQ());setTimeout(()=>openWeekly(),200)}
   const lg=location.hash.match(/login=([A-Z0-9-]+)/i);
-  if(lg){history.replaceState(null,'',location.pathname);
+  if(lg){history.replaceState(null,'',location.pathname+qaQ());
     if(lg[1].toUpperCase()===db.me.code) {} else if(CLOUD) loginWith(lg[1]); else setTimeout(()=>alert('✅ 已用同步碼 '+lg[1]+' 登入。\n\n（試用版：資料還沒上雲端，所以手機這邊看不到電腦上填的內容；正式版掃完就會載入你的資料。）'),300)}
   const m=(location.hash+location.search).match(/join=([A-Za-z0-9-]+)/);
   const inAny=Object.values(db.teams).some(t=>t.members.some(x=>x.uid===db.me.id));
