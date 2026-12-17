@@ -11,8 +11,13 @@
 | UI/UX 三批＋logo | claude/ui-ux-polish-30b541 | 首頁、時間軸筆記入口、我的筆記、導覽、隱私頁標題 | 無 | 無 |
 | 架構：檢查、CI、build-info、schema、logo、統計降頻 | work/release-ci | `rn-usage.js`、`rn-config.json`（新）、6 頁 logo／網站圖示 | 統計開關 `RN_USAGE_EVENTS`、接受頁面帶來的時段、`keep_vars = true` | 無（只有 `schema.sql` 檔案整理） |
 | BiS 第二階段 | work/bis-ocr-20261217（4f3f8e3） | `bis-check.html`：面板值顯示、距下一階、截圖只套用已核對的格子、食物依副本＋職業記住、`cyanRuns` 重複定義修正 | 無 | 無 |
+| BiS 建議裝備 | work/bis-ocr-20261217（e655c7c） | `bis-check.html`：每個換裝建議都有圖示、品級和變化的顏色 | 無 | 無 |
+| UI/UX 第四批 | work/ui-ux-4-20261217（915c6a5） | 淺色模式 logo 邊緣（全站注入）、回報頁 `feedback.html` 改用全站頂欄 | 無 | 無 |
+| 效能：絕亞圖片外移 | work/perf-20261217（3789feb） | tea、tea-blank、tea-guide 的內嵌 base64 圖片搬到 `img/tea/`（128 檔、7.6 MB，原始位元組）；三頁 HTML 從 5.3～7.4 MB 降到 0.4～0.5 MB；`tools/check.py` 加內嵌圖片上限與圖檔存在檢查 | 無 | 無 |
 
 整合分支：`work/integration-20261217`（基底 7af4c19）。BiS 第一階段（e94f640）已在正式站 055a161。
+
+2026-12-17 追加合入 e655c7c、915c6a5、3789feb（合併提交 2c0a953、8cbee2a、74c72fe，無衝突）。合入後 `tools/check.py` 全過（D1 一致、17 項測試、組裝 51 頁、logo、內嵌圖片上限、圖檔存在），`api/tests/pool.local.mjs` 用一次性本機 wrangler 跑過也通過。這三項都只改前端，Worker 和 D1 的範圍不變。
 
 ## 已知行為（要先讓使用者知道）
 
@@ -36,6 +41,10 @@
    - 10 段內嵌 script 都能通過語法檢查。
 
 結論：除了第二階段的功能和組裝注入，沒有其他差異，正式站已有的 BiS 功能沒有被蓋掉或退回。
+
+**追加合入後重比（74c72fe）：**
+- 整合版對照「同一份但 BiS 原始碼換回 e94f640」：341 行，**逐行等於** e94f640 → e655c7c 的原始碼差異。
+- 正式站對照「e94f640 的 BiS 原始碼＋目前的共用程式」：244 行。其中 BiS 原始檔的 13 行只是 `bis-page-heading` 樣式區塊換了位置，內容相同。其餘都是共用注入（`rn_ui.py`、`assemble.py`、gnav）：頂欄、我的筆記清單、淺色 logo、時間軸筆記用語等。比上次的 47 行多，是因為 notes／UI/UX 的共用改動也注入到這頁。
 
 ## D1：不需要遷移
 
@@ -113,7 +122,7 @@ python tools/build_site.py ../raid-notes --release
 - 只能輸出到 main 的 clone。這次計畫階段只輸出到暫存資料夾。
 
 接著在 main 的資料夾：
-- `git status` 看新增和刪除的檔。應該新增 `rn-config.json`、`build-info.json`，沒有意外刪檔。
+- `git status` 看新增和刪除的檔。應該新增 `rn-config.json`、`build-info.json`、`img/tea/`（128 檔），沒有意外刪檔。
 - commit 訊息最後一行加 `Source: build-src@<SHA>`，push。
 
 ### 5. 上線後驗證（正式站，用測試帳號）
@@ -129,6 +138,9 @@ python tools/build_site.py ../raid-notes --release
   - 截圖只套用已核對的格子。
   - 換副本或職業時，食物各自記住。
   - 第一次進來是原表食物（已知行為）。
+- [ ] tea-guide 的圖片（攤開段落、點大圖）、tea 的「看圖」彈窗都有顯示；Network 裡 `img/tea/...` 回 200
+- [ ] 回報頁（feedback）有全站頂欄；淺色模式 logo 邊緣正常
+- [ ] BiS 建議裝備有圖示、品級和顏色
 - [ ] 隔天看 Cloudflare 後台：Workers 請求數、D1 寫入列數比前一天明顯下降（預估見 `docs/usage-budget.md`）
 
 ## 回退
