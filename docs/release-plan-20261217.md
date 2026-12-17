@@ -1,6 +1,6 @@
 # 發布計畫：2026-12-17 整合批
 
-> **上線需要使用者另外同意。** 這份是計畫；Worker 部署、push main 都還沒做。
+> **已於 2026-12-17 上線**（使用者核准）。結果見文末「發布紀錄」。
 
 ## 範圍
 
@@ -152,3 +152,13 @@ python tools/build_site.py ../raid-notes --release
 | 前端有錯 | main 上 `git revert <發布提交>` 後 push | Worker 新版照收舊頁面 |
 | 兩邊都要退 | 先退前端，再退 Worker | 沒有 D1 變動，資料不用處理 |
 | 部署後後台變數不見 | 照步驟 1 的截圖補回 | `keep_vars` 是為了避免這種情況 |
+
+## 發布紀錄（2026-12-17）
+
+- **Worker `raid-notes-api`**：回退點 `d8f20330-6d66-4320-8563-14f984958d7e`（2026-12-17 00:05 UTC）→ 新版 `97f8481b-261e-493f-83e1-2d784ea04cba`。部署前 dry-run 綁定只有 `DB`（raid-notes）和 `DISCORD_CLIENT_ID`；secret 只有 `RN_ANALYTICS_SETUP`；`keep_vars = true`。
+- **Worker 實測（前端還是舊版時）**：16/16 通過。用新建的測試帳號 `uJL9SEWRS6X`（ign「QA測試」）：分享含 1 張圖的筆記、未登入可開、收藏、刪除收藏回 200 且清單消失、作者的分享還在、240 KB 圖回 413、統計 eligibility 200、格式錯的統計事件回 400（不寫入）、後台 access 200（非管理員）；測完撤下分享（再開回 404）。`wrangler tail` 抓到 11 筆，沒有例外或 5xx。測試帳號沒有刪除 API，留在 D1。
+- **前端**：main `055a161` → `962cc35`（作者 Raid Notes，`Source: build-src@8895c2e`）。新增 131 檔（`img/tea/` 128、`build-info.json`、`rn-config.json`、`timeline-notes.html`）、修改 54 檔、沒有刪檔。Pages 更新後 289 個檔案逐一和提交內容比對 SHA-256，全部相同。
+- **上線後（無頭 Chrome、全新設定檔、全部 `?qa=1`）**：51 頁沒有失敗請求或主控台錯誤；版本號 `rn_ui.css=timeline6`、`rn-usage.js=5`、`rn-note-share.css=4`、`rn-note-share.js=8`；統計事件 0 筆（qa）；tea-guide 128 張圖全部載入；tea「看圖」載入 `img/tea/fig/s01.jpg`。首頁、我的筆記、時間軸筆記、M8S 工具列、回報頁頂欄、BiS（建議裝備圖示、品級、顏色）、淺色 logo 截圖目視正常（桌機 1280、手機 390）。
+- **未驗證**：5 分鐘心跳和關分頁 beacon（要不加 qa 才會送）、後台統計頁畫面（只有站長帳號能看）、BiS 面板值和距下一階（要填自己的裝備）、真機和 Safari、隔天的 Cloudflare 用量。
+- `admin-stats`、`google-privacy`、`guides`、`necronx-reap`、`usage-privacy` 這 5 頁本來就沒有頂欄 logo 元素（055a161 也一樣），這次多了網站圖示；`tools/check.py` 的 logo 檢查只比對字串，看不出這件事。
+- 整合分支還沒 push 到 build-src，`Source:` 指的 8895c2e 目前只在本機。
