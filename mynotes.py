@@ -64,7 +64,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 function ago(t){if(!t)return '';var d=(Date.now()-t)/1000;return d<90?'剛剛':d<3600?Math.round(d/60)+' 分鐘前':d<86400?Math.round(d/3600)+' 小時前':Math.round(d/86400)+' 天前'}
 var SL={mt:'MT',st:'ST',h1:'H1',h2:'H2',d1:'D1',d2:'D2',d3:'D3',d4:'D4',team:'全隊'};
 function mine(){var out=[],owner=g("rn-note-sync-owner");if(owner&&resumeScope()!=="acct:"+owner)return out;P.forEach(function(p){var c=null;try{c=JSON.parse(g(p.k+'custom')||'null')}catch(e){}
-  var tpl=g(p.k+'tpl');var n=c?Object.keys(c.rows||{}).length+Object.keys(c.press||{}).length:0,m=c?Object.keys(c.notes||{}).length:0,o=c?Object.keys(c.pos||{}).length+Object.keys(c.tags||{}).length+(c.strat?1:0):0;
+  var tpl=g(p.k+'tpl');var n=c?Object.keys(c.rows||{}).length+Object.keys(c.press||{}).length:0,m=c?Object.keys(c.notes||{}).length:0,o=c?Object.keys(c.pos||{}).length+Object.keys(c.tags||{}).length+Object.keys(c.party||{}).length+(c.strat?1:0):0;
   if(!(n||m||o))return;   // 只有真的改過才算一份筆記；單純選底稿、開過頁面不算
   var bits=[];if(tpl==='author')bits.push('底稿：版主的版本');if(n)bits.push('改了 '+n+' 招');if(m)bits.push('筆記 '+m+' 則');if(o&&!n&&!m)bits.push('有改站位／標籤');
   out.push({p:p,t:+(g(p.k+'mt')||0),role:g(p.k+'role')||'team',bits:bits})});
@@ -94,7 +94,7 @@ function resumeLinks(){
   var saved=scope&&scope.startsWith('acct:')&&allViews.saved&&/^[a-f0-9]{36}$/.test(allViews.saved.id)&&typeof allViews.saved.title==='string'?allViews.saved:null;
   if(!last&&!saved){link?.remove();return;}
   if(!link){link=document.createElement('a');link.className='rn-resume-link';host.append(link);}
-  var title='回到上次看的筆記：'+(saved?saved.title:last.n),href=saved?'note-share.html?note='+saved.id:last.h;
+  var title='回到上次看的筆記：'+(saved?saved.title:(g('rn-note-title:'+(g('rn-note-sync-owner')||'device')+':'+last.k)||last.n)),href=saved?'note-share.html?note='+saved.id:last.h;
   if(link.getAttribute('href')!==href)link.href=href;
   if(link.textContent!==title)link.textContent=title;
 }
@@ -102,7 +102,18 @@ function teams(){var db=null;try{db=JSON.parse(g('raid-notes-sched')||'null')}ca
   var r=[];Object.keys(db.teams).forEach(function(id){var t=db.teams[id];var m=(t.members||[]).filter(function(x){return x.uid===db.me.id})[0];if(!m)return;
     var p=P.filter(function(x){return x.id===t.raid&&!/（版主筆記）/.test(x.n)})[0];r.push({t:t,m:m,p:p,id:id})});return r}
 function fill(box){
-  var canonical=box.hasAttribute('data-rn-local-notes');
+  if(box.hasAttribute('data-rn-local-notes')){
+    box.querySelectorAll('[data-rn-device-note]').forEach(function(row){row.remove()});
+    mine().forEach(function(x){
+
+      if(!window.RaidNoteDeviceLibraryRow)return;
+      var url=x.p.h+(x.role!=='team'&&Object.hasOwn(SL,x.role)?'#'+x.role:'');
+      box.append(window.RaidNoteDeviceLibraryRow({key:x.p.k,title:x.p.n,duty:x.p.c,url:url,meta:[SL[x.role]||'全隊',x.t?ago(x.t):''].filter(Boolean).join(' · ')}));
+    });
+    var empty=box.parentElement.querySelector('.rns-library-empty');if(empty)empty.hidden=box.childElementCount>0||box.getAttribute('aria-busy')==='true';
+    return;
+  }
+  var canonical=false;
   var ms=mine(),ts=teams(),h='';
   h+='<div class="mn-sec"><h4><i class="ic ic-users"></i>團隊筆記</h4>';
   if(ts.length){ts.forEach(function(x){var slot=x.m.slot==='SUB'?'替補':x.m.slot,role=/^(MT|ST|H[12]|D[1-4])$/.test(x.m.slot)?'#'+x.m.slot.toLowerCase():'';
@@ -121,7 +132,7 @@ function del(k){try{Object.keys(localStorage).filter(function(x){return x.indexO
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.mn-del');if(!b)return;e.preventDefault();e.stopPropagation();
   if(!b.classList.contains('arm')){document.querySelectorAll('.mn-del.arm').forEach(function(x){x.classList.remove('arm');x.innerHTML='&times;'});b.classList.add('arm');b.textContent='確定刪除？';return}
   del(b.dataset.del);dispatchEvent(new CustomEvent("rn-note-delete",{detail:b.dataset.del}));all();if(location.pathname.indexOf(P.filter(function(p){return p.k===b.dataset.del})[0].h)>=0)location.reload()},true);
-function all(){document.querySelectorAll('.mn-body').forEach(fill);resumeLinks()}
+function all(){document.querySelectorAll('.mn-body,[data-rn-local-notes]').forEach(fill);resumeLinks()}
 recordNote();all();
 addEventListener('pageshow',all);addEventListener('storage',all);addEventListener('rn-user-changed',all);
 addEventListener('rn-notes-changed',all);addEventListener('rn-notes-synced',all);addEventListener('rn-shelf-ready',all);

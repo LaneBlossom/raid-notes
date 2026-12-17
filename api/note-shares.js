@@ -106,6 +106,13 @@ export async function noteShareRoute(req,env,auth,bad){
       const b=await bodyLimit(req,bad),name=clean(b?.title,100);if(!name)bad(400,'請填筆記名稱');
       await db.prepare('UPDATE saved_note_shares SET title=?,updated=? WHERE id=? AND uid=?').bind(name,Date.now(),n.id,u.id).run();return {title:name};
     }
+    if(m==='DELETE'&&!rx[2]){
+      await db.batch([
+        db.prepare('DELETE FROM saved_note_annotations WHERE saved_id IN (SELECT id FROM saved_note_shares WHERE id=? AND uid=?)').bind(n.id,u.id),
+        db.prepare('DELETE FROM saved_note_shares WHERE id=? AND uid=?').bind(n.id,u.id),
+      ]);
+      return {ok:true};
+    }
     const s=await find(n.share_id);
     if(m==='GET'&&!rx[2]){
       const notes=(await db.prepare('SELECT row_key,value FROM saved_note_annotations WHERE saved_id=?').bind(n.id).all()).results;

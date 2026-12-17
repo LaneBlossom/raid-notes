@@ -81,6 +81,15 @@ body{background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .slot-state.good{color:var(--ok-text);background:var(--ok-bg)}
 .slot-state.attn{color:var(--gap-text);background:var(--gap-bg)}
 .slot-state.deferred{color:var(--gear-muted);background:var(--box)}
+.gearcheck .gear-context-labels{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%}
+.gearcheck .gear-context-pill{display:inline-flex;align-items:center;gap:4px;border-radius:4px;padding:2px 6px;line-height:1.25;white-space:nowrap;font-size:.78rem;font-weight:750;color:var(--fg);background:var(--box);border:1px solid var(--line)}
+.gearcheck .gear-context-pill.job{background:color-mix(in srgb,var(--accent) 13%,var(--box));border-color:color-mix(in srgb,var(--accent) 50%,var(--line))}
+.gearcheck .gear-context-pill img{width:15px;height:15px}
+.gearcheck .gear-context-pill.duty{min-width:0;overflow:hidden;text-overflow:ellipsis;display:block}
+.gearcheck[data-stage="gear"] #bisFlowContext{display:none}
+.gearcheck[data-stage="gear"] .gear-tools:has(.worn-guide.is-compact) .photo-import{padding:3px 6px}
+.gearcheck[data-stage="gear"] .gear-tools:has(.worn-guide.is-compact){margin-block:4px 6px}
+.gearcheck[data-stage="gear"] .worn-guide.is-compact{border:0;padding:0 3px}
 .gearcheck .gear-progress{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;padding:4px 7px}
 .gearcheck .gear-progress .stat-pass,.gearcheck .gear-progress .stat-gap{white-space:nowrap}
 @media(max-width:480px){
@@ -140,7 +149,26 @@ body{background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .gearcheck #buildStatus{margin:2px 0 0;font-size:.81rem;color:var(--gear-link)}
 
 
-.photo-existing{display:flex;align-items:center;justify-content:space-between;gap:3px 7px;flex-wrap:wrap;padding:4px 6px;margin:4px 0;background:var(--chip);font-size:.85rem}.gearcheck .photo-existing [data-photo-use-current]{color:var(--ok-text);background:var(--ok-bg);font-weight:750}
+.photo-existing{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;padding:10px;margin:6px 0 8px;background:var(--chip);border:1px solid var(--line);border-radius:8px;font-size:.85rem}
+.photo-current-copy{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;align-items:center;min-width:0}
+.photo-current-copy .gear-icon{grid-row:1 / span 2}
+.photo-current-copy small{color:var(--muted)}
+.photo-current-copy b{overflow-wrap:anywhere}
+.photo-existing-action{display:grid;justify-items:end;gap:3px}
+.photo-existing-action small{color:var(--muted);text-align:end}
+.gearcheck .photo-existing [data-photo-use-current]{color:var(--ok-text);background:var(--ok-bg);border-color:var(--ok-text);min-height:36px;font-weight:750;white-space:nowrap}
+.photo-side .photo-pair-hint{margin:6px 0 8px;padding:7px 8px;border:1px solid var(--line);border-radius:7px}
+.photo-side .photo-pair-hint>small{display:block;margin-bottom:4px;color:var(--muted)}
+.photo-side .photo-level-alert{font-size:.78rem;color:var(--gap-text)}
+.photo-art-variants{margin:4px 0;border:1px solid var(--line);background:var(--chip);border-radius:6px;overflow:hidden}
+.photo-art-variants summary{display:flex;gap:7px;align-items:center;cursor:pointer;font-size:var(--rn-help-type,.875rem);font-weight:700;padding:5px}
+.photo-art-variants summary::after{content:'+';margin-inline-start:auto}
+.photo-art-variants[open] summary::after{content:'−'}
+.photo-art-variants>button{box-sizing:border-box;width:100%}
+.photo-alternatives{margin:6px 0 9px}
+.photo-alternatives>summary{cursor:pointer;font-weight:700;color:var(--gear-link,var(--accent));padding:5px 0}
+.photo-side .photo-skip{margin-top:6px;background:transparent;color:var(--muted)}
+@media(max-width:650px){.gearcheck .photo-existing [data-photo-use-current]{min-height:44px}.photo-existing-action small{font-size:.75rem}}
 .gearcheck button[hidden]{display:none} .gearcheck .gear-workspace{min-width:0} .gearcheck .total-scroll{min-width:0} .gearcheck .build-fields{min-width:0}.gearcheck .build-fields input{min-width:0;max-width:100%}
 
 .gearcheck .total-scroll{position:relative}.gearcheck .visually-hidden{inset-inline-start:0;clip-path:inset(50%)}
@@ -264,7 +292,28 @@ body{background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .meld-overview-card .overview-gem.synced{text-decoration:line-through}
 @media(max-width:460px){.gearcheck .meld-overview-col{grid-template-rows:auto repeat(6,minmax(58px,auto))}.meld-overview-card .overview-title small{display:none}}
 #photoFindResults{display:grid;gap:4px;max-height:min(32vh,300px);overflow:auto;overscroll-behavior:contain;margin:4px 0}
-.photo-level-review{margin:4px 0 8px;font-size:.83rem;color:var(--fg);font-weight:650}
+.photo-level-review{margin:0 0 8px;padding:7px 9px;border:1px solid var(--photo-error);border-radius:6px;color:var(--photo-error);background:color-mix(in srgb,var(--photo-error) 8%,var(--box));font-size:var(--rn-help-type,.875rem);font-weight:750}
+.gearcheck{--photo-error:#a52240}
+html[data-theme="dark"] .gearcheck{--photo-error:#ff9cb0}
+@media(prefers-color-scheme:dark){html:not([data-theme]) .gearcheck{--photo-error:#ff9cb0}}
+.photo-metrics{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.photo-metrics[hidden]{display:none}
+.photo-metric{display:grid;align-content:center;gap:2px;padding:5px 10px;background:var(--chip);border:1px solid var(--line);border-radius:7px;font-size:var(--rn-help-type,.875rem);line-height:1.35}
+.photo-metric>span{font-weight:650;color:var(--muted)}
+.photo-metric output{font-size:var(--rn-detail-type,1rem);font-weight:750;font-variant-numeric:tabular-nums}
+.photo-level-values{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.photo-level-values label{display:inline-flex;align-items:center;gap:4px}
+.gearcheck .photo-level-values input{inline-size:5.2em;font:inherit;font-weight:700}
+.photo-level-card[data-mismatch=true]{border-color:var(--photo-error);background:color-mix(in srgb,var(--photo-error) 8%,var(--box))}
+.photo-level-card[data-mismatch=true] :is(#photoLvlHint,#photoActual){color:var(--photo-error)}
+.photo-recheck-head{margin:0 0 6px;font-size:var(--rn-help-type,.875rem);font-weight:750}
+.photo-result-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin-top:8px}
+.photo-result-actions small{margin-inline-end:auto}
+#gearPhotoDialog .photo-result-actions button.rn-ui-button{min-height:38px;min-block-size:38px}
+.photo-meld-overview summary{cursor:pointer;font-size:var(--rn-help-type,.875rem);font-weight:700;padding:5px 0}
+.photo-meld-overview summary small{font-weight:500}
+.photo-meld-overview .hint:empty{display:none}
+@media(max-width:650px){#gearPhotoDialog .photo-result-actions button.rn-ui-button{min-height:44px;min-block-size:44px}}
 .photo-review-list{list-style:none;margin:4px 0 10px;padding:0;display:grid;gap:4px}
 .photo-review-list li{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:.8rem}
 .photo-overlay .photo-frame.is-review{outline:2px dashed #ffd363;outline-offset:-3px}
@@ -890,7 +939,7 @@ html:has(#gearPhotoDialog[open]){overflow:hidden}
 <figure><svg viewBox="0 0 96 58"><rect class="photo-ex-fill" x="2" y="2" width="92" height="54" rx="5"/><path class="photo-ex-grid" d="M2 44h92M13 14h17m-17 6h11m-11 5h15m57-11h-12m12 6h-9"/><rect class="photo-ex-frame" x="38" y="9" width="30" height="41" rx="2"/><path class="photo-ex-slots" d="M43 15v28m20-28v28"/></svg><figcaption>完整截圖</figcaption></figure>
 <span class="photo-guide-arrow">→</span>
 <figure><svg viewBox="0 0 96 58"><rect class="photo-ex-fill" x="25" y="2" width="46" height="54" rx="5"/><path class="photo-ex-slots" d="M33 10v38m30-38v38"/><g class="photo-ex-fill"><circle cx="48" cy="18" r="4"/><path d="M43 26h10l4 11-5-3-1 12h-6l-1-12-5 3z"/></g><path class="photo-ex-check" d="m67 12 4 4 8-9"/></svg><figcaption>自動裁切辨識</figcaption></figure></div>
-<div><strong>全螢幕也可以，不用先裁</strong><p id="photoGuideText">拍到完整裝備視窗即可。辨識不清的格子，再自己核對。</p></div></div><div class="photo-bar"><span id="photoUpload" hidden><button type="button" id="pickGearScreenshot" class="photo-primary" aria-describedby="photoGuideText" autofocus>選擇截圖</button><input id="gearScreenshot" type="file" accept="image/png,image/jpeg,image/webp" hidden></span><small id="photoLocal" class="photo-guide-muted">截圖只在這台裝置辨識</small><button type="button" id="photoManual" hidden>手動定位</button></div><p id="photoStatus" role="status" class="photo-notice" hidden></p><div id="shotJobGate" class="photo-bar" hidden></div><p id="photoStep" class="photo-step" aria-live="polite" hidden></p><div class="photo-bar photo-lvl" id="photoLvlBar" hidden><label for="photoLvl">截圖平均裝等</label><input id="photoLvl" type="number" min="1" max="999" inputmode="numeric" placeholder="選填" style="width:78px"><small id="photoLvlHint" class="hint"></small></div><p class="photo-legend" id="photoLegend" hidden><b class="photo-mark">✓</b> 已帶入　<b class="photo-mark">?</b> 待確認 <span class="photo-score-rule" title="綜合辨識分以圖示為主，裝等可幫忙縮小範圍，不是機率。只有圖示清楚、唯一且明顯領先才會自動帶入，不會覆寫裝備。">自動勾選：≥88 分＋圖示明確</span></p><div id="photoWork" class="photo-work" hidden><div class="photo-stage"><canvas id="photoCanvas" class="photo-canvas" aria-label="裝備截圖"></canvas><div id="photoOverlay" class="photo-overlay"></div></div><aside id="photoSide" class="photo-side" aria-label="截圖裝備候選"></aside></div></div></dialog></section></div>
+<div><strong>全螢幕也可以，不用先裁</strong><p id="photoGuideText">拍到完整裝備視窗即可。辨識不清的格子，再自己核對。</p></div></div><div class="photo-bar"><span id="photoUpload" hidden><button type="button" id="pickGearScreenshot" class="photo-primary" aria-describedby="photoGuideText" autofocus>選擇截圖</button><input id="gearScreenshot" type="file" accept="image/png,image/jpeg,image/webp" hidden></span><small id="photoLocal" class="photo-guide-muted">截圖只在這台裝置辨識</small><button type="button" id="photoManual" hidden>手動定位</button></div><p id="photoStatus" role="status" class="photo-notice" hidden></p><div id="shotJobGate" class="photo-bar" hidden></div><p id="photoStep" class="photo-step" aria-live="polite" hidden></p><div class="photo-metrics" id="photoLvlBar" hidden><div class="photo-metric"><span>核對進度</span><output id="photoProgress" aria-live="polite"></output></div><div class="photo-metric photo-level-card" id="photoLevelCard"><span>平均裝等</span><div class="photo-level-values"><label for="photoLvl">截圖 <input id="photoLvl" type="number" min="1" max="999" inputmode="numeric" placeholder="手填" aria-describedby="photoLvlHint"></label><span id="photoActual" hidden></span><b id="photoLvlHint" aria-live="polite"></b></div></div></div><p class="photo-legend" id="photoLegend" hidden><b class="photo-mark">✓</b> 已核對　<b class="photo-mark">?</b> 待確認 <span class="photo-score-rule" title="圖示相似分以圖示為主，裝等可幫忙縮小範圍，不是機率。只有圖示清楚、唯一且明顯領先才會自動帶入，不會覆寫裝備。">自動勾選：≥88 分＋圖示明確</span></p><div id="photoWork" class="photo-work" hidden><div class="photo-stage"><canvas id="photoCanvas" class="photo-canvas" aria-label="裝備截圖"></canvas><div id="photoOverlay" class="photo-overlay"></div></div><aside id="photoSide" class="photo-side" aria-label="截圖裝備候選"></aside></div></div></dialog></section></div>
 <section id="compareEmpty" class="gearbox bis-compare-empty"><b>還沒有裝備可以比較</b> <button type="button" class="gear-mini" data-bis-stage="gear">放入裝備</button></section><section id="results" aria-label="裝備清單"></section><dialog id="compareDrawer" aria-labelledby="compareDrawerTitle"><header><h2 id="compareDrawerTitle"></h2><form method="dialog"><button type="submit" class="gear-mini" aria-label="關閉" autofocus>×</button></form></header><div class="compare-drawer-body"></div></dialog>
 
 <details class="gear-credits"><summary>資料來源與問題回報</summary><p><a id="bisLibLink" href="bis-sources.html">查其他職業／副本參考配裝 ↗</a></p>
@@ -3470,14 +3519,15 @@ function fitCurrentSwap(){
  math(labels.s,'基礎共通冷卻 2.50 秒，依'+labels.s+'與職業常駐加速換算','食物依比較設定，沒有模擬循環')+
  '</dl><small>未納入種族、食物、隊伍增益及副本停手。'+(war?'戰士只以必暴必直武技作比較。':'未模擬必暴／必直技能。')+'<a href="https://github.com/xiv-gear-planner/gear-planner/blob/main/packages/xivmath/src/xivmath.ts" target="_blank" rel="noopener noreferrer">XivGear 公式</a> ・ <a href="https://math.xivgear.app/math/lvlmod" target="_blank" rel="noopener noreferrer">等級參數</a> ・ <a href="https://www.akhmorning.com/allagan-studies/stats/ten/" target="_blank" rel="noopener noreferrer">堅韌實測</a></small></div></section>';
 }
+function itemLevelSlotWeight(k){return k==='武器'&&!slotOrder.includes('盾牌')?2:1}
 function averageGearIlvl(lookup=slotGear,sync=false){
  let sum=0,count=0;
  for(const k of slotOrder){
-  const g=lookup(k);if(!g?.il||g.simulated)return null;
-  const weight=k==='武器'&&!slotOrder.includes('盾牌')?2:1;
+  const g=lookup(k);if(!Number.isSafeInteger(g?.il)||g.il<1||g.simulated)return null;
+  const weight=itemLevelSlotWeight(k);
   sum+=weight*(sync?Math.min(g.il,dutyCap()):g.il);count+=weight;
  }
- return count?Math.floor(sum/count):null;
+ return count?(sum-sum%count)/count:null;
 }
 function gearFigureIlvl(){
  const il=averageGearIlvl(photoSlotGear);
@@ -3785,12 +3835,13 @@ function drawTracker(){
  const swap=slotOrder.filter(k=>gearOptionsBySlot[k].length).length;
  const done=slotOrder.filter(k=>keptGear(plan.pieces[k])).length;
  const inputs=estimateKeys.map(k=>'<label>'+labels[k]+' <input type="number" min="1" max="6000" inputmode="numeric" data-panel="'+k+'" value="'+esc(plan.panel[k]??'')+'"></label>').join('');
+ const contextBadges='<span class="gear-context-labels"><span class="gear-context-pill job" aria-label="職業：'+esc(jobName())+'">'+gearJobIconHTML()+esc(jobName())+'</span><span class="gear-context-pill duty" title="'+esc(dutyLabel())+'" aria-label="副本：'+esc(dutyLabel())+'">'+esc(dutyLabel())+'</span></span>';
  root.innerHTML=(sampleMode&&!cruiserProgPreview?'<div class="gear-demo" id="gearExampleStatus" tabindex="-1"><b>'+(buildPreviewName?'分享預覽：'+esc(buildPreviewName)+'（不會覆寫）':'操作範例，不會覆寫我的裝備')+'</b>'+(buildPreviewName?'':'<small>點一件裝備看數值。</small>')+(buildPreviewName?'<button type="button" data-use-shared-reference>設為比較參考</button>':'')+'<button type="button" id="exitExample">回我的裝備</button></div>':'')+
    '<div id="equipTotals" class="gearbox"'+(n?'':' hidden')+'></div>'+
   (gearJob==='DNC'&&swap>0?'<details class="gearbox gear-panel" ><summary>估算換裝傷害（選填）</summary><p class="hint">想估換裝後單擊差多少，再填副本裡的面板數值。只想檢查裝備可以跳過。</p><div class="panel-inputs">'+inputs+'</div><button type="button" id="savePanel">更新面板估算</button></details>':'')+
  (dutyKey==='cruiser'&&teamGearId?'<div class="gear-workflow-toolbar"><a href="'+esc(teamGearURL())+'">← 回固定團</a> '+(!sampleMode&&!swapTrial&&!gcdTrial&&n?'<button type="button" class="gear-mini" data-bring-team-worn>帶回本團比較</button>':'')+'</div>':'')+
   (sampleMode&&!cruiserProgPreview&&(urlArgs.has('progStart')||urlArgs.has('ownLoot')&&teamGearId)&&!gcdTrial?'<div class="gear-workflow-toolbar"><button type="button" class="gear-mini" data-adopt-prog>'+(urlArgs.has('ownLoot')?'用本團已同步的實穿':'用這套開始配裝')+'</button></div>':'')+
-  '<div class="gear-workspace"><section class="gearbox inventory"><div class="detail-heading"><h2>我的裝備</h2><div class="inventory-actions">'+(n?'<button type="button" class="gear-mini clear-gear" data-clear-gear>一鍵清除</button>':getClearUndo()?'<span role="status">已清除</span><button type="button" class="gear-mini" data-undo-clear-gear>復原</button>':'<small>'+gearJobIconHTML()+esc(jobName()+'・'+dutyLabel())+'</small>')+'</div></div><div class="gear-progress"><b>'+n+'/'+slotOrder.length+' 件</b> '+(done?'<span class="stat-pass">已鎖定 '+done+'</span>':'')+(swap?'<span class="stat-gap">△ 可優化 '+swap+'</span>':'')+(n?'<span class="gear-inventory-tools">'+autoMeldControls()+'</span>':'')+'</div>'+(!n?'<p class="hint empty-equip">點裝備格，搜尋並放入你身上的裝備。</p>':'')+
+  '<div class="gear-workspace"><section class="gearbox inventory"><div class="detail-heading"><h2>我的裝備</h2><div class="inventory-actions">'+(n?'<button type="button" class="gear-mini clear-gear" data-clear-gear>一鍵清除</button>':getClearUndo()?'<span role="status">已清除</span><button type="button" class="gear-mini" data-undo-clear-gear>復原</button>':'')+'</div></div><div class="gear-progress">'+contextBadges+'<b>'+n+'/'+slotOrder.length+' 件</b> '+(done?'<span class="stat-pass">已鎖定 '+done+'</span>':'')+(swap?'<span class="stat-gap">△ 可優化 '+swap+'</span>':'')+(n?'<span class="gear-inventory-tools">'+autoMeldControls()+'</span>':'')+'</div>'+(!n?'<p class="hint empty-equip">點裝備格，搜尋並放入你身上的裝備。</p>':'')+
   inventoryModeHTML()+(inventoryMode==='melds'?meldOverviewHTML():'<div class="gear-equipment"><div class="gear-column"><h3>武器／防具</h3>'+gearGroups[0].map(summarySlot).join('')+'</div>'+
   '<div class="gear-figure">'+gearFigureIlvl()+'<svg viewBox="0 0 120 174" aria-hidden="true"><circle cx="60" cy="25" r="13"/><path d="M48 45c-7 0-11 5-15 12L18 90a5 5 0 0 0 9 5l16-27 3 32-6 59a6 6 0 0 0 12 1l8-47 8 47a6 6 0 0 0 12-1l-6-59 3-32 16 27a5 5 0 0 0 9-5L87 57c-4-7-8-12-15-12z"/></svg><small>'+(Number.isFinite(dutyCap())?'同步 '+dutyCap():'當版零式')+'</small></div>'+
   '<div class="gear-column"><h3>飾品</h3>'+gearGroups[1].map(summarySlot).join('')+'</div></div>')+
@@ -3809,7 +3860,7 @@ function drawTracker(){
   const toggle=document.querySelector('#wornImportToggle');
   toggle.hidden=!filled;toggle.setAttribute('aria-expanded',String(filled&&wornImportOpen));
   toggle.textContent=wornImportOpen?'收起':'重新匯入';
-  document.querySelector('#flowGear').textContent=filled?'已放入裝備 '+count+'／'+slotOrder.length:'匯入自己正在穿的裝備';
+  document.querySelector('#flowGear').textContent=filled?(wornImportOpen?'已放入裝備 '+count+'／'+slotOrder.length:'裝備匯入'):'匯入自己正在穿的裝備';
   guide.classList.toggle('is-compact',filled&&!wornImportOpen);
   card.hidden=!trying;imports.hidden=trying||filled&&!wornImportOpen;document.querySelector('#wornFeedback').hidden=trying;
  if(!trying){card.innerHTML='';return;}
@@ -4094,7 +4145,7 @@ async function loadShotTemplates(){
   const index=await shotIndex();if(context!==profileBucket())return false;
   const slots=new Map();
   for(const g of C){
-   const id=iconIdsFor(g),sig=index[id];if(!sig||!actualPieceFilter(g))continue;
+   const id=iconIdsFor(g),sig=index[id];if(!sig||!shotEligibleTemplate(g,gearJob,g.slot))continue;
    const group=slots.get(g.slot)||new Map();
    if(!group.has(id))group.set(id,{sig,items:[]});
    group.get(id).items.push(g);slots.set(g.slot,group);
@@ -4107,7 +4158,7 @@ async function loadShotTemplates(){
  const p=canvas.getContext('2d',{willReadFrequently:true});p.drawImage(img,0,0);
  const slots=new Map();
  for(const g of C){
-  const xy=localIcons[g.id];if(!xy)continue;
+  const xy=localIcons[g.id];if(!xy||!shotEligibleTemplate(g,gearJob,g.slot))continue;
   const group=slots.get(g.slot)||new Map(),key=xy.join(',');
   if(!group.has(key))group.set(key,{rgb:sampleIcon(p,xy[0]+18,xy[1]+18,36),items:[]});
   group.get(key).items.push(g);slots.set(g.slot,group);
@@ -4116,6 +4167,87 @@ async function loadShotTemplates(){
  return true;
 }
 function screenPoint(x,y){return {x,y}}
+const RN_SHOT_REFINE_SIZE=24;
+// Keep a central art rectangle; right-side item overlays and external bars are never evidence.
+function shotPreciseWeight(x,y,n){
+ const a=(x+.5)/n,b=(y+.5)/n;
+ if(a>.78&&b<.61)return 0; // one '+' at top-right and one around the right middle
+ if(a<.22&&b>.78)return 0;
+ return 1;
+}
+function shotMaskedCorrelation(a,b,n){
+ let w=0,ax=0,bx=0,aa=0,bb=0,ab=0;
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const m=shotPreciseWeight(x,y,n),i=y*n+x;if(!m)continue;
+  const u=a[i],v=b[i];
+  w+=m;ax+=m*u;bx+=m*v;aa+=m*u*u;bb+=m*v*v;ab+=m*u*v;
+ }
+ const dv=(aa-ax*ax/w)*(bb-bx*bx/w);
+ return dv>1e-6?(ab-ax*bx/w)/Math.sqrt(dv):null;
+}
+function shotEligibleTemplate(g,job,k){return !!g?.jobs?.includes(job)&&g.slot===gearKind(k)&&actualPieceFilter(g);}
+function shotPrecisePixels(source,x,y,size,n=RN_SHOT_REFINE_SIZE){
+ const canvas=document.createElement('canvas');canvas.width=n;canvas.height=n;
+ const p=canvas.getContext('2d',{willReadFrequently:true});
+ p.fillStyle='#282828';p.fillRect(0,0,n,n);p.imageSmoothingQuality='high';
+ p.drawImage(source,x,y,size,size,0,0,n,n);
+ const px=p.getImageData(0,0,n,n).data,out=new Float32Array(n*n);
+ for(let i=0;i<out.length;i++)out[i]=.2126*px[i*4]+.7152*px[i*4+1]+.0722*px[i*4+2];
+ return out;
+}
+const shotRefineArtCache=new Map();
+async function shotRefineArt(id){
+ if(!shotRefineArtCache.has(id)){
+  const p=(async()=>{
+   const im=new Image();im.crossOrigin='anonymous';im.referrerPolicy='no-referrer';im.src=remoteIconURL(id);
+   await Promise.race([im.decode(),new Promise((_,reject)=>{const timer=setTimeout(()=>reject(new Error('icon timeout')),3000);im.addEventListener('load',()=>clearTimeout(timer),{once:true});im.addEventListener('error',()=>clearTimeout(timer),{once:true});})]);
+   const size=Math.min(im.naturalWidth,im.naturalHeight)*.82;
+   if(!size)return null;
+   return shotPrecisePixels(im,(im.naturalWidth-size)/2,(im.naturalHeight-size)/2,size);
+  })().catch(()=>null);
+  shotRefineArtCache.set(id,p);
+ }
+ return shotRefineArtCache.get(id);
+}
+function shotRefineOrdering(options,scores,artKey=shotArtKey){
+ if(!scores||options.length<2)return options;
+ // If any shortlisted reference art is missing, keep the established order rather than
+ // silently promoting the icons we could fetch.
+ const best=c=>scores.get(artKey(c.item));
+ if(options.some(c=>!Number.isFinite(best(c))))return options;
+ return [...options].sort((a,b)=>best(b)-best(a));
+}
+async function refineShotPreview(f,options){
+ if(!urlArgs.has('ocrMask')||!f||f.clipped||f.id||shotState.manual||f.refining||f.refined)return;
+ const source=shotState.ctx?.canvas,refineJob=gearJob;
+ if(!source||f.pitch<18)return;
+ const raw=shotCandidateGroups(options).slice(0,6).map(group=>group[0]).filter(c=>c.d!=null&&shotEligibleTemplate(c.item,refineJob,f.slot)&&iconIdsFor(c.item));
+ if(raw.length<2)return;
+ f.refining=true;
+ const frames=shotState.frames,run=shotLoad,n=RN_SHOT_REFINE_SIZE,samples=[];
+ try{
+   const references=await Promise.all(raw.map(c=>shotRefineArt(iconIdsFor(c.item))));
+   if(frames!==shotState.frames||run!==shotLoad||refineJob!==gearJob||f.id)return;
+   const j=Math.max(1,f.pitch*.045);
+   for(const [dx,dy] of [[0,0],[-j,0],[j,0],[0,-j],[0,j]])for(const scale of [.72,.78,.84]){
+     const size=f.pitch*scale,x=f.x+dx-size/2,y=f.y+dy-size/2;
+     if(x<0||y<0||x+size>source.width||y+size>source.height)continue;
+     samples.push(shotPrecisePixels(source,x,y,size,n));
+   }
+   const scores=new Map();
+   for(let i=0;i<raw.length;i++){
+     const ref=references[i];if(!ref)continue;
+     const valid=samples.map(s=>shotMaskedCorrelation(s,ref,n)).filter(Number.isFinite);
+     if(valid.length)scores.set(shotArtKey(raw[i].item),Math.max(...valid));
+   }
+   f.refined=scores;
+ }catch{f.refined=new Map();}
+ finally{f.refining=false;}
+ if(frames===shotState.frames&&run===shotLoad&&shotState.active===f.slot&&!f.id){
+   // No re-render while the user is searching or has moved focus to a gear choice.
+   if(!photoSide.contains(document.activeElement)&&!photoSide.querySelector('.photo-manual-search[open]'))drawPhotoSide();
+ }
+}
 function sampledOptions(k,x,y,pitch,verifyBorderline=false,allowed=null){
  const p=shotState.ctx,j=Math.max(1,pitch*.045);
  const samples=[[0,0],[-j,0],[j,0],[0,-j],[0,j]].flatMap(([dx,dy])=>[.78,.89,.98].map(scale=>
@@ -4142,12 +4274,48 @@ function layoutCells(a){
  return result.concat(make(gearGroups[0].slice(1),head,feet),make(gearGroups[1],rightStart,rightEnd));
 }
 
+function photoDraftPieces(){return shotState.draft||{}}
+function draftPhotoGear(k){return photoDraftPieces()[k]?.gear}
+function draftRingConflict(k,g){return uniqueRingConflict(k,g,photoDraftPieces())}
+function choosePhotoDraft(f,g){
+ if(!shotState.draft||!f||!g||!slotOrder.includes(f.slot)||g.slot!==gearKind(f.slot)||draftRingConflict(f.slot,g))return false;
+ const pieces=photoDraftPieces(),old=pieces[f.slot];
+ if(old?.gear.id!==g.id)pieces[f.slot]={gear:g,choice:''};
+ f.id=g.id;return true;
+}
+function applyPhotoDraft(){
+ const draft=photoDraftPieces();
+ const accepted=slotOrder.filter(k=>shotState.frames?.[k]?.id&&draft[k]?.gear.id===shotState.frames[k].id);
+ if(!accepted.length||shotState.applied||!shotState.draft)return false;
+ const before=planForStorage();
+ const undo=JSON.parse(JSON.stringify(before));
+ swapTrial=null;relicSuggestion=null;issues=[];
+ plan={...before,pieces:{},panel:{}};
+ for(const k of accepted){
+   const d=draft[k];
+   if(!placeGear(k,d.gear,{defer:true})){
+     plan=before;return false;
+   }
+   if(d.melds)plan.pieces[k].melds=[...d.melds];
+ }
+ shotState.applied=true;
+ if(Object.keys(undo.pieces).length)referenceFillUndo=undo;
+ remember({keepReferenceUndo:true});
+ copyGearStatus('已套用截圖裝備'+(Object.keys(undo.pieces).length?'，可復原原配裝。':'。'));
+ drawTracker();rnGearFlow('done');return true;
+}
+function shotCellVisible(canvas,{x,y,pitch}){
+ const half=pitch*.425;
+ return !!canvas&&Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(pitch)&&pitch>0&&
+   x-half>=0&&y-half>=0&&x+half<=canvas.width&&y+half<=canvas.height;
+}
 function recognizeCells(cells){
  let added=0,confirmed=0,waiting=0,unresolved=0;
  shotState.frames={};shotState.active=null;shotState.editingConfirmed=false;
  for(const cell of cells){
-  const {slot,x,y,pitch}=cell,o=sampledOptions(slot,x,y,pitch,true);
-  shotState.frames[slot]={...cell,ranked:o.ranked||[],pool:o.pool||[],visualBest:o.best,id:null};
+  const {slot,x,y,pitch}=cell,clipped=!shotCellVisible(shotState.ctx?.canvas,cell);
+  const o=clipped?{}:sampledOptions(slot,x,y,pitch,true);
+  shotState.frames[slot]={...cell,clipped,ranked:o.ranked||[],pool:o.pool||[],visualBest:o.best,id:null};
  }
  // Do not propagate uncertain matches: only verified, successful picks
  // are counted in subsequent whole-suit bounds.
@@ -4158,9 +4326,9 @@ function recognizeCells(cells){
   for(const {f,gate} of accepted){
    if(gearKind(f.slot)==='戒指'&&meldData[gate.winner.item.id]?.[2]&&accepted.some(other=>other.f!==f&&gearKind(other.f.slot)==='戒指'&&other.gate.winner.item.id===gate.winner.item.id)){f.duplicateRing=true;continue}
    const safe=shotAutoCheck(f);if(safe.kind!=='ready'||safe.winner.item.id!==gate.winner.item.id)continue;
-   const id=safe.winner.item.id,old=photoSlotGear(f.slot);
-   if(old?.id===id){confirmed++;f.id=id;made++}
-   else if(!old&&placeGear(f.slot,safe.winner.item,{defer:true})){added++;f.id=id;made++}
+   const id=safe.winner.item.id,old=draftPhotoGear(f.slot);
+   if(!old&&choosePhotoDraft(f,safe.winner.item)){added++;made++}
+   else if(old?.id===id){confirmed++;f.id=id;made++}
   }
   if(!made)break;
  }
@@ -4168,8 +4336,7 @@ function recognizeCells(cells){
 
  shotState.manual=false;shotState.active=nextShotFrame();
  showMarkers();photoStep();
- if(added){remember();rnGearFlow("done");}
- drawTracker();drawShotFrames();drawPhotoSide();
+ drawShotFrames();drawPhotoSide();
  return {added,waiting,confirmed,unresolved};
 }
 function detectPortrait(){
@@ -4448,7 +4615,7 @@ function photoStep(){
  step.hidden=false;step.textContent=i<5?'第 '+(i+1)+'／5 步：點「'+newAnchorNames()[i]+'」附近':'已定位 5／5 格';
 }
 function pendingShotFrames(){
- return Object.values(shotState.frames||{}).filter(f=>!f.id||photoSlotGear(f.slot)?.id!==f.id);
+ return Object.values(shotState.frames||{}).filter(f=>!f.id||draftPhotoGear(f.slot)?.id!==f.id);
 }
 function nextShotFrame(after){
  const pending=new Set(pendingShotFrames().map(f=>f.slot)),i=slotOrder.indexOf(after);
@@ -4456,7 +4623,8 @@ function nextShotFrame(after){
 }
 function updateShotProgress(){
  const total=Object.keys(shotState.frames||{}).length, pending=pendingShotFrames().length;
- photoStatus(total?'已帶入 '+(total-pending)+'／'+total+' 格':'');
+ document.querySelector('#photoProgress').textContent=(total-pending)+'／'+total;
+ photoStatus('');
 }
 const photoOverlay=document.querySelector('#photoOverlay'),photoSide=document.querySelector('#photoSide');
 
@@ -4472,13 +4640,12 @@ photoLevel.addEventListener('change',()=>{
  drawPhotoSide();
 });
 
-function shotSlotWeight(k){return gearJob!=='PLD'&&k==='武器'?2:1}
 function shotSlotCeiling(k){return k==='武器'||k==='盾牌'?765:760}
 function shotLevelWindow(f){
  if(!shotState.level||!f||Object.keys(shotState.frames||{}).length!==slotOrder.length)return null;
  let sum=0,unknown=0,maxOthers=0,steps=0,total=0;
  for(const k of slotOrder){
-  const w=shotSlotWeight(k),frame=shotState.frames[k],g=photoSlotGear(k),limit=shotSlotCeiling(k);
+  const w=itemLevelSlotWeight(k),frame=shotState.frames[k],g=draftPhotoGear(k),limit=shotSlotCeiling(k);
   total+=w;
   const known=k!==f.slot&&frame?.id&&g?.id===frame.id;
   if(known){
@@ -4489,7 +4656,7 @@ function shotLevelWindow(f){
   }
  }
  if(!unknown)return null;
- const w=shotSlotWeight(f.slot),cap=shotSlotCeiling(f.slot);
+ const w=itemLevelSlotWeight(f.slot),cap=shotSlotCeiling(f.slot);
  // The displayed average rounds down. Keep hard bounds within the supported catalog.
  const lower=shotState.level*total,upper=shotState.level*total+total-1;
  if(sum+w*cap+maxOthers<lower||sum>upper)return null;
@@ -4499,42 +4666,59 @@ function shotLevelWindow(f){
 }
 function shotLevelOK(g,w){return !w||g.il>=w.lo&&g.il<=w.hi}
 function combinedShotScore(d,nudge=0){return d==null?null:Math.max(0,Math.min(100,100*(1-(d+nudge)/255)))}
+function shotIconOrder(f){
+ const visual=new Map();
+ for(const {item,d} of [...(f.pool||[]),...(f.ranked||[])]){
+   if(d==null||!Number.isFinite(d))continue;
+   if(!visual.has(item.id)||visual.get(item.id).d>d)visual.set(item.id,{item,d});
+ }
+ return [...visual.values()].sort((a,b)=>a.d-b.d||a.item.id-b.item.id);
+}
+function shotCandidateGroups(options,artKey=shotArtKey,limit=Infinity){
+ const groups=new Map();
+ for(const pick of options){
+   const art=pick.d==null?'':artKey(pick.item);
+   const key=art?'art:'+art:'item:'+pick.item.id;
+   if(groups.has(key))groups.get(key).push(pick);
+   else if(groups.size<limit)groups.set(key,[pick]);
+ }
+ return [...groups.values()];
+}
 function rankShotPicks(f){
- const original=f.ranked||[],w=shotLevelWindow(f);
- let sum=0,unseen=0,total=0;
- for(const k of slotOrder){
-  const frame=shotState.frames[k],g=photoSlotGear(k),weight=shotSlotWeight(k);total+=weight;
-  if(k!==f.slot&&frame?.id&&g?.id===frame.id)sum+=g.il*weight;else unseen+=weight;
+ if(f.clipped)return [];
+ const w=shotLevelWindow(f);
+ // A provably impossible candidate does not belong in the shortlist. Scores remain purely visual.
+ const sorted=shotIconOrder(f).filter(x=>shotLevelOK(x.item,w));
+ const [first,second]=sorted;
+ if(!w&&!shotState.level&&f.pitch<38&&first&&first.d>=29&&second&&second.d-first.d<4)return [];
+ const result=first?shotCandidateGroups(sorted.filter(x=>x.d<=Math.min(36,first.d+8)),shotArtKey,6).flat():[];
+ const picks=result.map(x=>({...x,score:combinedShotScore(x.d)}));
+ if(!picks.length&&w?.steps===1){
+   const exact=C.filter(item=>item.slot===gearKind(f.slot)&&shotLevelOK(item,w));
+   if(exact.length<=6)return exact.map(item=>({item,d:null,score:null}));
  }
- const target=shotState.level?(w?.target??(shotState.level*total-sum)/Math.max(1,unseen)):null;
- if(target===null){
-  const [top,next]=original;
-  if(f.pitch<38&&top&&top.d>=29&&next&&next.d-top.d<4)return [];
-  return original.map(x=>({...x,score:combinedShotScore(x.d,x.item.il>=740?-.8:0)})).sort((a,b)=>b.score-a.score||b.item.il-a.item.il);
- }
- const pool=(f.pool||[]).filter(x=>shotLevelOK(x.item,w));
- const close=C.filter(g=>g.slot===gearKind(f.slot)&&shotLevelOK(g,w)&&(w?.steps===1||Math.abs(g.il-target)<=.51));
- const extras=(close.length?close.map(item=>pool.find(c=>c.item.id===item.id)||{item,d:null}):pool.filter(c=>Math.abs(c.item.il-target)<=5))
-  .sort((a,b)=>(a.d??99)-(b.d??99)).slice(0,3);
- const near=pool[0]?pool.filter(x=>x.d<=Math.min(40,pool[0].d+8)).slice(0,12):[];
- const merged=[...new Map([...original.filter(x=>shotLevelOK(x.item,w)),...near,...extras].map(c=>[c.item.id,c])).values()];
- const nudge=it=>w?.steps===1?0:Math.min(8,Math.abs(it.il-target)*.35);
- const list=merged.filter(c=>c.d!=null).map(v=>({...v,score:combinedShotScore(v.d,nudge(v.item))}));
- list.sort((a,b)=>b.score-a.score||a.d-b.d);
- const kept=list.slice(0,6);
- for(const x of extras)if(x.d==null&&!kept.some(y=>y.item.id===x.item.id))kept.push({...x,score:null});
- return kept;
+ return picks;
+}
+const shotShieldBySword=new Map([[38400,38419],[39144,39163],[39920,39939],[40932,40951]]);
+function shotPairedShield(f){
+ if(gearJob!=='PLD'||f?.slot!=='盾牌')return null;
+ const sword=draftPhotoGear('武器'),frame=shotState.frames?.['武器'];
+ if(!sword||!frame?.id||frame.id!==sword.id)return null;
+ return C.find(g=>g.id===shotShieldBySword.get(sword.id)&&g.slot==='盾牌')||null;
 }
 function shotAutoCheck(f){
+ if(f.clipped)return {kind:'clipped'};
  const options=rankShotPicks(f),winner=options[0],w=shotLevelWindow(f);
  if(!winner||winner.d==null)return {kind:'no-icon',winner};
+ const raw=w?shotIconOrder(f)[0]:null;
+ if(raw&&!shotLevelOK(raw.item,w))return {kind:'level-conflict',winner};
  const version=shotArtKey(winner.item);
  if(version&&(f.pool||[]).some(v=>v.item.id!==winner.item.id&&shotLevelOK(v.item,w)&&shotArtKey(v.item)===version))
   return {kind:'same-art',winner};
  if(shotState.reviewOnly||shotState.fingerprints)return {kind:'fragile',winner};
  if(Number(winner.score.toFixed(1))<SHOT_SCORE_AUTO)return {kind:'low',winner};
- if(uniqueRingConflict(f.slot,winner.item))return {kind:'duplicate',winner};
- const current=photoSlotGear(f.slot);
+ if(draftRingConflict(f.slot,winner.item))return {kind:'duplicate',winner};
+ const current=draftPhotoGear(f.slot);
  if(current&&current.id!==winner.item.id)return {kind:'keep',winner};
  // Re-check the icon with the whole-suit bounds. An impossible item may not
  // block matching, but item level alone cannot turn a low-quality icon into a match.
@@ -4543,10 +4727,11 @@ function shotAutoCheck(f){
  return {kind:best?.id===winner.item.id?'ready':'near',winner,best};
 }
 function shotStatusText(f,options){
+ if(f.clipped)return '<p class="photo-score-note">這格沒有拍完整。可以換圖，或手動搜尋。</p>';
  const w=shotLevelWindow(f);
  if(!options.length&&!w)return '';
  const gate=shotAutoCheck(f);
- const reason={'duplicate':'另一格已戴這枚唯一戒指','same-art':'同圖示有不同裝備，請核對','fragile':'低清畫面，請手動確認','low':'辨識分未達 '+SHOT_SCORE_AUTO,'keep':'已有裝備，不自動覆寫','near':'圖示不夠明確，請核對','no-icon':'裝等符合，圖示讀不到','ready':'待你確認'}[gate.kind]||'待你確認';
+ const reason={'duplicate':'另一格已戴這枚唯一戒指','same-art':'同圖示有不同裝備，請核對','fragile':'低清畫面，請手動確認','level-conflict':'已排除不可能湊到截圖裝等的裝備，請核對圖示','low':'辨識分未達 '+SHOT_SCORE_AUTO,'keep':'已有裝備，不自動覆寫','near':'圖示不夠明確，請核對','no-icon':'裝等符合，圖示讀不到','ready':'待你確認'}[gate.kind]||'待你確認';
  let range='';
  if(w&&w.steps===1)range=w.lo===w.hi?'此部位推算 i'+w.lo:'此部位推算 i'+w.lo+'–'+w.hi;
  else if(w&&w.lo>=700)range='整裝至少 i'+w.lo;
@@ -4635,21 +4820,28 @@ function drawShotFrames(){
  if(!raw||shotState.manual){photoOverlay.innerHTML='';return}
  const review=new Set(photoReviewIdeas().map(x=>x.slot));
  photoOverlay.innerHTML=frames.map(f=>{
-  const ok=f.id&&photoSlotGear(f.slot)?.id===f.id,active=shotState.active===f.slot,sz=f.pitch*.85;
-  return '<button type="button" class="photo-frame'+(ok?' is-good':'')+(active?' is-active':'')+(review.has(f.slot)?' is-review':'')+'" data-mark="'+(review.has(f.slot)?'!':ok?'✓':'?')+'" data-photo-frame="'+f.slot+'" aria-pressed="'+active+'" aria-label="'+esc(f.slot+'：'+(review.has(f.slot)?'優先核對':ok?'已帶入':'待確認'))+'" title="'+esc(f.slot+'：'+(review.has(f.slot)?'優先核對':ok?'已帶入':'點選確認'))+'" style="left:'+100*f.x/raw.width+'%;top:'+100*f.y/raw.height+'%;width:'+100*sz/raw.width+'%;height:'+100*sz/raw.height+'%"></button>';
+  const ok=f.id&&draftPhotoGear(f.slot)?.id===f.id,active=shotState.active===f.slot,sz=f.pitch*.85;
+  return '<button type="button" class="photo-frame'+(ok?' is-good':'')+(active?' is-active':'')+(review.has(f.slot)?' is-review':'')+'" data-mark="'+(review.has(f.slot)?'!':ok?'✓':'?')+'" data-photo-frame="'+f.slot+'" aria-pressed="'+active+'" aria-label="'+esc(f.slot+'：'+(review.has(f.slot)?'優先核對':ok?'已核對':'待確認'))+'" title="'+esc(f.slot+'：'+(review.has(f.slot)?'優先核對':ok?'已核對':'點選確認'))+'" style="left:'+100*f.x/raw.width+'%;top:'+100*f.y/raw.height+'%;width:'+100*sz/raw.width+'%;height:'+100*sz/raw.height+'%"></button>';
  }).join('');
 }
 
 function photoPick(g,candidate=null){
- const value=candidate?.score!=null?candidate.score.toFixed(1):'',mode=Number(value)>=SHOT_SCORE_AUTO?' high':'';
- const score=candidate?(value?'<span class="photo-score" aria-label="綜合辨識分 '+value+'，滿分 100"><span class="photo-meter'+mode+'" aria-hidden="true"><span style="width:'+value+'%"></span></span><b>'+value+'<small> 分</small></b></span>':'<small class="photo-level-hint">只符合裝等</small>'):'';
- const detail=value?'｜圖示 '+combinedShotScore(candidate.d).toFixed(1)+' 分；綜合 '+value+' 分（不是機率）':'';
- const duplicate=uniqueRingConflict(shotState.active,g);
- return '<button type="button" class="gear-choice photo-scored" data-photo-pick="'+g.id+'"'+(duplicate?' disabled':'')+' title="'+esc(g.n+'：'+statText(g.v)+'\n'+itemRoute(g).name+'｜'+itemRoute(g).cost+detail)+'">'+gearIcon(g)+'<span class="photo-card-copy"><span class="photo-card-head"><b>'+esc(g.n)+'</b><small>i'+g.il+'</small></span>'+(duplicate?'<small>已戴於'+esc(duplicate)+'，不能重複</small>':score)+'</span></button>';
+ const value=candidate?.score!=null?candidate.score.toFixed(1):'';
+ const score=candidate?(value?'<span class="photo-score" aria-label="圖示相似分 '+value+'，滿分 100"><span class="photo-meter" aria-hidden="true"><span style="width:'+value+'%"></span></span><b>'+value+'<small> 分</small></b></span>':'<small class="photo-level-hint">只符合裝等</small>'):'';
+ const detail=value?'｜圖示相似 '+value+' 分（不是機率）':'';
+ const duplicate=draftRingConflict(shotState.active,g);
+ return '<button type="button" class="gear-choice photo-scored" data-photo-pick="'+g.id+'"'+(duplicate?' disabled':'')+' title="'+esc(g.n+'：'+statText(g.v)+'\n'+itemRoute(g).name+'｜'+itemRoute(g).cost+detail)+'">'+gearIcon(g)+'<span class="photo-card-copy"><span class="photo-card-head"><b>'+esc(g.n)+'</b><small>i'+g.il+'</small></span>'+(duplicate?'<small>已戴於'+esc(duplicate)+'，不能重複</small>':score+(candidate?.levelConflict?'<small class="photo-level-alert">與截圖的整套裝等不符，請核對</small>':''))+'</span></button>';
 }
 
+function shotCandidateCards(options){
+ return shotCandidateGroups(options).map(group=>{
+   if(group.length===1)return photoPick(group[0].item,group[0]);
+   return '<details class="photo-art-variants"><summary>'+gearIcon(group[0].item)+'<span>同圖示 · '+group.length+' 件裝備</span></summary>'+
+     group.map(c=>photoPick(c.item,c)).join('')+'</details>';
+ }).join('');
+}
 function photoLevelComparison(has,pending){
- const level=shotState.level,actual=has===slotOrder.length&&!pending?averageGearIlvl(photoSlotGear):null;
+ const level=shotState.level,actual=has===slotOrder.length&&!pending?averageGearIlvl(draftPhotoGear):null;
  if(actual===null)return {actual,level,mismatch:false,text:''};
  if(!level)return {actual,level,mismatch:false,text:'配裝平均 i'+actual+'｜截圖裝等未填'};
  return {actual,level,mismatch:actual!==level,text:actual===level?'平均裝等相符：i'+actual:'平均裝等不符：截圖 i'+level+'，配裝 i'+actual};
@@ -4660,15 +4852,15 @@ function photoReviewIdeas(){
  if(!compare.mismatch)return [];
  const possible=[];
  for(const k of slotOrder){
-  const f=frames[k],cur=photoSlotGear(k);
+  const f=frames[k],cur=draftPhotoGear(k);
   if(!f||!cur)continue;
   const evidence=(f.pool||[]).concat(f.ranked||[]).filter(x=>x.d!=null&&Number.isFinite(x.d)).sort((a,b)=>a.d-b.d);
   const iconBest=evidence[0]?.d??Infinity,currentDistance=evidence.find(x=>x.item.id===cur.id)?.d??45;
   const picks=[],seen=new Set();
   for(const o of evidence){
    const g=o.item;
-   if(seen.has(g.id)||g.id===cur.id||g.il===cur.il||g.slot!==gearKind(k)||uniqueRingConflict(k,g)||o.d>Math.min(34,iconBest+8))continue;
-   if(averageGearIlvl(s=>s===k?g:photoSlotGear(s))!==compare.level)continue;
+   if(seen.has(g.id)||g.id===cur.id||g.il===cur.il||g.slot!==gearKind(k)||draftRingConflict(k,g)||o.d>Math.min(34,iconBest+8))continue;
+   if(averageGearIlvl(s=>s===k?g:draftPhotoGear(s))!==compare.level)continue;
    seen.add(g.id);picks.push({...o,score:combinedShotScore(o.d)});
    if(picks.length>=2)break;
   }
@@ -4677,18 +4869,18 @@ function photoReviewIdeas(){
  return possible.sort((a,b)=>b.priority-a.priority||b.picks[0].score-a.picks[0].score).slice(0,3);
 }
 function photoReviewList(ideas){
- if(!ideas.length)return '<small class="hint">沒有可靠的單件替換，請先核對不確定的格子。</small>';
+ if(!ideas.length)return '';
  return '<ul class="photo-review-list" aria-label="優先核對的部位">'+ideas.map(({slot,picks})=>'<li><button type="button" class="photo-next" data-photo-review-slot="'+esc(slot)+'">'+esc(slot)+'</button><span>可能是 '+picks.map(p=>esc(p.item.n)+' i'+p.item.il).join('／')+'</span></li>').join('')+'</ul>';
 }
 let photoMeldReview=null;
 function openShotFrame(k){
  const frame=shotState.frames?.[k];if(!frame)return;
- shotState.active=k;shotState.editingConfirmed=!!(frame.id&&photoSlotGear(k)?.id===frame.id);
+ shotState.active=k;shotState.editingConfirmed=!!(frame.id&&draftPhotoGear(k)?.id===frame.id);
  drawShotFrames();drawPhotoSide();
 }
 function canPhotoMeld(g,k){
  const m=g&&meldData[g.id];
- return !!(m?.[0]&&g.il<=dutyCap()&&!keptGear(plan.pieces[k])&&!swapTrial&&!gcdTrial);
+ return !!(m?.[0]&&g.il<=dutyCap()&&!keptGear(photoDraftPieces()[k])&&!swapTrial&&!gcdTrial);
 }
 function photoMeldRecipe(d){
  const k=d.f.slot,g=d.gear;
@@ -4704,7 +4896,7 @@ function photoReviewRows(){
  if(!photoMeldReview||photoMeldReview.frames!==shotState.frames)photoMeldReview={frames:shotState.frames,rows:new Map(),notice:''};
  const saved=photoMeldReview.rows;
  return slotOrder.flatMap(k=>{
-  const f=shotState.frames?.[k],row=plan.pieces[k],g=row?.gear;
+  const f=shotState.frames?.[k],row=photoDraftPieces()[k],g=row?.gear;
   if(!f||f.id!==g?.id||!canPhotoMeld(g,k))return [];
   let d=saved.get(k);
   if(d?.f!==f||d.row!==row){d={f,row,gear:g,melds:[...(row.melds||[])]};saved.set(k,d);}
@@ -4726,13 +4918,11 @@ function photoFillBiS(rows){
  photoMeldReview.notice=count?'已帶入 '+pieces+' 件、'+count+' 孔；原先填的保留。':'沒有符合參考配裝的可填空孔。';
 }
 function finishPhotoMeldReview(){
- let changed=false;
  for(const d of photoReviewRows()){
   if(!sameMeldPlan(d.row.melds,d.melds)&&d.melds.every((id,i)=>!id||canMeld(d.gear,i,id))){
-   d.row.melds=[...d.melds];changed=true;
+   d.row.melds=[...d.melds];
   }
  }
- if(changed){plan.panel={};remember();drawTracker();}
  photoMeldReview=null;viewGearFromPhoto();
 }
 function photoMeldOverview(rows){
@@ -4748,42 +4938,69 @@ function photoMeldOverview(rows){
   }).join('');
   return '<li><b>'+esc(k)+'</b><span title="'+esc(g.n)+'">'+gearIcon(g)+' '+esc(g.n)+(recipe?' <small>有建議</small>':'')+'</span><div class="photo-overview-sockets">'+sockets+'</div></li>';
  }).join('');
- return '<section class="photo-meld-overview"><h3 tabindex="-1" data-photo-heading>魔晶石總覽 <small>'+rows.length+' 件可填</small></h3>'+
- '<p class="hint">截圖只辨識裝備。建議只補同款裝備的空孔，不蓋掉已填的石頭。</p>'+
- '<div class="photo-meld-actions">'+(ready?'<button type="button" class="gear-mini" data-photo-meld-fill-all>一鍵帶入全部建議</button>':'')+
- '<button type="button" class="'+(pending?'gear-mini':'photo-next')+'" data-photo-meld-skip-all>'+(pending?'略過魔晶石變更':'略過孔位・查看配裝')+'</button>'+
- (pending?'<button type="button" class="photo-next" data-photo-meld-apply-all>儲存孔位・查看配裝</button>':'')+'</div>'+
- '<p class="hint" role="status" id="photoMeldStatus">'+esc(photoMeldReview.notice)+'</p><ul aria-label="全套魔晶石孔位">'+list+'</ul></section>';
+ return '<details class="photo-meld-overview"'+(photoMeldReview.notice||pending?' open':'')+'><summary>魔晶石（選填） <small>'+rows.length+' 件可調整</small></summary>'+
+ '<p class="hint">截圖不辨識魔晶石；建議只補空孔。</p>'+
+ (ready?'<button type="button" class="rn-ui-button rn-ui-secondary" data-photo-meld-fill-all>帶入建議</button>':'')+
+ '<p class="hint" role="status" id="photoMeldStatus">'+esc(photoMeldReview.notice)+'</p><ul aria-label="全套魔晶石孔位">'+list+'</ul></details>';
+}
+function photoResultActions(pending,total,compare,withMelds){
+ const accepted=total-pending;
+ if(!accepted||shotState.applied)return '<button type="button" class="rn-ui-button rn-ui-secondary" data-photo-view>查看配裝</button>';
+ const action=pending?'套用已核對的 '+accepted+' 件':compare.mismatch?'仍套用裝備':'套用裝備';
+ const partial=pending?'<small class="rn-ui-help">未核對的格子會留空，不沿用舊裝。</small>':'';
+ const save=withMelds&&!pending;
+ return '<div class="photo-result-actions">'+partial+
+   (compare.mismatch?'<button type="button" class="rn-ui-button rn-ui-secondary" data-photo-fix>回去核對</button>':'')+
+   '<button type="button" class="rn-ui-button '+(compare.mismatch?'rn-ui-secondary':'rn-ui-primary')+'" '+(save?'data-photo-meld-apply-all':'data-photo-results')+'>'+action+'</button></div>';
 }
 function drawPhotoSide(){
  const f=shotState.frames?.[shotState.active],has=Object.keys(shotState.frames||{}).length;
  photoSide.hidden=!has||shotState.manual;
  if(!has)return;
  const pending=pendingShotFrames().length,compare=photoLevelComparison(has,pending);
- photoLvlHint.textContent=compare.text||(shotState.level?(shotState.levelManual?'已更新候選順序':'截圖讀取，可更正'):'讀不到可手填');
+ const actual=document.querySelector('#photoActual'),card=document.querySelector('#photoLevelCard');
+ actual.hidden=compare.actual==null;actual.textContent=compare.actual==null?'':'試算 '+compare.actual;
+ card.dataset.mismatch=String(!!compare.mismatch);
+ photoLvlHint.textContent=compare.mismatch?'不符':(compare.actual!=null&&compare.level?'相符':'');
  const ideas=compare.mismatch?photoReviewIdeas():[];
- const review=compare.mismatch?'<p class="photo-level-review">'+esc(compare.text)+(ideas.length?'。請核對標出的格子，或更正截圖裝等。':'。可先更正截圖裝等。')+'</p>':'';
+ const review=compare.mismatch?'<p class="photo-recheck-head" tabindex="-1" data-photo-heading>'+ (ideas.length?'優先核對這些部位':'核對格位或更正截圖裝等')+'</p>':'';
  const fixList=compare.mismatch?photoReviewList(ideas):'';
  if(!f&&!pending){
-  const rows=photoReviewRows();
-  if(rows.length){photoSide.innerHTML=review+fixList+photoMeldOverview(rows);return;}
+   const rows=shotState.applied?[]:photoReviewRows();
+   const heading=compare.mismatch?'':'<p class="photo-done" tabindex="-1" data-photo-heading>✓ 已核對全部裝備</p>';
+   photoSide.innerHTML=review+heading+fixList+(rows.length?photoMeldOverview(rows):'')+photoResultActions(pending,has,compare,rows.length>0);
+   return;
  }
- if(!f){photoSide.innerHTML='<p class="photo-done" tabindex="-1" data-photo-heading>'+(compare.mismatch?'裝備已填齊，請核對裝等':'✓ 已核對全部裝備')+'</p>'+review+fixList+'<p class="hint">想補魔晶石，可點左邊已辨識的裝備格。</p><button type="button" class="photo-next" data-photo-results>查看配裝</button>';return}
- const cur=photoSlotGear(f.slot),ok=f.id&&cur?.id===f.id;
+ if(!f){photoSide.innerHTML=review+fixList+photoResultActions(pending,has,compare,false);return}
+ const cur=draftPhotoGear(f.slot),ok=f.id&&cur?.id===f.id;
  if(ok&&!shotState.editingConfirmed){
-  photoSide.innerHTML='<p class="photo-applied" tabindex="-1" data-photo-heading>✓ '+esc(cur.n)+'</p>' +review+fixList+(pending?'<button type="button" class="photo-next" data-photo-next>繼續核對 →</button>':'<button type="button" class="photo-next" data-photo-results>查看配裝</button>');
+  photoSide.innerHTML='<p class="photo-applied" tabindex="-1" data-photo-heading>✓ '+esc(cur.n)+'</p>' +review+fixList+(pending?'<button type="button" class="photo-next" data-photo-next>繼續核對 →</button>':photoResultActions(pending,has,compare,false));
   return;
  }
  const fixes=ideas.find(x=>x.slot===f.slot)?.picks||[];
- const fixIds=new Set(fixes.map(p=>p.item.id));
- const choices=fixes.length?'<section class="photo-review-options"><small>圖示相似，換上後平均裝等相符</small>'+fixes.map(c=>photoPick(c.item,c)).join('')+'</section>':'';
- const candidates=rankShotPicks(f),options=candidates.filter(c=>!fixIds.has(c.item.id)).map(c=>photoPick(c.item,c)).join('');
- photoSide.innerHTML='<div class="photo-hd"><h3 tabindex="-1" data-photo-heading>'+esc(f.slot)+'</h3>'+(pending?'<b class="photo-counter">? 待確認 '+pending+' 格</b>':'')+'</div>'+
-  (cur?'<div class="photo-existing"><span>目前：<b>'+esc(cur.n)+'</b></span>'+(uniqueRingConflict(f.slot,cur)?'':(ok?'':'<button type="button" class="photo-next" data-photo-use-current>✓ 就是這件</button>'))+'</div>':'')+
- '<details class="photo-manual-search"'+(options?'':' open')+'><summary>找不到？手動選裝</summary><label>搜尋這格<input type="search" id="photoFind" placeholder="名稱、裝等或物品 ID"></label><small id="photoFindCount" aria-live="polite"></small><div id="photoFindResults" role="region" aria-label="同部位裝備" tabindex="0"></div></details>'+
- review+choices+shotStatusText(f,candidates)+(options||(choices?'':'<p class="hint">沒有可靠的圖示候選。</p>'))+
- (pending>(ok?0:1)?'<button type="button" class="photo-next" data-photo-next>下一格 →</button>':'');
- if(!options)drawManualPhotoChoices();
+ const matchingShield=shotPairedShield(f);
+ const paired=matchingShield&&shotLevelOK(matchingShield,shotLevelWindow(f))?matchingShield:null;
+ const pairHint=paired&&paired.id!==cur?.id?'<div class="photo-pair-hint"><small>已確認的武器，有這件同系列盾牌。請核對截圖，不會自動帶入。</small>'+photoPick(paired)+'</div>':'';
+
+ const same=cur&&!draftRingConflict(f.slot,cur);
+ const keeping=!!(same&&!ok);
+ const otherFixes=fixes.filter(p=>(!keeping||p.item.id!==cur.id)&&(!pairHint||p.item.id!==paired.id));
+ const fixIds=new Set([...otherFixes.map(p=>p.item.id),...(pairHint?[paired.id]:[])]);
+ const choices=otherFixes.length?'<section class="photo-review-options"><small>圖示相似，換上後平均裝等相符</small>'+otherFixes.map(c=>photoPick(c.item,c)).join('')+'</section>':'';
+ const candidates=rankShotPicks(f),visibleCandidates=candidates.filter(c=>!fixIds.has(c.item.id)&&(!keeping||c.item.id!==cur.id));
+ const options=shotCandidateCards(urlArgs.has('ocrMask')?shotRefineOrdering(visibleCandidates,f.refined):visibleCandidates);
+ const help=keeping?'截圖不夠清楚時，需要你核對後才能打勾。':'';
+ const current=cur?'<div class="photo-existing"><div class="photo-current-copy">'+gearIcon(cur)+'<small>這次試算 · i'+cur.il+'</small><b>'+esc(cur.n)+'</b></div><div class="photo-existing-action">'+
+   (keeping?'<button type="button" class="photo-next" data-photo-use-current>確認並保留</button>':ok?'<small>已核對</small>':'<small>與另一格的唯一戒指衝突</small>')+'</div>'+
+   (help?'<small>'+help+'</small>':'')+'</div>':'';
+ const manual='<details class="photo-manual-search"'+(!keeping&&!options&&!choices?' open':'')+'><summary>搜尋這個部位的裝備</summary><label>名稱、裝等或物品 ID<input type="search" id="photoFind" placeholder="例如 i720"></label><small id="photoFindCount" aria-live="polite"></small><div id="photoFindResults" role="region" aria-label="同部位裝備" tabindex="0"></div></details>';
+ const alternatives=choices+shotStatusText(f,candidates)+(options||(choices?'':'<p class="hint">沒有可靠的圖示候選。你可以搜尋裝備，不用從這裡硬選。</p>'))+manual;
+ photoSide.innerHTML='<div class="photo-hd"><h3 tabindex="-1" data-photo-heading>'+esc(f.slot)+'</h3>'+(pending?'<b class="photo-counter">? 待確認 '+pending+' 格</b>':'')+'</div>'+current+pairHint+review+fixList+
+   (keeping?'<details class="photo-alternatives"><summary>不是這件？找其他裝備</summary>'+alternatives+'</details>':alternatives)+
+   (pending?'<div class="photo-result-actions">'+(pending>(ok?0:1)?'<button type="button" class="rn-ui-button rn-ui-secondary" data-photo-next>先略過</button>':'')+
+   (has>pending?'<button type="button" class="rn-ui-button rn-ui-secondary" data-photo-summary>先核對到這裡</button>':'')+'</div>':'');
+ if(!keeping&&!options&&!choices)drawManualPhotoChoices();
+ if(urlArgs.has('ocrMask'))refineShotPreview(f,visibleCandidates);
 }
 function focusShotPanel(){
  photoSide.querySelector('[data-photo-heading]')?.focus({preventScroll:true});
@@ -4807,12 +5024,10 @@ photoSide.addEventListener('input',e=>{if(e.target.id==='photoFind'&&!e.isCompos
 photoSide.addEventListener('compositionend',e=>{if(e.target.id==='photoFind')drawManualPhotoChoices()});
 function commitPhotoGear(f,g){
  if(!f||!g)return false;
- if(swapTrial?.slot===f.slot)endSwapTrial(false,{redraw:false});
- if(!placeGear(f.slot,g,{defer:true}))return false;
- const ready=slotGear(f.slot);if(ready?.id!==g.id)return false;
- const wasEditing=shotState.editingConfirmed;f.id=ready.id;activeSlot=f.slot;shotState.editingConfirmed=false;
+ if(!choosePhotoDraft(f,g))return false;
+ const wasEditing=shotState.editingConfirmed;shotState.editingConfirmed=false;
  shotState.active=wasEditing&&pendingShotFrames().length?f.slot:nextShotFrame(f.slot);
- remember();drawTracker();drawShotFrames();drawPhotoSide();
+ drawShotFrames();drawPhotoSide();
  updateShotProgress();return true;
 }
 photoSide.addEventListener('click',e=>{
@@ -4820,7 +5035,7 @@ photoSide.addEventListener('click',e=>{
  if(button?.hasAttribute('data-photo-meld-skip-all')){photoMeldReview=null;viewGearFromPhoto();return;}
  if(button?.hasAttribute('data-photo-meld-apply-all')){finishPhotoMeldReview();return;}
  if(button?.hasAttribute('data-photo-meld-fill-all')){
-  photoFillBiS(photoReviewRows());drawPhotoSide();photoSide.querySelector('[data-photo-meld-apply-all]')?.focus({preventScroll:true});return;
+  photoFillBiS(photoReviewRows());drawPhotoSide();return;
  }
  if(button?.dataset.photoMeldSocket!==undefined){
   const k=button.dataset.photoMeldSlot,i=Number(button.dataset.photoMeldSocket),draft=photoReviewRows().find(d=>d.f.slot===k);
@@ -4837,18 +5052,21 @@ photoSide.addEventListener('click',e=>{
  }
  const review=e.target.closest('[data-photo-review-slot]');
  if(review){openShotFrame(review.dataset.photoReviewSlot);focusShotPanel();return}
+ if(e.target.closest('[data-photo-summary]')){shotState.active=null;shotState.editingConfirmed=false;drawShotFrames();drawPhotoSide();focusShotPanel();return}
+ if(e.target.closest('[data-photo-view]')){viewGearFromPhoto(false);return}
  if(e.target.closest('[data-photo-results]')){viewGearFromPhoto();return}
+ if(e.target.closest('[data-photo-fix]')){const suggest=photoReviewIdeas()[0]?.slot;const slot=suggest||slotOrder.find(k=>shotState.frames?.[k]);if(slot){openShotFrame(slot);focusShotPanel()}return}
  if(e.target.closest('[data-photo-next]')){
   shotState.active=nextShotFrame(shotState.active);shotState.editingConfirmed=false;drawShotFrames();drawPhotoSide();focusShotPanel();return;
  }
  if(e.target.closest('[data-photo-use-current]')){
-  const f=shotState.frames?.[shotState.active],g=f&&photoSlotGear(f.slot);if(!g||uniqueRingConflict(f.slot,g))return;
+  const f=shotState.frames?.[shotState.active],g=f&&draftPhotoGear(f.slot);if(!g||draftRingConflict(f.slot,g))return;
   f.id=g.id;activeSlot=f.slot;shotState.editingConfirmed=false;shotState.active=nextShotFrame(f.slot);
-  drawTracker();drawShotFrames();drawPhotoSide();updateShotProgress();focusShotPanel();return;
+  drawShotFrames();drawPhotoSide();updateShotProgress();focusShotPanel();return;
  }
  const b=e.target.closest('[data-photo-pick]');if(!b)return;
  const f=shotState.frames?.[shotState.active],g=C.find(x=>x.id===Number(b.dataset.photoPick));
- if(commitPhotoGear(f,g)){rnGearFlow("done");focusShotPanel();}
+ if(commitPhotoGear(f,g)){focusShotPanel();}
  else photoStatus('沒有帶入裝備，請先核對職業和部位，再選一次。');
 });
 // Gold job glyph silhouettes derived from xivapi/classjob-icons (Square Enix art).
@@ -4962,12 +5180,12 @@ async function showScreenshot(file,trustJob=false){
   shotJobFile=file;shotJobTrust=trustJob;
   photoStatus('正在準備裝備比對…');
   if(!await loadShotTemplates()){rnGearFlow('failed');if(run===shotLoad)photoStatus('無法讀取職業的比對資料，請用下方裝備格選裝。');return}
-  document.querySelector('.photo-score-rule').textContent=shotState.fingerprints?'辨識分只用來排候選，請點選確認':'自動勾選：≥88 分＋圖示明確';
+  document.querySelector('.photo-score-rule').textContent=shotState.fingerprints?'看不清的格子要手動核對':'只自動勾選明確相符的裝備';
   const img=await createImageBitmap(file);if(run!==shotLoad){img.close();return}
   const ratio=Math.min(1,2400/Math.max(img.width,img.height)),raw=document.createElement('canvas');
   raw.width=Math.round(img.width*ratio);raw.height=Math.round(img.height*ratio);
   const ctx=raw.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,raw.width,raw.height);img.close();
-  Object.assign(shotState,{original:raw,anchors:[],manual:false,frames:{},active:null,cropped:false,level:null,reviewOnly:false});setPhotoLevel(null);
+  Object.assign(shotState,{original:raw,anchors:[],manual:false,frames:{},draft:{},applied:false,active:null,cropped:false,level:null,reviewOnly:false});setPhotoLevel(null);
   setShotCanvas(raw);document.querySelector('#photoWork').hidden=false;
 
   document.querySelector('#photoManual').hidden=false;document.querySelector('#photoManual').textContent='手動定位';
@@ -4993,7 +5211,7 @@ async function showScreenshot(file,trustJob=false){
 }
 document.querySelector('#photoManual').addEventListener('click',()=>{
  if(!shotState.ctx)return;
- shotState.anchors=[];shotState.manual=true;shotState.reviewOnly=false;shotState.frames={};shotState.active=null;
+ shotState.anchors=[];shotState.manual=true;shotState.reviewOnly=false;shotState.frames={};shotState.draft={};shotState.applied=false;shotState.active=null;
  if(shotState.cropped&&shotState.original){shotState.cropped=false;setShotCanvas(shotState.original)} document.querySelector("#photoManual").textContent="重新定位";
  drawShotFrames();drawPhotoSide();photoStatus('依序點圖上 5 個裝備圖示附近，不必點正中。');showMarkers();photoStep();
 });
@@ -5335,9 +5553,10 @@ const gearPhotoDialog=document.querySelector('#gearPhotoDialog'),openGearPhoto=d
 openGearPhoto.addEventListener('click',()=>{
  if(gcdTrial)finishGcdTrial(false);
  if(swapTrial)endSwapTrial(false);
- if(!gearPhotoDialog.open){updatePhotoDialogButton();gearPhotoDialog.showModal();drawShotFrames();}
+ if(!gearPhotoDialog.open){updatePhotoDialogButton();gearPhotoDialog.showModal();drawShotFrames();drawPhotoSide();}
 });
- function viewGearFromPhoto(){
+ function viewGearFromPhoto(commit=true){
+  if(commit&&!applyPhotoDraft())return;
   wornImportOpen=false;drawWornTrialCard();
   if(gearPhotoDialog.open)gearPhotoDialog.close();
  showGearStage('gear');
@@ -5355,10 +5574,11 @@ function switchContext(d,j,{chooseDuty=true}={}){
  if(!supportedDuty(d)||!supportedJob(j)||(dutyKey===d&&gearJob===j&&!(needsDuty&&chooseDuty)))return;
  if(chooseDuty)needsDuty=false;
  resetReferenceActions();gearSideTab='';gearNativeFilters.clear();autoMeldOver=false;autoMeldUndo=null;autoMeldNote='';cruiserProgPreview=false;dutyKey=d;gearJob=j;profile.value=j;dutySelect.value=needsDuty?'':d;updateProfileJobIcon();buildPreviewName='';buildPreviewRecord=null;openedBuildId='';goalMode='author';
+ wornImportOpen=false;
  C=allGearFor(j);indexGear();labels.d=mainLabel(j);labels.w=magicJob(j)?'魔攻':'物攻';labels.s=magicJob(j)?'詠速':'技速';refreshCaps(j,d);
  swapTrial=null;gearGroups=jobColumns();slotOrder=jobSlots();activeSlot='武器';sampleMode=false;trialReference=null;gcdOverride='';issues=[];plan=openPlan();goalMode=preferredPresetMode();
 
- shotLoad++;resetShotJobGate();Object.assign(shotState,{templates:null,ctx:null,original:null,anchors:[],manual:false,frames:{},active:null,cropped:false});document.querySelector('#photoWork').hidden=true;document.querySelector('#photoManual').hidden=true;drawShotFrames();drawPhotoSide();photoStep();
+ shotLoad++;resetShotJobGate();Object.assign(shotState,{templates:null,ctx:null,original:null,anchors:[],manual:false,frames:{},draft:null,applied:false,active:null,cropped:false});document.querySelector('#photoWork').hidden=true;document.querySelector('#photoManual').hidden=true;drawShotFrames();drawPhotoSide();photoStep();
  document.querySelector('#gearScreenshot').value='';togglePhotoUpload();photoStatus('');drawTracker();drawBuildShelf();
 }
 function rememberManualContext({jobChanged=false,dutyChanged=false}={}){

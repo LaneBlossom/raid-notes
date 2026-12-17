@@ -42,6 +42,13 @@ const test=async()=>{
  await call('DELETE','/api/note-shares/'+s.id,b,undefined,404);
  await call('DELETE','/api/note-shares/'+s.id,a);await call('GET','/api/note-shares/'+s.id,null,undefined,404);
  assert.equal((await call('GET',owned,b)).rows[0].images[0],img);
+ await call('DELETE',owned,c,undefined,404);
+ assert.equal((await call('GET',owned,b)).annotations['1-00:28'].length>0,true);
+ await call('DELETE',owned,b);
+ await call('GET',owned,b,undefined,404);
+ assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM saved_note_annotations WHERE saved_id=?').get(n.id).n,0);
+ assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM note_shares WHERE id=?').get(s.id).n,1);
+ assert.equal((await call('GET','/api/saved-note-shares',b)).notes.length,1);
  assert.deepEqual((await call('GET','/api/personal-notes/teab-',b)).payload,untouched);
  const team=await call('POST','/api/teams',a,{name:'分享測試團',raid:'tea'});
  await call('POST','/api/join',a,{code:team.code,slot:'MT',job:'騎士',ign:'排軸小雨'});
@@ -57,12 +64,20 @@ const test=async()=>{
 };
 if(!process.argv.includes('--serve'))await test();
 else {
- const root=resolve(fileURLToPath(new URL('../../../release-share-main/',import.meta.url)));
+ const root=resolve(process.env.RN_QA_ROOT||fileURLToPath(new URL('../../../release-share-main/',import.meta.url)));
  const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.webp':'image/webp','.png':'image/png'};
  const a=await reg('排軸小雨','騎士'),b=await reg('收藏阿海','賢者');
  const auth={author:a,reader:b};
+ const fixture=await call('POST','/api/note-shares',a,{duty:'necronx',title:'極永恆黑暗 · 時間軸小抄（示範）',rows:[{id:'rtest',time:'00:45',name:'Sample',images:[]}]});
+ await call('POST','/api/note-shares/'+fixture.id+'/save',b);
+
  createServer(async(req,res)=>{
   const u=new URL(req.url,'http://127.0.0.1:8765');
+  if(u.pathname==='/__qa_library'){
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
+    res.end('<script>localStorage.setItem("raid-notes-sched",'+JSON.stringify(JSON.stringify({me:b}))+');localStorage.setItem("teab-custom",'+JSON.stringify(JSON.stringify({v:1,notes:{one:"Fixture"}}))+');location.replace("/note-share.html?mine=1&qa=1")</script>');
+    return;
+  }
   if(u.pathname==='/__test_accounts'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(auth));return;}
   if(!u.pathname.startsWith('/api/')){
     const f=resolve(root,'.'+(u.pathname==='/'?'/index.html':u.pathname));

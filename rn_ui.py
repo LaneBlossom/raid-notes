@@ -7,7 +7,7 @@ BUTTONS={
  'm8s-tour.html':{'rn-tour-start':'primary'}, 'sched.html':{}, 'pool.html':{'glJoin':'adaptive','glMake':'adaptive'}, 'me.html':{'backupCopy':'primary','backupAck':'secondary'}
 }
 ASSET='rn_ui.css'
-LINK='<link rel="stylesheet" href="rn_ui.css?v=timeline5">'
+LINK='<link rel="stylesheet" href="rn_ui.css?v=timeline6">'
 
 def add_class(m, role):
     tag=m.group(0)
@@ -54,7 +54,44 @@ def merge_timeline_nav(html):
         html=html[:matches[0].start()]+f'<details class="{prefix}dc rn-timeline-mobile"><summary><i class="ic ic-book" aria-hidden="true"></i><span class="{prefix}nzh">時間軸筆記</span><span class="{prefix}nen" aria-hidden="true">NOTES</span></summary><div class="rn-timeline-mobile-groups">{inner}</div></details>'+html[matches[-1].end():]
         html=html.replace(f'<ul class="{prefix}nav" aria-label="副本分類">',f'<ul class="{prefix}nav" aria-label="網站導覽">',1)
     # Adapt the two header templates by their existing menu state class.
-    return timeline_tabs(timeline_hover(html))
+    return order_notes_navigation(timeline_directory_link(timeline_tabs(timeline_hover(html))))
+
+
+def order_notes_navigation(html):
+    if 'rn-notes-order-v1' in html:
+        return html
+    start=re.search(r'<details class="(?:gn-)?dc rn-timeline-mobile">',html)
+    if not start:
+        return html
+    depth=0
+    end=None
+    for t in re.finditer(r'</?details\b[^>]*>',html[start.start():]):
+        depth+=(-1 if t[0].startswith('</') else 1)
+        if not depth:
+            end=start.start()+t.end()
+            break
+    if end is None:
+        raise ValueError('Incomplete timeline mobile menu')
+    team_mobile=re.search(r'<a class="(?:gn-)?(?:dteam|dsingle)" href="sched\.html"[^>]*>',html)
+    mine_mobile=re.search(r'<a class="(?:gn-)?(?:dteam|dsingle)" href="note-share\.html\?mine=1"[^>]*>.*?</a>',html,re.S)
+    if team_mobile and mine_mobile and team_mobile.start()<start.start():
+        block=html[start.start():end]
+        mine=mine_mobile[0]
+        html=html[:start.start()]+html[end:]
+        html=html[:mine_mobile.start()]+html[mine_mobile.end():]
+        html=html[:team_mobile.start()]+block+mine+html[team_mobile.start():]
+    team=re.search(r'<li class="(?:gn-)?ni" data-cat="team">',html)
+    mine=re.search(r'<li class="(?:gn-)?ni" data-cat="mine">.*?</li>',html,re.S)
+    if team and mine and team.start()<mine.start():
+        html=html[:team.start()]+mine[0]+html[team.start():mine.start()]+html[mine.end():]
+    return html.replace('class="rn-timeline-mobile-groups"', 'class="rn-timeline-mobile-groups" data-order="rn-notes-order-v1"',1)
+
+
+def timeline_directory_link(html):
+    if 'rn-timeline-directory-link' in html:
+        return html
+    link='<a class="rn-timeline-directory-link" href="timeline-notes.html">時間軸筆記首頁 <span aria-hidden="true">→</span></a>'
+    return re.sub(r'(<div class="(?:gn-)?mmi rn-timeline-panel">|<div class="rn-timeline-mobile-groups">)',lambda m:m[0]+link,html)
 
 
 def timeline_hover(html):
@@ -191,7 +228,7 @@ const rnLegacyHelp=document.getElementById("sop-q");if(rnLegacyHelp){const paren
     base=html.replace(marker,bridge+"const rnShareImagesReady="+marker,1)
     base=base.replace('editGroup("分享與備份"','editGroup("備份與復原"')
     base=base.replace('openModal("匯入分享碼","把隊友給你的分享碼貼在下面，或選擇隊友給你的檔案。下一步可以選要匯入哪些職責。"','openModal("從備份復原","請選備份檔（可含圖片），或貼以前的分享碼。核對後才會復原勾選項目。"')
-    return base.replace('</head>','<link rel="stylesheet" href="rn-note-share.css?v=3"><script src="rn-note-share.js?v=7" defer></script></head>',1)
+    return base.replace('</head>','<link rel="stylesheet" href="rn-note-share.css?v=4"><script src="rn-note-share.js?v=8" defer></script></head>',1)
 
 
 def add_usage_summary(html, name):
@@ -317,14 +354,18 @@ def install(source, output):
     for name in ("note-share.html","rn-note-share.js","rn-note-share.css","rn-usage.js","admin-stats.html","rn-stats-admin.js","rn-stats-trend.css","usage-privacy.html","feedback.html","rn-feedback.js","rn-direct-guide.js","rn-direct-guide.css"):
         (output/name).write_bytes((source/name).read_bytes())
     share=output/'note-share.html'
-    share.write_text(shared_note_view(share.read_text(encoding='utf8'), source, output),encoding='utf8',newline='\n')
+    share_template=share.read_text(encoding='utf8')
+    share.write_text(shared_note_view(share_template, source, output),encoding='utf8',newline='\n')
+    catalog=re.sub(r'<title>.*?</title>','<title>時間軸筆記｜Raid Notes</title>',share_template,count=1)
+    catalog=catalog.replace('<meta name="robots" content="noindex,nofollow">','',1)
+    (output/'timeline-notes.html').write_text(shared_note_view(catalog,source,output),encoding='utf8',newline='\n')
     admin=output/'admin-stats.html'
     admin.write_text(admin_with_site_theme(admin.read_text(encoding='utf8'), source),encoding='utf8',newline='\n')
     (output/'rn-admin-theme.css').write_bytes((source/'rn-admin-theme.css').read_bytes())
     for f in sorted(output.glob('*.html')):
         t=f.read_text(encoding='utf-8-sig')
-        if LINK in t or '<link rel="stylesheet" href="rn_ui.css">' in t or re.search(r'<link rel="stylesheet" href="rn_ui\.css\?v=timeline[134]">',t):
-            new=re.sub(r'<link rel="stylesheet" href="rn_ui\.css(?:\?v=timeline[1345])?">',LINK,merge_timeline_nav(t),count=1)
+        if LINK in t or '<link rel="stylesheet" href="rn_ui.css">' in t or re.search(r'<link rel="stylesheet" href="rn_ui\.css\?v=timeline[1345]">',t):
+            new=re.sub(r'<link rel="stylesheet" href="rn_ui\.css(?:\?v=timeline[13456])?">',LINK,merge_timeline_nav(t),count=1)
             new=add_context_feedback(public_duty_entries(add_usage_summary(share_sheet_ui(new,f.name),f.name),f.name),f.name)
             if new!=t:
                 f.write_text(new,encoding="utf-8",newline="\n")
