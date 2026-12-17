@@ -10,9 +10,32 @@
 | 筆記 W3/W4（刪除流程、分享圖片壓縮） | work/notes-w3w4-20261217 | `rn-note-share.js/.css` | 圖片上限：每張 230 KB、每份 1.8 MB（413 訊息） | 無 |
 | UI/UX 三批＋logo | claude/ui-ux-polish-30b541 | 首頁、時間軸筆記入口、我的筆記、導覽、隱私頁標題 | 無 | 無 |
 | 架構：檢查、CI、build-info、schema、logo、統計降頻 | work/release-ci | `rn-usage.js`、`rn-config.json`（新）、6 頁 logo／網站圖示 | 統計開關 `RN_USAGE_EVENTS`、接受頁面帶來的時段、`keep_vars = true` | 無（只有 `schema.sql` 檔案整理） |
-| BiS OCR | work/bis-ocr-20261217 | 等 BiS 給 SHA 後合入 | 無 | 無 |
+| BiS 第二階段 | work/bis-ocr-20261217（4f3f8e3） | `bis-check.html`：面板值顯示、距下一階、截圖只套用已核對的格子、食物依副本＋職業記住、`cyanRuns` 重複定義修正 | 無 | 無 |
 
-整合分支：`work/integration-20261217`（基底 7af4c19）。
+整合分支：`work/integration-20261217`（基底 7af4c19）。BiS 第一階段（e94f640）已在正式站 055a161。
+
+## 已知行為（要先讓使用者知道）
+
+- **BiS 食物選擇改成依副本＋職業各自記住**，儲存鍵從共用的 `meal` 改成 `meal:<副本>:<職業>`（`bis-check.html` 的 `mealPrefKey`）。新版不會讀舊的共用鍵，所以在正式站選過共用食物的人，升級後每個副本／職業都會先回到**原表食物**，要重新選一次。舊設定還留在瀏覽器裡，不會被刪掉；如果退回舊版，舊的共用設定會重新生效。
+- 巡洋艦（cruiser）原本「不吃食物」的舊設定（`cruiserMeal=off`）仍然會被讀到，不受影響。
+
+## bis-check.html 和正式站的比對（2026-12-17）
+
+把差異拆成兩部分，三份都用相同的組裝流程組出來，比對時忽略換行字元：
+1. **正式站 055a161 對照「e94f640 的 BiS 原始碼＋交接 patch 的共用程式」**：差 47 行，全部是共用注入：
+   - 導覽 CSS（`.rn-timeline-tabs`）
+   - 「我的筆記」續寫和裝置筆記清單的 JS
+   - `rn_ui.css` 的 timeline5 → timeline6
+   - 樣式區塊的順序
+
+   BiS 頁面本身的程式一行都沒差，所以正式站的 BiS 就是 e94f640。
+2. **整合版對照「同一份但 BiS 原始碼換回 e94f640」**：刪 57 行、加 145 行，**逐行等於** e94f640 → 4f3f8e3 的原始碼差異，沒有多出或少掉任何一行。
+   - 移除的元素 id 和 localStorage 鍵：無。
+   - 移除的 4 個函式（`expected`、`panelReady`、`projection`、`statRateNote`）新版都沒有任何地方再呼叫，已由 `statTier*`、`statPanelParts` 等取代。
+   - `cyanRuns` 從 2 份變 1 份，保留的是有 `relaxed` 參數的那份。
+   - 10 段內嵌 script 都能通過語法檢查。
+
+結論：除了第二階段的功能和組裝注入，沒有其他差異，正式站已有的 BiS 功能沒有被蓋掉或退回。
 
 ## D1：不需要遷移
 
@@ -45,8 +68,8 @@
 ## 上線順序
 
 ### 0. 發布前（本機）
-1. 合入 BiS 那批後，在整合分支跑 `python tools/check.py`，要全過。
-2. 開一次性的本機 Worker 跑 `api/tests/pool.local.mjs`（`npx wrangler dev --local --port 8787 --persist-to <暫存>`），跑完關掉、刪掉暫存資料夾。
+1. ~~在整合分支跑 `python tools/check.py`~~：6c82706 已全過（D1 一致、17 項測試、組裝 51 頁）。
+2. ~~`api/tests/pool.local.mjs`~~：6c82706 已用一次性本機 wrangler（4.173.1，資料庫放暫存資料夾）跑過，通過；wrangler 已關閉。
 3. `python tools/build_site.py <暫存資料夾>` 組一次，用瀏覽器看：
    - 首頁、時間軸筆記入口、我的筆記（刪除流程）
    - 分享一份含圖片的筆記
@@ -101,6 +124,11 @@ python tools/build_site.py ../raid-notes --release
 - [ ] 首頁、時間軸筆記入口、我的筆記、固定團、揪團、BiS，手機和桌機各看一次
 - [ ] 6 頁有 logo 和網站圖示：`admin-stats`、`feedback`、`guides`、`note-share`、`usage-privacy`、`google-privacy`
 - [ ] 分享含 3 張大圖的筆記：前端會先壓縮，分享成功
+- [ ] BiS（騎士、任一副本）：
+  - 面板值和「距下一階」有顯示。
+  - 截圖只套用已核對的格子。
+  - 換副本或職業時，食物各自記住。
+  - 第一次進來是原表食物（已知行為）。
 - [ ] 隔天看 Cloudflare 後台：Workers 請求數、D1 寫入列數比前一天明顯下降（預估見 `docs/usage-budget.md`）
 
 ## 回退
