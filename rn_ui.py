@@ -166,13 +166,13 @@ def apply_ui(html, name):
     return html.replace('</head>',LINK+'</head>',1)
 
 def share_sheet_ui(html, name):
-    if name=='m8s-tour.html' or 'id="ed-import"' not in html or 'rn-note-share.js' in html:
+    if 'id="ed-import"' not in html or 'rn-note-share.js' in html:
         return html
     marker='imgLoad().then('
     if html.count(marker)!=1:
         return html
     # Old note editor stays untouched: export a projection, never change its storage key.
-    bridge="""window.RaidNoteShareConfig={duty:DUTY_VALUE};
+    bridge="""window.RaidNoteShareConfig={duty:DUTY_VALUE,demo:DEMO_VALUE};
 window.RaidNoteSnapshot=async()=>{await rnShareImagesReady;return data.flatMap(group=>group.rows).map(r=>({
  id:encodeURIComponent(r._id),time:String(r.t||'—'),name:String(r.name||r.full||'時間軸'),
  plan:[...assignOf(r).map(x=>x.s+' '+x.k),r.press?'按鍵：'+r.press:''].filter(Boolean).join('、'),
@@ -187,11 +187,11 @@ if(rnLegacyExport){rnLegacyExport.textContent="下載備份檔";rnLegacyExport.o
  document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},1000);toastMsg("已下載備份檔");};}
 const rnLegacyImport=document.getElementById("ed-import");if(rnLegacyImport)rnLegacyImport.textContent="從備份復原";
 const rnLegacyHelp=document.getElementById("sop-q");if(rnLegacyHelp){const parent=rnLegacyHelp.closest(".sophelp");if(parent)parent.hidden=true;}
-""".replace('DUTY_VALUE',json.dumps(name.removesuffix('.html').removesuffix('-blank')))
+""".replace('DUTY_VALUE',json.dumps(name.removesuffix('.html').removesuffix('-blank'))).replace('DEMO_VALUE',str(name=='m8s-tour.html').lower())
     base=html.replace(marker,bridge+"const rnShareImagesReady="+marker,1)
     base=base.replace('editGroup("分享與備份"','editGroup("備份與復原"')
     base=base.replace('openModal("匯入分享碼","把隊友給你的分享碼貼在下面，或選擇隊友給你的檔案。下一步可以選要匯入哪些職責。"','openModal("從備份復原","請選備份檔（可含圖片），或貼以前的分享碼。核對後才會復原勾選項目。"')
-    return base.replace('</head>','<link rel="stylesheet" href="rn-note-share.css?v=1"><script src="rn-note-share.js?v=2" defer></script></head>',1)
+    return base.replace('</head>','<link rel="stylesheet" href="rn-note-share.css?v=1"><script src="rn-note-share.js?v=5" defer></script></head>',1)
 
 
 def add_usage_summary(html, name):
