@@ -11,8 +11,9 @@
 | `work/share-s0-20261217`（3f5eca2） | 分享帶上頁面原本的筆記格式（`native`，私人筆記文字不存），日後可直接回到編輯器；分享列的招式名稱不再變成「時間軸」。 | **D1 遷移 016**、Worker、`rn_ui.py`、`rn-note-share.js` |
 | 移除 11 種選不到的面板主題（站主 12/17 同意） | 刪掉 bushido、contrast、cyber、deepsea、fluffy、ink、island、journal、matcha、rgb、sakura 的樣式、SVG 背景，以及只有它們用到的特效動畫。這 11 種在組裝後的頁面已經選不到（舊的頁內主題切換由 `assemble.reskin()` 拿掉，站內選單只接受 future／pixel／crystal）。改的是 23 個時間軸來源頁的第一段 `<style>`，其他內容沒動。`rn-timeline.css` 從 221,876 bytes 降到 34,831 bytes（gzip 24,661 → 7,878）。 | 只有前端 |
 | `work/guide-mine-20261218`（0c13283，站主 12/17 同意） | **導覽 A**：拿掉固定團、揪團、BiS 的逐步導覽（`rn-direct-guide.js/.css`）和首頁「功能導覽」區塊。示範入口改成各工具卡下方的次要連結：固定團示範團、揪團示範群組、BiS 操作影片、M8S 完成範例。舊的 `?tour=1` 網址照常打開頁面。固定團還沒確認過任何一場時，給團長一個三步清單；確認第一場後自動收起，也可以手動收起。M8S 導覽頁改名「M8S 範例筆記」，拿掉 8 步導覽。<br>**我的筆記 B**：側欄、首頁、管理頁讀同一份清單，數字一致，並依副本分組，最上面是「接著上次」。收藏移到「待轉換的收藏」，不算在筆記數裡。「＋開新筆記」等筆記第 3 批才開。 | 只有前端（`mynotes.py`、`rn_ui.py`、`sched/`、`pool/`、首頁、`guides.html`）；`api/` 沒動 |
+| `work/necronx-redirect-20261218`（7f9d0c7；站主 12/17 回報極永恆黑暗筆記已匯入並存好） | 正式站的 `necronx.html` 改成轉址頁，會保留網址的 `?` 和 `#`，並設 noindex、canonical 指到 `necronx-blank.html`。<br>這台裝置只有舊頁（`necronxb-`）的資料時，先複製到新頁（`necronempty-`）再轉址：只補新頁沒有的鍵，不覆蓋，舊資料保留，並記下 `necronxb-moved`。<br>新舊兩頁都有資料時不轉址，改成顯示搬家說明，讓使用者下載舊的那份當備份檔，再到新頁「從備份復原」匯入。<br>首頁和 TEA 目錄拿掉「時間軸小抄」入口。我的筆記保留舊的鍵，顯示成「極永恆黑暗（舊版）」。 | 只有前端；build-src 的 `necronx.html` 留著，`necronx-blank` 由它產生 |
 
-三條合併都沒有衝突；groups-fix 第三輪 27b17b5 之後再合入一次（3daed58），也沒有衝突。guide-mine 以 391a629 為基底，合入（55f510b）也沒有衝突。`work/necronx-redirect-20261218`（等站主匯入完成）和 BiS v2 第 0 批**不在這一批**。share-s0 沒有動到 note-share 的樣式連結，組裝後由 `timeline_css.py` 改連 `rn-timeline.css`。
+三條合併都沒有衝突；groups-fix 第三輪 27b17b5 之後再合入一次（3daed58），也沒有衝突。guide-mine 以 391a629 為基底，合入（55f510b）也沒有衝突。necronx-redirect 的基底比較舊（a8259b7），但合入（085dbf0）沒有衝突。BiS v2 第 0 批**不在這一批**。share-s0 沒有動到 note-share 的樣式連結，組裝後由 `timeline_css.py` 改連 `rn-timeline.css`。
 
 ## 相容性（新舊版同時在跑）
 
@@ -74,6 +75,16 @@
     - 固定團：已確認過場次的團沒有清單。把場次清空後，團長看到「開始排第一場團練」三步（完成 2／3，目前在「確認第一場團練」）。按「收起」後消失，重新整理也不會再出現。
     - 整個過程沒有請求到不存在的檔案。
 
+- **necronx 轉址（合入 7f9d0c7 後，整合分支 085dbf0）**：
+  - `check.py` 全過（19 項測試、組裝 51 頁；時間軸共用檔檢查照常，`necronx.html` 不再是時間軸頁）。
+  - 站內連結：組裝後所有 HTML、JS、JSON 都搜過，沒有任何頁面連到 `necronx.html`；唯一出現的地方是我的筆記的舊版筆記清單（刻意保留，讓舊筆記點得開，點了會經過轉址頁）。
+  - 轉址三種情況（無頭 Chrome），9/9：
+    1. 沒有舊資料：直接轉到 `necronx-blank.html?qa=1#st`，保留 `?` 和 `#`，沒有寫入任何搬移資料。
+    2. 只有舊頁資料：`custom`、`mt` 照原值複製到 `necronempty-`，舊的鍵還在，並標記 `necronxb-moved`；轉到新頁後，新頁讀得到搬過來的減傷。之後再開舊網址，因為新頁已經有資料，就改顯示說明頁，不會覆蓋。
+    3. 新舊都有：停在說明頁「極永恆黑暗 時間軸筆記搬家了」，不轉址，新頁資料沒被改。「下載舊的那份」產生的檔案是 `NECRONXB1:` 備份格式，內容是舊的減傷；新頁的復原功能認得這個代碼。
+  - 我的筆記：只有舊鍵資料時，列成「EX 極永恆黑暗（舊版）」，連到 `necronx.html`，會經過轉址頁。
+  - 觀察到但不影響資料：舊頁存的檢視角色（`necronxb-role=mt`）會被複製過去，但新頁打開時依網址 `#` 重設成全隊（`team`）。減傷、筆記內容不受影響。
+
 ## 上線順序：D1 016 → Worker → 網站
 
 ### 0. 發布前
@@ -123,6 +134,13 @@ python tools/build_site.py ../raid-notes --release
 - 新增：`rn-timeline.css`、`img/m8s/fig/`（7 個檔）。
 - 刪除：`rn-share-timeline.css`。
 - 不會自動刪：`rn-direct-guide.js`、`rn-direct-guide.css`（新頁面已不引用，留著無害）。
+- `necronx.html` 變成小的轉址頁（約 9 KB）。
+
+**main 的 README 要手動改**（README 只在 main，組裝不會產生）：第 23 行「極永恆黑暗」那列的「時間軸小抄」連結改指 `necronx-blank.html`，改成：
+```
+| 極神 | 極永恆黑暗 | [空白筆記](https://laneblossom.github.io/raid-notes/necronx-blank.html)・[攻略整合](https://laneblossom.github.io/raid-notes/necronx-guide.html) |
+```
+和網站發布放在同一個 commit。
 - 修改：所有時間軸頁、note-share、timeline-notes、sched、pool 等。
 
 commit 訊息最後一行寫 `Source: build-src@<SHA>`，然後 push。
@@ -143,6 +161,9 @@ commit 訊息最後一行寫 `Source: build-src@<SHA>`，然後 push。
 - [ ] 固定團頁捲到下面再打開對話框，對話框留在畫面上，頁面不會跳；團隊頁有「退出這團」，而且要確認兩次。
 - [ ] 揪團：確認之後可以「改成不能來」；建立群組時按 Enter 會建立，不會取消。
 - [ ] 手機 375 寬的固定團頁沒有橫向捲動。
+- [ ] 開 `necronx.html`：沒有舊資料的瀏覽器直接轉到 `necronx-blank.html`，並保留 `?qa=1`。
+- [ ] 首頁、TEA 的目錄沒有「時間軸小抄」；main 的 README 第 23 行指到 `necronx-blank.html`。
+- [ ] 站長自己的瀏覽器（已經匯入過）開 `necronx.html`：看到的是說明頁或轉到新頁，新頁的筆記沒有被改動。
 - [ ] 首頁沒有「功能導覽」區塊；工具卡下的 4 個示範連結都打得開。
 - [ ] 舊網址 `sched.html?demo&tour=1`、`pool.html?demo&tour=1`、`bis-check.html?tour=1` 打得開，不會跳出導覽。
 - [ ] 我的筆記：側欄、首頁、管理頁的筆記數相同，依副本分組；收藏在「待轉換的收藏」，不算在筆記數裡。
