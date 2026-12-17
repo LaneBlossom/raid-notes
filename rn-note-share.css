@@ -21,3 +21,5 @@
 .rns-figures img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px}
 .rns-illustrations summary{cursor:pointer;color:var(--self,var(--accent));padding:4px 0}
 @media(max-width:480px){.rns-view .rns-wrap{padding-inline:12px}.rns-view .rns-heading{padding:12px;gap:.6rem}.rns-view .rns-heading button{margin:0}}
+
+.rns-rail{text-decoration:none}.rns-notes-secondary{margin-block:1rem}.rns-notes-secondary>summary{cursor:pointer;font-weight:700;margin-bottom:8px}

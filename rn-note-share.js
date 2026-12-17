@@ -111,11 +111,15 @@ async function view(){
  const q=new URLSearchParams(location.search),share=q.get('share'),id=q.get('note'),status=$('#rnsStatus');
  document.body.classList.add('rns-view');
  if(q.has('mine')&&!share&&!id){
-  const title='帳號筆記';
+  const title='我的筆記';
   document.title=title+'｜Raid Notes';
   status.remove();
-  main.append(titleHeader(title,'用相同的同步碼登入，就能在不同裝置打開這些筆記。'));
-  return shelf(main);
+  const account=el('section'),other=el('details',null,'rns-notes-secondary'),localNotes=el('div',null,'mn-body');
+  account.append(el('h2','帳號收藏'));
+  localNotes.setAttribute('data-rn-local-notes','');other.append(el('summary','本機與團隊筆記'),localNotes);
+  main.append(titleHeader(title,'用同一帳號登入，就能在不同裝置找回收藏。'),account,other);
+  dispatchEvent(new Event('rn-shelf-ready'));
+  return shelf(account);
  }
 
  if(!share&&!id){say(status,'請打開隊友給你的分享連結，或從「我的筆記」挑一份。');return}

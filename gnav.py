@@ -108,7 +108,7 @@ html[data-skin="crystal"] .gn-mmi::before{content:"";position:absolute;inset:0 0
 </style>'''
 
 JS = r'''<script>(function(){var G=document.querySelector('.gn');if(!G)return;
-var items=[].slice.call(G.querySelectorAll('.gn-ni')),hover=matchMedia('(hover:hover)').matches,t=null;
+var items=[].slice.call(G.querySelectorAll('.gn-ni:has(>.gn-nb[aria-expanded])')),hover=matchMedia('(hover:hover)').matches,t=null;
 function close(ex){items.forEach(function(n){if(n!==ex){n.classList.remove('gn-open');n.querySelector('.gn-nb').setAttribute('aria-expanded','false')}})}
 function open(n){close(n);n.classList.add('gn-open');n.querySelector('.gn-nb').setAttribute('aria-expanded','true')}
 items.forEach(function(n){var b=n.querySelector('.gn-nb');
@@ -153,7 +153,7 @@ def bar(s, cur, guide=False):
             + _uc().CHIP +
             '<button type="button" class="gn-burger" aria-label="開啟副本選單" aria-expanded="false" aria-controls="gn-drawer"><span></span></button>'
             '</div></header><div class="gn-scrim" aria-hidden="true"></div>'
-            f'<nav class="gn-drawer" id="gn-drawer" aria-label="副本選單"><button type="button" class="gn-dclose" aria-label="關閉選單">✕</button><a class="gn-dteam" href="sched.html"{' aria-current="page"' if cur=='sched.html' else ''}><i class="ic ic-cal"></i><b>固定團</b><small>固定隊友一起練，缺人再找支援。</small></a><a class="gn-dteam" href="pool.html"{' aria-current="page"' if cur=='pool.html' else ''}><i class="ic ic-users"></i><b>揪團</b><small>群組裡看誰有空，每場再湊隊。</small></a>{check_mobile}<details class="mn-dr"><summary><i class="ic ic-book"></i> 我的筆記</summary><div class="mn-body"></div></details>{drw}</nav>')
+            f'<nav class="gn-drawer" id="gn-drawer" aria-label="副本選單"><button type="button" class="gn-dclose" aria-label="關閉選單">✕</button><a class="gn-dteam" href="sched.html"{' aria-current="page"' if cur=='sched.html' else ''}><i class="ic ic-cal"></i><b>固定團</b><small>固定隊友一起練，缺人再找支援。</small></a><a class="gn-dteam" href="pool.html"{' aria-current="page"' if cur=='pool.html' else ''}><i class="ic ic-users"></i><b>揪團</b><small>群組裡看誰有空，每場再湊隊。</small></a>{check_mobile}<a class="gn-dteam" href="note-share.html?mine=1"><i class="ic ic-book"></i><b>我的筆記</b><small>查看收藏與編輯過的筆記。</small></a>{drw}</nav>')
     i = s.index('<nav class="sitenav"')
     b = s.rfind('<body', 0, i)
     b = s.index('>', b) + 1 if b >= 0 else s.rindex('<div class="wrap">', 0, i)

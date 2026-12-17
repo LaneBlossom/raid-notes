@@ -191,7 +191,7 @@ const rnLegacyHelp=document.getElementById("sop-q");if(rnLegacyHelp){const paren
     base=html.replace(marker,bridge+"const rnShareImagesReady="+marker,1)
     base=base.replace('editGroup("分享與備份"','editGroup("備份與復原"')
     base=base.replace('openModal("匯入分享碼","把隊友給你的分享碼貼在下面，或選擇隊友給你的檔案。下一步可以選要匯入哪些職責。"','openModal("從備份復原","請選備份檔（可含圖片），或貼以前的分享碼。核對後才會復原勾選項目。"')
-    return base.replace('</head>','<link rel="stylesheet" href="rn-note-share.css?v=1"><script src="rn-note-share.js?v=5" defer></script></head>',1)
+    return base.replace('</head>','<link rel="stylesheet" href="rn-note-share.css?v=3"><script src="rn-note-share.js?v=7" defer></script></head>',1)
 
 
 def add_usage_summary(html, name):
