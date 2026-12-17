@@ -71,7 +71,8 @@ Source: build-src@<完整 SHA>
 - 2026-12-17 曾因注入步驟早於 `rn_ui.install`，漏掉 6 頁；`google-privacy.html` 因為原始檔沒有 `<head>` 只拿到 logo、沒拿到網站圖示。
 - 內嵌圖片（data URI）有上限：PNG／JPEG／GIF／WebP 的 base64 一張不能超過 4 KB，其他 data URI（例如面板主題的 SVG 背景）一個不能超過 128 KB。大圖請放 `img/` 底下的獨立檔案，用 `<img src>` 引用；不在首屏的加 `loading="lazy"` 和 `width`／`height`。
 - 暫時放寬的頁面列在 `tools/check.py` 的 `DATA_URI_ALLOW`，每一項要寫原因。2026-12-17 M8S 的 7 張截圖搬到 `img/m8s/fig/` 之後清單已清空。
-- 同一段 20 KB 以上的 `<style>` 內嵌在 3 頁以上就失敗，要做成共用檔。暫時放寬的列在 `SHARED_STYLE_ALLOW`（目前只有 sched／me／BiS 那段 49 KB，等 group-qa 改完再處理）。
+- 同一段 20 KB 以上的 `<style>` 內嵌在 3 頁以上就失敗，要做成共用檔。暫時放寬的列在 `SHARED_STYLE_ALLOW`（目前沒有）。
 - 時間軸頁（31 頁）共同的樣式在組裝最後一步由 `timeline_css.py` 換成共用檔 `rn-timeline.css?v=<內容 hash>`，來源是 `m8s.html` 的第一段 `<style>`；改時間軸樣式就改 `m8s.html`，版本號會自動變。某頁的樣式開頭和共用內容不同時組裝會失敗。我的筆記、時間軸筆記入口也連同一個檔。檢查會確認每個時間軸頁都連到它、`?v=` 等於內容 hash、頁面裡沒有再內嵌那段樣式。
+- 固定團系列的大段樣式也在組裝最後一步由 `sched_css.py` 換成共用檔：sched、me、bis 三頁連 `rn-sched.css?v=<內容 hash>`（來源是 `sched/sched.html` 第一段 `<style>` 加上 titles.py、mywk.py 的樣式），pool 連 `rn-pool.css?v=<內容 hash>`（來源是 `pool/pool_main.html` 的 `<style>`）。三頁組出來的內容不一致、找不到或出現在清單外的頁面，組裝就失敗；check.py 會核對每頁的 `?v=` 和檔案內容。bis-check.html 不在這裡處理。
 - 頁面裡寫死的 `img/...` 路徑都要在輸出裡真的有檔案；新增圖片資料夾時，記得在 `assemble.py` 加複製那一行。
 - 2026-12-17 絕亞三頁（tea、tea-blank、tea-guide）的 base64 圖片搬到 `img/tea/`（`fig/` 影片截圖、`icons/` 狀態圖示、`guide/` 重繪圖），檔案是原本的位元組，沒有重新壓縮。這三頁的 HTML 就是來源：`tea/build.py`、`tea/build_guide.py`、`tea/stpaths.py` 已經不能在本機重跑，只同步改成輸出路徑。

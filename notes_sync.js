@@ -30,7 +30,9 @@ let busy=false,timer,conflicts=new Map(),msg='',draw=()=>{};
 function status(s){msg=s;draw()}
 function still(a){return enabled()&&session()?.code===a.code&&session()?.id===a.id}
 async function api(a,method,k='',body){
- const root=['localhost','127.0.0.1'].includes(location.hostname)?'http://127.0.0.1:8787':'https://raid-notes-api.laneblossom-dev.workers.dev';
+ // 本機測試可用 localStorage 的 raid-notes-api 指定（同固定團／揪團）
+ let root='';try{root=localStorage.getItem('raid-notes-api')||''}catch{}
+ root=(root||(['localhost','127.0.0.1'].includes(location.hostname)?'http://127.0.0.1:8787':'https://raid-notes-api.laneblossom-dev.workers.dev')).replace(/\/+$/,'');
  const r=await fetch(root+'/api/personal-notes'+(k?'/'+encodeURIComponent(k):''),{method,headers:{Authorization:'Bearer '+a.code,...(body?{'Content-Type':'application/json'}:{})},cache:'no-store',body:body?JSON.stringify(body):undefined});
  const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||'暫時無法同步');e.status=r.status;throw e}return j;
 }
