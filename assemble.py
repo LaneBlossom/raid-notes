@@ -376,7 +376,7 @@ def _brand_pages():
 _brand_pages()
 
 # Raid Notes shared design assets and designated visual roles (not a deployment step).
-for asset in ('guides.html','rn-first-visit.js','rn-guides.css'):
+for asset in ('guides.html','rn-first-visit.js','rn-guides.css','rn-config.json'):
     shutil.copy2(W+asset,R+asset)
 
 import rn_ui

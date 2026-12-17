@@ -126,6 +126,27 @@ const run=async()=>{
  await call('POST',api+'/feedback/'+reportItem.id,b,{status:'resolved'},403);
  await call('POST',api+'/feedback/'+reportItem.id,a,{status:'resolved'});
  items=await call('GET',api+'/feedback',a);assert.equal(items.reports.find(r=>r.id===reportItem.id).status,'resolved');
+ // Request budget: text/plain events (no CORS preflight), the page's own period, and the off switch.
+ const tw=at=>new Date(at+8*3600000).toISOString(),nowAt=Date.now();
+ const thisHour=tw(nowAt).slice(0,13),lastHour=tw(nowAt-3600000).slice(0,13),oldHour=tw(nowAt-3*3600000).slice(0,13);
+ const plain=async(body,e=env)=>{const r=await worker.fetch(new Request('http://127.0.0.1:8765'+api+'/event',{method:'POST',headers:{Origin:'https://laneblossom.github.io','Content-Type':'text/plain'},body:JSON.stringify(body)}),e,ctx);return [r.status,await r.json()];};
+ const ev={feature:'pool',browser:'9'.repeat(32),seconds:120,errors:0,hourSeconds:120,hourErrors:0};
+ const rowHour=page=>sql.prepare('SELECT period FROM rn_usage_hourly WHERE page_id=?').get(page)?.period;
+ const rowDay=page=>sql.prepare('SELECT day FROM rn_usage_daily WHERE page_id=?').get(page)?.day;
+ assert.deepEqual(await plain({...ev,page:'1'.repeat(32),hour:lastHour,day:lastHour.slice(0,10)}),[200,{ok:true}]);
+ assert.equal(rowHour('1'.repeat(32)),lastHour);assert.equal(rowDay('1'.repeat(32)),lastHour.slice(0,10));
+ await plain({...ev,page:'2'.repeat(32),hour:oldHour,day:oldHour.slice(0,10)});
+ assert.equal(rowHour('2'.repeat(32)),thisHour,'periods older than the previous hour use the server clock');
+ await plain({...ev,page:'3'.repeat(32)});
+ assert.equal(rowHour('3'.repeat(32)),thisHour,'older pages without a period keep the server clock');
+ await plain({...ev,page:'4'.repeat(32),hour:lastHour,day:'1999-01-01'});
+ assert.equal(rowDay('4'.repeat(32)),tw(nowAt).slice(0,10),'a day that does not match the hour is ignored');
+ const offEnv={...env,RN_USAGE_EVENTS:'off'},rows=()=>sql.prepare('SELECT (SELECT COUNT(*) FROM rn_usage_daily)+(SELECT COUNT(*) FROM rn_usage_hourly) AS n').get().n;
+ const before=rows();
+ assert.deepEqual(await plain({...ev,page:'5'.repeat(32)},offEnv),[200,{ok:true,off:true}]);
+ assert.equal(rows(),before,'switched off: nothing is written');
+ const offCheck=await worker.fetch(new Request('http://127.0.0.1:8765'+api+'/eligibility',{headers:{Origin:'https://laneblossom.github.io',Authorization:'Bearer '+b.code}}),offEnv,ctx);
+ assert.deepEqual(await offCheck.json(),{allowed:false,off:true});
  console.log('Insight and feedback PASS: per-feature period, foreground minutes, completed step, report controls, no user metadata');
  console.log('Analytics D1/Worker PASS: permission, one-time activation, anonymous counts, dedup, duration and no raw visitor data');
 };

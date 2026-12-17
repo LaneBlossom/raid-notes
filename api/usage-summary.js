@@ -23,20 +23,24 @@ export async function analyticsRoute(req,env,auth,bad,authorizeUser){
  const p=new URL(req.url).pathname,m=req.method,db=env.DB;
  if(p==='/api/usage-summary/event'&&m==='POST'){
    if(!origins.has(req.headers.get('Origin')))bad(403,'不接受這個來源');
+   // Switch without a code deploy: set the Worker variable RN_USAGE_EVENTS=off. Nothing is written and pages stop sending.
+   if(String(env.RN_USAGE_EVENTS||'').toLowerCase()==='off')return {ok:true,off:true};
    const d=await payload(req,bad);
    if(!d||typeof d!=='object'||!FEATURES.has(d.feature)||typeof d.page!=='string'||!key.test(d.page)||
        typeof d.browser!=='string'||!key.test(d.browser)||!Number.isInteger(d.seconds)||d.seconds<0||d.seconds>3600||
        !Number.isInteger(d.errors)||d.errors<0||d.errors>4)bad(400,'統計事件格式不正確');
    const mask=d.mask??0;if(!Number.isInteger(mask)||mask<0||mask>7)bad(400,'錯誤類型不正確');
    const audience=['guest','signed_in'].includes(d.audience)?d.audience:'unknown';
-   await db.prepare('INSERT INTO rn_usage_daily(day,feature,page_id,browser_day,seconds,errors,error_mask,audience) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(day,feature,page_id) DO UPDATE SET seconds=MAX(seconds,excluded.seconds),errors=MAX(errors,excluded.errors),error_mask=error_mask | excluded.error_mask WHERE browser_day=excluded.browser_day AND audience=excluded.audience').bind(day(),d.feature,d.page,d.browser,d.seconds,d.errors,mask,audience).run();
+   // Pages report a finished hour/day just after it ends; accept their period only if it is the current or previous one.
+   const at=Date.now(),eventHour=[hour(at),hour(at-3600000)].includes(d.hour)?d.hour:hour(at),eventDay=[day(at),day(at-3600000)].includes(d.day)&&d.day===eventHour.slice(0,10)?d.day:day(at);
+   await db.prepare('INSERT INTO rn_usage_daily(day,feature,page_id,browser_day,seconds,errors,error_mask,audience) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(day,feature,page_id) DO UPDATE SET seconds=MAX(seconds,excluded.seconds),errors=MAX(errors,excluded.errors),error_mask=error_mask | excluded.error_mask WHERE browser_day=excluded.browser_day AND audience=excluded.audience').bind(eventDay,d.feature,d.page,d.browser,d.seconds,d.errors,mask,audience).run();
    if(d.hourSeconds!==undefined&&integer(d.hourSeconds,3600)&&integer(d.hourErrors,4)){
-    await db.prepare('INSERT INTO rn_usage_hourly(period,feature,page_id,browser_day,seconds,errors,audience) VALUES(?,?,?,?,?,?,?) ON CONFLICT(period,feature,page_id) DO UPDATE SET seconds=MAX(seconds,excluded.seconds),errors=MAX(errors,excluded.errors) WHERE browser_day=excluded.browser_day AND audience=excluded.audience').bind(hour(),d.feature,d.page,d.browser,d.hourSeconds,d.hourErrors,audience).run();
+    await db.prepare('INSERT INTO rn_usage_hourly(period,feature,page_id,browser_day,seconds,errors,audience) VALUES(?,?,?,?,?,?,?) ON CONFLICT(period,feature,page_id) DO UPDATE SET seconds=MAX(seconds,excluded.seconds),errors=MAX(errors,excluded.errors) WHERE browser_day=excluded.browser_day AND audience=excluded.audience').bind(eventHour,d.feature,d.page,d.browser,d.hourSeconds,d.hourErrors,audience).run();
    }
    if(d.flows&&typeof d.flows==='object'&&!Array.isArray(d.flows)){
     for(const [k,v] of Object.entries(d.flows)){
       if(flows.get(k)!==d.feature||!v||![v.started,v.done,v.failed].every(n=>integer(n,8))||v.done+v.failed>v.started)continue;
-      await db.prepare('INSERT INTO rn_usage_flows(day,flow,page_id,started,done,failed) VALUES(?,?,?,?,?,?) ON CONFLICT(day,flow,page_id) DO UPDATE SET started=MAX(started,excluded.started),done=MAX(done,excluded.done),failed=MAX(failed,excluded.failed)').bind(day(),k,d.page,v.started,v.done,v.failed).run();
+      await db.prepare('INSERT INTO rn_usage_flows(day,flow,page_id,started,done,failed) VALUES(?,?,?,?,?,?) ON CONFLICT(day,flow,page_id) DO UPDATE SET started=MAX(started,excluded.started),done=MAX(done,excluded.done),failed=MAX(failed,excluded.failed)').bind(eventDay,k,d.page,v.started,v.done,v.failed).run();
     }
    }
    return {ok:true};
@@ -60,6 +64,7 @@ export async function analyticsRoute(req,env,auth,bad,authorizeUser){
  }
  if(p==='/api/usage-summary/eligibility'&&m==='GET'){
   if(!origins.has(req.headers.get('Origin')))bad(403,'不接受這個來源');
+  if(String(env.RN_USAGE_EVENTS||'').toLowerCase()==='off')return {allowed:false,off:true};
   const u=await authorizeUser(req,env);
   const owner=await db.prepare('SELECT uid FROM rn_analytics_admins WHERE singleton=1').first();
   return {allowed:owner?.uid!==u.id};

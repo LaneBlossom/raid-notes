@@ -1,43 +1,102 @@
-
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const js=readFileSync(new URL('../../rn-usage.js',import.meta.url),'utf8');
-function boot({state,answer,search='',opt=false,qa=false}={}){
- let clock=10000;
- const requests=[],timer=[],events={};
+const tick=()=>new Promise(resolve=>setImmediate(resolve));
+function boot({state,answer,search='',opt=false,qa=false,config={usage:{enabled:true,heartbeatMinutes:5}},beacon=false,start=10000,eventReply={ok:true}}={}){
+ let clock=start;
+ const requests=[],beacons=[],timer=[],intervals=[],events={},docEvents={};
  const store=new Map();if(opt)store.set('rn-usage-opt-out','1');
  const fake=m=>({getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)});
  const account=code=>store.set('raid-notes-sched', JSON.stringify({me:code?{code}:null}));account(state);
  const deliver=(key,event={})=>events[key]?.(event);
  class FakeDate extends Date {constructor(v){super(v??clock)}static now(){return clock}}
  const window={addEventListener:(k,f)=>{events[k]=f}};
- const document={visibilityState:'visible',hasFocus:()=>true,addEventListener:()=>{}};
+ const document={visibilityState:'visible',hasFocus:()=>true,addEventListener:(k,f)=>{docEvents[k]=f}};
  const fetch=async(url,opts)=>{
-  requests.push([url.split('/').pop(),opts]);
+  const name=url.split('/').pop();
+  requests.push([name,opts]);
+  if(name==='rn-config.json')return config===null?{ok:false}:{ok:true,json:async()=>config};
   if(url.endsWith('eligibility'))return {ok:answer!==null,json:async()=>({allowed:answer})};
-  return {ok:true};
+  return {ok:true,json:async()=>eventReply};
  };
- runInNewContext(js,{window,document,navigator:{onLine:true},URLSearchParams,location:{hostname:'localhost',pathname:'/bis-check.html',search},crypto,Date:FakeDate,AbortController,clearTimeout:()=>{},localStorage:fake(store),sessionStorage:fake(new Map(qa?[['rn-usage-qa','1']]:[])),fetch,setTimeout:(f,ms)=>timer.push([f,ms]),setInterval:()=>{}});
- return {requests,deliver,account, async advance(ms=1400){
+ const navigator={onLine:true};
+ if(beacon)navigator.sendBeacon=(url,blob)=>{beacons.push(blob);return true;};
+ runInNewContext(js,{window,document,navigator,URLSearchParams,location:{hostname:'localhost',pathname:'/bis-check.html',search},crypto,Date:FakeDate,Blob,AbortController,clearTimeout:()=>{},localStorage:fake(store),sessionStorage:fake(new Map(qa?[['rn-usage-qa','1']]:[])),fetch,setTimeout:(f,ms)=>timer.push([f,ms]),setInterval:(f,ms)=>intervals.push([f,ms])});
+ const api=()=>requests.filter(([x])=>x!=='rn-config.json');
+ const sent=()=>requests.filter(([x])=>x==='event').map(([_,o])=>JSON.parse(o.body));
+ return {requests,api,sent,beacons,intervals,deliver,account,document,
+  hide(){document.visibilityState='hidden';docEvents.visibilitychange?.();},
+  show(){document.visibilityState='visible';docEvents.visibilitychange?.();},
+  async advance(ms=1400){
+   await tick();await tick();
    clock+=ms;for (const [f,ms] of timer.splice(0))if(ms<2000)f();
-   await new Promise(resolve=>setImmediate(resolve));
- }};
+   await tick();await tick();
+  },
+  // Let `ms` pass in 30-second steps, running the page's own interval like a browser would.
+  async run(ms){for(let t=0;t<ms;t+=30000){clock+=30000;for(const [f] of intervals)f();await tick();await tick();}},
+ };
 }
+// Exclusions send nothing at all (not even the config read).
 for(const opts of [{opt:true},{qa:true},{search:'?qa=1',state:'owner',answer:false},{search:'?demo'}]){
- const b=boot(opts);await b.advance();assert.deepEqual(b.requests,[]);
+ const b=boot(opts);await b.advance();
+ if(opts.state!=='owner')assert.deepEqual(b.requests,[]);else assert.deepEqual(b.api(),[]);
 }
 for(const answer of [false,null,true]){
  const b=boot({state:'owner',answer});b.deliver('rn-flow',{detail:{flow:'gear_photo',phase:'started'}});b.deliver('error');
- await b.advance();assert.equal(b.requests[0][0],'eligibility');
- assert.equal(b.requests.filter(([x])=>x==='event').length,answer===true?1:0);
- if(answer===true){const [_,opt]=b.requests.at(-1);assert.equal(opt.credentials,'omit');assert(!opt.headers.Authorization);assert(!opt.body.includes('owner'));assert.equal(JSON.parse(opt.body).errors,0);assert.equal(JSON.parse(opt.body).audience,'signed_in');}
+ await b.advance();assert.equal(b.api()[0][0],'eligibility');
+ assert.equal(b.api().filter(([x])=>x==='event').length,answer===true?1:0);
+ if(answer===true){const [_,opt]=b.api().at(-1);assert.equal(opt.credentials,'omit');assert(!opt.headers.Authorization);assert(!opt.body.includes('owner'));assert.equal(JSON.parse(opt.body).errors,0);assert.equal(JSON.parse(opt.body).audience,'signed_in');
+  // text/plain keeps the request "simple": no CORS preflight request is sent.
+  assert.equal(opt.headers['Content-Type'],'text/plain');}
 }
-const anon=boot();anon.account('late-admin');await anon.advance();assert.deepEqual(anon.requests.map(([x])=>x),['eligibility']);
-const signedOut=boot();await signedOut.advance();assert.deepEqual(signedOut.requests.map(([x])=>x),['event']);assert.equal(JSON.parse(signedOut.requests[0][1].body).audience,'guest');
+const anon=boot();anon.account('late-admin');await anon.advance();assert.deepEqual(anon.api().map(([x])=>x),['eligibility']);
+const signedOut=boot();await signedOut.advance();assert.deepEqual(signedOut.api().map(([x])=>x),['event']);assert.equal(signedOut.sent()[0].audience,'guest');
+// Eligibility is re-checked every 30 minutes (was 60 seconds); the visit keeps one page id.
 const returning=boot({state:'visitor',answer:true});await returning.advance();
-const first=JSON.parse(returning.requests.find(([x])=>x==='event')[1].body).page;
-await returning.advance(30000);returning.deliver('focus');await returning.advance(32000);returning.deliver('focus');await returning.advance();
-const visits=returning.requests.filter(([x])=>x==='event').map(([_,cfg])=>JSON.parse(cfg.body).page);
+const first=returning.sent()[0].page;
+await returning.run(31*60000);returning.deliver('focus');await returning.advance();
+assert.equal(returning.api().filter(([x])=>x==='eligibility').length,2);
+const visits=returning.sent().map(v=>v.page);
 assert(visits.length>=2);assert(visits.every(page=>page===first));
-console.log('Owner/visitor eligibility, fail-closed behavior, legacy opt-out and QA exclusion PASS');
+
+// Heartbeat budget: one hour in the foreground is about 12 reports, not 120.
+const hourLong=boot();await hourLong.advance();
+await hourLong.run(60*60000);
+const beats=hourLong.api().filter(([x])=>x==='event').length;
+assert(beats>=11&&beats<=14,'reports in one foreground hour: '+beats);
+assert(hourLong.intervals.every(([_,ms])=>ms===30000));
+// Time is still counted locally in 30-second steps: the last report has (almost) the full hour.
+const lastBeat=hourLong.sent().at(-1);assert(lastBeat.seconds>=3300,'seconds '+lastBeat.seconds);
+
+// Switching windows costs nothing; hiding the tab reports at most once a minute; closing always reports.
+const tabs=boot({beacon:true});await tabs.advance();
+const before=tabs.api().length;
+for(let i=0;i<4;i++){await tabs.run(30000);tabs.deliver('blur');tabs.deliver('focus');}  // time passes between switches
+assert.equal(tabs.api().length,before);
+await tabs.run(90000);tabs.hide();assert.equal(tabs.beacons.length,1);
+tabs.show();await tabs.run(30000);tabs.hide();assert.equal(tabs.beacons.length,1,'second hide within a minute is not sent');
+tabs.show();await tabs.run(30000);tabs.deliver('pagehide');assert.equal(tabs.beacons.length,2);
+const closing=JSON.parse(await tabs.beacons.at(-1).text());assert.equal(closing.feature,'bis');assert.equal(typeof closing.hour,'string');
+// Nothing new happened: a second close sends nothing.
+tabs.deliver('pagehide');assert.equal(tabs.beacons.length,2);
+
+// The minutes before the hour are reported under the hour that just ended.
+const hourStart=Date.parse('2026-12-17T02:00:00Z');   // 10:00 Taiwan
+const edge=boot({start:hourStart-3*60000});await edge.advance();
+await edge.run(4*60000);
+const periods=edge.sent().map(v=>v.hour);
+assert(periods.includes('2026-12-17T09')&&periods.includes('2026-12-17T10'),JSON.stringify(periods));
+const closingHour=edge.sent().filter(v=>v.hour==='2026-12-17T09').at(-1);assert(closingHour.hourSeconds>=150,'last seconds of 09:xx '+closingHour.hourSeconds);
+
+// Switches: the Pages config stops everything; the Worker can tell pages to stop; a missing config keeps defaults.
+const disabled=boot({config:{usage:{enabled:false}}});await disabled.advance();await disabled.run(10*60000);
+assert.deepEqual(disabled.api(),[]);assert.equal(disabled.intervals.length,0);
+const serverOff=boot({eventReply:{ok:true,off:true}});await serverOff.advance();await serverOff.run(20*60000);
+assert.equal(serverOff.api().length,1);
+const noConfig=boot({config:null});await noConfig.advance();assert.deepEqual(noConfig.api().map(([x])=>x),['event']);
+// Without a readable config the built-in default is still a 5-minute heartbeat.
+await noConfig.run(60*60000);const defaultBeats=noConfig.api().length;assert(defaultBeats>=11&&defaultBeats<=14,'default heartbeat: '+defaultBeats);
+const slow=boot({config:{usage:{heartbeatMinutes:15}}});await slow.advance();await slow.run(60*60000);
+const slowBeats=slow.api().length;assert(slowBeats>=4&&slowBeats<=6,'15-minute heartbeat: '+slowBeats);
+console.log('Eligibility, exclusions, 5-minute heartbeat, hidden/close reports, hour boundary and both switches PASS');

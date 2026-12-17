@@ -1,6 +1,8 @@
 name = "raid-notes-api"
 main = "worker.js"
 compatibility_date = "2026-11-01"
+# 在 Cloudflare 後台設的變數（例如 RN_USAGE_EVENTS=off 關閉使用統計）部署時保留，不會被這個檔覆蓋掉。
+keep_vars = true
 
 [[d1_databases]]
 binding = "DB"
