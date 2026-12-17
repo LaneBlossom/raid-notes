@@ -325,7 +325,11 @@ _qr_reader=Path(W+'sched/vendor/jsQR-1.4.0.js').read_text(encoding='utf8')
 _qr_license=Path(W+'sched/vendor/jsQR-LICENSE.txt').read_text(encoding='utf8')
 _m=_m.replace('<script>/* qrcode-generator', '<script>/*! jsQR 1.4.0, cozmo/jsQR (Apache-2.0)\n'+_qr_license+'*/\n'+_qr_reader+'</script>\n<script>/* qrcode-generator',1)
 open(R+'me.html','w',encoding='utf8').write(with_week_editor(shared_sched_ui(with_loot(fixed_extremes(_m)))))
-shutil.copyfile(W+'google-privacy.html',R+'google-privacy.html')
+# 原始檔沒有 <head>，補上才拿得到網站圖示（_brand_pages 只在 <head> 裡插入）。
+_gp=Path(W+'google-privacy.html').read_text(encoding='utf8')
+if '<head' not in _gp: _gp=_gp.replace('<html lang="zh-Hant">','<html lang="zh-Hant"><head>',1).replace('</style>','</style></head>',1)
+assert '<head>' in _gp and '</head>' in _gp, 'google-privacy.html 的版型變了'
+Path(R+'google-privacy.html').write_text(_gp,encoding='utf8')
 # 揪團（預覽）
 _s=open(W+'sched/sched.html',encoding='utf8').read()
 _hd=_s[:_s.index('<style>')].replace('固定團排時間｜Raid Notes','揪團｜Raid Notes')
