@@ -25,7 +25,7 @@ EXCLUDED = {
 TEST_TIMEOUT = 180
 BUILD_TIMEOUT = 600
 # 組裝後一定要有的檔案；少了代表組裝流程漏步驟。
-EXPECTED = ['index.html', 'm8s.html', 'sched.html', 'pool.html', 'bis-check.html', 'bis-core.js', 'note-share.html', 'build-info.json', 'rn-config.json']
+EXPECTED = ['index.html', 'm8s.html', 'sched.html', 'pool.html', 'bis-check.html', 'bis-core.js', 'bis-compare.html', 'bis-compare.js', 'note-share.html', 'build-info.json', 'rn-config.json']
 
 
 def collect():
@@ -136,6 +136,17 @@ def bis_core_problems(out):
     if loads != [version.group(1)]:
         return ['bis-check.html 載入 bis-core.js 的版本 %s 和檔案的 VERSION %s 不一致（改了 bis-core.js 要一起改兩邊）'
                 % ('、'.join(loads) or '（沒有載入）', version.group(1))]
+    # BiS 配裝比較 v2 也載入 bis-core.js，另外載入自己的 bis-compare.js，兩個 ?v= 都要和檔案的 VERSION 一致。
+    cmp_page, cmp_js = out / 'bis-compare.html', out / 'bis-compare.js'
+    if cmp_page.is_file():
+        text = cmp_page.read_text(encoding='utf8')
+        if re.findall(r'<script src="bis-core\.js\?v=([^"]+)"></script>', text) != [version.group(1)]:
+            return ['bis-compare.html 載入 bis-core.js 的版本和檔案的 VERSION %s 不一致' % version.group(1)]
+        own = re.search(r"const VERSION='([^']+)'", cmp_js.read_text(encoding='utf8')) if cmp_js.is_file() else None
+        if not own or re.findall(r'<script src="bis-compare\.js\?v=([^"]+)"></script>', text) != [own.group(1)]:
+            return ['bis-compare.html 載入 bis-compare.js 的版本和檔案的 VERSION 不一致（改了 bis-compare.js 要一起改兩邊）']
+        if '<!--BIS-DATA-->' in text or 'id="catalog"' not in text:
+            return ['bis-compare.html 沒有帶到 bis-check.html 的資料區塊']
     return []
 
 

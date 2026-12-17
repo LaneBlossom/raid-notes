@@ -1,0 +1,100 @@
+// BiS compare page (bis-compare.js) model: the parts of the page that are not drawing.
+// - Each panel value's composition adds up: base + gear + materia + food = panel, and equals what bis-core gives.
+// - Materia on an item synced down counts 0 and is reported separately; food shows its cap.
+// - Build codes v:1 written by the page read back to the same pieces and the same numbers.
+// - Copying one piece to the other side, and the unique-ring guard.
+// - A pasted code for another duty / job is recognised instead of being forced in.
+// Runs over every duty x job x built-in set, with the duty's default meal and with no food.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+
+const root=new URL('../../',import.meta.url);
+const html=readFileSync(new URL('bis-check.html',root),'utf8');
+const raw={};
+for(const m of html.matchAll(/<script (?:type="application\/json" id="([A-Za-z]+)"|id="([A-Za-z]+)" type="application\/json")>([\s\S]*?)<\/script>/g))raw[m[1]||m[2]]=m[3];
+const parse=id=>JSON.parse(raw[id]);
+const sandbox={TextEncoder,TextDecoder,btoa,atob,Intl};
+sandbox.window=sandbox;
+runInNewContext(readFileSync(new URL('bis-core.js',root),'utf8'),sandbox,{filename:'bis-core.js'});
+runInNewContext(readFileSync(new URL('bis-compare.js',root),'utf8'),sandbox,{filename:'bis-compare.js'});
+const data={catalog:parse('catalog'),dutyConfig:parse('dutyConfig'),meldData:parse('meldData'),stones:parse('stones'),teaPresets:parse('teaPresets'),
+ extraDutyPresets:parse('extraDutyPresets'),marketAlternatives:parse('rnMarketAlternatives'),recipeResults:parse('rnRecipeResults'),foods:parse('rnFoods')};
+const core=sandbox.BisCore.create(data),M=sandbox.BisCompareModel.create(core,data);
+
+// The page's composition file must not be loaded with a stale ?v=.
+const page=readFileSync(new URL('bis-compare.html',root),'utf8');
+assert.equal(/bis-compare\.js\?v=(\d+)/.exec(page)?.[1],M.VERSION,'bis-compare.html loads bis-compare.js with the VERSION in the file');
+assert.match(page,/<!--BIS-DATA-->/,'bis-compare.html keeps the data marker for assemble.py');
+
+let sets=0,synced=0,capped=0,offFood=0;
+for(const duty of Object.keys(core.duties))for(const job of Object.keys(core.profiles)){
+ const presets=core.presetsFor(duty)[job]||[];
+ const c0=core.context({duty,job}),info=c0.presetSourceMeal(0)||c0.dutyDefaultMeal(),meal=info?(c0.resolveDefaultMeal(info,{})||info).meal:null;
+ presets.forEach((p,i)=>{
+  const draft=core.context({duty,job,meal,reference:{kind:'preset',index:i}}).referenceGearDraft({allowExample:true});
+  if(!draft||!M.full(c0,draft.pieces))return;
+  for(const mo of [meal,null]){
+   const c=M.ctx(duty,job,mo),m=M.metrics(c,draft.pieces,mo),where=duty+' '+job+' #'+i+(mo?' '+mo.name:' no food');
+   const want=c.setMetrics(c.gearTotals(draft.pieces).after,{meal:mo});
+   assert.equal(m.gcd,want.gcd,where+': GCD is bis-core setMetrics');
+   assert.equal(m.score,want.score,where+': single hit is bis-core setMetrics');
+   for(const k of M.statKeys(c)){
+    const q=m.parts[k];
+    assert.equal(q.base+q.gear+q.meld+q.food.v,q.panel,where+' '+k+': base + gear + materia + food = panel');
+    assert.equal(q.panel,c.statBase(k)+(m.after[k]||0)+c.mealDelta(m.after,k,mo),where+' '+k+': panel = base + synced total + food');
+    assert.ok(q.gear>=0&&q.meld>=0&&q.meldOff>=0,where+' '+k+': no negative part');
+    if(q.meldOff){synced++;assert.ok(Number.isFinite(c.dutyCap()),where+': materia only switched off in a synced duty');}
+    if(q.food.full)capped++;
+    if(!mo){assert.equal(q.food.v,0);assert.equal(q.food.why,'off');offFood++;}
+   }
+   assert.equal(typeof M.tierText(c,'c',m.after,mo),'string');
+  }
+  // Build code round trip: same pieces, same numbers.
+  const c=M.ctx(duty,job,meal),b=M.toBuild(c,draft.pieces,p.name),code='RN-BiS:'+core.buildCode(b),back=M.readCode(c,code);
+  assert.ok(back.pieces,duty+' '+job+' #'+i+': own code reads back ('+(back.error||'')+')');
+  for(const k of c.slots)assert.ok(M.samePiece(draft.pieces[k],back.pieces[k]),duty+' '+job+' #'+i+' '+k+': same piece after the code');
+  assert.equal(M.metrics(c,back.pieces,meal).score,M.metrics(c,draft.pieces,meal).score);
+  sets++;
+ });
+}
+assert.ok(sets>300,'checked '+sets+' built-in sets');
+// Built-in ultimate sets wear exact-level gear, so build one synced case: a cruiser set worn in TOP (i635 cap).
+{
+ const draft=core.context({duty:'cruiser',job:'SCH',reference:{kind:'preset',index:0}}).referenceGearDraft({allowExample:true}).pieces;
+ const c=M.ctx('top','SCH',null),pieces=Object.fromEntries(c.slots.map(k=>[k,draft[k]]));
+ const melded=c.slots.filter(k=>pieces[k]?.melds?.some(Boolean)&&pieces[k].gear.il>c.dutyCap());
+ assert.ok(melded.length,'test set has melded items above the cap');
+ const m=M.metrics(c,pieces,null),off=M.statKeys(c).reduce((n,k)=>n+m.parts[k].meldOff,0),on=M.statKeys(c).reduce((n,k)=>n+m.parts[k].meld,0);
+ assert.ok(off>0,'materia on synced items is reported as switched off');
+ assert.equal(on,0,'and counts 0 in the panel');
+ for(const k of M.statKeys(c))assert.equal(m.parts[k].base+m.parts[k].gear+m.parts[k].food.v,m.parts[k].panel);
+}
+assert.ok(capped>0,'some food line reaches its cap');
+assert.ok(offFood>0);
+
+// Copy one piece, then the two sides hold the same piece there; undo is the page keeping the old pieces (clone is deep enough).
+{
+ const c=M.ctx('cruiser','SCH',null),sets=core.presetsFor('cruiser').SCH;
+ const draft=i=>core.context({duty:'cruiser',job:'SCH',reference:{kind:'preset',index:i}}).referenceGearDraft({allowExample:true}).pieces;
+ const a=draft(0),b=draft(sets.length-1);
+ const k=c.slots.find(x=>!M.samePiece(a[x],b[x]))||'頭';
+ const before=M.clonePieces(b),r=M.copyPiece(c,a,b,k);
+ assert.ok(r.pieces&&M.samePiece(r.pieces[k],a[k]),'copied piece is the same on both sides');
+ for(const x of c.slots)if(x!==k)assert.ok(M.samePiece(r.pieces[x],b[x]),'other pieces untouched');
+ r.pieces[k].melds.push(1);assert.notEqual(a[k].melds.length,r.pieces[k].melds.length,'copy does not share the materia array');
+ for(const x of c.slots)assert.ok(M.samePiece(before[x],b[x]),'the source of an undo is not changed by copying');
+ // Unique ring: wearing the same unique ring on both hands is refused.
+ const ring=c.catalog.find(g=>g.slot==='戒指'&&data.meldData[g.id]?.[2]);
+ if(ring){const p=M.clonePieces(a);p.左戒={gear:ring,choice:'',melds:[]};const t=M.copyPiece(c,{右戒:{gear:ring,melds:[]}},p,'右戒');assert.ok(t.error,'unique ring twice is refused');}
+}
+
+// Pasted codes: another job / duty is recognised; garbage and note codes get their own message.
+{
+ const c=M.ctx('cruiser','WHM',null),pld=core.context({duty:'cruiser',job:'PLD',reference:{kind:'preset',index:0}}).referenceGearDraft({allowExample:true}).pieces;
+ const code='RN-BiS:'+core.buildCode(M.toBuild(M.ctx('cruiser','PLD',null),pld,'騎士'));
+ const r=M.readCode(c,code);assert.deepEqual({...r.other},{d:'cruiser',j:'PLD'},'a PLD code on the WHM page is recognised as another job');
+ assert.match(M.readCode(c,'hello').error,/讀不出/);
+ assert.match(M.readCode(c,'RN-Note:abc').error,/筆記碼/);
+}
+console.log('bis-compare model: '+sets+' built-in sets, composition / codes / copy all pass');

@@ -1,0 +1,570 @@
+// Raid Notes BiS compare page (v2). Two sets side by side: the right one is the target (= 100%), the middle column
+// says how far the left one is from it. All game calculations come from bis-core.js; this file only adds the
+// per-side bookkeeping (composition of each panel value, build codes, copying a piece, undo) and the drawing.
+// The model part (BisCompareModel) has no DOM and is tested by api/tests/bis-compare-model.test.mjs.
+// Saves use the rn.biscmp.* prefix; build codes stay format v:1, the same as bis-check.html (which is not changed).
+(function(root){
+'use strict';
+const VERSION='1';
+
+// ---------------------------------------------------------------- model (no DOM)
+function createModel(core,data){
+ const stones=data.stones,meldData=data.meldData;
+ const ctxCache=new Map();
+ // One context per duty + job + meal. Pieces are passed to each call, so one context serves both sides.
+ function ctx(duty,job,meal){
+  const key=duty+'|'+job+'|'+(meal?meal.id+':'+meal.name:'none');
+  if(!ctxCache.has(key))ctxCache.set(key,core.context({duty,job,meal}));
+  return ctxCache.get(key);
+ }
+ const statKeys=c=>['c','h','t','s',...(core.tankJob(c.job)?['n']:[])];
+ const statName=(c,k)=>({c:'暴擊',h:'直擊',t:'信念',s:core.magicJob(c.job)?'詠唱速度':'技能速度',n:'堅韌'})[k];
+ const full=(c,pieces)=>c.slots.every(k=>pieces?.[k]?.gear);
+ // Materia that counts on each stat, and materia a synced item no longer gets (shown as 0 with the reason).
+ function meldParts(c,pieces){
+  const on={},off={};
+  for(const k of c.slots){
+   const row=pieces?.[k],g=row?.gear,melds=row?.melds||[];
+   if(!g||g.simulated||g.custom&&!c.relicKnown(g)||!melds.some(Boolean))continue;
+   const {applied}=c.meldInfo(g,melds),to=g.il>c.dutyCap()?off:on;
+   melds.forEach((id,i)=>{if(applied[i]>0){const key=stones[id][0];to[key]=(to[key]||0)+applied[i];}});
+  }
+  return {on,off};
+ }
+ // Panel value of each stat = level base + gear (synced) + materia + food.
+ function composition(c,pieces,meal){
+  const after=c.gearTotals(pieces).after,{on,off}=meldParts(c,pieces),fill=c.mealFill(meal,after),out={};
+  for(const k of statKeys(c)){
+   const base=c.statBase(k),meld=on[k]||0,gear=(after[k]||0)-meld,line=fill.find(x=>x.key===k);
+   const stat=meal?.stats.find(([id])=>core.mealStatKeys[id]===k);
+   const food=!meal?{v:0,why:'off'}:!line?{v:0,why:'na',meal:meal.name}:{v:line.add,full:line.full,pct:stat?.[1],max:line.cap};
+   out[k]={k,base,gear,meld,meldOff:off[k]||0,food,panel:base+(after[k]||0)+food.v};
+  }
+  return out;
+ }
+ function metrics(c,pieces,meal){
+  const tot=c.gearTotals(pieces),done=full(c,pieces)&&tot.afterN===c.slots.length;
+  const m=c.setMetrics(tot.after,{meal});
+  const cap=c.dutyCap(),ils=c.slots.map(k=>pieces?.[k]?.gear).filter(g=>g&&!g.simulated).map(g=>Math.min(g.il,cap));
+  return {full:done,n:tot.n,after:tot.after,before:tot.before,gcd:m.gcd,town:tot.n===c.slots.length?c.townGcd(tot.before,meal):null,
+   score:m.score,parts:composition(c,pieces,meal),il:ils.length?Math.round(ils.reduce((a,b)=>a+b,0)/ils.length):null};
+ }
+ // One sentence: the value now, points to the next step up, points to the step down (same wording as bis-check.html).
+ function tierText(c,k,after,meal){
+  const t=c.statTierSteps(k,after[k]||0,{food:v=>c.mealDelta({...after,[k]:v},k,meal),gcdAt:v=>c.teaGcd({...after,s:v},meal)});
+  if(!t||!t.up&&!t.down)return '';
+  const r=p=>c.subStatRates({[k]:p});
+  const v=p=>k==='c'?core.ratePct(r(p).crit):k==='h'?core.ratePct(r(p).dh):k==='t'||k==='n'?'+'+(c.statTierValue(k,p)/10).toFixed(1)+'%':p.toFixed(2);
+  const name={c:'暴擊率',h:'直擊率',t:'信念加成',n:'堅韌加成',s:'GCD'}[k],fast=k==='s';
+  return name+' '+v(t.now)+'：'+[t.up?'再加 '+core.fmt(t.up)+' 點'+(fast?'快':'')+'到 '+v(t.upAt):'',t.down?'少 '+core.fmt(t.down)+' 點'+(fast?'慢':'掉')+'到 '+v(t.downAt):''].filter(Boolean).join('，')+'。';
+ }
+ const clonePieces=p=>Object.fromEntries(Object.entries(p||{}).map(([k,r])=>[k,{gear:r.gear,choice:r.choice||'',melds:[...(r.melds||[])]}]));
+ const cloneSide=s=>s&&{...s,pieces:clonePieces(s.pieces),steps:s.steps?[...s.steps]:undefined};
+ // Copy one piece (gear + materia) from one side to the other. Returns the new pieces, or {error} for a unique ring worn twice.
+ function copyPiece(c,from,to,k){
+  const row=from?.[k];if(!row?.gear)return {error:'這一格還沒選'};
+  const next=clonePieces(to);next[k]={gear:row.gear,choice:'',melds:[...(row.melds||[])]};
+  if(c.uniqueRingConflict(k,row.gear,next))return {error:'這枚戒指是唯一裝備，不能兩手各戴一枚'};
+  return {pieces:next};
+ }
+ const samePiece=(a,b)=>!a?.gear&&!b?.gear||!!(a?.gear&&b?.gear&&a.gear.id===b.gear.id&&JSON.stringify(a.gear.relicConfig||null)===JSON.stringify(b.gear.relicConfig||null)&&(a.melds||[]).map(Number).join()===(b.melds||[]).map(Number).join());
+ // Build code v:1 (the shape bis-check.html writes; g 'author' with no reference key).
+ function toBuild(c,pieces,name){
+  return {v:1,d:c.duty,j:c.job,n:String(name||'配裝').trim().slice(0,48)||'配裝',g:'author',r:'',c:'',p:c.slots.flatMap((k,i)=>{
+   const r=pieces?.[k],g=r?.gear;if(!g)return [];
+   return [[i,g.simulated?0:g.id,(r.melds||[]).map(Number),g.relicConfig?.order||g.relicConfig?.stats||null,r.choice||'']];
+  })};
+ }
+ // A pasted code: {build, pieces} when it fits this duty and job, {other:{d,j}} when it is for another one, {error} otherwise.
+ function readCode(c,raw){
+  const b=core.readBuildCode(raw);
+  if(!b)return {error:/RN-Note|rn-note/i.test(String(raw))?'這是筆記碼，不是配裝碼。':'讀不出這段配裝碼，請確認整段都有貼上。'};
+  if(b.v!==1||!core.supportedDuty(b.d)||!core.supportedJob(b.j))return {error:'這段配裝碼的格式比這一頁新，請重新整理後再試。'};
+  if(b.d!==c.duty||b.j!==c.job)return {other:{d:b.d,j:b.j},build:b};
+  const draft=c.hydrateBuild(b);
+  return draft?{build:b,pieces:draft.pieces}:{error:'這段配裝碼裡有這一頁不認得的裝備或魔晶石。'};
+ }
+ return {VERSION,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
+}
+root.BisCompareModel={VERSION,create:createModel};
+
+// ---------------------------------------------------------------- page
+const doc=root.document;
+if(!doc||!doc.getElementById('bisCompare'))return;
+const block=id=>JSON.parse(doc.getElementById(id)?.textContent||'null');
+const data={catalog:block('catalog'),dutyConfig:block('dutyConfig'),meldData:block('meldData'),stones:block('stones'),teaPresets:block('teaPresets'),
+ extraDutyPresets:block('extraDutyPresets'),marketAlternatives:block('rnMarketAlternatives'),recipeResults:block('rnRecipeResults'),foods:block('rnFoods')||{foods:{},later:{},presets:{}}};
+const core=root.BisCore.create(data),M=createModel(core,data),iconIds=block('rnIconIds')||{};
+const $=id=>doc.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const store={get(k){try{return JSON.parse(localStorage.getItem('rn.biscmp.'+k)||'null')}catch{return null}},set(k,v){try{localStorage.setItem('rn.biscmp.'+k,JSON.stringify(v));return true}catch{return false}}};
+const JOBS=Object.keys(core.profiles),DUTY_KEYS=Object.keys(core.duties);
+const last=store.get('last')||{};
+let duty=DUTY_KEYS.includes(last.d)?last.d:'cruiser',job=JOBS.includes(last.j)?last.j:'PLD';
+let mealPick=store.get('meal.'+duty+'.'+job)||'';  // '' = this duty's default, 'none' = no food, or a food id
+let S={L:null,R:null},hist=[],sel=null,only=true,side=0,extOn=false,mini=false,full=false,RATE=false,OPEN=null,menu=null,autoMini=false;
+let picker=null;      // {sd:'L'|'R', k, q}: gear list open for one slot of one side
+let paste=null;       // {sd, msg, raw, build, other}
+let presetMenu=null;  // 'L' | 'R'
+let goal={t:'',msg:'',busy:false,closest:null},status='',refocus=null;
+const isMobile=()=>doc.body.classList.contains('mobile');
+const mq=root.matchMedia?root.matchMedia('(max-width: 720px)'):null;
+const setMobile=()=>{doc.body.classList.toggle('mobile',!!mq?.matches)};
+const SIDE_NAME={L:'左',R:'右'},other=sd=>sd==='L'?'R':'L';
+
+function defaultMeal(c){
+ const info=c.presetSourceMeal(0)||c.dutyDefaultMeal();
+ return info?(c.resolveDefaultMeal(info,{})||info).meal:null;
+}
+function meal(){
+ const c0=core.context({duty,job});
+ if(mealPick==='none')return null;
+ if(mealPick){const m=[...c0.topMealsBySig().values()].find(x=>String(x.id)===mealPick);if(m)return m;}
+ return defaultMeal(c0);
+}
+let C=null;const ctx=()=>C||(C=M.ctx(duty,job,meal()));
+
+// ---- saving: one entry per duty + job, both sides, as build codes v:1
+function persist(){
+ const c=ctx(),out={};
+ for(const sd of ['L','R']){const s=S[sd];out[sd]=s?{name:s.name,kind:s.kind,src:s.src,edited:s.edited||0,steps:s.steps||null,build:M.toBuild(c,s.pieces,s.name)}:null;}
+ store.set('sets.'+duty+'.'+job,out);store.set('last',{d:duty,j:job});store.set('meal.'+duty+'.'+job,mealPick);
+}
+function restore(){
+ const c=ctx(),got=store.get('sets.'+duty+'.'+job)||{};
+ for(const sd of ['L','R']){
+  const x=got[sd];S[sd]=null;if(!x?.build)continue;
+  // An empty manual set has no pieces; hydrateBuild needs at least one, so keep it as an empty set.
+  const d=x.build.p?.length?c.hydrateBuild(x.build):{pieces:{}};if(!d)continue;
+  S[sd]={name:x.name||x.build.n,kind:x.kind||'manual',src:x.src||'',edited:x.edited||0,steps:Array.isArray(x.steps)?x.steps:undefined,pieces:d.pieces};
+ }
+}
+function switchContext(d,j){
+ persist();duty=d;job=j;mealPick=store.get('meal.'+d+'.'+j)||'';C=null;hist=[];sel=null;OPEN=null;picker=null;paste=null;presetMenu=null;goal={t:'',msg:'',busy:false,closest:null};status='';genRun++;
+ restore();
+}
+function remember(msg){hist.push({L:M.cloneSide(S.L),R:M.cloneSide(S.R),msg});if(hist.length>50)hist.shift();}
+function changed(msg){status=msg||'';persist();draw();}
+
+// ---- numbers
+function mx(s){return s&&Object.keys(s.pieces).length?M.metrics(ctx(),s.pieces,meal()):null}
+const cmp=()=>{const a=S.L&&mx(S.L),b=S.R&&mx(S.R);return !!(a&&b&&a.full&&b.full)};
+const g2=x=>x==null?'—':x.toFixed(2);
+const num=x=>core.fmt(x);
+function diffs(){if(!S.L||!S.R)return [];return ctx().slots.filter(k=>!M.samePiece(S.L.pieces[k],S.R.pieces[k]))}
+
+// ---- gear item
+function icon(g){
+ const id=iconIds[g?.id];
+ if(!id)return '<span class="ic" aria-hidden="true">'+esc((g?.slot||'裝').slice(0,1))+'</span>';
+ const p=n=>String(n).padStart(6,'0');
+ return '<img class="ic" width="30" height="30" alt="" loading="lazy" referrerpolicy="no-referrer" src="https://v2.xivapi.com/api/asset?path=ui/icon/'+p(Math.floor(id/1000)*1000)+'/'+p(id)+'.tex&amp;format=png">';
+}
+function dots(c,row){
+ const g=row?.gear,ms=(row?.melds||[]).filter(Boolean);if(!g||!ms.length)return '';
+ const off=g.il>c.dutyCap();
+ return ms.map(id=>'<span class="dot s-'+(data.stones[id]?.[0]||'x')+(off?' off':'')+'"></span>').join('')+(off?'<span class="sr">（魔晶石同步後不生效）</span>':'');
+}
+function item(row,cls='',tag='div'){
+ const c=ctx(),g=row?.gear;
+ if(!g)return '<'+tag+' class="it empty">未選</'+tag+'>';
+ const cap=c.dutyCap();
+ return '<'+tag+' class="it'+(cls?' '+cls:'')+'">'+icon(g)+'<span class="tx"><span class="n" title="'+esc(g.n)+'">'+esc(g.n)+'</span><span class="m">'+(g.simulated?'同步屬性示例':'i'+g.il+(g.il>cap?' → 同步 i'+cap:''))+' '+dots(c,row)+'</span></span></'+tag+'>';
+}
+function chg(a,b,better,f,upW,downW){const d=b-a;if(Math.abs(d)<1e-9||f(Math.abs(d))===f(0))return '<span class="same">不變</span>';const good=better==='up'?d>0:d<0;return '<span class="'+(good?'up':'down')+'">'+(good?'▲':'▼')+' '+(good?upW:downW)+f(Math.abs(d))+'</span>'}
+// What the base side gets by taking piece k from the other side: GCD faster / slower, damage up / down.
+function effect(k,base,oth){
+ const c=ctx(),mo=meal();
+ if(!oth.pieces[k]?.gear)return '<span class="muted">另一邊這格還沒選</span>';
+ if(!M.full(c,base.pieces))return '<span class="muted">這邊選齊後才算得出影響</span>';
+ const t=M.copyPiece(c,oth.pieces,base.pieces,k);if(t.error)return '<span class="down">'+esc(t.error)+'</span>';
+ const a=M.metrics(c,base.pieces,mo),b=M.metrics(c,t.pieces,mo);
+ if(!a.score||!b.score)return '<span class="muted">算不出傷害</span>';
+ if(a.gcd===b.gcd&&Math.abs(b.score/a.score-1)<5e-4)return '<span class="same">數值幾乎不變</span>';
+ return 'GCD '+chg(a.gcd,b.gcd,'down',x=>x.toFixed(2),'快 ','慢 ')+'・傷害 '+chg(a.score,b.score,'up',x=>(x/a.score*100).toFixed(1)+'%','增加 ','減少 ');
+}
+
+// ---- summary (the desktop table and the mobile fixed area share it)
+const SCALE=5;
+function keyNote(){const mo=meal();return '數字是角色視窗上的面板值，括號是組成：基礎＋裝備＋<span class="mi">魔晶石</span>＋<span class="fi">食物</span>（'+(mo?esc(mo.name)+'，兩邊同一餐':'目前設定不吃')+'）。點數字看再加幾點升一階'+(RATE?'；機率不含團輔和增益':'；機率請點暴擊或直擊切換')+'。'}
+function partsTag(q){if(q.panel<=q.base)return '';return '<small class="stat-parts">（'+num(q.base)+'＋'+num(q.gear)+(q.meld?'<span class="mi">＋'+num(q.meld)+'</span>':'')+(q.food.v?'<span class="fi">＋'+num(q.food.v)+'</span>':'')+'）</small>'}
+function breakdown(m,k){
+ const c=ctx();if(!m)return '<div class="bk muted">還空著</div>';
+ const q=m.parts[k],li=(a,v,note)=>'<span class="k">'+a+'</span><span class="v">'+v+'</span><span class="nt">'+(note||'')+'</span>';
+ const meldL=q.meldOff?li('＋魔晶石',0,'同步到 i'+c.dutyCap()+' 後不生效（原本 +'+num(q.meldOff)+'）'):li('＋魔晶石',num(q.meld));
+ const f=q.food,foodL=f.why==='off'?li('＋食物',0,'不吃'):f.why==='na'?li('＋食物',0,esc(f.meal)+'不加'+M.statName(c,k)):li('＋食物',num(f.v),f.full?'已達上限':'+'+f.pct+'%，上限 '+f.max);
+ const tt=M.tierText(c,k,m.after,meal());
+ return '<div class="bk">'+li('基礎',num(q.base))+li('＋裝備',num(q.gear))+meldL+foodL+'<span class="k tot">＝面板</span><span class="v tot">'+num(q.panel)+'</span><span class="nt tot"></span>'+
+  (tt?'<div class="eff2">'+tt+'</div>':q.panel>q.base?'':'<div class="eff2">等級起點，還沒有額外效果。</div>')+'</div>';
+}
+function summary(mob){
+ const c=ctx(),A=S.L&&mx(S.L),B=S.R&&mx(S.R),b=A&&B&&A.full&&B.full&&A.score&&B.score?B:null,a=A;
+ const rates=m=>{const r=c.subStatRates({c:m.parts.c.panel,h:m.parts.h.panel});return {cr:r.crit/10,cd:r.critDamage/10,dh:r.dh/10}};
+ function dd(x,y,better,f,kind){const d=x-y;if(Math.abs(d)<1e-9||f(Math.abs(d))===f(0))return '<span class="same">＝ 和目標一樣</span>';const good=better==='up'?d>0:d<0;
+  return '<span class="'+(good?'up':'down')+'">'+(good?'▲':'▼')+' '+(kind==='g'?(good?'快 ':'慢 '):(good?'高出 ':'還差 '))+f(Math.abs(d))+'</span>'}
+ // Difference bar: centre line = the target; better goes right (green), worse goes left (amber); one ±5% scale for the table.
+ function bar(x,y,better,lb){const r=(x/y-1)*100*(better==='up'?1:-1),m=Math.min(Math.abs(r),SCALE),w=(m/SCALE*50).toFixed(1),over=Math.abs(r)>SCALE,z=Math.abs(r)<0.05;
+  const txt=z?lb+'和目標一樣':lb+(r>0?'比目標好 ':'比目標差 ')+Math.abs(r).toFixed(1)+'%';
+  return '<span class="dv" role="img" aria-label="'+txt+'（差異條刻度 ±'+SCALE+'%）"><i class="'+(r>0?'pos':'neg')+'" style="width:'+(z?0:w)+'%"></i>'+(over?'<em class="'+(r>0?'pos':'neg')+'">&gt;'+SCALE+'%</em>':'')+'</span>'}
+ const town=m=>m?.town!=null?'<small class="town">城裡（未壓制）'+g2(m.town)+'</small>':'';
+ const dash='<span class="muted">—</span>';
+ const row=(lb,va,vb,dv,cls,br)=>'<tr class="'+(cls||'')+'"><td class="l">'+va+'</td><th class="dd" scope="row"><span class="lb">'+lb+'</span>'+dv+(br||'')+'</th><td class="r'+(b?' isbase':'')+'">'+vb+'</td></tr>';
+ const P=(m,v)=>m===b?'<span class="basetag">目標</span> 100%':(v*100).toFixed(1)+'%';
+ const sv=(m,k)=>{if(!m)return dash;const q=m.parts[k],rate=RATE&&(k==='c'||k==='h'),r=rates(m);
+  const shown=rate?(k==='c'?r.cr.toFixed(1)+'%｜'+r.cd.toFixed(1)+'%':r.dh.toFixed(1)+'%'):num(q.panel)+(q.panel<=q.base?'<small class="stat-base-tag">基礎</small>':'');
+  const desc=M.statName(c,k)+' '+q.panel+'，基礎 '+q.base+'＋裝備 '+q.gear+'＋魔晶石 '+q.meld+'＋食物 '+q.food.v+'。點一下看再加幾點升一階';
+  return '<button type="button" class="stv" data-stat="'+k+'" aria-expanded="'+(OPEN===k)+'" aria-label="'+esc(desc)+'"><span aria-hidden="true">'+shown+'</span></button>'+(rate?'':partsTag(q))};
+ const lab2=k=>(k==='c'||k==='h')?'<button type="button" class="ratetg" data-act="rate" aria-pressed="'+RATE+'" aria-label="'+M.statName(c,k)+'，'+(RATE?'目前顯示機率，按一下換回面板數值':'按一下讓暴擊、直擊兩列換成機率')+'">'+M.statName(c,k)+' <span class="rsign" aria-hidden="true">%</span></button>'+(RATE?'<small class="lbn">'+(k==='c'?'暴擊率｜傷害':'直擊率')+'</small>':''):M.statName(c,k);
+ const srow=k=>{
+  let d='—';
+  if(b){if(RATE&&k==='c')d=dd(rates(a).cr,rates(b).cr,'up',x=>x.toFixed(1)+'%');else if(RATE&&k==='h')d=dd(rates(a).dh,rates(b).dh,'up',x=>x.toFixed(1)+'%');else d=dd(a.parts[k].panel,b.parts[k].panel,'up',x=>num(Math.round(x)));}
+  return '<tr class="ext st"><td class="l">'+sv(A,k)+'</td><th class="dd" scope="row"><span class="lb">'+lab2(k)+'</span>'+d+'</th><td class="r'+(b?' isbase':'')+'">'+sv(B,k)+'</td></tr>'+
+   (!mob&&OPEN===k?'<tr class="ext bkrow"><td class="l">'+breakdown(A,k)+'</td><th class="dd" scope="row"><span class="lb">'+M.statName(c,k)+'的組成</span><small>基礎＋裝備＋魔晶石＋食物＝面板</small><button type="button" class="lnk sm" data-stat="'+k+'">收起</button></th><td class="r">'+breakdown(B,k)+'</td></tr>':'')};
+ const ext=(A||B)?M.statKeys(c).map(srow).join('')+(mob?'':'<tr class="ext keynote"><td colspan="3">'+keyNote()+'</td></tr>'):'';
+ const gcdRow=row('進本後 GCD',A?g2(A.gcd)+town(A):dash,B?g2(B.gcd)+town(B):dash,b?dd(a.gcd,b.gcd,'down',x=>x.toFixed(2),'g'):'—','key',b?bar(a.gcd,b.gcd,'down','進本後 GCD'):'');
+ let body;
+ if(b){
+  body=row('單擊傷害',P(a,a.score/b.score),P(b,1),dd(a.score/b.score*100,100,'up',x=>x.toFixed(1)+'%'),'key',bar(a.score,b.score,'up','單擊傷害'))+gcdRow+
+   row('出手速度',P(a,b.gcd/a.gcd),P(b,1),dd(b.gcd/a.gcd*100,100,'up',x=>x.toFixed(1)+'%'),'',bar(b.gcd/a.gcd,1,'up','出手速度'))+ext;
+ }else{
+  const miss=[['L',A],['R',B]].filter(([,m])=>m&&!m.full).map(([sd,m])=>SIDE_NAME[sd]+'邊還缺 '+(c.slots.length-m.n)+' 件').join('、');
+  const hint=!A&&!B?'兩邊都還空著：先在左邊或右邊放一套。':miss?miss+'，選齊後才比較單擊傷害。':!B?'右邊放一套，或設目標 GCD 從左邊配出來，就會顯示左邊離目標還差多少。':'左邊放一套，或設目標 GCD 從右邊配出來，就會顯示左邊離目標還差多少。';
+  body='<tr class="hint"><td colspan="3">'+hint+'</td></tr>'+((A||B)?gcdRow:'')+ext;
+ }
+ const line=!b?(A?'左邊進本後 GCD '+g2(A.gcd)+'・右邊還沒有可比的一套':'左邊還空著'):'左是目標的 '+(a.score/b.score*100).toFixed(1)+'%（'+dd(a.score/b.score*100,100,'up',x=>x.toFixed(1)+'%')+'）・進本後 GCD 左 '+g2(a.gcd)+'／目標 '+g2(b.gcd);
+ return '<div class="sum'+(extOn?'':' ext-off')+((mini||autoMini)&&mob?' mini':'')+'"><table><colgroup><col><col class="cd"><col></colgroup><thead><tr><th class="l" scope="col">左</th><th class="dd" scope="col">'+(b?'左比目標<span class="scale">（條 ±'+SCALE+'%）</span>':'差值')+'</th><th class="r" scope="col">'+(b?'右（目標）':'右')+'</th></tr></thead><tbody>'+body+'</tbody></table><div class="line">'+line+'</div>'+
+  ((A||B)?'<div class="tog"><button type="button" data-act="ext" aria-expanded="'+extOn+'">'+(extOn?'收起暴擊、直擊與面板值':'看暴擊、直擊與面板值')+'</button><span class="sp"></span>'+(mob?'<button type="button" data-act="mini">'+((mini||autoMini)?'展開數值':'收成一行')+'</button>':'')+'</div>':'')+'</div>';
+}
+
+// ---- heads and source menu
+function menuBtn(sd){return '<button type="button" aria-haspopup="menu" aria-expanded="'+(menu===sd)+'" data-menu="'+sd+'">換來源 ▾</button>'+(menu===sd?srcMenu(sd):'')}
+function head(sd){
+ const s=S[sd],c=ctx(),label=SIDE_NAME[sd];
+ const tag=sd==='R'&&cmp()?'<span class="basetag">目標 100%</span>':'';
+ if(!s)return '<div class="ch"><span><span class="side">'+label+'</span><span class="nm muted">還空著</span></span>'+menuBtn(sd)+'</div>';
+ const m=mx(s);
+ return '<div class="ch"><span><span class="side">'+label+'</span><span class="nm">'+esc(s.name)+'</span>'+tag+(s.edited?'<span class="mod">已改 '+s.edited+' 件</span>':'')+
+  '<span class="src">'+esc(s.src)+(m?.il?'・平均 i'+m.il+(Number.isFinite(c.dutyCap())?'（同步後）':''):'')+(!m||!m.full?'・還缺 '+(c.slots.length-(m?.n||0))+' 件':'')+'</span></span>'+menuBtn(sd)+'</div>';
+}
+function srcMenu(sd){
+ const o=other(sd),items=[['manual',S[sd]?'手動換裝':'手動選裝'],['paste','貼配裝碼'],['preset','內建配裝']];
+ if(S[o])items.push(['copyOther','複製'+SIDE_NAME[o]+'邊']);
+ if(S[sd])items.push(['copyCode','複製這套的配裝碼'],['clear','清空'+SIDE_NAME[sd]+'邊']);
+ return '<div class="menu" role="menu" aria-label="'+SIDE_NAME[sd]+'邊換來源">'+items.map(([a,t])=>'<button type="button" role="menuitem" data-src="'+a+'" data-sd="'+sd+'">'+t+'</button>').join('')+'</div>';
+}
+function presetList(sd){
+ const sets=core.presetsFor(duty)[job]||[];
+ const top='<div class="pbh"><b>'+SIDE_NAME[sd]+'邊：選一套內建配裝</b><button type="button" class="lnk sm" data-act="closePanel">關閉</button></div>';
+ if(!sets.length)return '<div class="panelbox">'+top+'<p class="muted">這個副本和職業還沒有內建配裝。</p></div>';
+ return '<div class="panelbox" role="group" aria-label="'+SIDE_NAME[sd]+'邊：選一套內建配裝">'+top+'<div class="plist">'+
+  sets.map((p,i)=>'<button type="button" data-preset="'+i+'" data-sd="'+sd+'"><span><b>'+esc(p.name)+'</b><small>'+esc(p.sourceLabel||p.sourceSet||'')+'</small></span></button>').join('')+'</div></div>';
+}
+function pastePanel(sd){
+ const p=paste;
+ return '<div class="panelbox" role="group" aria-label="'+SIDE_NAME[sd]+'邊：貼配裝碼"><div class="pbh"><b>'+SIDE_NAME[sd]+'邊：貼配裝碼</b><button type="button" class="lnk sm" data-act="closePanel">關閉</button></div>'+
+  '<label class="pl">配裝碼（RN-BiS: 開頭，或含 #rn-bis= 的網址）<textarea id="pasteBox" rows="3" spellcheck="false">'+esc(p.raw||'')+'</textarea></label>'+
+  '<div class="acts"><button type="button" class="btn primary" data-act="pasteGo" data-sd="'+sd+'">帶入'+SIDE_NAME[sd]+'邊</button>'+
+  (p.other?'<button type="button" class="btn" data-act="pasteSwitch" data-sd="'+sd+'">切到 '+esc(core.duties[p.other.d][0])+'・'+esc(core.profiles[p.other.j].name)+' 再帶入</button>':'')+'</div>'+
+  (p.msg?'<p class="msg" role="status">'+esc(p.msg)+'</p>':'')+'</div>';
+}
+function sidePanel(sd){return presetMenu===sd?presetList(sd):paste?.sd===sd?pastePanel(sd):''}
+
+// ---- detail of one slot for one side, with the gear list and materia
+function detailSide(sd,k,on){
+ const c=ctx(),s=S[sd],row=s?.pieces[k],g=row?.gear;
+ const open=picker&&picker.sd===sd&&picker.k===k;
+ let h='<div class="dside'+(on?' on':'')+'"><div class="lab">'+SIDE_NAME[sd]+'</div>';
+ if(!s)return h+'<div class="it empty">還空著</div></div>';
+ h+=item(row);
+ if(g&&!g.simulated){
+  const r=c.assess(g,row.melds||[]),raw=c.meldedValues(g,row.melds||[]),keys=['d','w','c','t','h','s','n'].filter(x=>raw[x]||r.synced?.[x]);
+  const syncd=g.il>c.dutyCap();
+  h+='<div class="dl"><table>'+keys.map(x=>'<tr><td>'+esc(c.labels[x])+'</td><td>'+(syncd&&r.synced&&r.synced[x]!==raw[x]?num(raw[x]||0)+' → '+num(r.synced[x]||0):num(raw[x]||0))+'</td></tr>').join('')+'</table>'+meldEditor(sd,k,row)+
+   '<div class="mel">來源：'+esc(c.itemRoute(g).short||'—')+'</div></div>';
+ }else if(g?.simulated)h+='<p class="mel">這格是屬性參考，不是可取得的裝備。</p>';
+ h+='<div class="acts1"><button type="button" class="lnk" data-act="pick" data-sd="'+sd+'" data-k="'+k+'" aria-expanded="'+!!open+'">'+(g?'換這件':'選一件')+'</button></div>';
+ if(open)h+=pickerHTML(sd,k);
+ return h+'</div>';
+}
+function meldEditor(sd,k,row){
+ const c=ctx(),g=row.gear,m=M.meldData[g.id];if(!m||!m[0]||g.custom)return '';
+ const max=m[1]?5:m[0],melds=row.melds||[],syncd=g.il>c.dutyCap();
+ const one=i=>{const cur=Number(melds[i]||0),opts=c.candidateStones(g,i);
+  return '<label class="ms">'+(i<m[0]?'洞 '+(i+1):'禁斷 '+(i+1))+' <select data-meld="'+i+'" data-sd="'+sd+'" data-k="'+k+'"><option value="0">未鑲嵌</option>'+
+   opts.map(id=>'<option value="'+id+'"'+(id===cur?' selected':'')+'>'+esc(c.gcdGemName(id))+'</option>').join('')+(cur&&!opts.includes(cur)?'<option value="'+cur+'" selected>'+esc(c.gcdGemName(cur))+'</option>':'')+'</select></label>'};
+ return '<div class="mel'+(syncd?' off':'')+'"><div class="mrow">'+Array.from({length:max},(_,i)=>one(i)).join('')+'</div></div>'+(syncd?'<div class="melnote">同步到 i'+c.dutyCap()+' 後魔晶石不生效，所以沒算進數值</div>':'');
+}
+function candidates(k,q){
+ const c=ctx(),kind=core.gearKind(k),words=String(q||'').trim().toLowerCase();
+ return c.catalog.filter(g=>g.slot===kind&&g.il<=765&&!g.custom&&core.verifiedTwGear(g)&&(!words||g.n.toLowerCase().includes(words)||String(g.il).includes(words)))
+  .sort((a,b)=>b.il-a.il||a.id-b.id);
+}
+function pickerHTML(sd,k){
+ const c=ctx(),list=candidates(k,picker.q),cur=S[sd].pieces[k]?.gear?.id;
+ return '<div class="picker" role="group" aria-label="'+SIDE_NAME[sd]+'邊'+k+'：選裝備"><label class="pl">搜尋名稱或品級<input type="search" id="pickQ" value="'+esc(picker.q||'')+'" autocomplete="off"></label>'+
+  '<div class="plist">'+list.slice(0,40).map(g=>'<button type="button" data-gear="'+g.id+'" data-sd="'+sd+'" data-k="'+k+'"'+(g.id===cur?' aria-current="true"':'')+'>'+icon(g)+'<span><b>'+esc(g.n)+'</b><small>i'+g.il+(g.il>c.dutyCap()?' → 同步 i'+c.dutyCap():'')+'・'+esc(c.itemRoute(g).short||'')+'</small></span></button>').join('')+
+  (list.length>40?'<p class="muted small">還有 '+(list.length-40)+' 件，請輸入名稱縮小範圍。</p>':'')+(!list.length?'<p class="muted small">沒有符合的裝備。</p>':'')+'</div></div>';
+}
+
+// ---- empty side: sources, or generate it from the other side with a target GCD
+function emptyCol(sd){
+ const o=other(sd),from=S[o],c=ctx();
+ let h='<div class="emptycol"><h3>'+SIDE_NAME[sd]+'邊放什麼？</h3><div class="srcs">'+
+  '<button type="button" data-src="manual" data-sd="'+sd+'">手動選裝<small>點部位挑裝備</small></button>'+
+  '<button type="button" data-src="paste" data-sd="'+sd+'">貼配裝碼<small>RN-BiS: 開頭的碼</small></button>'+
+  '<button type="button" data-src="preset" data-sd="'+sd+'">內建配裝<small>依副本與職業</small></button>'+
+  (from?'<button type="button" data-src="copyOther" data-sd="'+sd+'">複製'+SIDE_NAME[o]+'邊<small>再自己改</small></button>':'')+'</div>'+sidePanel(sd);
+ if(from){
+  const ok=M.full(c,from.pieces)&&!c.slots.some(k=>from.pieces[k]?.gear?.simulated);
+  const top=Math.round(c.teaGcd({})*100),opts=Array.from({length:21},(_,i)=>((top-i)/100).toFixed(2));
+  const cur=ok?mx(from).gcd.toFixed(2):'',ref=(()=>{try{return c.teaGcd(c.selectedGoal().values).toFixed(2)}catch{return ''}})();
+  const def=opts.includes(goal.t)?goal.t:opts.includes(ref)&&ref!==cur?ref:opts.find(x=>x!==cur);
+  h+='<div class="goal"><b>或設目標 GCD，從'+SIDE_NAME[o]+'邊配出來</b>'+
+   (ok?'<label>目標 GCD <select id="goalT">'+opts.map(x=>'<option'+(x===def?' selected':'')+'>'+x+'</option>').join('')+'</select></label>'+
+    '<button type="button" class="btn primary" data-act="gen" data-sd="'+sd+'"'+(goal.busy?' disabled':'')+'>'+(goal.busy?'配裝中…':'從'+SIDE_NAME[o]+'邊配出來')+'</button>'+
+    '<div class="small muted">'+SIDE_NAME[o]+'邊現在進本後 GCD '+cur+'。先配到目標速度，再挑單擊傷害最高、換最少件的組合。</div>':
+    '<div class="small muted">'+SIDE_NAME[o]+'邊要先選齊整套（不能有屬性示例），才能配速度。</div>')+
+   (goal.msg?'<div class="msg" role="status">'+esc(goal.msg)+'</div>':'')+
+   (goal.closest?'<button type="button" class="btn" data-act="useClosest" data-sd="'+sd+'">改用最接近的 GCD '+goal.closest.metrics.gcd.toFixed(2)+'</button>':'')+'</div>';
+ }
+ return h+'</div>';
+}
+
+// ---- desktop
+function genSide(){return S.R?.kind==='gen'&&S.R.steps?S.R:S.L?.kind==='gen'&&S.L.steps?S.L:null}
+function order(){const ks=ctx().slots,st=genSide()?.steps;return st?[...st.filter(k=>ks.includes(k)),...ks.filter(k=>!st.includes(k))]:ks}
+function stepNo(k){const st=genSide()?.steps;return st?st.indexOf(k)+1:0}
+function undoLine(){return hist.length?'<span class="undo">'+esc(hist.at(-1).msg)+' <button type="button" data-act="undo">復原</button></span>':''}
+function statusLine(){return status&&!(hist.length&&hist.at(-1).msg===status)?'<span class="stmsg" role="status">'+esc(status)+'</span>':''}
+function drawDesk(){
+ const c=ctx(),both=S.L&&S.R,ds=diffs();
+ const st=statusLine()+undoLine();
+ $('bar').className=both?'bar grid4':'bar';
+ $('bar').innerHTML=both?'<div class="bl"><button type="button" class="btn" data-act="allL">← 右邊全部套到左</button></div><div class="bm"><label class="tg"><input type="checkbox" data-act="only" '+(only?'checked':'')+'> 只看差異（'+ds.length+'／'+c.slots.length+'）</label></div><div class="br"><button type="button" class="btn" data-act="allR">左邊全部套到右 →</button></div>'+(st?'<div class="bs" aria-live="polite">'+st+'</div>':''):(st?'<div class="bs1" aria-live="polite">'+st+'</div>':'');
+ if(!both){
+  const col=sd=>S[sd]?'<div>'+sidePanel(sd)+'<div class="rows">'+c.slots.map(k=>{const on=sel===k;return '<div class="r1" data-sel="'+k+'" aria-current="'+on+'"><div class="r1h"><span class="slot"><b>'+esc(k)+'</b></span>'+item(S[sd].pieces[k])+'</div>'+(on?'<div class="detail">'+detailSide(sd,k,false)+'</div>':'')+'</div>'}).join('')+'</div></div>':emptyCol(sd);
+  $('desk').innerHTML='<div class="solo">'+col('L')+'<div></div>'+col('R')+'</div>';return;
+ }
+ const gen=genSide();
+ let h=sidePanel('L')||sidePanel('R')?'<div class="grid4 panels"><div>'+sidePanel('L')+'</div><div></div><div>'+sidePanel('R')+'</div></div>':'';
+ if(gen)h+='<p class="genmsg">'+(gen===S.R?'右':'左')+'邊是配到目標的結果：換 '+gen.steps.length+' 處，照編號從 1 號「'+esc(gen.steps[0]||'')+'」開始換。</p>';
+ h+='<div class="rows">'+order().map(k=>{
+  const d=!M.samePiece(S.L.pieces[k],S.R.pieces[k]);if(only&&!d&&sel!==k)return '';const n=stepNo(k),on=sel===k,lb=esc(k),hasL=!!S.L.pieces[k]?.gear,hasR=!!S.R.pieces[k]?.gear;
+  return '<div class="r '+(d?'diff':'same')+'" data-sel="'+k+'" aria-current="'+on+'"><div class="grid4"><div>'+item(S.L.pieces[k],gen===S.L&&d?'changed':'')+'</div><div class="mid"><div class="slot">'+(n?'<span class="step">'+n+'</span>':'')+'<b>'+lb+'</b> '+(d?'不同':'相同')+'</div>'+
+   (d?(hasR?'<div class="eff"><span class="muted">左邊換成右邊這件</span><br>'+effect(k,S.L,S.R).replace('・','<br>')+'</div>':'<div class="eff muted">右邊這格還沒選</div>')+'<div class="btns">'+(hasR?'<button type="button" aria-label="把右邊的'+lb+'套用到左邊" data-copy="'+k+'" data-to="L">←</button>':'')+(hasL?'<button type="button" aria-label="把左邊的'+lb+'套用到右邊" data-copy="'+k+'" data-to="R">→</button>':'')+'</div>':'')+
+   '</div><div>'+item(S.R.pieces[k],gen===S.R&&d?'changed':'')+'</div></div>'+
+   (on?'<div class="detail grid4">'+detailSide('L',k,false)+'<div class="slot c"><b>'+lb+'</b><br>詳細<br><button type="button" class="lnk sm" data-act="close">收起</button></div>'+detailSide('R',k,false)+'</div>':'')+'</div>'}).join('')+'</div>';
+ $('desk').innerHTML=h;
+}
+
+// ---- mobile: fixed numbers on top, swipe between the two sets, one shared sheet for details
+function pane(sd,i){
+ const s=S[sd],c=ctx(),o=other(sd),nm=SIDE_NAME[sd],both=S.L&&S.R;
+ if(!s)return '<div class="paneh"><span class="who">'+nm+'邊（'+(i+1)+'／2）<br><b>還空著</b></span></div>'+emptyCol(sd);
+ return '<div class="paneh"><span class="who">'+nm+'邊（'+(i+1)+'／2）'+(s.edited?'<span class="mod">已改 '+s.edited+' 件</span>':'')+'<br><b>'+esc(s.name)+'</b> <span class="src">'+esc(s.src)+'</span></span>'+menuBtn(sd)+'</div>'+sidePanel(sd)+
+  '<div class="list">'+(both?order():c.slots).map(k=>{const d=both&&!M.samePiece(S.L.pieces[k],S.R.pieces[k]);if(both&&only&&!d&&sel!==k)return '';const n=stepNo(k);
+   return '<button type="button" class="sb '+(both?(d?'diff':'same'):'')+'" data-sel="'+k+'" aria-current="'+(sel===k)+'"><span class="slot">'+(n?'<span class="step">'+n+'</span>':'')+esc(k)+(both?'<span class="tag'+(d?'':' same')+'">'+(d?'不同':'相同')+'</span>':'')+'</span><span>'+item(s.pieces[k],'','span')+(d?'<span class="ef">換'+SIDE_NAME[o]+'邊的：'+effect(k,s,S[o])+'</span>':'')+'</span></button>'}).join('')+'</div>';
+}
+function drawMobile(){
+ const c=ctx(),both=S.L&&S.R,ds=diffs(),nm=sd=>S[sd]?esc(S[sd].name):'還空著・選來源或設目標';
+ $('mtop').innerHTML=summary(true)+'<div class="sw" role="group" aria-label="切換看哪一邊"><button type="button" data-side="0" aria-label="看左邊：'+nm('L')+(side===0?'（目前在看）':'')+'" aria-pressed="'+(side===0)+'"><b>左</b><span>'+nm('L')+'</span></button>'+
+  (both?'<button type="button" class="swapm" data-act="swap" aria-label="左右兩套互換">⇄</button>':'')+'<button type="button" data-side="1" aria-label="看右邊：'+nm('R')+(side===1?'（目前在看）':'')+'" aria-pressed="'+(side===1)+'"><b>右'+(cmp()?'<span class="basetag">目標</span>':'')+'</b><span>'+nm('R')+'</span></button></div>'+
+  '<div class="swmeta"><span class="pips" aria-hidden="true"><i class="'+(side===0?'on':'')+'"></i><i class="'+(side===1?'on':'')+'"></i></span><span>'+(both?ds.length+'／'+c.slots.length+' 件不同・<label><input type="checkbox" data-act="only" '+(only?'checked':'')+'> 只看不同</label>':'左右滑動也能切換')+'</span>'+
+  (hist.length?'<button type="button" class="undobig" data-act="undo" aria-label="復原：'+esc(hist.at(-1).msg)+'">↶ 復原</button>':'')+'</div>'+(statusLine()?'<div class="mstatus">'+statusLine()+'</div>':'');
+ $('p0').innerHTML=pane('L',0);$('p1').innerHTML=pane('R',1);
+ const sh=$('sheet');
+ if(!isMobile()){sh.hidden=true;$('bcPage').classList.remove('sheet-open');return}
+ if(OPEN){
+  const A=S.L&&mx(S.L),B=S.R&&mx(S.R);
+  sh.hidden=false;
+  sh.innerHTML='<div class="sh"><b>'+M.statName(c,OPEN)+'　左右組成</b><button type="button" data-act="sprev" aria-label="上一個屬性">↑</button><button type="button" data-act="snext" aria-label="下一個屬性">↓</button><button type="button" data-act="sclose" aria-label="關閉組成">✕</button></div><div class="two"><div class="'+(side===0?'on':'')+'"><div class="lab">左</div>'+breakdown(A,OPEN)+'</div><div class="'+(side===1?'on':'')+'"><div class="lab">右'+(cmp()?'（目標）':'')+'</div>'+breakdown(B,OPEN)+'</div></div><p class="keynote">'+keyNote()+'</p>';
+  $('bcPage').classList.add('sheet-open');
+ }else if(sel&&(S.L||S.R)){
+  const n=stepNo(sel),d=both&&!M.samePiece(S.L.pieces[sel],S.R.pieces[sel]);
+  sh.hidden=false;
+  sh.innerHTML='<div class="sh"><b>'+(n?'<span class="step">'+n+'</span>':'')+esc(sel)+'　左右對照</b><button type="button" data-act="prev" aria-label="上一件">↑</button><button type="button" data-act="next" aria-label="下一件">↓</button><button type="button" data-act="close" aria-label="關閉對照">✕</button></div>'+
+      (both?(d?'<div class="eff">左邊換成右邊這件：'+effect(sel,S.L,S.R)+'</div><div class="acts">'+(S.R.pieces[sel]?.gear?'<button type="button" data-copy="'+sel+'" data-to="L">← 用右邊的</button>':'<span></span>')+(S.L.pieces[sel]?.gear?'<button type="button" data-copy="'+sel+'" data-to="R">用左邊的 →</button>':'')+'</div>':'<div class="eff same">兩邊相同</div>'):'')+
+   '<div class="two">'+detailSide('L',sel,side===0)+detailSide('R',sel,side===1)+'</div>';
+  $('bcPage').classList.add('sheet-open');
+ }else{sh.hidden=true;$('bcPage').classList.remove('sheet-open')}
+}
+
+// ---- conditions row
+function drawCond(){
+ const c=ctx(),c0=core.context({duty,job}),def=defaultMeal(c0),meals=[...c0.topMealsBySig().values()].sort((a,b)=>b.il-a.il||a.id-b.id);
+ const cap=c.dutyCap();
+ $('cond').innerHTML='<label>職業 <select data-act="job">'+JOBS.map(j=>'<option value="'+j+'"'+(j===job?' selected':'')+'>'+esc(core.profiles[j].name)+'</option>').join('')+'</select></label>'+
+  '<label>副本 <select data-act="duty">'+DUTY_KEYS.map(d=>'<option value="'+d+'"'+(d===duty?' selected':'')+'>'+esc(core.duties[d][0])+'</option>').join('')+'</select></label>'+
+  '<span class="muted">'+(Number.isFinite(cap)?'比較基準：同步到 i'+cap+'（Lv.'+core.duties[duty][1]+'）':'比較基準：零式不壓品級，用原始品級比')+'</span>'+
+  '<label>食物（兩邊共用） <select data-act="meal"><option value=""'+(mealPick===''?' selected':'')+'>'+(def?esc(def.name)+'（預設）':'不吃（這個副本沒有預設）')+'</option>'+
+   meals.filter(m=>!def||m.id!==def.id).map(m=>'<option value="'+m.id+'"'+(mealPick===String(m.id)?' selected':'')+'>'+esc(m.name)+'</option>').join('')+'<option value="none"'+(mealPick==='none'?' selected':'')+'>不吃</option></select></label>';
+}
+
+function draw(){
+ const keep=doc.activeElement?.id;
+ drawCond();
+ $('heads').innerHTML=head('L')+'<div class="swapc">'+(S.L&&S.R?'<button type="button" class="lnk" data-act="swap" aria-label="左右兩套互換">⇄ 左右互換</button>':'')+'</div>'+head('R');
+ autoMini=!!sel&&!mini&&!full&&isMobile();
+ $('deskSum').innerHTML=summary(false);
+ drawDesk();drawMobile();
+ if(keep==='pickQ'){const q=$('pickQ');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
+ else if(keep==='pasteBox')$('pasteBox')?.focus();
+ else if(refocus){const el=doc.querySelector(refocus)||(refocus.startsWith('[data-copy')?doc.querySelector(isMobile()?'.undobig':'#bar [data-act=undo]'):null);el?.focus();}
+ refocus=null;
+}
+
+// ---- actions
+function startSide(sd,s,msg){remember(msg);S[sd]=s;goal={t:'',msg:'',busy:false,closest:null};presetMenu=null;paste=null;picker=null;changed(msg);}
+function copyOne(k,to){
+ const from=other(to),r=M.copyPiece(ctx(),S[from].pieces,S[to].pieces,k);
+ if(r.error){status=r.error;draw();return}
+ remember('已把'+k+'從'+SIDE_NAME[from]+'邊套用到'+SIDE_NAME[to]+'邊');
+ S[to].pieces=r.pieces;S[to].edited=(S[to].edited||0)+1;refocus='[data-copy="'+k+'"][data-to="'+to+'"]';changed(hist.at(-1).msg);
+}
+function copyAll(to){
+ const from=other(to),ds=diffs();if(!ds.length)return;
+ remember('已把'+SIDE_NAME[from]+'邊全部套用到'+SIDE_NAME[to]+'邊');
+ S[to].pieces=M.clonePieces(S[from].pieces);S[to].edited=(S[to].edited||0)+ds.length;changed(hist.at(-1).msg);
+}
+function pickGear(sd,k,id){
+ const c=ctx(),g=c.catalog.find(x=>x.id===id);if(!g)return;
+ const next=M.clonePieces(S[sd].pieces);next[k]={gear:g,choice:'',melds:[]};
+ const clash=c.uniqueRingConflict(k,g,next);if(clash){status='這枚戒指是唯一裝備，'+clash+'已經戴了同一枚。';draw();return}
+ remember('已把'+SIDE_NAME[sd]+'邊的'+k+'換成 '+g.n);
+ S[sd].pieces=next;if(S[sd].kind!=='manual')S[sd].edited=(S[sd].edited||0)+1;picker=null;
+ // Picking a set by hand: move on to the next empty slot, so a whole set is picked in one go.
+ if(S[sd].kind==='manual'){const nx=c.slots.find(x=>!next[x]?.gear);if(nx){sel=nx;picker={sd,k:nx,q:''};refocus='#pickQ';}}
+ changed(hist.at(-1).msg);
+}
+function setMeld(sd,k,i,id){
+ const row=S[sd].pieces[k];if(!row)return;
+ remember('已改'+SIDE_NAME[sd]+'邊'+k+'的魔晶石');
+ const next=M.clonePieces(S[sd].pieces),ms=next[k].melds,safe=M.meldData[row.gear.id]?.[0]||0;while(ms.length<=i)ms.push(0);ms[i]=id;
+ // An overmeld socket cannot stay filled after an earlier socket is emptied.
+ if(!id)for(let j=Math.max(i+1,safe);j<ms.length;j++)ms[j]=0;
+ while(ms.length&&!ms.at(-1))ms.pop();
+ S[sd].pieces=next;if(S[sd].kind!=='manual')S[sd].edited=(S[sd].edited||0)+1;refocus='[data-meld="'+i+'"][data-sd="'+sd+'"]';changed(hist.at(-1).msg);
+}
+function doPaste(sd,switchTo){
+ if(switchTo&&paste?.other){
+  const b=paste.build,want=paste.other;switchContext(want.d,want.j);
+  const d=ctx().hydrateBuild(b);if(!d){paste={sd,msg:'這段配裝碼裡有這一頁不認得的裝備或魔晶石。'};draw();return}
+  startSide(sd,{name:b.n,kind:'code',src:'配裝碼',edited:0,pieces:d.pieces},'已切到 '+core.duties[want.d][0]+'・'+core.profiles[want.j].name+'，並用配裝碼帶入'+SIDE_NAME[sd]+'邊');return;
+ }
+ const raw=$('pasteBox')?.value||'';
+ const r=M.readCode(ctx(),raw);
+ if(r.error){paste={sd,msg:r.error,raw};draw();return}
+ if(r.other){paste={sd,raw,build:r.build,other:r.other,msg:'這段配裝碼是 '+core.duties[r.other.d][0]+'・'+core.profiles[r.other.j].name+' 的，現在比的是 '+core.duties[duty][0]+'・'+core.profiles[job].name+'。'};draw();return}
+ startSide(sd,{name:r.build.n,kind:'code',src:'配裝碼',edited:0,pieces:r.pieces},'已用配裝碼帶入'+SIDE_NAME[sd]+'邊');
+}
+function usePreset(sd,i){
+ const p=core.presetsFor(duty)[job]?.[i];if(!p)return;
+ const c=core.context({duty,job,meal:meal(),reference:{kind:'preset',index:i}}),d=c.referenceGearDraft({allowExample:true});
+ if(!d||!Object.keys(d.pieces).length){status='這套內建配裝資料不完整，先換別套。';draw();return}
+ startSide(sd,{name:p.name,kind:'preset',src:'內建配裝'+(p.sourceLabel?'・'+p.sourceLabel:''),edited:0,pieces:M.clonePieces(d.pieces)},'已把「'+p.name+'」放到'+SIDE_NAME[sd]+'邊');
+}
+async function copyCode(sd){
+ const code='RN-BiS:'+core.buildCode(M.toBuild(ctx(),S[sd].pieces,S[sd].name));
+ try{await navigator.clipboard.writeText(code);status='已複製'+SIDE_NAME[sd]+'邊的配裝碼。'}catch{status='這個瀏覽器不能自動複製，請手動複製：'+code}
+ draw();
+}
+let genRun=0;
+function generate(sd,t){
+ const o=other(sd),from=S[o];if(!from)return;
+ const c=core.context({duty,job,pieces:from.pieces,meal:meal(),target:t,reference:{kind:'author'}});
+ const run=++genRun,gen=c.routeBundleGen();goal={t,msg:'配裝中…',busy:true,closest:null};draw();
+ const step=()=>{
+  if(run!==genRun)return;
+  const t0=performance.now();let r;
+  try{do{r=gen.next()}while(!r.done&&performance.now()-t0<40)}catch{goal={t,msg:'配裝時出錯了，請重新整理再試。',busy:false,closest:null};draw();return}
+  if(!r.done){setTimeout(step,0);return}
+  const main=r.value?.main;
+  if(!main||main.error){goal={t,msg:main?.error||'這個目標配不出來。',busy:false,closest:null};draw();return}
+  // main.fastest/slowest are bounds that count every relic at its limit; the search may not build them, so they are not shown.
+ if(!main.reached){const c2=main.closest;goal={t,msg:'用目前能取得的裝備配不到 GCD '+t+(c2?'，最接近的是 '+c2.metrics.gcd.toFixed(2)+'。':'，也找不到更接近的組合。'),busy:false,closest:c2||null};draw();return}
+  if(!main.steps.length){goal={t,msg:SIDE_NAME[o]+'邊已經是 GCD '+t+'，不用換。',busy:false,closest:null};draw();return}
+  putGenerated(sd,main,t);
+ };
+ setTimeout(step,0);
+}
+function putGenerated(sd,route,t){
+ const o=other(sd);
+ remember('已從'+SIDE_NAME[o]+'邊配出 GCD '+t+' 放到'+SIDE_NAME[sd]+'邊');
+ S[sd]={name:'配到 GCD '+t,kind:'gen',src:'從'+SIDE_NAME[o]+'邊配出來・可再改',edited:0,pieces:M.clonePieces(route.pieces),steps:[...new Set(route.steps.map(s=>s.k))]};
+ goal={t:'',msg:'',busy:false,closest:null};sel=isMobile()?null:S[sd].steps[0]||null;changed(hist.at(-1).msg);
+}
+// Draw first, then scroll: redrawing the panes while a smooth scroll runs stops it half way.
+// Draw first, then scroll. While this scroll runs, the swipe listener must not read the half-way position as a swipe back.
+let steering=null,steerTimer=0;
+function goSide(i){side=i;drawMobile();const d=$('deck');steering=i;clearTimeout(steerTimer);const x=i*d.clientWidth,calm=root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ d.scrollTo({left:x,behavior:calm?'instant':'smooth'});
+ // Some browsers skip the smooth scroll (hidden tab, scroll-snap quirks): land on the side anyway.
+ steerTimer=setTimeout(()=>{if(Math.abs(d.scrollLeft-x)>2)d.scrollLeft=x;steering=null},450)}
+
+doc.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.matches('[data-meld]')){setMeld(t.dataset.sd,t.dataset.k,+t.dataset.meld,+t.value);return}
+ const a=t.dataset?.act;
+ if(a==='job'){switchContext(duty,t.value);refocus='[data-act=job]';draw()}
+ if(a==='duty'){switchContext(t.value,job);refocus='[data-act=duty]';draw()}
+ if(a==='meal'){mealPick=t.value;C=null;persist();refocus='[data-act=meal]';draw()}
+ if(t.id==='goalT')goal.t=t.value;
+});
+doc.addEventListener('input',e=>{if(e.target.id==='pickQ'&&picker){picker.q=e.target.value;draw()}});
+doc.addEventListener('click',e=>{
+ const t=e.target;if(!t.closest('#bisCompare'))return;
+ const mb=t.closest('[data-menu]');if(mb){menu=menu===mb.dataset.menu?null:mb.dataset.menu;draw();if(menu)doc.querySelector('.menu button')?.focus();return}
+ if(menu&&!t.closest('.menu')){menu=null;draw()}
+ const src=t.closest('[data-src]');
+ if(src){const sd=src.dataset.sd,a=src.dataset.src;menu=null;
+  if(a==='manual'){
+   if(S[sd]){const k=sel||ctx().slots[0];picker={sd,k,q:''};sel=k;side=sd==='L'?0:1;refocus='#pickQ';draw();return}
+   startSide(sd,{name:'手動選裝',kind:'manual',src:'手動選裝',edited:0,pieces:{}},'已開始手動選'+SIDE_NAME[sd]+'邊');
+   picker={sd,k:ctx().slots[0],q:''};sel=picker.k;refocus='#pickQ';draw();return}
+  if(a==='paste'){paste={sd,msg:''};presetMenu=null;refocus='#pasteBox';draw();return}
+  if(a==='preset'){presetMenu=sd;paste=null;refocus='[data-preset]';draw();return}
+  if(a==='copyOther'){const o=other(sd);startSide(sd,{...M.cloneSide(S[o]),name:S[o].name+'（複製）',kind:'manual',src:'複製'+SIDE_NAME[o]+'邊',edited:0,steps:undefined},'已把'+SIDE_NAME[o]+'邊複製到'+SIDE_NAME[sd]+'邊');return}
+  if(a==='copyCode'){copyCode(sd);return}
+  if(a==='clear'){remember('已清空'+SIDE_NAME[sd]+'邊');S[sd]=null;sel=null;picker=null;changed(hist.at(-1).msg);return}
+ }
+ const pr=t.closest('[data-preset]');if(pr){usePreset(pr.dataset.sd,+pr.dataset.preset);return}
+ const gr=t.closest('[data-gear]');if(gr){pickGear(gr.dataset.sd,gr.dataset.k,+gr.dataset.gear);return}
+ const cp=t.closest('[data-copy]');if(cp){copyOne(cp.dataset.copy,cp.dataset.to);return}
+ const stt=t.closest('[data-stat]');if(stt){OPEN=OPEN===stt.dataset.stat?null:stt.dataset.stat;if(OPEN&&isMobile())sel=null;draw();return}
+ const sd=t.closest('[data-side]');if(sd){goSide(+sd.dataset.side);return}
+ const b=t.closest('button[data-act],input[data-act=only]');
+ if(b){const a=b.dataset.act;
+  if(a==='only'){only=b.checked;draw()}
+  if(a==='undo'){const h=hist.pop();if(h){S.L=h.L;S.R=h.R;status='已復原：'+h.msg;persist();draw()}}
+  if(a==='swap'){remember('已把左右互換');[S.L,S.R]=[S.R,S.L];sel=null;changed(hist.at(-1).msg)}
+  if(a==='allR')copyAll('R');
+  if(a==='allL')copyAll('L');
+  if(a==='ext'){extOn=!extOn;refocus='[data-act=ext]';draw()}
+  if(a==='mini'){if(autoMini)full=true;else{mini=!mini;full=false}draw()}
+  if(a==='rate'){RATE=!RATE;draw()}
+  if(a==='gen')generate(b.dataset.sd,$('goalT').value);
+  if(a==='useClosest'&&goal.closest)putGenerated(b.dataset.sd,goal.closest,goal.closest.metrics.gcd.toFixed(2));
+  if(a==='pick'){const p=b.dataset;picker=picker&&picker.sd===p.sd&&picker.k===p.k?null:{sd:p.sd,k:p.k,q:''};refocus=picker?'#pickQ':null;draw()}
+  if(a==='pasteGo')doPaste(b.dataset.sd,false);
+  if(a==='pasteSwitch')doPaste(b.dataset.sd,true);
+  if(a==='closePanel'){paste=null;presetMenu=null;draw()}
+  if(a==='close'){sel=null;picker=null;draw()}
+  if(a==='sclose'){OPEN=null;draw()}
+  if(a==='sprev'||a==='snext'){const ks=M.statKeys(ctx());OPEN=ks[(ks.indexOf(OPEN)+(a==='snext'?1:-1)+ks.length)%ks.length];refocus='[data-act='+a+']';draw()}
+  if(a==='prev'||a==='next'){const both=S.L&&S.R,ks=order().filter(x=>!both||!only||!M.samePiece(S.L.pieces[x],S.R.pieces[x])||x===sel);const i=ks.indexOf(sel)+(a==='next'?1:-1);sel=ks[(i+ks.length)%ks.length];picker=null;refocus='[data-act='+a+']';draw()}
+  return}
+ const s=t.closest('[data-sel]');
+ if(s&&!t.closest('.detail,.picker,select,label')){OPEN=isMobile()?null:OPEN;const k=s.dataset.sel;sel=sel===k&&!isMobile()?null:k;if(!sel||picker?.k!==sel)picker=null;draw()}
+});
+doc.addEventListener('keydown',e=>{
+ if(e.key!=='Escape')return;
+ if(menu){const m=menu;menu=null;draw();doc.querySelector('[data-menu="'+m+'"]')?.focus();return}
+ if(picker){picker=null;draw();return}
+ if(paste||presetMenu){paste=null;presetMenu=null;draw();return}
+ if(OPEN&&isMobile()){OPEN=null;draw();return}
+ if(sel&&isMobile()){sel=null;draw()}
+});
+$('deck').addEventListener('scroll',()=>{const d=$('deck'),i=Math.round(d.scrollLeft/Math.max(1,d.clientWidth));if(steering!==null){if(Math.abs(d.scrollLeft-steering*d.clientWidth)<2)steering=null;return}if(i!==side){side=i;drawMobile()}},{passive:true});
+mq?.addEventListener?.('change',()=>{setMobile();draw()});
+setMobile();restore();draw();
+})(typeof window!=='undefined'?window:globalThis);
