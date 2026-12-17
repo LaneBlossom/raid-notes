@@ -964,6 +964,32 @@ html:has(#gearPhotoDialog[open]){overflow:hidden}
  .gearcheck .route-alts li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start;padding:7px 8px;border:1px solid var(--line);border-radius:7px}
  .gearcheck .route-alts small{display:block;color:var(--gear-muted)}
  .gearcheck .route-step .gear-mini,.gearcheck .route-alts .gear-mini{margin:0;white-space:nowrap}
+ .gearcheck .delta-good{color:var(--ok-text);font-weight:750}
+ .gearcheck .delta-bad{color:var(--miss-text);font-weight:750}
+ .gearcheck .delta-flat{color:var(--gear-muted);font-weight:650}
+ .gearcheck .delta-good,.gearcheck .delta-bad,.gearcheck .delta-flat{white-space:nowrap}
+ .gearcheck .sugg-item{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;vertical-align:middle}
+ .gearcheck .sugg-icon{flex:0 0 28px;width:28px;height:28px;overflow:hidden;border-radius:4px;display:inline-block}
+ .gearcheck .sugg-icon img.gear-icon,.gearcheck .sugg-icon .gear-icon.fallback{width:28px;height:28px;margin:0}
+ .gearcheck .sugg-icon span.gear-icon:not(.fallback){transform:scale(.778);transform-origin:top left;margin:0}
+ .gearcheck .sugg-name{min-width:0;overflow-wrap:anywhere}
+ .gearcheck .sugg-name b{font-weight:700}
+ .gearcheck .sugg-ilvl,.gearcheck .sugg-source{color:var(--gear-muted);font-size:.76rem;white-space:nowrap;display:inline!important}
+ .gearcheck .sugg-stones{display:inline-flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+ .gearcheck .sugg-stone{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border:1px solid var(--line);border-radius:999px;font-size:.78rem;white-space:nowrap}
+ .gearcheck .sugg-stone .meld-pearl,.gearcheck .check-hole .meld-pearl,.gearcheck .gcd-meld-diff .meld-pearl{width:9px;height:9px;flex-basis:9px;margin-inline-end:2px;vertical-align:middle}
+ .gearcheck .sugg-what{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin:4px 0 2px}
+ .gearcheck .sugg-note{display:block;color:var(--gear-muted)}
+ .gearcheck .route-need-box{margin-top:8px}
+ .gearcheck .route-need-box>small{display:block;color:var(--gear-muted);font-size:.75rem}
+ .gearcheck .route-need{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:5px}
+ .gearcheck .route-alt-steps{list-style:none;margin:5px 0 0;padding:0;display:grid;gap:4px}
+ .gearcheck .route-alts li .route-alt-steps li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:0;border:0}
+ .gearcheck .sugg-slot{display:inline!important;color:var(--gear-muted);font-size:.76rem;white-space:nowrap}
+ .gearcheck .sugg-relic{display:block;line-height:1.7}
+ .gearcheck .sugg-swap{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+ .gearcheck .route-head dd .delta-good,.gearcheck .route-head dd .delta-bad,.gearcheck .route-head dd .delta-flat{font-weight:750}
+ .gearcheck .route-box,.gearcheck .route-step>div,.gearcheck .route-alts li>div{min-width:0}
  .gearcheck .total-meal{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:6px;padding:2px 6px;line-height:1.25;font-size:.86rem}
  .gearcheck .total-meal select{min-height:27px;padding:2px 3px;max-width:12rem}
  .gearcheck button.link-button{display:inline;min-height:0;margin:0 2px;padding:0;border:0;background:none;color:var(--gear-link);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
@@ -2836,7 +2862,7 @@ function swapStatChips(before,after,showValues=false){
  if(!before||!after)return '';
  return ['d','w','c','t','h','n','s','p'].map(k=>{
   const a=before[k]||0,b=after[k]||0,d=b-a;if(!d)return '';
-  return '<span class="swap-stat '+(d>0?'piece-delta-met':'piece-delta-lack')+'">'+(d>0?'▲':'▼')+' '+labels[k]+' '+(d>0?'+':'−')+fmt(Math.abs(d))+(showValues?' <small>'+fmt(a)+' → '+fmt(b)+'</small>':'')+'</span>';
+  return '<span class="swap-stat '+(d>0?'delta-good':'delta-bad')+'">'+(d>0?'▲':'▼')+' '+labels[k]+' '+(d>0?'+':'−')+fmt(Math.abs(d))+(showValues?' <small>'+fmt(a)+' → '+fmt(b)+'</small>':'')+'</span>';
  }).join('');
 }
 function upgradeRouteHTML(o){
@@ -2844,14 +2870,14 @@ function upgradeRouteHTML(o){
  return source.cost||source.name!==label?'<details class="upgrade-source"><summary>'+esc(label)+'</summary><p>'+esc(source.name)+(source.cost?' ・ '+esc(source.cost):'')+'</p></details>':'<span>'+esc(label)+'</span>';
 }
 function optionHTML(o,easy=false,more=false){
- const g=o.g,caption=Math.abs(o.gain)<.005?'＝ 單擊近乎相同':(o.gain<0?'▼':'▲')+' 單擊 '+(o.gain>0?'+':'')+o.gain.toFixed(2)+'%',stones=conciseEffectiveMelds(g,o.melds);
- const gcd=o.gcdBefore===o.gcdAfter?'':'<small class="piece-delta-met">GCD '+o.gcdBefore.toFixed(2)+' → '+o.gcdAfter.toFixed(2)+(o.gcdDistance?'（接近目標）':'（達標）')+'</small>';
+ const g=o.g,gainSign=Math.abs(o.gain)<.005?0:Math.sign(o.gain),caption=!gainSign?'＝ 單擊近乎相同':(o.gain<0?'▼':'▲')+' 單擊 '+(o.gain>0?'+':'−')+Math.abs(o.gain).toFixed(2)+'%',stones=conciseEffectiveMelds(g,o.melds);
+ const gcd=o.gcdBefore===o.gcdAfter?'':'<small>GCD '+gcdChangeHTML(o.gcdBefore,o.gcdAfter)+esc(o.gcdDistance?'（接近目標）':'（達標）')+'</small>';
  const onlyMeld=g.id===slotGear(activeSlot)?.id&&o.customMelds;
  const minor=o.gcdBefore===o.gcdAfter&&o.gain>=0&&o.gain<.15;
  const trying=swapTrial?.estimate===o;
- return '<li class="upgrade-row'+(trying?' is-trying':'')+'"><div class="upgrade-head">'+gearIcon(g)+'<div class="upgrade-name">'+gearSourceTag(g)+'<b>'+esc(g.n)+'</b> <small>i'+g.il+'</small></div>'+
+ return '<li class="upgrade-row'+(trying?' is-trying':'')+'"><div class="upgrade-head">'+gearIcon(g)+'<div class="upgrade-name">'+gearSourceTag(g)+'<b>'+esc(g.n)+'</b> <small class="sugg-ilvl">'+esc(suggIlvl(g))+'</small></div>'+
   '<div class="upgrade-actions">'+itemInfoLink(g)+'<button type="button" class="try-swap" data-try-swap="'+g.id+'"'+(easy?' data-easy-swap':'')+(more?' data-more-swap':'')+(trying?' disabled':'')+'>'+(trying?'試穿中':'試穿')+'</button></div></div>'+
-  '<div class="upgrade-metrics"><b class="'+(o.gain<-.005?'piece-delta-lack':'piece-delta-met')+'">'+esc(caption)+'</b>'+gcd+swapStatChips(o.prior,o.sync)+'</div>'+
+  '<div class="upgrade-metrics"><b class="'+(gainSign<0?'delta-bad':gainSign>0?'delta-good':'delta-flat')+'">'+esc(caption)+'</b>'+gcd+swapStatChips(o.prior,o.sync)+'</div>'+
   '<div class="upgrade-meta">'+upgradeRouteHTML(o)+(onlyMeld?'<span>只換魔晶石</span>':'')+stones+(minor?'<span>差距小，可沿用</span>':'')+(!o.complete?'<span>空格用參考補算</span>':'')+'</div></li>';
 }
 let gearGroups=jobColumns();function jobColumns(){return [['武器','頭','身體','手','腿','腳'],[...(gearJob==='PLD'?['盾牌']:[]),'耳環','項鍊','手鐲','左戒','右戒']]}
@@ -2928,9 +2954,9 @@ function inlineTrialChanges(active){
   const gear=a.gear.id!==b.gear.id;
   const temp=gear&&b.gear.il===750&&itemRoute(b.gear).type==='tokens';
   const details=edit.tunedNew?'<small>新裝安全孔，照下列配法鑲嵌</small>':'';
-  const detail=gear?(active===edit.k?'':'<span class="trial-change-name">'+esc(a.gear.n)+' → '+esc(b.gear.n)+'</span>')+details+plannedMeldsByHole(b.gear,b.melds)+(temp?'<small class="trial-change-name">過渡配點，升 i760 後重新鑲嵌。</small>':''):gcdMeldDiff(a,b);
+  const detail=gear?(active===edit.k?'':'<span class="trial-change-name sugg-swap">'+suggGearHTML(a.gear)+'<span aria-label="換成">→</span>'+suggGearHTML(b.gear)+'</span>')+details+plannedMeldsByHole(b.gear,b.melds)+(temp?'<small class="trial-change-name">過渡配點，升 i760 後重新鑲嵌。</small>':''):gcdMeldDiff(a,b);
   const relic=!gear&&relicConfigChanged(a.gear,b.gear);
-  return '<li'+(active===edit.k?' class="trial-change-active"':'')+'><button type="button" class="gear-mini" data-gcd-piece="'+esc(edit.k)+'" aria-pressed="'+(active===edit.k)+'">'+esc(edit.k)+'・'+(gear?'換裝':relic?'改光武配點':'改魔晶石')+'</button><div>'+(relic?'<span class="trial-change-name">'+esc(relicChangeText(a.gear,b.gear))+'</span>':'')+detail+'</div></li>';
+  return '<li'+(active===edit.k?' class="trial-change-active"':'')+'><button type="button" class="gear-mini" data-gcd-piece="'+esc(edit.k)+'" aria-pressed="'+(active===edit.k)+'">'+esc(edit.k)+'・'+(gear?'換裝':relic?'改光武配點':'改魔晶石')+'</button><div>'+(relic?'<span class="trial-change-name sugg-relic">'+relicChangeHTML(a.gear,b.gear)+'</span>':'')+detail+'</div></li>';
  }).join('')+'</ul>'+savageChoicesHTML(t)+'</section>';
 }
 function swapPreviewHTML(k,gcd=false){
@@ -2942,15 +2968,16 @@ function swapPreviewHTML(k,gcd=false){
  const oldMeld=meldBreakdown(q.before.gear,q.before.melds,true),newMeld=meldBreakdown(next.gear,next.melds,true);
  const table='<table class="itemstats" aria-label="試穿前後同步屬性"><thead><tr><th scope="col">同步屬性</th><th scope="col">原本<small class="stat-ilvl-note">'+esc(showI(q.before.gear))+'</small></th><th scope="col" class="trial-stat">試穿後<small class="stat-ilvl-note">'+esc(showI(next.gear))+'</small></th><th scope="col">變化</th></tr></thead><tbody>'+keys.map(k=>{
   const x=a?.[k]||0,y=b?.[k]||0,d=y-x;
-  const cls=d===0?'':k==='s'?'piece-delta-shift':d<0?'piece-delta-lack':'piece-delta-met';
+  const cls=d===0?'delta-flat':d<0?'delta-bad':'delta-good';
   return '<tr><th scope="row">'+labels[k]+'</th><td>'+(a?statWithMeld(x,oldMeld[k]):'—')+'</td><td class="trial-stat '+cls+'">'+(b?(d?' <span aria-hidden="true">'+(d>0?'▲':'▼')+'</span> ':'')+statWithMeld(y,newMeld[k]):'—')+'</td><td class="trial-delta '+cls+'">'+(!a||!b?'—':d===0?'＝0':(d>0?'▲ +':'▼ −')+fmt(Math.abs(d)))+'</td></tr>';
  }).join('')+'</tbody></table>';
   const gems=plannedMeldsByHole(next.gear,next.melds);
  const meldChanges=sameItem?gcdMeldDiff(q.before,next):'';
  const confirmations=gcd?'<button type="button" data-gcd-cancel>取消</button><button type="button" data-gcd-confirm>'+(gcdTrial.miss?'仍套用（未達 GCD）':gcdTrial.path.length>1?'套用整組（'+gcdTrial.path.length+' 處）':'確定套用')+'</button>':
   '<button type="button" data-swap-undo>取消</button><button type="button" data-swap-keep>'+(sameItem?'確定套用':'確定更換')+'</button>';
- const pair=sameItem?'<span class="trial-item-name">'+gearIcon(next.gear)+'<b>'+esc(next.gear.n)+'・調整魔晶石</b></span>':
-  '<span class="trial-item-name" title="原本">'+gearIcon(q.before.gear)+'<b>'+esc(q.before.gear.n)+'</b></span><span class="trial-arrow" aria-label="換成">→</span><span class="trial-item-name" title="試穿後">'+gearIcon(next.gear)+'<b>'+esc(next.gear.n)+'</b></span>';
+ const ilv=g=>' <small class="sugg-ilvl">'+esc(suggIlvl(g))+'</small>';
+ const pair=sameItem?'<span class="trial-item-name">'+gearIcon(next.gear)+'<b>'+esc(next.gear.n)+'・調整魔晶石</b>'+ilv(next.gear)+'</span>':
+  '<span class="trial-item-name" title="原本">'+gearIcon(q.before.gear)+'<b>'+esc(q.before.gear.n)+'</b>'+ilv(q.before.gear)+'</span><span class="trial-arrow" aria-label="換成">→</span><span class="trial-item-name" title="試穿後">'+gearIcon(next.gear)+'<b>'+esc(next.gear.n)+'</b>'+ilv(next.gear)+'</span>';
  const multi=gcd&&gcdTrial.path.length>1,now=!gcd&&dutyKey==='cruiser'?completeGearGcd():null;
   const adjust=now!==null&&now!==replacementTargetGcd()?'<button type="button" class="gear-mini" data-swap-fit>試算配速</button><small class="swap-fit-note" role="status"></small>':'';
   const statTable=table+([oldMeld,newMeld].some(hasMeldBreakdown)?meldBreakdownKey():'');
@@ -3295,6 +3322,10 @@ function gearMeldBeads(k,row){
   slots.map((a,i)=>'<span>'+dot(a)+'<small>'+(a.over?'禁斷':'安全洞')+' '+(i+1)+'</small> '+esc(a.text)+'</span>').join('')+'</span>'};
 }
 function relicConfigChanged(a,b){return !!(a&&b&&a.id===b.id&&relicRules(b)&&JSON.stringify(a.relicConfig?.stats||{})!==JSON.stringify(b.relicConfig?.stats||{}));}
+function relicChangeHTML(a,b){
+ const x=a.relicConfig?.stats||{},y=b.relicConfig?.stats||{};
+ return [...new Set([...Object.keys(x),...Object.keys(y)])].filter(k=>(x[k]||0)!==(y[k]||0)).map(k=>{const d=(y[k]||0)-(x[k]||0);return deltaHTML(labels[k]+' '+(x[k]||0)+'→'+(y[k]||0)+'（'+(d>0?'+':'−')+Math.abs(d)+'）',Math.sign(d));}).join('、');
+}
 function relicChangeText(a,b){
  const x=a.relicConfig?.stats||{},y=b.relicConfig?.stats||{};
  return [...new Set([...Object.keys(x),...Object.keys(y)])].filter(k=>(x[k]||0)!==(y[k]||0)).map(k=>labels[k]+' '+(x[k]||0)+'→'+(y[k]||0)).join('、');
@@ -3613,7 +3644,7 @@ function routeSteps(from,to){
    title=k+'・改光武配點';detail='現有'+(itemRoute(b.gear).short||'光武')+(s0!==s1?'，'+labels.s+' '+s0+'→'+s1:'');
    if(meldChanged)detail+='；'+routeStoneText(b.gear,a.melds,b.melds);
   }else{title=k+'・'+routeStoneText(b.gear,a.melds,b.melds);detail='魔晶石・市場';}
-  steps.push({k,title,detail,level,relic,swap,key:swap?'swap:'+k+':'+b.gear.id:relic?'relic':'meld:'+k,
+  steps.push({k,title,detail,level,relic,swap,meldsBefore:swap?[]:[...(a.melds||[])],relicText:relicChanged&&!swap?detail:'',key:swap?'swap:'+k+':'+b.gear.id:relic?'relic':'meld:'+k,
    edit:{k,gear:b.gear,melds:[...(b.melds||[])],desc:title,shop:swap?route.name:''}});
  }
  const order=s=>s.relic?0:s.swap?2+s.level:1;
@@ -3876,12 +3907,44 @@ function* routeAltsGen(bundle){
 function routeAlternatives(bundle){return routeDrain(routeAltsGen(bundle))}
 function routePct(a,b){return b?100*(a/b-1):0}
 function routeSigned(x,digits=2){const v=Number(x.toFixed(digits));return (v>0?'+':v<0?'−':'±')+Math.abs(v).toFixed(digits)+'%'}
+// Suggested gear and changes look the same everywhere: icon + name + item level, materia as a stat-coloured
+// pearl with stat and count, and every change coloured by whether it is better (+), worse (−) or the same.
+// Faster casts count as better; lower single-hit damage counts as worse, whatever target the player picked.
+function deltaHTML(text,sign){return '<span class="'+(sign>0?'delta-good':sign<0?'delta-bad':'delta-flat')+'">'+esc(text)+'</span>'}
+function pctSign(x,digits=2){const v=Number(x.toFixed(digits));return v>0?1:v<0?-1:0}
+function suggIlvl(g){const cap=dutyCap();return g.il&&Number.isFinite(cap)&&g.il>cap?'i'+g.il+' → 同步 i'+cap:g.il?'i'+g.il:''}
+function suggGearHTML(g,extra=''){
+ if(!g)return '';
+ return '<span class="sugg-item"><span class="sugg-icon">'+gearIcon(g)+'</span><span class="sugg-name"><b>'+esc(g.n)+'</b>'+(suggIlvl(g)?' <small class="sugg-ilvl">'+esc(suggIlvl(g))+'</small>':'')+extra+'</span></span>';
+}
+function stoneMark(stat){return ['c','t','h','n'].includes(stat)?'power':stat==='s'?'speed':'faith'}
+function suggStoneHTML(stat,n,text=labels[stat]+'石'){return '<span class="sugg-stone"><span class="meld-pearl '+stoneMark(stat)+'" aria-hidden="true"></span>'+esc(text)+(n>1||n===1&&text===labels[stat]+'石'?' ×'+n:'')+'</span>'}
+function routeStoneHTML(before=[],after=[]){
+ const added=new Map();let removed=0;
+ for(let i=0;i<Math.max(before.length,after.length);i++){
+  const a=Number(before[i]||0),b=Number(after[i]||0);if(a===b)continue;
+  if(b&&stones[b]){const k=stones[b][0];added.set(k,(added.get(k)||0)+1);}else removed++;
+ }
+ const chips=[...added].map(([k,n])=>suggStoneHTML(k,n));
+ if(removed)chips.push('<span class="sugg-stone">拆 '+removed+' 顆</span>');
+ return chips.length?'<span class="sugg-stones">'+chips.join('')+'</span>':'';
+}
+function gcdChangeHTML(from,to){
+ if(from===to)return deltaHTML(to.toFixed(2)+'（＝）',0);
+ const d=to-from;return deltaHTML(from.toFixed(2)+' → '+to.toFixed(2)+'（'+(d<0?'−':'+')+Math.abs(d).toFixed(2)+'）',d<0?1:-1);
+}
+function routeDamageHTML(start,end){
+ const hit=routePct(end.score,start.score),hitHTML=deltaHTML('單擊傷害 '+routeSigned(hit),pctSign(hit));
+ if(start.gcd===end.gcd)return hitHTML;
+ const speed=routePct(start.gcd,end.gcd);
+ return hitHTML+'・'+deltaHTML('出手速度 '+routeSigned(speed),pctSign(speed));
+}
 function routeDamageText(start,end){
  const hit='單擊傷害 '+routeSigned(routePct(end.score,start.score));
  return start.gcd!==end.gcd?hit+'・出手速度 '+routeSigned(routePct(start.gcd,end.gcd)):hit;
 }
 function routeLevelTag(level){return '<span class="route-level" data-level="'+level+'">'+routeLevelNames[level]+'</span>'}
-function routeSummaryText(bundle){
+function routeSummaryText(bundle,html=false){
  const r=bundle.main,target=replacementTargetGcd().toFixed(2);
  if(r.error)return r.error;
  if(!r.reached){
@@ -3893,12 +3956,13 @@ function routeSummaryText(bundle){
  for(const s of core)if(!s.swap){const before=r.pieces0?.[s.k]?.melds||[];s.edit.melds.forEach((id,i)=>{if(id&&Number(before[i]||0)!==Number(id)){const n=labels[stones[id][0]]+'石';stoneCount.set(n,(stoneCount.get(n)||0)+1);}});}
  const parts=[...(core.some(s=>s.relic&&!s.swap)?['改光武配點']:[]),...core.filter(s=>s.swap).map(s=>'換'+s.k),...[...stoneCount].map(([n,c])=>'換 '+c+' 顆'+n)].join('＋')||'選做步驟';
  const level=r.maxLevel<=1?'都容易取得':'最難：'+routeLevelNames[r.maxLevel];
+ if(html)return esc((r.start.gcd===r.target?'同速度可再提高：':'最佳路線：')+parts+'・')+routeDamageHTML(r.start,r.metrics)+esc('・'+level);
  return (r.start.gcd===r.target?'同速度可再提高：':'最佳路線：')+parts+'・'+routeDamageText(r.start,r.metrics)+'・'+level;
 }
 function drawRouteSummary(){
  const host=document.querySelector('#gcdRouteSummary');if(!host)return;
  const ticket=++routeSummaryTicket,key=routeKey();
- if(routeCache?.key===key){host.textContent=routeSummaryText(routeCache);routeMarksDrawn=routeMarksSig();return;}
+ if(routeCache?.key===key){host.innerHTML=routeSummaryHTML(routeCache);routeMarksDrawn=routeMarksSig();return;}
  routeMarksDrawn='none';
  host.textContent='正在算路線…';
  // Wait for the page to settle (typing, clicking through melds) before searching.
@@ -3906,19 +3970,29 @@ function drawRouteSummary(){
   if(ticket!==routeSummaryTicket)return;
   routeRun(routeBundleGen(),()=>ticket!==routeSummaryTicket||routeKey()!==key).then(b=>{
    const now=document.querySelector('#gcdRouteSummary');
-   if(ticket===routeSummaryTicket&&now){now.textContent=routeSummaryText(b);refreshRouteMarks();}
+   if(ticket===routeSummaryTicket&&now){now.innerHTML=routeSummaryHTML(b);refreshRouteMarks();}
   },e=>{console.error(e);const now=document.querySelector('#gcdRouteSummary');if(now)now.textContent='這次沒算出路線，裝備沒有更動。'});
  },350);
+}
+function routeSummaryHTML(bundle){
+ const r=bundle.main;
+ return r.error||!r.reached||!r.steps.length?esc(routeSummaryText(bundle)):routeSummaryText(bundle,true);
 }
 function routeChosen(bundle){
  const alts=bundle.alts||[];
  if(!bundle.main.reached&&bundle.main.closest)return bundle.main.closest;
  return routeChoice&&alts[routeChoice-1]?alts[routeChoice-1].route:bundle.main;
 }
+function routeStepWhat(s){
+ const g=s.edit?.gear,stonesHTML=routeStoneHTML(s.meldsBefore||[],s.edit?.melds||[]);
+ if(s.swap)return {head:esc(s.k)+'・換裝',body:suggGearHTML(g)+stonesHTML,source:itemRoute(g).short};
+ if(s.relicText)return {head:esc(s.k)+'・改光武配點',body:suggGearHTML(g)+'<small class="sugg-note">'+esc(s.relicText)+'</small>',source:''};
+ return {head:esc(s.k)+'・換魔晶石',body:suggGearHTML(g)+stonesHTML,source:'魔晶石・市場'};
+}
 function routeStepHTML(s,i,start){
- const ex=s.relic?'先不要':'拿不到';
- return '<li class="route-step'+(s.optional?' optional':'')+'"><span class="route-no" aria-hidden="true">'+(s.optional?'＋':i+1)+'</span><div><b>'+esc(s.title)+(s.optional?'（選做，不影響 GCD）':'')+'</b>'+
-  '<small>'+routeLevelTag(s.level)+' '+esc(s.detail)+'</small><small class="route-after">→ '+s.after.gcd.toFixed(2)+'・單擊 '+routeSigned(routePct(s.after.score,start.score))+'</small></div>'+
+ const ex=s.relic?'先不要':'拿不到',w=routeStepWhat(s),hit=routePct(s.after.score,start.score);
+ return '<li class="route-step'+(s.optional?' optional':'')+'"><span class="route-no" aria-hidden="true">'+(s.optional?'＋':i+1)+'</span><div><b>'+w.head+(s.optional?'（選做，不影響 GCD）':'')+'</b>'+
+  '<div class="sugg-what">'+w.body+'</div><small>'+routeLevelTag(s.level)+(w.source?' '+esc(w.source):'')+'</small><small class="route-after">→ GCD '+gcdChangeHTML(start.gcd,s.after.gcd)+'・'+deltaHTML('單擊 '+routeSigned(hit),pctSign(hit))+'</small></div>'+
   '<button type="button" class="gear-mini" data-route-exclude="'+esc(s.key)+'" aria-label="'+esc(s.title)+'：'+ex+'">'+ex+'</button></li>';
 }
 function routeExcludedName(key){
@@ -3938,9 +4012,10 @@ function routeAltsHTML(bundle){
  if(!rows.length)return '<section class="route-alts" id="routeAlts"><h3>其他做得到的路線</h3><p class="hint">換別的取得方式，結果都跟最佳路線一樣。</p></section>';
  return '<section class="route-alts" id="routeAlts"><h3>其他做得到的路線</h3><ul>'+rows.map(a=>{
   const diff=routePct(a.route.metrics.score,main.metrics.score);
-  const vs=a.i?'・單擊比最佳'+(Math.abs(diff)<.005?'相同':(diff>0?'多 ':'少 ')+Math.abs(diff).toFixed(2)+'%')+(a.harder&&diff>0?'（不到 '+(ROUTE_EASY*100).toFixed(1)+'%，所以預設推上面那條）':''):'';
-  return '<li><div><b>'+esc(a.name)+'</b> '+routeLevelTag(a.route.maxLevel)+'<small>'+a.route.metrics.gcd.toFixed(2)+'・'+routeDamageText(a.route.start,a.route.metrics)+esc(vs)+'</small>'+
-   '<small>'+esc(a.route.steps.map(s=>s.title).join('、')||'不用改')+'</small></div><button type="button" class="gear-mini" data-route-choose="'+a.i+'" aria-label="改用：'+esc(a.name)+'">改用這條</button></li>';
+  const vs=a.i?'・'+deltaHTML('單擊比最佳'+(Math.abs(diff)<.005?'相同':' '+routeSigned(diff)),Math.abs(diff)<.005?0:Math.sign(diff))+(a.harder&&diff>0?esc('（不到 '+(ROUTE_EASY*100).toFixed(1)+'%，所以預設推上面那條）'):''):'';
+  const steps=a.route.steps.map(s=>{const w=routeStepWhat(s);return '<li><small class="sugg-slot">'+w.head+'</small>'+w.body+'</li>';}).join('');
+  return '<li><div><b>'+esc(a.name)+'</b> '+routeLevelTag(a.route.maxLevel)+'<small>GCD '+gcdChangeHTML(a.route.start.gcd,a.route.metrics.gcd)+'・'+routeDamageHTML(a.route.start,a.route.metrics)+vs+'</small>'+
+   (steps?'<ul class="route-alt-steps">'+steps+'</ul>':'<small>不用改</small>')+'</div><button type="button" class="gear-mini" data-route-choose="'+a.i+'" aria-label="改用：'+esc(a.name)+'">改用這條</button></li>';
  }).join('')+'</ul></section>';
 }
 function gcdRoutePanel(bundle=routeCache){
@@ -3967,11 +4042,21 @@ function routeNeedText(r){
  }
  return [...gear,...[...stonesBy].map(([n,c])=>n+' ×'+c)].join('、');
 }
+function routeNeedHTML(r){
+ const gear=[],stonesBy=new Map();
+ for(const s of r.steps){
+  if(s.swap)gear.push('<li>'+suggGearHTML(s.edit.gear,' <small class="sugg-source">'+esc(itemRoute(s.edit.gear).short)+'</small>')+'</li>');
+  const before=s.swap?[]:(r.pieces0?.[s.k]?.melds||plan.pieces[s.k]?.melds||[]);
+  s.edit.melds.forEach((id,i)=>{if(id&&Number(before[i]||0)!==Number(id)&&stones[id]){const k=stones[id][0];stonesBy.set(k,(stonesBy.get(k)||0)+1);}});
+ }
+ const stoneRow=stonesBy.size?'<li class="sugg-stones">'+[...stonesBy].map(([k,n])=>suggStoneHTML(k,n)).join('')+'</li>':'';
+ return gear.length||stoneRow?'<ul class="route-need">'+gear.join('')+stoneRow+'</ul>':'';
+}
 function routeCardHTML(r,name='',canApply=true){
- const need=routeNeedText(r);
+ const need=routeNeedHTML(r);
  const met=r.start.gcd===r.target;
- const head='<section class="route-box" tabindex="-1"><dl class="route-head"><div><dt>GCD</dt><dd>'+r.start.gcd.toFixed(2)+' → '+r.metrics.gcd.toFixed(2)+'</dd></div><div><dt>目前 → 配好後</dt><dd>'+routeDamageText(r.start,r.metrics)+'</dd></div></dl>'+
-  (need?'<p><small>要拿的東西</small> '+esc(need)+'</p>':'')+(name?'<p><small>路線</small> '+esc(name)+'</p>':'')+'</section>';
+ const head='<section class="route-box" tabindex="-1"><dl class="route-head"><div><dt>GCD</dt><dd>'+gcdChangeHTML(r.start.gcd,r.metrics.gcd)+'</dd></div><div><dt>目前 → 配好後</dt><dd>'+routeDamageHTML(r.start,r.metrics)+'</dd></div></dl>'+
+  (need?'<div class="route-need-box"><small>要拿的東西</small>'+need+'</div>':'')+(name?'<p><small>路線</small> '+esc(name)+'</p>':'')+'</section>';
  if(!r.steps.length)return head+'<p>'+(met?'目前配法已是這個速度下單擊最高的。':'不用改。')+'</p>';
  const note=r.metrics.gcd<r.start.gcd?'<p class="hint">加'+esc(labels.s)+'，單擊傷害本來就會下降；這是目標速度下單擊最高的配法。</p>':'';
  return head+note+'<h3>照順序做</h3><ol class="route-steps">'+r.steps.map((s,i)=>routeStepHTML(s,i,r.start)).join('')+'</ol>'+
@@ -4039,7 +4124,7 @@ function plannedMeldsByHole(gear,ids){
   const calc=gear.il>dutyCap()?null:meldInfo(gear,ids);
   const rows=ids.map((id,i)=>{
    const z=stones[id];if(!z)return '';
-   return '<span class="check-hole'+(i>=raw[0]?' extra':'')+'"><small>'+(i>=raw[0]?'禁斷':'安全')+(i+1)+'</small> '+esc(gcdGemName(id))+
+   return '<span class="check-hole'+(i>=raw[0]?' extra':'')+'"><small>'+(i>=raw[0]?'禁斷':'安全')+(i+1)+'</small> '+(z[1]>0?'<span class="meld-pearl '+stoneMark(z[0])+'" aria-hidden="true"></span>':'')+esc(gcdGemName(id))+
     (calc&&calc.applied[i]!==z[1]?' <small>實加 '+(calc.applied[i]||0)+'</small>':'')+'</span>';
   }).join('');
   return '<div class="check-holes">'+rows+'</div>';
@@ -4049,7 +4134,7 @@ function plannedMeldsByHole(gear,ids){
  const lines=Array.from({length:Math.max(a.length,b.length)},(_,i)=>{
   if(Number(a[i]||0)===Number(b[i]||0))return '';
   const type=i>=(meldData[before.gear.id]?.[0]||0)?'禁斷':'安全洞';
-  return '<span class="check-hole'+(type==='禁斷'?' extra':'')+'"><small>'+type+(i+1)+'</small> <span class="check-before">'+esc(gcdGemName(a[i]))+'</span> <b aria-label="改成">→</b> <strong>'+esc(gcdGemName(b[i]))+'</strong></span>';
+  return '<span class="check-hole'+(type==='禁斷'?' extra':'')+'"><small>'+type+(i+1)+'</small> <span class="check-before">'+esc(gcdGemName(a[i]))+'</span> <b aria-label="改成">→</b> <strong>'+(stones[b[i]]?.[1]>0?'<span class="meld-pearl '+stoneMark(stones[b[i]][0])+'" aria-hidden="true"></span>':'')+esc(gcdGemName(b[i]))+'</strong></span>';
  }).filter(Boolean);
  return lines.length?'<div class="gcd-meld-diff">'+lines.join('')+'</div>':'';
 }
@@ -4421,8 +4506,8 @@ function emptySlotOptionsHTML(k){
  const rows=emptySlotOptions(k),top=rows.filter(o=>!o.more),more=rows.filter(o=>o.more);
  const render=o=>{
   const g=o.g,stats=['w','d','c','t','h','n','s','p'].filter(a=>o.sync[a]).map(a=>'<span class="swap-stat">'+labels[a]+' '+fmt(o.sync[a])+'</span>').join('');
-  return '<li class="upgrade-row"><div class="upgrade-head">'+gearIcon(g)+'<div class="upgrade-name">'+gearSourceTag(g)+'<b>'+esc(g.n)+'</b> <small>i'+g.il+'</small></div><div class="upgrade-actions">'+itemInfoLink(g)+'<button type="button" class="try-swap" data-fill-suggestion="'+g.id+'">放入</button></div></div>'+
-   '<div class="upgrade-metrics"><b>'+esc(o.label)+'</b>'+(o.gcd!==null?'<small class="'+(o.distance?'piece-delta-shift':'piece-delta-met')+'">GCD '+o.gcd.toFixed(2)+'</small>':'')+stats+'</div>'+
+  return '<li class="upgrade-row"><div class="upgrade-head">'+gearIcon(g)+'<div class="upgrade-name">'+gearSourceTag(g)+'<b>'+esc(g.n)+'</b> <small class="sugg-ilvl">'+esc(suggIlvl(g))+'</small></div><div class="upgrade-actions">'+itemInfoLink(g)+'<button type="button" class="try-swap" data-fill-suggestion="'+g.id+'">放入</button></div></div>'+
+   '<div class="upgrade-metrics"><b class="'+(/^[+]/.test(o.label)?'delta-good':/^−/.test(o.label)?'delta-bad':'delta-flat')+'">'+esc(o.label)+'</b>'+(o.gcd!==null?'<small class="delta-flat">GCD '+o.gcd.toFixed(2)+'</small>':'')+stats+'</div>'+
    '<div class="upgrade-meta">'+upgradeRouteHTML(o)+conciseEffectiveMelds(g,o.melds)+'</div></li>';
  };
  return '<details open class="gear-upgrades empty-slot-options"><summary>這格穿什麼？</summary>'+upgradeFilterUI()+
