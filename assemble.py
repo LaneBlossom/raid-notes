@@ -365,12 +365,15 @@ _LOGO=('<style>.gn-logo i,.logo>i{width:48px!important;height:34px!important;tra
        '@media (prefers-color-scheme:dark){html:not([data-theme]) .gn-logo i,html:not([data-theme]) .logo>i{filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}}</style>')
 _TOPNAV='<style>'+Path(W+'nav_shared.css').read_text(encoding='utf8')+'</style>'
 import glob as _g
-for _f in _g.glob(R+'*.html'):
-    _t=open(_f,encoding='utf8').read()
-    if 'img/brand/favicon' in _t: continue
-    _t=re.sub(r'(<head[^>]*>)',lambda m_:m_.group(1)+_BR,_t,count=1)
-    _t=_t.replace('</head>',_LOGO+_TOPNAV+'</head>',1) if '</head>' in _t else _LOGO+_t
-    open(_f,'w',encoding='utf8').write(_t)
+def _brand_pages():
+    for _f in _g.glob(R+'*.html'):
+        _t=open(_f,encoding='utf8').read()
+        if 'img/brand/favicon' in _t: continue
+        _nav='' if 'rn-dock-ready > :is' in _t else _TOPNAV
+        _t=re.sub(r'(<head[^>]*>)',lambda m_:m_.group(1)+_BR,_t,count=1)
+        _t=_t.replace('</head>',_LOGO+_nav+'</head>',1) if '</head>' in _t else _LOGO+_t
+        open(_f,'w',encoding='utf8').write(_t)
+_brand_pages()
 
 # Raid Notes shared design assets and designated visual roles (not a deployment step).
 for asset in ('guides.html','rn-first-visit.js','rn-guides.css'):
@@ -378,6 +381,7 @@ for asset in ('guides.html','rn-first-visit.js','rn-guides.css'):
 
 import rn_ui
 rn_ui.install(Path(W), Path(R))
+_brand_pages()  # rn_ui 產生的頁（時間軸筆記、我的筆記、回報）也要有全站 logo 與網站圖示
 
 # Keep only the generic Extreme blank timeline and the guide in public navigation.
 def hide_necron_public_link(h):

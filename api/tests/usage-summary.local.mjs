@@ -6,7 +6,7 @@ import {createServer} from 'node:http';
 import {resolve,extname,sep} from 'node:path';
 import worker from '../worker.js';
 const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON');
-for(const f of ['../schema.sql','../migrations/011_note_shares.sql','../migrations/012_usage_summary.sql','../migrations/013_usage_insights_feedback.sql','../migrations/014_usage_audience.sql','../migrations/015_feedback_origin.sql'])sql.exec(readFileSync(new URL(f,import.meta.url),'utf8'));
+sql.exec(readFileSync(new URL('../schema.sql',import.meta.url),'utf8')); // schema.sql 已含全部 migrations（tools/d1_schema.py 產生）
 const op=(query,params)=>{const ps=sql.prepare(query);return {first:async()=>ps.get(...params)??null,all:async()=>({results:ps.all(...params)}),run:async()=>({meta:{changes:Number(ps.run(...params).changes)}}),_run:()=>({meta:{changes:Number(ps.run(...params).changes)}})}};
 const DB={prepare(q){return {...op(q,[]),bind:(...params)=>op(q,params)}},async batch(ps){sql.exec('BEGIN');try{const res=ps.map(p=>p._run());sql.exec('COMMIT');return res;}catch(e){sql.exec('ROLLBACK');throw e}}};
 const env={DB,RN_ANALYTICS_SETUP:'only-for-automated-synthetic-tests'};

@@ -55,3 +55,17 @@ Source: build-src@<完整 SHA>
 1. build-src 改動 commit、`python tools/check.py` 全過、push 到 build-src（CI 會再跑一次）。
 2. `python tools/build_site.py ../raid-notes --release`（`../raid-notes` 是 main 的 clone）。
 3. 在 main 的資料夾 commit（帶 `Source:` 行），版主同意後 push。
+
+## D1 資料表（schema.sql 和 migrations）
+
+- 正式 D1 的實際來源是 `api/migrations/NNN_*.sql`，依編號套用。
+- `api/schema-baseline.sql`：遷移 001 開始前的資料表（取自 2cf2e09），凍結不改。
+- `api/schema.sql`：**自動產生**＝基礎表依序套完全部 migrations 的結果，給本機測試和全新建庫用。不要手改，也不要對正式 D1 執行。
+- 改資料表的步驟：新增下一個編號的 migration → `python tools/d1_schema.py --write` → `python tools/check.py`。
+- `tools/check.py` 會自動比對；忘了重新產生、手改 schema.sql、遷移編號跳號或重複，都會失敗。
+- 比對只在記憶體裡的 SQLite 跑，不碰本機或正式 D1。比對的是 SQLite 存下的完整建表語句（含 CHECK、預設值、欄位順序、索引、檢視、觸發器）。
+
+## 組裝後的全站檢查
+
+- 每個輸出 HTML 都要有網站圖示（`img/brand/favicon`）和全站 logo（`img/brand/rn-logo.png`），少一頁就失敗。
+- 2026-12-17 曾因注入步驟早於 `rn_ui.install`，漏掉 6 頁；`google-privacy.html` 因為原始檔沒有 `<head>` 只拿到 logo、沒拿到網站圖示。

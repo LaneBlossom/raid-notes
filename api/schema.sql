@@ -1,4 +1,7 @@
--- Raid Notes 團練喬時間：Cloudflare D1 資料表
+-- 自動產生，不要手改：python tools/d1_schema.py --write
+-- 內容＝api/schema-baseline.sql 依序套用 api/migrations/001～015 的結果（正式 D1 的實際來源是 migrations）。
+-- 用途：本機測試、全新建庫。正式 D1 只套用還沒跑過的 migration，不要對正式 D1 執行這個檔。
+
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
   code_hash TEXT UNIQUE NOT NULL,   -- 同步碼的 SHA-256（不存明碼）
@@ -7,9 +10,9 @@ CREATE TABLE IF NOT EXISTS users (
   weekly TEXT NOT NULL DEFAULT '{}',-- 每週固定時段
   ov TEXT NOT NULL DEFAULT '{}',    -- 單日請假／改時間
   created INTEGER NOT NULL,
-  seen INTEGER NOT NULL,
-  raid_status TEXT NOT NULL DEFAULT '{}'
-);
+  seen INTEGER NOT NULL
+, raid_status TEXT NOT NULL DEFAULT '{}');
+
 CREATE TABLE IF NOT EXISTS teams (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
@@ -22,6 +25,7 @@ CREATE TABLE IF NOT EXISTS teams (
   deps TEXT NOT NULL DEFAULT '[]',  -- 副團長 [uid]（可以確定團練時間）
   created INTEGER NOT NULL
 );
+
 CREATE TABLE IF NOT EXISTS members (
   team_id TEXT NOT NULL,
   user_id TEXT NOT NULL,
@@ -29,42 +33,108 @@ CREATE TABLE IF NOT EXISTS members (
   job TEXT NOT NULL DEFAULT '',
   ign TEXT NOT NULL DEFAULT '',
   covers TEXT NOT NULL DEFAULT '[]',-- 替補可以補的位置
-  team_avail TEXT NOT NULL DEFAULT '{}', -- 個別固定團時段
-  joined INTEGER NOT NULL,
+  joined INTEGER NOT NULL, team_avail TEXT NOT NULL DEFAULT '{}',
   PRIMARY KEY (team_id, user_id)
 );
+
 CREATE INDEX IF NOT EXISTS members_user ON members(user_id);
+
 CREATE TABLE IF NOT EXISTS fails (  -- 同步碼輸錯次數（防亂試）
   ip TEXT PRIMARY KEY,
   n INTEGER NOT NULL,
   t INTEGER NOT NULL
 );
--- 新增揪團表，不修改既有團練、個人設定或同步碼。
+
 CREATE TABLE IF NOT EXISTS pool_groups (
   id TEXT PRIMARY KEY, name TEXT NOT NULL, code TEXT UNIQUE NOT NULL,
   owner TEXT NOT NULL REFERENCES users(id), settings TEXT NOT NULL DEFAULT '{}',
   webhook TEXT NOT NULL DEFAULT '', ping_at INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL
 );
+
 CREATE TABLE IF NOT EXISTS pool_members (
   gid TEXT NOT NULL REFERENCES pool_groups(id), uid TEXT NOT NULL REFERENCES users(id),
   prefs TEXT NOT NULL DEFAULT '{}', joined INTEGER NOT NULL,
   PRIMARY KEY(gid, uid)
 );
+
 CREATE INDEX IF NOT EXISTS pool_members_uid ON pool_members(uid);
+
 CREATE TABLE IF NOT EXISTS pool_progress (
   uid TEXT PRIMARY KEY REFERENCES users(id), data TEXT NOT NULL DEFAULT '{}'
 );
+
 CREATE TABLE IF NOT EXISTS pool_sessions (
   id TEXT PRIMARY KEY, gid TEXT NOT NULL REFERENCES pool_groups(id),
   day TEXT NOT NULL, start INTEGER NOT NULL, raid TEXT NOT NULL, by_uid TEXT NOT NULL REFERENCES users(id),
   lineup TEXT NOT NULL, yes TEXT NOT NULL DEFAULT '[]', no TEXT NOT NULL DEFAULT '[]',
-  state TEXT NOT NULL DEFAULT 'lock', revision INTEGER NOT NULL DEFAULT 1, started_at INTEGER,
-  duration INTEGER NOT NULL DEFAULT 120 CHECK(duration IN (30,60,90,120))
-);
+  state TEXT NOT NULL DEFAULT 'lock', revision INTEGER NOT NULL DEFAULT 1
+, started_at INTEGER, duration INTEGER NOT NULL DEFAULT 120 CHECK(duration IN (30,60,90,120)));
+
 CREATE INDEX IF NOT EXISTS pool_sessions_gid_day ON pool_sessions(gid,day);
+
 CREATE INDEX IF NOT EXISTS pool_sessions_active_day ON pool_sessions(state,day);
 
--- 單一 SQL 寫入內檢查：避免兩個瀏覽器同時定案時重疊。
+CREATE TABLE IF NOT EXISTS discord_link_states (
+  uid TEXT PRIMARY KEY REFERENCES users(id),
+  state_hash TEXT NOT NULL,
+  proof_hash TEXT NOT NULL,
+  expires INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS discord_link_expiry ON discord_link_states(expires);
+
+CREATE TABLE IF NOT EXISTS pool_fill_requests (
+  sid TEXT NOT NULL REFERENCES pool_sessions(id),
+  uid TEXT NOT NULL REFERENCES users(id),
+  slot INTEGER NOT NULL CHECK(slot BETWEEN 0 AND 7),
+  job TEXT NOT NULL,
+  created INTEGER NOT NULL,
+  PRIMARY KEY (sid, uid)
+);
+
+CREATE TABLE IF NOT EXISTS team_loot_boards (
+  team_id TEXT NOT NULL REFERENCES teams(id),
+  tier TEXT NOT NULL CHECK(tier IN ('m1','m5','m9')),
+  revision INTEGER NOT NULL DEFAULT 1,
+  entries TEXT NOT NULL DEFAULT '[]',
+  PRIMARY KEY(team_id,tier)
+);
+
+CREATE TABLE IF NOT EXISTS rn_google_links(
+  uid TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, sub TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS rn_google_sessions(
+  hash TEXT PRIMARY KEY, uid TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, sub TEXT NOT NULL, expires INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS rn_google_sessions_uid ON rn_google_sessions(uid);
+
+CREATE INDEX IF NOT EXISTS rn_google_sessions_exp ON rn_google_sessions(expires);
+
+CREATE TABLE IF NOT EXISTS rn_google_states(
+  hash TEXT PRIMARY KEY, uid TEXT NOT NULL, challenge TEXT NOT NULL, nonce TEXT NOT NULL, expires INTEGER NOT NULL, ip TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS rn_google_states_exp ON rn_google_states(expires);
+
+CREATE INDEX IF NOT EXISTS rn_google_states_ip ON rn_google_states(ip);
+
+CREATE TABLE IF NOT EXISTS team_savage_plan(
+  team_id TEXT PRIMARY KEY REFERENCES teams(id) ON DELETE CASCADE,
+  tier TEXT NOT NULL CHECK(tier IN ('m1','m5','m9')),
+  progress TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS personal_notes (
+  uid TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  note_key TEXT NOT NULL,
+  rev INTEGER NOT NULL CHECK(rev > 0),
+  payload TEXT,
+  updated INTEGER NOT NULL,
+  PRIMARY KEY (uid, note_key)
+);
+
 CREATE VIEW IF NOT EXISTS pool_bookings AS
   SELECT s.id,s.gid,date(s.day) AS day,julianday(s.day)*1440+s.start AS start_min,julianday(s.day)*1440+s.start+s.duration AS end_min,
     json_extract(x.value,'$.uid') AS uid
@@ -92,6 +162,7 @@ WHEN NEW.state='lock' BEGIN
       AND (julianday(json_extract(c.value,'$.date'))-julianday(NEW.day))*1440+json_extract(c.value,'$.to') > NEW.start
  ) THEN RAISE(ABORT,'pool_time_conflict') END;
 END;
+
 CREATE TRIGGER IF NOT EXISTS pool_sessions_update_guard BEFORE UPDATE OF lineup ON pool_sessions
 WHEN NEW.state='lock' BEGIN
  SELECT CASE WHEN EXISTS(
@@ -109,61 +180,63 @@ WHEN NEW.state='lock' BEGIN
       AND (julianday(json_extract(c.value,'$.date'))-julianday(NEW.day))*1440+json_extract(c.value,'$.to') > NEW.start
  ) THEN RAISE(ABORT,'pool_time_conflict') END;
 END;
--- OAuth 連結一次用狀態，只保存雜湊，不保存 Discord token。
-CREATE TABLE IF NOT EXISTS discord_link_states (
-  uid TEXT PRIMARY KEY REFERENCES users(id),
-  state_hash TEXT NOT NULL,
-  proof_hash TEXT NOT NULL,
-  expires INTEGER NOT NULL
-);
-CREATE INDEX IF NOT EXISTS discord_link_expiry ON discord_link_states(expires);
 
--- Pending applications to fill a single open place in a party session.
-CREATE TABLE IF NOT EXISTS pool_fill_requests (
-  sid TEXT NOT NULL REFERENCES pool_sessions(id),
-  uid TEXT NOT NULL REFERENCES users(id),
-  slot INTEGER NOT NULL CHECK(slot BETWEEN 0 AND 7),
-  job TEXT NOT NULL,
-  created INTEGER NOT NULL,
-  PRIMARY KEY (sid, uid)
+CREATE TABLE IF NOT EXISTS note_shares (
+  id TEXT PRIMARY KEY, publisher TEXT NOT NULL, author TEXT NOT NULL, origin_uuid TEXT NOT NULL,
+  revised_by TEXT, title TEXT NOT NULL, duty TEXT NOT NULL, team_id TEXT, timeline TEXT NOT NULL,
+  created INTEGER NOT NULL, revoked INTEGER
 );
 
--- One versioned loot board per fixed team and Savage tier.
-CREATE TABLE IF NOT EXISTS team_loot_boards (
-  team_id TEXT NOT NULL REFERENCES teams(id),
-  tier TEXT NOT NULL CHECK(tier IN ('m1','m5','m9')),
-  revision INTEGER NOT NULL DEFAULT 1,
-  entries TEXT NOT NULL DEFAULT '[]',
-  PRIMARY KEY(team_id,tier)
+CREATE INDEX IF NOT EXISTS note_shares_publisher_active ON note_shares(publisher, revoked);
+
+CREATE TABLE IF NOT EXISTS note_share_images (
+  share_id TEXT NOT NULL REFERENCES note_shares(id), row_key TEXT NOT NULL, ordinal INTEGER NOT NULL,
+  content TEXT NOT NULL, PRIMARY KEY(share_id, row_key, ordinal)
 );
 
--- Optional Google account link: no emails, photos, Google tokens or passwords.
-CREATE TABLE IF NOT EXISTS rn_google_links(
-  uid TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, sub TEXT NOT NULL UNIQUE
-);
-CREATE TABLE IF NOT EXISTS rn_google_sessions(
-  hash TEXT PRIMARY KEY, uid TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, sub TEXT NOT NULL, expires INTEGER NOT NULL
-);
-CREATE INDEX IF NOT EXISTS rn_google_sessions_uid ON rn_google_sessions(uid);
-CREATE INDEX IF NOT EXISTS rn_google_sessions_exp ON rn_google_sessions(expires);
-CREATE TABLE IF NOT EXISTS rn_google_states(
-  hash TEXT PRIMARY KEY, uid TEXT NOT NULL, challenge TEXT NOT NULL, nonce TEXT NOT NULL, expires INTEGER NOT NULL, ip TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS rn_google_states_exp ON rn_google_states(expires);
-CREATE INDEX IF NOT EXISTS rn_google_states_ip ON rn_google_states(ip);
-
--- Fixed-team Savage series and current progression; legacy raid remains populated.
-CREATE TABLE IF NOT EXISTS team_savage_plan(
-  team_id TEXT PRIMARY KEY REFERENCES teams(id) ON DELETE CASCADE,
-  tier TEXT NOT NULL CHECK(tier IN ('m1','m5','m9')),
-  progress TEXT NOT NULL
+CREATE TABLE IF NOT EXISTS saved_note_shares (
+  id TEXT PRIMARY KEY, uid TEXT NOT NULL, share_id TEXT NOT NULL REFERENCES note_shares(id),
+  title TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL, UNIQUE(uid, share_id)
 );
 
-CREATE TABLE IF NOT EXISTS personal_notes (
-  uid TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  note_key TEXT NOT NULL,
-  rev INTEGER NOT NULL CHECK(rev > 0),
-  payload TEXT,
-  updated INTEGER NOT NULL,
-  PRIMARY KEY (uid, note_key)
+CREATE INDEX IF NOT EXISTS saved_note_shares_uid ON saved_note_shares(uid, updated DESC);
+
+CREATE TABLE IF NOT EXISTS saved_note_annotations (
+  saved_id TEXT NOT NULL REFERENCES saved_note_shares(id), row_key TEXT NOT NULL,
+  value TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY(saved_id, row_key)
 );
+
+CREATE TABLE IF NOT EXISTS rn_analytics_admins (
+ singleton INTEGER PRIMARY KEY CHECK(singleton=1), uid TEXT NOT NULL, created INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS rn_usage_daily (
+ day TEXT NOT NULL, feature TEXT NOT NULL, page_id TEXT NOT NULL, browser_day TEXT NOT NULL,
+ seconds INTEGER NOT NULL DEFAULT 0, errors INTEGER NOT NULL DEFAULT 0, error_mask INTEGER NOT NULL DEFAULT 0, audience TEXT NOT NULL DEFAULT 'unknown'
+  CHECK (audience IN ('guest', 'signed_in', 'unknown')),
+ PRIMARY KEY(day, feature, page_id)
+);
+
+CREATE INDEX IF NOT EXISTS rn_usage_daily_day_browser ON rn_usage_daily(day,browser_day);
+
+CREATE TABLE IF NOT EXISTS rn_usage_hourly(
+ period TEXT NOT NULL, feature TEXT NOT NULL, page_id TEXT NOT NULL, browser_day TEXT NOT NULL,
+ seconds INTEGER NOT NULL, errors INTEGER NOT NULL, audience TEXT NOT NULL DEFAULT 'unknown'
+  CHECK (audience IN ('guest', 'signed_in', 'unknown')), PRIMARY KEY(period,feature,page_id)
+);
+
+CREATE TABLE IF NOT EXISTS rn_usage_flows(
+ day TEXT NOT NULL, flow TEXT NOT NULL, page_id TEXT NOT NULL,
+ started INTEGER NOT NULL DEFAULT 0, done INTEGER NOT NULL DEFAULT 0, failed INTEGER NOT NULL DEFAULT 0,
+ PRIMARY KEY(day,flow,page_id)
+);
+
+CREATE TABLE IF NOT EXISTS rn_feedback(
+ id TEXT PRIMARY KEY, day TEXT NOT NULL, browser TEXT NOT NULL, kind TEXT NOT NULL, feature TEXT NOT NULL,
+ title TEXT NOT NULL, detail TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'open',
+ created INTEGER NOT NULL,updated INTEGER NOT NULL
+, origin TEXT NOT NULL DEFAULT 'unknown' CHECK (origin IN ('guest','signed-in','unknown')), contact TEXT DEFAULT NULL);
+
+CREATE INDEX IF NOT EXISTS rn_feedback_throttle ON rn_feedback(day,browser);
+
+CREATE INDEX IF NOT EXISTS rn_feedback_new ON rn_feedback(status,updated DESC);

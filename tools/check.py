@@ -55,6 +55,26 @@ def run_tests(tests):
     return failed
 
 
+BRAND_MARKERS = ('img/brand/favicon', 'img/brand/rn-logo.png')
+
+
+def site_brand_problems(pages):
+    """每一頁都要有網站圖示和全站 logo；組裝步驟順序弄錯時，後產生的頁會漏掉（2026-12-17 曾漏 5 頁）。"""
+    return [p.name for p in pages if not all(m in p.read_text(encoding='utf-8', errors='replace') for m in BRAND_MARKERS)]
+
+
+def run_d1_schema():
+    import d1_schema
+    problems = d1_schema.check()
+    if problems:
+        print('  FAIL  api/schema.sql 和 migrations 不一致：')
+        for p in problems:
+            print('        ' + p)
+    else:
+        print('  PASS  api/schema.sql ＝ 基礎表＋全部 migrations')
+    return not problems
+
+
 def run_build(keep):
     import build_site
     out = Path(tempfile.mkdtemp(prefix='rn-check-'))
@@ -62,12 +82,17 @@ def run_build(keep):
     try:
         info = build_site.build(out, quiet=True)
         missing = [f for f in EXPECTED if not (out / f).is_file()]
-        pages = len(list(out.glob('*.html')))
-        print('  組裝完成 %.1fs，%d 個 HTML，來源 %s%s' % (time.time() - start, pages, info['source']['commit'][:9],
+        pages = sorted(out.glob('*.html'))
+        print('  組裝完成 %.1fs，%d 個 HTML，來源 %s%s' % (time.time() - start, len(pages), info['source']['commit'][:9],
                                                   '（有未提交改動）' if info['source']['dirty'] else ''))
         if missing:
             print('  FAIL  組裝輸出缺少：' + '、'.join(missing))
-        return not missing
+        unbranded = site_brand_problems(pages)
+        if unbranded:
+            print('  FAIL  沒有全站 logo 或網站圖示：' + '、'.join(unbranded))
+        else:
+            print('  PASS  %d 頁都有全站 logo 和網站圖示' % len(pages))
+        return not missing and not unbranded
     except SystemExit as e:
         print('  FAIL  ' + str(e))
         return False
@@ -86,12 +111,14 @@ def main():
     os.environ.setdefault('PYTHONIOENCODING', 'utf-8')
 
     tests, stale = collect()
+    print('== D1 資料表')
+    schema_ok = run_d1_schema()
     print('== Node 測試（%d 項）' % len(tests))
     failed = run_tests(tests)
     print('== 排除（%d 項）' % len(EXCLUDED))
     for t, why in EXCLUDED.items():
         print('  SKIP  %s：%s' % (t, why))
-    problems = []
+    problems = [] if schema_ok else ['api/schema.sql 和 migrations 不一致']
     if stale:
         problems.append('排除清單裡的檔案已不存在：' + '、'.join(stale))
     if not tests:
@@ -113,9 +140,9 @@ def main():
         print('失敗')
         sys.exit(1)
     if a.no_build:
-        print('部分完成：%d 項測試通過，沒有組裝' % len(tests))
+        print('部分完成：D1 資料表一致、%d 項測試通過，沒有組裝' % len(tests))
     else:
-        print('通過：%d 項測試、組裝一次；排除 %d 項（見上）' % (len(tests), len(EXCLUDED)))
+        print('通過：D1 資料表一致、%d 項測試、組裝一次（每頁 logo／網站圖示）；排除 %d 項（見上）' % (len(tests), len(EXCLUDED)))
 
 
 if __name__ == '__main__':
