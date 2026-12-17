@@ -119,3 +119,41 @@ html body:is(*,.rns-view) :is(.rn-timeline-tabs [role="tab"],.rns-catalog-filter
 
 /* 筆記頁浮出視窗（隊伍職業等）要蓋在置頂的頂欄上，標題才不會被遮住 */
 body > .pop{z-index:60}
+
+/* 原因說明＋下一步（12/18）：固定團、揪團沒有建議時段時共用。先說為什麼，再給一個對應的動作 */
+body .rn-why{margin:6px 0 2px;color:var(--rn-text);border-inline-start:3px solid var(--rn-warning);padding:2px 0 2px 10px;font-size:var(--rn-help-type);line-height:1.6}
+body :is(.sc,.pl) .rn-why button.lnk{all:unset;display:inline-block;cursor:pointer;margin-inline-start:4px;padding:4px 2px;color:var(--rn-focus);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+body :is(.sc,.pl) .rn-why button.lnk:hover{color:var(--rn-text)}
+body :is(.sc,.pl) .rn-why button.lnk:focus-visible{outline:2px solid var(--rn-focus);outline-offset:2px}
+
+/* 就地的「下一步」清單（12/18 取代逐步導覽）：第一次要做事的地方才出現，做完自動收起 */
+body .rn-next[hidden]{display:none!important}
+body .rn-next{border-inline-start:3px solid var(--rn-focus)}
+.rn-next-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin:0 0 6px}
+.rn-next-head h2{margin:0;font-size:var(--rn-section-type);line-height:1.35}
+.rn-next-count{color:var(--rn-muted);font-size:var(--rn-help-type);font-weight:650}
+body :is(.sc,.pl) .rn-next-head button.lnk{all:unset;cursor:pointer;margin-inline-start:auto;padding:8px 6px;color:var(--rn-muted);font-size:var(--rn-help-type);text-decoration:underline;text-underline-offset:3px}
+body :is(.sc,.pl) .rn-next-head button.lnk:hover{color:var(--rn-text)}
+body :is(.sc,.pl) .rn-next-head button.lnk:focus-visible{outline:2px solid var(--rn-focus);outline-offset:2px}
+.rn-next-steps{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.rn-next-steps>li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:8px 10px;border-radius:8px}
+.rn-next-steps>li.now{background:var(--rn-action-tint)}
+.rn-next-mark{box-sizing:border-box;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;border:2px solid var(--rn-border);color:var(--rn-muted);font-weight:800;font-size:13px}
+.rn-next-steps>li.now .rn-next-mark{border-color:var(--rn-focus);color:var(--rn-text)}
+.rn-next-steps>li.done .rn-next-mark{border-color:var(--rn-good);background:var(--rn-good);color:#fff}
+.rn-next-body b{display:block;line-height:1.4}
+.rn-next-steps>li.done .rn-next-body b{color:var(--rn-muted);font-weight:650}
+.rn-next-body p{margin:2px 0 0;color:var(--rn-muted);font-size:var(--rn-help-type);line-height:1.5}
+body :is(.sc,.pl) :is(#firstRun,.rn-next) .rn-next-steps>li>button{min-height:var(--rn-action-min);white-space:nowrap}
+@media(max-width:650px){
+ .rn-next-steps>li{grid-template-columns:28px minmax(0,1fr)}
+ body :is(.sc,.pl) :is(#firstRun,.rn-next) .rn-next-steps>li>button{grid-column:2;justify-self:start}
+}
+/* 觸控：清單裡的按鈕、收起、原因句後面的下一步都至少 44px 高 */
+@media(pointer:coarse){
+ body :is(.sc,.pl) :is(#firstRun,.rn-next) .rn-next-steps>li>button{min-height:var(--rn-action-hit)}
+ body :is(.sc,.pl) .rn-next-head button.lnk{min-height:var(--rn-action-hit);box-sizing:border-box;display:inline-flex;align-items:center}
+ body :is(.sc,.pl) .rn-why button.lnk{min-height:var(--rn-action-hit);display:inline-flex;align-items:center;vertical-align:middle}
+}
+.rn-vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0}
+.rn-vh:empty{display:none}

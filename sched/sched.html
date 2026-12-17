@@ -492,6 +492,7 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
     </div>
     <span class="me"><span id="cloudSt" class="cloudst" hidden></span><span id="meTag"></span></span>
   </div>
+  <section class="card rn-next" id="firstRun" aria-labelledby="firstRunTitle" hidden></section>
   <details class="card tpld" id="tplCard">
     <summary>
       <i class="ic ic-clock"></i>
@@ -1071,6 +1072,9 @@ function bestOfDay(d,minDuration=30,earliest=0){
 /* 沒有推薦時段時說原因：人數不夠，還是時間湊不起來 */
 function noSugWhy(scope){const t=team(),need=Math.min(6,comp().length),n=t.members.filter(m=>isSub(m)||comp().includes(m.slot)).length;
   return n<need?`這團目前 ${n} 人，至少要 ${need} 人同時有空才會推薦時段。把加入碼 ${t.code} 給團員就能加入。`:`${scope}沒有 ${need} 人以上同時有空的時段（推薦至少要 ${need} 人）。`}
+/* 沒有推薦時段時的下一步：人數不夠就給邀請連結。上方三步清單已經有同一顆按鈕時不重複 */
+function noSugNext(){const t=team(),need=Math.min(6,comp().length),n=t.members.filter(m=>isSub(m)||comp().includes(m.slot)).length;
+  return n<need&&$('#firstRun').hidden?` <button type="button" class="lnk" data-cpcode="${esc(t.code)}">複製邀請連結</button>`:''}
 const subTxt=b=>b.subs&&b.subs.length?'・'+b.subs.map(x=>`${x.slot} 由支援 ${nameOf(x.m)} 補`).join('、'):'';
 // Compare the actual start instant, including overnight slots and any display time zone.
 const confStarted=c=>TZ.instant(c.date,c.from)<=Date.now();
@@ -1089,6 +1093,29 @@ function suggest(weekStart,at=Date.now()){
 }
 
 /* ===== 畫面 ===== */
+/* 開始排第一場團練：團長在還沒確認過任何一場時看到；三步做完（確認第一場）自動收起，也可以手動收起，記在這台瀏覽器 */
+const firstRunKey=id=>'rn-team-first-run-hidden:'+id;
+function renderFirstRun(){
+  const box=$('#firstRun'),t=team();
+  let dismissed=false;try{dismissed=!!t&&localStorage.getItem(firstRunKey(db.cur))==='1'}catch(_){}
+  const show=!!t&&!listMode&&PAGE==='sched'&&canConf(t)&&!t.conf.length&&!dismissed&&view!=='loot';
+  box.hidden=!show;if(!show){box.innerHTML='';return}
+  const need=Math.min(6,comp().length),n=t.members.filter(m=>isSub(m)||comp().includes(m.slot)).length;
+  const timeDone=hasWeekly(ownTeamAvail().weekly??mine().weekly),teamDone=n>=need;
+  const steps=[
+    [timeDone,'填你在這團的每週時間',timeDone?'已填好。臨時有事時，點週表的日期只改那一天。':'填一次，之後每週都會自動帶入。',timeDone?'':'<button type="button" class="pri" data-first-run="time">填時間</button>'],
+    [teamDone,'讓團員加入',teamDone?`已有 ${n} 人，夠排團練了。`:`目前 ${n} 人，至少 ${need} 人才會推薦時段。把邀請連結貼到群組，團員點開、選好職位就加入了。`,teamDone?'':`<button type="button" data-cpcode="${esc(t.code)}">複製邀請連結</button>`],
+    [false,'確認第一場團練',timeDone&&teamDone?'下面「這週可以團練的時段」會列出推薦時段，挑一段按「調整並確認」。':'前兩步完成、大家填好時間後，下面會列出推薦時段。','']
+  ];
+  const done=steps.filter(s=>s[0]).length,cur=steps.findIndex(s=>!s[0]);
+  box.innerHTML=`<div class="rn-next-head"><h2 id="firstRunTitle">開始排第一場團練</h2><span class="rn-next-count">完成 ${done}／3</span><button type="button" class="lnk" data-first-run="hide">收起</button></div>`
+    +`<ol class="rn-next-steps">${steps.map(([ok,title,desc,act],i)=>`<li class="${ok?'done':i===cur?'now':''}"${i===cur?' aria-current="step"':''}><span class="rn-next-mark" aria-hidden="true">${ok?'✓':i+1}</span><div class="rn-next-body"><b>${title}</b><span class="rn-vh">${ok?'（已完成）':''}</span><p>${desc}</p></div>${act}</li>`).join('')}</ol>`;
+}
+$('#firstRun').addEventListener('click',e=>{
+  const b=e.target.closest('[data-first-run]');if(!b)return;
+  if(b.dataset.firstRun==='time'){openWeekly();return}
+  if(b.dataset.firstRun==='hide'){try{localStorage.setItem(firstRunKey(db.cur),'1')}catch(_){}renderFirstRun();if(view==='week')renderWeek();$('#tplCard > summary').focus({preventScroll:true});toast('已收起。之後一樣可以從「每週可玩時間」和加入碼旁的連結做這些事。',true)}
+});
 let listMode=PAGE!=='me'&&!/[#&]t=|fill|join=/.test(location.hash+location.search), view=PAGE==='me'?'me':'week', wkStart=resetWeek(twDate()), moCur=twDate(); moCur.setDate(1);
 const today=TZ.nowTaipei().date;
 
@@ -1147,7 +1174,7 @@ function renderWeek(){
       +rest.map(s=>{const full=s.n===s.total,sb=subs(s);
         return `<div class="sr"><div class="sr-d">${dayT(TZ.parseDay(TZ.at(s.date,s.from).date))}</div><div class="sr-t">${TZ.at(s.date,s.from).clock} – ${TZ.at(s.date,s.to).date===TZ.at(s.date,s.from).date?TZ.at(s.date,s.to).clock:'週'+WD[wdi(TZ.parseDay(TZ.at(s.date,s.to).date))]+' '+TZ.at(s.date,s.to).clock}</div><div class="sr-n"><span class="pill ${full?'ok':'warn'}">${s.n}/${s.total}${full?' 全員':''}</span> <span class="pill" title="${s.to-s.from} 分鐘">${(s.to-s.from)/STEP} 飯</span>${s.miss.length?`<span class="miss">缺 ${s.miss.join('、')}</span>`:''}${sb?`<span class="subs">支援 ${sb}</span>`:''}</div><div class="sr-a">${lead?`<button type="button" class="pri" data-conf="${s.date}|${s.from}|${s.to}" aria-label="調整並確認 ${esc(TZ.range(s.date,s.from,s.to))}">調整並確認</button>`:''}</div></div>`}).join('')+'</div>';
   }
-  $('#sug').innerHTML=h+(conf.length||rest.length?'':`<p class="none">${esc(noSugWhy('這週剩下的時間裡'))}</p>`);
+  $('#sug').innerHTML=h+(conf.length||rest.length?'':`<p class="rn-why">${esc(noSugWhy('這週剩下的時間裡'))}${noSugNext()}</p>`);
   // 週表
   let g='<div></div>'; for(let k=0;k<7;k++){const d=addD(wkStart,k);const cfk=t.conf.find(c=>c.date===iso(d)),warn=cfk&&!confEnded(cfk)&&confShort(cfk).warn;g+=`<div class="hd${iso(d)===today?' today':''}${cfk?' cfd':''}">週${WD[wdi(d)]}<small>${md(d)}</small>${cfk?`<span class="cfb${warn?' w':''}">${cfk.done?'已完成':confEnded(cfk)?'已過':warn?'缺人':'團練 '+dayClock(iso(d),cfk.from)}</span>`:''}</div>`}
   const mem=[...t.members].sort((a,b)=>(isSub(a)-isSub(b))||SLOTS.indexOf(a.slot)-SLOTS.indexOf(b.slot));
@@ -1322,6 +1349,7 @@ function openTeam(id){db.cur=id;listMode=false;save();history.pushState(null,'',
 addEventListener('popstate',()=>{if(PAGE==='me')return;const m=location.hash.match(/[#&]t=([\w-]+)/);listMode=!m;if(m&&db.teams[m[1]])db.cur=m[1];render()});
 function render(){
   if(PAGE==='bis'){renderBisPage();return}
+  $('#firstRun').hidden=true;
   const inList=listMode&&PAGE!=='me';
   const hasLoot=teamHasLoot(team());
   const bisTab=$('#teamBisTab'),tabBar=bisTab.parentElement,hasBis=teamHasBis(team());
@@ -1345,7 +1373,7 @@ function render(){
   $('#raidBar').hidden=false;
   $('#teamBisTab').href='bis.html'+(CLOUD?'':'?demo')+'#t='+encodeURIComponent(db.cur);
   $('#weekView').hidden=view!=='week'; $('#monthView').hidden=view!=='month'; $('#meView').hidden=view!=='me';
-  renderSub(); renderTop(); renderTpl(); if(view==='week')renderWeek(); else if(view==='month')renderMonth(); else if(view==='loot')renderLoot(); else renderMe()}
+  renderSub(); renderTop(); renderTpl(); renderFirstRun(); if(view==='week')renderWeek(); else if(view==='month')renderMonth(); else if(view==='loot')renderLoot(); else renderMe()}
 const prof=()=>db.me.prof||(db.me.prof={ign:'',world:'',main:'',alts:[]});
 const RN={t:'坦克',h:'補師',d:'DPS'};
 const SERVERS=[
@@ -1627,7 +1655,7 @@ function openDay(k){
   const b=bestOfDay(d,STEP,nextSlot(d,Date.now())), c=team().conf.find(x=>x.date===k), lead=canConf(team());
   $('#dayTeam').innerHTML=c?`<span class="hint"><i class="ic ic-swords"></i> 這天已確定團練 ${zoneRange(k,c.from,c.to)}</span>${lead&&!confStarted(c)&&!confEnded(c)?` <button type="button" data-conf-edit="${k}">改時間</button>`:''}`
     :b?`<span class="hint"><i class="ic ic-users"></i> 全團：${zoneRange(k,b.from,b.to)}，${b.n}/${b.total} 人${b.miss.length?'（缺 '+b.miss.join('、')+'）':'，全員到齊'}${subTxt(b)}</span>${lead?` <button type="button" data-conf="${k}|${b.from}|${b.to}" aria-label="調整並確認 ${esc(TZ.range(k,b.from,b.to))}">調整並確認</button>`:''}`
-    :`<span class="hint"><i class="ic ic-users"></i> ${esc(noSugWhy('這天剩下的時間裡'))}</span>`;
+    :`<span class="rn-why">${esc(noSugWhy('這天剩下的時間裡'))}</span>`;
   setDayMode(o?(o.off?'off':'custom'):'tpl'); if((a.from!=null&&a.from<17*60))barFull=true; drawDayBar(); $('#dayDlg').showModal();
 }
 document.querySelectorAll('[data-dm]').forEach(b=>b.addEventListener('click',()=>setDayMode(b.dataset.dm)));

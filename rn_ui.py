@@ -4,10 +4,10 @@ import re, json
 COVERS={'index.html','index-b.html','index-c.html','google-privacy.html'}
 BUTTONS={
  'bis-check.html':{'demo':'secondary','openGearPhoto':'primary','addManualGear':'secondary','copyReferenceGear':'secondary','undoReferenceGear':'secondary','pickGearScreenshot':'primary','wornImportToggle':'secondary'},
- 'm8s-tour.html':{'rn-tour-start':'primary'}, 'sched.html':{}, 'pool.html':{'glJoin':'adaptive','glMake':'adaptive'}, 'me.html':{'backupCopy':'primary','backupAck':'secondary'}
+ 'sched.html':{}, 'pool.html':{'glJoin':'adaptive','glMake':'adaptive'}, 'me.html':{'backupCopy':'primary','backupAck':'secondary'}
 }
 ASSET='rn_ui.css'
-LINK='<link rel="stylesheet" href="rn_ui.css?v=timeline6">'
+LINK='<link rel="stylesheet" href="rn_ui.css?v=timeline7">'
 
 def add_class(m, role):
     tag=m.group(0)
@@ -272,9 +272,8 @@ const rnLegacyHelp=document.getElementById("sop-q");if(rnLegacyHelp){const paren
 def add_usage_summary(html, name):
     if name in {'google-privacy.html','usage-privacy.html','admin-stats.html','feedback.html'}:
         return html
-    if name in {"sched.html","pool.html","bis-check.html"} and "rn-direct-guide.js" not in html:
-        html=html.replace("</head>",'<link rel="stylesheet" href="rn-direct-guide.css?v=1"><script src="rn-direct-guide.js?v=1" defer></script></head>',1)
-    html=html.replace('rn-direct-guide.css?v=1','rn-direct-guide.css?v=2').replace('rn-direct-guide.js?v=1','rn-direct-guide.js?v=2')
+    # 逐步導覽已拿掉（12/18）：改在頁面上第一次要做事的地方給提示。舊的 ?tour=1 網址照常打開頁面。
+    html=re.sub(r'<link rel="stylesheet" href="rn-direct-guide\.css\?v=\d+"><script src="rn-direct-guide\.js\?v=\d+" defer></script>','',html)
     entry='<script src="rn-usage.js?v=5" defer></script>'
     html=re.sub(r'<script src="rn-usage\.js\?v=\d+" defer></script>',entry,html)
     if entry not in html and '</head>' in html:
@@ -398,7 +397,7 @@ def shared_note_view(html, source, output):
 
 def install(source, output):
     (output/ASSET).write_bytes((source/ASSET).read_bytes())
-    for name in ("note-share.html","rn-note-share.js","rn-note-share.css","rn-usage.js","admin-stats.html","rn-stats-admin.js","rn-stats-trend.css","usage-privacy.html","feedback.html","rn-feedback.js","rn-direct-guide.js","rn-direct-guide.css"):
+    for name in ("note-share.html","rn-note-share.js","rn-note-share.css","rn-usage.js","admin-stats.html","rn-stats-admin.js","rn-stats-trend.css","usage-privacy.html","feedback.html","rn-feedback.js"):
         (output/name).write_bytes((source/name).read_bytes())
     share=output/'note-share.html'
     share_template=share.read_text(encoding='utf8')
@@ -413,8 +412,8 @@ def install(source, output):
     (output/'rn-admin-theme.css').write_bytes((source/'rn-admin-theme.css').read_bytes())
     for f in sorted(output.glob('*.html')):
         t=f.read_text(encoding='utf-8-sig')
-        if LINK in t or '<link rel="stylesheet" href="rn_ui.css">' in t or re.search(r'<link rel="stylesheet" href="rn_ui\.css\?v=timeline[1345]">',t):
-            new=re.sub(r'<link rel="stylesheet" href="rn_ui\.css(?:\?v=timeline[13456])?">',LINK,merge_timeline_nav(t),count=1)
+        if LINK in t or '<link rel="stylesheet" href="rn_ui.css">' in t or re.search(r'<link rel="stylesheet" href="rn_ui\.css\?v=timeline[13456]">',t):
+            new=re.sub(r'<link rel="stylesheet" href="rn_ui\.css(?:\?v=timeline[134567])?">',LINK,merge_timeline_nav(t),count=1)
             new=add_context_feedback(public_duty_entries(add_usage_summary(share_sheet_ui(new,f.name),f.name),f.name),f.name)
             if new!=t:
                 f.write_text(new,encoding="utf-8",newline="\n")
