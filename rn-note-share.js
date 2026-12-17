@@ -7,10 +7,13 @@ const current=()=>{try{return JSON.parse(localStorage.getItem('raid-notes-sched'
 const returnURL=()=>location.pathname.split('/').pop()+location.search+location.hash;
 const href=(which,id)=>'note-share.html?'+new URLSearchParams({[which]:id});
 const btn=(t,fn,primary=false)=>{const n=el('button',t,primary?'rns-primary':null);n.type='button';n.onclick=fn;return n};
-function say(node,t,error=false){node.textContent=t;node.classList.toggle('rns-error',error);}
+function say(node,t,error=false){node.textContent=t;node.classList.toggle('rns-error',error);if(node.dataset)delete node.dataset.transient;}
+function flash(t){const n=$('#rnsStatus');if(!n)return;say(n,t);if(n.dataset)n.dataset.transient='';}
 async function api(path,method='GET',body,session=current()){
- const a=session, r=await fetch(root+'/api/'+path,{method,headers:{...(a?.code?{Authorization:'Bearer '+a.code}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',referrerPolicy:'no-referrer'});
- const data=await r.json().catch(()=>null);if(!r.ok||!data)throw Object.assign(new Error(data?.error||'暫時無法讀取筆記，請稍後再試。'),{status:r.status});return data;
+ const a=session;let r;
+ try{r=await fetch(root+'/api/'+path,{method,headers:{...(a?.code?{Authorization:'Bearer '+a.code}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',referrerPolicy:'no-referrer'});}
+ catch{throw Object.assign(new Error('連不上伺服器，請確認網路後再試。這次沒有做任何變更。'),{status:0});}
+ const data=await r.json().catch(()=>null);if(!r.ok||!data)throw Object.assign(new Error(data?.error||(method==='GET'?'暫時無法讀取筆記，請稍後再試。':'這次沒有完成，請稍後再試。')),{status:r.status});return data;
 }
 function authLink(){const e=el('a','到個人設定登入');e.href='me.html#login';return e}
 function dialog(title,cls=''){
@@ -62,7 +65,7 @@ async function manageShares(){
          confirm.disabled=true;
          try{await api('note-shares/'+s.id,'DELETE');q.close();row.remove();say(status,list.childElementCount?'分享連結已關閉。':'分享連結已關閉，目前沒有分享中的連結。');}
          catch(e){say(feedback,e.message,true);confirm.disabled=false;}
-       },true);
+       });confirm.className='rns-danger';
        q.append(el('p','已存到「我的筆記」的副本不受影響。'),confirm,feedback);q.showModal();
      });
      row.append(link,close);list.append(row);
@@ -78,6 +81,7 @@ function noteItem({title,duty,meta,url,origin='',rename,remove,deletion}){
  link.href=url;details.append(name,el('small',meta));link.append(badge,details);
  if(origin)link.append(el('span',origin,'rns-note-origin'));
  const actions=btn('⋯',()=>{
+   const top=$('#rnsStatus');if(top?.dataset&&'transient' in top.dataset)say(top,'');
    const d=dialog(name.textContent),state=el('p',null,'rns-status');state.setAttribute('role','status');d.append(state);
    const form=el('form'),label=el('label','筆記名稱'),input=el('input'),save=el('button','儲存名稱','rns-primary');
    input.required=true;input.maxLength=100;input.value=name.textContent;label.append(input);form.append(label,save);
@@ -85,16 +89,16 @@ function noteItem({title,duty,meta,url,origin='',rename,remove,deletion}){
    form.onsubmit=async e=>{
      e.preventDefault();const title=input.value.trim();if(!title){say(state,'請填寫筆記名稱。',true);return;}
      save.disabled=true;
-     try{const updated=await rename(title);name.textContent=updated||title;actions.setAttribute('aria-label',title);d.close();say($('#rnsStatus'),'已改名。');}
+     try{const updated=await rename(title);name.textContent=updated||title;actions.setAttribute('aria-label','管理筆記：'+name.textContent);d.close();flash('已改名。');}
      catch(e){say(state,e.message,true);save.disabled=false;}
    };
    const erase=btn('刪除筆記',()=>{
      form.hidden=true;erase.hidden=true;d.append(el('p',deletion));
      const back=btn('返回',()=>{d.close();actions.click()}),confirm=btn('確定刪除',async()=>{
        confirm.disabled=true;
-       try{await remove();row.remove();libraryEmpty(rowList);d.close();(rowList.querySelector('.rns-note-menu')||document.querySelector('.rns-library-title h1'))?.focus();say($('#rnsStatus'),'筆記已刪除。');}
+       try{await remove();row.remove();libraryEmpty(rowList);d.close();(rowList.querySelector('.rns-note-menu')||document.querySelector('.rns-library-title h1'))?.focus();flash('筆記已刪除。');}
        catch(e){say(state,e.message,true);confirm.disabled=false;}
-     });d.append(back,confirm);confirm.focus();
+     });confirm.className='rns-danger';d.append(back,confirm);confirm.focus();
    });d.append(form,erase);d.showModal();
  });
  const rowList=$('.rns-library .rns-list');
@@ -158,7 +162,8 @@ window.RaidNoteDeviceLibraryRow=makeDeviceRow;
 async function loadLibrary(list,status,manage){
  const owner=current()?.code;
  manage.hidden=!owner;
- if(!owner){libraryEmpty(list);return;}
+ const empty=list.parentElement?.querySelector('.rns-library-empty');if(empty?.dataset)delete empty.dataset.failed;
+ if(!owner){libraryEmpty(list);say(status,'目前只列出這台裝置的筆記。登入後，帳號同步的筆記和收藏也會出現在這裡。');status.append(' ',authLink());return;}
  list.setAttribute('aria-busy','true');
  libraryEmpty(list);
  try{
@@ -171,17 +176,38 @@ async function loadLibrary(list,status,manage){
        deletion:'只刪除你的這份副本和加註，不會影響原作者的分享連結。'}));
    }
  }catch(e){
-   if(current()?.code===owner){say(status,'暫時載不到帳號裡的筆記。',true);status.append(' ',btn('重試',()=>{say(status,'');loadLibrary(list,status,manage)}));}
+   if(current()?.code===owner){if(empty?.dataset)empty.dataset.failed='';say(status,'暫時載不到帳號裡的筆記和收藏，這台裝置上的筆記不受影響。',true);status.append(' ',btn('重試',()=>{say(status,'');loadLibrary(list,status,manage)}));}
  }finally{list.removeAttribute('aria-busy');libraryEmpty(list);}
 }
-function toJpeg(url){return new Promise((resolve,reject)=>{
- const im=new Image();im.onerror=()=>reject(Error('有圖片無法讀取，請取消帶圖再分享。'));
- im.onload=()=>{const c=document.createElement('canvas'),p=c.getContext('2d');
- for(const m of [1200,1000,800,640,480]){
-   const k=Math.min(1,m/Math.max(im.width,im.height));c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));p.fillStyle='#fff';p.fillRect(0,0,c.width,c.height);p.drawImage(im,0,0,c.width,c.height);
-   for(const quality of [.82,.72,.60,.5]){const data=c.toDataURL('image/jpeg',quality);if(data.length<=300000)return resolve(data);}
- }reject(Error('圖片還是太大，請先縮小再分享。'));};im.src=url;});
+// Share images are shrunk in the browser before upload; Worker limits (api/note-shares.js) stay the backstop.
+const IMG={edges:[1600,1280,1024,800],quality:[.8,.7,.6],perImage:220*1024,perShare:1200*1024,types:/^data:image\/(png|jpeg|webp);base64,/};
+const dataBytes=url=>{const b=url.slice(url.indexOf(',')+1);return Math.floor(b.length*3/4)-(b.endsWith('==')?2:b.endsWith('=')?1:0)};
+const imageBudget=count=>Math.min(IMG.perImage,Math.floor(IMG.perShare/Math.max(1,count)));
+const fitSize=(w,h,edge)=>{const k=Math.min(1,edge/Math.max(w,h));return [Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))]};
+const browserImages={
+ decode:url=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('有圖片無法讀取，請取消帶圖再分享。'));im.src=url;}),
+ hasAlpha(im){const [w,h]=fitSize(im.naturalWidth||im.width,im.naturalHeight||im.height,256),c=document.createElement('canvas');c.width=w;c.height=h;const p=c.getContext('2d',{willReadFrequently:true});p.drawImage(im,0,0,w,h);const d=p.getImageData(0,0,w,h).data;for(let i=3;i<d.length;i+=4)if(d[i]<255)return true;return false;},
+ encode:(im,w,h,type,quality,fill)=>new Promise(resolve=>{const c=document.createElement('canvas');c.width=w;c.height=h;const p=c.getContext('2d');if(fill){p.fillStyle=fill;p.fillRect(0,0,w,h);}p.imageSmoothingQuality='high';p.drawImage(im,0,0,w,h);c.toBlob(b=>resolve(b),type,quality);}),
+ probe:type=>new Promise(resolve=>{const c=document.createElement('canvas');c.width=c.height=1;c.toBlob(b=>resolve(b?.type===type),type,.8);}),
+ read:blob=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('有圖片無法讀取，請取消帶圖再分享。'));r.readAsDataURL(blob);}),
+};
+let webpOK;
+async function canWebp(env){if(webpOK===undefined)webpOK=await env.probe('image/webp');return webpOK;}
+// Returns {url,bytes,width,height,type,kept}; never fills a transparent image unless only JPEG can carry it.
+async function shrinkImage(url,budget=IMG.perImage,env=browserImages){
+ const original=IMG.types.exec(url),im=await env.decode(url),W=im.naturalWidth||im.width,H=im.naturalHeight||im.height;
+ const webp=await canWebp(env),alpha=!webp&&original?.[1]!=='jpeg'&&env.hasAlpha(im);
+ const plans=webp?[['image/webp',IMG.quality]]:alpha?[['image/png',[undefined]],['image/jpeg',IMG.quality,'#fff']]:[['image/jpeg',IMG.quality]];
+ let out=null;
+ find:for(const [type,qs,fill] of plans)for(const edge of IMG.edges){const [w,h]=fitSize(W,H,edge);for(const q of qs){
+   const blob=await env.encode(im,w,h,type,q,fill);if(blob&&blob.size<=budget){out={blob,width:w,height:h,type:blob.type};break find;}
+ }}
+ const kept=original&&dataBytes(url)<=budget&&(!out||dataBytes(url)<=out.blob.size);
+ if(kept)return {url,bytes:dataBytes(url),width:W,height:H,type:'image/'+original[1],kept:true};
+ if(!out)throw Error('有一張圖片壓縮後還是太大，請先裁切或縮小再分享。');
+ return {url:await env.read(out.blob),bytes:out.blob.size,width:out.width,height:out.height,type:out.type,kept:false};
 }
+window.RaidNoteImage={IMG,shrinkImage,browserImages,imageBudget,fitSize,dataBytes,_reset(){webpOK=undefined}};
 async function compose(){
  const d=dialog('分享連結'),stat=el('p',null,'rns-status');stat.setAttribute('role','status');d.append(stat);d.showModal();if(config.demo)dispatchEvent(new Event('rn-share-dialog'));
  const a=config.demo?null:current();if(!config.demo&&!a?.code){say(stat,'先登入並在個人設定填好遊戲 ID，才會有正確的作者署名。');d.append(authLink());return;}
@@ -202,7 +228,9 @@ async function compose(){
    submit.disabled=true;say(stat,'準備分享連結…');
    dispatchEvent(new CustomEvent('rn-flow',{detail:{flow:'note_share',phase:'started'}}));
    try{
-    const payload=await Promise.all(rows.map(async r=>({...r,images:photos.checked?await Promise.all(r.images.map(toJpeg)):[]})));
+    const total=photos.checked?count:0,budget=imageBudget(total);let done=0;const payload=[];
+    for(const r of rows){const images=[];if(photos.checked)for(const url of r.images){say(stat,'處理圖片 '+(++done)+'／'+total+'…');images.push((await shrinkImage(url,budget)).url);}payload.push({...r,images});}
+    if(total)say(stat,'上傳中…');
     const r=await api('note-shares','POST',{title:title.value,duty:config.duty,rows:payload,...(config.teamId?{teamId:config.teamId}:{})});
     dispatchEvent(new CustomEvent('rn-flow',{detail:{flow:'note_share',phase:'done'}}));
     if(!d.open)return;const link=new URL(href('share',r.id),location.href).href, out=el('input'), l=el('label','分享網址'), a=el('a','開啟分享頁');
@@ -217,7 +245,7 @@ function titleHeader(name,meta){
 function timelineHome(main,status){
  const heading=el('header',null,'rns-library-title'),title=el('h1','時間軸筆記','rn-ui-title');
  heading.append(title);
- const intro=el('p','選副本開啟時間軸，排團減、寫小抄，再分享給隊友。','rn-ui-help');
+ const intro=el('p','選副本開啟時間軸，排團減、寫筆記，再分享給隊友。','rn-ui-help');
  const continueHost=el('div',null,'rns-catalog-continue');continueHost.id='home-note-search';
  const list=el('section',null,'rns-catalog'),group=el('div',null,'rns-catalog-filters');
  const source=[...document.querySelectorAll('.rn-timeline-panel [role="tabpanel"]')],tabs=[...document.querySelectorAll('.rn-timeline-panel [role="tab"]')];

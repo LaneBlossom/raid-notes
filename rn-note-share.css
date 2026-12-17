@@ -58,3 +58,7 @@ body.rns-view .rns-catalog-filters button.rn-ui-button[aria-pressed=true]{backgr
 .rns-catalog :is(.gn-cols,.cols){display:grid;align-items:start}
 .rns-catalog-continue:empty{display:none}
 @media(max-width:650px){body a.rns-rail.rn-ui-button{min-height:44px}}
+.rns-library .rns-library-empty[data-failed]{display:none!important}
+.rns-dialog :is(.rns-error,button.rns-danger),.rns-view .rns-error{color:color-mix(in srgb,#d0315a 62%,var(--rns-ink))}
+.rns-dialog button.rns-danger{font-weight:750;border-color:currentColor}
+@media(max-width:550px){.rns-dialog button{min-height:44px}}
