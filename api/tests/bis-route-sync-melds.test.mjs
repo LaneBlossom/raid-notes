@@ -60,4 +60,15 @@ for(const p of list){
  assert.ok(r.reached&&melded.length>=3,'TEA ninja: at least three pieces move to gear at or under i475 with materia (got '+melded.length+')');
  for(const s of melded)for(const id of s.edit.melds.filter(Boolean))assert.ok(ct.canMeld(s.edit.gear,s.edit.melds.indexOf(id),id),s.k+': materia the item can take');
 }
+// Out-of-reach target (docs/bis-v2-b0.md: FRU dragoon at 1.90 took over two minutes). The search must stay quick and
+// still name the closest GCD this set can reach (2.43 before; the relic speed of a non-relic weapon was assumed).
+{
+ const c0=core.context({duty:'fru',job:'DRG',reference:{kind:'author'}}),d=c0.referenceGearDraft();
+ const cd=core.context({duty:'fru',job:'DRG',reference:{kind:'author'},target:'1.90',pieces:d.pieces});
+ const t1=Date.now(),r=cd.routeBundle().main,took=Date.now()-t1;
+ assert.equal(r.reached,false);
+ assert.ok(r.closest?.reached&&r.closest.metrics.gcd<=2.3,'closest reachable GCD found (got '+r.closest?.metrics?.gcd+')');
+ assert.ok(took<10000,'out-of-reach FRU route takes '+took+' ms');
+ console.log('FRU dragoon 1.90: closest '+r.closest.metrics.gcd+' in '+took+' ms');
+}
 console.log('FRU paladin 760 set: '+main.steps.length+' steps, +'+(gain*100).toFixed(2)+'% at GCD 2.50 in '+ms+' ms; '+under.length+' under-cap pieces with materia. Reference sets get no steps.');

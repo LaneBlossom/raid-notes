@@ -101,6 +101,9 @@ function create(data){
  const ALT_MAX_LOSS=.005,ALT_PER_SLOT=3;
  // v1 :3527
  let ROUTE_BEAM=3,ROUTE_OPT=2,ROUTE_FINAL=3;
+ // Most beam keys kept after one slot. Above it nearby speed totals share a key (wider speed buckets), so a target that
+ // needs many speed materia cannot blow the search up to thousands of states (added after the v1 port).
+ const ROUTE_KEYS=200;
  // v1 :3528
  const routeLevelNames=['已持有','容易','每週','副本','做新光武','絕本・零式'];
  // v1 :3529
@@ -985,8 +988,9 @@ function create(data){
    const options=optionFilter?optionCache.get(speedDir).map(list=>list.filter(optionFilter)):optionCache.get(speedDir);
    if(options.some(o=>!o.length))return {error:'有部位讀不到同步後屬性。'};
    const si=comparedGearStats.indexOf('s');
-   // Upper bound only (any relic the slot could hold); build() checks the real allocation.
-   const relicMax=flexSlots.reduce((n,k)=>n+(caps[pieces[k].gear.slot]?.[1]||0),0),relicSpeeds=Array.from({length:relicMax+1},(_,i)=>i);
+   // Upper bound only (any relic the slot could hold); build() checks the real allocation. A slot with no relic among
+   // its options cannot add relic speed, so it adds nothing here (otherwise every state "needs" a relic that never comes).
+   const relicMax=flexSlots.filter(k=>options[slotOrder.indexOf(k)].some(o=>o.relic)).reduce((n,k)=>n+(caps[pieces[k].gear.slot]?.[1]||0),0),relicSpeeds=Array.from({length:relicMax+1},(_,i)=>i);
    // Remaining-speed bounds for pruning (relic speed comes on top of the base allocation).
    const minS=options.map(list=>Math.min(...list.map(o=>o.vec[si]))),maxS=options.map(list=>Math.max(...list.map(o=>o.vec[si])));
    const sufMin=[],sufMax=[];let a=0,b=0;
@@ -1045,21 +1049,49 @@ function create(data){
    const bucket=flexSlots.some(k=>relicRules(pieces[k]?.gear)?.mode==='points')?4:1;
    let states=[{vec:zero,path:[],changes:0,steps:0,level:0,ring:0,score:0}];
    for(const [i,list] of pruned.entries()){
-    const next=new Map();
+    // Per key keep only what the beam keeps: the best ROUTE_BEAM by score (ties: fewer steps, fewer changes, earlier
+    // first) plus the one with the fewest steps / changes. Same result as collecting every candidate and sorting, but
+    // a candidate is only built when it makes the cut.
+    const next=new Map();let spMin=Infinity,spMax=-Infinity;
+    const better=(a,b)=>a.score>b.score||a.score===b.score&&(a.steps<b.steps||a.steps===b.steps&&a.changes<b.changes);
+    const fewer=(a,b)=>a.steps<b.steps||a.steps===b.steps&&(a.changes<b.changes||a.changes===b.changes&&a.score>b.score);
+    let order=0;
     for(const st of states)for(const o of list){
      if(o.ring&&st.ring===o.ring)continue;
-     const vec=routeAddVec(st.vec,o.vec),sp=vec[si];
+     const sp=st.vec[si]+o.vec[si];
      if(sp+sufMin[i]>hi||sp+sufMax[i]<lo)continue;
-     const t={vec,path:o.kind==='keep'?st.path:[...st.path,o],changes:st.changes+o.changes,steps:st.steps+Number(o.kind!=='keep'),level:st.level+o.level,ring:st.ring||o.ring};
-     t.score=st.score+o.gain;
-     const key=Math.floor(sp/bucket)+':'+Math.min(t.steps,3);if(!next.has(key))next.set(key,[]);next.get(key).push(t);
+     const steps=st.steps+Number(o.kind!=='keep'),changes=st.changes+o.changes,score=st.score+o.gain,n=order++;
+     if(sp<spMin)spMin=sp;if(sp>spMax)spMax=sp;
+     const key=Math.floor(sp/bucket)+':'+Math.min(steps,3);
+     let slot=next.get(key);if(!slot){slot={top:[],few:null};next.set(key,slot);}
+     const c={score,steps,changes,n};
+     const inTop=slot.top.length<ROUTE_BEAM||better(c,slot.top[slot.top.length-1]);
+     const isFew=!slot.few||fewer(c,slot.few);
+     if(!inTop&&!isFew)continue;
+     const t={vec:routeAddVec(st.vec,o.vec),path:o.kind==='keep'?st.path:[...st.path,o],changes,steps,level:st.level+o.level,ring:st.ring||o.ring,score,n};
+     if(inTop){let at=slot.top.length;while(at>0&&better(t,slot.top[at-1]))at--;slot.top.splice(at,0,t);if(slot.top.length>ROUTE_BEAM)slot.top.pop();}
+     if(isFew)slot.few=t;
+    }
+    // Too many keys: nearby speed totals share a key (see ROUTE_KEYS). Kept candidates are enough, since the best few
+    // of a merged group are among the best few of its parts.
+    let groups=next;
+    if(next.size>ROUTE_KEYS){
+     const w=Math.ceil((spMax-spMin+1)/(bucket*ROUTE_KEYS/4))*bucket;
+     groups=new Map();
+     // Same order as before: key by key, and within a key in the order the candidates came.
+     for(const slot of next.values())for(const t of [...new Set([...slot.top,slot.few])].sort((a,b)=>a.n-b.n)){
+      const key=Math.floor(t.vec[si]/w)+':'+Math.min(t.steps,3);let g=groups.get(key);if(!g){g={top:[],few:null};groups.set(key,g);}
+      g.all=(g.all||[]);g.all.push(t);
+     }
+     for(const g of groups.values()){
+      for(const t of g.all){
+       let at=g.top.length;while(at>0&&better(t,g.top[at-1]))at--;if(at<ROUTE_BEAM){g.top.splice(at,0,t);if(g.top.length>ROUTE_BEAM)g.top.pop();}
+       if(!g.few||fewer(t,g.few))g.few=t;
+      }
+     }
     }
     states=[];
-    for(const list of next.values()){
-     const byScore=list.sort((x,y)=>y.score-x.score||x.steps-y.steps||x.changes-y.changes);
-     const fewest=[...list].sort((x,y)=>x.steps-y.steps||x.changes-y.changes||y.score-x.score)[0];
-     states.push(...new Set([...byScore.slice(0,ROUTE_BEAM),fewest]));
-    }
+    for(const g of groups.values())states.push(...new Set([...g.top,g.few]));
     yield;
    }
    const ready=states.filter(st=>relicSpeeds.some(r=>st.vec[si]+r>=range[0]&&st.vec[si]+r<=range[1]));
