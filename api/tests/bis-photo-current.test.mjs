@@ -524,7 +524,8 @@ console.log('Meal menu: stat pairs only, highest-level TW meal per pair, sheet/7
  assert.match(rep,/if\(gcdDistance>0\|\|/,'a single swap must land on the target GCD');
  assert.doesNotMatch(rep,/teaGcd\(|teaHitIndex\(|sourceMatches\(/);
  assert.doesNotMatch(part('function bestSyncedMelds(','function upgradeGcdDistance('),/teaGcd\(|teaHitIndex\(/);
- // Slot marks: route step -> "路線 n" / "選做"; not on the route -> ✓; nothing while the route is still computing.
+ // Slot marks: route step -> "路線 n" (△) / "可再提高" (＋, an optional step: more damage at the same speed); not on the
+ // route -> ✓; nothing while the route is still computing.
  const code=part('function routeCountHTML(','function slotStatusSymbol(')+';({slotVerdict,routeCountHTML})';
  let marks=null,pending=false;
  const env={uniqueRingConflict:()=>null,assess:()=>({synced:{c:1}}),slotReference:()=>({values:{c:2}}),keptGear:()=>false,savageDestination:()=>null,
@@ -534,9 +535,12 @@ console.log('Meal menu: stat pairs only, highest-level TW meal per pair, sheet/7
  const row={gear:{id:1}};
  marks=new Map([['手',{n:2,optional:false,title:'手・換裝 X'}],['武器',{n:1,optional:true,title:'武器・改光武配點'}]]);
  assert.equal(f.slotVerdict('手',row).label,'路線 2');assert.equal(f.slotVerdict('手',row).route,true);
- assert.equal(f.slotVerdict('武器',row).label,'選做');
+ assert.equal(f.slotVerdict('武器',row).label,'可再提高');assert.equal(f.slotVerdict('武器',row).mark,'＋');assert.doesNotMatch(f.slotVerdict('武器',row).hint,/目標速度/);
  assert.equal(f.slotVerdict('頭',row).label,'不用換');
- assert.match(f.routeCountHTML(),/配法要改 1 處・選做 1/);
+ assert.match(f.routeCountHTML(),/配法要改 1 處・可再提高 1/);
+ // Only optional steps (e.g. already at the target GCD): 可再提高, no △ and no 配法要改.
+ marks=new Map([['身體',{n:1,optional:true,title:'身體・換裝 Y'}]]);
+ assert.match(f.routeCountHTML(),/^<span class="stat-optional" id="routeCount">＋ 可再提高 1 處<\/span>$/);
  marks=null;pending=true;assert.equal(f.slotVerdict('手',row).mark,'','no single-item mark while the route computes');assert.equal(f.routeCountHTML(3),'');
  pending=false;assert.equal(f.slotVerdict('手',row,{choices:[{}]}).label,'可優化','incomplete set falls back to single-item picks');
  assert.match(src,/relicConfigChanged\(a\.gear,b\.gear\)/);assert.match(src,/'改光武配點':'改魔晶石'/);
