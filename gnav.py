@@ -74,7 +74,7 @@ CSS = r'''<style>
 .gn-dc summary .gn-nzh{font-weight:800;color:var(--c)}.gn-dc summary .gn-nen{font-size:.6rem;letter-spacing:.14em;color:var(--muted)}
 .gn-dg{padding:0 8px 8px}.gn-dgh{font-size:.78rem;font-weight:700;color:var(--muted);margin:6px 4px}
 @media (max-width:860px){.gn-nav{display:none}.gn-burger{display:grid}.gn.gn-pad .gn-in{padding-right:120px}.gn.gn-pad .gn-burger{margin-left:auto}}
-/* 小抄頁的固定控制列在選單列出現時往下讓位 */
+/* 時間軸筆記頁的固定控制列在選單列出現時往下讓位 */
 html:not([data-home]) .controls{top:var(--gn-off,0px)!important;transition:top .28s ease}
 /* 舊的「首頁＋副本下拉」由全站選單列取代 */
 .sitenav>a[href="index.html"],.sitenav>details.rsw{display:none!important}
