@@ -426,3 +426,7 @@ timeline_css.install(W, R)
 # 固定團／個人設定／BiS 頁共用的樣式改成 rn-sched.css，揪團的改成 rn-pool.css（同樣放最後）
 import sched_css
 sched_css.install(R)
+
+# 絕亞、M8S 截圖和圖示的網址加上內容 hash 版本號（換圖時快取跟著失效）
+import img_version
+img_version.install(R)

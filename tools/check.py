@@ -110,6 +110,24 @@ def missing_image_problems(out, pages):
     return ['%s（%s）' % (r, pg) for r, pg in sorted(miss.items())]
 
 
+def image_version_problems(out, pages):
+    """img_version.DIRS 裡的圖檔網址都要帶 ?v=，而且等於檔案內容的 hash（換圖後舊快取才會失效）。"""
+    import img_version
+    ver = img_version.versions(out)
+    ref = re.compile(r'(?<![\w/.-])((?:%s)/[A-Za-z0-9_.-]+\.(?:png|jpe?g|gif|webp))(\?v=([0-9a-f]+))?'
+                     % '|'.join(re.escape(d) for d in img_version.DIRS))
+    probs, seen = [], 0
+    for p in pages:
+        for m in ref.finditer(p.read_text(encoding='utf-8', errors='replace')):
+            seen += 1
+            want = ver.get(m[1])
+            if want and m[3] != want:
+                probs.append('%s：%s 的版本是 %s，應該是 %s' % (p.name, m[1], m[3] or '（沒有）', want))
+    if ver and not seen:
+        probs.append('沒有任何頁面引用 ' + '、'.join(img_version.DIRS))
+    return probs, seen
+
+
 # 同一段大的內嵌樣式不要每頁各帶一份：做成共用檔，瀏覽器載一次就能重複用。
 SHARED_STYLE_LIMIT = 20 * 1024
 SHARED_STYLE_PAGES = 3
@@ -201,7 +219,12 @@ def run_build(keep):
             print('  FAIL  頁面引用的圖檔不存在：' + '、'.join(noimg[:20]) + ('…等 %d 個' % len(noimg) if len(noimg) > 20 else ''))
         else:
             print('  PASS  頁面引用的 img/ 圖檔都在')
-        return not missing and not unbranded and not big and not noimg and not dup
+        badver, nver = image_version_problems(out, pages)
+        for b in badver[:20]:
+            print('  FAIL  ' + b)
+        if not badver:
+            print('  PASS  截圖和圖示的 %d 處網址都帶內容 hash 版本號' % nver)
+        return not missing and not unbranded and not big and not noimg and not dup and not badver
     except SystemExit as e:
         print('  FAIL  ' + str(e))
         return False

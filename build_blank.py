@@ -1,7 +1,7 @@
 import os
 """Build blank-note pages (timeline + mechanic tags only) from the built author pages.
 Run after tea/build.py and tea/build_guide.py."""
-import re, json, subprocess, sys
+import re, json, subprocess, sys, tempfile
 W = '/home/claude/work/'
 sys.path.insert(0, W + 'tea')
 
@@ -99,8 +99,13 @@ eb.onclick=function(e){if((!get()||(HAS&&!tget()))&&!editing){box.scrollIntoView
 </script>"""
 
 def data_block(path, mode):
-    subprocess.run(['node', W + 'strip.js', path, W + '_d.js', mode], check=True)
-    return open(W + '_d.js', encoding='utf8').read()
+    # strip.js 的輸出是暫存檔，寫到系統暫存資料夾，不留在原始碼裡（以前寫成根目錄的 _d.js 還被提交了）
+    fd, tmp = tempfile.mkstemp(suffix='.js'); os.close(fd)
+    try:
+        subprocess.run(['node', W + 'strip.js', path, tmp, mode], check=True)
+        return open(tmp, encoding='utf8').read()
+    finally:
+        os.remove(tmp)
 
 def sub_between(s, start, end, new, after=0):
     a = s.index(start, after); b = s.index(end, a) + len(end)
@@ -171,8 +176,12 @@ def make(base, out, *, key_old, key_new, code_old, code_new, exp_old, exp_new,
 CB = '時間照 cactbot 的時間軸換算（以開怪為 00:00），技能名稱用 cactbot 的繁中服翻譯。實際時間會隨打速前後差幾秒。'
 
 def author_tpl(path, who, party):
-    subprocess.run(['node', W + 'strip.js', path, W + '_tpl.json', 'tpl'], check=True)
-    d = json.load(open(W + '_tpl.json', encoding='utf8'))
+    fd, tmp = tempfile.mkstemp(suffix='.json'); os.close(fd)
+    try:
+        subprocess.run(['node', W + 'strip.js', path, tmp, 'tpl'], check=True)
+        d = json.load(open(tmp, encoding='utf8'))
+    finally:
+        os.remove(tmp)
     return json.dumps({'author': {'name': '套用版主的版本', 'desc': who + '的減傷軸、站位和筆記',
         'note': '<b>版主的版本</b>：這是版主照<b>自己團的打法</b>（' + party + '）排的減傷、站位和筆記，站位、分組以版主的團為準。'
                 '拿來當底稿改成你們團的就好；按「編輯減傷」可以改每一格，也可以按「隊伍職業」換成你們的職業。設定只存在你的瀏覽器。',
