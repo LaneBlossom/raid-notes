@@ -209,7 +209,7 @@ TABS_SCRIPT = r"""<script>(()=>{
 
 def apply_ui(html, name):
     if name == 'google-privacy.html':
-        return html
+        return merge_timeline_nav(html)  # 只整理頂欄選單，和其他頁同一套（正式站巡檢第 2 項）
     html=merge_timeline_nav(html)
     if name not in COVERS:
         html=re.sub(r'<h1\b[^>]*>',lambda m:add_class(m,'rn-ui-title'),html,count=1)
