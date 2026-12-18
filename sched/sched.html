@@ -376,6 +376,9 @@ html[data-skin="crystal"] .sc .tp,html[data-skin="crystal"] .sc .dy{border-radiu
 html[data-skin="crystal"] .sc dialog::before{border-radius:22px 22px 0 0;background:linear-gradient(90deg,var(--accent),var(--dps,#e2559a))}
 .sc .bar .grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 6px 4px 10px;border:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-radius:12px;background:color-mix(in srgb,var(--fg) 3%,transparent)}
 .sc .bar .gl{font-size:.72rem;font-weight:800;color:var(--muted);letter-spacing:.06em;margin-right:2px}
+/* 團名很長時：團隊選單最寬到整列，多的字用 … 收起，完整團名在 title（滑過／長按看得到），不撐出橫向捲動 */
+.sc .bar .grp{min-width:0;max-width:100%;box-sizing:border-box}
+.sc .bar #teamSel{min-width:0;max-width:100%;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sc .vtabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin:4px 0 12px}
 .sc .vtabs :is(button,a){border:0!important;background:none!important;box-shadow:none!important;clip-path:none!important;border-radius:0!important;padding:8px 16px 7px;margin-bottom:-2px;border-bottom:3px solid transparent!important;color:var(--muted);font-weight:700;font-size:.98rem;display:flex;align-items:center;gap:6px}
 .sc .vtabs :is(button,a) small{font-weight:400;font-size:.74rem;color:var(--muted)}
@@ -1225,7 +1228,7 @@ function renderTop(){
   $('#raidBar').innerHTML=(r?.sheet?`<a href="${r.sheet}#${rk}"><i class="ic ic-sheet"></i> 小抄${m0?'（'+m0.slot+' 視角）':''}</a>`:r?'<span class="hint">目前沒有本站小抄</span>':'')
     +(r?.guide?`<a href="${r.guide}#${rk}"><i class="ic ic-book"></i> 攻略</a>`:'');
 
-  const sel=$('#teamSel'); sel.innerHTML=Object.entries(db.teams).filter(([,t])=>t.members.some(m=>m.uid===db.me.id)).map(([id,t])=>`<option value="${id}"${id===db.cur?' selected':''}>${esc(t.name)}</option>`).join('');
+  const sel=$('#teamSel'); sel.innerHTML=Object.entries(db.teams).filter(([,t])=>t.members.some(m=>m.uid===db.me.id)).map(([id,t])=>`<option value="${id}"${id===db.cur?' selected':''} title="${esc(t.name)}">${esc(t.name)}</option>`).join(''); sel.title=sel.selectedOptions[0]?.textContent||'';
   $('#compBtn').hidden=team().leader!==db.me.id;
   const m=myMem();
   $('#meTag').innerHTML=m?`<span class="tag r-${ROLE(m.slot)}">${m.slot}</span> ${esc(JN(m.job))}${m.ign?'・'+esc(m.ign):''}`:'<span class="hint">還沒加入這團</span>';
@@ -1464,7 +1467,7 @@ function render(){
   if(inList){$('.vtabs').hidden=true;$('#tplCard').hidden=true;$('#weekView').hidden=true;$('#monthView').hidden=true;$('#noTeam').hidden=true;renderList();return}
   const has=!!team(); $('#noTeam').hidden=has||view==='me'; $('.vtabs').hidden=!has; $('#tplCard').hidden=!has; { const g=$('#dcBtn').closest('.grp'); if(g) g.hidden=!has; }
   if(!has){ ['#raidBar','#compBtn','#invBtn','#dcBtn'].forEach(s=>{const e=$(s);if(e)e.hidden=true});
-    $('#teamSel').innerHTML='<option>（還沒有團隊）</option>';$('#teamHead').innerHTML=''; $('#meTag').innerHTML=''; $('#weekView').hidden=true; $('#monthView').hidden=true;
+    $('#teamSel').innerHTML='<option>（還沒有團隊）</option>';$('#teamSel').title='';$('#teamHead').innerHTML=''; $('#meTag').innerHTML=''; $('#weekView').hidden=true; $('#monthView').hidden=true;
     $('#meView').hidden=view!=='me'; if(view==='me')renderMe(); return }
   $('#raidBar').hidden=false;
   $('#teamBisTab').href='bis.html'+(CLOUD?'':'?demo')+'#t='+encodeURIComponent(db.cur);
