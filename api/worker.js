@@ -1,6 +1,8 @@
 import { analyticsRoute } from './usage-summary.js';
 import { noteShareRoute } from './note-shares.js';
 import { googleRoute, googleUser, googleBearer } from './google-auth.js';
+import { recordApi, errorKind, routeKey, purge } from './monitor.js';
+import { recordDevice } from './device-kind.js';
 // Raid Notes 團練喬時間 API（Cloudflare Worker + D1）
 // 綁定：env.DB（D1 資料庫）。網站：https://laneblossom.github.io/raid-notes/
 const ORIGINS = ['https://laneblossom.github.io', 'http://localhost:8765', 'http://127.0.0.1:8765'];
@@ -122,8 +124,25 @@ async function authorizeUser(req, env) {
 }
 async function auth(req, env) {
   const u=await authorizeUser(req,env);
-  if (now() - u.seen > 3600000) await env.DB.prepare('UPDATE users SET seen=? WHERE id=?').bind(now(), u.id).run();
+  if (now() - u.seen > 3600000) {
+    await env.DB.prepare('UPDATE users SET seen=? WHERE id=?').bind(now(), u.id).run();
+    await recordDevice(env, u.id, req);
+  }
   return u;
+}
+// 二擇一畫面用的帳號摘要：只在玩家已證明兩個帳號都是自己的之後才回傳。
+async function accountSummary(env, uid) {
+  const [u, notes, teams, pools, devices] = await Promise.all([
+    env.DB.prepare('SELECT prof, seen, code_set FROM users WHERE id=?').bind(uid).first(),
+    env.DB.prepare('SELECT count(*) AS n FROM personal_notes WHERE uid=? AND payload IS NOT NULL').bind(uid).first(),
+    env.DB.prepare('SELECT count(DISTINCT team_id) AS n FROM members WHERE user_id=?').bind(uid).first(),
+    env.DB.prepare('SELECT count(*) AS n FROM pool_members WHERE uid=?').bind(uid).first(),
+    env.DB.prepare('SELECT kind, last FROM rn_device_kinds WHERE uid=? ORDER BY last DESC LIMIT 2').bind(uid).all()
+  ]);
+  if (!u) return null;
+  const p = J(u.prof, {});
+  return { ign: p.ign || '', main: p.main || '', notes: notes?.n || 0, teams: teams?.n || 0, pools: pools?.n || 0,
+    seen: u.seen, devices: devices.results, googleOnly: Number(u.code_set) === 0 };
 }
 const pubUser = u => ({ weekly: J(u.weekly, {}), ov: J(u.ov, {}), status:raidStatus(u) });
 async function loadTeam(env, id) {
@@ -775,7 +794,7 @@ async function handle(req, env, ctx) {
   if (/^\/api\/(?:note-shares|saved-note-shares)(?:\/|$)/.test(p)) return noteShareRoute(req,env,auth,bad);
   if(p==='/api/usage-summary'||p.startsWith('/api/usage-summary/'))return analyticsRoute(req,env,auth,bad,authorizeUser);
   const body = (M === 'GET' || M === 'DELETE') ? {} : await req.json().catch(() => ({}));
-  if(p.startsWith('/api/google/'))return googleRoute(req,env,body,auth,sha,bad);
+  if(p.startsWith('/api/google/'))return googleRoute(req,env,body,auth,sha,bad,{newCode,rnd,cleanProf,cleanAvail,now,recordDevice,accountSummary});
   const ip = req.headers.get('CF-Connecting-IP') || 'x';
 
   // First-time pickup invite: create the account and membership together, or neither.
@@ -806,6 +825,7 @@ async function handle(req, env, ctx) {
     const prof = cleanProf(body.prof || {}); const av = cleanAvail(body.avail || {});
     await env.DB.prepare('INSERT INTO users(id,code_hash,cal,prof,weekly,ov,created,seen) VALUES(?,?,?,?,?,?,?,?)')
       .bind(id, await sha(code), cal, JSON.stringify(prof), JSON.stringify(av.weekly), JSON.stringify(av.ov), now(), now()).run();
+    await recordDevice(env, id, req);
     return { code, id };
   }
   // 用同步碼登入（換裝置）：輸錯太多次會被擋
@@ -814,6 +834,7 @@ async function handle(req, env, ctx) {
     if (f && f.n >= 10 && now() - f.t < 600000) bad(429, '輸錯太多次，10 分鐘後再試');
     const u = await userByCode(env, body.code || '');
     if (!u) { await env.DB.prepare('INSERT INTO fails(ip,n,t) VALUES(?,1,?) ON CONFLICT(ip) DO UPDATE SET n=CASE WHEN ?-t>600000 THEN 1 ELSE n+1 END, t=?').bind(ip, now(), now(), now()).run(); bad(401, '同步碼不正確'); }
+    await recordDevice(env, u.id, req);
     return { ok: true, id: u.id };
   }
   // 用加入碼查團（還沒登入也能看團名）
@@ -905,7 +926,7 @@ async function handle(req, env, ctx) {
   if (p === '/api/state' && M === 'GET') {
     const ids = await myTeamIds(env, u.id), teams = {}, users = { [u.id]: pubUser(u) };
     for (const id of ids) { const T = await loadTeam(env, id); if (!T) continue; teams[id] = teamOut(T); Object.assign(users, T.baseUsers); }
-    return { me: { id: u.id, prof: J(u.prof, {}), cal: u.cal, raidStatus:raidStatus(u) }, users, teams };
+    return { me: { id: u.id, prof: J(u.prof, {}), cal: u.cal, raidStatus:raidStatus(u), ...(Number(u.code_set)===0?{googleOnly:true}:{}) }, users, teams };
   }
   if (p === '/api/me' && M === 'PUT') {
     const np = cleanProf(body.prof || {}), op = J(u.prof, {});
@@ -926,9 +947,13 @@ async function handle(req, env, ctx) {
     return { ok: true, clash };
   }
   if (p === '/api/rotate' && M === 'POST') {
-    if(googleBearer(req.headers.get('Authorization')?.replace(/^Bearer\s+/i,'')))bad(403,'請使用原本的同步碼登入後再重設');           // 重設同步碼：舊的立刻失效
+    // 重設同步碼：舊的立刻失效。已有同步碼的帳號，Google 登入的裝置不能重設（避免工作階段被偷時連同步碼都被換掉）；
+    // 用 Google 建立、還沒拿過同步碼的帳號（code_set=0），可以用 Google 登入產生第一組。
+    const viaGoogle=googleBearer(req.headers.get('Authorization')?.replace(/^Bearer\s+/i,''));
+    if(viaGoogle&&Number(u.code_set)!==0)bad(403,'請使用原本的同步碼登入後再重設');
     const code = newCode();
-    await env.DB.prepare('UPDATE users SET code_hash=?, cal=? WHERE id=?').bind(await sha(code), rnd(20), u.id).run();
+    const r=await env.DB.prepare('UPDATE users SET code_hash=?, cal=CASE WHEN code_set=0 THEN cal ELSE ? END, code_set=1 WHERE id=? AND code_set=?').bind(await sha(code), rnd(20), u.id, viaGoogle?0:Number(u.code_set)).run();
+    if(!r.meta.changes)bad(409,'同步碼剛剛已經產生過，請重新整理');
     return { code };
   }
   if (p === '/api/avail' && M === 'PUT') {
@@ -1251,14 +1276,23 @@ export default {
   async fetch(req, env, ctx) {
     const h = cors(req);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
+    const path = new URL(req.url).pathname;
     try {
       const r = await handle(req, env, ctx);
+      recordApi(env, ctx, req.method, path, r instanceof Response ? r.status : 200);
       if (r instanceof Response) { Object.entries(h).forEach(([k, v]) => r.headers.set(k, v)); return r; }
       return new Response(JSON.stringify(r), { headers: { ...h, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
     } catch (e) {
       const s = e instanceof HttpErr ? e.s : 500;
       if (s===500 && ['localhost','127.0.0.1'].includes(new URL(req.url).hostname)) console.error(e.stack);
+      // 正式站的 5xx：Workers Logs 留一行（3 天，只有站主看得到），D1 只累加「路徑類別＋錯誤種類」的次數。
+      else if (s===500) console.error(JSON.stringify({ rn: '5xx', route: routeKey(req.method, path), kind: errorKind(e), at: String(e.stack || '').split('\n').slice(1, 3).map(x => x.trim()).join(' | ').slice(0, 300) }));
+      recordApi(env, ctx, req.method, path, s, e?.c, s >= 500 ? errorKind(e) : '');
       return new Response(JSON.stringify({ error: s === 500 ? '伺服器出錯了' : e.message, ...(s !== 500 && e.c ? { code: e.c } : {}) }), { status: s, headers: { ...h, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
     }
+  },
+  // 每天台灣 03:00（wrangler.toml 的 cron）：刪 1 天前的同步碼輸錯 IP、過期的統計和監控資料、處理完的回報聯絡方式。
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(purge(env, event?.scheduledTime || Date.now()).then(r => console.log(JSON.stringify({ rn: 'purge', ...r }))));
   }
 };

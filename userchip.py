@@ -138,10 +138,10 @@ function render(box){
   if(!me){
     h='<div class="rnu-h">'+EMPTY_AV+'<div><b>還沒設定</b><small>第一次使用</small></div></div>'
      +'<p class="rnu-demo" style="margin-top:10px">填好遊戲 ID 和主職，之後加入團隊、開小抄都會自動帶入。</p>'
-     +'<div class="rnu-f rnu-start"><a class="rn-ui-button rn-ui-primary" href="me.html">開始設定</a><a class="rn-ui-button rn-ui-secondary" href="me.html#login"><i class="ic ic-key"></i> 我有同步碼</a></div>';
+     +'<div class="rnu-f rnu-start"><a class="rn-ui-button rn-ui-primary" href="me.html">開始設定</a><a class="rn-ui-button rn-ui-secondary" href="me.html#login"><i class="ic ic-key"></i> 換裝置登入</a></div>';
   } else {
     var opts='<option value="">（還沒選）</option>'+['t','h','d'].map(function(k){return '<optgroup label="'+RN[k]+'">'+JOBS[k].map(function(j){return '<option value="'+j+'"'+(j===p.main?' selected':'')+'>'+jn(j)+'</option>'}).join('')+'</optgroup>'}).join('');
-    var code=me.code||'', mask=code.replace(/[A-Z0-9]/gi,'•');
+    var code=me.code||'', mask=code.replace(/[A-Z0-9]/gi,'•'), google=/^rnG[.][A-Za-z0-9_-]{43}$/.test(code);
     h='<div class="rnu-h">'+avH+'<div><b>'+esc(p.ign||'還沒填遊戲 ID')+' <span class="rnu-raid-label"></span></b><small>'+(p.main?esc(jn(p.main))+(r?'・'+RN[r]:''):'還沒選主職')+(p.world?'・'+esc(p.world):'')+'</small></div></div>'
      +'<div class="rnu-sec"><i class="ic ic-cal"></i> 全站出團狀態</div><div class="rnu-status-actions" aria-label="全站出團狀態">'+Object.keys(raidLabels).map(function(k){return '<button type="button" data-act="raid-status" data-raid-mode="'+k+'">'+raidLabels[k]+'</button>'}).join('')+'</div><p class="rnu-demo">適用所有固定團和揪團，不會取消已排好的場次。<span class="rnu-status-feedback" role="status"></span></p>'
      +'<div class="rnu-sec"><i class="ic ic-user"></i> 使用者設定</div>'
@@ -151,10 +151,14 @@ function render(box){
      +'<div class="rnu-save" hidden><button type="button" data-act="save">儲存</button><button type="button" data-act="cancel">取消</button></div><p class="rnu-saved" hidden>✓ 已儲存</p>'
      
      +'<div class="rnu-f rnu-f2"><a class="rnu-a" href="me.html"><i class="ic ic-user"></i> 詳細資料<small>職業、伺服器</small></a><a class="rnu-a" href="me.html#teams"><i class="ic ic-users"></i> 我的團隊<small>加入或建立團隊</small></a></div>'
-     +'<div class="rnu-sec"><i class="ic ic-key"></i> 同步碼</div>'
+     // A Google sign-in session is not a sync code: never show, copy or QR it.
+     +(google?'<div class="rnu-sec"><i class="ic ic-key"></i> 登入方式</div>'
+      +'<p class="rnu-demo">這台是用 Google 登入，所以不顯示同步碼。在其他裝置用同一個 Google 帳號登入，就是同一個人。</p>'
+      +'<div class="rnu-f"><a class="rnu-a" href="me.html#googleLoginBox"><i class="ic ic-key"></i> 管理 Google 登入</a></div>'
+     :'<div class="rnu-sec"><i class="ic ic-key"></i> 同步碼</div>'
      +'<div class="rnu-code"><code>'+(shown?esc(code):mask)+'</code><button type="button" data-act="eye">'+(shown?'隱藏':'顯示')+'</button><button type="button" data-act="copy">複製</button></div>'
      +'<p class="rnu-demo">在另一台裝置輸入同步碼，就是同一個人、資料同步。只有你自己看得到，<b>不要分享給別人</b>。</p>'
-     +'<div class="rnu-f"><a class="rnu-a rnu-qr" href="me.html#qr"><i class="ic ic-phone"></i> 讓另一台手機掃 QR 碼</a><a class="rnu-a" href="me.html#login"><i class="ic ic-key"></i> 輸入同步碼</a></div>'
+     +'<div class="rnu-f"><a class="rnu-a rnu-qr" href="me.html#qr"><i class="ic ic-phone"></i> 讓另一台手機掃 QR 碼</a><a class="rnu-a" href="me.html#login"><i class="ic ic-key"></i> 輸入同步碼</a></div>')
      +'';
   }
   box.querySelector('.rnu-p').innerHTML=h;
@@ -170,7 +174,7 @@ function bind(box){
     if(a.dataset.act==='save'){var db=load();if(!db||!db.me)return;db.me.prof=db.me.prof||{};pnl.querySelectorAll('[data-k]').forEach(function(x){db.me.prof[x.dataset.k]=x.value.trim()});saveDb(db);render(box);var ok=box.querySelector('.rnu-saved');if(ok){ok.hidden=false;setTimeout(function(){ok.hidden=true},1500)};return}
     if(a.dataset.act==='cancel'){render(box);return}
     if(a.dataset.act==='eye'){shown=!shown;render(box)}
-    else{var db=load();try{navigator.clipboard.writeText(db.me.code);a.textContent='已複製'}catch(_){}}});
+    else{var db=load();if(!db||!db.me||/^rnG[.]/.test(db.me.code||''))return;try{navigator.clipboard.writeText(db.me.code);a.textContent='已複製'}catch(_){}}});
 }
 document.querySelectorAll('.rnu').forEach(function(box){
   render(box); bind(box);

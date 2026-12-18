@@ -17,15 +17,16 @@ function boot({state,answer,search='',opt=false,qa=false,config={usage:{enabled:
   const name=url.split('/').pop();
   requests.push([name,opts]);
   if(name==='rn-config.json')return config===null?{ok:false}:{ok:true,json:async()=>config};
+  if(name==='build-info.json')return {ok:true,json:async()=>({source:{commit:'fc8dff44aad10a4a5620a0eb4702b1c81709229a'}})};
   if(url.endsWith('eligibility'))return {ok:answer!==null,json:async()=>({allowed:answer})};
   return {ok:true,json:async()=>eventReply};
  };
  const navigator={onLine:true};
  if(beacon)navigator.sendBeacon=(url,blob)=>{beacons.push(blob);return true;};
- runInNewContext(js,{window,document,navigator,URLSearchParams,location:{hostname:'localhost',pathname:'/bis-check.html',search},crypto,Date:FakeDate,Blob,AbortController,clearTimeout:()=>{},localStorage:fake(store),sessionStorage:fake(new Map(qa?[['rn-usage-qa','1']]:[])),fetch,setTimeout:(f,ms)=>timer.push([f,ms]),setInterval:(f,ms)=>intervals.push([f,ms])});
- const api=()=>requests.filter(([x])=>x!=='rn-config.json');
+ runInNewContext(js,{window,document,navigator,URLSearchParams,URL,location:{hostname:'localhost',pathname:'/bis-check.html',search,href:'http://localhost/bis-check.html'+search,origin:'http://localhost'},crypto,Date:FakeDate,Blob,AbortController,clearTimeout:()=>{},localStorage:fake(store),sessionStorage:fake(new Map(qa?[['rn-usage-qa','1']]:[])),fetch,setTimeout:(f,ms)=>timer.push([f,ms]),setInterval:(f,ms)=>intervals.push([f,ms])});
+ const api=()=>requests.filter(([x])=>x!=='rn-config.json'&&x!=='build-info.json');
  const sent=()=>requests.filter(([x])=>x==='event').map(([_,o])=>JSON.parse(o.body));
- return {requests,api,sent,beacons,intervals,deliver,account,document,
+ return {win:window,requests,api,sent,beacons,intervals,deliver,account,document,
   hide(){document.visibilityState='hidden';docEvents.visibilitychange?.();},
   show(){document.visibilityState='visible';docEvents.visibilitychange?.();},
   async advance(ms=1400){
@@ -101,4 +102,24 @@ const noConfig=boot({config:null});await noConfig.advance();assert.deepEqual(noC
 await noConfig.run(60*60000);const defaultBeats=noConfig.api().length;assert(defaultBeats>=11&&defaultBeats<=14,'default heartbeat: '+defaultBeats);
 const slow=boot({config:{usage:{heartbeatMinutes:15}}});await slow.advance();await slow.run(60*60000);
 const slowBeats=slow.api().length;assert(slowBeats>=4&&slowBeats<=6,'15-minute heartbeat: '+slowBeats);
+// A2＋A6：錯誤位置（自家檔名、行號、類別）、版本、頁面和來源；不送訊息；同一位置只送一次，每頁次最多 4 個。
+{
+ const b=boot({search:'?ref=baha',beacon:true});await b.advance();
+ assert.equal(b.sent()[0].source,'baha');assert.equal(b.sent()[0].path,'bis-check.html');assert.equal(b.sent()[0].where,undefined);
+ const err=(filename,lineno,name)=>b.deliver('error',{target:b.win,filename,lineno,error:{name,message:'機密訊息 ABCD-EFGH-JKLM'}});
+ err('http://localhost/bis-ui.js?v=3',120,'TypeError');
+ await b.advance();await b.advance();
+ const first=b.sent().at(-1);
+ assert.deepEqual(first.where,[{file:'bis-ui.js',line:120,kind:'TypeError'}]);assert.equal(first.version,'fc8dff4');
+ assert(!JSON.stringify(b.sent()).includes('機密訊息'));
+ assert.equal(b.requests.filter(([x])=>x==='build-info.json').length,1);
+ err('http://localhost/bis-ui.js?v=3',120,'TypeError');err('http://localhost/bis-check.html',7,'weird name!');err('https://cdn.example/a.js',1,'Error');
+ b.deliver('unhandledrejection',{reason:{name:'RangeError',stack:'RangeError: x\n    at f (http://localhost/bis-core.js?v=9:88:3)'}});
+ err('http://localhost/rn-five.js',5,'Error');
+ b.deliver('pagehide');
+ const next=JSON.parse(await b.beacons.at(-1).text());
+ assert.deepEqual(next.where,[{file:'inline',line:7,kind:'unknown'},{file:'external',line:1,kind:'Error'},{file:'bis-core.js',line:88,kind:'RangeError'}],'重複的不再送，第 5 個位置不收');
+ await b.run(6*60000);assert.equal(b.sent().at(-1).where,undefined,'送過就清掉');
+}
+{const b=boot({opt:true});b.deliver('error',{target:b.win,filename:'http://localhost/x.js',lineno:1});await b.advance();assert.deepEqual(b.requests,[]);}
 console.log('Eligibility, exclusions, 5-minute heartbeat, hidden/close reports, hour boundary and both switches PASS');

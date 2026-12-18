@@ -11,8 +11,15 @@ database_id = "054edfae-79ce-44e1-9944-3fe2a094177b"
 
 [vars]
 DISCORD_CLIENT_ID = "1580851832128016468"
+# Google 登入：用戶端 ID 不機密（會出現在跳轉網址裡）。用戶端密鑰由站主用 `npx wrangler secret put GOOGLE_CLIENT_SECRET` 自己輸入，不放進 repo。
+# 只有 ID 和密鑰都在時，Google 登入才會開啟。
+GOOGLE_CLIENT_ID = "93965476809-gcgf0cd1m4pe028pinfg638o9dogk9s7.apps.googleusercontent.com"
 
 [observability.logs]
 enabled = true
 head_sampling_rate = 1
 invocation_logs = false
+
+# 每天台灣 03:00 清理：同步碼輸錯的 IP（1 天）、過期統計與監控資料、處理完回報的聯絡方式（api/monitor.js 的 purge）。
+[triggers]
+crons = ["0 19 * * *"]
