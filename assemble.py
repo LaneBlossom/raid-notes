@@ -352,7 +352,8 @@ for _g in _blocks[0]:
 _bis_file=json.dumps({'v':1,'jobs':_jobs_table,'blocks':dict(zip(_BIS_DATA,[_cat]+_blocks[1:]))},ensure_ascii=False,separators=(',',':')).encode('utf8')
 import hashlib
 _BIS_NAME='bis-data.'+hashlib.sha256(_bis_file).hexdigest()[:12]+'.json'
-for _old in Path(R).glob('bis-data.*.json'): _old.unlink()
+# 舊的 bis-data.*.json 不在這裡刪：發布時 tools/build_site.py 會留「這一版＋上一版」兩個，更舊的才刪，
+# 免得新版剛上線時，還開著舊頁的人讀不到資料（見 build_site.prune_bis_data）。
 Path(R+_BIS_NAME).write_bytes(_bis_file)
 # bis-set.html（單套總覽，分享連結打開的頁）和比較器用同一份資料與 bis-compare.js 的計算。
 for _page in ('bis-compare.html','bis-set.html'):
