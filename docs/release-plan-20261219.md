@@ -1,6 +1,6 @@
-# 發布計畫：2026-12-19 整合批（草稿）
+# 發布計畫：2026-12-19 整合批
 
-> **草稿，還沒上線**。整合分支 `work/integration-20261219`，從 12-18 發布紀錄 32a4ace 開出，只在本機做。發布要站主核准。
+> **已於 2026-12-18 上線**（站主核准）。結果見文末「發布紀錄」。
 > 程式的最後一個 commit 是 **eb3862b**，之後的 commit 只改這份計畫。push 時以分支最新的 commit 為準，組裝結果和 eb3862b 相同。
 > 這批**有 D1 遷移 017，也要部署 Worker**。順序：D1 017 → Worker → 網站。
 
@@ -237,3 +237,24 @@ commit 訊息最後一行寫 `Source: build-src@<SHA>`，然後 push。
 - 真機和 Safari。
 - 佈景主題只抽看首頁和 m8s，淺色只看了 m8s 的未來科技；TEA 的「套用版主的版本」沒在瀏覽器點。
 - 頂欄比對只在深色主題、Chromium 做；淺色主題和其他 46 頁靠 ui-ux 分支的 51 頁計算樣式比對。
+
+## 發布紀錄（2026-12-18 晚）
+
+- **build-src**：32a4ace → 1776176（整合分支 fast-forward）。
+- **乾跑**（發布前）：在暫存資料夾開 main d782828，用 `--release` 組 1776176：新增 9、刪除 2（`rn-direct-guide.js`、`.css`）、修改 55（51 頁 HTML 加 `rn-feedback.js`、`rn-note-share.js`、`rn-usage.js`、`build-info.json`）。計畫寫 46 頁，實際 51 頁，因為頂欄共用檔 51 頁都連。HTML 合計 16,600,547 → 13,900,954 bytes。`check.py` 全過；`post_release.mjs` 對本機架起的乾跑結果 7/7。
+- **D1 017**：套用前查詢沒有結果，套用 3 句成功，套用後查回 `title`、`page`、`note_quota_daily` 3 列。
+- **Worker `raid-notes-api`**：回退點 `14082aa5-d1a3-4a97-9580-0d795e6b60c7`（12-18 發布）→ 新版 `492c0663-a28f-4756-9736-8212c24135bf`。dry-run 綁定只有 `DB`（raid-notes）和 `DISCORD_CLIENT_ID`，`keep_vars = true`。
+- **Worker 實測（前端還是舊版時）**：新建測試帳號 `uGX4AZD6FYV`（ign「QA測試三」，同步碼沒有保存），12/12：
+  - 舊頁面式 `m8s-` 同步成功，清單讀回 `title`／`page` 是 null。
+  - `nb` 筆記帶名稱和副本：讀回正確；改名 rev 2、副本不變；舊 base 回 409；刪除後 rev 3、留刪除紀錄。不帶副本回 400。
+  - 還開著的舊格式分享（2 份）回 200；已撤下的回 404。目前正式站沒有開著的 native 分享，沒有讀到。
+  - 測完把 `m8s-` 也刪掉（留刪除紀錄）。
+  - `wrangler tail` 從部署後到前端上線後共 22 筆，狀態只有 200／204／400／404／409，沒有例外或 5xx。
+- **前端**：main d782828 → b618478（作者 Raid Notes，`Source: build-src@1776176`），檔案變化和乾跑相同。Pages 更新後 303 個檔案逐一和提交內容比對 SHA-256，全部相同（`rn-note-share.css` 第一次抓到 CDN 舊版，重抓三次都相同）。`rn-direct-guide.js`、`.css` 回 404。
+- **上線後（無頭 Chrome、全新設定檔、全部 `?qa=1`）**：
+  - `post_release.mjs` 7/7：build-info 是 1776176、不 dirty；51 頁沒有錯誤；32 個時間軸頁 `rn-timeline.css?v=ed55fb22`、362 條規則；m8s 7 張看圖；沒有頁面請求停用檔；necronx 轉址正常。
+  - 首頁、m8s、sched、我的筆記、BiS、pool、me 在 1366 和 375 寬：`rn-topbar.css?v=f192ec3e`、`rn-theme.css?v=15fca5e3`、`rn-theme-button.css?v=0539b689`、`rn-sched.css?v=0885716f`、`rn-pool.css?v=214b416c` 都 200、都有規則，頁面沒有被撐寬。首頁、sched、pool、m8s-blank 截圖目視正常。
+  - m8s 的 13 個帶 `?v=` 的程式和樣式都 200。
+  - 沒帳號時 sched、pool 不打 API（和以前一樣），me 打到正式 Worker；都沒有「本機預覽未連後端」。
+  - m8s-blank 點「套用版主的版本」後，頁首打法顯示「MMW、蘇帕」。
+- **未驗證（正式站）**：要登入的流程都沒在畫面上走，包括多份筆記選單、兩個瀏覽器同步名稱、分享 S1 開啟／修改／另存、從備份檔還原、意見回饋送出；佈景主題只看了預設風格；淺色主題、真機和 Safari。後端部分已用 API 驗過。
