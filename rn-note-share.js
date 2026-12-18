@@ -231,11 +231,19 @@ async function compose(){
  let rows;try{rows=await window.RaidNoteSnapshot()}catch{say(stat,'無法讀取這份時間軸，請重新整理。',true);return;}
  if(!d.open)return;
  const form=el('form'),label=el('label','筆記名稱'),title=el('input'),info=el('p','作者：'+profile.author+'（來自個人設定，發布後固定）','rns-muted'), check=el('label',null,'rns-check'), photos=el('input'),note=el('p','知道連結的人都能看。私人筆記文字不會分享；勾選的圖片會隨這份快照發出。','rns-muted');
- title.maxLength=100;title.required=true;title.value=document.title.split('｜')[0].trim().slice(0,100);label.append(title);
+ title.maxLength=100;title.required=true;title.value=(window.RNNote?.cur?RNNote.title():document.title.split('｜')[0].trim()).slice(0,100);label.append(title);
  const count=rows.reduce((n,r)=>n+r.images.length,0);
  photos.type='checkbox';photos.checked=true;photos.disabled=!count;check.append(photos,document.createTextNode('帶上目前筆記的圖片'+(count?'（'+count+' 張）':'（目前沒有圖片）')));
- const preview=el('details');preview.append(el('summary','預覽對方會看到的內容'));
- const paint=()=>{const old=preview.querySelector('.rns-timeline');old?.remove();preview.append(renderRows(rows.map(r=>({...r,images:photos.checked?r.images:[]}))))};photos.onchange=()=>{if(preview.open)paint()};preview.ontoggle=()=>{if(preview.open)paint()};
+ // 預覽：對方打開連結會看到跟這頁一樣的筆記畫面（S1）。在新分頁用同一個畫面打開，內容先寫進 rn-share-preview。
+ const preview=el('p','對方打開連結，會看到跟這頁一樣的時間軸畫面，可以直接改、另存成自己的筆記。','rns-muted rns-preview-line'),open=el('a','在新分頁打開');
+ open.href=(location.pathname||'').split('/').pop()+'?share=preview';open.target='_blank';open.rel='noopener';preview.append(' ',open);
+ open.onclick=()=>{
+  let native;try{native=window.RaidNoteNative?.()}catch{native=null}
+  const images={};if(photos.checked)for(const r of rows)if(r.images.length)images[r.id]=r.images;
+  const keep=x=>{try{localStorage.setItem('rn-share-preview',JSON.stringify(x));return true}catch{return false}};
+  // 圖片太多放不進瀏覽器的暫存空間時，預覽先不帶圖
+  if(!keep({native,images:Object.keys(images).length?Object.fromEntries(Object.entries(images).map(([k,v])=>[decodeURIComponent(k),v])):null,at:Date.now()}))keep({native,images:null,at:Date.now()});
+ };
  const submit=el('button',config.demo?'模擬發布':'確認發布','rns-primary');submit.type='submit';form.append(label,info,check,note,preview,submit);stat.before(form);
  form.onsubmit=async event=>{
    event.preventDefault();if(submit.disabled)return;
@@ -312,6 +320,13 @@ async function view(){
  try{
   const authorized=current();
   const s=await api((share?'note-shares/':'saved-note-shares/')+(share||id));
+  // S1：有網站原本筆記格式（native）的分享，直接到那個副本的筆記頁打開，可以改、另存成自己的一份。
+  // 舊格式的分享、或網址帶 view=1（看唯讀版），留在這裡。
+  if(s.native&&!q.has('view')){
+   if(document.readyState==='loading')await new Promise(r=>addEventListener('DOMContentLoaded',r,{once:true}));
+   const t=Object.values(window.RN_CODE_PAGES||{}).find(p=>p.k===s.native.page);
+   if(t){location.replace(t.h+'?'+(share?'share=':'saved=')+(share||id));return;}
+  }
   if(!share&&!['demo','tour','preview','qa','noStats'].some(k=>q.has(k))&&authorized?.code&&/^[a-zA-Z0-9_-]{1,128}$/.test(authorized.id||'')&&current()?.code===authorized.code&&current()?.id===authorized.id){
    const k='rn-resume:acct:'+authorized.id;
    try{const previous=JSON.parse(localStorage.getItem(k)||'{}');localStorage.setItem(k,JSON.stringify({views:previous.views||{},saved:{id,title:s.title}}));}catch{}

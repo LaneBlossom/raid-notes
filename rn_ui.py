@@ -255,7 +255,7 @@ window.RaidNoteNative=()=>{const rows={},press={},pos={},party={};
  return {v:1,page:window.RN_PK||IMGK.replace(/img$/,''),custom:c};};
 """.replace('DUTY_VALUE',json.dumps(name.removesuffix('.html').removesuffix('-blank'))).replace('DEMO_VALUE',str(name=='m8s-tour.html').lower())
     base=html.replace(marker,bridge+"const rnShareImagesReady="+marker,1)
-    return base.replace('</head>','<link rel="stylesheet" href="rn-note-share.css?v=4"><script src="rn-note-share.js?v=9" defer></script></head>',1)
+    return base.replace('</head>','<link rel="stylesheet" href="rn-note-share.css?v=4"><script src="rn-note-share.js?v=10" defer></script></head>',1)
 
 
 def add_usage_summary(html, name):
@@ -334,7 +334,7 @@ def legacy_backup_text(html):
 
 
 # 從備份檔還原（12/18）：全站入口＋筆記頁「⋯ 備份與還原」。副本代碼表在組裝時從各筆記頁產生。
-BACKUP_TAGS='<link rel="stylesheet" href="rn-backup.css?v=1"><script src="rn-backup-pages.js?v=1" defer></script><script src="rn-backup.js?v=1" defer></script>'
+BACKUP_TAGS='<link rel="stylesheet" href="rn-backup.css?v=2"><script src="rn-backup-pages.js?v=1" defer></script><script src="rn-backup.js?v=1" defer></script>'
 def backup_pages(output):
     """副本代碼 → 頁面、儲存前綴、圖片鍵、副本名稱。自己的代碼優先；舊代碼（PALT）只在沒有頁面自己用時才對到。"""
     own,alts={},[]

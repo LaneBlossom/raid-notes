@@ -59,9 +59,36 @@ RN.create=function(o){
   },function(){undo();throw Error('圖片存不進這台的瀏覽器，沒有新增。')});
 };
 
+/* 分享（S1）：打開別人的分享連結，看到的就是這個副本的筆記頁，內容先放在暫存位置 rnshare-。
+   可以直接改；按「另存成我的筆記」才會變成新的一份（nb<id>-），不會蓋掉原本的筆記。
+   同一個連結再打開，暫存裡還沒另存的修改還在；換一個連結就清掉重來。
+   分享視窗的「在新分頁打開」用 rnprev-，內容由分享視窗先寫進 rn-share-preview。 */
+var UUID=/^[a-f0-9]{36}$/,SHARE_PARTS=['custom','setup','tpl','role','mt','import-undo','src','loaded'];
+function setK(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}
+function clearScratch(sk){SHARE_PARTS.forEach(function(p){setK(sk+p,null)})}
+function nativeCustom(c){c=c||{};var o={v:1,party:{},rows:{},press:{},notes:{},pos:{},tags:{}};
+  ['party','rows','press','pos','tags'].forEach(function(k){if(c[k]&&typeof c[k]==='object'&&!Array.isArray(c[k]))o[k]=c[k]});
+  if(typeof c.strat==='string')o.strat=c.strat;return o}
+RN.nativeCustom=nativeCustom;
+function bootShare(q){
+  var sh=q.get('share'),sv=q.get('saved');
+  if(sh==='preview'){
+    var pv=null;try{pv=JSON.parse(get('rn-share-preview')||'null')}catch(e){}
+    clearScratch('rnprev-');window.RN_NK='rnprev-';RN.share={preview:true,data:pv};
+    if(pv&&pv.native){setK('rnprev-custom',JSON.stringify(nativeCustom(pv.native.custom)));setK('rnprev-setup','party');setK('rnprev-tpl','blank')}
+    return true;
+  }
+  if(!UUID.test(sh||sv||''))return false;
+  var src=(sh?'share:':'saved:')+(sh||sv);
+  window.RN_NK='rnshare-';RN.share={kind:sh?'share':'saved',id:sh||sv,src:src};
+  if(get('rnshare-src')!==src){clearScratch('rnshare-');setK('rnshare-src',src);setK('rnshare-setup','party');setK('rnshare-tpl','blank')}
+  return true;
+}
 RN.boot=function(pk,info){
   window.RN_PK=pk;window.RN_NK=pk;RN.page={k:pk,c:info&&info.c||'',n:info&&info.n||''};
-  var q=new URLSearchParams(location.search);if(q.has('demo')||!q.has('n'))return;
+  var q=new URLSearchParams(location.search);if(q.has('demo'))return;
+  if(RN.on&&bootShare(q))return;
+  if(!q.has('n'))return;
   var id=q.get('n'),m=RN.on&&ID.test(id)?readIdx().notes[id]:null;
   if(m&&m.page===pk){window.RN_NK=RN.keyOf(id);RN.cur=Object.assign({id:id,key:RN.keyOf(id)},m)}
   else RN.missing=id||'?';
@@ -149,11 +176,67 @@ function ui(){
     bar.parentElement.insertBefore(w,bar)}
   // 剛新增或複製
   try{var made=JSON.parse(sessionStorage.getItem('rn-note-made')||'null');if(made&&RN.cur&&made.id===RN.cur.id){sessionStorage.removeItem('rn-note-made');
-    say(made.copy?'已複製「'+made.from+'」成「'+RN.title()+'」':'已新增「'+RN.title()+'」')}}catch(e){}
+    say(made.share?'已另存成「'+RN.title()+'」，原本的筆記沒有變動':made.copy?'已複製「'+made.from+'」成「'+RN.title()+'」':'已新增「'+RN.title()+'」')}}catch(e){}
 }
-RN.ui=ui;
+/* ---------- 分享連結打開的頁面（S1） ---------- */
+function apiRoot(){return ['localhost','127.0.0.1'].indexOf(location.hostname)>=0?'http://127.0.0.1:8765':'https://raid-notes-api.laneblossom-dev.workers.dev'}
+function me(){try{return JSON.parse(get('raid-notes-sched')||'null').me||null}catch(e){return null}}
+function fetchShare(sh){
+  var a=me(),path=sh.kind==='share'?'note-shares/':'saved-note-shares/';
+  if(sh.kind==='saved'&&!(a&&a.code))return Promise.reject(Object.assign(Error('登入後才打得開你的收藏。'),{status:401}));
+  return fetch(apiRoot()+'/api/'+path+sh.id,{headers:a&&a.code?{Authorization:'Bearer '+a.code}:{},cache:'no-store',referrerPolicy:'no-referrer'})
+    .catch(function(){throw Error('連不上伺服器，請確認網路後再試。')})
+    .then(function(r){return r.json().catch(function(){return null}).then(function(j){if(!r.ok||!j)throw Object.assign(Error(j&&j.error||'暫時讀不到這份分享，請稍後再試。'),{status:r.status});return j})});
+}
+function imgsOf(rows){var out={};(rows||[]).forEach(function(r){var l=(r.images||[]).filter(function(x){return /^data:image\/(?:png|jpeg|webp);base64,/.test(x)});if(l.length){try{out[decodeURIComponent(r.id)]=l.slice(0,8)}catch(e){}}});return out}
+function pageOf(k){var m=window.RN_CODE_PAGES||{};for(var c in m)if(m[c].k===k)return m[c];return null}
+function shareUI(){
+  var sh=RN.share,share=document.getElementById('rn-share-link');
+  if(!sh||!share||document.getElementById('rnn-share')||typeof saveCustom!=='function')return;
+  var bar=share.parentElement,box=mk('section','rnn-share');box.id='rnn-share';box.setAttribute('aria-labelledby','rnn-share-h');
+  var h=mk('h2',null,sh.preview?'預覽：對方打開連結會看到這個畫面':'正在讀取分享的筆記…');h.id='rnn-share-h';
+  var p=mk('p'),acts=mk('div','rnb-acts'),st=mk('p','rnb-err');st.setAttribute('role','status');
+  box.append(h,p,acts,st);bar.parentElement.insertBefore(box,bar);
+  var ready=typeof rnShareImagesReady!=='undefined'?rnShareImagesReady:Promise.resolve();
+  function show(c,imgs){custom=c;NIMG=imgs||{};try{applyAssign()}catch(e){}render()}
+  if(sh.preview){
+    var pv=sh.data;
+    if(!pv||!pv.native){p.textContent='這個預覽已經過期。請回到原本的分頁，在分享視窗再按一次「在新分頁打開」。';return}
+    p.textContent='私人筆記文字不會分享'+(pv.images?'；勾選的圖片會一起分享':'')+'。這個分頁只是預覽，在這裡改了不會存。';
+    ready.then(function(){show(nativeCustom(pv.native.custom),pv.images||{})});
+    acts.append(btn('關閉預覽',function(){window.close();setTimeout(function(){location.replace(location.pathname.split('/').pop())},300)},'rnb-btn'));
+    return;
+  }
+  var mine=location.pathname.split('/').pop();
+  fetchShare(sh).then(function(s){
+    if(!s.native){h.textContent='這份分享是舊格式';p.textContent='舊格式的分享沒辦法直接在筆記頁打開，可以先看唯讀版。';
+      var v=mk('a','rnb-btn rnb-primary','看唯讀版');v.href='note-share.html?'+(sh.kind==='share'?'share=':'note=')+sh.id+'&view=1';acts.append(v);return}
+    if(s.native.page!==window.RN_PK){var t=pageOf(s.native.page);h.textContent='這份分享是別的副本的筆記';p.textContent='';
+      if(t){var go=mk('a','rnb-btn rnb-primary','到「'+t.name.replace(/\s*空白筆記$/,'')+'」打開');go.href=t.h+'?'+(sh.kind==='share'?'share=':'saved=')+sh.id;acts.append(go)}return}
+    var title=String(s.title||RN.page.c+' 筆記').slice(0,40),who=s.author?s.author+(s.revisedBy?'（'+s.revisedBy+' 改編）':'')+' 分享的筆記':'別人分享的筆記';
+    h.textContent='「'+title+'」';
+    p.textContent=who+'，已經帶進來了，可以直接改。按「另存成我的筆記」會存成新的一份，不會蓋掉你原本的筆記；還沒另存的修改先留在這台，下次打開同一個連結還在。';
+    var save=btn('另存成我的筆記',function(){
+      if(editing()){var d=document.getElementById('ed-done');d&&d.click()}
+      save.disabled=true;st.textContent='';
+      var t=title,n=2,used=RN.list(window.RN_PK).map(function(x){return x.title});while(used.indexOf(t)>=0)t=title.slice(0,34)+'（'+(n++)+'）';
+      ready.then(function(){return RN.create({page:window.RN_PK,title:t,custom:JSON.parse(JSON.stringify(custom)),setup:get('rnshare-setup')||'party',tpl:'blank',role:get('rnshare-role'),imgs:NIMG})})
+        .then(function(id){clearScratch('rnshare-');try{sessionStorage.setItem('rn-note-made',JSON.stringify({id:id,from:title,share:1}))}catch(e){}location.href=mine+'?n='+id},
+          function(e){save.disabled=false;st.textContent=e.message})},'rnb-btn rnb-primary');
+    var leave=mk('a','rnb-btn','不存，回到我的筆記');leave.href=mine;
+    leave.onclick=function(){clearScratch('rnshare-')};
+    var ro=mk('a','rnb-link','看唯讀版');ro.href='note-share.html?'+(sh.kind==='share'?'share=':'note=')+sh.id+'&view=1';
+    acts.append(save,leave,ro);
+    if(get('rnshare-loaded')!==sh.src)ready.then(function(){show(nativeCustom(s.native.custom),imgsOf(s.rows));saveCustom();
+      if(Object.keys(NIMG).length&&typeof imgSave==='function')imgSave().catch(function(){});setK('rnshare-loaded',sh.src)});
+    // 結束編輯時提醒：改好的內容要另存才會變成自己的
+    var eb=document.getElementById('edit-btn'),was=editing();if(eb)new MutationObserver(function(){var now=editing(),left=was&&!now;was=now;if(left&&document.body.contains(box)){box.classList.remove('rnn-flash');void box.offsetWidth;box.classList.add('rnn-flash');say('改好了嗎？按「另存成我的筆記」才會存成你的筆記。')}}).observe(eb,{attributes:true,attributeFilter:['aria-pressed']});
+  },function(e){h.textContent='打不開這份分享';p.textContent=e.message+(e.status===404?'。你原本的筆記沒有變動。':'');
+    var back=mk('a','rnb-btn','回到我的筆記');back.href=mine;acts.append(back)});
+}
+RN.ui=function(){ui();shareUI()};
 // 分享按鈕由 rn-note-share.js 產生；它出現後才放得進工具列
-function later(){setTimeout(ui,0)}
+function later(){setTimeout(RN.ui,0)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',later);else later();
 addEventListener('load',later);
 })();

@@ -67,4 +67,33 @@ const P={c:'M1S',n:'黑貓'};
 { // 壞掉的索引：當成空的，不讓頁面出錯
  const t=load('?n=abcd1234',{'rn-notebook':'{not json'});t.RN.boot('m1sb-',P);assert.equal(t.window.RN_NK,'m1sb-');assert.equal(t.RN.all().length,0);
 }
-console.log('RNNote: first note keeps page keys, create/open/rename/forget, wrong-page and unknown ids fall back, demo and kill switch, newer index read-only');
+{ // S1：分享連結在筆記頁打開，內容放暫存 rnshare-，不進清單、不動第一份
+ const S='a'.repeat(36),mine={'m1sb-custom':'{"v":1,"notes":{"a":"mine"}}'};
+ const t=load('?share='+S,mine);t.RN.boot('m1sb-',P);
+ assert.equal(t.window.RN_NK,'rnshare-');assert.equal(t.window.RN_PK,'m1sb-');
+ assert.equal(t.RN.share.kind,'share');assert.equal(t.RN.share.id,S);
+ assert.equal(t.store.get('rnshare-src'),'share:'+S);assert.equal(t.store.get('rnshare-setup'),'party');assert.equal(t.store.get('rnshare-tpl'),'blank');
+ assert.equal(t.RN.all().length,0);assert.equal(t.store.get('m1sb-custom'),mine['m1sb-custom']);
+ // 同一個連結再開：還沒另存的修改還在
+ t.store.set('rnshare-custom','{"v":1,"notes":{"x":"edit"}}');t.store.set('rnshare-loaded','share:'+S);
+ const again=load('?share='+S,Object.fromEntries(t.store));again.RN.boot('m1sb-',P);
+ assert.equal(again.store.get('rnshare-custom'),'{"v":1,"notes":{"x":"edit"}}');
+ // 換一個連結：暫存清掉重來
+ const B='b'.repeat(36),other=load('?share='+B,Object.fromEntries(t.store));other.RN.boot('m1sb-',P);
+ assert(!other.store.has('rnshare-custom'));assert(!other.store.has('rnshare-loaded'));assert.equal(other.store.get('rnshare-src'),'share:'+B);
+ // 收藏用 saved=；格式不對的 id 照一般筆記處理
+ const sv=load('?saved='+S);sv.RN.boot('m1sb-',P);assert.equal(sv.RN.share.kind,'saved');assert.equal(sv.store.get('rnshare-src'),'saved:'+S);
+ const bad=load('?share=xyz');bad.RN.boot('m1sb-',P);assert.equal(bad.window.RN_NK,'m1sb-');assert.equal(bad.RN.share,undefined);
+ // 關掉多份筆記時不接分享，也不寫暫存
+ const off=load('?share='+S,{'rn-flag-multinote':'0'});off.RN.boot('m1sb-',P);assert.equal(off.window.RN_NK,'m1sb-');assert(!off.store.has('rnshare-src'));
+ // 原本格式只取排法：私人筆記文字不會被帶進來
+ const c=t.RN.nativeCustom({party:{MT:'gnb'},rows:{r:[{s:'MT',k:'x'}]},press:{},pos:{r:'左'},notes:{r:'secret'},strat:'子言',tags:[1]});
+ assert.equal(Object.keys(c.notes).length,0);assert.equal(c.party.MT,'gnb');assert.equal(c.strat,'子言');assert.equal(Object.keys(c.tags).length,0);assert.equal(c.v,1);
+}
+{ // 分享視窗的「在新分頁打開」：rnprev-，每次都用分享視窗剛寫的內容
+ const pv={native:{v:1,page:'m1sb-',custom:{party:{MT:'gnb'},rows:{},press:{},pos:{},notes:{r:'no'}}},images:null};
+ const t=load('?share=preview',{'rn-share-preview':JSON.stringify(pv),'rnprev-custom':'{"old":1}'});t.RN.boot('m1sb-',P);
+ assert.equal(t.window.RN_NK,'rnprev-');assert(t.RN.share.preview);
+ const c=JSON.parse(t.store.get('rnprev-custom'));assert.equal(c.party.MT,'gnb');assert.equal(Object.keys(c.notes).length,0);
+}
+console.log('RNNote: first note keeps page keys, create/open/rename/forget, wrong-page and unknown ids fall back, demo and kill switch, newer index read-only; share links open in a scratch slot');
