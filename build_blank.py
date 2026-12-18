@@ -1,7 +1,7 @@
 import os
 """Build blank-note pages (timeline + mechanic tags only) from the built author pages.
 Run after tea/build.py and tea/build_guide.py."""
-import re, json, subprocess, sys
+import re, json, subprocess, sys, tempfile
 W = '/home/claude/work/'
 sys.path.insert(0, W + 'tea')
 
@@ -80,11 +80,11 @@ function askTpl(back){box.textContent="";box.append(mk("h3",null,"要從哪一�
   Object.keys(TPL).forEach(function(k){var t=TPL[k];if(t.soon)return;var b=btn(t.name,"",t.desc,function(){tset(k);if(k!=="blank"&&!get())set("party");location.reload()});o.append(b)});
   o.append(btn("空白自己寫","",'只有 Boss 技能時間軸和機制標籤',function(){var was=tget();tset("blank");if(was&&was!=="blank")location.reload();else ask()}));
   box.append(o);if(back)box.append(btn("取消","link",null,function(){done()}))}
-function tplLine(){var k=tget();if(!HAS||!k)return null;var p=mk("p");p.append(mk("b",null,"底稿"),document.createTextNode("："+(TPL[k]?TPL[k].name:"空白自己寫")+"（你改過的格子會保留）"));p.append(btn("換一版","link",null,function(){askTpl(true)}));return p}
+function tplLine(){var k=tget();if(!HAS||!k)return null;var p=mk("p");p.append(mk("b",null,"版本"),document.createTextNode("："+(TPL[k]?TPL[k].name:"空白自己寫")+"（你改過的格子會保留）"));p.append(btn("改用其他版本","link",null,function(){askTpl(true)}));return p}
 done=function(){var m=get(),k=HAS?tget():null;box.textContent="";box.classList.add("mini");
   var bn=document.querySelector(".blanknote");if(bn)bn.hidden=true;
   var p=mk("p");
-  if(k)p.append(mk("span","chip",TPL[k]?TPL[k].name.replace("套用",""):"空白自己寫"),btn("換底稿","link",null,function(){box.classList.remove("mini");askTpl(true)}));
+  if(k)p.append(mk("span","chip",TPL[k]?TPL[k].name.replace("套用",""):"空白自己寫"),btn("改用其他版本","link",null,function(){box.classList.remove("mini");askTpl(true)}));
   var me=role!=="team"?role.toUpperCase():"";
   p.append(mk("span","chip",m==="solo"?"個人視角"+(me?"・"+me+" "+jobName(me):""):"全隊視角"),btn("重新設定","link",null,function(){box.classList.remove("mini");set(null);ask()}));
   if(bn){p.append(btn("說明","link",null,function(){bn.hidden=!bn.hidden}))}
@@ -99,8 +99,13 @@ eb.onclick=function(e){if((!get()||(HAS&&!tget()))&&!editing){box.scrollIntoView
 </script>"""
 
 def data_block(path, mode):
-    subprocess.run(['node', W + 'strip.js', path, W + '_d.js', mode], check=True)
-    return open(W + '_d.js', encoding='utf8').read()
+    # strip.js 的輸出是暫存檔，寫到系統暫存資料夾，不留在原始碼裡（以前寫成根目錄的 _d.js 還被提交了）
+    fd, tmp = tempfile.mkstemp(suffix='.js'); os.close(fd)
+    try:
+        subprocess.run(['node', W + 'strip.js', path, tmp, mode], check=True)
+        return open(tmp, encoding='utf8').read()
+    finally:
+        os.remove(tmp)
 
 def sub_between(s, start, end, new, after=0):
     a = s.index(start, after); b = s.index(end, a) + len(end)
@@ -135,7 +140,8 @@ def make(base, out, *, key_old, key_new, code_old, code_new, exp_old, exp_new,
     if tpl:
         a = s.index('const data = ['); b = s.index('\n];\n', a) + 4
         s = s[:b] + TPL_MERGE.replace('__TPL__', tpl).replace('__KEY__', key_new) + s[b:]
-    s = re.sub(r'const STRAT="[^"]*";', 'const STRAT="";', s, count=1)
+    # 打法：選了「套用版主的版本」就用版主的（使用者自己填的 custom.strat 仍然優先）；其他情況是空的
+    s = re.sub(r'const STRAT="[^"]*";', 'const STRAT=(TPLK&&TPL[TPLK]&&TPL[TPLK].strat)||"";' if tpl else 'const STRAT="";', s, count=1)
     s = re.sub(r'const PALT=\[[^\]]*\];', 'const PALT=' + json.dumps(list(alt)) + ';', s, count=1)
     # header text
     s = re.sub(r'<title>[^<]*</title>', f'<title>{title}</title>', s, count=1)
@@ -171,12 +177,17 @@ def make(base, out, *, key_old, key_new, code_old, code_new, exp_old, exp_new,
 CB = '時間照 cactbot 的時間軸換算（以開怪為 00:00），技能名稱用 cactbot 的繁中服翻譯。實際時間會隨打速前後差幾秒。'
 
 def author_tpl(path, who, party):
-    subprocess.run(['node', W + 'strip.js', path, W + '_tpl.json', 'tpl'], check=True)
-    d = json.load(open(W + '_tpl.json', encoding='utf8'))
+    fd, tmp = tempfile.mkstemp(suffix='.json'); os.close(fd)
+    try:
+        subprocess.run(['node', W + 'strip.js', path, tmp, 'tpl'], check=True)
+        d = json.load(open(tmp, encoding='utf8'))
+    finally:
+        os.remove(tmp)
+    strat = re.search(r'const STRAT="([^"]*)";', open(path, encoding='utf8').read()).group(1)
     return json.dumps({'author': {'name': '套用版主的版本', 'desc': who + '的減傷軸、站位和筆記',
         'note': '<b>版主的版本</b>：這是版主照<b>自己團的打法</b>（' + party + '）排的減傷、站位和筆記，站位、分組以版主的團為準。'
                 '拿來當底稿改成你們團的就好；按「編輯減傷」可以改每一格，也可以按「隊伍職業」換成你們的職業。設定只存在你的瀏覽器。',
-        'data': d},
+        'data': d, 'strat': strat},
         'public': {'name': '網路公版', 'desc': '國服／國際服常見的減傷軸（準備中）', 'soon': True}}, ensure_ascii=False)
 PARTY = 'MT 絕槍、ST 騎士、H1 占星、H2 賢者、D1 忍者、D2 武士、D3 機工、D4 繪靈'
 

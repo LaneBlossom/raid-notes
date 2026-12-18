@@ -97,6 +97,7 @@ function create(data){
  // Relic re-allocation, materia and gear swaps are searched together. Every GCD / score goes through setMetrics
  // (meal included). Scores within ROUTE_TIE count as equal and the route with fewer changes wins; a route that needs
  // a level 4+ source is only preferred over an easier one when it is ROUTE_EASY better.
+ const NO_STATS=Object.freeze({});
  const ROUTE_TIE=.0005,ROUTE_EASY=.005;
  // Synced duties: gear at or under the cap keeps its materia, so it can beat a higher piece that is synced down
  // even with a little less main stat. Such gear enters the route when its main stat is at least this share of the
@@ -110,6 +111,9 @@ function create(data){
  // Most beam keys kept after one slot. Above it nearby speed totals share a key (wider speed buckets), so a target that
  // needs many speed materia cannot blow the search up to thousands of states (added after the v1 port).
  const ROUTE_KEYS=200;
+ // After tidying, search once more from the result: catches better mixes that move speed across several slots at once
+ // (5% of sampled routes instead of 13.5% still improve when re-run), but doubles the route time. Off for now.
+ const ROUTE_AGAIN=false;
  // v1 :3528
  const routeLevelNames=['已持有','容易','每週','副本','做新光武','絕本・零式'];
  // v1 :3529
@@ -376,11 +380,18 @@ function create(data){
   }
   // v1 :2149
   function blockedAsUpgrade(g){return requiresThisClear(g)||savageFinalWeapon(g);}
+  // C.find by id, through an index (the first item with that id, like find). Reference pieces are looked up for every
+  // slot of every route state. Added after the v1 port.
+  let catalogById=null;
+  function catalogItem(id){
+   if(!catalogById){catalogById=new Map();for(const v of C)if(!catalogById.has(v.id))catalogById.set(v.id,v);}
+   return catalogById.get(id);
+  }
   // v1 :2196-2205
   function presetPiece(k,entry){
    if(!entry)return null;
    if(entry.generic)return {g:null,melds:[],values:entry.generic};
-   let g=C.find(v=>v.id===entry.id);if(!g)return null;
+   let g=catalogItem(entry.id);if(!g)return null;
    if(entry.relic){
     const rule=relicRules(g),input=rule?.mode==='order'?Object.keys(entry.relic).sort((a,b)=>entry.relic[b]-entry.relic[a]):entry.relic;
     const cfg=relicConfig(g,input);if(!cfg)return null;g=withRelic(g,cfg);
@@ -580,9 +591,9 @@ function create(data){
    // GCD gap skips the damage formula (same choices as computing both every time; added after the v1 port).
    const gcdBySpeed=new Map(),scoreOf=routeScorer();
    const evaluate=(v,parts,boost)=>{
-    const sp=(base.s||0)+(v.s||0)+(boost.s||0);let actualGcd=gcdBySpeed.get(sp);
-    if(actualGcd===undefined){actualGcd=setMetrics({s:sp}).gcd;gcdBySpeed.set(sp,actualGcd);}
-    const gap=Math.round(Math.abs(actualGcd-target)*100);
+    const sp=(base.s||0)+(v.s||0)+(boost.s||0);let atSpeed=gcdBySpeed.get(sp);
+    if(atSpeed===undefined){const g=setMetrics({s:sp}).gcd;atSpeed={gcd:g,gap:Math.round(Math.abs(g-target)*100)};gcdBySpeed.set(sp,atSpeed);}
+    const actualGcd=atSpeed.gcd,gap=atSpeed.gap;
     if((!allowNearest&&gap)||(best&&gap>best.gap))return;
     const score=scoreOf(base,v,boost);
     if(!score||(best&&gap===best.gap&&score<best.score-1e-12))return;
@@ -611,17 +622,22 @@ function create(data){
     const climbed=new Set(),boost={s:want};boost[x]=0;boost[y]=0;boost[z]=0;
     const scan=(i0,i1,j0,j1,step)=>{
      const climb=step===1&&coarse>1;
-     for(let i=Math.max(0,i0);i<=Math.min(per,i1)&&want+i<=limit;i+=step)for(let j=Math.max(0,j0);j<=Math.min(per,j1)&&want+i+j<=limit;j+=step){
+     // The want and i terms of remA/remB are the same for every j (integers, so the sums are exact either way).
+     const wantA=bA-Math.max(0,want-cB),wantB=bB-Math.max(0,want-cA);
+     for(let i=Math.max(0,i0);i<=Math.min(per,i1)&&want+i<=limit;i+=step){
+      const iA=wantA-Math.max(0,i-cB),iB=wantB-Math.max(0,i-cA);
+      for(let j=Math.max(0,j0);j<=Math.min(per,j1)&&want+i+j<=limit;j+=step){
       if(climb){
        if(i%coarse===0&&j%coarse===0)continue;
        const seenKey=i*(per+1)+j;if(climbed.has(seenKey))continue;climbed.add(seenKey);
       }
-      const remA=bA-Math.max(0,want-cB)-Math.max(0,i-cB)-Math.max(0,j-cB);
-      const remB=bB-Math.max(0,want-cA)-Math.max(0,i-cA)-Math.max(0,j-cA);
+      const remA=iA-Math.max(0,j-cB);
+      const remB=iB-Math.max(0,j-cA);
       if(remA<0||remB<0)continue;
       const q=Math.min(per,remA+cB,remB+cA,limit-want-i-j);
       boost[x]=i;boost[y]=j;boost[z]=q;
       evaluate(fixed,parts,boost);
+      }
      }
     };
     // coarse>1 (route search only): scan a grid, then every point around the best cell. The editor keeps the full scan.
@@ -1091,7 +1107,7 @@ function create(data){
   // Score of the set after taking `from` out of `base` and putting `to` in.
   function routeSwapScore(base,from,to){
    const t={...base};for(const key of comparedGearStats)t[key]=(t[key]||0)-(from[key]||0)+(to[key]||0);
-   return setMetrics(t,{only:'score'}).score||0;
+   return routeScorer()(t,NO_STATS,NO_STATS)||0;
   }
   // v1 :3621-3625
   function routeSpeedRange(target){
@@ -1130,7 +1146,7 @@ function create(data){
   }
   // v1 :3654-3821
   // One full search under a source rule. Returns {reached, pieces, steps, metrics} or a closest result with why.
-  function* routeSearch({target=replacementTargetGcd(),levelOk=()=>true,noSwap=false,excluded=routeExcluded(),pieces=plan.pieces,nearest=true,optionCache=new Map(),optionFilter=null}={}){
+  function* routeSearch({target=replacementTargetGcd(),levelOk=()=>true,noSwap=false,excluded=routeExcluded(),pieces=plan.pieces,nearest=true,optionCache=new Map(),optionFilter=null,again=ROUTE_AGAIN}={}){
    const actual=gearTotals(pieces);
    if(actual.afterN!==slotOrder.length||slotOrder.some(k=>pieces[k]?.gear?.simulated))return {error:'先補齊整套裝備，再配速度。'};
    const range=routeSpeedRange(target);if(!range)return {error:'這個目標速度算不出來。'};
@@ -1180,7 +1196,10 @@ function create(data){
     offset[si]=need;
    }
    const meal=activeCruiserMeal(),nk=comparedGearStats.length;
-   const rank=vec=>{const v={};for(let i=0;i<nk;i++)v[comparedGearStats[i]]=vec[i]+offset[i];return setMetrics(v,{meal,only:'score'}).score||0;};
+   // routeScorer gives the same number as setMetrics(v,{meal,only:'score'}).score with its factors memoized per stat
+   // value (the search scores tens of thousands of states). Added after the v1 port.
+   const scoreOf=routeScorer(gearJob,meal);
+   const rank=vec=>{const v={};for(let i=0;i<nk;i++)v[comparedGearStats[i]]=vec[i]+offset[i];return scoreOf(v,NO_STATS,NO_STATS)||0;};
    const keepVec=options.reduce((v,list)=>routeAddVec(v,list[0].vec),zero),keepScore=rank(keepVec);
    const pruned=options.map(list=>{
     const groups=new Map();
@@ -1211,22 +1230,32 @@ function create(data){
     const better=(a,b)=>a.score>b.score||a.score===b.score&&(a.steps<b.steps||a.steps===b.steps&&a.changes<b.changes);
     const fewer=(a,b)=>a.steps<b.steps||a.steps===b.steps&&(a.changes<b.changes||a.changes===b.changes&&a.score>b.score);
     let order=0;
-    for(const st of states)for(const o of list){
-     if(o.ring&&st.ring===o.ring)continue;
-     const sp=st.vec[si]+o.vec[si];
-     if(sp+sufMin[i]>hi||sp+sufMax[i]<lo)continue;
-     const steps=st.steps+Number(o.kind!=='keep'),changes=st.changes+o.changes,score=st.score+o.gain,n=order++;
+    // The option fields the loop reads, as plain numbers (same values; the loop runs states x options, often a
+    // million times per search, and the option objects come in several shapes). Added after the v1 port.
+    const nOpt=list.length,oSp=new Float64Array(nOpt),oStep=new Uint8Array(nOpt),oChg=new Float64Array(nOpt),oGain=new Float64Array(nOpt),oRing=new Float64Array(nOpt);
+    for(let j=0;j<nOpt;j++){const o=list[j];oSp[j]=o.vec[si];oStep[j]=o.kind!=='keep'?1:0;oChg[j]=o.changes;oGain[j]=o.gain;oRing[j]=o.ring||0;}
+    const minLeft=sufMin[i],maxLeft=sufMax[i];
+    for(const st of states){
+     const stSp=st.vec[si],stSteps=st.steps,stChg=st.changes,stScore=st.score,stRing=st.ring;
+     for(let j=0;j<nOpt;j++){
+     if(oRing[j]&&stRing===oRing[j])continue;
+     const sp=stSp+oSp[j];
+     if(sp+minLeft>hi||sp+maxLeft<lo)continue;
+     const steps=stSteps+oStep[j],changes=stChg+oChg[j],score=stScore+oGain[j],n=order++;
      if(sp<spMin)spMin=sp;if(sp>spMax)spMax=sp;
      // Speed bucket and step count (0-3) as one number: the same keys as 'bucket:steps', cheaper to build.
-     const key=Math.floor(sp/bucket)*4+Math.min(steps,3);
+     const key=Math.floor(sp/bucket)*4+(steps<3?steps:3);
      let slot=next.get(key);if(!slot){slot={top:[],few:null};next.set(key,slot);}
-     const c={score,steps,changes,n};
-     const inTop=slot.top.length<ROUTE_BEAM||better(c,slot.top[slot.top.length-1]);
-     const isFew=!slot.few||fewer(c,slot.few);
+     // better() and fewer() against the slot's last top entry and its fewest entry, on the plain numbers.
+     const last=slot.top.length<ROUTE_BEAM?null:slot.top[slot.top.length-1],few=slot.few;
+     const inTop=!last||score>last.score||score===last.score&&(steps<last.steps||steps===last.steps&&changes<last.changes);
+     const isFew=!few||steps<few.steps||steps===few.steps&&(changes<few.changes||changes===few.changes&&score>few.score);
      if(!inTop&&!isFew)continue;
+     const o=list[j];
      const t={vec:routeAddVec(st.vec,o.vec),path:o.kind==='keep'?st.path:[...st.path,o],changes,steps,level:st.level+o.level,ring:st.ring||o.ring,score,n};
      if(inTop){let at=slot.top.length;while(at>0&&better(t,slot.top[at-1]))at--;slot.top.splice(at,0,t);if(slot.top.length>ROUTE_BEAM)slot.top.pop();}
      if(isFew)slot.few=t;
+     }
     }
     // Too many keys: nearby speed totals share a key (see ROUTE_KEYS). Kept candidates are enough, since the best few
     // of a merged group are among the best few of its parts.
@@ -1253,7 +1282,7 @@ function create(data){
    const ready=states.filter(st=>relicSpeeds.some(r=>st.vec[si]+r>=range[0]&&st.vec[si]+r<=range[1]));
    // Comparable estimate across speed totals: give a points relic the speed this state still needs, and spread the
    // rest greedily (8 points at a time) over the damage stats. optimizeRelic then does the exact allocation for the leaders.
-   const rankRaw=vec=>{const v={};for(let i=0;i<nk;i++)v[comparedGearStats[i]]=vec[i];return setMetrics(v,{meal,only:'score'}).score||0;};
+   const rankRaw=vec=>{const v={};for(let i=0;i<nk;i++)v[comparedGearStats[i]]=vec[i];return scoreOf(v,NO_STATS,NO_STATS)||0;};
    const dmgIdx=relicAttrs().filter(k=>k!=='s').map(k=>comparedGearStats.indexOf(k));
    const relicEstimate=st=>{
     let total=0,max=0;
@@ -1311,7 +1340,16 @@ function create(data){
      const exact=build(r.st,false,2);
      if(exact&&Math.round(exact.metrics.gcd*100)===aim&&exact.metrics.score>r.metrics.score){r.pieces=exact.pieces;r.metrics=exact.metrics;r.steps=routeSteps(pieces,exact.pieces);}
     }
-    return finishRoute({...routePick(results),reached:true,start,target,pieces0:pieces});
+    let picked=routeTidy(routePick(results),{pieces,options,flexSlots,range});
+    // One more search from the tidied result (off, see ROUTE_AGAIN).
+    if(again&&picked.steps.length){
+     const more=yield* routeSearch({target,levelOk,noSwap,excluded,pieces:picked.pieces,nearest:false,optionFilter,again:false});
+     if(more.reached&&more.steps?.length&&more.metrics.score>picked.metrics.score*(1+ROUTE_TIE)){
+      const steps=routeSteps(pieces,more.pieces);
+      picked={...picked,pieces:more.pieces,metrics:more.metrics,steps,maxLevel:Math.max(0,...steps.map(s=>s.level))};
+     }
+    }
+    return finishRoute({...picked,reached:true,start,target,pieces0:pieces});
    }
    if(!nearest)return {reached:false,start,target};
    // Closest reachable GCD, then the best score there.
@@ -1331,6 +1369,93 @@ function create(data){
    const closeGcd=close&&close.metrics.gcd;
    return {reached:false,start,target,fastest:setMetrics({s:fast}).gcd,slowest:setMetrics({s:slow}).gcd,stuck,
     closest:close&&close.gap<Math.abs(Math.round(start.gcd*100)-aim)?finishRoute({...close,steps:routeSteps(pieces,close.pieces),reached:true,start,target:closeGcd,pieces0:pieces}):null};
+  }
+  // Tidy the picked route (added after the v1 port). The beam ranks each slot's options on their own and adds the
+  // gains as an estimate, so it can end on a mix that only just reaches the speed (a +1 speed stone) or misses a
+  // better one; re-running the route on the result then still found steps. Two passes on the result:
+  // 1. with every option of every slot (the full lists, not the beam's pruned ones), move one slot, or two slots
+  //    that hand speed to each other, while the GCD stays on the target and the score rises; repeat until nothing does;
+  // 2. put each step back as it was when the target still holds and the score stays within ROUTE_TIE of pass 1.
+  // Relic slots stay as the search allocated them.
+  function routeTidy(pick,{pieces,options,flexSlots,range}){
+   if(!pick?.steps?.length&&!pick?.pieces)return pick;
+   const si=comparedGearStats.indexOf('s'),nk=comparedGearStats.length;
+   const fixed=new Set(flexSlots.filter(k=>relicRules(pieces[k]?.gear)||relicRules(pick.pieces[k]?.gear)));
+   const open=slotOrder.map((k,i)=>i).filter(i=>!fixed.has(slotOrder[i]));
+   const same=(a,b)=>a.gear.id===b.gear.id&&(a.melds||[]).map(Number).join()===(b.melds||[]).map(Number).join();
+   const cur=slotOrder.map(k=>{const row=pick.pieces[k];return {gear:row.gear,melds:[...(row.melds||[])],vec:routeVector(assess(row.gear,row.melds||[]).synced)};});
+   if(cur.some(o=>!o.vec))return pick;
+   let sum=cur.reduce((v,o)=>routeAddVec(v,o.vec),comparedGearStats.map(()=>0));
+   const inRange=vec=>vec[si]>=range[0]&&vec[si]<=range[1];
+   const scoreOf=routeScorer(),score=vec=>{const v={};for(let x=0;x<nk;x++)v[comparedGearStats[x]]=vec[x];return scoreOf(v,NO_STATS,NO_STATS)||0;};
+   // A unique ring cannot be on both hands.
+   const ringIdx=[slotOrder.indexOf('左戒'),slotOrder.indexOf('右戒')];
+   const ringOk=(i,o,j=-1,p=null)=>{
+    if(!ringIdx.includes(i))return true;
+    const other=ringIdx[0]===i?ringIdx[1]:ringIdx[0],g=other===j?p.gear:cur[other].gear;
+    return !(o.gear.id===g.id&&meldData[o.gear.id]?.[2]);
+   };
+   const diff=(a,b,c)=>{const v=new Array(nk);for(let x=0;x<nk;x++)v[x]=a[x]-b[x]+c[x];return v;};
+   let now=score(sum);
+   if(!inRange(sum))return pick;
+   // Candidates per slot: the search's full list, plus every materia fill of the gear the slot holds now (the list
+   // has one fill per swapped-in item, so a just-picked piece could not be re-filled, e.g. a +1 speed stone).
+   const fills=new Map();
+   const fillsOf=g=>{
+    if(!fills.has(g)){const list=[];for(const st of routeMeldStates(g,[])){const s=assess(g,st.melds).synced;if(s)list.push({gear:g,melds:st.melds,vec:routeVector(s)});}fills.set(g,list);}
+    return fills.get(g);
+   };
+   for(let round=0;round<24;round++){
+    let best=null;
+    // One slot; on the way, per slot and speed change keep the option that scores best on its own.
+    const by=open.map(i=>{
+     const m=new Map();
+     for(const list of [options[i],fillsOf(cur[i].gear)])for(const o of list){
+      if(same(o,cur[i])||!ringOk(i,o))continue;
+      const v=diff(sum,cur[i].vec,o.vec),sc=score(v),d=o.vec[si]-cur[i].vec[si];
+      if(inRange(v)&&sc>now*(1+1e-9)&&(!best||sc>best.sc))best={sc,moves:[[i,o]],v};
+      if(d){const had=m.get(d);if(!had||sc>had.sc)m.set(d,{o,sc});}
+     }
+     return m;
+    });
+    // Two slots that trade speed.
+    if(!best)for(let a=0;a<open.length;a++)for(let b=a+1;b<open.length;b++){
+     const i=open[a],j=open[b];
+     for(const [da,x] of by[a])for(const [db,y] of by[b]){
+      const s=sum[si]+da+db;if(s<range[0]||s>range[1])continue;
+      // Each half alone is an upper bound on its share of the gain (gains roughly add): skip pairs that cannot win.
+      if(x.sc+y.sc-now<=now*(1+1e-9))continue;
+      if(!ringOk(i,x.o,j,y.o)||!ringOk(j,y.o,i,x.o))continue;
+      const v=diff(diff(sum,cur[i].vec,x.o.vec),cur[j].vec,y.o.vec);
+      const sc=score(v);if(sc>now*(1+1e-9)&&(!best||sc>best.sc))best={sc,moves:[[i,x.o],[j,y.o]],v};
+     }
+    }
+    if(!best)break;
+    for(const [i,o] of best.moves)cur[i]={gear:o.gear,melds:[...(o.melds||[])],vec:o.vec};
+    sum=best.v;now=best.sc;
+   }
+   const top=now;
+   // Put steps back, the cheapest first, while the target holds and the score stays within ROUTE_TIE of the top.
+   for(;;){
+    let best=null;
+    for(const i of open){
+     const k=slotOrder[i],row=pieces[k];if(!row?.gear||same(row,cur[i]))continue;
+     const o={gear:row.gear,melds:[...(row.melds||[])],vec:routeVector(assess(row.gear,row.melds||[]).synced)};
+     if(!o.vec||!ringOk(i,o))continue;
+     const v=diff(sum,cur[i].vec,o.vec);if(!inRange(v))continue;
+     const sc=score(v);if(sc>=top*(1-ROUTE_TIE)&&(!best||sc>best.sc))best={sc,i,o,v};
+    }
+    if(!best)break;
+    cur[best.i]=best.o;sum=best.v;now=best.sc;
+   }
+   const next={...pick.pieces};
+   slotOrder.forEach((k,i)=>{if(!fixed.has(k)&&!same(cur[i],pick.pieces[k]))next[k]={gear:cur[i].gear,choice:'',melds:[...cur[i].melds]};});
+   // The search's own pick stays unless the exact totals agree that the tidy result is on target and not worse.
+   const metrics=setMetrics(gearTotals(next).after);
+   if(Math.round(metrics.gcd*100)!==Math.round(pick.metrics.gcd*100)||!(metrics.score>=pick.metrics.score*(1-ROUTE_TIE)))return pick;
+   const steps=routeSteps(pieces,next);
+   if(steps.length>pick.steps.length&&metrics.score<pick.metrics.score*(1+ROUTE_TIE))return pick;
+   return {...pick,pieces:next,metrics,steps,maxLevel:Math.max(0,...steps.map(s=>s.level))};
   }
   // v1 :3823-3836
   // Cumulative GCD / score after each step, and steps that can be dropped without leaving the target.
@@ -1507,14 +1632,17 @@ function create(data){
    // One option list for all three passes: the cache is filled with every source allowed, then filtered.
    const optionCache=new Map();
    const full=yield* routeSearch({optionCache});
-   let best=full;
+   let best=full,meldOnly=null;
    if(full.reached){
-    const meldOnly=yield* routeSearch({noSwap:true,nearest:false,optionCache,optionFilter:o=>o.kind!=='swap'});
+    meldOnly=yield* routeSearch({noSwap:true,nearest:false,optionCache,optionFilter:o=>o.kind!=='swap'});
     if(meldOnly.reached)best=routePick([full,meldOnly]);
    }
    let main=best,harder=null;
    if(best.reached&&best.maxLevel>=4){
-    const easy=yield* routeSearch({levelOk:l=>l<4,nearest:false,optionCache,optionFilter:o=>o.level<4});
+    let easy=yield* routeSearch({levelOk:l=>l<4,nearest:false,optionCache,optionFilter:o=>o.level<4});
+    // The materia-only route is easier still; take it when it scores as well (added after the v1 port: once the tidy
+    // pass made the full route better, the easy pass could win over a materia-only route that beat it).
+    if(meldOnly?.reached)easy=easy.reached?routePick([easy,meldOnly]):meldOnly;
     if(easy.reached&&easy.metrics.score>=best.metrics.score*(1-ROUTE_EASY)&&routeSig(easy)!==routeSig(best)){main=easy;harder=best;}
    }
    return {main,harder};

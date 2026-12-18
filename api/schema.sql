@@ -1,5 +1,5 @@
 -- 自動產生，不要手改：python tools/d1_schema.py --write
--- 內容＝api/schema-baseline.sql 依序套用 api/migrations/001～015 的結果（正式 D1 的實際來源是 migrations）。
+-- 內容＝api/schema-baseline.sql 依序套用 api/migrations/001～017 的結果（正式 D1 的實際來源是 migrations）。
 -- 用途：本機測試、全新建庫。正式 D1 只套用還沒跑過的 migration，不要對正式 D1 執行這個檔。
 
 CREATE TABLE IF NOT EXISTS users (
@@ -131,7 +131,7 @@ CREATE TABLE IF NOT EXISTS personal_notes (
   note_key TEXT NOT NULL,
   rev INTEGER NOT NULL CHECK(rev > 0),
   payload TEXT,
-  updated INTEGER NOT NULL,
+  updated INTEGER NOT NULL, title TEXT, page TEXT,
   PRIMARY KEY (uid, note_key)
 );
 
@@ -185,7 +185,7 @@ CREATE TABLE IF NOT EXISTS note_shares (
   id TEXT PRIMARY KEY, publisher TEXT NOT NULL, author TEXT NOT NULL, origin_uuid TEXT NOT NULL,
   revised_by TEXT, title TEXT NOT NULL, duty TEXT NOT NULL, team_id TEXT, timeline TEXT NOT NULL,
   created INTEGER NOT NULL, revoked INTEGER
-);
+, native TEXT);
 
 CREATE INDEX IF NOT EXISTS note_shares_publisher_active ON note_shares(publisher, revoked);
 
@@ -240,3 +240,10 @@ CREATE TABLE IF NOT EXISTS rn_feedback(
 CREATE INDEX IF NOT EXISTS rn_feedback_throttle ON rn_feedback(day,browser);
 
 CREATE INDEX IF NOT EXISTS rn_feedback_new ON rn_feedback(status,updated DESC);
+
+CREATE TABLE IF NOT EXISTS note_quota_daily (
+  uid TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day TEXT NOT NULL,
+  n INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (uid, day)
+);

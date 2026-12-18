@@ -2,7 +2,7 @@
 :root{
  --rn-nav-height:64px; --rn-nav-gap:18px; --rn-nav-label:16px; --rn-nav-caption:10px;
  --rn-page-type:clamp(24px,calc(18px + .9vw),32px); --rn-page-leading:1.2;
- --rn-section-type:20px; --rn-detail-type:16px; --rn-help-type:14px;
+ --rn-section-type:20px; --rn-detail-type:16px; --rn-help-type:14px; --rn-type-min:12px;
  --rn-space-1:4px; --rn-space-2:8px; --rn-space-3:12px; --rn-space-4:16px; --rn-space-6:24px;
  --rn-radius-control:7px; --rn-action-min:36px; --rn-action-hit:44px;
  --rn-text:var(--fg,#122031); --rn-muted:var(--muted,#4b5f74);
@@ -27,7 +27,7 @@ body :is(button,a).rn-ui-button{
  white-space:normal;text-align:center;overflow-wrap:anywhere;
 }
 body :is(button,a).rn-ui-button:is(.rn-ui-primary,.rn-ui-adaptive.pri){
- color:var(--rn-text);background:var(--rn-action-tint);border:1px solid var(--rn-focus);
+ color:var(--rn-solid-fg);background:var(--rn-solid-bg);border:1px solid var(--rn-solid-bg);
 }
 body :is(button,a).rn-ui-button:disabled{opacity:.68;cursor:not-allowed}
 body :is(button,a).rn-ui-button:focus-visible{outline:2px solid var(--rn-focus);outline-offset:3px}
@@ -100,9 +100,9 @@ html body .rn-timeline-mobile-more>summary{position:absolute;top:0;right:0;box-s
 
 /* 共用規格：分類分頁（零式／極神／其他高難／絕境戰）
    選中＝實心底＋粗字；滑過＝淡底；鍵盤焦點＝文字色外框。不只靠顏色，淺深色都一樣的規則。 */
-:root{--rn-tab-on-bg:color-mix(in srgb,var(--rn-focus) 68%,#000);--rn-tab-on-fg:#fff;--rn-tab-line:color-mix(in srgb,var(--rn-text) 54%,transparent);--rn-tab-hover:color-mix(in srgb,var(--rn-text) 9%,transparent)}
-html[data-theme="dark"]{--rn-tab-on-bg:var(--rn-focus);--rn-tab-on-fg:#04121c;--rn-tab-line:color-mix(in srgb,var(--rn-text) 38%,transparent)}
-@media(prefers-color-scheme:dark){html:not([data-theme]){--rn-tab-on-bg:var(--rn-focus);--rn-tab-on-fg:#04121c;--rn-tab-line:color-mix(in srgb,var(--rn-text) 38%,transparent)}}
+:root{--rn-tab-on-bg:var(--rn-solid-bg);--rn-tab-on-fg:var(--rn-solid-fg);--rn-tab-line:color-mix(in srgb,var(--rn-text) 54%,transparent);--rn-tab-hover:color-mix(in srgb,var(--rn-text) 9%,transparent)}
+html[data-theme="dark"]{--rn-tab-line:color-mix(in srgb,var(--rn-text) 38%,transparent)}
+@media(prefers-color-scheme:dark){html:not([data-theme]){--rn-tab-line:color-mix(in srgb,var(--rn-text) 38%,transparent)}}
 html body:is(*,.rns-view) :is(.rn-timeline-tabs [role="tab"],.rns-catalog-filters > button.rn-ui-button){
  position:relative;appearance:none;box-sizing:border-box;min-height:var(--rn-action-min);padding:4px 12px;
  font:inherit;font-size:var(--rn-help-type);font-weight:650;line-height:1.3;
@@ -119,3 +119,336 @@ html body:is(*,.rns-view) :is(.rn-timeline-tabs [role="tab"],.rns-catalog-filter
 
 /* 筆記頁浮出視窗（隊伍職業等）要蓋在置頂的頂欄上，標題才不會被遮住 */
 body > .pop{z-index:60}
+
+/* 原因說明＋下一步（12/18）：固定團、揪團沒有建議時段時共用。先說為什麼，再給一個對應的動作 */
+body .rn-why{margin:6px 0 2px;color:var(--rn-text);border-inline-start:3px solid var(--rn-warning);padding:2px 0 2px 10px;font-size:var(--rn-help-type);line-height:1.6}
+body :is(.sc,.pl) .rn-why button.lnk{all:unset;display:inline-block;cursor:pointer;margin-inline-start:4px;padding:4px 2px;color:color-mix(in srgb,var(--rn-focus) 70%,var(--rn-text));font-weight:700;text-decoration:underline;text-underline-offset:3px}
+body :is(.sc,.pl) .rn-why button.lnk:hover{color:var(--rn-text)}
+body :is(.sc,.pl) .rn-why button.lnk:focus-visible{outline:2px solid var(--rn-focus);outline-offset:2px}
+
+/* 就地的「下一步」清單（12/18 取代逐步導覽）：第一次要做事的地方才出現，做完自動收起 */
+body .rn-next[hidden]{display:none!important}
+body .rn-next{border-inline-start:3px solid var(--rn-focus)}
+.rn-next-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin:0 0 6px}
+.rn-next-head h2{margin:0;font-size:var(--rn-section-type);line-height:1.35}
+.rn-next-count{color:var(--rn-muted);font-size:var(--rn-help-type);font-weight:650}
+body :is(.sc,.pl) .rn-next-head button.lnk{all:unset;cursor:pointer;margin-inline-start:auto;padding:8px 6px;color:var(--rn-muted);font-size:var(--rn-help-type);text-decoration:underline;text-underline-offset:3px}
+body :is(.sc,.pl) .rn-next-head button.lnk:hover{color:var(--rn-text)}
+body :is(.sc,.pl) .rn-next-head button.lnk:focus-visible{outline:2px solid var(--rn-focus);outline-offset:2px}
+.rn-next-steps{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.rn-next-steps>li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:8px 10px;border-radius:8px}
+.rn-next-steps>li.now{background:var(--rn-action-tint)}
+.rn-next-mark{box-sizing:border-box;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;border:2px solid var(--rn-border);color:var(--rn-muted);font-weight:800;font-size:13px}
+.rn-next-steps>li.now .rn-next-mark{border-color:var(--rn-focus);color:var(--rn-text)}
+.rn-next-steps>li.done .rn-next-mark{border-color:var(--rn-good);background:var(--rn-good);color:#fff}
+.rn-next-body b{display:block;line-height:1.4}
+.rn-next-steps>li.done .rn-next-body b{color:var(--rn-muted);font-weight:650}
+.rn-next-body p{margin:2px 0 0;color:var(--rn-muted);font-size:var(--rn-help-type);line-height:1.5}
+body :is(.sc,.pl) :is(#firstRun,.rn-next) .rn-next-steps>li>button{min-height:var(--rn-action-min);white-space:nowrap}
+@media(max-width:650px){
+ .rn-next-steps>li{grid-template-columns:28px minmax(0,1fr)}
+ body :is(.sc,.pl) :is(#firstRun,.rn-next) .rn-next-steps>li>button{grid-column:2;justify-self:start}
+}
+/* 觸控：清單裡的按鈕、收起、原因句後面的下一步都至少 44px 高 */
+@media(pointer:coarse){
+ body :is(.sc,.pl) :is(#firstRun,.rn-next) .rn-next-steps>li>button{min-height:var(--rn-action-hit)}
+ body :is(.sc,.pl) .rn-next-head button.lnk{min-height:var(--rn-action-hit);box-sizing:border-box;display:inline-flex;align-items:center}
+ body :is(.sc,.pl) .rn-why button.lnk{min-height:var(--rn-action-hit);display:inline-flex;align-items:center;vertical-align:middle}
+}
+.rn-vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0}
+.rn-vh:empty{display:none}
+
+/* ==== 全站質感規格 v2（2026-12-20）====
+   規則的理由寫在共用筆記 ui-quality-spec/README.md。這裡只放語意變數和低風險的全站規則；
+   頁面自己的元件改用這些變數，不在頁面另訂數值。 */
+:root{
+ /* 動畫：進場用 ease-out（快速出現、慢慢停），退場比進場短，關得乾脆 */
+ --rn-dur-fast:100ms;      /* hover、按下 */
+ --rn-dur:160ms;           /* 下拉選單、說明框淡入 */
+ --rn-dur-panel:220ms;     /* 側邊面板、抽屜滑入 */
+ --rn-dur-panel-out:180ms; /* 面板滑出、關閉 */
+ --rn-ease-out:cubic-bezier(.2,.8,.2,1);
+ --rn-ease-in:cubic-bezier(.4,0,1,1);
+ /* 間距：4 的倍數，元件內 4–12，元件之間 16–24，區塊之間 32–48 */
+ --rn-space-5:20px; --rn-space-8:32px; --rn-space-12:48px;
+ /* 圓角三種：控制項、卡片、膠囊標籤 */
+ --rn-radius-control:8px; --rn-radius-card:12px; --rn-radius-pill:999px;
+ /* 陰影兩層：卡片（貼著頁面）、浮層（選單、對話框，離頁面較遠） */
+ --rn-shadow-card:0 1px 2px color-mix(in srgb,#000 8%,transparent),0 2px 8px color-mix(in srgb,#000 6%,transparent);
+ --rn-shadow-pop:0 4px 12px color-mix(in srgb,#000 14%,transparent),0 12px 32px color-mix(in srgb,#000 12%,transparent);
+ /* 內容寬度兩種：工具頁、閱讀頁 */
+ --rn-width-tool:1200px; --rn-width-read:760px;
+ /* 標題字型：一套。拉丁字用品牌字，中文一律思源黑體，避免同一站三種中文標題字 */
+ --rn-font-title:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+ --rn-input-min-type:16px; /* 手機輸入欄下限：iPhone 小於 16px 會整頁放大 */
+ /* 實心主色（主要按鈕、選中的膠囊與分頁）：底＝主色混文字色，字＝頁面底色。
+    只用頁面自己的文字色和底色調，不分深淺色各訂一次，所以「自動」模式下作業系統是深色、頁面是淺色也不會配錯。
+    四種佈景×深淺色實測對比寫在共用筆記 ui-quality-spec/README.md「膠囊與實心按鈕對比」。 */
+ --rn-solid-bg:color-mix(in srgb,var(--rn-focus) 50%,var(--rn-text));
+ --rn-solid-bg-hover:color-mix(in srgb,var(--rn-focus) 36%,var(--rn-text));
+ --rn-solid-fg:var(--bg,var(--rn-surface)); /* 用頁面底色：卡片底（--panel）在首頁是半透明，拿來當字色會透出去 */
+}
+html[data-theme="dark"]{--rn-danger:var(--bad,#ff8fa3)}
+@media(prefers-color-scheme:dark){html:not([data-theme]){--rn-danger:var(--bad,#ff8fa3)}}
+@media(prefers-reduced-motion:reduce){:root{--rn-dur-fast:0ms;--rn-dur:0ms;--rn-dur-panel:0ms;--rn-dur-panel-out:0ms}}
+
+/* 鍵盤焦點：全站一致、看得到。:where() 讓頁面自己的焦點樣式仍然優先 */
+:where(a,button,input,select,textarea,summary,[tabindex]:not([tabindex="-1"])):focus-visible{outline:2px solid var(--rn-focus);outline-offset:2px}
+
+/* N1：手機輸入欄至少 16px。勾選框、單選、滑桿不受影響 */
+@media(max-width:860px),(pointer:coarse){
+ html body :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="color"],[type="file"],[type="button"],[type="submit"],[type="reset"],[type="image"],[type="hidden"]),select,textarea){font-size:max(var(--rn-input-min-type),1em)!important}
+}
+
+/* 動畫減量：系統要求減少動態時，位移和縮放全部拿掉 */
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
+/* 按鈕三種：主要（一個畫面最多一個）、次要、文字。危險動作另加 .rn-ui-danger。
+   高度：滑鼠 36px、觸控 44px；圓角 8px；狀態：hover 加深、按下下沉 1px、處理中 aria-busy、停用 disabled */
+body :is(button,a).rn-ui-button{transition:background-color var(--rn-dur-fast) var(--rn-ease-out),border-color var(--rn-dur-fast) var(--rn-ease-out),color var(--rn-dur-fast) var(--rn-ease-out),transform var(--rn-dur-fast) var(--rn-ease-out);cursor:pointer;text-decoration:none}
+body :is(button,a).rn-ui-button:is(.rn-ui-primary,.rn-ui-adaptive.pri):hover:not(:disabled){background:var(--rn-solid-bg-hover);border-color:var(--rn-solid-bg-hover)}
+body :is(button,a).rn-ui-button:is(.rn-ui-secondary,.rn-ui-adaptive:not(.pri)):hover:not(:disabled){border-color:var(--rn-text)}
+body :is(button,a).rn-ui-button:active:not(:disabled){transform:translateY(1px)}
+body :is(button,a).rn-ui-button.rn-ui-text{background:transparent;border:1px solid transparent;color:var(--rn-focus);text-decoration:underline;text-underline-offset:3px;font-weight:650}
+body :is(button,a).rn-ui-button.rn-ui-text:hover{color:var(--rn-text)}
+body :is(button,a).rn-ui-button.rn-ui-danger{color:var(--rn-danger);background:var(--rn-surface);border:1px solid color-mix(in srgb,var(--rn-danger) 60%,var(--rn-border))}
+body :is(button,a).rn-ui-button.rn-ui-danger:hover:not(:disabled){background:color-mix(in srgb,var(--rn-danger) 10%,var(--rn-surface))}
+body :is(button,a).rn-ui-button[aria-busy="true"]{cursor:progress;opacity:.8}
+body :is(button,a).rn-ui-button[aria-busy="true"]::before{content:"";inline-size:.9em;block-size:.9em;border-radius:50%;border:2px solid currentColor;border-inline-end-color:transparent;animation:rn-spin .8s linear infinite}
+@keyframes rn-spin{to{transform:rotate(1turn)}}
+/* 膠囊標籤：篩選、標籤用。看起來小，觸控時點擊範圍仍撐到 44px */
+body :is(button,a,span).rn-ui-chip{box-sizing:border-box;display:inline-flex;align-items:center;gap:4px;min-block-size:28px;padding:2px 10px;border-radius:var(--rn-radius-pill);border:1px solid var(--rn-border);background:var(--rn-surface);color:var(--rn-text);font-size:var(--rn-help-type);line-height:1.3;transition:background-color var(--rn-dur-fast) var(--rn-ease-out)}
+body :is(button,a).rn-ui-chip{cursor:pointer}
+body :is(button,a).rn-ui-chip:hover{background:color-mix(in srgb,var(--rn-text) 8%,var(--rn-surface));border-color:color-mix(in srgb,var(--rn-text) 55%,var(--rn-surface))}
+/* 選中：實心主色＋粗字（不只靠顏色）。文字色跟著頁面底色，四種佈景深淺色都 ≥ 4.5:1 */
+body :is(button,a).rn-ui-chip[aria-pressed="true"]{background:var(--rn-solid-bg);border-color:var(--rn-solid-bg);color:var(--rn-solid-fg);font-weight:750}
+body :is(button,a).rn-ui-chip[aria-pressed="true"]:hover{background:var(--rn-solid-bg-hover);border-color:var(--rn-solid-bg-hover)}
+
+/* N2：小按鈕的點擊範圍。外觀不變，用透明的 ::after 把可點範圍撐到 44×44。
+   用法：在小按鈕加 class="rn-hit"（按鈕本身不能再用 ::after）。相鄰兩個 .rn-hit 至少隔 8px */
+.rn-hit{position:relative}
+@media(pointer:coarse){.rn-hit::after{content:"";position:absolute;inset:50% auto auto 50%;inline-size:max(100%,44px);block-size:max(100%,44px);transform:translate(-50%,-50%)}}
+
+/* 浮層（選單、說明框、對話框）共用的出現方式：淡入加 4px 位移，不要突然跳出來 */
+.rn-pop-in{animation:rn-pop-in var(--rn-dur) var(--rn-ease-out)}
+@keyframes rn-pop-in{from{opacity:0;transform:translateY(-4px)}}
+/* 側邊面板：只動 transform 和 opacity，捲動才不會卡 */
+.rn-panel-slide{transition:transform var(--rn-dur-panel-out) var(--rn-ease-in),opacity var(--rn-dur-panel-out) var(--rn-ease-in)}
+.rn-panel-slide[data-open="true"],.rn-panel-slide.is-open{transition-duration:var(--rn-dur-panel);transition-timing-function:var(--rn-ease-out)}
+
+/* ==== 對比修正（2026-12-20）====
+   淺色主題的小字、標籤、膠囊一律 ≥ 4.5:1（大字 ≥ 3:1）。量法與改前改後數字在共用筆記 ui-quality-spec/README.md「對比」。
+   只改顏色，不改大小、版面；深色主題另外量過，除了「職責標籤」外不動。 */
+/* 職責標籤（白字）：原本的亮色底（綠 #22c55e 2.28:1）加深，深淺色都用：藍 5.17、綠 5.02、紅 4.83、紫 5.70 */
+body .sc .tag.r-t{background:#2563eb} body .sc .tag.r-h{background:#15803d} body .sc .tag.r-d{background:#dc2626} body .sc .tag.r-s{background:#7c3aed}
+body main.pl #sts button.on{background:#0f766e;border-color:#0f766e}
+/* 個人設定、本團時間的分段切換：選中的那顆原本白字配淡底（1.1:1），改用文字色；深淺色都適用 */
+html body main .rn-av-switch > button[aria-pressed=true]{background:var(--st-bg,var(--chip,var(--rn-action-tint)))!important;color:var(--st-fg,var(--fg,var(--rn-text)))!important}
+/* 預設佈景（沒有 data-skin）的次要文字：由頁面自己的文字色和底色調 */
+html[data-theme="light"]:not([data-skin]):not([data-home]):not(:has(.gearcheck)){--muted:color-mix(in srgb,var(--fg,#122031) 72%,var(--bg,#fff))}
+/* 揪團：綠、青、琥珀、藍、紅文字加深（同一組變數也用在淡底膠囊上） */
+html[data-theme="light"] main.pl{--hl:#15803d;--ok:#115e59;--amb:#92400e;--tk:#1d4ed8;--dp:#b91c1c}
+html[data-theme="light"] main.pl .crown{color:#92400e}
+html[data-theme="light"] main.pl :is(.want.need,.rst.need){color:#be123c}
+html[data-theme="light"] main.pl .roster-progress-top .rst.no{color:var(--muted)}
+html[data-theme="light"] main.pl .bzt{color:#b91c1c}
+/* 固定團：狀態膠囊、團長標記、團練時間 */
+html[data-theme="light"] .sc{--ok:#166534}
+html[data-theme="light"] .sc .pill.ok{color:#166534}
+html[data-theme="light"] .sc :is(.pill.warn,.leadtag){color:#92400e}
+/* 主色當文字用的地方（返回、區塊標題、展開設定、今天）：主色混文字色 */
+html[data-theme="light"] :is(main.pl,.sc) :is(.backl,.sideh.g,#tplOpen b,.tplgo,#wk .hd.today){color:color-mix(in srgb,var(--accent) 70%,var(--fg))}
+/* 全站：頁尾授權、選單英文小字 */
+html[data-theme="light"] .sitecredit > summary{color:var(--rn-text)!important;opacity:.82}
+html[data-theme="light"] :is(.gn-colh,.gn-dgh) small{color:var(--muted);opacity:1}
+/* 筆記頁標題的視角字（金色） */
+html[data-theme="light"] #h-role{color:#7a5806}
+@media(prefers-color-scheme:light){
+ html:not([data-theme]):not([data-skin]):not([data-home]):not(:has(.gearcheck)){--muted:color-mix(in srgb,var(--fg,#122031) 72%,var(--bg,#fff))}
+ html:not([data-theme]) main.pl{--hl:#15803d;--ok:#115e59;--amb:#92400e;--tk:#1d4ed8;--dp:#b91c1c}
+ html:not([data-theme]) main.pl .crown{color:#92400e}
+ html:not([data-theme]) main.pl :is(.want.need,.rst.need){color:#be123c}
+ html:not([data-theme]) main.pl .roster-progress-top .rst.no{color:var(--muted)}
+ html:not([data-theme]) main.pl .bzt{color:#b91c1c}
+ html:not([data-theme]) .sc{--ok:#166534}
+ html:not([data-theme]) .sc .pill.ok{color:#166534}
+ html:not([data-theme]) .sc :is(.pill.warn,.leadtag){color:#92400e}
+ html:not([data-theme]) :is(main.pl,.sc) :is(.backl,.sideh.g,#tplOpen b,.tplgo,#wk .hd.today){color:color-mix(in srgb,var(--accent) 70%,var(--fg))}
+ html:not([data-theme]) .sitecredit > summary{color:var(--rn-text)!important;opacity:.82}
+ html:not([data-theme]) :is(.gn-colh,.gn-dgh) small{color:var(--muted);opacity:1}
+ html:not([data-theme]) #h-role{color:#7a5806}
+}
+/* 首頁（a：--cy；c：--ice 等）與攻略整合頁：只在淺色加深文字用色；攻略頁的白字色塊標籤疊一層 30% 黑 */
+html[data-theme="light"][data-home="a"]{--cy:#0e7490}
+html[data-theme="light"][data-home="c"]{--muted:#575483;--ice:#4a5bd6;--sv:#be2f6c;--ex:#0f766e;--ul:#5b3bd0}
+html[data-theme="light"][data-home] .cph small{opacity:1}
+html[data-theme="light"] body:has(.rn-pov) :is(.tag[class*="t-"]:not(.t-hint),.st){background-image:linear-gradient(rgb(0 0 0/.3),rgb(0 0 0/.3))}
+html[data-theme="light"] body:has(.rn-pov) .mbadge{color:color-mix(in srgb,var(--accent,#3b6fd8) 65%,var(--fg))}
+html[data-theme="light"] body:has(.rn-pov) .mbadge.m3{color:#7a5806}
+html[data-theme="light"] body:has(.rn-pov) :is(.src a,tr.me td,.figbtn){color:color-mix(in srgb,var(--accent,#3b6fd8) 70%,var(--fg))}
+html[data-theme="light"] body:has(.rn-pov) .oth{color:color-mix(in srgb,var(--muted) 75%,var(--fg))}
+html[data-theme="light"] .rn-pov b{color:#92400e}
+@media(prefers-color-scheme:light){
+ html:not([data-theme])[data-home="a"]{--cy:#0e7490}
+ html:not([data-theme])[data-home="c"]{--muted:#575483;--ice:#4a5bd6;--sv:#be2f6c;--ex:#0f766e;--ul:#5b3bd0}
+ html:not([data-theme])[data-home] .cph small{opacity:1}
+ html:not([data-theme]) body:has(.rn-pov) :is(.tag[class*="t-"]:not(.t-hint),.st){background-image:linear-gradient(rgb(0 0 0/.3),rgb(0 0 0/.3))}
+ html:not([data-theme]) body:has(.rn-pov) .mbadge{color:color-mix(in srgb,var(--accent,#3b6fd8) 65%,var(--fg))}
+ html:not([data-theme]) body:has(.rn-pov) .mbadge.m3{color:#7a5806}
+ html:not([data-theme]) body:has(.rn-pov) :is(.src a,tr.me td,.figbtn){color:color-mix(in srgb,var(--accent,#3b6fd8) 70%,var(--fg))}
+ html:not([data-theme]) body:has(.rn-pov) .oth{color:color-mix(in srgb,var(--muted) 75%,var(--fg))}
+ html:not([data-theme]) .rn-pov b{color:#92400e}
+}
+/* 固定團、揪團深色：狀態字原本沿用淺色的深綠、深琥珀、深紅（2.3–3.5:1），深色改用亮一階 */
+html[data-theme="dark"] .sc{--ok:#4ade80}
+html[data-theme="dark"] .sc .pill.ok{color:#4ade80}
+html[data-theme="dark"] .sc :is(.pill.warn,.leadtag){color:#fbbf24}
+html[data-theme="dark"] main.pl{--tk:#7aa7ff;--hl:#4ade80;--dp:#f87171;--amb:#fbbf24;--warn:#fb7185;--ok:#2dd4bf}
+html[data-theme="dark"] main.pl .crown{color:#fbbf24}
+html[data-theme="dark"] main.pl :is(.lvl.l0,.want.need,.rst.need){color:#fb7185}
+html[data-theme="dark"] main.pl .lvl.l4{color:var(--muted)}
+html[data-theme="dark"] main.pl .roster-progress-top .rst.no{color:var(--muted)}
+html[data-theme="dark"] main.pl .slot .q{color:#fbbf24}
+html[data-theme="dark"] main.pl .bzt{color:#f87171}
+html[data-theme="dark"] body:has(.rn-pov) .t-burst{background:#e2775c}
+html[data-theme="dark"] body:has(.rn-pov) .t-prov{background:#d39350}
+html[data-theme="dark"] body:has(.rn-pov) .t-team{background:#45b0a9}
+html[data-theme="dark"] body:has(.rn-pov) .mbadge.m3{color:#e8bf4a}
+@media(prefers-color-scheme:dark){
+ html:not([data-theme]) .sc{--ok:#4ade80}
+ html:not([data-theme]) .sc .pill.ok{color:#4ade80}
+ html:not([data-theme]) .sc :is(.pill.warn,.leadtag){color:#fbbf24}
+ html:not([data-theme]) main.pl{--tk:#7aa7ff;--hl:#4ade80;--dp:#f87171;--amb:#fbbf24;--warn:#fb7185;--ok:#2dd4bf}
+ html:not([data-theme]) main.pl .crown{color:#fbbf24}
+ html:not([data-theme]) main.pl :is(.lvl.l0,.want.need,.rst.need){color:#fb7185}
+ html:not([data-theme]) main.pl .lvl.l4{color:var(--muted)}
+ html:not([data-theme]) main.pl .roster-progress-top .rst.no{color:var(--muted)}
+ html:not([data-theme]) main.pl .slot .q{color:#fbbf24}
+ html:not([data-theme]) main.pl .bzt{color:#f87171}
+ html:not([data-theme]) body:has(.rn-pov) .t-burst{background:#e2775c}
+ html:not([data-theme]) body:has(.rn-pov) .t-prov{background:#d39350}
+ html:not([data-theme]) body:has(.rn-pov) .t-team{background:#45b0a9}
+ html:not([data-theme]) body:has(.rn-pov) .mbadge.m3{color:#e8bf4a}
+}
+/* 預設佈景深色：時間軸筆記、我的筆記等頁沒有自己的 --accent，會落到淺色用的 #147395（3.1:1）。
+   :where() 權重為 0，頁面自己有定義就以頁面為準 */
+:where(html[data-theme="dark"]:not([data-skin]):not([data-home])){--accent:#5fb8e0}
+html[data-theme="dark"] :is(.gn-colh,.gn-dgh) small{color:var(--muted);opacity:1}
+@media(prefers-color-scheme:dark){
+ :where(html:not([data-theme]):not([data-skin]):not([data-home])){--accent:#5fb8e0}
+ html:not([data-theme]) :is(.gn-colh,.gn-dgh) small{color:var(--muted);opacity:1}
+}
+/* B3 頂欄一致（2026-12-20）
+   1. 頁面長短不同時，有捲軸的頁面內容會往左縮 15px，頂欄按鈕跟著跳位：一律預留捲軸位置。
+   2. 時間軸筆記、我的筆記的 .rns-view button（8px 圓角、38px 高）會套到頂欄的帳號按鈕，變成方框：頂欄按鈕維持圓形。 */
+html{scrollbar-gutter:stable}
+html body .rnu .rnu-b{border-radius:999px}
+/* 同一條 .rns-view button 規則也把手機的選單按鈕撐成 68×58、8px 圓角；拉回頂欄自己的 44×44、10px */
+html body .gn .gn-burger{box-sizing:border-box;padding:0;border-radius:10px}
+/* 只在滑鼠時拿掉 .rns-view button 的 38px 最小高度；觸控的 44px 點擊區保留 */
+@media (pointer:fine){html body .rnu .rnu-b,html body .gn .gn-burger{min-height:0}}
+@media (pointer:coarse){html body .gn .gn-burger{width:var(--rn-action-hit,44px);height:var(--rn-action-hit,44px)}}
+
+/* N8 最小字級（2026-12-20）：說明、標籤、選單小字一律不小於 --rn-type-min（滑鼠 12px、觸控 13px）。
+   只拉高原本小於下限的字；選擇器都比對過改前改後，沒有把原本較大的字縮小。清單來自 13 頁 1366／375 的量測。 */
+@media (pointer:coarse){:root{--rn-type-min:13px}}
+html:root body :is(.gn,.gn-drawer) :is(.gn-code,.gn-lk a,.gn-dgh small,.gn-nen,.gn-own,.rn-edited,.gn-lk span,#rn-thm-name,.gn-dteam small):not([style*="font-size:0"]){font-size:var(--rn-type-min)}
+html:root body :is(.gn-dgh,.rn-timeline-mobile-link small,.rn-home-demo,.hero .stats .stat span,.rn-home-clock b,.bis-flow-nav button,.flow-version,.duty-sync-title,.ref-stats,.ref-stats span,.chips .grp,.gn-colh small,.rn-home-group-main small,.rn-home-clock small,.rn-home-clock .rst span,#homeResetTitle small,[data-home] #rn-home-cards small,[data-home] .cph small,[data-home] .cpl small,[data-home] .cpn,[data-home] .sec small,.mn-cd,.mn-tg,.mn-it small,body>footer,body>footer a,[data-home] .tag,.sitecredit summary,.sitecredit u,.sitecredit li,.sitecredit li b,.sitecredit li a,button small,.mbadge,.src .gen,.ref-ilvl,button .flow-step,.team-lead){font-size:var(--rn-type-min)}
+/* 排得很緊的小標籤（固定團／揪團的時段、角色、狀態，筆記頁的圖片按鈕）：手機也維持 12px，放到 13px 會擠掉同一列的東西 */
+html:root body :is(.rn-tz-badge,.out-tag,.row2 .tag,.team-entry-meta .tag,.chip .r,.chip3,.st3,.tg2,.crown,.wd .empty,.wd .ev,.ev b,.dh span,.wd small,.row2 small,.lg span,.figbtn,.strat .sk,.strat .sedit,.pv button){font-size:12px}
+/* 「我的出團」那一列：左邊的文字原本被設成不換行，標籤一放大就被擠出列外；讓文字可以換行、可以縮 */
+html:root body .out-row>span:not(.out-tag){white-space:normal;min-width:0}
+/* 淺色主題的頂欄 logo：原圖是淡紫色，淺底上看不清楚（手機版沒有旁邊的文字，更明顯）。淺色時把圖壓暗、加深外框 */
+html:root[data-theme="light"] body :is(.gn-logo,.logo)>i{filter:brightness(.62) saturate(1.5) drop-shadow(0 0 .6px rgba(76,29,149,.9)) drop-shadow(0 1px 2px rgba(76,29,149,.3))}
+@media (prefers-color-scheme:light){html:root:not([data-theme]) body :is(.gn-logo,.logo)>i{filter:brightness(.62) saturate(1.5) drop-shadow(0 0 .6px rgba(76,29,149,.9)) drop-shadow(0 1px 2px rgba(76,29,149,.3))}}
+/* 選單按鈕的三條線原本用 var(--fg)；回報頁的標準佈景沒有 --fg（它用 --text），三條線就不見了。改跟按鈕文字同色 */
+html body .gn .gn-burger span{background:currentColor;box-shadow:0 5px 0 currentColor,0 -5px 0 currentColor}
+
+/* N6／N7 第 2 批：時間軸筆記頁（2026-12-20）。只作用在有篩選列（.controls .bar）的筆記頁。
+   按鈕收成三種：主要（實心）、次要（框線）、膠囊（篩選和開關）；同一種一個高度、一個圓角。 */
+/* 筆記頁內容寬度由 assemble.py 的 div.wrap[data-rn-duty] 設定，改用 --rn-width-tool */
+html:root body:has(.controls .bar) .wrap :is(h1,h2,h3){font-family:var(--rn-font-title)}
+/* 膠囊：篩選列的選項、顯示項目開關、說明「?」 */
+html:root body .controls .bar :is(button,.tg,.qbtn){box-sizing:border-box;min-height:28px;border-radius:var(--rn-radius-pill,999px)}
+html:root body .controls .bar .qbtn{min-width:28px;height:28px}
+html:root body .controls .bar .tg{height:28px;padding-block:0}
+html:root body .controls .bar button[aria-pressed="true"]:not(.tg){background:var(--rn-solid-bg);border-color:var(--rn-solid-bg);color:var(--rn-solid-fg)}
+@media (pointer:coarse){html:root body .controls .bar :is(button,.tg,.qbtn){min-height:36px}html:root body .controls .bar :is(.qbtn,.tg){height:36px}html:root body .controls .bar .qbtn{min-width:36px}}
+/* 主要、次要：編輯減傷是這頁唯一的實心按鈕；其他動作都是框線按鈕 */
+html:root body :is(.rn-edit-entry-actions,.hdtools) :is(button,a),html:root body .rns-rail,html:root body #setup .opts button{border-radius:var(--rn-radius-control)}
+html:root body :is(.rn-edit-entry-actions,.hdtools) :is(button,a){min-height:var(--rn-action-min)}
+html:root body .rn-edit-entry-actions .edit-cta{background:var(--rn-solid-bg);border-color:var(--rn-solid-bg);color:var(--rn-solid-fg)}
+html:root body .rn-edit-entry-actions .edit-cta:hover:not(:disabled){background:var(--rn-solid-bg-hover);border-color:var(--rn-solid-bg-hover)}
+@media (pointer:coarse){html:root body :is(.rn-edit-entry-actions,.hdtools) :is(button,a){min-height:var(--rn-action-hit)}}
+/* 時間軸筆記總表、我的筆記清單也是工具頁：寬度跟筆記頁一樣 */
+html:root body.rns-view.rns-library-page .rns-wrap{max-width:var(--rn-width-tool)}
+html:root body.rns-view .rns-wrap :is(h1,h2,h3){font-family:var(--rn-font-title)}
+/* 筆記內容裡的「看圖／爆發說明」是膠囊，「✎」改打法是小按鈕：統一 28px 高，好點一點 */
+html:root body .wrap .mech .figbtn{box-sizing:border-box;min-height:28px;padding:2px 10px;display:inline-flex;align-items:center;vertical-align:middle}
+html:root body .wrap .strat .sedit{box-sizing:border-box;min-width:28px;min-height:28px;border-radius:var(--rn-radius-control);display:inline-flex;align-items:center;justify-content:center}
+
+/* N6／N7 第 3 批：我的筆記（2026-12-20）
+   清單底下的「全部 N 份筆記」「筆記同步」在 mynotes.py 改成共用按鈕；同步對話框的按鈕在這裡套規格
+   （notes_sync.js 不動）：立即同步、把舊筆記加進同步是主要動作，其他是次要。 */
+html:root body .rn-note-sync-dialog button{box-sizing:border-box;min-height:var(--rn-action-min);padding:var(--rn-space-1) var(--rn-space-3);border-radius:var(--rn-radius-control);font-weight:700;color:var(--rn-text);background:var(--rn-surface);border:1px solid var(--rn-border)}
+html:root body .rn-note-sync-dialog button:is([data-run],[data-enable]){color:var(--rn-solid-fg);background:var(--rn-solid-bg);border-color:var(--rn-solid-bg)}
+html:root body .rn-note-sync-dialog button:is([data-run],[data-enable]):hover:not(:disabled){background:var(--rn-solid-bg-hover);border-color:var(--rn-solid-bg-hover)}
+html:root body .rn-note-sync-dialog button:focus-visible{outline:2px solid var(--rn-focus);outline-offset:3px}
+html:root body .rn-note-sync-dialog h2{font-family:var(--rn-font-title)}
+html:root body .rns-note-menu{box-sizing:border-box;min-height:var(--rn-action-min);min-width:var(--rn-action-min);border-radius:var(--rn-radius-control)}
+@media (pointer:coarse){html:root body .rn-note-sync-dialog button,html:root body .rns-note-menu{min-height:var(--rn-action-hit)}html:root body .rns-note-menu{min-width:var(--rn-action-hit)}}
+
+/* N6／N7 第 4 批：固定團、揪團（2026-12-20）。sched_shared.css 自己有一組按鈕變數（每個佈景不同的圓角、主色、標題字型），
+   這裡把它們接到全站規格：一種圓角、實心主色用共用的 --rn-solid-bg、標題用 --rn-font-title、按鈕 36px（觸控 44px）、內容寬 1200。 */
+html:root body main:is(.sc,.pl){--rn-ui-radius:var(--rn-radius-control);--rn-ui-heading:var(--rn-font-title);--rn-ui-primary:var(--rn-solid-bg);--rn-ui-primary-ink:var(--rn-solid-fg)}
+html:root main.sc:not([data-page="me"]),html:root main.pl{max-width:var(--rn-width-tool)}
+html:root body main:is(.sc,.pl) :is(.tlh button,.glh button,.mywk button,.bar button,dialog button,.gh .rt button,.card button):not(.cell,.lnk,.lk,.invite-action,.order-grip,.danger,.ttls button,.seg button,.lvbar button,.lvpop button),html:root body main.sc :is(.team-shortcuts,.team-entry-actions) :is(button,a.btnlink){min-height:var(--rn-action-min)}
+@media (pointer:coarse){html:root body main:is(.sc,.pl) :is(.tlh button,.glh button,.mywk button,.bar button,dialog button,.gh .rt button,.card button):not(.cell,.lnk,.lk,.invite-action,.order-grip,.danger,.ttls button,.seg button,.lvbar button,.lvpop button),html:root body main.sc :is(.team-shortcuts,.team-entry-actions) :is(button,a.btnlink){min-height:var(--rn-action-hit)}}
+html:root main:is(.sc,.pl) :is(h1,h2,h3){font-family:var(--rn-font-title)}
+/* 示範提示的「重設模擬資料」、揪團頁首的「坐騎、圖騰…」也是次要按鈕 */
+html:root body main:is(.sc,.pl) :is(.pv>button,.pool-home-head>button,.rn-hub-head button){box-sizing:border-box;min-height:var(--rn-action-min);border-radius:var(--rn-radius-control)}
+@media (pointer:coarse){html:root body main:is(.sc,.pl) :is(.pv>button,.pool-home-head>button,.rn-hub-head button){min-height:var(--rn-action-hit)}}
+/* 場次的「確認／不能來」、可參團時間的「儲存」原本只有 28～30px：跟其他動作按鈕一樣 36px，確認、儲存用實心主色 */
+html:root body main:is(.sc,.pl) :is(.ses .acts,.rn-av-savebar) button{box-sizing:border-box;min-height:var(--rn-action-min);padding-inline:var(--rn-space-3);border-radius:var(--rn-radius-control)}
+html:root body main:is(.sc,.pl) :is(.ses .acts,.rn-av-savebar) button.pri{background:var(--rn-solid-bg);border-color:var(--rn-solid-bg);color:var(--rn-solid-fg)}
+@media (pointer:coarse){html:root body main:is(.sc,.pl) :is(.ses .acts,.rn-av-savebar) button{min-height:var(--rn-action-hit)}}
+
+/* N6／N7 第 5 批：BiS 健檢（2026-12-20）。
+   1. 頁面用 light-dark()／Canvas 跟系統深淺色走，網站切成相反主題時頂欄和內容一深一淺：改跟 data-theme 走。
+   2. 一般按鈕、下拉選單 36px（觸控 44px）、共用圓角；實心按鈕用共用主色；內容寬 1200。 */
+html[data-theme="light"]:has(main.gearcheck){color-scheme:light;--accent:#187995}
+html[data-theme="dark"]:has(main.gearcheck){color-scheme:dark;--accent:#7bc7f3}
+html[data-theme="light"] .gearcheck .keep{color:#168457}html[data-theme="light"] .gearcheck .review{color:#aa6421}html[data-theme="light"] .gearcheck .swap{color:#b34353}
+html[data-theme="dark"] .gearcheck .keep{color:#7bd7a0}html[data-theme="dark"] .gearcheck .review{color:#ffbd76}html[data-theme="dark"] .gearcheck .swap{color:#ff9da9}
+html:root body main.gearcheck{max-width:var(--rn-width-tool)}
+html:root body main.gearcheck :is(button:not(.link-button,.lib-shortcut,[role="tab"]),select){box-sizing:border-box;min-height:var(--rn-action-min);border-radius:var(--rn-radius-control)}
+html:root body main.gearcheck :is(button.photo-primary,button.route-primary,button.gcd-route-entry:not(.met)){background:var(--rn-solid-bg);border-color:var(--rn-solid-bg);color:var(--rn-solid-fg)}
+html:root body main.gearcheck :is(button.photo-primary,button.route-primary,button.gcd-route-entry:not(.met)):hover:enabled{background:var(--rn-solid-bg-hover);border-color:var(--rn-solid-bg-hover)}
+html:root body main.gearcheck :is(h1,h2,h3){font-family:var(--rn-font-title)}
+@media (pointer:coarse){html:root body main.gearcheck :is(button:not(.link-button,.lib-shortcut,[role="tab"]),select){min-height:var(--rn-action-hit)}}
+/* 頁面自己的按鈕高度變數（29px／觸控 36px）接到共用規格；「我的配裝」側欄的輸入框和按鈕一起變高，維持同列對齊 */
+html:root body main.gearcheck{--action-height:var(--rn-action-min);--icon-btn-size:var(--rn-action-min)}
+html:root body main.gearcheck :is(.build-fields,#savedBuildRows,#buildImport) :is(button,input){min-height:var(--icon-btn-size);height:auto;border-radius:var(--rn-radius-control)}
+html:root body main.gearcheck #buildImport .build-icon-btn{width:var(--icon-btn-size);min-width:var(--icon-btn-size)}
+@media (pointer:coarse){html:root body main.gearcheck{--action-height:var(--rn-action-hit);--icon-btn-size:var(--rn-action-hit)}}
+
+/* N6／N7 第 6 批：其他頁（2026-12-20）。個人設定、回饋、TEA 攻略、BiS 資料來源，按鈕和輸入框接共用高度、圓角，標題用共用字型 */
+html:root body main.sc[data-page="me"] :is(.rn-av-switch button,.card .row :is(input:is([type="text"],[type="search"],[type="number"],:not([type])),select),.sync-part){box-sizing:border-box;min-height:var(--rn-action-min);border-radius:var(--rn-radius-control)}
+html:root body .wrap .bb :is(.jump,.mtools) button,html:root body .panel .jump button{box-sizing:border-box;min-height:var(--rn-action-min);border-radius:var(--rn-radius-control)}
+html:root body .wrap .fbs .figbtn{min-height:28px}
+html:root body main.blib select{box-sizing:border-box;min-height:var(--rn-action-min);border-radius:var(--rn-radius-control)}
+html:root body :is(main.blib,main.rn-fb-public) :is(h1,h2),html:root body .wrap>:is(header,.hero,.top) h1,html:root body .wrap h1{font-family:var(--rn-font-title)}
+html:root body main.rn-fb-public :is(input,select,textarea,button){border-radius:var(--rn-radius-control)}
+@media (pointer:coarse){
+ html:root body main.sc[data-page="me"] :is(.rn-av-switch button,.card .row :is(input:is([type="text"],[type="search"],[type="number"],:not([type])),select)),html:root body .wrap .bb :is(.jump,.mtools) button,html:root body .panel .jump button,html:root body main.blib select{min-height:var(--rn-action-hit)}
+ html:root body .wrap .fbs .figbtn{min-height:36px}
+}
+html:root body .wrap:has(.panel .jump) :is(h1,h2,h3,.blk>.bh .bt){font-family:var(--rn-font-title)}
+
+/* 揪團狀態「有空」、我的這週「待確認」小標籤：白字配 #0d9488／#d97706 只有 3.7／3.2，底色調深到 5 以上（顏色寫在頁面程式的 inline style，這裡只蓋顏色） */
+html:root body :is(.pl .st3,.mywk .tg2)[style*="#0d9488"]{background:#0f766e!important}
+html:root body :is(.pl .st3,.mywk .tg2)[style*="#d97706"]{background:#b45309!important}
+/* 功能導覽（guides.html，body.rng-page）接上全站頂欄後，標題仍是 rn-guides.css 的 system-ui；改用全站共用標題字型 */
+html:root body.rng-page main :is(h1,h2,h3){font-family:var(--rn-font-title)}

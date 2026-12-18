@@ -88,12 +88,17 @@ main.pl{--pl-line:color-mix(in srgb,var(--line) 55%,var(--fg) 25%);--tk:#2563eb;
 .pl .slot .p{font-size:.68rem;font-weight:800;letter-spacing:.04em}
 .pl .slot.t .p{color:var(--tk)}.pl .slot.h .p{color:var(--hl)}.pl .slot.d .p{color:var(--dp)}
 .pl .slot .av{width:30px;height:30px;display:block;margin:3px auto 2px}
-.pl .slot .nm{font-size:.78rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl .slot .nm{font-size:.78rem;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+/* N9：「現在就能打」標題不斷行；說明放不下就整段換到下一行 */
+.pl .card h2:has(#nowHint){flex-wrap:wrap;row-gap:2px}.pl .card h2 #nowHint{flex:1 1 14em}
 .pl .slot .why{font-size:.64rem;color:var(--muted);min-height:1.2em}
 .pl .slot.empty{border-style:dashed;background:color-mix(in srgb,#f59e0b 7%,transparent)}
 .pl .slot .q{width:30px;height:30px;margin:3px auto 2px;border-radius:50%;border:2px dashed #e5a24a;display:flex;align-items:center;justify-content:center;color:var(--amb);font-weight:800}
 .pl .slot .ck{position:absolute;top:4px;right:5px;font-size:.62rem;font-weight:800}
 .pl .slot .ck.y{color:var(--ok)}.pl .slot .ck.n{color:var(--muted)}.pl .slot.no{opacity:.45}
+/* 手機格子窄：確認狀態改放在位置名稱下面，不蓋住 MT／D1 */
+@media(max-width:560px){.pl .slot .ck{position:static;display:block;line-height:1.2}
+  .pl .sh .acts{flex-wrap:wrap;align-items:center;margin-left:0;width:100%}.pl .sh .acts>*{white-space:nowrap}}
 .pl .tg{font-size:.64rem;font-weight:800;padding:0 5px;border-radius:5px;display:inline-block}
 .pl .tg.need{background:color-mix(in srgb,#e11d48 14%,transparent);color:#e11d48}.pl .tg.exp{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
 .pl .bench{margin-top:8px;font-size:.78rem;color:var(--muted)}.pl .bench b{color:var(--fg);font-weight:600}
@@ -316,6 +321,8 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 .pl #mem .roster-identity{display:flex;align-items:center;justify-content:space-between;gap:.3rem;min-inline-size:0}
 .pl #mem .roster-name{min-inline-size:0;overflow-wrap:anywhere}
 .pl #mem .roster-tools{display:flex;align-items:center;gap:.2rem;flex:none;white-space:nowrap}
+.pl #mem .roster-tools .lk[data-group-title]{display:inline-grid;place-items:center;min-width:30px;min-height:30px}  /* 授予稱號：原本只有圖示 14×16，滑鼠也難點 */
+@media(pointer:coarse){.pl #mem .roster-tools{gap:16px}}  /* .rn-hit 撐到 44px，和旁邊的「移除」隔開，不會誤按 */
 .pl #mem .roster-member-meta{display:flex;align-items:center;gap:.2rem;flex-wrap:wrap}
 .pl #mem .roster-cell-layout{display:grid;grid-template-rows:1.1rem 1rem;align-items:center;justify-items:center;gap:2px;min-inline-size:0}
 .pl #mem .roster-progress-top{display:flex;align-items:center;justify-content:center;min-width:0}
@@ -437,14 +444,18 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 .pl #poolInviteDlg :is(input,select){box-sizing:border-box;width:100%;min-width:0;min-height:44px;font-size:16px}
 .pl #poolInviteDlg .row{flex-wrap:wrap;gap:8px}
 .pl #poolInviteDlg button{min-height:44px}
+.pl button.danger{border-color:#dc2626;color:#dc2626;font-weight:700}
+.pl .ed-why{margin:6px 0 2px;color:var(--fg);border-inline-start:3px solid var(--rn-warning,#c47d22);padding-inline-start:8px;font-size:.9rem}
+.rn-skip{position:fixed;left:8px;top:-80px;z-index:200;padding:10px 16px;border-radius:8px;background:var(--panel,#fff);color:var(--fg,#111);border:2px solid var(--accent,#3b6fd8);font-weight:700;text-decoration:none}
+.rn-skip:focus{top:8px}main[tabindex="-1"]:focus{outline:none}
 .pl #poolInviteError{margin:8px 0;font-weight:650;color:var(--fg);border-inline-start:3px solid #c47d22;padding-inline-start:8px}
 </style>
 <nav class="sitenav" hidden></nav>
 <main class="pl" id="pl">
 <div class="pv" id="demoNotice" hidden>示範使用測試資料，不會改到正式隊伍。<button type="button" id="reset">重設模擬資料</button></div>
 <dialog id="groupDialog"><form id="groupForm">
-  <h2 id="groupTitle"></h2><label><span id="groupField"></span> <input id="groupInput" autocapitalize="characters" autocomplete="off"></label>
-  <div class="row"><button type="submit" value="cancel" formnovalidate>取消</button><button type="submit" value="ok" class="pri">確定</button></div>
+  <h2 id="groupTitle"></h2><label><span id="groupField"></span> <input id="groupInput" autocapitalize="characters" autocomplete="off" required></label>
+  <div class="row"><button type="button" id="groupCancel">取消</button><button type="submit" value="ok" class="pri">確定</button></div>
 </form></dialog>
 <dialog id="poolInviteDlg" aria-labelledby="poolInviteTitle"><form id="poolInviteForm">
   <h2 id="poolInviteTitle">加入揪團</h2>
@@ -460,7 +471,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
     <label>同步碼<input id="poolInviteSync" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
   </div>
   <p id="poolInviteError" role="alert" hidden></p>
-  <div class="row"><button class="pri" id="poolInviteSubmit" type="submit">加入群組</button><button type="button" id="poolInviteAlt">我有同步碼</button><button type="button" id="poolInviteClose">取消</button></div>
+  <div class="row"><button type="button" id="poolInviteClose">取消</button><button type="button" id="poolInviteAlt">我有同步碼</button><button class="pri" id="poolInviteSubmit" type="submit">加入群組</button></div>
 </form></dialog>
 <section id="gList" hidden>
   <header class="rn-hub-head"><div class="pool-home-head"><h1><i class="ic ic-users"></i> 揪團</h1><button type="button" id="myProgressOpen" title="坐騎、圖騰、熟練度和坦位偏好，各群組共用"><i class="ic ic-gear" aria-hidden="true"></i> 坐騎、圖騰與熟練度</button></div>
@@ -472,7 +483,10 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
     <details id="outRecent" hidden><summary>最近結束</summary><div id="outDone"></div></details>
   </section>
   <div class="glh"><h2>我的揪團群組</h2><span class="sp"></span><button type="button" id="glJoin"><i class="ic ic-link"></i> 用加入碼加入</button><button type="button" class="pri" id="glMake"><i class="ic ic-plus"></i> 建立新群組</button></div>
-  <p id="poolFirstStart" class="hint" hidden>有朋友邀請？用邀請連結或加入碼進群組。想自己找人一起打，就建立新群組。</p>
+  <div id="poolFirst" class="card pool-first" hidden><h3>還沒有揪團群組</h3>
+    <ol class="rn-first-steps"><li>建立群組，把邀請連結貼到 Discord 或 LINE 群。</li><li>朋友開連結加入，各自填能打的時段。</li><li>要打的時候開一場，這裡會列出誰能來、哪個時段湊得滿。</li></ol>
+    <p id="poolNeedProfile" class="pool-need" hidden tabindex="-1">建立群組前，要先到個人設定填<b>遊戲 ID</b> 和<b>主職</b>（大約 1 分鐘）。有邀請連結或加入碼的話，不用先填也能直接加入。</p>
+    <div class="rn-first-acts"><a class="btnlink pri" id="poolNeedGo" hidden href="me.html?back=pool">去填個人設定（填完會回到這裡）</a><a class="btnlink" href="pool.html?demo#g=g1">先看示範群組（假資料）</a></div></div>
   <div class="glg" id="glGrid"></div>
 </section>
 <div class="pv" id="poolNotice" hidden aria-live="polite"></div>
@@ -620,7 +634,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
   </div>
   <div class="pool-prefs-footer">
     <button type="button" id="sReset" hidden>還原未儲存變更</button>
-    <button type="submit" class="pri" id="sOk" form="poolAdminForm" hidden>儲存群組設定</button>
+    <button type="submit" class="pri" id="sOk" form="poolAdminForm" hidden>儲存群組設定</button><span class="hint" id="sSaved" role="status" hidden></span>
     <span class="hint" id="groupProgressStatus" role="status" hidden></span><button type="button" id="myGroupClose">完成</button>
   </div>
 </dialog>
@@ -634,9 +648,9 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
   </form>
 </dialog>
 <dialog id="progressLoginDlg" aria-labelledby="progressLoginTitle">
-  <h3 id="progressLoginTitle">先登入，或試看刷本設定</h3>
+  <h3 id="progressLoginTitle">先登入或建立帳號，或先看示範</h3>
   <p>登入後會載入你的坐騎、圖騰和熟練度。示範版不用登入，只會改示範資料。</p>
-  <div class="row"><a href="me.html">用同步碼登入</a><a href="pool.html?demo&amp;settings">免登入看示範</a></div>
+  <div class="row"><a href="me.html#login">登入或建立帳號</a><a href="pool.html?demo&amp;settings">先看示範（假資料）</a></div>
   <form method="dialog" class="dact"><button>關閉</button></form>
 </dialog>
 <dialog id="myProgressDlg" class="wide" aria-labelledby="myProgressTitle">
@@ -684,7 +698,8 @@ const rName=id=>RB[id]?(RB[id].v==='幻'?RB[id].n:'極 '+RB[id].n):id;
 const JC={'騎士':'PLD','戰士':'WAR','暗黑騎士':'DRK','絕槍戰士':'GNB','白魔法師':'WHM','學者':'SCH','占星術士':'AST','賢者':'SGE','武僧':'MNK','龍騎士':'DRG','忍者':'NIN','武士':'SAM','釤鐮客':'RPR','蝰蛇劍士':'VPR','吟遊詩人':'BRD','機工士':'MCH','舞者':'DNC','黑魔法師':'BLM','召喚師':'SMN','赤魔法師':'RDM','繪靈法師':'PCT'};
 const KIND=j=>['騎士','戰士','暗黑騎士','絕槍戰士'].includes(j)?'T':['白魔法師','占星術士'].includes(j)?'P':['學者','賢者'].includes(j)?'B':'D';
 const KN={T:'坦',P:'純補',B:'盾補',D:'DPS'};
-const av=(j,t)=>JC[j]?`<img class="av" src="img/jobs/${JC[j]}.webp" alt="${esc(j)}" title="${esc(t||j)}">`:'';
+const JN=j=>window.RNNames?RNNames.label(j):(j||''); // 畫面顯示用名稱；存檔、送 Worker 仍用舊名
+const av=(j,t)=>JC[j]?`<img class="av" src="img/jobs/${JC[j]}.webp" alt="${esc(JN(j))}" title="${esc(t||JN(j))}">`:'';
 const POS=[['MT','T'],['ST','T'],['H1','P'],['H2','B'],['D1','D'],['D2','D'],['D3','D'],['D4','D']];
 const pcls=k=>k==='T'?'t':k==='D'?'d':'h';
 
@@ -694,6 +709,10 @@ const TZ=RNWeek.time;
 const twMinutes=()=>TZ.nowTaipei().minutes;
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+/* 跳到主內容：鍵盤使用者不用先 Tab 過整排導覽列（只加在這頁，不動全站頂欄） */
+(()=>{const m=document.querySelector('main');if(!m||document.querySelector('.rn-skip'))return;
+  const a=document.createElement('a');a.className='rn-skip';a.href='#'+m.id;a.textContent='跳到主內容';
+  a.addEventListener('click',e=>{e.preventDefault();m.tabIndex=-1;m.focus({preventScroll:true});m.scrollIntoView()});document.body.prepend(a)})();
 const wdi=d=>(d.getDay()+6)%7;
 const today=TZ.parseDay(TZ.nowTaipei().date);
 const localSpan=(d,from,to)=>TZ.range(iso(d),from,to);
@@ -746,8 +765,8 @@ function seed(){
   return {me:'u1',users,ext,groups:{g2,g1:{wk,st:{u4:{k:'busy',until:''}},name:'週末刷坐騎小隊',code:'K7Q2-PX',owner:'u1',deps:['u2'],raids:['vali','zoraal','byakko','unreal'],unrealName:'幻 白虎征魂戰',open:'all',minExp:3,members:Object.keys(users),sess:[],plays:{u2:5,u4:4,u6:4,u12:5,u9:3}}},cur:'g1'};
 }
 const DEMO=new URLSearchParams(location.search).has('demo');
-const POOL_API=localStorage.getItem('raid-notes-api')||
-  (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'http://127.0.0.1:8787':'https://raid-notes-api.laneblossom-dev.workers.dev');
+// 後端位址：有設 raid-notes-api 就用它；本機沒設就不連後端（只能看 ?demo 示範群組）。
+const POOL_API=/*rn-api-root*/(()=>{let o='';try{o=localStorage.getItem('raid-notes-api')||''}catch{}const h=location.hostname;return o.replace(/\/+$/,'')||(h===''||h==='localhost'||h.endsWith('.localhost')||h==='[::1]'||/^(127|10)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)?'':'https://raid-notes-api.laneblossom-dev.workers.dev')})();
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}};
 const code=()=>stored('raid-notes-sched')?.me?.code||'';
 const demoKey=new URLSearchParams(location.search).has('outings')?KEY+'-outings':KEY;
@@ -756,16 +775,18 @@ let snap=structuredClone(db),pending=false,loaded=DEMO,lastRefresh=0,queue=Promi
 const ph=location.hash.match(/^#g=([\w-]+)$/);
 if(DEMO&&ph&&db.groups[ph[1]])db.cur=ph[1];
 async function poolRequest(method,path,body,token=''){
+  if(!POOL_API)throw new Error('本機預覽未連後端，這次沒有送出');
   const root=new URL(POOL_API);
   if(root.origin!=='https://raid-notes-api.laneblossom-dev.workers.dev'&&
       !(['localhost','127.0.0.1'].includes(root.hostname)&&['localhost','127.0.0.1'].includes(location.hostname)))throw new Error('無法使用這個後端網址');
-  const r=await fetch(root.origin+path,{method,cache:'no-store',headers:{...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+  let r;try{r=await fetch(root.origin+path,{method,cache:'no-store',headers:{...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)})}
+  catch{throw Object.assign(new Error('連不上伺服器，請確認網路後再試'),{status:0,offline:true})}
   let data;try{data=await r.json()}catch{throw new Error('無法連上揪團資料，請稍後再試')}
   if(!r.ok){const e=new Error(data.error||'揪團資料更新失敗');e.status=r.status;throw e}
   return data;
 }
 async function poolApi(method,path='',body){
-  const token=code();if(!token)throw new Error('請先到個人設定登入或建立同步碼');
+  const token=code();if(!token)throw new Error('請先到個人設定登入或建立帳號');
   return poolRequest(method,'/api/pool'+path,body,token);
 }
 function adopt(next,preferred){
@@ -781,9 +802,13 @@ function adopt(next,preferred){
 }
 async function refreshPool(){
   if(DEMO||pending)return;
-  if(!code()){
+  if(!POOL_API){
     $('#poolNotice').hidden=false;
-    $('#poolNotice').innerHTML='有邀請連結或加入碼，可以直接加入群組。要建立自己的群組，請先完成<a href="me.html">個人設定</a>。';
+    $('#poolNotice').innerHTML='本機預覽未連後端，不會讀寫正式群組。可以先看<a href="pool.html?demo">示範群組</a>。';
+    render();return;
+  }
+  if(!code()){
+    $('#poolNotice').hidden=true;  // 要先填什麼、能不能直接加入，空狀態卡裡已經寫了
     render();return;
   }
   const authCode=code();
@@ -796,6 +821,8 @@ async function refreshPool(){
     if(hashGroup&&db.cur===hashGroup)listMode=false;
     if(!editing&&!document.querySelector('dialog[open]'))render();
     if(setupGroup&&db.cur===setupGroup){history.replaceState(null,'','#g='+db.cur);openMyPoolPrefs(true)}
+    // 從個人設定填完回來（pool.html#create）：直接打開建立群組
+    if(location.hash==='#create'){history.replaceState(null,'',location.pathname+location.search);groupPrompt('create')}
     $('#poolNotice').hidden=true;
   }catch(e){
     $('#poolNotice').hidden=false;$('#poolNotice').textContent=e.message;
@@ -813,14 +840,19 @@ function poolOpenResult(response){
   if(response?.discord==='sent')return {text:'已開團，Discord 通知已送出。'};
   return {text:'已開團。'};
 }
-function poolCommand(work,message){
-  if(pending){toast('還在儲存上一筆，請稍等');return}
-  pending=true;
+/* queued：個人設定這類「把目前差異存上去」的動作，連點時排隊依序送出，不會被吃掉；
+   還有排隊中的就先不拿伺服器資料蓋回畫面，避免剛點的選項閃回去 */
+let queuedSaves=0;
+function poolCommand(work,message,{queued=false}={}){
+  if(pending&&!queued){toast('還在儲存上一筆，請稍等');return}
+  pending=true;if(queued)queuedSaves++;
   const id=db.cur;
   let setup='';
   queue=queue.then(async()=>{
     try{
       const go=await work();
+      if(queued&&--queuedSaves>0){queued=false;return}
+      queued=false;
       adopt(await poolApi('GET'),go?.open||id);
       if(go?.open){listMode=false;history.pushState(null,'','#g='+db.cur);if(go.newMember===true)setup=go.open}
       else if(!db.cur){history.replaceState(null,'',location.pathname+location.search)}
@@ -829,9 +861,10 @@ function poolCommand(work,message){
       $('#poolNotice').hidden=!notice.warning;
       if(notice.warning)$('#poolNotice').textContent=notice.text;
     }catch(e){
+      if(queued){queuedSaves--;queued=false}
       try{adopt(await poolApi('GET'),id)}catch{db=structuredClone(snap);$('#poolNotice').hidden=false;$('#poolNotice').textContent='無法更新揪團資料，請重新整理。'}
       toast(e.message||'沒有存成功',0);
-    }finally{pending=false;render();if(setup&&setup===db.cur)openMyPoolPrefs(true)}
+    }finally{pending=queuedSaves>0;if(!pending)render();if(setup&&setup===db.cur)openMyPoolPrefs(true)}
   });
 }
 const changed=(a,b)=>JSON.stringify(a)!==JSON.stringify(b);
@@ -849,11 +882,16 @@ function save(){
   }
   const settings=a&&b?keysFor(['name','raids','open','minExp','unrealName'],a,b):{};
   if(!Object.keys(progress).length&&!Object.keys(prefs).length&&!Object.keys(settings).length)return;
+  /* snap 代表「排隊中的都送完後伺服器會有的樣子」：連點時下一筆才會跟上一筆比，
+     例如 想刷→陪打→想刷，第三下不會因為跟舊 snap 相同而被略過（失敗時 poolCommand 會重新抓伺服器資料） */
+  const sp=((snap.users[uid]??={}).prof??={}),sg=snap.groups[id];
+  for(const k in progress)sp[k]=structuredClone(progress[k]);
+  if(sg){for(const k in prefs)(sg[k]??={})[uid]=structuredClone(prefs[k]);for(const k in settings)sg[k]=structuredClone(settings[k])}
   poolCommand(async()=>{
     if(Object.keys(progress).length)await poolApi('PUT','/progress',progress);
     if(Object.keys(prefs).length)await poolApi('PUT',gp(id,'prefs'),prefs);
     if(Object.keys(settings).length)await poolApi('PATCH',gp(id,'settings'),settings);
-  });
+  },undefined,{queued:true});
 }
 const inviteFromHash=()=>location.hash.match(/^#join=([\w-]+)$/i)?.[1]||'';
 let inviteMode='new',inviteBusy=false;
@@ -876,7 +914,7 @@ function openPoolInvite(val='',trigger=null){
   $('#poolInviteCode').value=val;
   const prof=stored('raid-notes-sched')?.me?.prof||{};
   $('#poolInviteName').value=prof.ign||'';
-  $('#poolInviteJob').innerHTML='<option value="">請選主職</option>'+Object.keys(KN).map(k=>'<optgroup label="'+KN[k]+'">'+Object.keys(JC).filter(j=>KIND(j)===k).map(j=>'<option>'+esc(j)+'</option>').join('')+'</optgroup>').join('');
+  $('#poolInviteJob').innerHTML='<option value="">請選主職</option>'+Object.keys(KN).map(k=>'<optgroup label="'+KN[k]+'">'+Object.keys(JC).filter(j=>KIND(j)===k).map(j=>'<option value="'+esc(j)+'">'+esc(JN(j))+'</option>').join('')+'</optgroup>').join('');
   $('#poolInviteJob').value=prof.main||'';
   $('#poolInviteSync').value='';
   setInviteMode(code()?'member':'new');
@@ -946,11 +984,17 @@ $('#poolInviteForm').addEventListener('submit',async e=>{
     if(result&& !$('#poolInviteDlg').open)await refreshPool();
   }
 });
+function showNeedProfile(){
+  listMode=true;render();
+  const n=$('#poolNeedProfile');$('#poolFirst').hidden=n.hidden=$('#poolNeedGo').hidden=false;
+  n.classList.remove('flash');void n.offsetWidth;n.classList.add('flash');
+  n.scrollIntoView({block:'center',behavior:'smooth'});n.focus({preventScroll:true});
+}
 let groupMode='join';
 function groupPrompt(mode,val='',trigger=null){
   if(DEMO){toast('試用版不會建立正式群組');return}
   if(mode==='join'){openPoolInvite(val||inviteFromHash(),trigger);return}
-  if(!code()){location.href='me.html';return}  // 未設定時直接帶去個人設定，不在畫面底部跳錯誤
+  if(!code()){showNeedProfile();return}  // 還沒填個人設定：在原處說明要填什麼，不直接換頁
   if(pending)return;
   groupMode=mode;const create=mode==='create';
   $('#groupTitle').textContent=create?'建立新群組':'用加入碼加入';
@@ -959,9 +1003,10 @@ function groupPrompt(mode,val='',trigger=null){
   $('#groupInput').maxLength=create?24:12;
   $('#groupDialog').showModal();
 }
+/* 取消不是 submit 按鈕，所以在輸入框按 Enter 會送出（建立／加入），不會變成取消 */
+$('#groupCancel').addEventListener('click',()=>$('#groupDialog').close());
 $('#groupForm').addEventListener('submit',e=>{
   e.preventDefault();
-  if(e.submitter?.value==='cancel'){$('#groupDialog').close();return}
   const input=$('#groupInput').value.trim();if(!input)return;
   $('#groupDialog').close();
   const create=groupMode==='create';
@@ -1088,7 +1133,37 @@ function suggestions(){
     picks.sort((a,b)=>a.h-b.h).forEach(x=>out.push(x))}
   return out}
 
+/* 沒有 8 人建議場次時說原因：想打的人不夠、同時有空的人不夠，還是職能湊不齊 */
+function poolNoSugWhy(){
+  const g=G();if(!g.raids?.length)return '團主還沒選要打的副本。';
+  const willing=g.members.filter(u=>g.raids.some(r=>wants(u,r)));
+  if(willing.length<8)return `群組裡想打的只有 ${willing.length} 人，要 8 人才排得出一場。`;
+  const at=Date.now(),first=TZ.parseDay(TZ.nowTaipei(at).date),locked=g.sess.filter(s=>s.state==='lock');let best=null;
+  for(let i=0;i<7;i++){const d=addD(first,i),di=iso(d);for(const r of g.raids)for(let h=0;h<24*60;h+=30){
+    if(TZ.instant(di,h)<=at||locked.some(s=>poolTimeOverlap(d,h,30,s)))continue;
+    const c=g.members.filter(u=>wants(u,r)&&freeAt(u,d,h,30));if(!best||c.length>best.c.length)best={c,r}}}
+  const most=best?best.c.length:0;
+  if(most<8)return `同一個時段最多只有 ${most} 人有空，要 8 人。`;
+  const m=match(best.c,best.r),cnt={};m.a.forEach((x,k)=>{if(!x){const n=poolSlotName(k,true);cnt[n]=(cnt[n]||0)+1}});
+  const miss=Object.entries(cnt).map(([n,k])=>k>1?n+'×'+k:n);
+  return miss.length?`同時有空的 ${most} 人湊不出標準編制，缺 ${miss.join('、')}${miss.some(n=>/近戰|遠程|法系/.test(n))?'（D1、D2 要近戰，D3 物理遠程，D4 法系）':''}。`:'';
+}
+/* 沒有建議場次時的下一步：跟原因對應，只給一個 */
+function poolNoSugNext(){
+  const g=G();
+  if(!g.raids?.length)return canManagePool()?'<button type="button" class="lnk" data-no-sug="admin">到「群組管理」選副本</button>':'';
+  if(g.members.filter(u=>g.raids.some(r=>wants(u,r))).length<8){
+    // 人數本來就不夠 8 人才找人；人夠了只是大家還沒勾想打，先請自己勾（自己勾過就不再塞按鈕）
+    if(g.members.length<8)return '<button type="button" class="lnk" data-no-sug="invite">複製邀請連結</button>';
+    return g.raids.some(r=>wants(db.me,r))?'':'<button type="button" class="lnk" data-no-sug="raids">勾我想打的副本</button>';
+  }
+  return '<button type="button" class="lnk" data-no-sug="time">改我在這群組的時間</button>';
+}
 /* ===== 畫面 ===== */
+/* 沒有建議場次時，原因句後面的下一步（poolNoSugNext） */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-no-sug]');if(!b)return;
+  if(b.dataset.noSug==='invite'){$('#cpInv')?.click();return}
+  openMyPoolPrefs(false,{admin:'admin',raids:'raids'}[b.dataset.noSug]||'time')});
 let editing=null,pickK=null; // editing: {kind:'sug'|'lock', key, lineup, ...}
 function slotHTML(v,k,r,opt,standard){const pos=POS[k];
   if(!v){
@@ -1109,20 +1184,29 @@ function sesCard(o){ // o:{key,d,h,r,lu,cands,kind:'sug'|'lock',sess}
   const s=o.sess,duration=s?poolDuration(s):isEd?editing.duration:o.duration;
   const validDurations=isEd&&!s?POOL_DURATIONS.filter(len=>o.h+len<=1800&&!poolGroupConflict(o.d,o.h,len)&&lu.every(v=>!v||freeAt(v.uid,o.d,o.h,len))):[];
   const durationPicker=isEd&&!s?'<label>出團時長 <select data-meal-duration>'+[...new Set([duration,...validDurations])].sort((a,b)=>a-b).map(n=>'<option value="'+n+'"'+(n===duration?' selected':'')+(!validDurations.includes(n)?' disabled':'')+'>'+poolMealLabel(n)+'</option>').join('')+'</select></label> ':'';
-  let acts='';
+  let acts='',edWhy='';
   if(s?.state==='done')acts='';
   else if(s?.started)acts=(s.by===db.me||staff(db.me))?'<button type="button" data-lifecycle="finish" data-session="'+esc(s.id)+'">結束出團</button>':'';
-  else if(isEd)acts=durationPicker+`<button type="button" data-ed-cancel>取消</button><button type="button" class="pri" data-ed-ok${!s&&!validDurations.includes(duration)?' disabled':''}>${o.kind==='lock'?'儲存名單':(DEMO||G().dcOn?'定案並通知':'定案')}</button>`;
+  else if(isEd){
+    /* 定案按不了時，就地說是哪個原因 */
+    let why='';
+    if(!s&&!validDurations.includes(duration)){
+      const busy=lu.filter(v=>v&&!freeAt(v.uid,o.d,o.h,duration)).map(v=>P(v.uid).ign);
+      why=busy.length?`${busy.join('、')} 這段時間沒空，換人或改短時長才能定案`:poolGroupConflict(o.d,o.h,duration)?'和這群組另一場時間重疊，改短時長才能定案':o.h+duration>1800?'結束時間太晚，改短時長才能定案':'這個時長排不進去，請改時長';
+    }
+    edWhy=why;
+    acts=durationPicker+`<button type="button" data-ed-cancel>取消</button><button type="button" class="pri" data-ed-ok${!s&&!validDurations.includes(duration)?' disabled':''}>${o.kind==='lock'?'儲存名單':(DEMO||G().dcOn?'定案並通知':'定案')}</button>`;}
   else if(o.kind==='sug')acts=canOpen()?`<button type="button" ${full?'class="pri"':''} data-open="${o.key}">${full?'我要開這場':'開這場（再找人）'}</button>`:'';
-  else{const mine=lu.find(x=>x&&x.uid===db.me);acts=(mine&&!s.ok.includes(db.me)&&!s.no.includes(db.me)?`<button type="button" data-no="${s.id}">不能來</button><button type="button" class="pri" data-yes="${s.id}">確認</button>`:'')
+  else{const mine=lu.find(x=>x&&x.uid===db.me);acts=(mine&&!s.ok.includes(db.me)&&!s.no.includes(db.me)?`<button type="button" data-no="${s.id}">不能來</button><button type="button" class="pri" data-yes="${s.id}">確認</button>`
+      :mine&&s.ok.includes(db.me)?`<span class="hint">你已確認</span><button type="button" data-no="${s.id}" data-was-ok="1">改成不能來</button>`:'')
     +(s.by===db.me||staff(db.me)?`<button type="button" class="pri" data-lifecycle="start" data-session="${esc(s.id)}">開始出團</button><button type="button" data-adj="${s.id}">調整</button><button type="button" data-cancel="${s.id}">取消這場</button>`:'')}
   const fills=s?.fills||[],ownFill=fills.find(f=>f.uid===db.me),manage=s&&(s.by===db.me||staff(db.me));
-  const fillRows=o.kind==='lock'&&!s.started&&s.state==='lock'&&!isEd&&manage?fills.filter(f=>f.uid!==db.me).map(f=>`<div class="fill-entry"><span>${esc(P(f.uid).ign)}：${POS[f.slot][0]}・${esc(f.job)}</span><button type="button" data-fill-review="fill-approve" data-session="${esc(s.id)}" data-applicant="${esc(f.uid)}">同意</button><button type="button" data-fill-review="fill-reject" data-session="${esc(s.id)}" data-applicant="${esc(f.uid)}">不接受</button></div>`).join(''):'';
-  const ownFillRow=o.kind==='lock'&&!s.started&&s.state==='lock'&&!isEd&&ownFill?`<div class="fill-entry"><span>已申請補 ${POS[ownFill.slot][0]}・${esc(ownFill.job)}，等團主確認</span><button type="button" data-fill-review="fill-withdraw" data-session="${esc(s.id)}">取消申請</button></div>`:'';
+  const fillRows=o.kind==='lock'&&!s.started&&s.state==='lock'&&!isEd&&manage?fills.filter(f=>f.uid!==db.me).map(f=>`<div class="fill-entry"><span>${esc(P(f.uid).ign)}：${POS[f.slot][0]}・${esc(JN(f.job))}</span><button type="button" data-fill-review="fill-approve" data-session="${esc(s.id)}" data-applicant="${esc(f.uid)}">同意</button><button type="button" data-fill-review="fill-reject" data-session="${esc(s.id)}" data-applicant="${esc(f.uid)}">不接受</button></div>`).join(''):'';
+  const ownFillRow=o.kind==='lock'&&!s.started&&s.state==='lock'&&!isEd&&ownFill?`<div class="fill-entry"><span>已申請補 ${POS[ownFill.slot][0]}・${esc(JN(ownFill.job))}，等團主確認</span><button type="button" data-fill-review="fill-withdraw" data-session="${esc(s.id)}">取消申請</button></div>`:'';
   const pill=o.kind==='lock'?`<span class="pill lk">${s.state==='done'?'已結束':s.started?'開打中':nn===8?'已成團':'招募中'} · ${nn}/8</span>`:`<span class="pill ${nn===8?'ok':'sh'}">${nn}/8</span>`;
   const meta=[nn<8?`缺 <span class="w">${miss.join('、')}</span>`:'',`熟手 <b>${exp}</b>${exp<minE?' <span class="w">（少於 '+minE+'）</span>':''}`,need?`<b>${need}</b> 人想刷`:''].filter(Boolean).join('・');
   const inLu=new Set(lu.filter(Boolean).map(x=>x.uid));const bench=(o.cands||[]).filter(u=>!inLu.has(u));
-  return `<div class="ses ${isEd?'edit':o.kind==='lock'?'lock':nn===8?'ok':'short'}" data-key="${o.key}"><div class="sh"><span class="when">${localSpan(o.d,o.h,o.h+duration)}</span><span class="rn">${esc(dispName(o.r))}</span>${pill}<span class="meta">${meta}</span><span class="acts">${acts}</span></div>
+  return `<div class="ses ${isEd?'edit':o.kind==='lock'?'lock':nn===8?'ok':'short'}" data-key="${o.key}"><div class="sh"><span class="when">${localSpan(o.d,o.h,o.h+duration)}</span><span class="rn">${esc(dispName(o.r))}</span>${pill}<span class="meta">${meta}</span><span class="acts">${acts}</span></div>${edWhy?`<div class="ed-why" role="status">${esc(edWhy)}</div>`:''}
   <div class="lu">${lu.map((v,k)=>slotHTML(v,k,o.r,o.kind==='lock'&&!s.started&&s.state==='lock'&&!isEd?s:null,standard)).join('')}</div>
   ${ownFillRow}${fillRows?`<div class="fill-review"><b>補位申請</b>${fillRows}</div>`:''}
   ${isEd?pickHTML(lu,o.r,o.d,o.h,duration,standard)+'<div class="hint" style="margin-top:6px">點位置換人</div>':''}
@@ -1171,7 +1255,8 @@ function renderOutings(){
 function renderList(){
   renderOutings();
   const first=!Object.values(db.groups).some(g=>g.members.includes(db.me));
-  $('#poolFirstStart').hidden=!first||!code();  // 未登入時上方已有同義提示，不重複
+  $('#poolFirst').hidden=!first||!!code()&&!loaded;  // 有登入但還沒讀到群組（例如斷網）時，不能說「還沒有群組」
+  $('#poolNeedProfile').hidden=$('#poolNeedGo').hidden=!!code();
   $('#myProgressOpen').hidden=first;
   $('.my-outings').hidden=first;
   $('#glJoin').classList.toggle('pri',first);
@@ -1191,7 +1276,7 @@ function selectPoolPrefs(tab){
   if(tab==='admin'&&!canManagePool())tab='raids';
   if(tab==='admin'&&!sDraft)resetGroupAdmin();
   $('#poolWelcomeProgress').hidden=!(poolPrefsFirst&&tab==='raids');
-  $('#sOk').hidden=$('#sReset').hidden=tab!=='admin';
+  $('#sOk').hidden=$('#sReset').hidden=tab!=='admin';if(!$('#sSaved').hidden&&tab!=='admin')adminSaved(false);
   $('#myGroupIntro').textContent=poolPrefsFirst?(tab==='time'?'先填可打時間，再選想打的副本。':'可選想打的副本，刷本進度也可以之後再填。'):tab==='admin'?'群組管理的變更會影響所有團員。':'你的參加意願、可打時間和補位偏好只影響自己。';
   $('.pool-prefs-scroll').scrollTop=0;
   for(const [k,id] of Object.entries({raids:'poolPrefsBody',allraids:'poolAllRaids',time:'tplDlg',jobs:'poolPrefsJobs',admin:'poolAdminPanel'}))$('#'+id).hidden=tab!==k;
@@ -1201,6 +1286,7 @@ function selectPoolPrefs(tab){
   if(tab==='raids')renderGroupRaids();
 }
 $$('[data-pool-tab]').forEach(b=>b.addEventListener('click',()=>selectPoolPrefs(b.dataset.poolTab)));
+document.addEventListener('click',e=>{if(e.target.closest('[data-goto-admin]')){selectPoolPrefs('admin');$('[data-pool-tab="admin"]')?.focus()}});
 function openMyPoolPrefs(first=false,tab='raids'){
   if(!G()||$('#myGroupDlg').open)return;
   if(first&&!hasPoolWeekly())tab='time';
@@ -1258,7 +1344,7 @@ function renderGroupRaids(){
   $('#myRaids').innerHTML=g.raids.map(r=>{
     const v=baseSt(db.me,r);
     return `<div class="group-prog-row" data-inline-raid="${esc(r)}"><div class="group-prog-top"><div><strong>${esc(dispName(r))}</strong>${RB[r]?.m?'<small>'+esc(RB[r].m)+'</small>':''}</div><div class="seg sm" aria-label="參加意願">${[['need','想刷'],['help','陪打'],['no','不打']].map(([k,t])=>`<button type="button" data-st="${r}|${k}" aria-pressed="${v===k}" class="${v===k?'on':''}">${t}</button>`).join('')}</div></div>${groupProgField(r)}</div>`;
-  }).join('')||'<p class="hint">團主還沒選副本。</p>';
+  }).join('')||(canManagePool()?'<p class="hint">還沒選這個群組要刷的副本。<button type="button" class="lnk" data-goto-admin>到「群組管理」選副本</button></p>':'<p class="hint">團主還沒選副本。</p>');
 }
 function renderGroupProgress(){
   $('#groupProgressVer').innerHTML=EXP.map(([k,v])=>`<button type="button" data-group-version="${esc(k)}" aria-pressed="${k===groupProgressVersion}">${esc(k==='幻'?v:k)}</button>`).join('');
@@ -1279,7 +1365,7 @@ $('#myGroupDlg').addEventListener('change',e=>{
 });
 function finishGroupPrefs(){
   if(groupProgressSaving)return;
-  if(pending){groupProgressStatus('正在儲存上一筆，請稍後再按完成。');return}
+  if(pending){groupProgressStatus('正在儲存剛才的選擇，存好會自動完成…');queue.then(()=>{if($('#myGroupDlg').open)finishGroupPrefs()});return}
   if(!groupProgressDirty()){$('#myGroupDlg').close();return}
   const p=P(db.me),data={};
   for(const k of progressFields)if(Object.keys(groupDraft[k]).length)data[k]={...p[k],...groupDraft[k]};
@@ -1428,7 +1514,8 @@ function render(){
   if(!editing)SUG=suggestions();
   const card=(x,i)=>sesCard({key:'S'+i,d:x.d,h:x.h,r:x.r,duration:x.duration,lu:x.m.a,cands:x.c,kind:'sug'});
   const full=SUG.map((x,i)=>x.m.n===8?card(x,i):'').filter(Boolean);
-  $('#sugg').innerHTML=poolSuggestionList(full,showAll,'more','未來 7 天還湊不出 8 人的一飯時段');
+  const why=full.length?'':poolNoSugWhy();
+  $('#sugg').innerHTML=poolSuggestionList(full,showAll,'more','未來 7 天還湊不出 8 人的一飯時段。'+(why?'<p class="rn-why">'+esc(why)+' '+poolNoSugNext()+'</p>':''));
   const short=SUG.map((x,i)=>x.m.n===7?card(x,i):'').filter(Boolean);
   $('#short').innerHTML=poolSuggestionList(short,showAllShort,'moreShort','目前沒有');
 }
@@ -1444,7 +1531,7 @@ function renderNow(){
   const R=[['坦','t',['T'],2],['純補','h',['P'],1],['盾補','h',['B'],1],['DPS','d',['D'],4]];
   $('#rBars').innerHTML=R.map(([n2,c,ks,need])=>{const who=ppl.filter(u=>playJobs(u).some(j=>ks.includes(KIND(j))));
     const j=u=>playJobs(u).find(x=>ks.includes(KIND(x)));
-    return `<span class="rl ${c}">${n2}</span><div class="rbar ${c}">${who.slice(0,12).map(u=>`<span title="${esc(P(u).ign)}・${esc(j(u))}">${JC[j(u)]?`<img src="img/jobs/${JC[j(u)]}.webp" alt="">`:''}</span>`).join('')}<i style="left:calc(2px + ${need}*(100% - 4px)/12)"></i></div><span class="rc ${who.length>=need?'ok':'no'}">${who.length}/${need}</span>`}).join('');
+    return `<span class="rl ${c}">${n2}</span><div class="rbar ${c}">${who.slice(0,12).map(u=>`<span title="${esc(P(u).ign)}・${esc(JN(j(u)))}">${JC[j(u)]?`<img src="img/jobs/${JC[j(u)]}.webp" alt="">`:''}</span>`).join('')}<i style="left:calc(2px + ${need}*(100% - 4px)/12)"></i></div><span class="rc ${who.length>=need?'ok':'no'}">${who.length}/${need}</span>`}).join('');
   if(ppl.length<2){$('#nowRes').innerHTML='';return}
   $('#nowRes').innerHTML=g.raids.map(r=>{const c=ppl.filter(u=>wants(u,r));const mt=match(c,r);
     const miss=mt.a.map((v,i)=>v?null:poolSlotName(i)).filter(Boolean);const cnt={};miss.forEach(x=>cnt[x]=(cnt[x]||0)+1);
@@ -1464,7 +1551,7 @@ function renderMine(){
     button.textContent=open?'收合職業清單':'展開其他 '+more+' 個職業';
     $('#myJobs').innerHTML=show.map(({j,off:offHere})=>{
       const r=rank.get(j);
-      return `<div class="orow${offHere?' off':''}"${offHere?'':` data-myjob="${esc(j)}"`}>${offHere?'<span class="order-space" aria-hidden="true"></span>':`<button type="button" class="order-grip" data-order-grip="${esc(j)}" aria-label="拖曳${esc(j)}調整順序，也可用上下鍵"><svg width="10" height="15" aria-hidden="true" viewBox="0 0 10 15" fill="currentColor"><circle cx="3" cy="3" r="1.1"/><circle cx="7" cy="3" r="1.1"/><circle cx="3" cy="7.5" r="1.1"/><circle cx="7" cy="7.5" r="1.1"/><circle cx="3" cy="12" r="1.1"/><circle cx="7" cy="12" r="1.1"/></svg></button>`}<span class="n">${offHere?'–':++n}</span>${av(j)}<span class="nm2">${esc(j)}</span><span class="k ${KIND(j)}">${KN[KIND(j)]}</span><span class="bt">${offHere?'':`<button type="button" data-order="${esc(j)}" data-step="-1"${r>0?'':' disabled'} aria-label="${esc(j)}往上">↑</button><button type="button" data-order="${esc(j)}" data-step="1"${r<active.length-1?'':' disabled'} aria-label="${esc(j)}往下">↓</button>`}<button type="button" data-joff="${esc(j)}">${offHere?'要打':'先不打'}</button></span></div>`;
+      return `<div class="orow${offHere?' off':''}"${offHere?'':` data-myjob="${esc(j)}"`}>${offHere?'<span class="order-space" aria-hidden="true"></span>':`<button type="button" class="order-grip" data-order-grip="${esc(j)}" aria-label="拖曳${esc(JN(j))}調整順序，也可用上下鍵"><svg width="10" height="15" aria-hidden="true" viewBox="0 0 10 15" fill="currentColor"><circle cx="3" cy="3" r="1.1"/><circle cx="7" cy="3" r="1.1"/><circle cx="3" cy="7.5" r="1.1"/><circle cx="7" cy="7.5" r="1.1"/><circle cx="3" cy="12" r="1.1"/><circle cx="7" cy="12" r="1.1"/></svg></button>`}<span class="n">${offHere?'–':++n}</span>${av(j)}<span class="nm2">${esc(JN(j))}</span><span class="k ${KIND(j)}">${KN[KIND(j)]}</span><span class="bt">${offHere?'':`<button type="button" data-order="${esc(j)}" data-step="-1"${r>0?'':' disabled'} aria-label="${esc(JN(j))}往上">↑</button><button type="button" data-order="${esc(j)}" data-step="1"${r<active.length-1?'':' disabled'} aria-label="${esc(JN(j))}往下">↓</button>`}<button type="button" data-joff="${esc(j)}">${offHere?'要打':'先不打'}</button></span></div>`;
     }).join('')||'<p class="hint">還沒設定可補位的職業。</p>';
   }
   { const miss=crysMiss(db.me);
@@ -1490,8 +1577,8 @@ function rosterJobs(uid){
   if(jobs.length<=3&&roles.length<3)return jobs.map(j=>av(j)).join('');
   const text=roles.length===3?'全職能':roles.map(k=>ROSTER_ROLE[k][0]).join('、');
   const paused=new Set(G().joff?.[uid]||[]);
-  return `<details class="roster-jobs"><summary title="${esc(jobs.join('、'))}" aria-label="${text}，${jobs.length} 個職業，展開明細">${(roles.length===3?['A']:roles).map(rosterRoleIcon).join('')}<small class="role-num">${jobs.length} 職</small></summary>
-    <ul aria-label="會打的職業">${jobs.map(j=>`<li${paused.has(j)?' class="job-paused"':''}>${av(j)}<span>${esc(j)}${paused.has(j)?'（這團先不打）':''}</span></li>`).join('')}</ul></details>`;
+  return `<details class="roster-jobs"><summary title="${esc(jobs.map(JN).join('、'))}" aria-label="${text}，${jobs.length} 個職業，展開明細">${(roles.length===3?['A']:roles).map(rosterRoleIcon).join('')}<small class="role-num">${jobs.length} 職</small></summary>
+    <ul aria-label="會打的職業">${jobs.map(j=>`<li${paused.has(j)?' class="job-paused"':''}>${av(j)}<span>${esc(JN(j))}${paused.has(j)?'（這團先不打）':''}</span></li>`).join('')}</ul></details>`;
 }
 function renderMem(){
   const g=G(),sf=staff(db.me);
@@ -1500,7 +1587,7 @@ function renderMem(){
   table.style.setProperty('--roster-raid-count',String(g.raids.length));
   table.innerHTML='<colgroup><col class="roster-member-col"><col class="roster-job-col">'+g.raids.map(()=>'<col>').join('')+'</colgroup>'+
     `<thead><tr><th scope="col">成員</th><th scope="col" class="roster-job-head">職業</th>${g.raids.map(r=>`<th scope="col" class="roster-raid-head" title="${esc(dispName(r))}">${esc(r==='unreal'?'幻巧戰':(RB[r]?.n||r))}</th>`).join('')}</tr></thead><tbody>`+
-   g.members.map(u=>{const p=P(u);const kick=!DEMO&&g.owner===db.me&&u!==db.me?` <button type="button" class="lk" data-pool-remove="${u}">移除</button>`:'';const other=p.world&&p.world!==P(db.me).world;const title=g.customTitle?.[u],award=g.owner===db.me?` <button type="button" class="lk" data-group-title="${esc(u)}" title="${title?'編輯稱號':'授予稱號'}" aria-label="${title?'編輯稱號':'授予稱號'}：${esc(p.ign)}"><i class="ic ic-spark" aria-hidden="true"></i></button>`:'';
+   g.members.map(u=>{const p=P(u);const kick=!DEMO&&g.owner===db.me&&u!==db.me?` <button type="button" class="lk" data-pool-remove="${u}">移除</button>`:'';const other=p.world&&p.world!==P(db.me).world;const title=g.customTitle?.[u],award=g.owner===db.me?` <button type="button" class="lk rn-hit" data-group-title="${esc(u)}" title="${title?'編輯稱號':'授予稱號'}" aria-label="${title?'編輯稱號':'授予稱號'}：${esc(p.ign)}"><i class="ic ic-spark" aria-hidden="true"></i></button>`:'';
      const name=title||gTtl(u).length?RNT.memberName(p.ign,playJobs(u),p.tp,gTtl(u),title):`<b>${esc(p.ign)}</b>`;
      const officer=u===g.owner?'<span class="crown">團主</span>':(g.deps||[]).includes(u)?'<span class="crown">幹部</span>':'';
      const busy=isBusy(u)?`<span class="bzt">${{busy:'暫停',today:'今天不排',week:'這週不排'}[stOf(u)]}</span>`:'';
@@ -1930,7 +2017,7 @@ function openFill(id,slot){
   fillDraft={id,slot,gid:db.cur,revision:s.revision};
   $('#fillTitle').textContent='補 '+pos[0]+'｜'+dispName(s.raid);
   $('#fillHint').textContent=G().selfFill?'確定後會直接加入這場，不會改你的期望補位順序。':'先送出補位申請，團主或開團者同意後才加入。';
-  $('#fillJob').innerHTML=jobs.map(j=>`<option value="${esc(j)}">${esc(j)}</option>`).join('');
+  $('#fillJob').innerHTML=jobs.map(j=>`<option value="${esc(j)}">${esc(JN(j))}</option>`).join('');
   $('#fillSubmit').textContent=G().selfFill?'確認補位':'送出申請';
   $('#fillDlg').showModal();
 }
@@ -1985,7 +2072,7 @@ function reorderJob(j,target,{restore=false,step=null}={}){
     const handle=[...$('#myJobs').querySelectorAll(selector)].find(e=>(e.dataset.orderGrip||e.dataset.order)===j&&(step===null||e.dataset.step===String(step))&&!e.disabled);
     (handle||[...$('#myJobs').querySelectorAll('[data-order-grip]')].find(e=>e.dataset.orderGrip===j))?.focus({preventScroll:true});
   }
-  $('#jobOrderLive').textContent=`${j}移到第 ${to+1} 順位`;
+  $('#jobOrderLive').textContent=`${JN(j)}移到第 ${to+1} 順位`;
 }
 function markOrderTarget(){
   if(!orderDrag)return;
@@ -2058,7 +2145,8 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();const r=openLv;openLv=null;render();$('[data-lvopen="'+CSS.escape(r)+'"]')?.focus();
 });
 document.addEventListener('click',e=>{if(e.target.closest('[data-ttlreset]')){e.preventDefault();if(pending)return;delete G().ttl[db.me];save();render();return}const t=e.target.closest('button,[data-k],a#backG');if(!t||!t.closest('#pl'))return;const g=G();
-  if(!DEMO&&pending){e.preventDefault();toast('正在儲存');return}
+  // 個人偏好（意願、稱號、坐騎、熟練度）走 save() 排隊送出，連點不擋；開團、確認這類動作仍要等上一筆存好
+  if(!DEMO&&pending&&!t.matches('[data-st],[data-ttl],[data-got],[data-lv],[data-lvopen]')){e.preventDefault();toast('正在儲存');return}
   {const og=t.closest('[data-open-g]');if(og){openG(og.dataset.openG,og.dataset.outSession);return}}
   if(t.id==='backG'){e.preventDefault();listMode=true;history.pushState(null,'',location.pathname+location.search);render();scrollTo({top:0});return}
   if(t.id==='glJoin'||t.id==='glMake'){groupPrompt(t.id==='glMake'?'create':'join','',t);return}
@@ -2128,6 +2216,8 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-ttlreset]')){e.
     const action=t.dataset.yes?'yes':t.dataset.no?'no':'cancel';
     const s=g.sess.find(s=>s.id===t.dataset[action]);if(!s)return;
     if(action==='cancel'&&!t.dataset.sure){t.dataset.sure=1;t.textContent='確定取消？';return}
+    /* 已確認後改不能來會空出位置，給一次確認 */
+    if(action==='no'&&t.dataset.wasOk&&!t.dataset.sure){t.dataset.sure=1;t.textContent='確定不能來？會空出位置';return}
     poolCommand(()=>poolApi('PATCH',gp(db.cur,'sessions/'+s.id),{action,revision:s.revision}),{yes:'已確認',no:'已回覆不能來',cancel:'這場已取消'}[action]);return;
   }
   if(!DEMO&&t.id==='poolRotate'){
@@ -2137,11 +2227,11 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-ttlreset]')){e.
   const titleButton=e.target.closest('[data-group-title]');if(titleButton){openGroupTitle(titleButton.dataset.groupTitle);return}
   if(!DEMO&&t.dataset.poolRemove){
     const uid=t.dataset.poolRemove;
-    if(!confirm(uid===db.me?'退出這個群組？':'移除 '+P(uid).ign+'？'))return;
+    if(!t.dataset.sure){t.dataset.sure='1';t.dataset.was=t.textContent;t.textContent=uid===db.me?'確定退出這個群組？':'確定移除 '+P(uid).ign+'？';t.classList.add('danger');t.focus();return}
     poolCommand(()=>poolApi('DELETE',gp(db.cur,'members/'+encodeURIComponent(uid))),uid===db.me?'已退出群組':'已移除成員');return;
   }
   if(t.dataset.yes){const s=g.sess.find(s=>s.id===t.dataset.yes);s.ok.push(db.me);save();render();toast('已確認',1);return}
-  if(t.dataset.no){const s=g.sess.find(s=>s.id===t.dataset.no);s.no.push(db.me);save();render();toast('（預覽）會通知開團的人找候補',1);return}
+  if(t.dataset.no){const s=g.sess.find(s=>s.id===t.dataset.no);s.ok=s.ok.filter(u=>u!==db.me);s.no.push(db.me);save();render();toast('（預覽）會通知開團的人找候補',1);return}
   if(t.dataset.cancel){const s=g.sess.find(s=>s.id===t.dataset.cancel);if(t.dataset.sure){s.state='cancel';save();render();toast('這場已取消',1)}else{t.dataset.sure=1;t.textContent='確定取消？'}return}
   if(t.dataset.ver){sVer=t.dataset.ver;renderSet();return}
   if(t.dataset.o){sDraft.open=t.dataset.o;renderSet();return}
@@ -2169,11 +2259,17 @@ $('#poolAdminForm').addEventListener('submit',e=>{
       Object.assign(g,change);
       if(updatesHook)g.dcOn=!!hook;
       resetGroupAdmin();
+      adminSaved(true);
     },'群組設定已儲存');return;
   }
   if(updatesHook)g.dcOn=!!hook;
-  Object.assign(g,change);save();render();resetGroupAdmin();toast('群組設定已儲存',1);
+  Object.assign(g,change);save();render();resetGroupAdmin();toast('群組設定已儲存',1);adminSaved(true);
 });
+/* 移除／退出的「確定…？」離開按鈕就還原，不會留著等下次誤點 */
+document.addEventListener('focusout',e=>{const b=e.target.closest?.('[data-pool-remove][data-sure]');if(b){delete b.dataset.sure;b.textContent=b.dataset.was||b.textContent;b.classList.remove('danger')}});
+/* 存好後再改任何欄位，就把「已儲存」拿掉 */
+function adminSaved(on){$('#sSaved').textContent=on?'✓ 已儲存':'';$('#sSaved').hidden=!on;$('#sOk').disabled=$('#sReset').disabled=on}
+['input','change','click'].forEach(ev=>$('#poolAdminForm').addEventListener(ev,e=>{if((ev!=='click'||e.target.closest('button'))&&!$('#sSaved').hidden)adminSaved(false)}));
 addEventListener('rn-raid-status-changed',e=>{
   if(!DEMO&&db.users[db.me]){db.users[db.me].status=e.detail;if(G())render()}
 });

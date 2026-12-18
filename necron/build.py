@@ -1,5 +1,6 @@
-import sys, importlib.util
-D = '/home/claude/work/'
+import os, sys, importlib.util
+D = os.path.dirname(os.path.dirname(os.path.abspath(__file__))).replace(os.sep, '/') + '/'   # repo 根目錄
+OUT = sys.argv[1] if len(sys.argv) > 1 else D + 'necronx-guide.html'   # 可指定輸出路徑（檢查重建結果時用）
 sp = importlib.util.spec_from_file_location('necron', D + 'necron/necron.py'); N = importlib.util.module_from_spec(sp); sp.loader.exec_module(N)
 ns = {}
 code = open(D + 'tea/build.py', encoding='utf8').read()
@@ -153,5 +154,5 @@ document.addEventListener('click',function(e){
 
 html = ('<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
         '<title>極永恆黑暗 攻略整合</title><style>' + CSS + NAV_CSS + '</style></head><body>' + body + JS + '</body></html>')
-open(D + 'necronx-guide.html', 'w', encoding='utf8').write(html)
+open(OUT, 'w', encoding='utf8').write(html)
 print(len(html))

@@ -103,7 +103,9 @@ async function fetchWeek(){
   if(feedKey!==code){feedTeam=feedPool=null;feedKey=code;lastFeed=0}
   try{
     const local=['localhost','127.0.0.1'].includes(location.hostname);
-    const api=new URL(localStorage.getItem('raid-notes-api')||(local?'http://127.0.0.1:8787':'https://raid-notes-api.laneblossom-dev.workers.dev'));
+    const root=/*rn-api-root*/(()=>{let o='';try{o=localStorage.getItem('raid-notes-api')||''}catch{}const h=location.hostname;return o.replace(/\/+$/,'')||(h===''||h==='localhost'||h.endsWith('.localhost')||h==='[::1]'||/^(127|10)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)?'':'https://raid-notes-api.laneblossom-dev.workers.dev')})();
+    if(!root)return;
+    const api=new URL(root);
     if(api.origin!=='https://raid-notes-api.laneblossom-dev.workers.dev'&&!(local&&['localhost','127.0.0.1'].includes(api.hostname)))return;
     feeding=true;
     const get=async path=>{const r=await fetch(api.origin+path,{cache:'no-store',headers:{Authorization:'Bearer '+code}});return r.ok?r.json():null};
@@ -137,10 +139,17 @@ function events(ws,home=false){const out={},put=(date,e)=>{(out[date]=out[date]|
         for(let i=0;i<7;i++){const d=iso(addD(ws,i));if(st.k==='busy'||d<=st.until&&(st.k!=='today'||d===st.until))(out['_n'+d]=out['_n'+d]||[]).push(lab+'（'+g.name+'）')}}})}
   return out}
 let shown=null;
+// 有加入任何固定團或揪團群組，「我的這週」才有東西可看
+function joinedAny(){
+  const T=teamData(),P=poolData();
+  return !!(T?.me?.id&&Object.values(T.teams||{}).some(t=>(t.members||[]).some(m=>m.uid===T.me.id))||
+    P&&Object.values(P.groups||{}).some(g=>(g.members||[]).includes(P.me)));
+}
 function render(el){
   const home=el.hasAttribute('data-home-week'),code=signedCode();
+  if(!home){const show=joinedAny();el.hidden=!show;if(!show){el.innerHTML='';return}}
   if(home&&!demo){
-    if(!code){el.innerHTML='<p>在<a href="me.html#login">個人設定</a>登入後，就能看到你的團練和揪團場次。</p>';return}
+    if(!code){el.innerHTML='<p>加入固定團或揪團後，這裡會列出你的場次。<a href="me.html#login">登入或建立帳號</a></p>';return}
     if(feedKey!==code||!lastFeed){
       el.innerHTML='<p role="status">正在讀取本週場次…</p>';return;
     }

@@ -12,6 +12,11 @@ head=open(W+'page_head.txt',encoding='utf8').read()
 CB='<a href="https://github.com/OverlayPlugin/cactbot">cactbot</a>（Copyright 2017-2024 cactbot contributors，依 <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a> 使用，<a href="LICENSES/cactbot-LICENSE.txt">授權全文</a>）'
 NAME_TC='技能名稱用 cactbot 的繁中服翻譯。'
 NAME_CN='技能名稱用 cactbot 的國服翻譯轉繁體（繁中服還沒開這個副本）。'
+RN_TIME=('<style>.row time .rn-approx{display:block;font-family:"Noto Sans TC",system-ui,sans-serif;font-size:11px;font-weight:600;line-height:1.2;letter-spacing:.1em}'
+         'body .row>time.rn-time-cue.rn-time-cue{font-family:"Noto Sans TC",system-ui,sans-serif;font-size:12px;line-height:1.35;font-weight:600;word-break:keep-all}</style>'
+         '<script>window.rnTime=function(t){var e=document.createElement("time");t=t==null?"":String(t);'
+         'if(t.charAt(0)==="\u2248"){var a=document.createElement("span");a.className="rn-approx";a.textContent="約";e.title="大約的時間，看打多快會前後移動";e.append(a,t.slice(1))}'
+         'else{e.textContent=t;if(t&&!/\\d/.test(t))e.className="rn-time-cue"}return e}</script>')
 TEA_SRC='打法、減傷和影片截圖整理自ふうcだよ、ぬけまる、魚子醬的攻略影片（連結見<a href="tea-guide.html">攻略整合</a>頁）；次元斷絕和 ST 一圖流是本站依影片重新繪製。'
 PAGE={
  'm5s':('技能名稱對照繁中服攻略站。',''),
@@ -60,10 +65,11 @@ def reap_btn(s):
 
 POV=('<style>.rn-pov{display:flex;gap:10px;align-items:flex-start;margin:12px 0 16px;padding:10px 14px;border-radius:12px;'
  'border:1px solid color-mix(in srgb,#f59e0b 45%,var(--line,#ccc));background:color-mix(in srgb,#f59e0b 9%,transparent);font-size:.9rem;line-height:1.6}'
- '.rn-pov b{color:#d97706}.rn-pov .rn-pi{font-size:1.15rem;line-height:1.3}</style>'
- '<div class="rn-pov"><span class="rn-pi">📌</span><div><b>版主視角的整理</b>：這份是版主照<b>自己團的打法</b>整合幾家攻略、寫給自己團看的，'
- '站位、分組、誰去哪都以我們團為準，你的團可能不一樣，照你們團長的安排為主。'
- '<br>如果很多人想要<b>其他職位視角或全視角</b>的版本，敲碗的人夠多，版主再來整理。</div></div>')
+ '.rn-pov b{color:#d97706}.rn-pov .rn-pi{font-size:1.15rem;line-height:1.3}'
+ '.rn-pov small{display:block;margin-top:2px;color:var(--muted,inherit);font-size:.85em}'
+ '.rn-howto{margin:0 0 14px}.rn-howto summary{cursor:pointer;font-weight:650;color:var(--accent,inherit)}.rn-howto>p{margin:8px 0}</style>'
+ '<div class="rn-pov"><span class="rn-pi" aria-hidden="true">📌</span><div><b>版主視角</b>：照版主<b>自己團的打法</b>整理，站位和分組請以你們團長的安排為主。'
+ '<small>想要其他職位或全視角的版本？敲碗的人夠多，版主再來整理。</small></div></div>')
 _nsn={};_c=open(W+'tea/build.py',encoding='utf8').read();exec(_c[_c.index('NAV_CSS='):_c.index('# ---- M8S page')],_nsn);_NAV=_nsn['nav']
 SE=' FINAL FANTASY XIV © SQUARE ENIX CO., LTD. All Rights Reserved. <a href="index.html#credits">資料來源與授權</a>'
 MIT_TEXT_JS=Path(W+'mit_text.js').read_text(encoding='utf8')+'\n'+Path(W+'mit_text_ui.js').read_text(encoding='utf8')
@@ -77,10 +83,14 @@ for f in ['m1s','m2s','m3s','m4s','m5s','m6s','m7s','m8s','m8s-blank','tea','tea
     s=extra_notes.sheet(f) if f in extra_notes.CATALOG else open(W+('m8s' if f=='m8s-tour' else f)+'.html',encoding='utf8').read()
     if f=='m8s-tour':
         s=re.sub(r'(?<=")m8s-(?=(?:role|mode|view|span|pos|mit|self|note|custom|img|arena|theme|relseen)")','m8stour-',s)
-        s=re.sub(r'<title>[^<]*</title>','<title>時間軸筆記導覽｜Raid Notes</title>',s,count=1)
+        s=re.sub(r'<title>[^<]*</title>','<title>M8S 範例筆記｜Raid Notes</title>',s,count=1)
         s=s.replace('<div class="controls">', TOUR_PANEL+'<div class="controls">',1)
 
     if f=='tea-guide':
+        # N12：開頭約 10 行說明才進到內容。留一句怎麼看，細節和隊伍組成收進「這頁怎麼看」
+        _m=re.search(r'<p class="lede">每個階段依序是：(.*?)</p>\s*(<p class="skill">.*?</p>)',s,re.S); assert _m
+        s=s[:_m.start()]+('<p class="lede">依階段看 <b>ST 一圖流</b>、<b>機制與解法</b>、<b>時間軸</b>，每一塊都能單獨收起或展開。</p>'
+            '<details class="rn-howto"><summary>這頁怎麼看</summary><p>每個階段依序是：'+_m[1]+'</p>'+_m[2]+'</details>')+s[_m.end():]
         a='非商業的隊伍攻略用途。</p>'; assert s.count(a)==1
         s=s.replace(a,'非商業的隊伍攻略用途。</p>\n'+credit(f))
         s=open(W+'theme_head.html',encoding='utf8').read()+s
@@ -88,6 +98,10 @@ for f in ['m1s','m2s','m3s','m4s','m5s','m6s','m7s','m8s','m8s-blank','tea','tea
     else:
         if f=='necronx-guide':
             s=open(W+'theme_head.html',encoding='utf8').read()+s
+            # 手機站位圖（N5）：圖內標註是 7.5～9 單位，原本畫在 322px 寬時只有約 9～10px。
+            # 手機讓圖撐滿整個螢幕寬（卡片和頁面的左右留白不算），標註放大到約 11.7px 以上。
+            assert s.count('</head>')==1
+            s=s.replace('</head>','<style>@media(max-width:650px){.sp>svg{flex:none;align-self:center;width:100vw;max-width:none;margin-inline:0}}</style></head>',1)
             i2=s.rindex('</body>'); s=s[:i2]+open(W+'theme_body.html',encoding='utf8').read()+s[i2:]
         i=s.index('<p class="endnote">'); j=s.index('</p>',i)+4
         s=s[:j]+'\n  '+credit(f)+s[j:]
@@ -100,7 +114,16 @@ for f in ['m1s','m2s','m3s','m4s','m5s','m6s','m7s','m8s','m8s-blank','tea','tea
         end=s.rfind('</body>')
         s=s+_TB if end<0 else s[:end]+_TB+s[end:]
     s=s.replace('<div class="wrap">','<div class="wrap" data-rn-duty>',1)
-    duty_css='<style>div.wrap[data-rn-duty]{box-sizing:border-box!important;width:100%!important;max-width:1160px!important;margin-inline:auto!important;padding-inline:max(clamp(16px,3vw,34px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))!important}</style>'
+    # C5：時間欄只有約 54px。「≈04:08」這種估計時間會壓到招式名，「手亮藍光」這種看信號的時機也塞不下。
+    #     資料不動（筆記的行 id 跟著時間走），只改畫法：「≈」換成時間上方的小字「約」；不是時間的字用小字放進時間欄
+    _n=s.count('row.append(el("time",null,r.t));')+s.count('li.append(el("time",null,(tm.length&&r.press)?r.press:r.t));')
+    if _n:
+        s=s.replace('row.append(el("time",null,r.t));','row.append(rnTime(r.t));').replace('li.append(el("time",null,(tm.length&&r.press)?r.press:r.t));','li.append(rnTime((tm.length&&r.press)?r.press:r.t));')
+        s=s.replace('</head>',RN_TIME+'</head>',1) if '</head>' in s else RN_TIME+s
+    # C7：右上角只有圖示的「匯出圖片」按鈕，一按就下載，加上文字說清楚
+    s=re.sub(r'(<button type="button" class="relbtn" id="exp-btn" title="把目前的畫面存成圖片") aria-label="匯出圖片">(.*?</svg>)</button>',
+             r'\1><span class="rn-exp-ic">\2</span><span class="rn-exp-t">存成圖片</span></button>',s,count=1,flags=re.S)
+    duty_css='<style>div.wrap[data-rn-duty]{box-sizing:border-box!important;width:100%!important;max-width:var(--rn-width-tool,1200px)!important;margin-inline:auto!important;padding-inline:max(clamp(16px,3vw,34px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))!important}#exp-btn{width:auto;min-width:36px;grid-auto-flow:column;gap:6px;padding:0 11px;font:inherit;font-size:.85rem;font-weight:600;white-space:nowrap}#exp-btn .rn-exp-ic{display:grid}</style>'
     s=s.replace('</head>',duty_css+'</head>',1) if '</head>' in s else duty_css+s
 
     if f.endswith('-guide'):
@@ -118,7 +141,7 @@ for f in ['m1s','m2s','m3s','m4s','m5s','m6s','m7s','m8s','m8s-blank','tea','tea
 # Keep the fixed-team Extreme options in sync with the existing pool catalogue.
 _pool_source=Path(W+'pool/pool_main.html').read_text(encoding='utf8')
 _pool_rows=ast.literal_eval(re.search(r'const RAIDS=(\[.*?\])\.map',_pool_source,re.S).group(1))
-_fixed_ex=[dict(id=k,code=v,name=n,cat='極本',
+_fixed_ex=[dict(id=k,code=v,name=n,cat='極神',
                 sheet=extra_notes.EXTREME_SHEETS[k]+'.html' if k in extra_notes.EXTREME_SHEETS else '',guide='')
            for k,v,n,*_ in _pool_rows if k not in ('unreal','necron')]
 assert len({r['id'] for r in _fixed_ex})==len(_fixed_ex)>0
@@ -161,11 +184,11 @@ for src_,dst in [('home.html','index.html'),('home_b.html','index-b.html'),('hom
     h=h.replace('<!--RN_DUTY_STATS-->', stat_body, 1)
     h=h.replace('</head>','<link rel="stylesheet" href="rn-guides.css?v=1"><script src="rn-first-visit.js?v=1" defer></script>'+'</head>',1)
     h=h.replace('</head>','<style>.ni[data-cat=other],.dc.other,.res .other{--c:var(--ex)}</style></head>',1)
-    lede = '<p class="lede rn-home-intro">副本筆記和約團工具。從你現在想做的事開始。</p>'
+    lede = '<p class="lede rn-home-intro"><span class="rn-ph">團減時間軸分享給隊友・</span><span class="rn-ph">固定團自動找時間・</span><span class="rn-ph">BiS 檢查裝備還差什麼</span><br><a class="rn-home-tour-link" href="guides.html">第一次來？看功能導覽 →</a></p>'  # A1：三件事各一個動詞加結果；導覽連結常駐（歡迎框關掉也在）
     h,n=re.subn(r'<p class="lede">.*?</p>',lambda _: lede,h,count=1,flags=re.S)
     assert n==1,src_
     h=h.replace('</head>',HOME_PORTAL_CSS+'</head>',1)
-    own_notes='<section class="rn-home-notes" aria-labelledby="homeNotesTitle"><h2 class="sec" id="homeNotesTitle">我的筆記<small>MY NOTES</small></h2><div class="mn-body"></div></section>'
+    own_notes='<section class="rn-home-notes" aria-labelledby="homeNotesTitle"><h2 class="sec" id="homeNotesTitle">我的筆記</h2><div class="mn-body"></div></section>'
     h,n=re.subn(r'<h2 class="sec">[^\n]*版主整理<small>FEATURED</small></h2>\s*<div class="feat">.*?</div>',lambda _:own_notes,h,count=1,flags=re.S)
     assert n==1,src_
     h=h.replace('本站不收費、沒有廣告，你編輯的內容只存在自己的瀏覽器。','本站不收費、沒有廣告。小抄筆記存在這台瀏覽器；團隊和排程可用同步碼跨裝置。')
@@ -184,7 +207,7 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
     h=h.replace('<head>','<head>\n'+TH,1).replace('</body>',TB+'</body>',1)
     import userchip
     _ic=userchip.ICON
-    _team_li='<li class="ni" data-cat="team"><a class="nb rn-team" href="sched.html">'+_ic('cal')+'<span class="nzh">固定團</span><span class="nen">TEAM</span></a></li>'+'<li class="ni" data-cat="pool"><a class="nb rn-team" href="pool.html">'+_ic('users')+'<span class="nzh">揪團</span><span class="nen">PARTY</span></a></li>'
+    _team_li='<li class="ni" data-cat="team"><a class="nb rn-team" href="sched.html">'+_ic('cal')+'<span class="nzh">固定團</span></a></li>'+'<li class="ni" data-cat="pool"><a class="nb rn-team" href="pool.html">'+_ic('users')+'<span class="nzh">揪團</span></a></li>'
     h=_drop_home_role(h)
     h=h.replace('</head>','<style>main .hero, .hero > .hi{align-items:start}.hero > div:first-child{align-self:start}</style></head>',1)
     _q='<div class="cpl"><label for="q">找副本</label></div>'
@@ -201,21 +224,22 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
     )
     assert h.count('<!--RN_PORTAL_TOOLS-->')==1,src_
     _links=(
-        ('fixed','sched.html','cal','固定團','找固定隊友每週都能打的時間'),
-        ('pool','pool.html','users','揪團','找誰同時有空，約一場出團'),
-        ('gear','bis-check.html','shield','BiS 健檢','檢查裝備能不能沿用'),
+        ('fixed','sched.html','cal','固定團','找固定隊友每週都能打的時間','sched.html?demo#t=t-necron','看示範團（假資料）'),
+        ('pool','pool.html','users','揪團','找誰同時有空，約一場出團','pool.html?demo#g=g1','看示範群組（假資料）'),
+        ('gear','bis-check.html','shield','BiS 健檢','檢查裝備能不能沿用','guides.html#bis-video','看操作影片'),
     )
     _shortcut_tiles=''.join(
         f'<section class="rn-home-group" aria-label="{label}捷徑">'
         f'<a class="rn-home-group-main" href="{url}">{_ic(icon)}<span><b>{label}</b><small>{desc}</small></span><span class="rn-go" aria-hidden="true">→</span></a>'
-        f'<div class="rn-home-joined" data-home-joined="{kind}" hidden></div></section>'
-        for kind,url,icon,label,desc in _links
+        f'<div class="rn-home-joined" data-home-joined="{kind}" hidden></div>'
+        f'<a class="rn-home-demo" href="{demo}">{demo_label}</a></section>'
+        for kind,url,icon,label,desc,demo,demo_label in _links
     )
     _note_start=('<section class="rn-home-search rn-home-note-start" id="home-note-search" aria-label="找副本或開空白筆記">'+
         _search.replace('>找副本</label>','>找副本／開空白筆記</label><small>排減傷、記站位</small>')+
-        ''+'</section>')
+        '<a class="rn-home-demo" href="m8s-tour.html">看完成的範例（M8S）</a></section>')
     _gear_link='<a class="rn-home-gear-link" href="bis-check.html">'+_ic('shield')+'<span>BiS 健檢</span></a>'
-    _shortcuts='<aside id="rn-welcome" aria-labelledby="rn-welcome-title" hidden><h2 id="rn-welcome-title">第一次來？</h2><p>先設定個人資料；換裝置時用同步碼登入。</p><div class="rng-links"><a href="me.html">設定個人資料</a><button id="rn-welcome-skip" type="button">先不用</button></div></aside>'+_note_start+'<div class="rn-home-quick-grid">'+_shortcut_tiles+'</div>'
+    _shortcuts='<aside id="rn-welcome" aria-labelledby="rn-welcome-title" hidden><h2 id="rn-welcome-title">第一次來？</h2><p>不用註冊，筆記和 BiS 健檢打開就能用。要加入固定團或揪團時，再建立帳號（填遊戲 ID 和主職）。</p><div class="rng-links"><a class="rn-ui-button rn-ui-primary" href="guides.html">看功能導覽</a><button class="rn-ui-button rn-ui-text" id="rn-welcome-skip" type="button">知道了</button></div></aside>'+_note_start+'<div class="rn-home-quick-grid">'+_shortcut_tiles+'</div>'
     h=(h[:_search_a]+_shortcuts+h[_quick_end:]).replace('<!--RN_PORTAL_TOOLS-->',_tools,1)
     h=h.replace('</head>','<style>.ni[data-cat="team"]{--c:#f59e0b}.rn-team{text-decoration:none;color:inherit}.rn-team .ic{color:#f59e0b}'
       '.rn-dteam{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;text-decoration:none;color:var(--fg);border:1px solid color-mix(in srgb,#f59e0b 45%,var(--line));border-radius:12px;padding:10px 14px;margin:44px 0 10px}.rn-dteam+.rn-dteam{margin-top:0}.rn-dteam .ic{grid-row:span 2;width:1.6em;height:1.6em;color:#f59e0b}.rn-dteam small{color:var(--muted);font-size:.75rem}'
@@ -328,7 +352,8 @@ for _g in _blocks[0]:
 _bis_file=json.dumps({'v':1,'jobs':_jobs_table,'blocks':dict(zip(_BIS_DATA,[_cat]+_blocks[1:]))},ensure_ascii=False,separators=(',',':')).encode('utf8')
 import hashlib
 _BIS_NAME='bis-data.'+hashlib.sha256(_bis_file).hexdigest()[:12]+'.json'
-for _old in Path(R).glob('bis-data.*.json'): _old.unlink()
+# 舊的 bis-data.*.json 不在這裡刪：發布時 tools/build_site.py 會留「這一版＋上一版」兩個，更舊的才刪，
+# 免得新版剛上線時，還開著舊頁的人讀不到資料（見 build_site.prune_bis_data）。
 Path(R+_BIS_NAME).write_bytes(_bis_file)
 # bis-set.html（單套總覽，分享連結打開的頁）和比較器用同一份資料與 bis-compare.js 的計算。
 for _page in ('bis-compare.html','bis-set.html'):
@@ -352,7 +377,7 @@ _m=open(W+'sched/sched.html',encoding='utf8').read()
 for _a,_b in [('<main class="sc" id="app">','<main class="sc" id="app" data-page="me">'),('<title>固定團排時間｜Raid Notes</title>','<title>個人設定｜Raid Notes</title>'),
               ('<h1><i class="ic ic-cal"></i> 固定團排時間</h1>','<h1><i class="ic ic-user"></i> 個人設定</h1>')]:
     assert _m.count(_a)==1,_a; _m=_m.replace(_a,_b)
-_m=re.sub(r'<p class="rn-hub-sub">.*?</p>','<p class="lede">遊戲 ID、主職、伺服器填一次，加入團隊、開小抄都會自動帶入。下面也能看你在哪些團、換裝置登入。</p>',_m,count=1,flags=re.S)
+_m=re.sub(r'<p class="rn-hub-sub">.*?</p>','<p class="lede">遊戲 ID、主職、伺服器填一次，加入團隊、開小抄都會自動帶入。下面也能看你在哪些團，或在別台裝置登入。</p>',_m,count=1,flags=re.S)
 _m=_m.replace('<head>','<head>\n'+open(W+'theme_head.html',encoding='utf8').read(),1)
 _i=_m.rindex('</body>'); _m=_m[:_i]+open(W+'theme_body.html',encoding='utf8').read()+_m[_i:]
 _m=_m.replace('<script>/*RNT*/</script>','<script>'+titles.JS+'</script>').replace('<script>/*RNWK*/</script>','<script>'+mywk.JS+'</script>').replace('</style>',titles.CSS+mywk.CSS+'</style>',1)
@@ -390,6 +415,8 @@ if os.path.exists(R+'img/badges'): shutil.rmtree(R+'img/badges')
 shutil.copytree(W+'img/badges',R+'img/badges')
 if os.path.exists(R+'img/tea'): shutil.rmtree(R+'img/tea')  # 絕亞頁的截圖和圖示（原本內嵌 base64）
 shutil.copytree(W+'img/tea',R+'img/tea')
+if os.path.exists(R+'img/m8s'): shutil.rmtree(R+'img/m8s')  # M8S 頁「看圖」的截圖（原本內嵌 base64）
+shutil.copytree(W+'img/m8s',R+'img/m8s')
 shutil.copytree(W+'img/steak',R+'img/steak',dirs_exist_ok=True)
 if os.path.exists(R+'img/brand'): shutil.rmtree(R+'img/brand')
 shutil.copytree(W+'img/brand',R+'img/brand')
@@ -439,6 +466,36 @@ for _page in Path(R).glob("*.html"):
     _clean=hide_necron_public_link(_orig)
     if _clean!=_orig: _page.write_text(_clean,encoding="utf8")
 
+# necronx.html is retired: serve a redirect to necronx-blank.html that moves this device's old notes once.
+# (The page is still assembled above because extra_notes builds necronx-blank from it.)
+shutil.copy(W+'necron/necronx-redirect.html',R+'necronx.html')
+_brand_pages()
+
+# 多份筆記的儲存層：時間軸頁的筆記內容鍵改成執行時決定（RN_NK），並載入 rn-notebook.js
+import notebook
+notebook.install(R)
+
 # 全站用語統一成「時間軸筆記」（只改看得到的字，放最後）
 import terms
 terms.install(R)
+
+# 時間軸頁的共同樣式改成共用檔 rn-timeline.css（放最後，前面的步驟都還看得到原本的內嵌樣式）
+import timeline_css
+timeline_css.install(W, R)
+# 固定團／個人設定／BiS 頁共用的樣式改成 rn-sched.css，揪團的改成 rn-pool.css（同樣放最後）
+import sched_css
+sched_css.install(R)
+# 全站頂欄（logo、外觀、選單列、圖示與使用者按鈕、我的筆記）的樣式改成共用檔 rn-topbar.css（同樣放最後）
+import topbar_css
+topbar_css.install(W, R, _LOGO)
+# 佈景主題的樣式改成共用檔：時間標籤 rn-theme.css、外觀按鈕 rn-theme-button.css
+import theme_css
+theme_css.install(W, R)
+
+# 絕亞、M8S 截圖和圖示的網址加上內容 hash 版本號（換圖時快取跟著失效）
+import img_version
+img_version.install(R)
+
+# rn-usage.js、rn-feedback.js 的 ?v= 換成檔案內容 hash（內容一改網址就變，不再靠手動升版號）
+import asset_version
+asset_version.install(R)

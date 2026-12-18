@@ -34,11 +34,8 @@
     return id;
   }
   function publicEndpoint() {
-    const host = window.location.hostname;
-    const base = ['localhost','127.0.0.1','[::1]','::1',''].includes(host)
-      ? 'http://127.0.0.1:8765'
-      : 'https://raid-notes-api.laneblossom-dev.workers.dev';
-    return base + '/api/usage-summary/feedback';
+    const base = /*rn-api-root*/(()=>{let o='';try{o=localStorage.getItem('raid-notes-api')||''}catch{}const h=location.hostname;return o.replace(/\/+$/,'')||(h===''||h==='localhost'||h.endsWith('.localhost')||h==='[::1]'||/^(127|10)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)?'':'https://raid-notes-api.laneblossom-dev.workers.dev')})();
+    return base ? base + '/api/usage-summary/feedback' : '';
   }
   function publicStatus(node, message, state) {
     if (!node) return;
@@ -46,11 +43,98 @@
     node.textContent = message;
     if (state === 'ok' || state === 'error') node.focus({preventScroll:true});
   }
+  const OFFLINE = '你的裝置目前沒有連上網路，這次沒有送出。內容都還在，連上網路後再按一次「送出回饋」。';
+  function watchOnline(status) {
+    window.addEventListener('online', () => {
+      if (status.isConnected && status.textContent === OFFLINE) publicStatus(status, '網路恢復了，可以再按一次「送出回饋」。');
+    }, {once:true});
+  }
+  // 送出成功：把表單換成完成畫面（原本只在表單最底下一行字，常在畫面外看不到，表單又被清空，像是什麼都沒發生）
+  function showDone(form, id) {
+    const dialog = form.closest('dialog');
+    const done = el('div', null, 'rn-fb-done');
+    done.tabIndex = -1;
+    done.setAttribute('role', 'status');
+    const head = el('p', null, 'rn-fb-done-title');
+    head.append(el('span', '✓', 'rn-fb-done-mark'), '已送出，謝謝你的回饋');
+    const body = el('p', '站方會在後台看到這則內容；不會公開，其他玩家看不到。');
+    const ref = el('p', null, 'rn-fb-done-ref');
+    ref.append('回報編號：', el('b', id), el('small', '（之後想補充，附上這個編號就好）'));
+    const row = el('div', null, 'rn-fb-done-actions');
+    const again = el('button', '再寫一則');
+    again.type = 'button';
+    const back = () => { done.remove(); form.hidden = false; form.querySelector('input[name="kind"]')?.focus(); };
+    again.addEventListener('click', back);
+    row.append(again);
+    if (dialog) {   // 對話框右上已經有「關閉」，這裡不再放第二顆
+      dialog.addEventListener('close', () => { if (done.isConnected) { done.remove(); form.hidden = false; } }, {once:true});
+    } else {
+      const home = el('a', '回首頁');
+      home.href = 'index.html';
+      row.append(home);
+    }
+    done.append(head, body, ref, row);
+    form.hidden = true;
+    form.after(done);
+    done.scrollIntoView({block:'nearest'});
+    done.focus({preventScroll:true});
+  }
+  const FIELD_NAMES = {kind:'回饋類型', feature:'哪個功能', title:'標題', detail:'詳細說明', contact:'回覆聯絡方式'};
+  function fieldHint(form, name) {
+    const control = name === 'kind' ? form.querySelector('fieldset') : form.elements[name];
+    const host = name === 'kind' ? control : control && control.closest('.rn-fb-field');
+    let hint = host && host.querySelector('.rn-fb-missing');
+    if (host && !hint) {
+      hint = document.createElement('small');
+      hint.className = 'rn-fb-missing';
+      hint.id = 'rn-feedback-missing-' + name;
+      hint.hidden = true;
+      if (name === 'kind') host.append(hint); else host.querySelector('.rn-fb-label').after(hint);
+    }
+    return hint;
+  }
+  function markField(form, name, ok) {
+    const hint = fieldHint(form, name);
+    const controls = name === 'kind' ? [...form.querySelectorAll('input[name="kind"]')] : [form.elements[name]];
+    controls.forEach(c => {
+      if (!c) return;
+      if (ok) c.removeAttribute('aria-invalid'); else c.setAttribute('aria-invalid', 'true');
+      const ids = (c.getAttribute('aria-describedby') || '').split(' ').filter(x => x && x !== hint?.id);
+      if (!ok && hint) ids.unshift(hint.id);
+      if (ids.length) c.setAttribute('aria-describedby', ids.join(' ')); else c.removeAttribute('aria-describedby');
+    });
+    if (hint) {
+      hint.textContent = name === 'title' || name === 'detail' || name === 'contact' ? (String(form.elements[name]?.value || '').trim() ? '超過字數上限' : '這欄還沒填') : '這欄還沒選';
+      hint.hidden = ok;
+    }
+  }
+  function missingFields(form, okay) {
+    const out = [];
+    Object.keys(FIELD_NAMES).forEach(name => {
+      markField(form, name, okay[name]);
+      if (okay[name]) return;
+      const focus = name === 'kind' ? (form.querySelector('input[name="kind"]:checked') || form.querySelector('input[name="kind"]')) : form.elements[name];
+      out.push({name:FIELD_NAMES[name], focus});
+    });
+    return out;
+  }
   function installPublic(form) {
     const action = form.querySelector('button[type="submit"]');
     const status = form.querySelector('.rn-fb-status');
     if (!action || !status) return;
     let sending = false;
+    form.noValidate = true;
+    // 補填後馬上拿掉該欄的提示；全部補好時按鈕旁的錯誤也一起清掉
+    const clearMark = event => {
+      const name = event.target && event.target.name;
+      if (!name || !FIELD_NAMES[name] || !event.target.hasAttribute('aria-invalid')) return;
+      const value = name === 'kind' ? form.querySelector('input[name="kind"]:checked') : String(event.target.value || '').trim();
+      if (!value) return;
+      markField(form, name, true);
+      if (status.dataset.state === 'error' && !form.querySelector('[aria-invalid="true"]')) publicStatus(status, '');
+    };
+    form.addEventListener('input', clearMark);
+    form.addEventListener('change', clearMark);
     form.addEventListener('submit', async event => {
       event.preventDefault();
       if (sending) return;
@@ -60,8 +144,22 @@
       const title = String(data.get('title') || '').trim();
       const detail = String(data.get('detail') || '').trim();
       const contact=String(data.get('contact')||'').trim();
-      if (!valid(kinds, kind) || !valid(features, feature) || !title || title.length > 100 || !detail || detail.length > 1200 || contact.length > 64) {
-        publicStatus(status, '請選擇類型和功能，並填寫符合長度限制的標題與詳細說明。', 'error');
+      // N11：缺的欄位各自在旁邊標「這欄還沒填」，按鈕旁列出還缺哪些，焦點移到第一個缺的欄位（不再跳回最上面的瀏覽器提示）
+      const missing = missingFields(form, {kind:valid(kinds, kind), feature:valid(features, feature), title:!!title && title.length <= 100, detail:!!detail && detail.length <= 1200, contact:contact.length <= 64});
+      if (missing.length) {
+        publicStatus(status, '還沒填好：' + missing.map(m => m.name).join('、') + '。', 'error');
+        const first = missing[0].focus;
+        first.scrollIntoView({block:'center', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+        first.focus({preventScroll:true});
+        return;
+      }
+      if (navigator.onLine === false) {
+        publicStatus(status, OFFLINE, 'error');
+        watchOnline(status);
+        return;
+      }
+      if (!publicEndpoint()) {
+        publicStatus(status, '本機預覽未連後端，這次沒有送出；內容還在。');
         return;
       }
       sending = true;
@@ -86,17 +184,27 @@
           publicStatus(status, res.status === 429
             ? '今天的送出次數已達上限。請明天再試。'
             : res.status >= 400 && res.status < 500
-              ? '目前無法送出，請確認內容後再試。'
-              : '目前無法連線，內容已保留，請稍後再試。', 'error');
+              ? '這次沒有送出：內容可能太長或含有不支援的字。內容都還在，請改短一點再試。'
+              : '站方的伺服器暫時出了問題，這次沒有送出。內容都還在，請過幾分鐘再按一次「送出回饋」。', 'error');
           return;
         }
         const result = await res.json();
         const id = safeId(result && result.id);
         if (!id) throw new Error('no-reference');
         form.reset();
-        publicStatus(status, '已收到你的回饋。回報編號：' + id, 'ok');
-      } catch (_) {
-        publicStatus(status, '未能確認送出結果，內容已保留。重新送出前，可以先稍等一下。', 'error');
+        publicStatus(status, '');
+        showDone(form, id);
+      } catch (error) {
+        if (error && error.name === 'AbortError') {
+          publicStatus(status, '等了 12 秒都沒有回應，不確定有沒有送到。內容都還在；建議過幾分鐘再送，避免重複。', 'error');
+        } else if (navigator.onLine === false) {
+          publicStatus(status, OFFLINE, 'error');
+          watchOnline(status);
+        } else if (error instanceof TypeError) {
+          publicStatus(status, '連不上站方的伺服器，這次沒有送出。可能是網路不穩；內容都還在，請稍後再按一次「送出回饋」。', 'error');
+        } else {
+          publicStatus(status, '伺服器有回應，但沒拿到回報編號，不確定有沒有收到。內容都還在；建議過幾分鐘再送，避免重複。', 'error');
+        }
       } finally {
         if (timer !== null) clearTimeout(timer);
         sending = false;
@@ -243,7 +351,8 @@
     return {refresh:load};
   }
   // A single trusted template serves both the fallback page and the native dialog.
-  const publicFormHtml = `<form id="rn-feedback-form" method="post" aria-describedby="rn-feedback-privacy">
+  const publicFormHtml = `<form id="rn-feedback-form" method="post" aria-describedby="rn-feedback-who rn-feedback-privacy">
+  <p id="rn-feedback-who" class="rn-fb-who"><b>寄給誰：</b>只會送到 Raid Notes 站方的後台，不會公開，其他玩家看不到你寫的內容。</p>
   <fieldset><legend>回饋類型（必填）</legend><div class="rn-fb-kinds">
    <label><input type="radio" name="kind" value="issue" required> 回報問題</label>
    <label><input type="radio" name="kind" value="suggestion"> 提出建議</label>
@@ -263,7 +372,7 @@
    <small id="rn-feedback-detail-limit">最多 1200 字。回報問題時，可寫下你做了什麼、看到什麼、原本預期什麼。</small>
   </label>
   <label class="rn-fb-field"><span class="rn-fb-label">回覆聯絡方式（選填）</span><input name="contact" maxlength="64" autocomplete="off" placeholder="例如遊戲 ID 或 Discord 名稱"></label>
-  <p id="rn-feedback-privacy" class="rn-fb-note">請勿填入同步碼、隊伍邀請碼、含有私密資料的網址或其他個資。聯絡方式只有站方管理員看得到。系統只記「已登入／未登入」、防濫送代碼與你填寫的內容，不會保存你的帳號、同步碼、網址或附件。</p>
+  <p id="rn-feedback-privacy" class="rn-fb-note">請不要填同步碼、隊伍邀請碼、含私人資料的網址或其他個資。系統只存你填的內容、有沒有登入，和一組防止重複送出的代碼；不會存你的帳號、同步碼或網址。</p>
   <div class="rn-fb-foot">
    <button type="submit" disabled>送出回饋</button>
    <p class="rn-fb-status" role="status" aria-atomic="true" tabindex="-1"></p>
@@ -301,7 +410,13 @@
 .rn-fb-dialog button{cursor:pointer}.rn-fb-dialog button[type=submit]{border-color:var(--accent,currentColor);font-weight:700}
 .rn-fb-dialog :focus-visible{outline:2px solid var(--accent,currentColor);outline-offset:2px}
 .rn-fb-dialog .rn-fb-note,.rn-fb-dialog small{color:var(--muted,currentColor);font-size:.875rem}
-.rn-fb-dialog .rn-fb-status{overflow-wrap:anywhere}.rn-fb-dialog .rn-fb-status[data-state=error]{color:var(--bad,currentColor)}
+.rn-fb-dialog .rn-fb-who{padding:8px 10px;border-left:3px solid var(--accent,currentColor);background:color-mix(in srgb,var(--accent,currentColor) 10%,transparent);border-radius:4px;font-size:.9rem}
+.rn-fb-dialog form[hidden]{display:none}
+.rn-fb-dialog .rn-fb-done{display:grid;gap:8px}.rn-fb-dialog .rn-fb-done:focus{outline:none}
+.rn-fb-dialog .rn-fb-done-title{font-weight:700;font-size:1.1rem;color:var(--good,var(--accent,currentColor))}
+.rn-fb-dialog .rn-fb-done-mark{margin-right:6px}.rn-fb-dialog .rn-fb-done-ref small{color:var(--muted,currentColor);font-size:.85rem}
+.rn-fb-dialog .rn-fb-done-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.rn-fb-dialog .rn-fb-missing,.rn-fb-dialog .rn-fb-field small.rn-fb-missing{color:var(--bad,#b42318);font-weight:700}.rn-fb-dialog .rn-fb-missing[hidden]{display:none}.rn-fb-dialog fieldset .rn-fb-missing{display:block;margin-top:4px}.rn-fb-dialog [aria-invalid=true]:not([type=radio]){border-color:var(--bad,#b42318);box-shadow:0 0 0 1px var(--bad,#b42318)}.rn-fb-dialog .rn-fb-status{overflow-wrap:anywhere}.rn-fb-dialog .rn-fb-status[data-state=error]{color:var(--bad,currentColor)}
 @media(pointer:coarse){.rn-fb-dialog button,.rn-fb-dialog .rn-fb-kinds label,.rn-fb-dialog .rn-fb-field :is(input,select){min-height:44px}}
 html[data-skin=pixel] .rn-fb-dialog,html[data-skin=future] .rn-fb-dialog{border-radius:2px}
 `);

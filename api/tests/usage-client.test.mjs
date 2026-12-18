@@ -3,10 +3,10 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const js=readFileSync(new URL('../../rn-usage.js',import.meta.url),'utf8');
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
-function boot({state,answer,search='',opt=false,qa=false,config={usage:{enabled:true,heartbeatMinutes:5}},beacon=false,start=10000,eventReply={ok:true}}={}){
+function boot({state,answer,search='',opt=false,qa=false,config={usage:{enabled:true,heartbeatMinutes:5}},beacon=false,start=10000,eventReply={ok:true},apiRoot='http://127.0.0.1:8765'}={}){
  let clock=start;
  const requests=[],beacons=[],timer=[],intervals=[],events={},docEvents={};
- const store=new Map();if(opt)store.set('rn-usage-opt-out','1');
+ const store=new Map();if(opt)store.set('rn-usage-opt-out','1');if(apiRoot)store.set('raid-notes-api',apiRoot);  // 本機要設 raid-notes-api 才會送
  const fake=m=>({getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)});
  const account=code=>store.set('raid-notes-sched', JSON.stringify({me:code?{code}:null}));account(state);
  const deliver=(key,event={})=>events[key]?.(event);
@@ -37,6 +37,8 @@ function boot({state,answer,search='',opt=false,qa=false,config={usage:{enabled:
   async run(ms){for(let t=0;t<ms;t+=30000){clock+=30000;for(const [f] of intervals)f();await tick();await tick();}},
  };
 }
+// 本機沒設 raid-notes-api：完全不送（連設定檔都不讀），避免本機測試送到正式站。
+{const b=boot({state:'owner',answer:true,apiRoot:''});await b.advance();await b.run(6*60000);assert.deepEqual(b.requests,[]);}
 // Exclusions send nothing at all (not even the config read).
 for(const opts of [{opt:true},{qa:true},{search:'?qa=1',state:'owner',answer:false},{search:'?demo'}]){
  const b=boot(opts);await b.advance();

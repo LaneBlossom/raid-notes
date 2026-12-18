@@ -5,6 +5,9 @@ import { googleRoute, googleUser, googleBearer } from './google-auth.js';
 // 綁定：env.DB（D1 資料庫）。網站：https://laneblossom.github.io/raid-notes/
 const ORIGINS = ['https://laneblossom.github.io', 'http://localhost:8765', 'http://127.0.0.1:8765'];
 const TZ_OFF = 8 * 60;              // 台灣時間（分鐘）
+// 個人筆記同步的防濫用上限（介面不顯示上限，只在真的擋下時說明）：
+// notes＝有內容的筆記份數（刪除紀錄不算）、newPerDay＝每天新增幾份、rows＝連刪除紀錄的總列數。單份大小 96 KB 在 PUT 裡檢查。
+const NOTE_LIMITS = { notes: 100, newPerDay: 20, rows: 300 };
 const STEP = 30, SPAN = 28 * 60;    // 時段：00:00～隔天 04:00，每 30 分鐘
 const DEF_COMP = ['MT', 'ST', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'];
 const RAID_NAME = {"m1s": "M1S 黑貓", "m2s": "M2S 蜂蜂小甜心", "m3s": "M3S 野蠻炸彈", "m4s": "M4S 狡雷", "m5s": "M5S 青蛙舞者", "m6s": "M6S 糖彩狂潮", "m7s": "M7S 野蠻憎惡", "m8s": "M8S 呼嘯之劍", "m9s": "M9S 致命美人", "m10s": "M10S 極限兄弟", "m11s": "M11S 霸王", "m12s": "M12S 林德布魯姆", "necronx": "EX 極永恆黑暗", "ucob": "UCOB 絕巴哈", "uwu": "UWU 絕神兵", "tea": "TEA 絕亞歷山大", "dsr": "DSR 絕龍詩", "top": "TOP 絕歐米茄", "fru": "FRU 絕伊甸", "dmu": "DMU Dancing Mad"};   // 副本 id → 顯示名稱（跟網站選單同步）
@@ -22,8 +25,8 @@ function cors(req) {
   return { 'Access-Control-Allow-Origin': ORIGINS.includes(o) ? o : ORIGINS[0], 'Access-Control-Allow-Headers': 'Authorization, Content-Type',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS', 'Access-Control-Max-Age': '86400', 'Vary': 'Origin' };
 }
-class HttpErr extends Error { constructor(s, m) { super(m); this.s = s; } }
-const bad = (s, m) => { throw new HttpErr(s, m); };
+class HttpErr extends Error { constructor(s, m, c) { super(m); this.s = s; if (c) this.c = c; } }
+const bad = (s, m, c) => { throw new HttpErr(s, m, c); };
 
 /* ---------- 時間（台灣時間的日期字串） ---------- */
 const twNow = () => new Date(now() + TZ_OFF * 60000);              // 用 UTC 欄位讀台灣時間
@@ -90,9 +93,13 @@ const sameChar = (a, aw, b, bw) => lc(a) && lc(a) === lc(b) && (!lc(aw) || !lc(b
 function confShort(T, c) {
   const d = new Date(c.date + 'T00:00Z'); let n = 99; const miss = new Set();
   for (let t = c.from; t < c.to; t += STEP) { const r = fill(T, d, t); n = Math.min(n, r.n); r.miss.forEach(x => miss.add(x)); }
-  const ms = T.comp.filter(x => miss.has(x) && T.members.some(m => m.slot === x)), sig = ms.join(',');   // 還沒人報名的空位不算
-  return { n, total: T.comp.length, miss: ms, short: ms.length > 0, warn: ms.length > 0 && c.keep !== sig };
+  // 空位（還沒人報名的位置）也算缺人，顯示時標「空位」；n 是實際能到的人數
+  const open = T.comp.filter(x => !T.members.some(m => m.slot === x)), ms = T.comp.filter(x => miss.has(x)), sig = ms.join(',');
+  return { n, total: T.comp.length, miss: ms, open, missTxt: ms.map(x => open.includes(x) ? x + '（空位）' : x), short: ms.length > 0, warn: ms.length > 0 && c.keep !== sig };
 }
+/* 場次版本比對用：只看會影響排程的欄位，順序不影響 */
+const confKey = list => JSON.stringify((Array.isArray(list) ? list : []).filter(c => c && typeof c === 'object').map(c => [String(c.date), +c.from, +c.to, String(c.keep || ''), !!c.done, Array.isArray(c.floors) ? c.floors.map(String) : []]).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]));
+const CONF_CONFLICT = '別人剛改過這團的排程，已重新載入';
 const subTxt = b => b.subs && b.subs.length ? '・' + b.subs.map(x => `${x.slot} 由支援 ${nameOf(x.m)} 補`).join('、') : '';
 
 /* ---------- 讀資料 ---------- */
@@ -131,7 +138,7 @@ async function loadTeam(env, id) {
     users[uid]={weekly:a.weekly??baseUsers[uid].weekly,ov:a.ov||{},status:baseUsers[uid].status};
   });
   const mids = new Set(ms.map(m => m.user_id));
-  return { id: t.id, name: t.name, raid: t.raid, savage:t.savage_tier?{tier:t.savage_tier,progress:t.savage_progress}:null, code: t.code, leader: t.leader, deps: J(t.deps || '[]', []).filter(x => mids.has(x) && x !== t.leader), comp: J(t.comp, DEF_COMP), conf: J(t.conf, []), dc: J(t.dc, {}),
+  return { id: t.id, name: t.name, raid: t.raid, savage:t.savage_tier?{tier:t.savage_tier,progress:t.savage_progress}:null, code: t.code, leader: t.leader, deps: J(t.deps || '[]', []).filter(x => mids.has(x) && x !== t.leader), comp: J(t.comp, DEF_COMP), conf: J(t.conf, []), confRaw: t.conf, dc: J(t.dc, {}),
     members: ms.map(m => { const pf = J(m.prof, {}); return { uid: m.user_id, slot: m.slot, job: m.job, ign: m.ign, world: clip(pf.world, 30), jobs: [pf.main, ...(pf.alts || [])].filter(Boolean), tp: pf.tp || 'any', title: pf.title || '', titles: Array.isArray(pf.titles) ? pf.titles : [], covers: J(m.covers, []) }; }).map((m, _, all) => (m.ign && m.world && all.some(x => x.uid !== m.uid && lc(x.ign) === lc(m.ign)) ? Object.assign(m, { disp: m.ign + ' #' + wShort(m.world) }) : m)), users, baseUsers, avail };
 }
 const teamOut = T => ({ name: T.name, raid: T.raid, savage:T.savage, code: T.code, leader: T.leader, deps: T.deps, comp: T.comp, conf: T.conf, members: T.members, avail:T.avail,
@@ -164,7 +171,7 @@ function boardPayload(T) {
   sg.sort((a, b) => (a.d - b.d) + (a.from - b.from) * 60000 || b.n - a.n || (b.to - b.from) - (a.to - a.from));
   const desc = conf.length ? conf.map(c => { const d = new Date(c.date + 'T00:00Z'); const sh = confShort(T, c);
     if(confClosed(c,at))return `**${c.done?'已完成團練':'團練時段已過'}：${dayName(d)}　${tl(c.from)} – ${tlL(c.to)}**`;
-    return `${sh.warn ? '⚠️' : '⚔️'} **已確定團練：${dayName(d)}　${tl(c.from)} – ${tlL(c.to)}**　${sh.short ? `${sh.n}/${sh.total}・缺 ${sh.miss.join('、')}${sh.warn ? '（等團長決定）' : '（照樣打）'}` : `${sh.total}/${sh.total}`}${c.floors?.length?'｜這場打 '+c.floors.map(floorLabel).join('、'):''}`; }).join('\n') : '還沒確定團練時間';
+    return `${sh.warn ? '⚠️' : '⚔️'} **已確定團練：${dayName(d)}　${tl(c.from)} – ${tlL(c.to)}**　${sh.short ? `${sh.n}/${sh.total}・缺 ${sh.missTxt.join('、')}${sh.warn ? '（等團長決定）' : '（照樣打）'}` : `${sh.total}/${sh.total}`}${c.floors?.length?'｜這場打 '+c.floors.map(floorLabel).join('、'):''}`; }).join('\n') : '還沒確定團練時間';
   const cand = sg.slice(0, 4).map(x => `${x.n >= x.total ? '◆' : '·'} ${dayName(x.d)}　${tl(x.from)}–${tlL(x.to)}　${(x.to-x.from)/STEP} 飯・${x.n}/${x.total}${x.miss.length ? '・缺 ' + x.miss.join('、') : ''}${subTxt(x)}`).join('\n') || '這週沒有還能預約的推薦時段';
   const byS = {}; T.members.forEach(m => { if (m.slot !== 'SUB') byS[m.slot] = m; });
   // 跟網站一樣：橫軸是星期、縱軸是每個人
@@ -820,16 +827,16 @@ async function handle(req, env, ctx) {
   const u = await auth(req, env);
   // Private note rows are always scoped to the authenticated account.
   if(p==='/api/personal-notes'&&M==='GET'){
-    return {notes:(await env.DB.prepare('SELECT note_key AS key,rev,updated,payload IS NULL AS deleted FROM personal_notes WHERE uid=?').bind(u.id).all()).results};
+    return {notes:(await env.DB.prepare('SELECT note_key AS key,rev,updated,payload IS NULL AS deleted,title,page FROM personal_notes WHERE uid=?').bind(u.id).all()).results};
   }
   const notePath=p.match(/^\/api\/personal-notes\/([a-z0-9-]{2,40})$/);
   if(notePath){
     const key=notePath[1];
     if(key==='m8stour-'||!key.endsWith('-'))bad(404,'這個筆記無法同步');
     if(M==='GET'){
-      const row=await env.DB.prepare('SELECT rev,payload,updated FROM personal_notes WHERE uid=? AND note_key=?').bind(u.id,key).first();
+      const row=await env.DB.prepare('SELECT rev,payload,updated,title,page FROM personal_notes WHERE uid=? AND note_key=?').bind(u.id,key).first();
       if(!row)bad(404,'雲端還沒有這份筆記');
-      return {rev:row.rev,payload:row.payload===null?null:JSON.parse(row.payload),updated:row.updated};
+      return {rev:row.rev,payload:row.payload===null?null:JSON.parse(row.payload),updated:row.updated,title:row.title??null,page:row.page??null};
     }
     if(M==='PUT'){
       if(!body||!Number.isSafeInteger(body.base)||body.base<0||body.base>2147483646||!Object.hasOwn(body,'payload'))bad(400,'筆記版本不正確');
@@ -847,11 +854,37 @@ async function handle(req, env, ctx) {
         payload=JSON.stringify({custom:c,tpl:v.tpl});
         if(new TextEncoder().encode(payload).length>96*1024)bad(413,'這份筆記太大，請先匯出備份');
       }
+      // 多份筆記：nb<id>- 帶名稱和所屬副本頁；舊的頁面前綴筆記不帶（送了也忽略）
+      const extra=/^nb[a-z0-9]{4,16}-$/.test(key);
+      const title=extra&&typeof body.title==='string'?body.title.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,40)||null:null;
+      const page=extra&&typeof body.page==='string'?body.page:null;
+      if(page!==null&&(!/^[a-z0-9]{2,40}-$/.test(page)||page==='m8stour-'||page.startsWith('nb')))bad(400,'筆記所屬的副本不正確');
+      if(extra&&payload!==null&&body.base===0&&!page)bad(400,'筆記所屬的副本不正確');
       const at=now();
+      // 防濫用上限只在「多一份有內容的筆記」時檢查；修改既有筆記、刪除永遠放行
+      let added=false;
+      if(payload!==null){
+        const prev=body.base===0?null:await env.DB.prepare('SELECT payload IS NULL AS gone FROM personal_notes WHERE uid=? AND note_key=?').bind(u.id,key).first();
+        if(body.base===0||prev?.gone){
+          added=true;
+          const {n}=await env.DB.prepare('SELECT COUNT(*) AS n FROM personal_notes WHERE uid=? AND payload IS NOT NULL').bind(u.id).first();
+          if(n>=NOTE_LIMITS.notes)bad(409,'帳號的雲端筆記已滿（'+NOTE_LIMITS.notes+' 份），這份先存在這台裝置。刪掉不用的筆記後，會自動補上同步。','notes_quota');
+          const day=iso(twNow()),q=await env.DB.prepare('SELECT n FROM note_quota_daily WHERE uid=? AND day=?').bind(u.id,day).first();
+          if((q?.n||0)>=NOTE_LIMITS.newPerDay)bad(429,'今天新增的雲端筆記已達 '+NOTE_LIMITS.newPerDay+' 份，其餘先存在這台裝置，明天會自動補上同步。','notes_rate');
+        }
+      }else if(body.base===0){
+        const {n}=await env.DB.prepare('SELECT COUNT(*) AS n FROM personal_notes WHERE uid=?').bind(u.id).first();
+        if(n>=NOTE_LIMITS.rows)bad(409,'帳號的雲端筆記紀錄太多，請稍後再試。','notes_quota');
+      }
       const wrote=body.base===0?
-        await env.DB.prepare('INSERT OR IGNORE INTO personal_notes(uid,note_key,rev,payload,updated) SELECT ?,?,1,?,? WHERE (SELECT COUNT(*) FROM personal_notes WHERE uid=?)<80').bind(u.id,key,payload,at,u.id).run():
-        await env.DB.prepare('UPDATE personal_notes SET rev=rev+1,payload=?,updated=? WHERE uid=? AND note_key=? AND rev=?').bind(payload,at,u.id,key,body.base).run();
-      if(!wrote.meta.changes)bad(409,'這份筆記已有另一個版本，或已達同步上限');
+        await env.DB.prepare('INSERT OR IGNORE INTO personal_notes(uid,note_key,rev,payload,updated,title,page) VALUES(?,?,1,?,?,?,?)').bind(u.id,key,payload,at,title,page).run():
+        await env.DB.prepare('UPDATE personal_notes SET rev=rev+1,payload=?,updated=?,title=COALESCE(?,title),page=COALESCE(?,page) WHERE uid=? AND note_key=? AND rev=?').bind(payload,at,title,page,u.id,key,body.base).run();
+      if(!wrote.meta.changes)bad(409,'這份筆記已有另一個版本，請先重新同步');
+      if(added)await env.DB.prepare('INSERT INTO note_quota_daily(uid,day,n) VALUES(?,?,1) ON CONFLICT(uid,day) DO UPDATE SET n=n+1').bind(u.id,iso(twNow())).run();
+      // 刪除紀錄保留 180 天後清掉；每日計數只留 3 天
+      ctx?.waitUntil?.(Promise.all([
+        env.DB.prepare('DELETE FROM personal_notes WHERE uid=? AND payload IS NULL AND updated<?').bind(u.id,at-180*86400000).run(),
+        env.DB.prepare('DELETE FROM note_quota_daily WHERE uid=? AND day<?').bind(u.id,iso(new Date(twNow().getTime()-3*86400000))).run()]).catch(()=>{}));
       return {rev:body.base+1,updated:at};
     }
   }
@@ -946,6 +979,9 @@ async function handle(req, env, ctx) {
     const id = tm[1], sub = tm[2] || '', arg = (tm[3] || '').slice(1);
     if (sub === '' && M === 'PATCH') {
       const T = await requireLeader(env, u, id);
+      // 版本檢查：base＝前端上次載入時的團名／副本／配置；和現在不一樣代表別人剛改過，不覆蓋（沒帶 base 的舊頁面照舊接受）
+      const base = body.base && typeof body.base === 'object' ? body.base : null;
+      if (base && ((base.name !== undefined && base.name !== T.name) || (base.raid !== undefined && base.raid !== T.raid) || (base.comp !== undefined && JSON.stringify(base.comp) !== JSON.stringify(T.comp)))) bad(409, '別人剛改過這團的團名或設定，已重新載入');
       const name = body.name != null ? clip(body.name, 30).trim() || T.name : T.name, raid = body.raid != null ? clip(body.raid, 30) : T.raid;
       const comp = body.comp ? cleanComp(body.comp) : T.comp;
       const isMem = x => T.members.some(m => m.uid === x);
@@ -976,7 +1012,7 @@ async function handle(req, env, ctx) {
       if(body.variant!==null&&(!Number.isInteger(body.variant)||body.variant<0||body.variant>3))bad(400,'無效的畢業套裝');
       if(body.build!=null){
         const build=body.build, p=build?.p;
-        const jobs='騎士 戰士 暗黑騎士 絕槍戰士 白魔法師 學者 占星術士 賢者 武僧 龍騎士 忍者 武士 鐮刀士 毒蛇劍士 吟遊詩人 機工士 舞者 黑魔法師 召喚師 赤魔法師 繪靈法師'.split(' ');
+        const jobs='騎士 戰士 暗黑騎士 絕槍戰士 白魔法師 學者 占星術士 賢者 武僧 龍騎士 忍者 武士 釤鐮客 蝰蛇劍士 吟遊詩人 機工士 舞者 黑魔法師 召喚師 赤魔法師 繪靈法師'.split(' ');
         const codes='PLD WAR DRK GNB WHM SCH AST SGE MNK DRG NIN SAM RPR VPR BRD MCH DNC BLM SMN RDM PCT'.split(' ');
         if(build?.j!==codes[jobs.indexOf(me.job)])bad(400,'實穿職業不符');
         if(build?.d!=='cruiser'||!/^([A-Z]{3})$/.test(build?.j||'')||!Array.isArray(p)||!p.length||p.length>12||new Set(p.map(x=>x?.[0])).size!==p.length||
@@ -1137,7 +1173,16 @@ async function handle(req, env, ctx) {
         }
         return result;
       });
-      await env.DB.prepare('UPDATE teams SET conf=? WHERE id=?').bind(JSON.stringify(conf), id).run();
+      // 同一天只能一場、時間不能重疊（行事曆的 UID 用日期，重複會互相蓋掉）；只擋這次新加或改過的場次，舊資料不會卡住整團
+      { const isOld = c => T.conf.some(o => o.date === c.date && o.from === c.from && o.to === c.to);
+        const at = (c, k) => Date.parse(c.date + 'T00:00Z') + c[k] * 60000, list = [...conf].sort((a, b) => at(a, 'from') - at(b, 'from'));
+        for (let i = 1; i < list.length; i++) { const a = list[i - 1], b = list[i];
+          if ((a.date === b.date || at(b, 'from') < at(a, 'to')) && !(isOld(a) && isOld(b))) bad(400, a.date === b.date ? '同一天只能排一場團練' : '這場和另一場團練時間重疊'); } }
+      // 版本檢查：base＝前端上次載入時看到的場次。和現在的不一樣，代表別人剛改過，不覆蓋。
+      // 沒帶 base 的舊頁面照舊接受，但寫入時仍以「讀到的那份」為條件，避免讀寫之間被插隊。
+      if (body.base !== undefined && confKey(body.base) !== confKey(T.conf)) bad(409, CONF_CONFLICT);
+      const w = await env.DB.prepare('UPDATE teams SET conf=? WHERE id=? AND conf=?').bind(JSON.stringify(conf), id, T.confRaw).run();
+      if (!w.meta?.changes) bad(409, CONF_CONFLICT);
       const added = conf.filter(c => !T.conf.some(o => o.date === c.date));
       const who = T.leader === u.id ? '團長' : '副團長', today = iso(twNow());
       const removed = T.conf.filter(o => o.date >= today && !conf.some(c => c.date === o.date));
@@ -1145,7 +1190,7 @@ async function handle(req, env, ctx) {
         ...removed.map(c => ({ k: 'c' + c.date, t: `❌ ${who}取消了 **${dayName(new Date(c.date + 'T00:00Z'))} ${tl(c.from)}–${tlL(c.to)}** 的團練` }))];
       const note = lines.length ? { uid: 'leader', lines } : null;
       ctx.waitUntil(dcNotifyFn(env, [id], note));
-      return { ok: true };
+      return { ok: true, conf };
     }
     if (sub === '/discord' && M === 'PUT') {
       const T = await requireLeader(env, u, id);
@@ -1213,7 +1258,7 @@ export default {
     } catch (e) {
       const s = e instanceof HttpErr ? e.s : 500;
       if (s===500 && ['localhost','127.0.0.1'].includes(new URL(req.url).hostname)) console.error(e.stack);
-      return new Response(JSON.stringify({ error: s === 500 ? '伺服器出錯了' : e.message }), { status: s, headers: { ...h, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+      return new Response(JSON.stringify({ error: s === 500 ? '伺服器出錯了' : e.message, ...(s !== 500 && e.c ? { code: e.c } : {}) }), { status: s, headers: { ...h, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
     }
   }
 };

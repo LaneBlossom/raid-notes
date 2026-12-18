@@ -105,7 +105,7 @@ body{background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .gearcheck[data-stage="gear"] #bisFlowContext{display:none}
 .gearcheck[data-stage="gear"] .gear-tools:has(.worn-guide.is-compact) .photo-import{padding:3px 6px}
 .gearcheck[data-stage="gear"] .gear-tools:has(.worn-guide.is-compact){margin-block:4px 6px}
-.gearcheck[data-stage="gear"] .worn-guide.is-compact{border:0;padding:0 3px}
+.gearcheck[data-stage="gear"] .worn-guide.is-compact{border:0;padding:0 3px;margin-bottom:0}.gearcheck[data-stage="gear"] .worn-guide.is-compact #flowGear{margin:0}
 .gearcheck .gear-progress{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;padding:4px 7px}
 .gearcheck .gear-progress .stat-pass,.gearcheck .gear-progress .stat-gap{white-space:nowrap}
 @media(max-width:480px){
@@ -198,7 +198,9 @@ body{background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 @media(max-width:650px){.gearcheck .photo-existing [data-photo-use-current]{min-height:44px}.photo-existing-action small{font-size:.75rem}}
 .gearcheck button[hidden]{display:none} .gearcheck .gear-workspace{min-width:0} .gearcheck .total-scroll{min-width:0} .gearcheck .build-fields{min-width:0}.gearcheck .build-fields input{min-width:0;max-width:100%}
 
-.gearcheck .total-scroll{position:relative}.gearcheck .visually-hidden{inset-inline-start:0;clip-path:inset(50%)}
+.gearcheck .total-scroll{position:relative}
+/* Narrow screens scroll the table sideways: keep the row names in view. */
+@media(max-width:720px){html .gearcheck .total-scroll .totals-table :is(th,td):first-child{position:sticky;left:0;z-index:1;white-space:normal;min-width:78px;max-width:96px;box-shadow:1px 0 0 var(--line);background:var(--box)!important}}.gearcheck .visually-hidden{inset-inline-start:0;clip-path:inset(50%)}
 
 .relic-ticks{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px}.relic-check{display:inline-flex;align-items:center;gap:4px;padding:1px 5px;border-radius:4px;background:var(--ok-bg);color:var(--ok-text);font-size:.8rem;font-weight:750}.relic-ok{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;color:var(--ok-text)}.relic-change{color:var(--gap-text);background:var(--gap-bg);border-radius:4px;padding:1px 4px}.relic-advice .relic-change small{display:inline}.gearcheck [data-relic-preview]:empty{display:none}.relic-editor .compact-actions{gap:5px}
 
@@ -214,7 +216,8 @@ body{background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 @media(max-width:420px){.gearcheck #savedBuildRows li{gap:4px}.gearcheck .build-shelf{padding-inline:8px}}
 
 
-.gearcheck{max-width:1380px}
+/* Same page width as the other tool pages (固定團／揪團／筆記: centred, at most 1180px). */
+.gearcheck{max-width:1180px}
 .gearcheck .build-shelf{position:sticky;top:47px;z-index:8;align-self:start;width:100%;max-height:56vh;overflow:auto;background:var(--box);box-shadow:0 2px 8px #0001}
 .gearcheck .build-shelf[open]{padding-bottom:8px}
 .build-shelf>summary{padding:2px 0}
@@ -272,8 +275,10 @@ body{background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
  .gearcheck .cruiser-views button{margin:0;padding:4px 10px;font-size:.85rem;border:1px solid transparent;border-radius:4px;background:transparent}
  .gearcheck .cruiser-views button[aria-pressed="true"]{background:var(--panel);border-color:var(--line);font-weight:750}
  .flow-links[hidden],.cruiser-views[hidden],
- .gearcheck[data-duty-pending="yes"] :is(#presetField,#cruiserViews,#cruiserProg,#cruiserBisView){display:none}
+ main.gearcheck[data-duty-pending="yes"] :is(#presetField,#cruiserViews,#cruiserProg,#cruiserBisView,#setupNext){display:none}
  .gearcheck[data-duty-pending="yes"] select#profileDuty{border-color:var(--gear-link)}
+ .gearcheck .flow-next{display:flex;justify-content:flex-end;margin-top:10px}
+ .gearcheck .flow-next .flow-next-btn{margin:0;min-height:40px;padding:6px 14px}@media(pointer:coarse){.gearcheck .flow-next .flow-next-btn{min-height:44px}}
  .cruiser-prog #cruiserProgList{flex:0 0 100%;min-width:0}
  .cruiser-prog #cruiserProgList .ref-list{margin-top:4px}
  .cruiser-prog .cruiser-prog-note{margin:0;font-size:.8rem;color:var(--gear-muted)}
@@ -457,6 +462,11 @@ html[data-theme="dark"] .gearcheck{--photo-error:#ff9cb0}
 .gearcheck #wornTrialCard{scroll-margin-block:76px 15px}
 .gearcheck #wornTrialCard p{margin:0 0 7px;font-size:.86rem}
 .gearcheck #wornTrialCard small{color:var(--gear-muted)}
+</style><style id="bis-nav-without-skin">
+/* The shared top bar takes its text colour from the site style (data-skin), which the theme script always sets.
+   Without one (a page served raw, or a measurement without the style) the light-mode bar turned white while its
+   text kept this page's white body text (1.35:1). Match the page's dark body instead. */
+html:not([data-skin]) :is(.gn,.gn-drawer){--gn-bg:#121212;--fg:#e8eef7;--muted:#aab6c6;color:var(--fg)}
 </style><style id="compact-upgrade-list">
 .gearcheck .gear-upgrades ol{margin:5px 0 8px;padding:0;list-style:none}
 .gearcheck .gear-upgrades .upgrade-row{margin:0;padding:7px 0;border-bottom:1px solid var(--line);min-width:0}
@@ -726,7 +736,7 @@ html[data-theme="dark"] .gearcheck{--photo-error:#ff9cb0}
 .meld-pearl.extra{outline:1px solid currentColor;outline-offset:1px;margin-inline:1px}
 .meld-pearl.speed{background:#c398ef;border-color:#7854af}.meld-pearl.faith{background:#a6d5f5;border-color:#2e689d}
 .meld-pearl.empty{background:transparent;border-color:currentColor;opacity:.55}.meld-pearls.muted{opacity:.45}
-.meld-pearl-tip{display:none;position:absolute;z-index:12;inset-inline-start:18%;top:calc(100% - 2px);min-width:155px;max-width:75vw;padding:8px 10px;border:1px solid var(--edge,#a0bad3);border-radius:6px;background:var(--card,#fff);color:var(--ink,#182436);box-shadow:0 5px 17px #0d21313b;pointer-events:none;font-size:.76rem;text-align:left}
+.meld-pearl-tip{display:none;position:absolute;z-index:12;inset-inline-start:18%;top:calc(100% - 2px);min-width:155px;max-width:75vw;padding:8px 10px;border:1px solid var(--edge,var(--rn-gear-line,#a0bad3));border-radius:6px;background:var(--box,var(--card,#fff));color:var(--ink,#182436);box-shadow:0 5px 17px #0d21313b;pointer-events:none;font-size:.76rem;text-align:left}
 .meld-pearl-tip>span{display:flex;align-items:center;gap:6px;white-space:nowrap;margin-top:3px}
 .meld-pearl-tip small{opacity:.75;margin-right:4px}
 .equip-slot:hover+.meld-pearl-tip,.equip-slot:focus-visible+.meld-pearl-tip{display:block}
@@ -902,7 +912,7 @@ html:has(#gearPhotoDialog[open]){overflow:hidden}
 .gearcheck .equip-slot-wrap>.equip-slot{position:static;min-height:53px;padding-inline-end:5px}
 .gearcheck .equip-slot-wrap .equip-label{flex:1 1 0;min-width:0;overflow:hidden}
 .gearcheck .equip-slot-wrap .gear-label-line{padding-inline-end:23px;min-height:17px}
-.gearcheck .equip-slot-wrap .equip-item-name{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+.gearcheck .equip-slot-wrap .equip-item-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;min-width:0;white-space:normal;overflow:hidden;overflow-wrap:anywhere}@media(max-width:600px){.gearcheck .equip-slot-wrap .equip-item-name{-webkit-line-clamp:3;line-clamp:3}}
 .gearcheck .equip-slot-wrap :is(.slot-state,.slot-upgrade-link){position:absolute;inset-inline-end:4px;inset-block-start:4px;transform:none;display:grid;place-items:center;width:20px;min-width:20px;height:20px;min-height:20px;line-height:1;box-sizing:border-box}
 @media(max-width:480px){.gearcheck .equip-slot-wrap>.equip-slot{min-height:49px}.gearcheck .equip-slot-wrap :is(.slot-state,.slot-upgrade-link){width:17px;min-width:17px;height:17px;min-height:17px}}
 .gearcheck .equip-slot-wrap :is(.slot-state,.slot-upgrade-link,.slot-remove){background:transparent;border:0}
@@ -1004,6 +1014,18 @@ html:has(#gearPhotoDialog[open]){overflow:hidden}
  .gearcheck .route-box,.gearcheck .route-step>div,.gearcheck .route-alts li>div{min-width:0}
  .gearcheck .total-meal{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:6px;padding:2px 6px;line-height:1.25;font-size:.86rem}
  .gearcheck .total-meal select{min-height:27px;padding:2px 3px;max-width:12rem}
+ .gearcheck .total-meal.off select{opacity:.55}
+ .gearcheck .total-meal>label{white-space:nowrap}
+ .gearcheck .total-meal .meal-switch{white-space:nowrap;flex:none}
+ @media(max-width:570px){.gearcheck .total-meal{flex-wrap:wrap}.gearcheck .total-meal select{flex:1 1 9rem;min-width:0}.gearcheck .total-meal .meal-switch{min-height:44px}}
+ .build-shelf summary .local-only{font-weight:400;font-size:.8rem;color:var(--muted,inherit);margin-left:6px}
+ .gearcheck .meal-switch{position:relative;display:inline-flex;align-items:center;gap:5px;min-height:27px;padding:0 4px;border:0;background:none;color:inherit;font:inherit;cursor:pointer;white-space:nowrap}
+ .gearcheck .meal-switch::before{content:"";position:absolute;inset:-9px -2px}
+ .gearcheck .meal-switch .sw{position:relative;width:30px;height:18px;border-radius:9px;background:var(--muted,#8a94a3);flex:none}
+ .gearcheck .meal-switch .sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}
+ .gearcheck .meal-switch[aria-checked=true] .sw{background:var(--accent,#1b7f8c)}
+ .gearcheck .meal-switch[aria-checked=true] .sw::after{left:14px}
+ .gearcheck .meal-switch:focus-visible{outline:2px solid var(--accent,#1b7f8c);outline-offset:2px;border-radius:4px}
  .gearcheck button.link-button{display:inline;min-height:0;margin:0 2px;padding:0;border:0;background:none;color:var(--gear-link);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
  @media(max-width:570px){.gearcheck .total-meal{flex-basis:100%}.gearcheck .total-meal select{flex:1;max-width:none;min-height:44px}.gearcheck #equipTotals .total-gcd-chip{display:flex;flex-wrap:wrap;flex-basis:100%}.gearcheck #equipTotals .total-gcd-chip button.gcd-route-entry{flex:1 0 100%;width:100%;min-height:44px}.gearcheck .route-actions button{min-height:44px}}
  @media(pointer:coarse){.gearcheck button.gcd-route-entry,.gearcheck .route-step .gear-mini,.gearcheck .route-alts .gear-mini,.gearcheck .route-excluded .gear-mini,.gearcheck .route-applied .gear-mini{min-height:44px}.gearcheck .route-actions button{min-height:44px}}
@@ -1014,10 +1036,10 @@ html:has(#gearPhotoDialog[open]){overflow:hidden}
 .gearcheck .gear-intro .rn-hub-sub{font-size:.88rem;line-height:1.45;color:var(--gear-muted);margin:0}
 @media(max-width:570px){.gearcheck .gear-intro{flex-wrap:wrap}}
 </style></head><body>
-<main class="gearcheck" data-stage="setup" data-geared="no"><header class="gear-intro rn-hub-head"><div class="bis-page-title"><h1>BiS 裝備健檢</h1><p class="rn-hub-sub">從開荒到畢業，幫你找換裝路線、配到目標 GCD，也找得到同步後能用的替代裝。</p><p class="bui-trial bui-trial-entry"><span class="bui-trial-tag">試用</span><a id="bisTrialLink" href="bis-compare.html">新版：兩套並排比較</a></p></div></header><nav id="bisFlowNav" class="bis-flow-nav" aria-label="BiS 健檢步驟"><button type="button" data-bis-stage="setup" aria-current="step"><span class="flow-step" aria-hidden="true">1</span>選比較目標</button><button type="button" data-bis-stage="gear"><span class="flow-step" aria-hidden="true">2</span>我的裝備與比較</button></nav><p id="bisFlowContext" class="bis-flow-context"></p>
-<section class="flow-setup" aria-labelledby="flowSetup"><h2 class="flow-title" id="flowSetup"><span class="flow-step" aria-hidden="true">1</span>選比較目標 <a class="flow-version" href="https://www.ffxiv.com.tw/web/special/dawntrail/patch_7_3/" target="_blank" rel="noopener noreferrer">繁中服 7.3</a></h2><div class="flow-fields"><label>副本<select id="profileDuty" aria-label="副本" aria-describedby="dutySyncTitle"><option value="" disabled>請選副本</option><option value="ucob">絕巴哈</option><option value="uwu">絕神兵</option><option value="tea">絕亞歷山大</option><option value="dsr">絕龍詩</option><option value="top">絕歐米茄</option><option value="fru">絕伊甸</option><option value="cruiser">中重量級零式</option></select><small class="duty-sync-title" id="dutySyncTitle" aria-live="polite"></small></label><label>職業<span class="gear-job-select"><img class="gear-job-icon" id="profileJobIcon" alt="" width="16" height="16"><select id="profileJob"><optgroup label="坦克"><option value="PLD">騎士</option><option value="WAR">戰士</option><option value="DRK">暗黑騎士</option><option value="GNB">絕槍戰士</option></optgroup><optgroup label="治療"><option value="WHM">白魔法師</option><option value="SCH">學者</option><option value="AST">占星術師</option><option value="SGE">賢者</option></optgroup><optgroup label="近戰"><option value="MNK">武僧</option><option value="DRG">龍騎士</option><option value="NIN">忍者</option><option value="SAM">武士</option><option value="RPR">奪魂者</option><option value="VPR">毒蛇劍士</option></optgroup><optgroup label="物理遠程"><option value="BRD">吟遊詩人</option><option value="MCH">機工士</option><option value="DNC">舞者</option></optgroup><optgroup label="魔法遠程"><option value="BLM">黑魔道士</option><option value="SMN">召喚士</option><option value="RDM">赤魔道士</option><option value="PCT">繪靈法師</option></optgroup></select></span></label><label id="presetField">參考配裝<select id="profilePreset"></select></label></div><div class="cruiser-views" id="cruiserViews" role="group" aria-label="零式配裝階段" hidden><button type="button" data-cruiser-view="bis" aria-controls="cruiserBisView" aria-pressed="true">畢業 BiS</button><button type="button" data-cruiser-view="prog" aria-controls="cruiserProg" aria-pressed="false">開荒配裝</button></div><section class="cruiser-prog cruiser-stage" id="cruiserProg" aria-label="開荒配裝" hidden><div class="cruiser-stage-bar"><label id="cruiserSpeedControl"><select id="cruiserProgSpeed" aria-label="開荒 GCD" title="依原表裝備、魔晶石和食物換算"></select></label><span id="cruiserFixedSpeed" class="cruiser-fixed-speed" hidden></span><button type="button" class="gear-mini" id="previewCruiserProg">試穿開荒裝和畢業裝比較</button><a id="cruiserProgSource" target="_blank" rel="noopener noreferrer">喵叔配裝原表 ↗</a></div><small id="cruiserProgStatus" role="status"></small><div class="cruiser-stage-list" id="cruiserProgList"></div></section><div class="flow-links" id="cruiserBisView"><section id="referenceDetails" aria-labelledby="referenceHeading"><h3 id="referenceHeading">參考配裝</h3><div class="cruiser-stage-bar reference-meta"><span id="cruiserBisSpeed" class="cruiser-fixed-speed" hidden></span><div class="reference-actions"><button type="button" id="applyTeaPreset">設為參考</button><small id="referenceApplyStatus" role="status"></small></div><a id="cruiserBisSource" target="_blank" rel="noopener noreferrer" hidden>喵叔配裝原表 ↗</a></div><div id="referenceList"></div></section></div></section>
-<details id="buildShelf" class="gearbox build-shelf"><summary>我的配裝</summary><div class="build-fields"><label class="visually-hidden" for="buildName">配裝名稱</label><input id="buildName" maxlength="48" placeholder="這套的名稱"><button type="button" id="saveBuild" title="儲存目前配置" aria-label="儲存目前配置">儲存</button><button type="button" id="restoreBuild" hidden>復原切換</button><button type="button" id="undoDeleteBuild" hidden>復原刪除</button></div><ul id="savedBuildRows"></ul><input id="buildShareValue" readonly hidden aria-label="可複製的分享連結或配裝碼"><form id="buildImport" aria-label="匯入分享配裝"><label class="visually-hidden" for="buildInput">RN 分享連結或配裝碼</label><input id="buildInput" maxlength="6000" placeholder="貼分享連結或配裝碼"><button class="build-icon-btn" type="submit" id="readBuild" title="確認匯入" aria-label="確認匯入並預覽"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.3 3 3 6-6"/></svg></button></form><p id="buildStatus" aria-live="polite"></p></details>
-<div class="gear-tools"><section class="photo-import" aria-labelledby="flowGear"><div class="worn-guide"><div class="worn-guide-head"><h2 class="flow-title" id="flowGear">匯入自己正在穿的裝備</h2><button type="button" class="gear-mini" id="wornImportToggle" aria-controls="wornImportOptions" aria-expanded="false" hidden>重新匯入</button></div><div id="wornImportOptions"><div class="photo-bar" id="wornImportActions"><button type="button" class="photo-primary" id="openGearPhoto" aria-controls="gearPhotoDialog" aria-haspopup="dialog">選擇裝備截圖</button><button type="button" class="add-manual" id="addManualGear">手動選裝</button></div><div class="photo-bar worn-ref-row"><button type="button" id="copyReferenceGear" aria-describedby="copyReferenceContext" title="用目前的參考配裝替換我的裝備，可復原">用參考裝替換我的裝備</button><small id="copyReferenceContext"></small></div></div><div class="photo-bar worn-feedback" id="wornFeedback"><small id="copyReferenceStatus" class="rn-ui-status" role="status"></small><button type="button" id="undoReferenceGear" hidden>復原裝備</button></div><div id="wornTrialCard" tabindex="-1" hidden></div></div><dialog id="gearPhotoDialog" aria-labelledby="gearPhotoHeading"><header class="gear-photo-dialog-head"><h2 id="gearPhotoHeading">截圖辨識</h2><button type="button" class="gear-mini photo-close" id="closeGearPhoto" aria-label="關閉截圖辨識" title="關閉截圖辨識">×</button></header><div class="gear-photo-dialog-body"><div id="photoGuide" class="photo-guide"><div class="photo-guide-example" aria-hidden="true">
+<main class="gearcheck" data-stage="setup" data-geared="no"><header class="gear-intro rn-hub-head"><div class="bis-page-title"><h1>BiS 裝備健檢</h1><p class="rn-hub-sub">從開荒到畢業，幫你找換裝路線、配到目標 GCD，也找得到同步後能用的替代裝。</p><p class="bui-trial bui-trial-entry"><span class="bui-trial-tag">試用</span><a id="bisTrialLink" href="bis-compare.html">新版：配裝比較</a></p></div></header><nav id="bisFlowNav" class="bis-flow-nav" aria-label="BiS 健檢步驟"><button type="button" data-bis-stage="setup" aria-current="step"><span class="flow-step" aria-hidden="true">1</span>選比較目標</button><button type="button" data-bis-stage="gear"><span class="flow-step" aria-hidden="true">2</span>我的裝備與比較</button></nav><p id="bisFlowContext" class="bis-flow-context"></p>
+<section class="flow-setup" aria-labelledby="flowSetup"><h2 class="flow-title" id="flowSetup"><span class="flow-step" aria-hidden="true">1</span>選比較目標 <a class="flow-version" href="https://www.ffxiv.com.tw/web/special/dawntrail/patch_7_3/" target="_blank" rel="noopener noreferrer">繁中服 7.3</a></h2><div class="flow-fields"><label>副本<select id="profileDuty" aria-label="副本" aria-describedby="dutySyncTitle"><option value="" disabled>請選副本</option><option value="ucob">絕巴哈</option><option value="uwu">絕神兵</option><option value="tea">絕亞歷山大</option><option value="dsr">絕龍詩</option><option value="top">絕歐米茄</option><option value="fru">絕伊甸</option><option value="cruiser">中重量級零式</option></select><small class="duty-sync-title" id="dutySyncTitle" aria-live="polite"></small></label><label>職業<span class="gear-job-select"><img class="gear-job-icon" id="profileJobIcon" alt="" width="16" height="16"><select id="profileJob"><optgroup label="坦克"><option value="PLD">騎士</option><option value="WAR">戰士</option><option value="DRK">暗黑騎士</option><option value="GNB">絕槍戰士</option></optgroup><optgroup label="治療"><option value="WHM">白魔法師</option><option value="SCH">學者</option><option value="AST">占星術師</option><option value="SGE">賢者</option></optgroup><optgroup label="近戰"><option value="MNK">武僧</option><option value="DRG">龍騎士</option><option value="NIN">忍者</option><option value="SAM">武士</option><option value="RPR">奪魂者</option><option value="VPR">毒蛇劍士</option></optgroup><optgroup label="物理遠程"><option value="BRD">吟遊詩人</option><option value="MCH">機工士</option><option value="DNC">舞者</option></optgroup><optgroup label="魔法遠程"><option value="BLM">黑魔道士</option><option value="SMN">召喚士</option><option value="RDM">赤魔道士</option><option value="PCT">繪靈法師</option></optgroup></select></span></label><label id="presetField">BiS 推薦配裝<select id="profilePreset"></select></label></div><div class="cruiser-views" id="cruiserViews" role="group" aria-label="零式配裝階段" hidden><button type="button" data-cruiser-view="bis" aria-controls="cruiserBisView" aria-pressed="true">畢業 BiS</button><button type="button" data-cruiser-view="prog" aria-controls="cruiserProg" aria-pressed="false">開荒配裝</button></div><section class="cruiser-prog cruiser-stage" id="cruiserProg" aria-label="開荒配裝" hidden><div class="cruiser-stage-bar"><label id="cruiserSpeedControl"><select id="cruiserProgSpeed" aria-label="開荒 GCD" title="依原表裝備、魔晶石和食物換算"></select></label><span id="cruiserFixedSpeed" class="cruiser-fixed-speed" hidden></span><button type="button" class="gear-mini" id="previewCruiserProg">試穿開荒裝和畢業裝比較</button><a id="cruiserProgSource" target="_blank" rel="noopener noreferrer">喵叔配裝原表 ↗</a></div><small id="cruiserProgStatus" role="status"></small><div class="cruiser-stage-list" id="cruiserProgList"></div></section><div class="flow-links" id="cruiserBisView"><section id="referenceDetails" aria-labelledby="referenceHeading"><h3 id="referenceHeading">參考配裝</h3><div class="cruiser-stage-bar reference-meta"><span id="cruiserBisSpeed" class="cruiser-fixed-speed" hidden></span><div class="reference-actions"><button type="button" id="applyTeaPreset">設為參考</button><small id="referenceApplyStatus" role="status"></small></div><a id="cruiserBisSource" target="_blank" rel="noopener noreferrer" hidden>喵叔配裝原表 ↗</a></div><div id="referenceList"></div></section></div><div class="flow-next" id="setupNext"><button type="button" class="photo-primary flow-next-btn" data-bis-stage="gear">下一步：放入我的裝備 →</button></div></section>
+<details id="buildShelf" class="gearbox build-shelf"><summary>已存的配裝 <small class="local-only">只存在這台裝置</small></summary><div class="build-fields"><label class="visually-hidden" for="buildName">配裝名稱</label><input id="buildName" maxlength="48" placeholder="這套的名稱"><button type="button" id="saveBuild" title="儲存目前配置" aria-label="儲存目前配置">儲存</button><button type="button" id="restoreBuild" hidden>復原切換</button><button type="button" id="undoDeleteBuild" hidden>復原刪除</button></div><ul id="savedBuildRows"></ul><input id="buildShareValue" readonly hidden aria-label="可複製的分享連結或配裝碼"><form id="buildImport" aria-label="匯入分享配裝"><label class="visually-hidden" for="buildInput">RN 分享連結或配裝碼</label><input id="buildInput" maxlength="6000" placeholder="貼分享連結或配裝碼"><button class="build-icon-btn" type="submit" id="readBuild" title="確認匯入" aria-label="確認匯入並預覽"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.3 3 3 6-6"/></svg></button></form><p id="buildStatus" aria-live="polite"></p></details>
+<div class="gear-tools"><section class="photo-import" aria-labelledby="flowGear"><div class="worn-guide"><div class="worn-guide-head"><h2 class="flow-title" id="flowGear">匯入自己正在穿的裝備</h2><button type="button" class="gear-mini" id="wornImportToggle" aria-controls="wornImportOptions" aria-expanded="false" hidden>重新匯入</button></div><div id="wornImportOptions"><div class="photo-bar" id="wornImportActions"><button type="button" class="photo-primary" id="openGearPhoto" aria-controls="gearPhotoDialog" aria-haspopup="dialog">截圖辨識</button><button type="button" class="add-manual" id="addManualGear">手動選裝</button></div><div class="photo-bar worn-ref-row"><button type="button" id="copyReferenceGear" aria-describedby="copyReferenceContext" title="用目前的參考配裝替換我的裝備，可復原">用參考裝替換我的裝備</button><small id="copyReferenceContext"></small></div></div><div class="photo-bar worn-feedback" id="wornFeedback"><small id="copyReferenceStatus" class="rn-ui-status" role="status"></small><button type="button" id="undoReferenceGear" hidden>復原裝備</button></div><div id="wornTrialCard" tabindex="-1" hidden></div></div><dialog id="gearPhotoDialog" aria-labelledby="gearPhotoHeading"><header class="gear-photo-dialog-head"><h2 id="gearPhotoHeading">截圖辨識</h2><button type="button" class="gear-mini photo-close" id="closeGearPhoto" aria-label="關閉截圖辨識" title="關閉截圖辨識">×</button></header><div class="gear-photo-dialog-body"><div id="photoGuide" class="photo-guide"><div class="photo-guide-example" aria-hidden="true">
 <figure><svg viewBox="0 0 96 58"><rect class="photo-ex-fill" x="2" y="2" width="92" height="54" rx="5"/><path class="photo-ex-grid" d="M2 44h92M13 14h17m-17 6h11m-11 5h15m57-11h-12m12 6h-9"/><rect class="photo-ex-frame" x="38" y="9" width="30" height="41" rx="2"/><path class="photo-ex-slots" d="M43 15v28m20-28v28"/></svg><figcaption>完整截圖</figcaption></figure>
 <span class="photo-guide-arrow">→</span>
 <figure><svg viewBox="0 0 96 58"><rect class="photo-ex-fill" x="25" y="2" width="46" height="54" rx="5"/><path class="photo-ex-slots" d="M33 10v38m30-38v38"/><g class="photo-ex-fill"><circle cx="48" cy="18" r="4"/><path d="M43 26h10l4 11-5-3-1 12h-6l-1-12-5 3z"/></g><path class="photo-ex-check" d="m67 12 4 4 8-9"/></svg><figcaption>自動裁切辨識</figcaption></figure></div>
@@ -1105,6 +1127,8 @@ function priorRaidDuty(){
 const linkedDuty=supportedDuty(urlArgs.get('duty'))?urlArgs.get('duty'):priorRaidDuty();
 const initialDuty=linkedDuty||pagePref('lastDuty');
 let needsDuty=!supportedDuty(initialDuty),dutyKey=needsDuty?'tea':initialDuty;
+// A duty that arrives by link (?duty=, a raid note) is the one to reopen next time.
+if(linkedDuty)savePagePref('lastDuty',linkedDuty);
 const dutyInfo=(...a)=>pageCtx().dutyInfo(...a);
 const dutyCap=(...a)=>pageCtx().dutyCap(...a);
 const dutyLabel=()=>dutyInfo()[0];
@@ -1628,10 +1652,16 @@ let cruiserView=urlArgs.get('view')==='prog'?'prog':'bis';
  // 'source' follows the reference set; 'none' and a food id apply to both sides of the comparison.
  // Food is remembered per duty and job; never chosen means the source sheet's food (or RN's default).
  const mealPrefKey=(d=dutyKey,j=gearJob)=>'meal:'+profileBucket(d,j);
- function savedMealChoice(){const v=pagePref(mealPrefKey());if(v==='none'||v==='source'||rnFoodData.foods[v])return v;return dutyKey==='cruiser'&&pagePref('cruiserMeal')==='off'?'none':'source';}
+ // 套用食物 is a switch of its own: off keeps the chosen food for when it is switched back on. An old saved 'none'
+ // (the former 不吃食物 option) reads as the switch off with the source sheet's food chosen.
+ const mealOffKey=(d=dutyKey,j=gearJob)=>'mealOff:'+profileBucket(d,j);
+ function savedMealChoice(){const v=pagePref(mealPrefKey());if(v==='source'||rnFoodData.foods[v])return v;return 'source';}
+ function savedMealOff(){if(pagePref(mealPrefKey())==='none')return true;const o=pagePref(mealOffKey());if(o==='1'||o==='0')return o==='1';return dutyKey==='cruiser'&&pagePref('cruiserMeal')==='off';}
  let statRateView=pagePref('rateView')==='1';
- let mealChoice=savedMealChoice(),mealChoiceBucket=profileBucket();
- function syncMealChoice(){const b=profileBucket();if(b!==mealChoiceBucket){mealChoiceBucket=b;mealChoice=savedMealChoice();}return mealChoice;}
+ let mealChoice=savedMealChoice(),mealOff=savedMealOff(),mealChoiceBucket=profileBucket();
+ // 'none' while 套用食物 is off, else the chosen food ('source' or a food id).
+ function syncMealChoice(){const b=profileBucket();if(b!==mealChoiceBucket){mealChoiceBucket=b;mealChoice=savedMealChoice();mealOff=savedMealOff();}return mealOff?'none':mealChoice;}
+ function setMealOff(off){syncMealChoice();mealOff=!!off;savePagePref(mealOffKey(),off?'1':'0');if(pagePref(mealPrefKey())==='none')savePagePref(mealPrefKey(),mealChoice);}
  function cruiserMeal(...a){return core.cruiserMeal(...a)}
  function presetSourceMeal(...a){return pageCtx().presetSourceMeal(...a)}
  function dutyDefaultMeal(...a){return pageCtx().dutyDefaultMeal(...a)}
@@ -1669,7 +1699,7 @@ let cruiserView=urlArgs.get('view')==='prog'?'prog':'bis';
  }
  function mealControl(meal){
   const info=referenceMealInfo();
-  if(!meal)return '<p class="cruiser-meal-control"><small>不計食物：我的裝備和參考都只算裝備。換食物在 GCD 目標旁的「食物」。</small></p>';
+  if(!meal)return '<p class="cruiser-meal-control"><small>沒有套用食物：我的裝備和參考都只算裝備。開關在 GCD 目標旁的「套用食物」。</small></p>';
   const from=chosenMeal()?'你選的':info?.origin==='default'?'RN 預設':'原表';
   return '<p class="cruiser-meal-control"><small>計入食物：'+esc(mealOptionLabel(meal))+'（'+from+'，我的裝備和參考同一餐）。換食物在 GCD 目標旁的「食物」。</small></p>';
  }
@@ -1677,7 +1707,7 @@ let cruiserView=urlArgs.get('view')==='prog'?'prog':'bis';
   const info=referenceMealInfo(),own=info&&mealSig(info.meal);
   const tops=[...topMealsBySig().entries()].filter(([sig])=>sig!==own).map(([,m])=>m);
   const auto=info?mealOptionLabel(info.meal)+'（'+(info.origin==='default'?'RN 預設':'原表')+'）':'不吃食物（沒有食物資料）';
-  return '<option value="source">'+esc(auto)+'</option><option value="none">不吃食物</option>'+(tops.length?'<optgroup label="改吃">'+
+  return '<option value="source">'+esc(auto)+'</option>'+(tops.length?'<optgroup label="改吃">'+
    tops.map(m=>'<option value="'+m.id+'">'+esc(mealOptionLabel(m))+'</option>').join('')+'</optgroup>':'');
  }
  function mealHintText(){
@@ -1690,9 +1720,10 @@ let cruiserView=urlArgs.get('view')==='prog'?'prog':'bis';
  }
  // Food sits next to the target GCD (it changes the GCD); options are stat pairs only.
  function mealPickerHTML(locked=false){
-  const pick=chosenMeal(),value=pick?String(pick.id):syncMealChoice()==='none'?'none':'source';
-  const html=mealOptionsHTML().replace(/<option value="([^"]*)"/g,(m,v)=>v===value?m+' selected':m);
-  return '<label class="total-meal"><span>食物</span><select id="gcdMeal" aria-label="食物" title="'+esc(mealHintText())+'"'+(locked?' disabled':'')+'>'+html+'</select></label>';
+  syncMealChoice();const m=mealChoice==='source'?null:foodById(mealChoice),value=m&&topMealsBySig().get(mealSig(m))?.id===m.id?String(m.id):'source';
+  const html=mealOptionsHTML().replace(/<option value="([^"]*)"/g,(x,v)=>v===value?x+' selected':x);
+  return '<span class="total-meal'+(mealOff?' off':'')+'"><label for="gcdMeal">食物</label><select id="gcdMeal" title="'+esc(mealHintText())+'"'+(locked||mealOff?' disabled':'')+'>'+html+'</select>'+
+   '<button type="button" class="meal-switch" role="switch" aria-checked="'+!mealOff+'" data-meal-switch'+(locked?' disabled':'')+'><span class="sw" aria-hidden="true"></span>套用食物 <b>'+(mealOff?'關':'開')+'</b></button></span>';
  }
  function drawMealControl(){}
 function cruiserReferenceMode(){
@@ -2469,8 +2500,11 @@ function remember({keepReferenceUndo=false}={}){
  if(!keepReferenceUndo&&referenceFillUndo){referenceFillUndo=null;copyGearStatus('');}
  const stored=planForStorage();if(Object.keys(stored.pieces).length)forgetClearUndo();
  if(sampleMode)return;
- try{localStorage.setItem(trackerKey(),JSON.stringify(stored));persistOK=true}catch{persistOK=false}
+ try{localStorage.setItem(trackerKey(),JSON.stringify(withGcdTarget(stored)));persistOK=true}catch{persistOK=false}
 }
+// The target GCD is stored beside my gear as an optional "gcd" ("2.42"); a save without it keeps the reference target.
+function withGcdTarget(p){const out={...p};delete out.gcd;if(gcdOverride)out.gcd=gcdOverride;return out}
+function storedGcdTarget(p){return typeof p?.gcd==='string'&&/^[12]\.\d\d$/.test(p.gcd)?p.gcd:''}
 function statusId(g){return JSON.stringify([g.id,g.n,g.il,g.v,g.custom])}
 // Crit / direct hit chance from a synced panel value, using the duty's sync level.
 // Results are in tenths of a percent (259 -> 25.9%).
@@ -2669,7 +2703,7 @@ function beginSwapTrial(id,easy=false,more=false,explicitPick=null){
   document.querySelector('[data-swap-jump]')?.focus({preventScroll:true});
   return;
  }
- if(!swapTrial)swapTrial={slot:k,before:JSON.parse(JSON.stringify(row)),panel:{...plan.panel},choices:options,estimate:pick};
+ if(!swapTrial)swapTrial={slot:k,before:JSON.parse(JSON.stringify(row)),panel:{...plan.panel},choices:options,estimate:pick,tab:shownSideTab()};
  else swapTrial.estimate=pick;
  gearSideTab='detail';plan.pieces[k]={gear:pick.g,choice:'',melds:[...pick.melds]};plan.panel={};
  drawTracker();drawShotFrames();drawPhotoSide();
@@ -2684,7 +2718,7 @@ function endSwapTrial(keep,{redraw=true}={}){
  if(!keep){plan.pieces[t.slot]=t.before;plan.panel=t.panel;}
  else recordGearGcdChange(completeGearGcd({...plan.pieces,[t.slot]:t.before}),t.before.gear.id===plan.pieces[t.slot]?.gear.id?'鑲嵌後':'換裝後');
  remember();
- if(redraw){activeSlot=t.slot;gearSideTab=keep||t.estimate?.meldPreview?'detail':'picks';drawTracker();drawShotFrames();drawPhotoSide();document.querySelector('[data-slot="'+t.slot+'"]')?.focus({preventScroll:true});}
+ if(redraw){activeSlot=t.slot;gearSideTab=keep||t.estimate?.meldPreview?'detail':t.tab||'picks';drawTracker();drawShotFrames();drawPhotoSide();document.querySelector('[data-slot="'+t.slot+'"]')?.focus({preventScroll:true});}
 }
 function swapPreviewBanner(){
  return '<div class="swap-summary"><b>'+esc(swapTrial.slot)+'試穿中</b> <button type="button" data-swap-jump>看比較</button> <button type="button" data-swap-undo>還原</button></div>';
@@ -2692,7 +2726,7 @@ function swapPreviewBanner(){
 function inlineTrialChanges(active){
  const t=gcdTrial;
  if(!t?.path.length)return '';
-  return '<section class="trial-changes" aria-label="整組調整"><b>整組調整・'+t.path.length+' 個部位</b>'+(t.alternate?'<button type="button" class="gear-mini" data-savage-alternate>'+(t.showingEmpty?'改用新裝安全孔':'改用其他空孔')+'</button>':'')+'<ul class="change-checklist">'+t.path.map(edit=>{
+  return '<section class="trial-changes" aria-label="整組調整"><b>各部位改法</b>'+(t.alternate?'<button type="button" class="gear-mini" data-savage-alternate>'+(t.showingEmpty?'改用新裝安全孔':'改用其他空孔')+'</button>':'')+'<ul class="change-checklist">'+t.path.map(edit=>{
   const a=plan.pieces[edit.k],b=t.pieces[edit.k];
   if(!a||!b)return '';
   const gear=a.gear.id!==b.gear.id;
@@ -2725,7 +2759,7 @@ function swapPreviewHTML(k,gcd=false){
  const multi=gcd&&gcdTrial.path.length>1,now=!gcd&&dutyKey==='cruiser'?completeGearGcd():null;
   const adjust=now!==null&&now!==replacementTargetGcd()?'<button type="button" class="gear-mini" data-swap-fit>試算配速</button><small class="swap-fit-note" role="status"></small>':'';
   const statTable=table+([oldMeld,newMeld].some(hasMeldBreakdown)?meldBreakdownKey():'');
-  return '<div class="swap-inline" aria-label="試穿前後比較"><div class="swap-inline-toolbar"><h3 class="swap-inline-item">'+pair+itemInfoLink(next.gear)+'</h3><div class="swap-actions">'+adjust+confirmations+'</div></div>'+
+  return '<div class="swap-inline" aria-label="試穿前後比較"><div class="swap-inline-toolbar"><h3 class="swap-inline-item">'+(multi?'<span class="trial-item-name"><b>試穿整組配速・'+gcdTrial.path.length+' 個部位</b></span>':pair+itemInfoLink(next.gear))+'</h3><div class="swap-actions">'+adjust+confirmations+'</div></div>'+
    (multi?inlineTrialChanges(k):(meldChanges||gems)+(gcd?(gcdTrial.alternate?inlineTrialChanges(k):savageChoicesHTML(gcdTrial)):''))+
    (multi?'<details class="trial-numbers"><summary>查看這個部位的同步數值</summary>'+statTable+'</details>':statTable)+'</div>';
 }
@@ -3013,7 +3047,7 @@ function outputBadge(complete,current,reference,before){
   return '<div class="total-metric gear-output" title="'+caption+'"><span>'+name+'</span><output class="'+(d<-.005?'total-lack':'total-met')+'">'+ratio.toFixed(2)+'%</output><span class="metric-context">'+movement+'</span></div>';
  }
 
-let gcdOverride='';
+let gcdOverride=storedGcdTarget(plan);
 function findGcdFit(...a){return pageCtx().findGcdFit(...a)}
 let gcdTrial=null,gcdOffer=null;
 function gcdPlanKey(){return JSON.stringify([dutyKey,gearJob,gcdOverride,goalMode,activeCruiserMeal()?.id||0,plan.pieces]);}
@@ -3053,7 +3087,8 @@ function routeSig(...a){return core.routeSig(...a)}
 // routeDrain runs it to the end in one go (tests, already-cached data).
 function routeDrain(...a){return core.routeDrain(...a)}
 // Long searches run in 40 ms slices. The next slice is queued with a MessageChannel message, not setTimeout(…,0):
-// a hidden tab delays chained timers to about one per second, which made a 1 s route take 7–12 s there.
+// a hidden tab delays chained timers to about one a second, which made a ~1 s route take 4–12 s there.
+// Without MessageChannel (node vm tests) it uses setTimeout.
 const nextTask=(()=>{let c=null;const q=[];return f=>{if(typeof MessageChannel!=='function')return setTimeout(f,0);if(!c){c=new MessageChannel();c.port1.onmessage=()=>q.shift()?.()}q.push(f);c.port2.postMessage(0)}})();
 function routeRun(gen,isStale=()=>false){
  return new Promise((resolve,reject)=>{
@@ -3270,7 +3305,7 @@ function routeCardHTML(r,name='',canApply=true){
  if(!r.steps.length)return head+'<p>'+(met?'目前配法已是這個速度下單擊最高的。':'不用改。')+'</p>';
  const note=r.metrics.gcd<r.start.gcd?'<p class="hint">加'+esc(labels.s)+'，單擊傷害本來就會下降；這是目標速度下單擊最高的配法。</p>':'';
  return head+note+'<h3>照順序做</h3><ol class="route-steps">'+r.steps.map((s,i)=>routeStepHTML(s,i,r.start)).join('')+'</ol>'+
-  (canApply&&r.reached?'<div class="route-actions"><button type="button" class="route-primary" data-route-apply>套用到我的裝備</button><button type="button" class="gear-mini" data-route-trial>逐步試穿</button></div>':'')+
+  (canApply&&r.reached?'<div class="route-actions"><button type="button" class="route-primary" data-route-apply>套用到我的裝備</button><button type="button" class="gear-mini" data-route-trial>'+(new Set(r.steps.map(s=>s.k)).size>1?'試穿整組':'先試穿')+'</button></div>':'')+
   '<p class="hint">只改本站配裝，不改遊戲。'+window.BisUI.withTip('單擊怎麼算',{h:'單擊傷害',lines:[{t:'同一招的期望值'},{dir:'note',t:'不含出手變快的收益'}]},{as:'button',cls:'bui-num'})+'</p>';
 }
 let routeDrawTicket=0;
@@ -3353,6 +3388,7 @@ function beginGcdTrial(k=''){
  const t=gcdTrial||gcdOffer;
  if(swapTrial||!t||t.key!==gcdPlanKey())return;
  const edit=t.path.find(x=>x.k===k)||t.path[0];if(!edit)return;
+ if(!gcdTrial)gcdReturnTab=shownSideTab();
  gcdTrial=t;activeSlot=edit.k;gearSideTab='detail';drawTracker();
  const box=document.querySelector('#gearSide .swap-inline');
  if(box){
@@ -3363,7 +3399,7 @@ function beginGcdTrial(k=''){
 }
 function finishGcdTrial(apply){
  const t=gcdTrial;if(!t)return;
-  gcdTrial=null;if(t.loot)gcdOffer=null;else if(!apply)gearSideTab='picks';
+  gcdTrial=null;if(t.loot)gcdOffer=null;else if(!apply)gearSideTab=gcdReturnTab||'picks';
  if(apply&&t.key===gcdPlanKey()&&!swapTrial){
   const previous=completeGearGcd(),changedGear=t.path.some(e=>e.gear.id!==plan.pieces[e.k]?.gear.id);
   plan.pieces=t.pieces;plan.panel={};recordGearGcdChange(previous,changedGear?'換裝後':'鑲嵌後');remember();
@@ -3722,7 +3758,9 @@ function emptySlotOptionsHTML(k){
  return '<details open class="gear-upgrades empty-slot-options"><summary>這格穿什麼？</summary>'+upgradeFilterUI()+
  (!top.length?'<p class="hint">所選來源沒有合適的裝備，可換個來源或直接搜尋。</p>':(top.some(o=>o.gcd!==null)&&slotOrder.some(s=>s!==k&&!slotGear(s))?'<small class="hint">GCD 以參考裝補算空格。</small>':'')+'<ol>'+top.map(render).join('')+'</ol>'+moreGearChoicesHTML(more,render))+'</details>';
 }
-let gearSideTab='';
+let gearSideTab='',gcdReturnTab='';
+// The side tab on screen now; a cancelled trial returns to it.
+function shownSideTab(){return gearSideTab||(slotGear(activeSlot)?'detail':'picks')}
 const gearSideLabels={detail:'詳情',picks:'推薦',search:'搜尋'};
 function gearSideTabsHTML(active,trial,hasGear){
  return '<div class="gear-side-tabs" role="tablist" aria-label="裝備面板">'+Object.entries(gearSideLabels).map(([tab,label])=>{
@@ -3830,7 +3868,7 @@ function drawTracker(){
   const toggle=document.querySelector('#wornImportToggle');
   toggle.hidden=!filled;toggle.setAttribute('aria-expanded',String(filled&&wornImportOpen));
   toggle.textContent=wornImportOpen?'收起':'重新匯入';
-  document.querySelector('#flowGear').textContent=filled?(wornImportOpen?'已放入裝備 '+count+'／'+slotOrder.length:'裝備匯入'):'匯入自己正在穿的裝備';
+  document.querySelector('#flowGear').textContent=filled?(wornImportOpen?'重新匯入裝備（目前 '+count+'／'+slotOrder.length+' 件）':'已放入我的裝備 '+count+'／'+slotOrder.length+' 件'):'匯入自己正在穿的裝備';
   guide.classList.toggle('is-compact',filled&&!wornImportOpen);
   card.hidden=!trying;imports.hidden=trying||filled&&!wornImportOpen;document.querySelector('#wornFeedback').hidden=trying;
  if(!trying){card.innerHTML='';return;}
@@ -3872,7 +3910,7 @@ function mountTracker(){
    drawTracker();document.querySelector('[data-upgrade-source="'+key+'"]')?.focus({preventScroll:true});return;
   }
   if(t.matches('[data-priority],[data-relic-stat]')){refreshRelic(e);return}
-  if(t.id==='gcdTarget'){gcdOverride=t.value;drawTracker();document.querySelector('#gcdTarget')?.focus({preventScroll:true});return}
+  if(t.id==='gcdTarget'){gcdOverride=t.value;remember({keepReferenceUndo:true});drawTracker();document.querySelector('#gcdTarget')?.focus({preventScroll:true});return}
   if(t.id==='gcdMeal'){syncMealChoice();mealChoice=t.value;savePagePref(mealPrefKey(),mealChoice);gcdTrial=null;slotMeldDraft=null;lastGearGcdChange=null;drawTracker();document.querySelector('#gcdMeal')?.focus({preventScroll:true});return}
   if(t.dataset.gearNativeFilter){
    const key=t.dataset.gearNativeFilter;
@@ -3885,6 +3923,8 @@ function mountTracker(){
   remember();drawTracker();
  });
  root.addEventListener('click',e=>{
+  const ms=e.target.closest('[data-meal-switch]');
+  if(ms){if(ms.disabled)return;setMealOff(!mealOff);gcdTrial=null;slotMeldDraft=null;lastGearGcdChange=null;drawTracker();document.querySelector('[data-meal-switch]')?.focus({preventScroll:true});return}
    const t=e.target.closest('button');if(!t)return;
     if(t.dataset.compareDrawer){openCompareDrawer(t.dataset.compareDrawer);return;}
     if(t.hasAttribute('data-stat-rate')){const col=t.closest('th')?.cellIndex;statRateView=!statRateView;savePagePref('rateView',statRateView?'1':'0');hideStatTip();drawTotals();root.querySelectorAll('.totals-table thead th')[col]?.querySelector('[data-stat-rate]')?.focus({preventScroll:true});return;}
@@ -4793,7 +4833,10 @@ function shotStatusText(f,options){
  const reason={'duplicate':'另一格已戴這枚唯一戒指','same-art':'同圖示有不同裝備，請核對','fragile':'低清畫面，請手動確認','level-conflict':'已排除不可能湊到截圖裝等的裝備，請核對圖示','low':'辨識分未達 '+SHOT_SCORE_AUTO,'keep':'已有裝備，不自動覆寫','near':'圖示不夠明確，請核對','no-icon':'裝等符合，圖示讀不到','ready':'待你確認'}[gate.kind]||'待你確認';
  let range='';
  if(w&&w.steps===1)range=w.lo===w.hi?'此部位推算 i'+w.lo:'此部位推算 i'+w.lo+'–'+w.hi;
- else if(w&&w.lo>=700)range='整裝至少 i'+w.lo;
+ // w.lo is this slot's floor when every other unchecked slot is at its highest level, not the set's level:
+ // say whose floor it is and which average it comes from (bis-compare-photo.js words it the same way).
+ // At the slot's ceiling every remaining slot must be maxed, which usually means a checked slot holds the wrong piece.
+ else if(w&&w.lo>=700)range='這格至少 i'+w.lo+' 才湊得到截圖平均 i'+shotState.level+(w.steps>1&&w.lo>=shotSlotCeiling(f.slot)?'；已核對的格子可能有選錯':'');
  const refine=!urlArgs.has('ocrMask')?'':f.refinedPicks?(f.refineClose?'前兩名很接近，請對照截圖':''):shotRefinePending(f)?'正在細比圖示…':'圖示細比沒完成，先照初步排序，不顯示分數';
  return '<div class="photo-score-note"><span>'+(f.duplicateRing&&gate.kind!=='duplicate'?'兩格辨識到同一枚唯一戒指，請核對':reason)+'</span>'+(range?'<b>'+range+'</b>':'')+(refine?'<span>'+refine+'</span>':'')+'</div>';
 }
@@ -5240,7 +5283,7 @@ let shotLoad=0;
 function updatePhotoDialogButton(){
  const b=document.querySelector('#openGearPhoto'),total=Object.keys(shotState.frames||{}).length,pending=pendingShotFrames().length;
  if(!b)return;
- b.textContent=pending?'續看辨識（待確認 '+pending+'）':total?'查看辨識結果':shotState.original?'續看截圖':'上傳裝備截圖';
+ b.textContent=pending?'續看辨識（待確認 '+pending+'）':total?'查看辨識結果':shotState.original?'續看截圖':'截圖辨識';
  const loaded=!!shotState.original;
  document.querySelector('#photoGuide').hidden=loaded;
  document.querySelector('#photoLocal').hidden=loaded;
@@ -5358,7 +5401,7 @@ function defaultBuildName(rows=savedBuilds()){
 }
 function refreshDefaultBuildName(rows){
  const input=document.querySelector('#buildName');if(!input)return;
- const next=defaultBuildName(rows);
+ const next=needsDuty?'':defaultBuildName(rows);
  if(!input.value.trim()||input.value===input.dataset.suggestedName)input.value=next;
  input.dataset.suggestedName=next;
 }
@@ -5405,8 +5448,8 @@ function manageBuildClick(btn){
 function useBuild(b,preview){
  cruiserProgPreview=false;
  const draft=hydrateBuild(b);if(!draft){sayBuild('這套配裝有未支援的物品或配點，沒有載入。');return false}
- const before={job:gearJob,duty:dutyKey,goal:goalMode,gcd:gcdOverride,ref:playerReference(),plan:JSON.parse(JSON.stringify(!sampleMode&&!swapTrial?plan:openPlan()))};
- switchContext(b.d,b.j);
+ const before={job:gearJob,duty:dutyKey,dutyChosen:!needsDuty,goal:goalMode,gcd:gcdOverride,ref:playerReference(),plan:JSON.parse(JSON.stringify(!sampleMode&&!swapTrial?plan:openPlan()))};
+ switchContext(b.d,b.j);if(supportedDuty(b.d))savePagePref('lastDuty',b.d);
  resetReferenceActions();openedBuildBackup=before;swapTrial=null;sampleMode=preview;buildPreviewName=preview?b.n:'';buildPreviewRecord=preview?b:null;
  goalMode=buildGoal(b);if(goalMode==='shared')playerReferences.set(profileBucket(),makePlayerReference(b.base));gcdOverride=b.c;plan=draft;issues=[];activeSlot='武器';
  drawTracker();showGearStage('compare',{scroll:true});drawShotFrames();drawPhotoSide();drawBuildShelf();sayBuild((preview?'分享預覽：':'已開啟：')+b.n);
@@ -5416,7 +5459,7 @@ function restoreBuild(){
  if(!openedBuildBackup)return;
  cruiserProgPreview=false;
  const prior=openedBuildBackup;openedBuildBackup=null;buildPreviewName='';buildPreviewRecord=null;openedBuildId='';
- switchContext(prior.duty,prior.job);
+ switchContext(prior.duty,prior.job);if(prior.dutyChosen)savePagePref('lastDuty',prior.duty);
  resetReferenceActions();pendingReferenceMode=prior.pending||'';plan=prior.plan;goalMode=prior.goal;if(prior.goal==='shared'&&prior.ref)playerReferences.set(profileBucket(),prior.ref);gcdOverride=prior.gcd;sampleMode=false;swapTrial=null;issues=[];
  drawTracker();drawShotFrames();drawPhotoSide();drawBuildShelf();sayBuild('已回到切換前的配裝。');
 }
@@ -5600,7 +5643,7 @@ function switchContext(d,j,{chooseDuty=true}={}){
  resetReferenceActions();gearSideTab='';gearNativeFilters.clear();autoMeldOver=false;autoMeldUndo=null;autoMeldNote='';cruiserProgPreview=false;dutyKey=d;gearJob=j;profile.value=j;dutySelect.value=needsDuty?'':d;updateProfileJobIcon();buildPreviewName='';buildPreviewRecord=null;openedBuildId='';goalMode='author';
  wornImportOpen=false;
  C=allGearFor(j);indexGear();labels.d=mainLabel(j);labels.w=magicJob(j)?'魔攻':'物攻';labels.s=magicJob(j)?'詠速':'技速';refreshCaps(j,d);
- swapTrial=null;gearGroups=jobColumns();slotOrder=jobSlots();activeSlot='武器';sampleMode=false;gcdOverride='';issues=[];plan=openPlan();goalMode=preferredPresetMode();
+ swapTrial=null;gearGroups=jobColumns();slotOrder=jobSlots();activeSlot='武器';sampleMode=false;issues=[];plan=openPlan();gcdOverride=storedGcdTarget(plan);goalMode=preferredPresetMode();
 
  shotLoad++;resetShotJobGate();Object.assign(shotState,{templates:null,ctx:null,original:null,anchors:[],manual:false,frames:{},draft:null,applied:false,active:null,cropped:false});document.querySelector('#photoWork').hidden=true;document.querySelector('#photoManual').hidden=true;drawShotFrames();drawPhotoSide();photoStep();
  document.querySelector('#gearScreenshot').value='';togglePhotoUpload();photoStatus('');drawTracker();drawBuildShelf();

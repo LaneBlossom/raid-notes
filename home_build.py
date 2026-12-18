@@ -27,7 +27,7 @@ CAT = [
             ('EX', '極 永恆女王殲滅戰', [('queen-eternal-ex.html', '空白筆記')]),
             ('EX', '極 澤蓮尼亞殲滅戰', [('zelenia-ex.html', '空白筆記')]),
         ]),
-        ('7.3', 'DAWNTRAIL', [('EX', '極永恆黑暗', [('necronx.html', '時間軸小抄'), ('necronx-blank.html', '空白筆記'), ('necronx-guide.html', '攻略整合')])]),
+        ('7.3', 'DAWNTRAIL', [('EX', '極永恆黑暗', [('necronx-blank.html', '空白筆記'), ('necronx-guide.html', '攻略整合')])]),
     ]),
     ('other', '其他高難', 'OTHER', [
         ('幻巧・繁中 7.3', 'UNREAL', [('幻', '青龍征魂戰', [('seiryu-un.html', '空白筆記')])]),
@@ -58,10 +58,10 @@ def mega(key, zh, en, groups):
     cols = ''
     for gz, ge, items in groups:
         rows = ''.join(f'<li><span class="code">{c}</span><span class="nm">{n}</span><span class="lk">{links(ls)}</span></li>' for c, n, ls in items)
-        cols += f'<div class="col"><div class="colh"><b>{gz}</b><small>{ge}</small></div><ul>{rows}</ul></div>'
+        cols += f'<div class="col"><div class="colh"><b>{gz}</b></div><ul>{rows}</ul></div>'
     return (f'<li class="ni" data-cat="{key}"><button type="button" class="nb" aria-expanded="false" aria-controls="mm-{key}">'
-            f'<span class="nzh">{zh}</span><span class="nen">{en}</span><span class="car" aria-hidden="true"></span></button>'
-            f'<div class="mm" id="mm-{key}" role="region" aria-label="{zh}"><div class="mmi"><div class="mmh"><span class="hud">// {en}</span><b>{zh}</b></div>'
+            f'<span class="nzh">{zh}</span><span class="car" aria-hidden="true"></span></button>'
+            f'<div class="mm" id="mm-{key}" role="region" aria-label="{zh}"><div class="mmi"><div class="mmh"><b>{zh}</b></div>'
             f'<div class="cols">{cols}</div></div></div></li>')
 
 
@@ -70,9 +70,9 @@ def drawer():
     for key, zh, en, groups in CAT:
         inner = ''
         for gz, ge, items in groups:
-            inner += f'<div class="dg"><div class="dgh">{gz}<small>{ge}</small></div>' + ''.join(
+            inner += f'<div class="dg"><div class="dgh">{gz}</div>' + ''.join(
                 f'<div class="dr"><span class="code">{c}</span><span class="nm">{n}</span><span class="lk">{links(ls)}</span></div>' for c, n, ls in items) + '</div>'
-        out += f'<details class="dc {key}"><summary><span class="nzh">{zh}</span><span class="nen">{en}</span></summary>{inner}</details>'
+        out += f'<details class="dc {key}"><summary><span class="nzh">{zh}</span></summary>{inner}</details>'
     return out
 
 
@@ -227,10 +227,10 @@ html = f'''<!doctype html>
 <header class="bar"><div class="bari">
   <a class="logo" href="index.html" aria-label="Raid Notes 首頁"><i aria-hidden="true"></i>RAID NOTES</a>
   <ul class="nav" aria-label="副本分類">{nav}</ul>
-  <button type="button" class="burger" aria-label="開啟副本選單" aria-expanded="false" aria-controls="drawer"><span></span></button>
+  <button type="button" class="burger" aria-label="開啟選單" aria-expanded="false" aria-controls="drawer"><span></span></button>
 </div></header>
 <div class="scrim" aria-hidden="true"></div>
-<nav class="drawer" id="drawer" aria-label="副本選單"><button type="button" class="dclose burger" style="display:grid;position:absolute;top:14px;right:14px" aria-label="關閉選單">✕</button>{drawer()}</nav>
+<nav class="drawer" id="drawer" aria-label="主選單"><button type="button" class="dclose burger" style="display:grid;position:absolute;top:14px;right:14px" aria-label="關閉選單">✕</button>{drawer()}</nav>
 <main>
   <div class="tag">FINAL FANTASY XIV · HIGH-END DUTY NOTES</div>
   <h1>RAID NOTES</h1>

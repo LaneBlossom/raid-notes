@@ -2,7 +2,6 @@
 'use strict';
 const $=s=>document.querySelector(s), el=(tag,t,cls)=>{const n=document.createElement(tag);if(t!=null)n.textContent=t;if(cls)n.className=cls;return n};
 const config=window.RaidNoteShareConfig||{};
-const root=location.hostname==='127.0.0.1'||location.hostname==='localhost'?'http://127.0.0.1:8765':'https://raid-notes-api.laneblossom-dev.workers.dev';
 const current=()=>{try{return JSON.parse(localStorage.getItem('raid-notes-sched')||'null')?.me??null}catch{return null}};
 const returnURL=()=>location.pathname.split('/').pop()+location.search+location.hash;
 const href=(which,id)=>'note-share.html?'+new URLSearchParams({[which]:id});
@@ -10,12 +9,13 @@ const btn=(t,fn,primary=false)=>{const n=el('button',t,primary?'rns-primary':nul
 function say(node,t,error=false){node.textContent=t;node.classList.toggle('rns-error',error);if(node.dataset)delete node.dataset.transient;}
 function flash(t){const n=$('#rnsStatus');if(!n)return;say(n,t);if(n.dataset)n.dataset.transient='';}
 async function api(path,method='GET',body,session=current()){
- const a=session;let r;
+ const a=session;let r;const root=/*rn-api-root*/(()=>{let o='';try{o=localStorage.getItem('raid-notes-api')||''}catch{}const h=location.hostname;return o.replace(/\/+$/,'')||(h===''||h==='localhost'||h.endsWith('.localhost')||h==='[::1]'||/^(127|10)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)?'':'https://raid-notes-api.laneblossom-dev.workers.dev')})();
+ if(!root)throw Object.assign(new Error('本機預覽未連後端，這次沒有做任何變更。'),{status:0});
  try{r=await fetch(root+'/api/'+path,{method,headers:{...(a?.code?{Authorization:'Bearer '+a.code}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',referrerPolicy:'no-referrer'});}
  catch{throw Object.assign(new Error('連不上伺服器，請確認網路後再試。這次沒有做任何變更。'),{status:0});}
  const data=await r.json().catch(()=>null);if(!r.ok||!data)throw Object.assign(new Error(data?.error||(method==='GET'?'暫時無法讀取筆記，請稍後再試。':'這次沒有完成，請稍後再試。')),{status:r.status});return data;
 }
-function authLink(){const e=el('a','到個人設定登入');e.href='me.html#login';return e}
+function authLink(){const e=el('a','登入或建立帳號');e.href='me.html#login';return e}
 function dialog(title,cls=''){
  const d=el('dialog',null,'rns-dialog '+cls), h=el('div',null,'rns-line'), heading=el('h2',title);
  heading.id='rns-h-'+Math.random().toString(36).slice(2);
@@ -115,19 +115,51 @@ function forgetLastNote(a,term){
  if(term.url){if(prev.last===term.url)delete prev.last;if(prev.views)delete prev.views[term.url];}
  try{localStorage.setItem(key,JSON.stringify(prev));}catch{}
 }
-function clearLegacy(key){
- for(const k of Object.keys(localStorage))if(k.startsWith(key))localStorage.removeItem(k);
+/* 一份筆記在這台存的東西（精確鍵名，不用開頭比對：nb<id>- 和頁面前綴不會互相誤刪）。
+   頁面偏好（view、span、mode…）不是筆記內容，不刪。 */
+const NOTE_PARTS=['custom','tpl','mt','setup','role','import-undo'];
+function clearNote(key){
+ for(const part of NOTE_PARTS)localStorage.removeItem(key+part);
  return new Promise((resolve,reject)=>{
+   const fail=()=>reject(new Error('這台的圖片資料目前無法刪除，請再試一次。'));
    const req=indexedDB.open('raid-notes',1);
-   req.onerror=()=>reject(new Error('這台的圖片資料目前無法刪除，請再試一次。'));
+   req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('imgs'))req.result.createObjectStore('imgs')};
+   req.onerror=fail;
    req.onsuccess=()=>{
      const db=req.result;
      if(!db.objectStoreNames.contains('imgs')){db.close();resolve();return;}
-     const t=db.transaction('imgs','readwrite');t.objectStore('imgs').delete(key+'img');
-     t.oncomplete=()=>{db.close();resolve();};t.onerror=t.onabort=()=>{db.close();reject(new Error('這台的圖片資料目前無法刪除，請再試一次。'));};
+     const t=db.transaction('imgs','readwrite'),st=t.objectStore('imgs');st.delete(key+'img');st.delete(key+'img-undo');
+     t.oncomplete=()=>{db.close();resolve();};t.onerror=t.onabort=()=>{db.close();fail();};
    };
  });
 }
+/* 刪除筆記的唯一入口：我的筆記清單、筆記頁的「這份筆記」選單都走這裡。
+   check() 在每個等待之後再呼叫一次，帳號或內容剛變時就停下來。 */
+async function deleteNote(key,check=()=>{}){
+ if(!/^[a-z0-9]{2,40}-$/.test(key||''))throw Error('找不到這份筆記，沒有刪除。');
+ if(document.getElementById('edit-btn')?.getAttribute('aria-pressed')==='true')throw Error('請先結束編輯，再刪除筆記。');
+ const owner=noteOwner(),account=current(),uid=account?.id;
+ check();
+ if(owner){
+   if(!account?.code||uid!==owner)throw Error('這台綁定的帳號和目前登入的不同，請重新整理再試。');
+   const mk='rn-note-sync:'+uid+':'+key,known=getMeta(mk);
+   let remote;
+   try{remote=await api('personal-notes/'+key,'GET',undefined,account)}catch(e){if(e.status!==404)throw e}
+   check();
+   if(remote?.payload){
+     if(!known||known.rev!==remote.rev)throw Error('其他裝置的筆記可能有更新。請先在筆記頁同步確認，再回來刪除。');
+     const res=await api('personal-notes/'+key,'PUT',{base:known.rev,payload:null},account);
+     check();localStorage.setItem(mk,JSON.stringify({rev:res.rev,hash:'74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b'}));
+   }else if(!remote){
+     await api('personal-notes/'+key,'PUT',{base:0,payload:null},account);
+     check();
+   }
+ }
+ await clearNote(key);localStorage.removeItem(deviceNameKey(key));
+ window.RNNote?.forget(key);
+ dispatchEvent(new Event('rn-notes-changed'));
+}
+window.RaidNoteDelete=deleteNote;
 function makeDeviceRow(data){
  const {key,url,title,duty,meta}=data,owner=noteOwner(),account=current(),uid=account?.id;
  const nameKey=deviceNameKey(key),custom=()=>readSetting(key+'custom');
@@ -136,25 +168,8 @@ function makeDeviceRow(data){
    if(noteOwner()!==owner||(owner&&(current()?.id!==uid||current()?.code!==account?.code))||custom()!==baseContent)throw Error('這份筆記或帳號剛有變更，請重新整理再試。');
  };
  const row=noteItem({title:readSetting(nameKey)||title,duty,meta,url,origin:owner?'':'僅此裝置',
-   rename:async title=>{validate();localStorage.setItem(nameKey,title);return title;},
-   remove:async()=>{
-     validate();
-     if(owner){
-       const mk='rn-note-sync:'+uid+':'+key,known=getMeta(mk);
-       let remote;
-       try{remote=await api('personal-notes/'+key,'GET',undefined,account)}catch(e){if(e.status!==404)throw e}
-       validate();
-       if(remote?.payload){
-         if(!known||known.rev!==remote.rev)throw Error('其他裝置的筆記可能有更新。請先在筆記頁同步確認，再回來刪除。');
-         const res=await api('personal-notes/'+key,'PUT',{base:known.rev,payload:null},account);
-         validate();localStorage.setItem(mk,JSON.stringify({rev:res.rev,hash:'74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b'}));
-       }else if(!remote){
-         await api('personal-notes/'+key,'PUT',{base:0,payload:null},account);
-         validate();
-       }
-     }
-     await clearLegacy(key);localStorage.removeItem(nameKey);forgetLastNote(current(),{url:cleanUrl});
-   },
+   rename:async title=>{validate();if(window.RNNote?.idOf(key))return window.RNNote.rename(key,title);localStorage.setItem(nameKey,title);return title;},
+   remove:async()=>{await deleteNote(key,validate);forgetLastNote(current(),{url:cleanUrl});},
    deletion:owner?'將刪除這份時間軸原稿。若已同步，其他裝置的副本也會在下次同步時移除；已分享出去的版本不受影響。':'將刪除這台裝置上的筆記與圖片。已分享出去的版本不受影響。'
  });row.setAttribute('data-rn-device-note','');return row;
 }
@@ -210,28 +225,37 @@ async function shrinkImage(url,budget=IMG.perImage,env=browserImages){
 window.RaidNoteImage={IMG,shrinkImage,browserImages,imageBudget,fitSize,dataBytes,_reset(){webpOK=undefined}};
 async function compose(){
  const d=dialog('分享連結'),stat=el('p',null,'rns-status');stat.setAttribute('role','status');d.append(stat);d.showModal();if(config.demo)dispatchEvent(new Event('rn-share-dialog'));
- const a=config.demo?null:current();if(!config.demo&&!a?.code){say(stat,'先登入並在個人設定填好遊戲 ID，才會有正確的作者署名。');d.append(authLink());return;}
+ const a=config.demo?null:current();if(!config.demo&&!a?.code){say(stat,'分享前先登入或建立帳號，作者欄才會顯示你的遊戲 ID。');d.append(authLink());return;}
  let profile;try{profile=config.demo?{author:'示範作者'}:await api('note-shares/profile')}catch(e){say(stat,e.message,true);return;}
  if(!profile.author){say(stat,'先在個人設定填好遊戲 ID，才會有正確的作者署名。');d.append(authLink());return;}
  let rows;try{rows=await window.RaidNoteSnapshot()}catch{say(stat,'無法讀取這份時間軸，請重新整理。',true);return;}
  if(!d.open)return;
  const form=el('form'),label=el('label','筆記名稱'),title=el('input'),info=el('p','作者：'+profile.author+'（來自個人設定，發布後固定）','rns-muted'), check=el('label',null,'rns-check'), photos=el('input'),note=el('p','知道連結的人都能看。私人筆記文字不會分享；勾選的圖片會隨這份快照發出。','rns-muted');
- title.maxLength=100;title.required=true;title.value=document.title.split('｜')[0].trim().slice(0,100);label.append(title);
+ title.maxLength=100;title.required=true;title.value=(window.RNNote?.cur?RNNote.title():document.title.split('｜')[0].trim()).slice(0,100);label.append(title);
  const count=rows.reduce((n,r)=>n+r.images.length,0);
  photos.type='checkbox';photos.checked=true;photos.disabled=!count;check.append(photos,document.createTextNode('帶上目前筆記的圖片'+(count?'（'+count+' 張）':'（目前沒有圖片）')));
- const preview=el('details');preview.append(el('summary','預覽對方會看到的內容'));
- const paint=()=>{const old=preview.querySelector('.rns-timeline');old?.remove();preview.append(renderRows(rows.map(r=>({...r,images:photos.checked?r.images:[]}))))};photos.onchange=()=>{if(preview.open)paint()};preview.ontoggle=()=>{if(preview.open)paint()};
+ // 預覽：對方打開連結會看到跟這頁一樣的筆記畫面（S1）。在新分頁用同一個畫面打開，內容先寫進 rn-share-preview。
+ const preview=el('p','對方打開連結，會看到跟這頁一樣的時間軸畫面，可以直接改、另存成自己的筆記。','rns-muted rns-preview-line'),open=el('a','在新分頁打開');
+ open.href=(location.pathname||'').split('/').pop()+'?share=preview';open.target='_blank';open.rel='noopener';preview.append(' ',open);
+ open.onclick=()=>{
+  let native;try{native=window.RaidNoteNative?.()}catch{native=null}
+  const images={};if(photos.checked)for(const r of rows)if(r.images.length)images[r.id]=r.images;
+  const keep=x=>{try{localStorage.setItem('rn-share-preview',JSON.stringify(x));return true}catch{return false}};
+  // 圖片太多放不進瀏覽器的暫存空間時，預覽先不帶圖
+  if(!keep({native,images:Object.keys(images).length?Object.fromEntries(Object.entries(images).map(([k,v])=>[decodeURIComponent(k),v])):null,at:Date.now()}))keep({native,images:null,at:Date.now()});
+ };
  const submit=el('button',config.demo?'模擬發布':'確認發布','rns-primary');submit.type='submit';form.append(label,info,check,note,preview,submit);stat.before(form);
  form.onsubmit=async event=>{
    event.preventDefault();if(submit.disabled)return;
-   if(config.demo){say(stat,'示範完成，沒有建立正式連結。隊友收到連結，點開就能看到含圖片的唯讀時間軸；按星星會另存一份，不會蓋掉原有筆記。');return;}if(photos.checked&&count>8){say(stat,'最多 8 張圖。可取消帶圖，或先減少要發出的圖片。',true);return;}
+   if(config.demo){say(stat,'示範完成，沒有建立正式連結。隊友收到連結，點開就能看到含圖片的時間軸；按「另存成我的筆記」會存成自己的一份，不會蓋掉原有筆記。');return;}if(photos.checked&&count>8){say(stat,'最多 8 張圖。可取消帶圖，或先減少要發出的圖片。',true);return;}
    submit.disabled=true;say(stat,'準備分享連結…');
    dispatchEvent(new CustomEvent('rn-flow',{detail:{flow:'note_share',phase:'started'}}));
    try{
     const total=photos.checked?count:0,budget=imageBudget(total);let done=0;const payload=[];
     for(const r of rows){const images=[];if(photos.checked)for(const url of r.images){say(stat,'處理圖片 '+(++done)+'／'+total+'…');images.push((await shrinkImage(url,budget)).url);}payload.push({...r,images});}
     if(total)say(stat,'上傳中…');
-    const r=await api('note-shares','POST',{title:title.value,duty:config.duty,rows:payload,...(config.teamId?{teamId:config.teamId}:{})});
+    let native;try{native=typeof window.RaidNoteNative==='function'?window.RaidNoteNative():undefined}catch{native=undefined}
+    const r=await api('note-shares','POST',{title:title.value,duty:config.duty,rows:payload,...(native?{native}:{}),...(config.teamId?{teamId:config.teamId}:{})});
     dispatchEvent(new CustomEvent('rn-flow',{detail:{flow:'note_share',phase:'done'}}));
     if(!d.open)return;const link=new URL(href('share',r.id),location.href).href, out=el('input'), l=el('label','分享網址'), a=el('a','開啟分享頁');
     out.readOnly=true;out.value=link;l.append(out);a.href=link;form.hidden=true;say(stat,'連結已建立。');
@@ -292,10 +316,17 @@ async function view(){
 
  if(!share&&!id){say(status,'請打開隊友給你的分享連結，或從「我的筆記」挑一份。');return}
  if(!/^[a-f0-9]{36}$/.test(share||id)){say(status,'筆記連結格式不正確。',true);return;}
- if(id&&!current()?.code){say(status,'登入後才看得到你的收藏。');main.append(authLink());return;}
+ if(id&&!current()?.code){say(status,'收藏會存在帳號裡：先登入或建立帳號，再回這個連結。');main.append(authLink());return;}
  try{
   const authorized=current();
   const s=await api((share?'note-shares/':'saved-note-shares/')+(share||id));
+  // S1：有網站原本筆記格式（native）的分享，直接到那個副本的筆記頁打開，可以改、另存成自己的一份。
+  // 舊格式的分享、或網址帶 view=1（看唯讀版），留在這裡。
+  if(s.native&&!q.has('view')){
+   if(document.readyState==='loading')await new Promise(r=>addEventListener('DOMContentLoaded',r,{once:true}));
+   const t=Object.values(window.RN_CODE_PAGES||{}).find(p=>p.k===s.native.page);
+   if(t){location.replace(t.h+'?'+(share?'share=':'saved=')+(share||id));return;}
+  }
   if(!share&&!['demo','tour','preview','qa','noStats'].some(k=>q.has(k))&&authorized?.code&&/^[a-zA-Z0-9_-]{1,128}$/.test(authorized.id||'')&&current()?.code===authorized.code&&current()?.id===authorized.id){
    const k='rn-resume:acct:'+authorized.id;
    try{const previous=JSON.parse(localStorage.getItem(k)||'{}');localStorage.setItem(k,JSON.stringify({views:previous.views||{},saved:{id,title:s.title}}));}catch{}
@@ -303,7 +334,7 @@ async function view(){
   document.title=s.title+'｜Raid Notes';const h=titleHeader(s.title,s.duty.toUpperCase()+' ・ 原作者：'+s.author+(s.revisedBy?' ・ 改編：'+s.revisedBy:''));
   if(share){
    const star=btn('☆ 存到我的筆記',async()=>{
-    if(!current()?.code){say(status,'先登入，再回這個連結收藏。');status.append(' ',authLink());return;}
+    if(!current()?.code){say(status,'收藏會存在帳號裡：先登入或建立帳號，再回這個連結。');status.append(' ',authLink());return;}
     star.disabled=true;
     try{const r=await api('note-shares/'+share+'/save','POST');star.textContent='★ 已收藏';star.onclick=()=>location.assign(href('note',r.note.id));say(status,'已另存「'+r.note.title+'」，不會覆蓋其他筆記。');status.append(' ',noteLink(r.note));}
     catch(e){say(status,e.message,true)}finally{star.disabled=false;}

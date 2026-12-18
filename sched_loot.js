@@ -369,8 +369,8 @@ function chooseWeaponMatch(uid,fallback,previous){
   const person=matrixMembers().find(x=>x.uid===uid),job=person?.job||'';
   const name=lootName(uid,fallback);
   weaponAnswer=null;
-  weaponQuestion.innerHTML='<h3 id="lootWeaponQuestionTitle">這把是團本用的職業嗎？</h3><p>'+esc(name)+(job?'・這場用 '+esc(job):'')+'</p>'+
-    '<div class="loot-weapon-options"><button type="button" class="pri" data-weapon-answer="current">團本職業'+(job?'（'+esc(job)+'）':'')+'</button>'+
+  weaponQuestion.innerHTML='<h3 id="lootWeaponQuestionTitle">這把是團本用的職業嗎？</h3><p>'+esc(name)+(job?'・這場用 '+esc(JN(job)):'')+'</p>'+
+    '<div class="loot-weapon-options"><button type="button" class="pri" data-weapon-answer="current">團本職業'+(job?'（'+esc(JN(job))+'）':'')+'</button>'+
     '<button type="button" data-weapon-answer="other">其他職業</button><button type="button" data-weapon-answer="cancel">取消</button></div>'+
     (previous?'<p class="hint">目前：'+esc(weaponMatchText({weaponMatch:previous}))+'</p>':'');
   const result=new Promise(resolve=>{resolveWeapon=resolve});
@@ -562,7 +562,7 @@ function openLootEstimate(target=null){
     body='<p class="hint">'+(lootReady(c,w,f)?'':'尚未到這層的首通週，不會自動分配。')+
       '依各團員的畢業目標；神典石部位不當作零式畢業需求。</p>'+base+
       '<div class="loot-estimate-scroll"><table><thead><tr><th>隊員／職業</th><th>部位 BiS</th><th>個人增加 DPS</th><th>全隊提升</th></tr></thead><tbody>'+
-      candidates.map(({m,gain,blocked,bis,owned,picked})=>'<tr><th scope="row">'+esc(nameOf(m))+'<small>'+esc(m.job||'未設定職業')+'</small></th><td>'+(bis.url?'<a href="'+esc(bis.url)+'" target="_blank" rel="noopener noreferrer" title="'+esc('繁中配裝器・'+bis.speed)+'">'+esc(bis.label)+'</a>':esc(bis.label))+(picked?'':' <small>預設基準</small>')+(lootTryLink(m,c,item)?'<small>'+lootTryLink(m,c,item)+'</small>':'')+'</td><td>'+
+      candidates.map(({m,gain,blocked,bis,owned,picked})=>'<tr><th scope="row">'+esc(nameOf(m))+'<small>'+esc(m.job?JN(m.job):'未設定職業')+'</small></th><td>'+(bis.url?'<a href="'+esc(bis.url)+'" target="_blank" rel="noopener noreferrer" title="'+esc('繁中配裝器・'+bis.speed)+'">'+esc(bis.label)+'</a>':esc(bis.label))+(picked?'':' <small>預設基準</small>')+(lootTryLink(m,c,item)?'<small>'+lootTryLink(m,c,item)+'</small>':'')+'</td><td>'+
         (owned?'已穿目標裝':blocked?'已排或已有同類升級':!['raid','material'].includes(bis.kind)?'—':field('gain:'+m.uid,gain,nameOf(m)+' 個人增加 DPS',0,100000,.01))+
         '</td><td data-loot-pct>'+esc(blocked||!['raid','material'].includes(bis.kind)?'不列入':lootPct(gain,c.teamDps))+'</td></tr>').join('')+
       '</tbody></table></div><small>全隊提升＝個人增加 DPS ÷ 全隊基準 DPS。可填模擬換裝前後的差；不知道就留白。強化素材請用實際要強化的那件裝估算。</small>';
@@ -653,7 +653,7 @@ function drawLootBooks(){
   lootBookDialog.innerHTML='<form><h3 id="lootBooksTitle">這週可以換什麼？</h3>'+
     '<label>本團第 3 頁用途 <select name="bookPolicy">'+lootOption('fiber','留給防具纖維，不推薦武器藥',c.bookPolicy||'fiber')+lootOption('weapon-ok','防具纖維或武器藥',c.bookPolicy)+'</select></label>'+
     '<div class="loot-books-ready" aria-live="polite"></div>'+
-    '<label>隊員 <select name="bookMember">'+people.map(x=>lootOption(x.uid,nameOf(x)+'・'+(x.job||'未填職業'),uid)).join('')+'</select></label>'+
+    '<label>隊員 <select name="bookMember">'+people.map(x=>lootOption(x.uid,nameOf(x)+'・'+(x.job?JN(x.job):'未填職業'),uid)).join('')+'</select></label>'+
     '<div class="loot-estimate-floors"><label>第 2 頁餘額 '+amount('page2',r.page2,'第 2 頁斷章餘額',999)+'</label><label>第 3 頁餘額 '+amount('page3',r.page3,'第 3 頁斷章餘額',999)+'</label></div>'+
     '<p class="hint">填實際剩餘本數，留白不是 0。勾選手上有、還沒強化的當版神典石裝；想比較順序可填換裝增加的 DPS。</p>'+
     '<div class="loot-estimate-scroll">'+slots.map(t=>'<fieldset><legend>'+esc(t.name+'｜第 '+t.page+' 頁 ×'+t.cost)+'</legend>'+
@@ -773,7 +773,7 @@ function renderBisSynced(scope,job,source){
   if(!source.syncPlan)return '<div class="bis-sync"><div><h2>防具與飾品</h2><p>同部位、同步後數值相同就可替換。一般 i595 以上的裝備可壓滿兩條原生副屬性；仍要照這套的部位屬性和 GCD 比對。</p></div>'+
     (source.relic?'<div><h2>武器</h2><p><b>首選：</b>依 '+bisSourceLink(source.relic,'義武配裝與配點')+'。<br><b>沒有義武：</b>看下方無光武方案；未通關可先用原作者建議的 Asphodelos 武器。</p></div>':'')+'</div>'+rule;
   const p=source.syncPlan;
-  return '<div class="bis-sync"><div><h2>'+esc(job)+'・防具與飾品</h2><p><b>i'+p.min+' 以上</b> ・目標 GCD <b>'+esc(p.gcd)+'</b></p>'+
+  return '<div class="bis-sync"><div><h2>'+esc(JN(job))+'・防具與飾品</h2><p><b>i'+p.min+' 以上</b> ・目標 GCD <b>'+esc(p.gcd)+'</b></p>'+
     '<p>頭、身、手、腿、腳和飾品：選原生 <b>'+esc(p.stats)+'</b>。同部位同步後數值一樣就能換，不必為了名字重刷。</p></div>'+
     '<div><h2>武器</h2><p><b>首選：</b>'+esc(p.weapon)+'<br>'+esc(p.points)+'</p><p><b>替代：</b>'+esc(p.alternative)+'</p></div></div>'+rule+
     '<p><a href="bis-check.html">貼裝備做 BiS 健檢 →</a></p><p class="hint">參考來源：'+bisSourceLink(source.href,'The Balance 舞者')+' ・ '+bisSourceLink(BIS_TEA_SYNC_RULE,'i595 同步門檻')+'</p>';
@@ -903,7 +903,7 @@ function renderBisPage(){
   const mine=people.find(m=>m.uid===db.me.id);
   const job=bisView.job||mine?.job||prof().main||'武士';
   const activeJob=LOOT_M5_BIS[job]?job:'武士';
-  const jobOptions=Object.keys(LOOT_M5_BIS).map(j=>lootOption(j,j,activeJob)).join('');
+  const jobOptions=Object.keys(LOOT_M5_BIS).map(j=>lootOption(j,JN(j),activeJob)).join('');
   if(scope!=='m5'){
     const title=tier?tierText(tier):raid?raid.name:'尚未設定副本';
     bisPanel.innerHTML=tabs+'<h1>BiS 配裝</h1><p class="hint bis-patch">'+BIS_TW_PATCH+' ・ <strong>適用副本：'+esc(title)+'</strong></p>'+
@@ -934,7 +934,7 @@ function renderBisPage(){
   };
   const first=1+bisView.weekPage*8,last=Math.min(99,first+7);
   bisPanel.innerHTML=tabs+'<h1>BiS 配裝</h1>'+
-    '<p class="hint bis-patch"><a href="https://www.ffxiv.com.tw/web/news/news_list.aspx?category=2">繁中服目前版本：7.3</a> ・ <strong>配裝適用：次重量級零式（M5～M8）</strong><br>本頁沿用該層 7.2 的零式／神典石配裝；不適用於 M9～M12。</p>'+
+    '<p class="hint bis-patch"><a href="https://www.ffxiv.com.tw/web/news/news_list.aspx?category=2">繁中服目前版本：7.3</a> ・ <strong>配裝適用：中重量級零式（M5～M8）</strong><br>本頁沿用該層 7.2 的零式／神典石配裝；不適用於 M9～M12。</p>'+
     '<div class="bis-layout"><section class="bis-card"><h2>職業配裝</h2><div class="bis-controls">'+
     '<label>職業 <select id="bisJob">'+jobOptions+'</select></label><label>階段 <select id="bisPhase">'+
     lootOption('end','畢業 BiS',bisView.phase)+lootOption('prog','開荒過渡',bisView.phase)+'</select></label>'+
@@ -956,7 +956,7 @@ function renderBisPage(){
     (!t?'<p class="hint">加入固定團後，可以看整隊採用的套裝。</p>':!d?'<p class="hint">正在讀取團隊配裝…</p>':
     '<div class="bis-roster"><div class="bis-roster-head" aria-hidden="true"><span>隊員</span><span>職業</span><span>畢業套裝</span></div>'+people.filter(m=>LOOT_M5_BIS[m.job]?.length).map(m=>{
       const sets=LOOT_M5_BIS[m.job],v=lootProfile(m,{profiles:draft});
-      return '<div><b>'+esc(m.slot+' '+nameOf(m))+'</b><span>'+esc(m.job||'未填職業')+'</span>'+
+      return '<div><b>'+esc(m.slot+' '+nameOf(m))+'</b><span>'+esc(m.job?JN(m.job):'未填職業')+'</span>'+
         (sets&&d.canEdit?'<select aria-label="'+esc(nameOf(m)+' 的畢業套裝')+'" data-bis-profile="'+esc(m.uid)+'">'+
           sets.map((_,i)=>lootOption(i,bisPlanLabel(m.job,i,sets),v)).join('')+'</select>':
           '<small>'+esc(sets?bisPlanLabel(m.job,v,sets):'未設定')+'</small>')+'</div>';
@@ -966,7 +966,7 @@ function renderBisPage(){
     (t?'<section class="bis-card bis-order"><h2>整隊拿裝順序</h2><p class="hint">先看各層首通週，再依選定的畢業套裝篩選。知道換裝增傷才排，不用 D1／D2 當名次。</p>'+
       '<div class="bis-controls"><button type="button" data-bis-week="-1"'+(first===1?' disabled':'')+'>前 8 週</button><b>第 '+first+'～'+last+' 週</b><button type="button" data-bis-week="1"'+(last===99?' disabled':'')+'>後 8 週</button></div>'+
       '<div class="bis-order-list">'+(bisView.roster?'<p class="hint">先儲存整隊配裝，才能更新這裡的建議。</p>':'')+plans(first,last)+'</div></section>':'')+
-    '</div><p class="hint">資料：<a target="_blank" rel="noopener noreferrer" href="'+LOOT_BIS_GUIDE+'">繁中高難攻略・次重量級配裝</a>。</p>';
+    '</div><p class="hint">資料：<a target="_blank" rel="noopener noreferrer" href="'+LOOT_BIS_GUIDE+'">FF14 繁中高難攻略・配裝推薦</a>。</p>';
 }
 bisPanel?.addEventListener('change',e=>{
   const el=e.target,id=el.id;
