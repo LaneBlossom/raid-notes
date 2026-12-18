@@ -127,6 +127,34 @@ assert.ok(offFood>0);
  const old='https://laneblossom.github.io/raid-notes/bis-check.html#rn-bis='+core.buildCode(b);
  assert.ok(core.context({duty:'cruiser',job:'WHM'}).hydrateBuild(core.readBuildCode(old)),'an old bis-check.html share address opens');
 }
+// 更好拿的平替: one set per duty (all slots). Easier source only, same in-duty GCD, loss within ALT_MAX_LOSS, easiest first.
+let alts=0;
+{
+ for(const duty of Object.keys(core.duties)){
+  const job=Object.keys(core.profiles).find(j=>(core.presetsFor(duty)[j]||[]).length);if(!job)continue;
+  const meal=M.mealFor(duty,job,''),c=M.ctx(duty,job,meal);
+  const pieces=core.context({duty,job,meal,reference:{kind:'preset',index:0}}).referenceGearDraft({allowExample:true})?.pieces;
+  if(!pieces||!M.full(c,pieces)||c.slots.some(k=>pieces[k].gear.simulated))continue;
+  const gcd=M.metrics(c,pieces,meal).gcd;
+  for(const k of c.slots){
+   const list=M.alternatives(duty,job,meal,pieces,k),own=c.routeLevelOf(pieces[k].gear);
+   assert.ok(list.length<=core.ALT_PER_SLOT,duty+' '+k+': at most ALT_PER_SLOT');
+   list.forEach((o,i)=>{
+    const where=duty+' '+job+' '+k+' '+o.g.n;alts++;
+    assert.ok(o.level<own,where+': easier source than the current piece');
+    assert.ok(o.loss>=0&&o.loss<=core.ALT_MAX_LOSS*100+1e-9,where+': loss within ALT_MAX_LOSS');
+    assert.equal(o.levelName,core.routeLevelNames[o.level]);
+    const next=M.clonePieces(pieces);next[k]={gear:o.g,choice:'',melds:o.melds};
+    assert.equal(M.metrics(c,next,meal).gcd,gcd,where+': in-duty GCD unchanged after 換上');
+    if(i)assert.ok(list[i-1].level<=o.level,where+': easiest first');
+   });
+  }
+  const part=M.clonePieces(pieces);delete part[c.slots[0]];
+  assert.deepEqual([...M.alternatives(duty,job,meal,part,c.slots[1])],[],duty+': no alternatives for an incomplete set');
+ }
+ assert.ok(alts>0,'some duty has easier alternatives');
+ const tip=M.altTip();assert.ok(tip.h&&tip.lines.length<=3&&tip.lines.some(l=>l.dir==='down'),'alternatives tooltip: headline and a down line');
+}
 // Shared UI (bis-ui.js): tooltip text is escaped, at most 3 lines, and up/down lines carry a text sign, not only colour.
 {
  const ui={};ui.window=ui;runInNewContext(readFileSync(new URL('bis-ui.js',root),'utf8'),ui,{filename:'bis-ui.js'});
@@ -139,4 +167,4 @@ assert.ok(offFood>0);
   assert.equal(/bis-ui\.js\?v=(\d+)/.exec(t)?.[1],ui.BisUI.VERSION,f+' loads bis-ui.js with its VERSION');
   assert.equal(/bis-ui\.css\?v=(\d+)/.exec(t)?.[1],ui.BisUI.VERSION,f+' loads bis-ui.css with the same version');}
 }
-console.log('bis-compare model: '+sets+' built-in sets, composition / codes / copy / '+links+' share and comparator links all pass');
+console.log('bis-compare model: '+sets+' built-in sets, composition / codes / copy / '+links+' share and comparator links / '+alts+' easier alternatives all pass');

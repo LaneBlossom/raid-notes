@@ -5,7 +5,7 @@
 // Saves use the rn.biscmp.* prefix; build codes stay format v:1, the same as bis-check.html (which is not changed).
 (function(root){
 'use strict';
-const VERSION='3';
+const VERSION='4';
 
 // ---------------------------------------------------------------- model (no DOM)
 function createModel(core,data){
@@ -109,7 +109,17 @@ function createModel(core,data){
  const shareLink=(build,href)=>new URL('bis-set.html#rn-bis='+core.buildCode(build),href).href;
  const compareLink=(build,sd,href)=>new URL('bis-compare.html#put='+sd+'&rn-bis='+core.buildCode(build),href).href;
  const iconSrc=id=>{const p=n=>String(n).padStart(6,'0');return 'https://v2.xivapi.com/api/asset?path=ui/icon/'+p(Math.floor(id/1000)*1000)+'/'+p(id)+'.tex&format=png'};
- return {VERSION,tierTip,mealOptions,mealFor,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
+ // Easier alternatives (更好拿的平替) for one slot of a complete set: bis-core easierAlternatives, easiest first.
+ // Each one keeps the in-duty GCD and loses at most ALT_MAX_LOSS of single-hit damage. [] while the set is not complete.
+ function alternatives(duty,job,meal,pieces,k){
+  const c=core.context({duty,job,meal,pieces,reference:{kind:'author'}});
+  if(!full(c,pieces))return [];
+  return c.easierAlternatives(k).map(o=>({g:o.g,melds:[...o.melds],level:o.level,levelName:core.routeLevelNames[o.level],
+   source:o.route?.short||'',loss:Math.max(0,-o.gain),gcd:o.gcdAfter,stones:c.routeStoneText(o.g,[],o.melds).replace(/^換 /,'鑲 ')}));
+ }
+ const altTip=()=>({h:'更好拿的平替',lines:[{t:'比這件好拿，換上後進本 GCD 不變'},{dir:'down',t:'單擊最多少',v:(core.ALT_MAX_LOSS*100).toFixed(1)+'%'}]});
+ const lossText=o=>o.loss<.005?'單擊近乎相同':'單擊 −'+o.loss.toFixed(2)+'%';
+ return {VERSION,alternatives,altTip,lossText,tierTip,mealOptions,mealFor,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
 }
 root.BisCompareModel={VERSION,create:createModel};
 
@@ -297,11 +307,34 @@ function detailSide(sd,k,on){
   const r=c.assess(g,row.melds||[]),raw=c.meldedValues(g,row.melds||[]),keys=['d','w','c','t','h','s','n'].filter(x=>raw[x]||r.synced?.[x]);
   const syncd=g.il>c.dutyCap();
   h+='<div class="dl"><table>'+keys.map(x=>'<tr><td>'+esc(c.labels[x])+'</td><td>'+(syncd&&r.synced&&r.synced[x]!==raw[x]?num(raw[x]||0)+' → '+num(r.synced[x]||0):num(raw[x]||0))+'</td></tr>').join('')+'</table>'+meldEditor(sd,k,row)+
-   '<div class="mel">來源：'+esc(c.itemRoute(g).short||'—')+'</div></div>';
+   '<div class="mel">來源：'+esc(c.itemRoute(g).short||'—')+'</div></div>'+altsHTML(sd,k);
  }else if(g?.simulated)h+='<p class="mel">這格是屬性參考，不是可取得的裝備。</p>';
  h+='<div class="acts1"><button type="button" class="lnk" data-act="pick" data-sd="'+sd+'" data-k="'+k+'" aria-expanded="'+!!open+'">'+(g?'換這件':'選一件')+'</button></div>';
  if(open)h+=pickerHTML(sd,k);
  return h+'</div>';
+}
+// 更好拿的平替 for this side's piece: computed when the slot is opened, kept until the set or the context changes.
+const altCache=new Map();
+function altsFor(sd,k){
+ const s=S[sd];if(!s)return [];
+ const key=[duty,job,meal()?.id||'none',sd,k,JSON.stringify(M.toBuild(ctx(),s.pieces,'').p)].join('|');
+ if(!altCache.has(key)){if(altCache.size>200)altCache.clear();altCache.set(key,M.alternatives(duty,job,meal(),s.pieces,k));}
+ return altCache.get(key);
+}
+function altsHTML(sd,k){
+ const list=altsFor(sd,k);if(!list.length)return '';
+ return '<div class="alts"><div class="alth">'+UI.withTip('更好拿的平替',M.altTip(),{cls:'bui-num'})+'</div><ul>'+list.map(o=>
+  '<li><div class="altn"><b>'+esc(o.g.n)+'</b> <small>i'+o.g.il+'</small></div>'+
+  '<div class="altm"><span class="bui-lvl" data-level="'+o.level+'">'+esc(o.levelName)+'</span>'+(o.source?' <span class="muted">'+esc(o.source)+'</span>':'')+
+  ' <span class="'+(o.loss<.005?'muted':'down')+'">'+(o.loss<.005?'':'▼ ')+esc(M.lossText(o))+'</span>'+(o.stones?'<br><small class="muted">'+esc(o.stones)+'</small>':'')+'</div>'+
+  '<button type="button" class="lnk" data-alt="'+o.g.id+'" data-sd="'+sd+'" data-k="'+esc(k)+'" aria-label="把'+SIDE_NAME[sd]+'邊的'+esc(k)+'換成 '+esc(o.g.n)+'">換上</button></li>').join('')+'</ul></div>';
+}
+function useAlt(sd,k,id){
+ const o=altsFor(sd,k).find(x=>x.g.id===id);if(!o||!S[sd])return;
+ const next=M.clonePieces(S[sd].pieces);next[k]={gear:o.g,choice:'',melds:[...o.melds]};
+ remember('已把'+SIDE_NAME[sd]+'邊的'+k+'換成 '+o.g.n+'（平替）');
+ S[sd].pieces=next;if(S[sd].kind!=='manual')S[sd].edited=(S[sd].edited||0)+1;picker=null;
+ changed(hist.at(-1).msg);
 }
 function meldEditor(sd,k,row){
  const c=ctx(),g=row.gear,m=M.meldData[g.id];if(!m||!m[0]||g.custom)return '';
@@ -552,6 +585,7 @@ doc.addEventListener('click',e=>{
   if(a==='clear'){remember('已清空'+SIDE_NAME[sd]+'邊');S[sd]=null;sel=null;picker=null;changed(hist.at(-1).msg);return}
  }
  const pr=t.closest('[data-preset]');if(pr){usePreset(pr.dataset.sd,+pr.dataset.preset);return}
+ const al=t.closest('[data-alt]');if(al){useAlt(al.dataset.sd,al.dataset.k,+al.dataset.alt);return}
  const gr=t.closest('[data-gear]');if(gr){pickGear(gr.dataset.sd,gr.dataset.k,+gr.dataset.gear);return}
  const cp=t.closest('[data-copy]');if(cp){copyOne(cp.dataset.copy,cp.dataset.to);return}
  const stt=t.closest('[data-stat]');if(stt){OPEN=OPEN===stt.dataset.stat?null:stt.dataset.stat;if(OPEN&&isMobile())sel=null;draw();return}

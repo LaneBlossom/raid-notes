@@ -44,3 +44,9 @@ button.bui-has-tip{font:inherit;color:inherit;background:none;border:0;padding:0
 .bui-note{color:var(--bui-muted);font-size:12.5px}
 .bui-tip-inline{margin-top:6px;padding:6px 10px;border-radius:8px;border:1px solid var(--bui-tip-line);background:color-mix(in srgb,var(--bui-tip-bg) 70%,transparent);font-size:13px;line-height:1.55}
 .bui-tip-inline .bui-tip-h{font-size:13.5px}
+
+/* 取得難度標籤（bis-core routeLevelNames：已持有、容易、每週、副本、做新光武、絕本・零式）。
+   文字本身就是難度，不只靠顏色；容易的偏綠、難的偏琥珀。 */
+.bui-lvl{display:inline-block;padding:0 7px;border:1px solid var(--line,var(--bui-muted));border-radius:9px;font-size:12px;font-weight:700;line-height:1.5;white-space:nowrap}
+.bui-lvl:is([data-level="0"],[data-level="1"]){color:var(--bui-up);border-color:color-mix(in srgb,var(--bui-up) 45%,transparent)}
+.bui-lvl:is([data-level="4"],[data-level="5"]){color:var(--bui-down);border-color:color-mix(in srgb,var(--bui-down) 45%,transparent)}

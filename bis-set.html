@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BiS 單套總覽｜Raid Notes</title>
-<link rel="stylesheet" href="bis-ui.css?v=1">
+<link rel="stylesheet" href="bis-ui.css?v=2">
 <style>
 /* BiS 單套總覽：只看一套（分享連結打開的頁面）。顏色、按鈕、組成括號和 bis-compare.html 用同一組變數。 */
 :root{color-scheme:light dark}
@@ -56,6 +56,10 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .gl{list-style:none;margin:0;padding:0}
 .gl li{display:grid;grid-template-columns:3.2em 30px minmax(0,1fr);gap:4px 10px;align-items:start;padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
 .gl li:last-child{border-bottom:0}
+.altc{margin-top:16px}.altc h2{display:flex;gap:10px;align-items:baseline}.al{list-style:none;margin:0;padding:0}
+.al li{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:4px 10px;padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent);font-size:14px}
+.al li:last-child{border-bottom:0}.al .slot{font-size:13px;color:var(--muted2)}.al details{margin-top:4px}.al details div{margin-top:4px}
+.al .dn{color:var(--bui-down)}
 .gl .slot{font-size:13px;color:var(--muted2);padding-top:4px}
 .gl .ic{width:30px;height:30px;border-radius:6px;background:var(--panel2);display:grid;place-items:center;font-size:13px;color:var(--muted2)}
 .gl .n{font-weight:600;font-size:14.5px;overflow-wrap:anywhere;line-height:1.4}
@@ -84,8 +88,8 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
  <div class="bs-page" id="bsPage"><p class="muted">載入中…</p></div>
 </main>
 <!--BIS-DATA-->
-<script src="bis-ui.js?v=1"></script>
-<script src="bis-core.js?v=2"></script>
-<script src="bis-compare.js?v=3"></script>
-<script src="bis-set.js?v=2"></script>
+<script src="bis-ui.js?v=2"></script>
+<script src="bis-core.js?v=4"></script>
+<script src="bis-compare.js?v=4"></script>
+<script src="bis-set.js?v=3"></script>
 </body></html>

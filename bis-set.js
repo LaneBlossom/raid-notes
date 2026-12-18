@@ -2,7 +2,7 @@
 // 計算全用 bis-compare.js 的 BisCompareModel，數字和比較器一致；配裝碼維持 v:1，這頁不寫任何存檔。
 (function(root){
 'use strict';
-const VERSION='2';
+const VERSION='3';
 const doc=root.document,$=id=>doc.getElementById(id);
 if(!doc||!$('bisSet'))return;
 const block=id=>JSON.parse(doc.getElementById(id)?.textContent||'null');
@@ -94,9 +94,28 @@ function draw(){
   '<p class="acts-note">另一邊保留你原本的那套。</p>'+
   (status?'<p class="status" role="status">'+esc(status)+'</p>':'')+'</div>'+
   '<div class="grid"><section class="card gear" aria-labelledby="hGear"><h2 id="hGear">裝備與魔晶石</h2><ol class="gl">'+c.slots.map(k=>gearRow(c,k)).join('')+'</ol></section>'+
-  statsCard(c,m)+'</div>';
+  statsCard(c,m)+'</div>'+
+  '<section class="card altc" id="altCard" aria-labelledby="hAlts" hidden></section>';
  if(keep)$(keep)?.focus();
  UI.refresh();
+ drawAlts();
+}
+// 更好拿的平替: searched after the page is drawn (all slots take a few hundred ms), only for a complete set.
+let altTicket=0;
+function drawAlts(){
+ const ticket=++altTicket,host=$('altCard');if(!host||!set)return;
+ setTimeout(()=>{
+  if(ticket!==altTicket||!set)return;
+  const b=set.build,mo=meal(),c=M.ctx(b.d,b.j,mo);if(!M.full(c,set.pieces))return;
+  const rows=c.slots.map(k=>[k,M.alternatives(b.d,b.j,mo,set.pieces,k)]).filter(([,l])=>l.length);
+  if(ticket!==altTicket||!rows.length)return;
+  const one=o=>'<b>'+esc(o.g.n)+'</b> <span class="bui-lvl" data-level="'+o.level+'">'+esc(o.levelName)+'</span> <span class="'+(o.loss<.005?'muted':'dn')+'">'+(o.loss<.005?'':'▼ ')+esc(M.lossText(o))+'</span>'+(o.stones?' <small class="muted">'+esc(o.stones)+'</small>':'');
+  host.innerHTML='<h2 id="hAlts">'+UI.withTip('更好拿的平替',M.altTip(),{cls:'bui-num'})+'<small class="muted">'+rows.length+' 個部位</small></h2><ul class="al">'+
+   rows.map(([k,l])=>'<li><span class="slot">'+esc(k)+'</span><span>'+esc(set.pieces[k].gear.n)+' →<br>'+one(l[0])+
+    (l.length>1?'<details><summary>另 '+(l.length-1)+' 件</summary>'+l.slice(1).map(o=>'<div>'+one(o)+'</div>').join('')+'</details>':'')+'</span></li>').join('')+
+   '</ul><p class="note">帶入比較器後，在那個部位按「換上」。</p>';
+  host.hidden=false;UI.refresh();
+ },30);
 }
 
 async function copyLink(){

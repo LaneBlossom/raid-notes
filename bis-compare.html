@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BiS 配裝比較｜Raid Notes</title>
-<link rel="stylesheet" href="bis-ui.css?v=1">
+<link rel="stylesheet" href="bis-ui.css?v=2">
 <style>
 /* BiS 配裝比較 v2。顏色吃全站主題（theme_head 的 --bg/--panel/--fg/--line/--chip/--accent），深淺色都會跟著換。 */
 :root{color-scheme:light dark}
@@ -135,6 +135,9 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .dl td{padding:2px 6px 2px 0;font-variant-numeric:tabular-nums}
 .dl td:first-child{color:var(--muted2);width:64px}
 .mel{color:var(--muted2);margin-top:4px;font-size:13px}
+.alts{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);font-size:13px}.alts ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
+.alts li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}.alts .altm{grid-column:1}.alts li>button{grid-column:2;grid-row:1/span 2;min-height:40px}
+.alth{font-weight:700}
 .mrow{display:flex;flex-wrap:wrap;gap:4px 10px}
 .ms{display:flex;align-items:center;gap:4px;font-size:12px}
 .ms select{min-height:32px;font-size:12.5px;max-width:13em}
@@ -254,7 +257,7 @@ body.mobile .bc-page.sheet-open{padding-bottom:52vh}
  <div class="sheet" id="sheet" hidden role="region" aria-label="詳細資訊"></div>
 </main>
 <!--BIS-DATA-->
-<script src="bis-ui.js?v=1"></script>
-<script src="bis-core.js?v=2"></script>
-<script src="bis-compare.js?v=3"></script>
+<script src="bis-ui.js?v=2"></script>
+<script src="bis-core.js?v=4"></script>
+<script src="bis-compare.js?v=4"></script>
 </body></html>
