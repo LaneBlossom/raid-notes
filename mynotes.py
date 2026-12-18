@@ -397,8 +397,14 @@ function notesPanel(){
   function tabCount(){var n=notebook().length;tabN.textContent=n?String(n):'';btn.setAttribute('aria-label',n?'我的筆記，'+n+' 份':'我的筆記')}
   tabCount();panel.tabCount=tabCount;
   // 手機：往下捲時分頁讓開，往上捲再出現（面板開著時不動）
-  var lastY=scrollY;addEventListener('scroll',function(){var y=scrollY;if(Math.abs(y-lastY)<8)return;
-    btn.classList.toggle('rn-tab-away',y>lastY&&y>80&&!open&&matchMedia('(max-width:650px)').matches);lastY=y},{passive:true});
+  // C4：手機的分頁貼在底邊，底下剛好有按鈕或連結（例如「備份與還原」「分享連結」）時也讓開，不會蓋住能按的東西
+  var lastY=scrollY,down=false,phone=matchMedia('(max-width:650px)');
+  function covers(){if(open||!phone.matches)return false;var w=btn.offsetWidth,h=btn.offsetHeight,R=document.documentElement.clientWidth-16,H=innerHeight,hit=false;
+    [[R-w+6,H-h+4],[R-w/2,H-h+4],[R-6,H-h+4],[R-w+6,H-h/2],[R-w/2,H-h/2],[R-6,H-h/2],[R-w+6,H-6],[R-w/2,H-6],[R-6,H-6]].forEach(function(p){var els=document.elementsFromPoint(p[0],p[1]);for(var i=0;i<els.length;i++){var el=els[i];if(el===btn||btn.contains(el)||el===sp)continue;
+      var c=el.closest('a,button,input,select,textarea,summary,label,[role="button"],[tabindex]');if(c&&!btn.contains(c))hit=true;break}});return hit}
+  function place(){btn.classList.toggle('rn-tab-away',!open&&phone.matches&&(down||covers()))}
+  addEventListener('scroll',function(){var y=scrollY;if(Math.abs(y-lastY)>=8){down=y>lastY&&y>80;lastY=y}place()},{passive:true});
+  addEventListener('resize',place);setTimeout(place,300);panel.place=place;
   var head=mk('div','rn-np-head'),h=mk('h2',null,'我的筆記');h.id='rnNotesPanelTitle';var count=mk('span','rn-np-count');
   var x=mk('button','rn-np-close');x.type='button';x.setAttribute('aria-label','關閉');x.innerHTML='<span aria-hidden="true">&#10005;</span>';head.append(h,count,x);
   var search=mk('input','rn-np-search');search.type='search';search.placeholder='搜尋副本或名稱';search.setAttribute('aria-label','搜尋筆記');
@@ -420,7 +426,7 @@ function notesPanel(){
   // 開關：面板一直在頁面上，用 class 滑進滑出；關著時 inert，焦點和讀螢幕都進不去
   var open=false;
   function set(on){open=on;panel.classList.toggle('is-open',on);scrim.classList.toggle('is-open',on);panel.inert=!on;panel.setAttribute('aria-hidden',String(!on));
-    document.body.classList.toggle('rn-np-open',on);btn.classList.remove('rn-tab-away');btn.setAttribute('aria-expanded',String(on));
+    document.body.classList.toggle('rn-np-open',on);btn.classList.remove('rn-tab-away');if(!on)setTimeout(place,0);btn.setAttribute('aria-expanded',String(on));
     if(on){search.value='';draw();(search.hidden?panel.querySelector('.rn-np-row,.rn-np-foot a'):search).focus({preventScroll:true})}else btn.focus({preventScroll:true})}
   panel.isOpen=function(){return open};
   btn.addEventListener('click',function(e){e.preventDefault();set(!open)});
