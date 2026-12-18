@@ -380,10 +380,11 @@ def add_context_feedback(html, name):
         ]:html=html.replace(old,new)
     feature=feature or ('home' if name in COVERS else 'timeline' if 'class="sitenav"' in html else 'other')
     trigger="  box.querySelector('.rnu-p').innerHTML=h;"
-    if trigger in html and 'rn-fb-launch' not in html:
+    launch_mark='class="rnu-a rn-fb-launch"'   # 比對連結本身；只比 class 名會被 CSS 選擇器誤判（userchip 有 .rn-fb-launch 的樣式）
+    if trigger in html and launch_mark not in html and launch_mark.replace('"','\\"') not in html:
         link=f'<a class="rnu-a rn-fb-launch" aria-haspopup="dialog" href="feedback.html?feature={feature}">問題回報與建議</a>'
         html=html.replace(trigger,"  h+="+json.dumps(link,ensure_ascii=False)+";\n"+trigger)
-    if 'rn-fb-launch' in html:
+    if launch_mark in html or launch_mark.replace('"','\\"') in html:
         html=re.sub(r'<footer class="rn-context-report"[^>]*>.*?</footer>','',html,flags=re.S)
     script='<script src="rn-feedback.js?v=4" defer></script>'   # ?v= 只是佔位：組裝最後由 asset_version.py 換成內容 hash
     if name!='feedback.html' and 'src="rn-feedback.js?' not in html and re.search(r'href=(?:"|\\")feedback\.html',html):
