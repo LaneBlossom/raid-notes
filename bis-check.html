@@ -3064,6 +3064,9 @@ function routeSig(...a){return core.routeSig(...a)}
 // The search is a generator so the page can run it in ~40 ms slices (routeRun) and stay responsive;
 // routeDrain runs it to the end in one go (tests, already-cached data).
 function routeDrain(...a){return core.routeDrain(...a)}
+// The next slice is queued with a MessageChannel message, not setTimeout(…,0): a hidden tab delays chained timers
+// to about one a second, which made a ~1 s route take 4–10 s there. Without MessageChannel (node vm tests) it uses setTimeout.
+const nextTask=(()=>{let c=null;const q=[];return f=>{if(typeof MessageChannel!=='function')return setTimeout(f,0);if(!c){c=new MessageChannel();c.port1.onmessage=()=>q.shift()?.()}q.push(f);c.port2.postMessage(0)}})();
 function routeRun(gen,isStale=()=>false){
  return new Promise((resolve,reject)=>{
   const step=()=>{
@@ -3071,7 +3074,7 @@ function routeRun(gen,isStale=()=>false){
    try{
     const t=performance.now();let r;
     do{r=gen.next()}while(!r.done&&performance.now()-t<40);
-    if(r.done)resolve(r.value);else setTimeout(step,0);
+    if(r.done)resolve(r.value);else nextTask(step);
    }catch(e){reject(e)}
   };
   step();
@@ -4805,7 +4808,10 @@ function shotStatusText(f,options){
  const reason={'duplicate':'另一格已戴這枚唯一戒指','same-art':'同圖示有不同裝備，請核對','fragile':'低清畫面，請手動確認','level-conflict':'已排除不可能湊到截圖裝等的裝備，請核對圖示','low':'辨識分未達 '+SHOT_SCORE_AUTO,'keep':'已有裝備，不自動覆寫','near':'圖示不夠明確，請核對','no-icon':'裝等符合，圖示讀不到','ready':'待你確認'}[gate.kind]||'待你確認';
  let range='';
  if(w&&w.steps===1)range=w.lo===w.hi?'此部位推算 i'+w.lo:'此部位推算 i'+w.lo+'–'+w.hi;
- else if(w&&w.lo>=700)range='整裝至少 i'+w.lo;
+ // w.lo is this slot's floor when every other unchecked slot is at its highest level, not the set's level:
+ // say whose floor it is and which average it comes from (bis-compare-photo.js words it the same way).
+ // At the slot's ceiling every remaining slot must be maxed, which usually means a checked slot holds the wrong piece.
+ else if(w&&w.lo>=700)range='這格至少 i'+w.lo+' 才湊得到截圖平均 i'+shotState.level+(w.steps>1&&w.lo>=shotSlotCeiling(f.slot)?'；已核對的格子可能有選錯':'');
  const refine=!urlArgs.has('ocrMask')?'':f.refinedPicks?(f.refineClose?'前兩名很接近，請對照截圖':''):shotRefinePending(f)?'正在細比圖示…':'圖示細比沒完成，先照初步排序，不顯示分數';
  return '<div class="photo-score-note"><span>'+(f.duplicateRing&&gate.kind!=='duplicate'?'兩格辨識到同一枚唯一戒指，請核對':reason)+'</span>'+(range?'<b>'+range+'</b>':'')+(refine?'<span>'+refine+'</span>':'')+'</div>';
 }
