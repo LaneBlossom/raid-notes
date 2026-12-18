@@ -1,6 +1,7 @@
 # 發布計畫：2026-12-19 整合批（草稿）
 
 > **草稿，還沒上線**。整合分支 `work/integration-20261219`，從 12-18 發布紀錄 32a4ace 開出，只在本機做。發布要站主核准。
+> 程式的最後一個 commit 是 **c1ad8a0**，之後的 commit 只改這份計畫。push 時以分支最新的 commit 為準，組裝結果和 c1ad8a0 相同。
 > 這批**有 D1 遷移 017，也要部署 Worker**。順序：D1 017 → Worker → 網站。
 
 ## 範圍
@@ -19,6 +20,7 @@
 | shared-ui-css（ebf93e0）、backup-restore（1271001） | 沒有衝突。`notes_sync.js` 兩邊改的是不同段落，git 自動合併。 |
 | share-s1（da5fedb） | 沒有文字衝突（`assemble.py`、`notes_sync.js`、`rn-note-share.js` 都自動合併）。<br>share-s1 是從 054a714 開的，backup-restore 那兩個 commit 本來就包含在裡面，不會重複套用。<br>**語意衝突**：新檔 `rn-notebook.js` 自己判斷後端位址，本機一律打 `127.0.0.1:8765`，違反本機 API 規則。1220d64 改用共用的判斷式；本機沒設後端時，打開分享連結會顯示「本機預覽未連後端，讀不到這份分享」。`api-root.test.mjs` 同時加了一條檢查：之後新加的前端檔只要寫死正式 API 網址，測試就失敗。 |
 | arch-cleanup（2beea6e） | **`assemble.py` 有衝突**：兩邊都在組裝的最後加了一步。兩步都保留，先 `sched_css`（抽出 sched／pool 樣式），再 `img_version`（改圖片網址）。`img_version` 只改 HTML 裡的圖片網址，不碰樣式，兩步的順序不影響結果。<br>`tools/check.py` 自動合併：圖片版本號檢查和共用樣式檢查都在。<br>fxSpawn 刪除和樣式共用沒有衝突：組裝後時間軸頁仍然連 `rn-timeline.css?v=ed55fb22`，版本號和內容一致。 |
+| c1ad8a0（統籌決定） | `rn-usage.js`、`rn-feedback.js` 的 `?v=` 原本是手寫的數字（5、4），本機 API 規則改了內容卻沒升。新增 `asset_version.py`：組裝最後一步把所有頁面引用的 `?v=` 換成檔案內容的 sha256 前 8 碼，來源裡手寫的數字只是佔位。`check.py` 會檢查每一處引用都帶版本號、而且等於內容 hash，所以內容改了、版本號沒跟著變時會失敗。要納入別的檔，加進 `ASSETS` 即可。 |
 | 0761ee6 | 合併後 `note-delete.test.mjs` 失敗。這個測試的模擬頁面網址是 localhost，在本機 API 規則下沒設後端就不會連。改成在測試裡設 `raid-notes-api`，並多測一種情況：這台綁了帳號、本機沒設後端時，不刪除，並說明原因。程式沒改。 |
 
 guide-mine（0c13283）已經在上線版裡，各分支都以它為基底；合併後，我的筆記依副本分組、首頁的示範連結都還在。
@@ -50,17 +52,17 @@ guide-mine（0c13283）已經在上線版裡，各分支都以它為基底；合
   - 新檔：`rn-sched.css?v=0885716f`、`rn-pool.css?v=214b416c`、`rn-backup.js?v=1`、`rn-backup-pages.js?v=1`、`rn-notebook.js?v=1`。
   - 改版號：`rn-backup.css?v=2`、`rn-note-share.js?v=10`。
   - 圖片網址：絕亞和 M8S 的圖片都帶 `?v=<內容 hash>`，第一次上線時會重新下載一次。
-  - 內容有改但**版本號沒升**：`rn-usage.js?v=5`、`rn-feedback.js?v=4`，改的是 API 判斷。在正式站，新舊兩版算出來的 API 位址一樣，讀到舊快取也不會出錯；要不要升版號請站主決定。
+  - 改用內容 hash：`rn-usage.js?v=56122ce2`、`rn-feedback.js?v=f062d876`（原本是 `?v=5`、`?v=4`）。內容一改，網址就跟著變。
   - `rn-backup-pages.js` 是組裝時產生的，版本號固定 `v=1`。之後新增或改名副本時，內容會變但版本號不會跟著變。
   - 不變：`rn-timeline.css?v=ed55fb22`、`rn_ui.css?v=timeline7`、`rn-note-share.css?v=4`。
 - **本機開發（不影響正式站）**：本機要先設 `raid-notes-api` 才會連後端。設定方法見 `docs/release-and-checks.md`「本機連後端」；網頁來源要同時加進 `worker.js` 的 `ORIGINS` 和 `usage-summary.js` 的 `origins`。
 
-## 發布前已驗（本機，2026-12-18，整合分支 0761ee6）
+## 發布前已驗（本機，2026-12-18，整合分支 0761ee6；c1ad8a0 再跑一次 check.py）
 
 - **`python tools/check.py`**（低優先權）：全過。
   - D1 資料表一致：`schema.sql` 等於基礎表加 001–017。
   - 23 項 Node 測試全過，包括 `api-root`、`note-delete`、`notebook`、`personal-notes-multi`、`note-share-native`、`usage-client`。
-  - 組裝 51 頁；共用樣式檢查通過；圖片網址檢查 225 處都帶版本號，而且和內容一致；`img/` 引用的圖檔都在。
+  - 組裝 51 頁；共用樣式檢查通過；`rn-usage.js`、`rn-feedback.js` 的 92 處引用版本號都等於內容 hash（c1ad8a0）；圖片網址檢查 225 處都帶版本號，而且和內容一致；`img/` 引用的圖檔都在。
   - `pool.local.mjs` 照例排除（寫死 8787）。
 - **本機 wrangler D1（`wrangler d1 execute --local`，資料放暫存資料夾，沒有碰正式 D1）**：
   1. 用 baseline 加 001–016 建出和正式站同樣狀態的 D1：`personal_notes` 沒有 `title`／`page`，`note_shares` 有 `native`。
@@ -150,7 +152,7 @@ python tools/build_site.py ../raid-notes --release
 - 新增：`rn-sched.css`、`rn-pool.css`、`rn-backup.js`、`rn-backup.css`、`rn-backup-pages.js`、`rn-notebook.js`。
 - **刪除（main 上的停用檔）**：`rn-direct-guide.js`、`rn-direct-guide.css`。組裝工具會自動刪掉，並寫進 `build-info.json` 的 `retired`。
   - `themes.json`、`_d.js` 只在 build-src，組裝從來沒有輸出過；main 上不應該有。如果 `git ls-files themes.json _d.js` 有結果，也一起刪掉（沒有任何頁面讀它們）。
-- 修改：46 頁 HTML、`rn-feedback.js`、`rn-note-share.js`、`rn-usage.js`、`build-info.json`。
+- 修改：46 頁 HTML、`rn-feedback.js`、`rn-note-share.js`、`rn-usage.js`、`build-info.json`。頁面裡 `rn-usage.js`、`rn-feedback.js` 的網址變成 `?v=56122ce2`、`?v=f062d876`。
 - README 不用改。
 
 commit 訊息最後一行寫 `Source: build-src@<SHA>`，然後 push。
@@ -167,6 +169,7 @@ commit 訊息最後一行寫 `Source: build-src@<SHA>`，然後 push。
   結束碼不是 0 就停下來查。
 - [ ] 這支腳本**不會檢查**共用樣式、備份還原和多份筆記，以下手動看：
   - [ ] sched、me、bis 載入 `rn-sched.css?v=0885716f`，pool 載入 `rn-pool.css?v=214b416c`，都回 200。四頁桌機、手機版面和上線前一樣（淺色、深色各看一次）。
+  - [ ] 頁面載入 `rn-usage.js?v=56122ce2`、`rn-feedback.js?v=f062d876`，都回 200。
   - [ ] 絕亞、M8S 的圖片網址都帶 `?v=`，回 200；直接開 `rn-direct-guide.js` 回 404。
   - [ ] sched、me、pool 的 API 請求打到 `raid-notes-api.laneblossom-dev.workers.dev`，沒有出現「本機預覽未連後端」。
   - [ ] m8s 筆記選單：新增一份 → 改名 → 在另一個瀏覽器登入同一個帳號，看得到新名稱 → 刪除後，另一個瀏覽器同步後也消失。
@@ -186,10 +189,6 @@ commit 訊息最後一行寫 `Source: build-src@<SHA>`，然後 push。
 | D1 017 套用失敗 | 不部署 Worker，停在這一步 | 舊 Worker 和舊頁面不受影響 |
 
 不要對正式 D1 刪除 `title`、`page` 欄位或 `note_quota_daily`：已經有使用者存了名稱，刪掉會遺失，而且舊程式也不需要刪。
-
-## 需要站主決定
-
-- `rn-usage.js`、`rn-feedback.js` 的內容有改，但版本號沒升（見「快取」）。不升也不影響正式站。
 
 ## 沒驗的
 
