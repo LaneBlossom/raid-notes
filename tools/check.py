@@ -26,7 +26,7 @@ EXCLUDED = {
 TEST_TIMEOUT = 180
 BUILD_TIMEOUT = 600
 # 組裝後一定要有的檔案；少了代表組裝流程漏步驟。
-EXPECTED = ['index.html', 'm8s.html', 'sched.html', 'pool.html', 'bis-check.html', 'bis-core.js', 'bis-ui.js', 'bis-ui.css', 'note-share.html', 'build-info.json', 'rn-config.json', 'rn-topbar.css', 'rn-theme.css', 'rn-theme-button.css']
+EXPECTED = ['index.html', 'm8s.html', 'sched.html', 'pool.html', 'bis-check.html', 'bis-core.js', 'bis-ui.js', 'bis-ui.css', 'note-share.html', 'build-info.json', 'rn-config.json', 'rn-topbar.css', 'rn-theme.css', 'rn-theme-button.css', 'bis-compare.html', 'bis-compare.js', 'bis-set.html', 'bis-set.js', 'bis-shot-engine.js', 'bis-compare-photo.js']
 
 
 def collect():
@@ -189,7 +189,7 @@ def run_d1_schema():
 
 
 def bis_core_problems(out):
-    """bis-check.html 要各載入一次 bis-core.js、bis-ui.js、bis-ui.css。
+    """BiS 三頁（現行版 bis-check.html、v2 試用版 bis-compare.html／bis-set.html）要各載入一次自己用的程式和樣式。
 
     版本號由 asset_version.py 換成內容 hash（三個檔都在 ASSETS 裡），「內容改了、?v= 沒跟著變」
     由 asset_version.problems 擋；這裡只確認頁面真的有載入、而且沒有重複載入。
@@ -200,14 +200,24 @@ def bis_core_problems(out):
         return []
     text = page.read_text(encoding='utf8')
     probs = []
-    for name, pat in (('bis-core.js', r'<script src="bis-core\.js\?v=[0-9A-Za-z]+"></script>'),
-                      ('bis-ui.js', r'<script src="bis-ui\.js\?v=[0-9A-Za-z]+"></script>'),
-                      ('bis-ui.css', r'<link rel="stylesheet" href="bis-ui\.css\?v=[0-9A-Za-z]+">')):
-        if not (out / name).is_file():
-            probs.append('組裝輸出沒有 ' + name)
-        n = len(re.findall(pat, text))
-        if n != 1:
-            probs.append('bis-check.html 載入 %s %d 次（要剛好 1 次，而且帶 ?v=）' % (name, n))
+    # 現行版和 v2 試用版兩頁：每頁要各載入一次（帶 ?v=）自己需要的程式和樣式；?v= 等不等於內容 hash 由 asset_version.problems 擋。
+    for pname, names in (('bis-check.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css')),
+                         ('bis-compare.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css', 'bis-shot-engine.js', 'bis-compare-photo.js', 'bis-compare.js')),
+                         ('bis-set.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css', 'bis-compare.js', 'bis-set.js'))):
+        f = out / pname
+        if not f.is_file():
+            probs.append('組裝輸出沒有 ' + pname)
+            continue
+        t = text if pname == 'bis-check.html' else f.read_text(encoding='utf8')
+        for name in names:
+            if not (out / name).is_file():
+                probs.append('組裝輸出沒有 ' + name)
+            pat = (r'<link rel="stylesheet" href="' if name.endswith('.css') else r'<script src="') + re.escape(name) + r'\?v=[0-9A-Za-z]+"' + ('>' if name.endswith('.css') else '></script>')
+            n = len(re.findall(pat, t))
+            if n != 1:
+                probs.append('%s 載入 %s %d 次（要剛好 1 次，而且帶 ?v=）' % (pname, name, n))
+        if pname != 'bis-check.html' and ('<!--BIS-DATA-->' in t or 'id="catalog"' not in t):
+            probs.append('%s 沒有帶到 bis-check.html 的資料區塊' % pname)
     return probs
 
 

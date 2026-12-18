@@ -311,9 +311,24 @@ _check=_check.replace('<head>','<head>'+TH,1).replace('</body>',TB+'</body>',1)
 Path(R+'bis-check.html').write_text(gnav.bar(_check,'bis-check.html'),encoding='utf8')
 Path(R+'bis-icon-match.js').write_bytes(Path(W+'bis-icon-match.js').read_bytes())
 Path(R+'bis-core.js').write_bytes(Path(W+'bis-core.js').read_bytes())
-# bis-ui.css／bis-ui.js：BiS 頁共用的進本／城內圖示和數值說明框（目前只有現行版 bis-check.html 用）。
-for _f in ('bis-ui.css','bis-ui.js'):
-    Path(R+_f).write_bytes(Path(W+_f).read_bytes())
+# BiS 配裝比較 v2：資料區塊（裝備、魔晶石、副本、內建配裝、食物、圖示）照抄 bis-check.html，只存一份來源。
+_BIS_DATA=('catalog','meldData','stones','rnRecipeResults','teaPresets','dutyConfig','extraDutyPresets','rnFoods','rnIconIds','rnMarketAlternatives')
+_src=Path(W+'bis-check.html').read_text(encoding='utf8')
+_blocks=[]
+for _id in _BIS_DATA:
+    _m=re.search(r'<script (?:type="application/json" id="'+_id+r'"|id="'+_id+r'" type="application/json")>.*?</script>',_src,re.S)
+    if not _m: raise SystemExit('bis-compare：bis-check.html 找不到資料區塊 #'+_id)
+    _blocks.append(_m.group(0))
+# bis-set.html（單套總覽，分享連結打開的頁）和比較器用同一份資料與 bis-compare.js 的計算。
+for _page in ('bis-compare.html','bis-set.html'):
+    _cmp=Path(W+_page).read_text(encoding='utf8')
+    if '<!--BIS-DATA-->' not in _cmp: raise SystemExit(_page+' 少了 <!--BIS-DATA--> 標記')
+    _cmp=_cmp.replace('<!--BIS-DATA-->','\n'.join(_blocks),1).replace('<body>','<body><nav class="sitenav" hidden></nav>',1)
+    _cmp=_cmp.replace('<head>','<head>'+TH,1).replace('</body>',TB+'</body>',1)
+    Path(R+_page).write_text(gnav.bar(_cmp,_page),encoding='utf8')
+# bis-ui.css／bis-ui.js：BiS 頁共用的圖示、說明框和規格。
+for _js in ('bis-ui.css','bis-ui.js','bis-compare.js','bis-set.js','bis-shot-engine.js','bis-compare-photo.js'):
+    Path(R+_js).write_bytes(Path(W+_js).read_bytes())
 _sources=Path(W+'bis-sources.html').read_text(encoding='utf8').replace('<body>','<body><nav class="sitenav" hidden></nav>',1)
 _sources=_sources.replace('<head>','<head>'+TH,1).replace('</body>',TB+'</body>',1)
 Path(R+'bis-sources.html').write_text(gnav.bar(_sources,'bis-sources.html'),encoding='utf8')

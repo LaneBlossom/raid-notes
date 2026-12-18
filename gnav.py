@@ -145,7 +145,7 @@ def bar(s, cur, guide=False):
     """把全站選單列插在頁面主體最前面（sitenav 所在的 <body> 之後）。"""
     nav = NAV.replace(f'href="{cur}"', f'href="{cur}" aria-current="page"')
     drw = DRAWER.replace(f'href="{cur}"', f'href="{cur}" aria-current="page"')
-    check_active=' aria-current="page"' if cur in ('bis-check.html','bis-sources.html') else ''
+    check_active=' aria-current="page"' if cur in ('bis-check.html','bis-sources.html','bis-compare.html','bis-set.html') else ''
     check_desktop=f'<li class="gn-ni" data-cat="bis"><a class="gn-nb gn-team" href="bis-check.html"{check_active}><i class="ic ic-shield"></i><span class="gn-nzh">BiS 健檢</span><span class="gn-nen">GEAR</span></a></li>'
     check_mobile=f'<a class="gn-dteam" href="bis-check.html"{check_active}><i class="ic ic-shield"></i><b>BiS 健檢</b><small>檢查裝備能不能沿用</small></a>'
     html = (CSS + f'<header class="gn"><div class="gn-in">'
