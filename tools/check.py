@@ -61,7 +61,12 @@ BRAND_MARKERS = ('img/brand/favicon', 'img/brand/rn-logo.png')
 
 def site_brand_problems(pages):
     """每一頁都要有網站圖示和全站 logo；組裝步驟順序弄錯時，後產生的頁會漏掉（2026-12-17 曾漏 5 頁）。"""
-    return [p.name for p in pages if not all(m in p.read_text(encoding='utf-8', errors='replace') for m in BRAND_MARKERS)]
+    shared = pages[0].parent / 'rn-topbar.css' if pages else None
+    shared = shared.read_text(encoding='utf-8') if shared and shared.is_file() else ''
+
+    def has(t, m):  # logo 圖可以在頁面裡，或在頁面連到的共用頂欄 rn-topbar.css 裡
+        return m in t or ('rn-topbar.css?v=' in t and m in shared)
+    return [p.name for p in pages if not all(has(p.read_text(encoding='utf-8', errors='replace'), m) for m in BRAND_MARKERS)]
 
 
 # 內嵌圖片（data URI）上限。超過的圖要放成外部檔案（img/...），讓瀏覽器能快取、延後載入。
