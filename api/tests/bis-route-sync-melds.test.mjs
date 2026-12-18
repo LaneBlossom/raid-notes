@@ -71,4 +71,21 @@ for(const p of list){
  assert.ok(took<10000,'out-of-reach FRU route takes '+took+' ms');
  console.log('FRU dragoon 1.90: closest '+r.closest.metrics.gcd+' in '+took+' ms');
 }
+// The relic search scores candidates with routeScorer (per-stat factors, computed once each). It must give exactly
+// setMetrics(sum,{only:'score'}).score, for tanks, healers, guaranteed-hit and casters, with and without food.
+{
+ let seed=7;const rnd=k=>{seed=(seed*1103515245+12345)%2147483648;return seed%k;};
+ for(const duty of ['tea','fru','cruiser'])for(const job of ['PLD','WHM','DRG','SAM','BLM']){
+  const cx=core.context({duty,job,reference:{kind:'author'}});
+  for(const meal of [undefined,null]){
+   const f=meal===undefined?cx.routeScorer():cx.routeScorer(job,null);
+   for(let r=0;r<300;r++){
+    const a={d:rnd(6000),w:r%50?rnd(200):0,c:rnd(3000),t:rnd(3000),h:rnd(3000),n:rnd(1500),s:rnd(2000)},b={c:rnd(400),t:rnd(400)},x={h:rnd(400),s:rnd(50)};
+    const sum={};for(const o of [a,b,x])for(const [k,v] of Object.entries(o))sum[k]=(sum[k]||0)+v;
+    const want=meal===undefined?cx.setMetrics(sum,{only:'score'}).score:cx.setMetrics(sum,{job,meal:null,only:'score'}).score;
+    assert.ok(Object.is(f(a,b,x),want),duty+' '+job+' '+JSON.stringify(sum)+': '+f(a,b,x)+' vs '+want);
+   }
+  }
+ }
+}
 console.log('FRU paladin 760 set: '+main.steps.length+' steps, +'+(gain*100).toFixed(2)+'% at GCD 2.50 in '+ms+' ms; '+under.length+' under-cap pieces with materia. Reference sets get no steps.');

@@ -440,7 +440,11 @@ console.log('Meals: source meal reproduces TEA GNB 2.40 (gear-only 2.42); floor,
  const body=extractCore('optimizeRelic','teaGcd');
  assert.match(body,/const target=targetGcd\?\?\(gcdOverride\?Number\(gcdOverride\):setMetrics\(refGoal\)\.gcd\);/);
  assert.match(body,/setMetrics\(\{s:n\}\)\.gcd/);
- assert.match(body,/const \{score,gcd:actualGcd\}=setMetrics\(total\)/);
+ // GCD per speed total through setMetrics; the score through routeScorer, whose default meal is the chosen one
+ // (routeScorer equals setMetrics(...,{only:'score'}): see bis-route-sync-melds.test.mjs).
+ assert.match(body,/actualGcd=setMetrics\(\{s:sp\}\)\.gcd/);
+ assert.match(body,/scoreOf=routeScorer\(\)/);
+ assert.match(extractCore('routeScorer','makeScorer'),/function routeScorer\(job=gearJob,meal=activeCruiserMeal\(\)\)/);
  assert.doesNotMatch(body,/teaGcd\([^)]*,\s*null\)|teaHitIndex\([^)]*,\s*null\)/);
  const levelData={80:{main:340,sub:380,div:1300}};let meal=null;
  const env={core,pageCtx:()=>core.context({duty:'tea',job:'GNB',meal:()=>meal}),roundedLevel:()=>levelData[80],magicJob:()=>false,traitHaste:()=>0,gearJob:'GNB',tankJob:()=>true,profiles:{GNB:{mod:100}},activeCruiserMeal:()=>meal};

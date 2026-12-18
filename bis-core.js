@@ -18,6 +18,8 @@ function create(data){
  const rnFoodData=data.foods||{foods:{},later:{},presets:{}};
  // Caches shared by every context made from this data (keys always include duty and/or job).
  const gearByJob=new Map(),expandedPresets=new Map(),foodCache=new Map(),cruiserMealCodes=new Map(),topMealCache=new Map(),dutyDefaultMeals=new Map(),meldCandidateCache=new Map();
+ // routeMeldStates results per gear object, then job and current materia (the answer depends on nothing else).
+ const meldStateCache=new WeakMap();
  // v1 :1048
  const levelData={70:{main:292,sub:364,div:900,tank:105,other:125},80:{main:340,sub:380,div:1300,tank:115,other:165},90:{main:390,sub:400,div:1900,tank:156,other:195},100:{main:440,sub:420,div:2780,tank:190,other:237}};
  // v1 :1096
@@ -557,19 +559,30 @@ function create(data){
    const refGoal=selectedGoal().values;
    const target=targetGcd??(gcdOverride?Number(gcdOverride):setMetrics(refGoal).gcd);
    // GCD/score go through setMetrics (page meal, cap included), same as every other recommendation.
-   const meets=n=>Math.round(100*setMetrics({s:n}).gcd)===Math.round(100*target);
+   // meets() and orderChoices() depend only on their argument, and walk() asks again for every combination: each
+   // answer is computed once (added after the v1 port).
+   const meetsMemo=new Map();
+   const meets=n=>{let r=meetsMemo.get(n);if(r===undefined){r=Math.round(100*setMetrics({s:n}).gcd)===Math.round(100*target);meetsMemo.set(n,r);}return r;};
    const flexible=participants.filter(p=>p.rules.mode==='points'),fixedParts=participants.filter(p=>p.rules.mode==='order');
    const cA=flexible[0]?Math.min(flexible[0].cap,flexible[0].rules.max):0,cB=flexible[1]?Math.min(flexible[1].cap,flexible[1].rules.max):0;
    const bA=flexible[0]?.rules.total||0,bB=flexible[1]?.rules.total||0,per=cA+cB,limit=bA+bB;
-   const orderChoices=p=>keys.flatMap(a=>keys.filter(b=>b!==a).flatMap(b=>keys.filter(c=>c!==a&&c!==b).map(c=>{
+   const choiceMemo=new Map(),orderChoices=p=>{if(!choiceMemo.has(p))choiceMemo.set(p,orderChoicesOf(p));return choiceMemo.get(p);};
+   const orderChoicesOf=p=>keys.flatMap(a=>keys.filter(b=>b!==a).flatMap(b=>keys.filter(c=>c!==a&&c!==b).map(c=>{
     const cfg=relicConfig(p.g,[a,b,c]);
     return {k:p.k,cfg,v:Object.fromEntries(keys.map(k=>[k,Math.min(p.cap,cfg.stats[k]||0)]))};
    })));
    let best=null;
+   // GCD only depends on skill speed, so it is computed once per speed total; a candidate that is already out on its
+   // GCD gap skips the damage formula (same choices as computing both every time; added after the v1 port).
+   const gcdBySpeed=new Map(),scoreOf=routeScorer();
    const evaluate=(v,parts,boost)=>{
+    const sp=(base.s||0)+(v.s||0)+(boost.s||0);let actualGcd=gcdBySpeed.get(sp);
+    if(actualGcd===undefined){actualGcd=setMetrics({s:sp}).gcd;gcdBySpeed.set(sp,actualGcd);}
+    const gap=Math.round(Math.abs(actualGcd-target)*100);
+    if((!allowNearest&&gap)||(best&&gap>best.gap))return;
+    const score=scoreOf(base,v,boost);
+    if(!score||(best&&gap===best.gap&&score<best.score-1e-12))return;
     const total={...base};add(total,v);add(total,boost);
-    const {score,gcd:actualGcd}=setMetrics(total),gap=Math.round(Math.abs(actualGcd-target)*100);
-    if(!score||(!allowNearest&&gap)||(best&&(gap>best.gap||gap===best.gap&&score<best.score-1e-12)))return;
     // At equal score prefer fewer skill-speed points, then the current known allocation.
     const dist=oldKnown?keys.reduce((sum,k)=>sum+Math.abs((total[k]||0)-(now[k]||0)),0):0;
     if(best&&gap===best.gap&&Math.abs(score-best.score)<1e-12&&((total.s||0)>(best.total.s||0)||((total.s||0)===(best.total.s||0)&&dist>=best.dist)))return;
@@ -588,13 +601,23 @@ function create(data){
     // A+B allocation is feasible if both items can cover their required minimum
     // and the combined points are within budget.
     const x=dmgKeys[0],y=dmgKeys[1],z=dmgKeys[2];
+    // The hill-climb rescans points the grid or an earlier climb step already scored; scoring one again never changes
+    // the best, so it is skipped. One boost object is reused (evaluate copies it when it keeps it). Added after the
+    // v1 port.
+    const climbed=new Set(),boost={s:want};boost[x]=0;boost[y]=0;boost[z]=0;
     const scan=(i0,i1,j0,j1,step)=>{
+     const climb=step===1&&coarse>1;
      for(let i=Math.max(0,i0);i<=Math.min(per,i1)&&want+i<=limit;i+=step)for(let j=Math.max(0,j0);j<=Math.min(per,j1)&&want+i+j<=limit;j+=step){
+      if(climb){
+       if(i%coarse===0&&j%coarse===0)continue;
+       const seenKey=i*(per+1)+j;if(climbed.has(seenKey))continue;climbed.add(seenKey);
+      }
       const remA=bA-Math.max(0,want-cB)-Math.max(0,i-cB)-Math.max(0,j-cB);
       const remB=bB-Math.max(0,want-cA)-Math.max(0,i-cA)-Math.max(0,j-cA);
       if(remA<0||remB<0)continue;
       const q=Math.min(per,remA+cB,remB+cA,limit-want-i-j);
-      evaluate(fixed,parts,{s:want,[x]:i,[y]:j,[z]:q});
+      boost[x]=i;boost[y]=j;boost[z]=q;
+      evaluate(fixed,parts,boost);
      }
     };
     // coarse>1 (route search only): scan a grid, then every point around the best cell. The editor keeps the full scan.
@@ -662,6 +685,43 @@ function create(data){
   // Single entry for "full gear totals + meal -> GCD / damage index". Recommendations and routes should call this
   // instead of teaGcd/teaHitIndex directly, so every comparison uses the same meal (default: the page's chosen meal).
   // meal: a food object, null for no food; omitted = the active meal for the current job.
+  // setMetrics(a+b+c,{only:'score'}).score for three stat objects, without building the sum (the relic search calls
+  // it hundreds of thousands of times). Same meal, level and formula as teaHitIndex: each factor of its product
+  // depends on one stat, so each is computed once per stat value and multiplied in the same order (bit-for-bit the
+  // same number). One scorer per job and meal for the whole context. Added after the v1 port.
+  const scorers=new Map();
+  function routeScorer(job=gearJob,meal=activeCruiserMeal()){
+   let byMeal=scorers.get(job);if(!byMeal){byMeal=new Map();scorers.set(job,byMeal);}
+   if(!byMeal.has(meal))byMeal.set(meal,makeScorer(job,meal));
+   return byMeal.get(meal);
+  }
+  function makeScorer(job,meal){
+   const level=roundedLevel(job);
+   const fedOf=key=>{
+    const stat=meal?.stats.find(([id])=>mealStatKeys[id]===key&&(id!==45||!magicJob(job))&&(id!==46||magicJob(job)));
+    const base=key==='t'||key==='p'?level.main:level.sub;
+    return stat?x=>x+Math.min(stat[2],Math.floor((x+base)*stat[1]/100)):x=>x;
+   };
+   const memo=f=>{const m=new Map();return x=>{let r=m.get(x);if(r===undefined){r=f(x);m.set(x,r);}return r;};};
+   const {main,div,tank:apTank,other:apOther}=level,tank=tankJob(job),mod=profiles[job].mod,guaranteed=profiles[job].hit==='guaranteed';
+   const apK=tank?apTank:apOther,apF=Math.floor(main*mod/100),wdF=main*mod/1000;
+   const fc=fedOf('c'),ft=fedOf('t'),fh=fedOf('h'),fn=fedOf('n');
+   const apOf=memo(d=>(100+Math.trunc(apK*(apF+d-main)/main))/100);
+   const wdOf=memo(w=>Math.floor(wdF+w)/100);
+   const cMultOf=memo(c=>(1400+Math.floor(200*(fc(c)||0)/div))/1000);
+   const critOf=memo(c=>{const v=fc(c)||0,cRate=Math.min(1,Math.max(0,Math.floor(200*v/div+50)/1000));return 1+cRate*(cMultOf(c)-1);});
+   const dhOf=memo(h=>1+.25*Math.min(1,Math.max(0,Math.floor(550*(fh(h)||0)/div)/1000)));
+   const dhAddOf=memo(h=>Math.floor(140*(fh(h)||0)/div)/1000);
+   const detOf=memo(t=>(1000+Math.floor(140*(ft(t)||0)/div))/1000);
+   const tenOf=memo(n=>tank?(1000+Math.floor(112*(fn(n)||0)/div))/1000:1);
+   return (a,b,c)=>{
+    const d=(a.d||0)+(b.d||0)+(c.d||0),w=(a.w||0)+(b.w||0)+(c.w||0);
+    if(!w||!d)return null;
+    const cc=(a.c||0)+(b.c||0)+(c.c||0),t=(a.t||0)+(b.t||0)+(c.t||0),h=(a.h||0)+(b.h||0)+(c.h||0),n=(a.n||0)+(b.n||0)+(c.n||0);
+    if(guaranteed)return apOf(d)*wdOf(w)*tenOf(n)*(detOf(t)+dhAddOf(h))*cMultOf(cc)*1.25;
+    return apOf(d)*wdOf(w)*detOf(t)*tenOf(n)*critOf(cc)*dhOf(h);
+   };
+  }
   function setMetrics(g,{job=gearJob,meal=job===gearJob?activeCruiserMeal():null,only=''}={}){
    if(only==='score'){
     // Same numbers as the full path, without the extra objects (the route search calls this many times).
@@ -762,27 +822,89 @@ function create(data){
    const m=meldData[g?.id];
    if(!m||!m[0]||g.custom||g.il>dutyCap())return [];
    const max=m[1]?5:m[0];
-   let states=new Map([['',{melds:[],changes:0}]]);
+   const memoKey=gearJob+'|'+Array.from({length:max},(_,i)=>Number(prev[i]||0)).join(',');
+   let memo=meldStateCache.get(g);if(!memo){memo=new Map();meldStateCache.set(g,memo);}
+   if(!memo.has(memoKey))memo.set(memoKey,meldStatesOf(g,prev,m,max));
+   return memo.get(memoKey);
+  }
+  function meldStatesOf(g,prev,m,max){
+   // Same states in the same order as v1, keyed by (normal sockets in order, the multiset of filled advanced
+   // sockets, all filled). Stones get small codes so the keys are cheap to build (added after the v1 port).
+   const codes=new Map([[0,0]]),code=id=>{let c=codes.get(id);if(c===undefined){c=codes.size;codes.set(id,c);}return c;};
+   const optionsAt=Array.from({length:max},(_,i)=>{
+    const old=Number(prev[i]||0);
+    return [...new Set([old,0,...candidateStones(g,i).filter(id=>stones[id][0]!=='p'||healerJob(gearJob))])].filter(id=>!id||id===old||canMeld(g,i,id));
+   });
+   // Numeric key: normal codes, then the sorted advanced codes (each at least 1), then the all-filled bit.
+   const codesAt=optionsAt.map(list=>list.map(code));
+   const R=codes.size+1,advSpan=R**(max-Math.min(max,m[0]));
+   // Synced stats without building objects: the same sums and caps as meldInfo. A stat signature is the gain on each
+   // stat over the bare item, read as one number (every gain lies between 0 and the room under that stat's cap).
+   const capOf=k=>m[3][stoneStats.indexOf(k)]??0,addAt=new Map();
+   const stoneAt=(i,id)=>{const key=i+':'+id;if(!addAt.has(key))addAt.set(key,canMeld(g,i,id)?[comparedGearStats.indexOf(stones[id][0]),stones[id][1],capOf(stones[id][0])]:null);return addAt.get(key);};
+   const plain=routeVector(g.v),mult=[];let span=1;
+   for(const [x,k] of comparedGearStats.entries()){mult[x]=span;span*=Math.max(0,(stoneStats.includes(k)?capOf(k):0)-plain[x])+1;}
+   const direct=!g.error&&!g.simulated,numeric=direct&&span<2**52;
+   const grow=(st,i,id)=>{
+    const a=stoneAt(i,id);if(!a)return st;
+    const add=Math.min(a[1],Math.max(0,a[2]-st.vec[a[0]]));if(!add)return st;
+    const vec=[...st.vec];vec[a[0]]+=add;return {vec,sig:st.sig+add*mult[a[0]]};
+   };
+   // When the key fixes the number of changes (no materia now in the advanced sockets), every candidate under one key
+   // has the same stats and changes, so the last socket can go straight to one entry per stat signature: the first
+   // candidate with that signature, replaced by the first one with fewer changes. That is what keying the last
+   // socket and then reducing by signature gives, without the tens of thousands of keys of a five-socket item.
+   const fastLast=numeric&&optionsAt.every((_,i)=>i<m[0]||!Number(prev[i]||0));
+   let states=new Map([[0,{melds:[],changes:0,nk:0,adv:[],an:0,full:true,vec:plain,sig:0}]]);
    for(let i=0;i<max;i++){
-    const old=Number(prev[i]||0),options=new Set([old,0,...candidateStones(g,i).filter(id=>stones[id][0]!=='p'||healerJob(gearJob))]);
+    const old=Number(prev[i]||0),options=optionsAt[i],optCodes=codesAt[i];
+    const normal=i<m[0];
+    if(fastLast&&i===max-1){
+     const out=new Map();
+     for(const st of states.values())for(let oi=0;oi<options.length;oi++){
+      const id=options[oi];
+      if(id&&!normal&&!st.full)continue;
+      const changes=st.changes+Number(id!==old),sig=grow(st,i,id).sig,prior=out.get(sig);
+      if(prior&&changes>=prior.changes)continue;
+      const melds=[...st.melds,id];while(melds.length&&!melds.at(-1))melds.pop();
+      const stats=assess(g,melds).synced;if(stats)out.set(sig,{melds,changes,stats});
+     }
+     return [...out.values()];
+    }
     const next=new Map();
-    for(const st of states.values())for(const id of options){
-     if(id&&id!==old&&!canMeld(g,i,id))continue;
-     if(id&&i>=m[0]&&st.melds.some(x=>!x))continue;
-     const melds=[...st.melds,id],changes=st.changes+Number(id!==old);
-     const key=melds.slice(0,m[0]).join(',')+'|'+melds.slice(m[0]).filter(Boolean).sort().join(',')+'|'+melds.every(Boolean);
+    for(const st of states.values())for(let oi=0;oi<options.length;oi++){
+     const id=options[oi];
+     if(id&&!normal&&!st.full)continue;
+     const c=optCodes[oi],changes=st.changes+Number(id!==old),full=st.full&&!!id;
+     let nk=st.nk,an=st.an,at=-1;
+     if(normal)nk=nk*R+c;
+     else if(id){
+      // Insert c into the sorted codes and re-read them as a number.
+      const adv=st.adv;at=adv.length;while(at>0&&adv[at-1]>c)at--;an=0;
+      for(let x=0;x<=adv.length;x++)an=an*R+(x<at?adv[x]:x===at?c:adv[x-1]);
+     }
+     const key=((nk*advSpan)+an)*2+Number(full);
      const prior=next.get(key);
-     if(!prior||changes<prior.changes)next.set(key,{melds,changes});
+     if(!prior||changes<prior.changes){
+      let adv=st.adv;if(at>=0){adv=[...adv];adv.splice(at,0,c);}
+      const grown=numeric?grow(st,i,id):st;
+      next.set(key,{melds:[...st.melds,id],changes,nk,adv,an,full,vec:grown.vec,sig:grown.sig});
+     }
     }
     states=next;
    }
    const out=new Map();
    for(const st of states.values()){
     const melds=[...st.melds];while(melds.length&&!melds.at(-1))melds.pop();
-    const stats=assess(g,melds).synced;if(!stats)continue;
-    const sig=routeVector(stats).join(',');
-    const prior=out.get(sig);
-    if(!prior||st.changes<prior.changes)out.set(sig,{melds,changes:st.changes,stats});
+    if(!numeric){
+     // assess() does not add materia here (error / example gear), or the signature would not fit: v1's path as is.
+     const stats=assess(g,melds).synced;if(!stats)continue;
+     const sig=routeVector(stats).join(','),prior=out.get(sig);
+     if(!prior||st.changes<prior.changes)out.set(sig,{melds,changes:st.changes,stats});
+     continue;
+    }
+    const prior=out.get(st.sig);
+    if(!prior||st.changes<prior.changes){const stats=assess(g,melds).synced;if(stats)out.set(st.sig,{melds,changes:st.changes,stats});}
    }
    return [...out.values()];
   }
@@ -1062,7 +1184,8 @@ function create(data){
      if(sp+sufMin[i]>hi||sp+sufMax[i]<lo)continue;
      const steps=st.steps+Number(o.kind!=='keep'),changes=st.changes+o.changes,score=st.score+o.gain,n=order++;
      if(sp<spMin)spMin=sp;if(sp>spMax)spMax=sp;
-     const key=Math.floor(sp/bucket)+':'+Math.min(steps,3);
+     // Speed bucket and step count (0-3) as one number: the same keys as 'bucket:steps', cheaper to build.
+     const key=Math.floor(sp/bucket)*4+Math.min(steps,3);
      let slot=next.get(key);if(!slot){slot={top:[],few:null};next.set(key,slot);}
      const c={score,steps,changes,n};
      const inTop=slot.top.length<ROUTE_BEAM||better(c,slot.top[slot.top.length-1]);
@@ -1080,7 +1203,7 @@ function create(data){
      groups=new Map();
      // Same order as before: key by key, and within a key in the order the candidates came.
      for(const slot of next.values())for(const t of [...new Set([...slot.top,slot.few])].sort((a,b)=>a.n-b.n)){
-      const key=Math.floor(t.vec[si]/w)+':'+Math.min(t.steps,3);let g=groups.get(key);if(!g){g={top:[],few:null};groups.set(key,g);}
+      const key=Math.floor(t.vec[si]/w)*4+Math.min(t.steps,3);let g=groups.get(key);if(!g){g={top:[],few:null};groups.set(key,g);}
       g.all=(g.all||[]);g.all.push(t);
      }
      for(const g of groups.values()){
@@ -1369,7 +1492,7 @@ function create(data){
    teaGcd,townGcd,teaHitIndex,setMetrics,mealDelta,mealAdjusted,mealFill,mealGain,mealCounts,mealStatName,topMealsBySig,presetSourceMeal,dutyDefaultMeal,resolveDefaultMeal,
    subStatRates,statBase,statTierValue,statTierSteps,statRateText,statTierText,
    itemRoute,requiresThisClear,savageFinalWeapon,blockedAsUpgrade,syncRepresentative,referenceGearDraft,validReferenceGear,getPresets,presetPiece,sourcePiece,slotReference,selectedGoal,replacementTargetGcd,trackedSavageTarget,
-   fitGcdOptions,findGcdFit,easierAlternatives,routeLevelOf,routeSlotOptions,routeMeldStates,routeSpeedRange,routeSteps,routeSearch,finishRoute,routeStoneText,gcdGemName,
+   fitGcdOptions,findGcdFit,easierAlternatives,routeLevelOf,routeScorer,routeSlotOptions,routeMeldStates,routeSpeedRange,routeSteps,routeSearch,finishRoute,routeStoneText,gcdGemName,
    route:opts=>routeDrain(routeSearch(opts)),routeBundle:()=>routeDrain(routeBundleGen()),routeBundleGen,
    hydrateBuild,suggIlvl,routeDamageText,uniqueRingConflict,
    weaponCaps,dutyInfo,savageFinalWeapon,alongSavageRoute,slotGear,
