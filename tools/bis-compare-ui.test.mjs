@@ -5,7 +5,8 @@
 //   weapon detail with the 光武配點 editor, and the 目標 GCD box of an empty side.
 // - 目標 GCD: the value in the box on screen is the one used.
 // - 套用食物 switch: off greys the food list and keeps the choice; 清空這一邊 (trash) then 復原 in the same place.
-// - The diff colours (--rn-diff-bg / --rn-diff-strong) keep text at 4.5:1 or more in light and dark.
+// - The diff colours (--rn-diff-*) and panel bar colours (--rn-bar-*) keep text at 4.5:1 or more in light and dark.
+// - 把這套全部套到… sits in each head; panel values are mirrored bars with 我－目標 in words in the middle.
 // Headless Chrome or Edge (CHROME_PATH to choose); only this local server is reachable. Data: the same packed file
 // assemble.py writes (bis-data.<hash>.json), built here from bis-check.html's blocks.
 import { createServer } from 'node:http';
@@ -155,11 +156,17 @@ try {
     const rName=side('R');vis('[data-act=clear][data-sd=R]')[0]?.click();await W(300);
     out.clearedText=vis('.cleared').map(e=>e.innerText).join(' ');out.focusUnclear=document.activeElement?.dataset?.act==='unclear';
     vis('[data-act=unclear][data-sd=R]')[0]?.click();await W(300);out.restored=side('R')===rName;
-    // Diff colours: text on --rn-diff-bg and --rn-diff-strong in both themes.
+    // 把這套全部套到…: one icon button in each head (the big buttons under the table are gone).
+    out.allBtns=vis('[data-act=allR][data-sd=L],[data-act=allL][data-sd=R]').map(b=>b.getAttribute('aria-label').replace(/（.*）/,''));
+    out.oldBig=vis('#bar [data-act=allL],#bar [data-act=allR]').length;
+    // Panel values: mirrored bars, the middle says 我－目標 in words.
+    const ex=vis('[data-act=ext]')[0];if(ex?.getAttribute('aria-expanded')==='false'){ex.click();await W()}
+    out.mbars=vis('tr.st .mbar').length;out.stMid=vis('tr.st td.dd').map(e=>e.textContent.trim()).filter(t=>!/^(＝ 一樣|[▲▼] [多少] [\\d,]+)$/.test(t));
+    // Diff and bar colours: text on --rn-diff-* and --rn-bar-* in both themes.
     const lum=c=>{const m=c.match(/[\\d.]+/g).map(Number),v=c.startsWith('color(')?m.slice(0,3).map(x=>x*255):m.slice(0,3);return v.map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4}).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0)};
     const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
     const keepTheme=document.documentElement.dataset.theme;out.contrast={};
-    const keepCs=document.documentElement.style.colorScheme;for(const th of ['light','dark']){document.documentElement.dataset.theme=th;document.documentElement.style.colorScheme=th;for(const v of ['--rn-diff-bg','--rn-diff-strong']){const e=document.createElement('span');e.style.cssText='background:var('+v+');color:var(--text)';e.textContent='x';(document.querySelector('#bisCompare')||document.body).appendChild(e);const cs=getComputedStyle(e);out.contrast[th+v]=+ratio(cs.color,cs.backgroundColor).toFixed(2);e.remove()}}
+    const keepCs=document.documentElement.style.colorScheme;for(const th of ['light','dark']){document.documentElement.dataset.theme=th;document.documentElement.style.colorScheme=th;for(const v of ['--rn-diff-bg','--rn-diff-strong','--rn-bar-under','--rn-bar-ok','--rn-bar-target']){const e=document.createElement('span');e.style.cssText='background:var('+v+');color:var(--text)';e.textContent='x';(document.querySelector('#bisCompare')||document.body).appendChild(e);const cs=getComputedStyle(e);out.contrast[th+v]=+ratio(cs.color,cs.backgroundColor).toFixed(2);e.remove()}}
     document.documentElement.style.colorScheme=keepCs;if(keepTheme)document.documentElement.dataset.theme=keepTheme;else delete document.documentElement.dataset.theme;
     // Both sides set (materia dots in both phone panes): nothing may widen the page past the screen.
     const onlyBox=vis('input[type=checkbox][data-act=only]')[0];if(onlyBox?.checked){onlyBox.click();await W(400)}
@@ -194,6 +201,10 @@ try {
     assert.match(r.clearedText, /已清空右邊/, w + ': 清空後原地顯示「已清空右邊　復原」');
     assert.ok(r.focusUnclear, w + ': 清空後焦點要在「復原」');
     assert.ok(r.restored, w + ': 按「復原」要放回原本那套');
+    assert.deepEqual(r.allBtns, ['把這套全部套到右邊', '把這套全部套到左邊'], w + ': 兩邊標題的整套套用按鈕');
+    assert.equal(r.oldBig, 0, w + ': 表格下方不該再有整套套用的大按鈕');
+    assert.ok(r.mbars >= 10, w + ': 面板值要有左右兩邊的長條（' + r.mbars + '）');
+    assert.deepEqual(r.stMid, [], w + ': 面板值中間只寫「▼ 少 N」「▲ 多 N」「＝ 一樣」');
     for (const [k, v] of Object.entries(r.contrast)) assert.ok(v >= 4.5, w + ': 差異底色 ' + k + ' 上的文字對比只有 ' + v);
     assert.equal(r.pickQ, 1, w + ': 「全部」要有一個看得到的搜尋框');
     assert.ok(r.focusOnScreen, w + ': 焦點要在看得到的元件上');
@@ -202,7 +213,7 @@ try {
     assert.ok(r.layoutW <= w && r.docW <= w, w + ': 頁面比螢幕寬（innerWidth ' + r.layoutW + '、內容 ' + r.docW + '）');
   }
   assert.deepEqual(pageErrors, [], '頁面錯誤：' + pageErrors.join(' / '));
-  console.log('bis-compare-ui: ok (375 and 1366: paste, 目標 GCD, picker, relic, food switch, clear/復原, diff contrast, no duplicate ids)');
+  console.log('bis-compare-ui: ok (375 and 1366: paste, 目標 GCD, picker, relic, food switch, clear/復原, copy-all in heads, mirrored bars, diff and bar contrast, no duplicate ids)');
 } catch (e) {
   console.error(e?.stack || e);
   process.exitCode = 1;

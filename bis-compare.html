@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>配裝比較（試用版）｜BiS 配裝｜Raid Notes</title><meta name="robots" content="noindex">
-<link rel="stylesheet" href="bis-ui.css?v=5">
+<link rel="stylesheet" href="bis-ui.css?v=6">
 <style>
 /* BiS 配裝比較 v2。顏色吃全站主題（theme_head 的 --bg/--panel/--fg/--line/--chip/--accent），深淺色都會跟著換。 */
 :root{color-scheme:light dark}
@@ -332,6 +332,25 @@ body:not(.mobile) :is(#heads,#deskSum,#bar,#desk){max-width:1060px;margin-left:a
 .plist button.preset small{line-height:1.35}
 .plist .pmeta{color:var(--text)!important;font-size:12.5px!important}
 .emptycol>p.small{margin:0 0 4px}
+/* 面板值鏡像長條：左邊從中線往左長、右邊往右長，數字疊在長條靠中線那一端 */
+.sum tr.st td.l,.sum tr.st td.r{padding-top:3px;padding-bottom:3px}
+.mbar{position:relative;display:flex;align-items:center;min-height:30px;width:100%}
+.mbar.L{justify-content:flex-end}
+.mbar>i{position:absolute;top:2px;bottom:2px;border-radius:5px;min-width:3px}
+.mbar.L>i{right:0}.mbar.R>i{left:0}
+.mbar>i.under{background:var(--rn-bar-under)}.mbar>i.ok{background:var(--rn-bar-ok)}.mbar>i.tgt{background:var(--rn-bar-target)}
+.mbar .sv{position:relative;padding:0 6px}
+.mbar .stv{color:var(--text);font-weight:700}
+.sum tr.st td.l .stat-parts{display:block;text-align:right}
+.sum tr.st td.r .stat-parts{display:block}
+.sum tr.st small.rate{margin-top:1px}
+/* 標題列的「把這套全部套到…」 */
+.hbtn.allto{display:inline-grid;place-items:center;width:40px;padding:0}
+.hbtn.allto:disabled{opacity:.45;cursor:default}
+@media(pointer:coarse){.hbtn.allto{width:44px}}
+/* 左右互換：兩個標題中間、置中、明顯 */
+.swapc .lnk[data-act=swap]{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-weight:700;text-decoration:none;white-space:nowrap}
+.swapc .lnk[data-act=swap]:hover{border-color:var(--link)}
 /* Shared data file (bis-data-load.js): 讀取中 and 讀取失敗＋重試, in the page until the data is here. */
 .bis-load{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:15px;line-height:1.5}
 #bisCompare .cond:empty{display:none}  /* before the data is here */
@@ -362,7 +381,7 @@ body:not(.mobile) :is(#heads,#deskSum,#bar,#desk){max-width:1060px;margin-left:a
 </main>
 <!-- The page's scripts run once bis-data-load.js has the equipment data (assemble.py fills in the data file name). -->
 <template id="rnBisRun">
-<script src="bis-ui.js?v=5"></script>
+<script src="bis-ui.js?v=6"></script>
 <script src="bis-core.js?v=6"></script>
 <script src="bis-compare.js?v=13"></script>
 <script src="bis-shot-engine.js?v=2"></script>

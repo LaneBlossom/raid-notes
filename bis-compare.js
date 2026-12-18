@@ -369,10 +369,9 @@ function effect(k,base,oth){
 }
 
 // ---- summary (the desktop table and the mobile fixed area share it)
-// Difference bars: one method for every row — the bar is the left set's relative gap to the target (right = 100%),
-// better to the right, worse to the left. Two scales, said in the header: the three main rows ±5% (a 1% damage gap is
-// already a lot), the stat rows ±50% (substats differ by tens of percent between sets).
-const SCALE=5,STAT_SCALE=50;
+// The three main rows (單擊傷害, GCD, 出手速度) differ by little: a centred gap bar, the left set's relative gap to the
+// target (right = 100%), better to the right, ±5%. The panel values use mirrored data bars instead (see sv below).
+const SCALE=5;
 let partsOn=false;   // 看組成: the panel values' breakdown (基礎＋裝備＋魔晶石＋食物) shown small on the same line
 function keyNote(){return '組成：基礎＋裝備＋<span class="mi">魔晶石</span>＋<span class="fi">食物</span>；機率不含團輔'}
 function partsTag(q){if(q.panel<=q.base)return '';return '<small class="stat-parts">（'+num(q.base)+'＋'+num(q.gear)+(q.meld?'<span class="mi">＋'+num(q.meld)+'</span>':'')+(q.food.v?'<span class="fi">＋'+num(q.food.v)+'</span>':'')+'）</small>'}
@@ -403,16 +402,23 @@ function summary(mob){
  // 項目｜左｜差距｜右: the name first, the two values mirrored on either side of a fixed-width middle column.
  const row=(lb,va,vb,dv,cls)=>'<tr class="'+(cls||'')+'"><th class="nm" scope="row">'+lb+'</th><td class="l">'+va+'</td><td class="dd">'+dv+'</td><td class="r'+(b?' isbase':'')+'">'+vb+'</td></tr>';
  const P=(m,v)=>m===b?'<span class="basetag">目標</span> 100%':(v*100).toFixed(2)+'%';
- const sv=(m,k)=>{if(!m)return dash;const q=m.parts[k],rl=rateLine(c,k,q.panel);
+ // Panel values as mirrored data bars (Excel style): the larger of the two values is a full bar; the left (me) grows
+ // from the middle to the left, the right (target) from the middle to the right, the number sits on the bar.
+ // Left: amber below the target, teal at or above it; the target is always neutral grey.
+ const sv=(m,k,side)=>{if(!m)return dash;const q=m.parts[k],rl=rateLine(c,k,q.panel);
+  const pa=A?.parts[k].panel,pb=B?.parts[k].panel,mxv=Math.max(pa||0,pb||0)||1,w=(q.panel/mxv*100).toFixed(1);
+  const tone=side==='R'?'tgt':A&&B?(pa<pb?'under':'ok'):'tgt';
   const desc=M.statName(c,k)+' '+q.panel+'，基礎 '+q.base+'＋裝備 '+q.gear+'＋魔晶石 '+q.meld+'＋食物 '+q.food.v+'。按一下看組成';
   const tip=M.tierTip(c,k,m.after,meal());
-  return '<span class="sv"><button type="button" class="stv'+(tip?' bui-has-tip':'')+'"'+(tip?' data-tip data-tip-touch="off"':'')+' data-stat="'+k+'" aria-expanded="'+(OPEN===k)+'" aria-label="'+esc(desc)+'"><span aria-hidden="true">'+num(q.panel)+'</span>'+(tip?'<span class="bui-tip-src" hidden>'+UI.tipHTML(tip)+'</span>':'')+'</button>'+
-   (partsOn?partsTag(q):'')+'</span>'+(rl?'<small class="rate">'+rl+'</small>':q.panel<=q.base?'<small class="rate">基礎值</small>':'')};
+  return '<span class="mbar '+side+'"><i class="'+tone+'" style="width:'+w+'%"></i><span class="sv"><button type="button" class="stv'+(tip?' bui-has-tip':'')+'"'+(tip?' data-tip data-tip-touch="off"':'')+' data-stat="'+k+'" aria-expanded="'+(OPEN===k)+'" aria-label="'+esc(desc)+'"><span aria-hidden="true">'+num(q.panel)+'</span>'+(tip?'<span class="bui-tip-src" hidden>'+UI.tipHTML(tip)+'</span>':'')+'</button>'+
+   '</span></span>'+(partsOn?partsTag(q):'')+(rl?'<small class="rate">'+rl+'</small>':q.panel<=q.base?'<small class="rate">基礎值</small>':'')};
  const srow=k=>{
-  const d=b?dd(a.parts[k].panel,b.parts[k].panel,'up',x=>num(Math.round(x)))+UI.diffBar(rel(a.parts[k].panel,b.parts[k].panel,'up'),STAT_SCALE,M.statName(c,k)):dash;
-  return row(M.statName(c,k),sv(A,k),sv(B,k),d,'ext st')+
+  // 我－目標 in words: ▼ 少 176 / ▲ 多 481 / ＝ 一樣 (no plus or minus signs).
+  const g=A&&B?Math.round(A.parts[k].panel-B.parts[k].panel):null;
+  const d=g==null?dash:!g?'<span class="same">＝ 一樣</span>':'<span class="'+(g>0?'up':'down')+'">'+(g>0?'▲ 多 ':'▼ 少 ')+num(Math.abs(g))+'</span>';
+  return row(M.statName(c,k),sv(A,k,'L'),sv(B,k,'R'),d,'ext st')+
    (!mob&&OPEN===k?'<tr class="ext bkrow"><th class="nm" scope="row">'+M.statName(c,k)+'的組成</th><td class="l">'+breakdown(A,k)+'</td><td class="dd"><button type="button" class="lnk sm" data-stat="'+k+'">收起</button></td><td class="r">'+breakdown(B,k)+'</td></tr>':'')};
- const ext=(A||B)?'<tr class="ext sub"><th colspan="4">面板值<span class="scale">差異條刻度 ±'+STAT_SCALE+'%</span>'+
+ const ext=(A||B)?'<tr class="ext sub"><th colspan="4">面板值<span class="scale">長條：兩邊較大的值為滿格；中間是左減右</span>'+
    (mob?'':'<label class="ptg"><input type="checkbox" data-act="parts"'+(partsOn?' checked':'')+'> 看組成</label>')+'</th></tr>'+M.statKeys(c).map(srow).join('')+(mob?'':'<tr class="ext keynote"><td colspan="4">'+keyNote()+'</td></tr>'):'';
  const gcdRow=row('GCD',A?gv(A,false):dash,B?gv(B,true):dash,b?dd(a.gcd,b.gcd,'down',x=>x.toFixed(2),'g')+UI.diffBar(rel(a.gcd,b.gcd,'down'),SCALE,'進本 GCD'):dash,'key gcdrow');
  let body;
@@ -425,7 +431,7 @@ function summary(mob){
   body='<tr class="hint"><td colspan="4">'+hint+'</td></tr>'+((A||B)?gcdRow:'')+ext;
  }
  const line=!b?(A?'左 '+UI.tag('duty')+' GCD '+g2(A.gcd):'左邊還空著'):'左是目標的 '+M.shareText(a,b)+'（'+ddz(M.hitDiff(a,b))+'）・'+UI.tag('duty')+' GCD '+g2(a.gcd)+'／'+g2(b.gcd);
- const headTip=UI.withTip('差距',{h:'左比右（目標）',lines:[{t:'中線是目標；上三列刻度 ±'+SCALE+'%，面板值 ±'+STAT_SCALE+'%'},{dir:'up',t:'往右：比目標好'},{dir:'down',t:'往左：比目標差'}]},{cls:'bui-num'});
+ const headTip=UI.withTip('差距',{h:'左比右（目標）',lines:[{t:'中線是目標，刻度 ±'+SCALE+'%；面板值用兩邊長條比'},{dir:'up',t:'往右：比目標好'},{dir:'down',t:'往左：比目標差'}]},{cls:'bui-num'});
  const tog=(A||B)?'<div class="tog"><button type="button" class="rn-ui-button rn-ui-secondary exttog" data-act="ext" aria-expanded="'+extOn+'"><span class="chev" aria-hidden="true">'+(extOn?'▴':'▾')+'</span>'+(extOn?'收起暴擊、直擊與面板值':'展開暴擊、直擊與面板值')+'</button>'+
   (mob?'<button type="button" class="lnk sm" data-act="mini">'+((mini||autoMini)?'展開數值':'收成一行')+'</button>':'')+'</div>':'';
  return '<div class="sum'+(extOn?'':' ext-off')+((mini||autoMini)&&mob?' mini':'')+'"><table><colgroup><col class="cn"><col><col class="cd"><col></colgroup><thead><tr><th class="nm" scope="col">項目</th><th class="l" scope="col">左</th><th class="dd" scope="col">'+(b?headTip:'差距')+'</th><th class="r" scope="col">'+(b?'右（目標）':'右')+'</th></tr></thead><tbody>'+body+'</tbody></table><div class="line">'+line+'</div>'+tog+'</div>';
@@ -437,7 +443,13 @@ const LOCAL_ONLY='只存在這台裝置';
 function menuBtn(sd){return '<button type="button" class="hbtn" aria-haspopup="menu" aria-expanded="'+(menu===sd)+'" data-menu="'+sd+'">換來源 <span aria-hidden="true">▾</span></button>'+(menu===sd?srcMenu(sd):'')}
 function setBtn(sd){return '<button type="button" class="hbtn" aria-haspopup="menu" aria-expanded="'+(setMenu===sd)+'" data-setmenu="'+sd+'">這套 <span aria-hidden="true">▾</span></button>'+(setMenu===sd?setMenuHTML(sd):'')}
 function trashBtn(sd){return '<button type="button" class="hbtn trash" data-act="clear" data-sd="'+sd+'" aria-label="清空這一邊" title="清空這一邊">'+UI.TRASH+'</button>'}
-function headTools(sd){return '<span class="htools">'+(S[sd]?menuBtn(sd)+setBtn(sd)+trashBtn(sd):'')+'</span>'}
+// 把這套全部套到右邊／左邊: WinMerge's 'copy all' sits on the side it copies from, pointing at the other side.
+function allBtn(sd){const to=other(sd),lab='把這套全部套到'+SIDE_NAME[to]+'邊',none=!diffs().length;
+ return '<button type="button" class="hbtn allto'+(sd==='R'?' bui-flipwrap':'')+'" data-act="all'+to+'" data-sd="'+sd+'" aria-label="'+lab+(none?'（兩邊已經一樣）':'')+'" title="'+lab+(none?'（兩邊已經一樣）':'')+'"'+(none?' disabled':'')+'>'+UI.TO_SIDE+'</button>'}
+function headTools(sd){return '<span class="htools">'+(S[sd]?menuBtn(sd)+setBtn(sd)+(S.L&&S.R?allBtn(sd):'')+trashBtn(sd):'')+'</span>'}
+// Right after 把這套全部套到…, the side it came from says so in place, with 復原 (the bar does not repeat it).
+let applied=null;
+function appliedLine(sd){return applied?.sd===sd&&hist.length===applied.n?'<span class="cleared" role="status">已套用到'+SIDE_NAME[other(sd)]+'邊<button type="button" class="lnk sm" data-act="undo">復原</button></span>':''}
 // Right after 清空這一邊: the message and 復原 stay where the set was.
 function clearedLine(sd){return cleared?.sd===sd&&!S[sd]?'<span class="cleared" role="status">已清空'+SIDE_NAME[sd]+'邊（'+esc(cleared.name)+'）<button type="button" class="lnk sm" data-act="unclear" data-sd="'+sd+'">復原</button></span>':''}
 function head(sd){
@@ -446,7 +458,7 @@ function head(sd){
  if(!s)return '<div class="ch"><span class="hname"><span class="side">'+label+'</span><span class="nm muted">還空著</span>'+clearedLine(sd)+'</span>'+headTools(sd)+'</div>';
  const m=mx(s);
  return '<div class="ch"><span class="hname"><span class="side">'+label+'</span><span class="nm">'+esc(s.name)+'</span>'+tag+modTag(sd)+
-  '<span class="src">'+esc(s.src)+(m?.il?'・平均 i'+m.il+(Number.isFinite(c.dutyCap())?'（同步後）':''):'')+(lack(sd)?'・'+lack(sd):'')+'</span></span>'+headTools(sd)+'</div>';
+  '<span class="src">'+esc(s.src)+(m?.il?'・平均 i'+m.il+(Number.isFinite(c.dutyCap())?'（同步後）':''):'')+(lack(sd)?'・'+lack(sd):'')+'</span>'+appliedLine(sd)+'</span>'+headTools(sd)+'</div>';
 }
 // 已改 N 件, and whether that is kept: 目前身上裝備 is stored back at once; any other set needs 另存 (in 這套 ▾).
 function modTag(sd){
@@ -746,14 +758,14 @@ function genSide(){return S.R?.kind==='gen'&&S.R.steps?S.R:S.L?.kind==='gen'&&S.
 function order(){const ks=ctx().slots,st=genSide()?.steps;return st?[...st.filter(k=>ks.includes(k)),...ks.filter(k=>!st.includes(k))]:ks}
 function stepNo(k){const st=genSide()?.steps;return st?st.indexOf(k)+1:0}
 // Right after clearing a side, the 復原 sits in that side's head (where the set was), so the bar does not show a second one.
-const undoable=()=>hist.length&&!(cleared&&!S[cleared.sd]&&hist.at(-1).msg==='已清空'+SIDE_NAME[cleared.sd]+'邊');
+const undoable=()=>hist.length&&!(cleared&&!S[cleared.sd]&&hist.at(-1).msg==='已清空'+SIDE_NAME[cleared.sd]+'邊')&&!(applied&&hist.length===applied.n);
 function undoLine(){return undoable()?'<span class="undo">'+esc(hist.at(-1).msg)+' <button type="button" data-act="undo">復原</button></span>':''}
 function statusLine(){return status&&!(hist.length&&hist.at(-1).msg===status)?'<span class="stmsg" role="status">'+esc(status)+'</span>':''}
 function drawDesk(){
  const c=ctx(),both=S.L&&S.R,ds=diffs();
  const st=statusLine()+undoLine();
  $('bar').className=both?'bar grid4':'bar';
- $('bar').innerHTML=both?'<div class="bl"><button type="button" class="btn" data-act="allL">← 右邊全部套到左</button></div><div class="bm"></div><div class="br"><button type="button" class="btn" data-act="allR">左邊全部套到右 →</button></div>'+(st?'<div class="bs" aria-live="polite">'+st+'</div>':''):(st?'<div class="bs1" aria-live="polite">'+st+'</div>':'');
+ $('bar').innerHTML=st?'<div class="bs1" aria-live="polite">'+st+'</div>':'';
  if(!both){
   const col=sd=>S[sd]?'<div>'+sidePanel(sd)+'<div class="rows">'+c.slots.map(k=>{const on=sel===k;return '<div class="r1" data-sel="'+k+'" aria-current="'+on+'"><div class="r1h"><span class="slot"><b>'+esc(k)+'</b></span>'+item(S[sd].pieces[k])+'</div>'+(on?'<div class="detail">'+detailSide(sd,k,false)+'</div>':'')+'</div>'}).join('')+'</div></div>':emptyCol(sd);
   $('desk').innerHTML='<div class="solo">'+col('L')+'<div></div>'+col('R')+'</div>';return;
@@ -780,7 +792,7 @@ function pane(sd,i){
  const s=S[sd],c=ctx(),o=other(sd),nm=SIDE_NAME[sd],both=S.L&&S.R;
  if(!s)return '<div class="paneh"><span class="who">'+nm+'邊（'+(i+1)+'／2）<br><b>還空著</b>'+clearedLine(sd)+'</span></div>'+emptyCol(sd);
  const ds=both?diffs().length:0;
- return '<div class="paneh"><span class="who">'+nm+'邊（'+(i+1)+'／2）'+modTag(sd)+'<b class="pnm">'+esc(s.name)+'</b><span class="src">'+esc(s.src)+'</span></span>'+headTools(sd)+'</div>'+sidePanel(sd)+
+ return '<div class="paneh"><span class="who">'+nm+'邊（'+(i+1)+'／2）'+modTag(sd)+'<b class="pnm">'+esc(s.name)+'</b><span class="src">'+esc(s.src)+'</span>'+appliedLine(sd)+'</span>'+headTools(sd)+'</div>'+sidePanel(sd)+
   (both?rowsSummary(ds,c.slots.length).replace('左邊換成右邊那件的影響','換成'+SIDE_NAME[o]+'邊那件的影響'):'')+
   '<div class="list">'+(both?order():c.slots).map(k=>{const kind=both?diffKind(k):'',d=!!kind;if(both&&only&&!d&&sel!==k)return '';const n=stepNo(k);
    const oth=both&&d?S[o].pieces[k]:null,og=oth?.gear;
@@ -862,7 +874,7 @@ function copyOne(k,to){
 function copyAll(to){
  const from=other(to),ds=diffs();if(!ds.length)return;
  remember('已把'+SIDE_NAME[from]+'邊全部套用到'+SIDE_NAME[to]+'邊');
- S[to].pieces=M.clonePieces(S[from].pieces);S[to].edited=(S[to].edited||0)+ds.length;changed(hist.at(-1).msg);
+ S[to].pieces=M.clonePieces(S[from].pieces);S[to].edited=(S[to].edited||0)+ds.length;changed(hist.at(-1).msg);return true;
 }
 function pickGear(sd,k,id){
  const c=ctx(),g=c.catalog.find(x=>x.id===id);if(!g)return;
@@ -1049,8 +1061,7 @@ doc.addEventListener('click',e=>{
   if(a==='only'){only=b.checked;draw()}
   if(a==='undo'){const h=hist.pop();if(h){S.L=h.L;S.R=h.R;status='已復原：'+h.msg;persist();draw()}}
   if(a==='swap'){remember('已把左右互換');[S.L,S.R]=[S.R,S.L];sel=null;changed(hist.at(-1).msg)}
-  if(a==='allR')copyAll('R');
-  if(a==='allL')copyAll('L');
+  if(a==='allR'||a==='allL'){const to=a.slice(3),from=other(to);if(copyAll(to)){applied={sd:from,n:hist.length};draw();[...document.querySelectorAll('.cleared [data-act=undo]')].find(e=>e.getClientRects().length)?.focus()}}
   if(a==='ext'){extOn=!extOn;refocus='[data-act=ext]';draw()}
   if(a==='parts'){partsOn=b.checked;draw()}
   if(a==='mini'){if(autoMini)full=true;else{mini=!mini;full=false}draw()}

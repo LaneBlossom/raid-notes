@@ -2,7 +2,7 @@
 // 樣式在 bis-ui.css。bis-compare.html、bis-set.html 都載入這一份；之後 bis-check.html 也改用這一份。
 (function(root){
 'use strict';
-const VERSION='5';
+const VERSION='6';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 
 // ---- 兩種數值狀態：進本（副本同步後，主要）和城內（沒同步的角色面板，次要）。圖示一律配兩個字的標籤。
@@ -43,6 +43,8 @@ function foodSwitch(on,name){
   '<span class="bui-switch-track" aria-hidden="true"><span class="bui-switch-knob"></span></span><span class="bui-switch-t">套用食物<b>'+(on?'開':'關')+'</b></span></button>';
 }
 // 清空這一邊：小垃圾桶圖示（SVG）。
+// ⇥: an arrow ending at a bar, pointing right ('把這套全部套到右邊'); .bui-flip mirrors it for the left (⇤).
+const TO_SIDE='<svg class="bui-ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2 8h9.2M7.8 4.4 11.4 8l-3.6 3.6M13.6 3.2v9.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const TRASH='<svg class="bui-ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 4.2h11M6.2 4.2V2.6h3.6v1.6M4 4.2l.7 9.2h6.6l.7-9.2M6.7 6.6v4.6M9.3 6.6v4.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // 差異條：中線是目標，往右（綠）比目標好，往左（琥珀）比目標差。r 是相對差距（%，好為正）；刻度 scale（%）超出時
 // 條畫滿並加「>scale%」。所有列都用同一個刻度，差 0.1% 的列畫出來就很短，不會看起來很誇張。
@@ -105,5 +107,5 @@ if(doc){
  root.addEventListener?.('scroll',()=>{if(host)place()},{passive:true,capture:true});
  root.addEventListener?.('resize',()=>{if(host)place()});
 }
-root.BisUI={VERSION,ICON,STATE,TRASH,foodSwitch,diffBar,tag,gcd,tipHTML,withTip,inline,refresh,close,isOpen:()=>!!host};
+root.BisUI={VERSION,ICON,STATE,TRASH,TO_SIDE,foodSwitch,diffBar,tag,gcd,tipHTML,withTip,inline,refresh,close,isOpen:()=>!!host};
 })(typeof window!=='undefined'?window:globalThis);
