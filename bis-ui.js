@@ -2,7 +2,7 @@
 // 樣式在 bis-ui.css。bis-compare.html、bis-set.html 都載入這一份；之後 bis-check.html 也改用這一份。
 (function(root){
 'use strict';
-const VERSION='3';
+const VERSION='6';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 
 // ---- 兩種數值狀態：進本（副本同步後，主要）和城內（沒同步的角色面板，次要）。圖示一律配兩個字的標籤。
@@ -36,6 +36,16 @@ function gcd(main,town,opts={}){
  return '<span class="bui-gcd'+(opts.compact?' bui-compact':'')+(opts.left?' bui-left':'')+'"><span class="bui-gcd-main">'+tag('duty')+'<b class="bui-gcd-v">'+f(main)+'</b></span>'+
   (town!=null?'<span class="bui-gcd-town">'+tag('town',true)+'<span>'+f(town)+'</span></span>':'')+'</span>';
 }
+// 套用食物開關：按鈕本身是 switch，文字寫「開／關」（不只靠顏色），整顆至少 44px 高，空白鍵與 Enter 都能切換。
+// data-act="food"；頁面自己處理點擊。name 是目前選的食物（含加哪兩個屬性），只放在讀屏文字裡。
+function foodSwitch(on,name){
+ return '<button type="button" class="bui-switch" role="switch" aria-checked="'+!!on+'" data-act="food" aria-label="套用食物'+(name?'：'+esc(name):'')+'">'+
+  '<span class="bui-switch-track" aria-hidden="true"><span class="bui-switch-knob"></span></span><span class="bui-switch-t">套用食物<b>'+(on?'開':'關')+'</b></span></button>';
+}
+// 清空這一邊：小垃圾桶圖示（SVG）。
+// ⇥: an arrow ending at a bar, pointing right ('把這套全部套到右邊'); .bui-flip mirrors it for the left (⇤).
+const TO_SIDE='<svg class="bui-ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2 8h9.2M7.8 4.4 11.4 8l-3.6 3.6M13.6 3.2v9.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const TRASH='<svg class="bui-ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 4.2h11M6.2 4.2V2.6h3.6v1.6M4 4.2l.7 9.2h6.6l.7-9.2M6.7 6.6v4.6M9.3 6.6v4.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // 一個帶說明框的數字或文字。as='button' 可以用鍵盤聚焦（焦點時也會開）。
 function withTip(inner,tip,{as='span',cls='',attrs=''}={}){
  if(!tip)return '<'+as+(cls?' class="'+cls+'"':'')+(attrs?' '+attrs:'')+'>'+inner+'</'+as+'>';
@@ -90,5 +100,5 @@ if(doc){
  root.addEventListener?.('scroll',()=>{if(host)place()},{passive:true,capture:true});
  root.addEventListener?.('resize',()=>{if(host)place()});
 }
-root.BisUI={VERSION,ICON,STATE,tag,gcd,tipHTML,withTip,inline,refresh,close,isOpen:()=>!!host};
+root.BisUI={VERSION,ICON,STATE,TRASH,TO_SIDE,foodSwitch,tag,gcd,tipHTML,withTip,inline,refresh,close,isOpen:()=>!!host};
 })(typeof window!=='undefined'?window:globalThis);

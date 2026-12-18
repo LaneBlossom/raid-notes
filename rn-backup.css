@@ -39,6 +39,9 @@
 .rnb-result .rnb-acts{margin:0}
 
 .rnb-row{margin-top:10px}
+.rnb-quiet{display:block;margin:10px 0 0;font-size:.85rem;color:var(--muted,#8fa0b6)}
+.rnb-quiet .rnb-link{margin-inline-start:.3em;padding:2px 0;border:0;background:none;color:var(--rn-link,var(--accent,inherit));font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.rnb-quiet .rnb-link:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:3px}
 .rn-np-foot{flex-wrap:wrap}
 .rn-np-foot .rnb-wide{flex:1 0 100%}
 @media(pointer:coarse){.rnb-btn,.rnb-entry,.rnb-link{min-height:44px}}

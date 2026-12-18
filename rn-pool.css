@@ -88,7 +88,9 @@ main.pl{--pl-line:color-mix(in srgb,var(--line) 55%,var(--fg) 25%);--tk:#2563eb;
 .pl .slot .p{font-size:.68rem;font-weight:800;letter-spacing:.04em}
 .pl .slot.t .p{color:var(--tk)}.pl .slot.h .p{color:var(--hl)}.pl .slot.d .p{color:var(--dp)}
 .pl .slot .av{width:30px;height:30px;display:block;margin:3px auto 2px}
-.pl .slot .nm{font-size:.78rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl .slot .nm{font-size:.78rem;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+/* N9：「現在就能打」標題不斷行；說明放不下就整段換到下一行 */
+.pl .card h2:has(#nowHint){flex-wrap:wrap;row-gap:2px}.pl .card h2 #nowHint{flex:1 1 14em}
 .pl .slot .why{font-size:.64rem;color:var(--muted);min-height:1.2em}
 .pl .slot.empty{border-style:dashed;background:color-mix(in srgb,#f59e0b 7%,transparent)}
 .pl .slot .q{width:30px;height:30px;margin:3px auto 2px;border-radius:50%;border:2px dashed #e5a24a;display:flex;align-items:center;justify-content:center;color:var(--amb);font-weight:800}
@@ -319,6 +321,8 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 .pl #mem .roster-identity{display:flex;align-items:center;justify-content:space-between;gap:.3rem;min-inline-size:0}
 .pl #mem .roster-name{min-inline-size:0;overflow-wrap:anywhere}
 .pl #mem .roster-tools{display:flex;align-items:center;gap:.2rem;flex:none;white-space:nowrap}
+.pl #mem .roster-tools .lk[data-group-title]{display:inline-grid;place-items:center;min-width:30px;min-height:30px}  /* 授予稱號：原本只有圖示 14×16，滑鼠也難點 */
+@media(pointer:coarse){.pl #mem .roster-tools{gap:16px}}  /* .rn-hit 撐到 44px，和旁邊的「移除」隔開，不會誤按 */
 .pl #mem .roster-member-meta{display:flex;align-items:center;gap:.2rem;flex-wrap:wrap}
 .pl #mem .roster-cell-layout{display:grid;grid-template-rows:1.1rem 1rem;align-items:center;justify-items:center;gap:2px;min-inline-size:0}
 .pl #mem .roster-progress-top{display:flex;align-items:center;justify-content:center;min-width:0}

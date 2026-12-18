@@ -6,7 +6,7 @@
 // #photoMount; this file writes a side only through BisCompareHost.put / setPiece, so 復原 and saving work as for any source.
 (function(root){
 'use strict';
-const VERSION='1';
+const VERSION='6';
 const doc=root.document;
 if(!doc)return;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -19,7 +19,7 @@ const REASON={'duplicate':'另一格已戴這枚唯一戒指','same-art':'同圖
 const host=root.BisCompareHost;
 if(!host||!root.RNShotEngine)return;
 let st=null,dlg=null;
-const iconIds=(()=>{try{return JSON.parse(doc.getElementById('rnIconIds')?.textContent||'{}')}catch{return {}}})();
+const iconIds=(()=>{try{return root.RNBisData?.rnIconIds||JSON.parse(doc.getElementById('rnIconIds')?.textContent||'{}')}catch{return {}}})();
 // What the panel needs from the page; ctx is kept per screenshot so a redraw does not clone both sides again.
 const api={core:host.core,M:host.model,iconIds,meldData:host.model.meldData,ctx:()=>st?.ctx||host.state().ctx,
  duty:()=>host.state().duty,job:()=>host.state().job,side:sd=>host.state()[sd]};
@@ -73,7 +73,7 @@ async function load(file,trustJob=false){
   const detected=trustJob?st.job:eng.readShotJob(S.ctx,layout);
   if(detected===st.job){finish();return}
   st.gate={detected};
-  say(detected?'截圖職業是「'+api.core.profiles[detected].name+'」，比較器現在是「'+api.core.profiles[st.job].name+'」。還沒帶入裝備。':'看不清截圖上的職業圖示。請確認這是「'+api.core.profiles[st.job].name+'」的截圖，再繼續。');
+  say(detected?'截圖職業是「'+api.core.profiles[detected].name+'」，配裝比較現在是「'+api.core.profiles[st.job].name+'」。還沒帶入裝備。':'看不清截圖上的職業圖示。請確認這是「'+api.core.profiles[st.job].name+'」的截圖，再繼續。');
  }catch(e){console.error(e);if(run===st.run)say('這張圖暫時無法讀取，請換 PNG，或改用「手動選裝」。')}
 }
 function finish(){
@@ -128,7 +128,11 @@ function slotPanel(){
  if(f.clipped)h+='<p class="bcp-note">這格沒有拍完整。可以換圖，或在下面搜尋。</p>';
  else{
   const gate=eng.shotAutoCheck(f),w=eng.shotLevelWindow(f);
-  const range=w&&w.steps===1?(w.lo===w.hi?'此部位推算 i'+w.lo:'此部位推算 i'+w.lo+'–'+w.hi):w&&w.lo>=700?'整裝至少 i'+w.lo:'';
+  // w.lo is this slot's floor when every other unchecked slot is at its highest level, so it is not the set's level:
+  // say whose floor it is and which average it comes from. At the slot's ceiling every remaining slot must be maxed,
+  // which usually means a slot already checked holds the wrong piece.
+  const avg=eng.shotState.level,tight=w&&w.steps>1&&w.lo>=eng.shotSlotCeiling(k);
+  const range=w&&w.steps===1?(w.lo===w.hi?'此部位推算 i'+w.lo:'此部位推算 i'+w.lo+'–'+w.hi):w&&w.lo>=700?'這格至少 i'+w.lo+' 才湊得到截圖平均 i'+avg+(tight?'；已核對的格子可能有選錯':''):'';
   h+='<p class="bcp-note">'+esc(f.duplicateRing&&gate.kind!=='duplicate'?'兩格辨識到同一枚唯一戒指，請核對':REASON[gate.kind]||'')+(range?'<b>'+range+'</b>':'')+'</p>';
   const shield=eng.shotPairedShield(f);
   if(shield&&eng.shotLevelOK(shield,w)&&shield.id!==cur?.id)h+='<div class="bcp-pair"><small>已確認的武器有這件同系列盾牌，請對照截圖：</small>'+pick(shield,null,k)+'</div>';
@@ -279,7 +283,7 @@ host.mount.addEventListener('bis-compare:context',e=>{
  st=null;if(dlg?.open)dlg.close();
  if(again){st=fresh();st.sd=again.sd;ensure();render();dlg.showModal();load(again.file,true)}
 });
-host.enablePhoto('上傳截圖');
+host.enablePhoto('截圖辨識');
 
 const CSS=`
 .bcp{width:min(1000px,96vw);max-height:92vh;padding:0;border:1px solid var(--line,#8886);border-radius:12px;background:var(--panel,Canvas);color:var(--fg,CanvasText);
@@ -295,7 +299,7 @@ const CSS=`
 .bcp-guide p{margin:0 0 8px}
 .bcp-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .bcp-btn{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line,#8886);background:var(--chip,transparent);cursor:pointer;font-size:14px}
-.bcp-btn.primary{background:var(--bcp-accent);color:var(--bg,#fff);border-color:transparent;font-weight:700}
+.bcp-btn.primary{background:var(--solid-bg,var(--bcp-accent));color:var(--solid-fg,var(--bg,#fff))!important;border-color:transparent;font-weight:700}/* the host page's main-button colours; !important because the host sets every button's text colour by id */
 .bcp-btn:disabled{opacity:.55;cursor:not-allowed}
 .bcp-muted{color:var(--bcp-muted);font-size:13px}
 .bcp-msg{margin:0;padding:8px 10px;border-radius:8px;background:var(--chip,#8881)}

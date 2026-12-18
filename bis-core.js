@@ -8,11 +8,15 @@
 // bis-check.html loads it (tools/check.py fails while they differ), so no browser keeps a stale copy.
 (function(root){
 'use strict';
-const VERSION='4';
+const VERSION='6';
 
 function create(data){
  if(!data||!Array.isArray(data.catalog)||!data.dutyConfig||!data.meldData||!data.stones)throw new Error('BisCore.create: catalog, dutyConfig, meldData and stones are required');
  const allGear=data.catalog,dutyConfig=data.dutyConfig,DUTIES=dutyConfig.duties,meldData=data.meldData,stones=data.stones;
+ // Raid tier names (M5S–M8S is 'cruiser') come from the site name table: names.json → rn-names.js, RNNames.tier().
+ // The page puts rn-names.js in <head>; without it (tests) the label written here is used. Item names stay as the game has them.
+ const cruiserTier=()=>root.RNNames?.tier?.('cruiser')||'中重量級';
+ if(DUTIES.cruiser)DUTIES.cruiser=[cruiserTier()+'零式',...DUTIES.cruiser.slice(1)];
  const supportedDuty=d=>Object.hasOwn(DUTIES,d);
  const teaPresets=data.teaPresets||{},extraDutyPresets=data.extraDutyPresets||{},marketAlternatives=data.marketAlternatives||{};
  const rnFoodData=data.foods||{foods:{},later:{},presets:{}};
@@ -320,7 +324,7 @@ function create(data){
    if(/^Ascension /.test(en)&&[660,665].includes(g.il))return find('oldraid','萬魔殿零式','萬魔殿天獄篇零式','寶箱或對應斷章');
    if(/^Light[- ]heavy /.test(en)&&g.il===710)return find('oldraid','輕量級普通','阿卡狄亞登天鬥技場輕量級','全息投影代幣兌換');
    if(/^Dark Horse Champion/.test(en)&&[730,735].includes(g.il))return find('oldraid','輕量級零式','阿卡狄亞零式登天鬥技場輕量級','寶箱或對應斷章');
-   if(/^Cruiser /.test(en)&&g.il===740)return find('raid','次重量級普通','阿卡狄亞登天鬥技場次重量級','全息投影代幣兌換');
+   if(/^Cruiser /.test(en)&&g.il===740)return find('raid',cruiserTier()+'普通','阿卡狄亞登天鬥技場'+cruiserTier(),'全息投影代幣兌換');
    if(/^Quetzalli /.test(en)&&g.il===720)return find('tokens','神典石','九號解決方案・神典石兌換','所需代幣以現行遊戲為準');
    if(/^Augmented Quetzalli /.test(en)&&g.il===730)return find('upgrade','神典石強化','九號解決方案・神典石裝強化','原 i720 綠咬鵑裝＋相應強化材料');
    if(isOccultCrescentArmor(g))return find('tokens','新月島兌換','新月島裝備／強化','主屬性額外加成只在新月島生效，本頁不計入。取得方式請查看物品資料。');
@@ -345,7 +349,7 @@ function create(data){
    }
    if(/^Babyface Champion/.test(en)&&([765,760].includes(g.il))){
     const books={武器:'第4頁 ×8（劍盾以商店顯示為準）',盾牌:'劍盾以商店顯示為準',頭:'第2頁 ×4',身體:'第3頁 ×6',手:'第2頁 ×4',腿:'第3頁 ×6',腳:'第2頁 ×4',耳環:'第1頁 ×3',項鍊:'第1頁 ×3',手鐲:'第1頁 ×3',戒指:'第1頁 ×3'};
-    return {type:'raid',short:'次重量級零式',name:'次重量級零式寶箱／希灰換裝',cost:'次重量級斷章 '+(books[g.slot]||'依部位')};
+    return {type:'raid',short:cruiserTier()+'零式',name:cruiserTier()+'零式寶箱／希灰換裝',cost:'次重量級斷章 '+(books[g.slot]||'依部位')};
    }
    if(/^Edengrace /.test(en))return {type:'oldraid',short:'伊甸覺醒零式',name:'伊甸覺醒篇零式寶箱／斷章換裝',cost:'各部位斷章數不同；查對應物品'};
    if(/^Augmented Deepshadow /.test(en))return {type:'poetics',short:'詩學',name:'舊神典石裝備・詩學兌換',cost:'詩學數量依部位，請看物品的取得資訊'};
@@ -1054,6 +1058,35 @@ function create(data){
     // Two items with the same synced stats and difficulty are one choice: keep the first.
     .filter((o,i,list)=>list.findIndex(p=>p.level===o.level&&routeVector(p.sync).join()===routeVector(o.sync).join())===i).slice(0,limit);
   }
+  // Recommended pieces for one slot of a complete set (the picker's 推薦 list, v1's 推薦 tab): items that keep the
+  // in-duty GCD and raise single-hit damage, each with the normal-socket materia that scores best. Overmelding is left
+  // out (it costs materia the player may not have). The worn piece is not listed. Best gain first, at most `limit`.
+  function slotPicks(k,{pieces=plan.pieces,limit=8}={}){
+   const row=pieces[k],g=row?.gear;
+   if(!g||g.simulated)return [];
+   const z=gearTotals(pieces);if(z.afterN!==slotOrder.length||slotOrder.some(s=>pieces[s]?.gear?.simulated))return [];
+   const orig=assess(g,row.melds||[]).synced;if(!orig)return [];
+   const base=z.after,start=setMetrics(base);if(!start.score)return [];
+   const floor=start.score*(1+ROUTE_TIE),gcd=Math.round(start.gcd*100),kind=gearKind(k),best=new Map();
+   for(const x of C){
+    if(x.id===g.id||x.slot!==kind||x.il>765||x.custom||relicRules(x)||!verifiedTwGear(x)||blockedAsUpgrade(x))continue;
+    if(uniqueRingConflict(k,x,pieces))continue;
+    const plain=assess(x).synced;if(!plain)continue;
+    const sockets=x.il<=dutyCap()?meldData[x.id]?.[0]||0:0;
+    if(routeSwapScore(base,orig,altCeiling(x,plain,sockets))<floor)continue;
+    for(const melds of altFills(x,sockets)){
+     const stats=assess(x,melds).synced;if(!stats)continue;
+     const t={...base};for(const key of comparedGearStats)t[key]=(t[key]||0)-(orig[key]||0)+(stats[key]||0);
+     const m=setMetrics(t);if(Math.round(m.gcd*100)!==gcd||!(m.score>=floor))continue;
+     const stones=melds.filter(Boolean).length,prior=best.get(x.id);
+     if(!prior||m.score>prior.score+1e-9||Math.abs(m.score-prior.score)<=1e-9&&stones<prior.stones)best.set(x.id,{g:x,melds:[...melds],stones,score:m.score,sync:stats});
+    }
+   }
+   return [...best.values()].map(o=>({g:o.g,melds:o.melds,sync:o.sync,gain:100*(o.score/start.score-1),gcd:start.gcd,route:itemRoute(o.g),level:routeLevelOf(o.g)}))
+    .sort((a,b)=>b.gain-a.gain||(a.level??9)-(b.level??9)||a.g.id-b.g.id)
+    // Same synced stats = the same choice for the numbers: keep the easier (then the first) one.
+    .filter((o,i,list)=>list.findIndex(p=>routeVector(p.sync).join()===routeVector(o.sync).join())===i).slice(0,limit);
+  }
   // Upper bound with every normal socket's points on every damage sub stat at once.
   function altCeiling(x,plain,sockets){
    if(!sockets)return plain;
@@ -1620,7 +1653,7 @@ function create(data){
    teaGcd,townGcd,teaHitIndex,setMetrics,mealDelta,mealAdjusted,mealFill,mealGain,mealCounts,mealStatName,topMealsBySig,presetSourceMeal,dutyDefaultMeal,resolveDefaultMeal,
    subStatRates,statBase,statTierValue,statTierSteps,statRateText,statTierText,
    itemRoute,requiresThisClear,savageFinalWeapon,blockedAsUpgrade,syncRepresentative,referenceGearDraft,validReferenceGear,getPresets,presetPiece,sourcePiece,slotReference,selectedGoal,replacementTargetGcd,trackedSavageTarget,
-   fitGcdOptions,findGcdFit,easierAlternatives,routeLevelOf,routeScorer,routeSlotOptions,routeMeldStates,routeSpeedRange,routeSteps,routeSearch,finishRoute,routeStoneText,gcdGemName,
+   fitGcdOptions,findGcdFit,easierAlternatives,slotPicks,routeLevelOf,routeScorer,routeSlotOptions,routeMeldStates,routeSpeedRange,routeSteps,routeSearch,finishRoute,routeStoneText,gcdGemName,
    route:opts=>routeDrain(routeSearch(opts)),routeBundle:()=>routeDrain(routeBundleGen()),routeBundleGen,
    hydrateBuild,suggIlvl,routeDamageText,uniqueRingConflict,
    weaponCaps,dutyInfo,savageFinalWeapon,alongSavageRoute,slotGear,
