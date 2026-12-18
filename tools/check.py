@@ -141,7 +141,7 @@ def bis_core_problems(out):
         f = out / name
         m = re.search(r"const VERSION='([^']+)'", f.read_text(encoding='utf8')) if f.is_file() else None
         return m.group(1) if m else None
-    for page, scripts in (('bis-compare.html', ['bis-ui.js', 'bis-compare.js']), ('bis-set.html', ['bis-ui.js', 'bis-compare.js', 'bis-set.js'])):
+    for page, scripts in (('bis-check.html', ['bis-ui.js']), ('bis-compare.html', ['bis-ui.js', 'bis-compare.js']), ('bis-set.html', ['bis-ui.js', 'bis-compare.js', 'bis-set.js'])):
         f = out / page
         if not f.is_file():
             continue
