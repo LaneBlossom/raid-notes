@@ -10,6 +10,8 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
  --ok-text:light-dark(#11613e,#a0f3c5);--down-text:light-dark(#744900,#ffd581);
  --link:light-dark(color-mix(in srgb,var(--accent) 56%,var(--text)),var(--accent));
  --focus:light-dark(color-mix(in srgb,var(--accent) 72%,var(--text)),var(--accent));
+ /* solid buttons and step circles: dark fill + white text in light, accent + page colour in dark (>= 4.5 both) */
+ --solid-bg:light-dark(color-mix(in srgb,var(--accent,#0e7490) 56%,var(--text)),var(--accent,#7dd3fc));--solid-fg:light-dark(#fff,var(--bg,#0b1220));
  --mi:light-dark(#6d28d9,#c9a2ff);--fi:light-dark(#1d4ed8,#7fc4ff);
  font:15px/1.6 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--text)}
 #bisCompare .muted{color:var(--muted2)}#bisCompare .small{font-size:13px}
@@ -22,7 +24,7 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 #bisCompare select,#bisCompare input[type=search],#bisCompare textarea{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:6px;min-height:36px;padding:0 6px}
 #bisCompare textarea{width:100%;padding:6px;min-height:72px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:14px;cursor:pointer}
-.btn.primary{background:var(--accent);color:var(--bg,#000)!important;border-color:transparent;font-weight:700}
+.btn.primary{background:var(--solid-bg);color:var(--solid-fg)!important;border-color:transparent;font-weight:700}
 .btn:disabled{opacity:.6;cursor:progress}
 .up{color:var(--ok-text)}.down{color:var(--down-text)}.same{color:var(--muted2)}
 .cond{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:13.5px;margin-bottom:12px}
@@ -109,10 +111,12 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .it.changed{border-color:var(--link)}
 .it.bad .ic{opacity:.45}.it.bad .n{color:var(--muted2)}.it.bad s{text-decoration:line-through;text-decoration-thickness:2px}.it .badw{color:var(--down-text);white-space:normal}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:2px;vertical-align:middle;background:#94a3b8}
-.dot.s-c{background:#ef4444}.dot.s-h{background:#f59e0b}.dot.s-t{background:#3b82f6}.dot.s-s{background:#a855f7}.dot.s-n{background:#64748b}.dot.s-p{background:#22c55e}
+/* materia dots: >= 3:1 against the panel in both schemes (graphics); light uses the 700 shades */
+.dot.s-c{background:light-dark(#b91c1c,#ef4444)}.dot.s-h{background:light-dark(#b45309,#f59e0b)}.dot.s-t{background:light-dark(#1d4ed8,#3b82f6)}.dot.s-s{background:light-dark(#7e22ce,#a855f7)}.dot.s-n{background:light-dark(#475569,#94a3b8)}.dot.s-p{background:light-dark(#15803d,#22c55e)}
+
 .dot.off{background:transparent!important;border:1.5px solid var(--muted2)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.step{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent);color:var(--bg,#000);font-size:12px;font-weight:800;margin-right:4px}
+.step{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--solid-bg);color:var(--solid-fg);font-size:12px;font-weight:800;margin-right:4px}
 .tag{display:inline-block;font-size:11.5px;font-weight:700;padding:0 6px;border-radius:4px;border:1px solid var(--link);color:var(--link);margin-left:4px}
 .tag.same{border-color:var(--line);color:var(--muted2)}
 /* 桌機逐部位 */
@@ -149,6 +153,20 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .melnote{font-size:12px;color:var(--down-text)}
 .acts1{margin-top:6px}
 .picker{margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--panel)}
+.relic{margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.relh{font-weight:700;font-size:13px;margin-bottom:6px}.relh .down{font-weight:400;font-size:12px;margin-left:4px}
+.relf{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px}.relf.o3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.relf label{display:grid;gap:2px;font-size:12px;color:var(--muted2)}
+#bisCompare .relf :is(input,select){width:100%;min-height:40px;font-size:16px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+/* narrow (the phone's two-column sheet): stats two per row, the three order fields one per row */
+.sheet .relf{grid-template-columns:repeat(2,minmax(0,1fr))}.sheet .relf.o3{grid-template-columns:minmax(0,1fr)}
+.relft{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;margin-top:6px}.relft p{margin:0;flex:1 1 12em}
+.relft .lnk{min-height:40px}.relft .lnk:disabled{opacity:.55;cursor:default}
+.ptabs{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:8px}
+.ptabs button{min-height:36px;min-width:64px;padding:0 12px;border:0;background:var(--panel2);cursor:pointer;font-size:13.5px}
+.ptabs button+button{border-left:1px solid var(--line)}
+.ptabs button[aria-pressed=true]{background:var(--panel);color:var(--link);font-weight:700;box-shadow:inset 0 -3px 0 var(--link)}
+.plist small .up{font-weight:600}
 .pl{display:grid;gap:4px;font-size:13px;color:var(--muted2);margin-bottom:6px}
 .plist{display:grid;gap:4px;max-height:340px;overflow:auto}
 .plist button{display:flex;gap:8px;align-items:center;min-height:44px;text-align:left;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer}
@@ -265,8 +283,8 @@ body.mobile .bc-page.sheet-open{padding-bottom:52vh}
 </main>
 <!--BIS-DATA-->
 <script src="bis-ui.js?v=3"></script>
-<script src="bis-core.js?v=4"></script>
-<script src="bis-compare.js?v=7"></script>
+<script src="bis-core.js?v=5"></script>
+<script src="bis-compare.js?v=8"></script>
 <script src="bis-shot-engine.js?v=1"></script>
 <script src="bis-compare-photo.js?v=1"></script>
 </body></html>
