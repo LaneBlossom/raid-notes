@@ -124,6 +124,98 @@ function flowUI(info){
  if(info.features.length){const err=e('details');err.append(e('summary','查看各功能的錯誤類型'),table(['功能','程式執行','非同步','操作失敗'],info.features.map(r=>[labels[r.feature]||r.feature,n(r.script_errors),n(r.async_errors),n(r.task_errors)])));f.append(err);}
  return f;
 }
+// A1～A3、A7：上線後先看的四張卡。資料只有次數和位置，沒有帳號或內容。
+const outcomeNames={ok:'成功',conflict:'版本衝突',notes_rate:'撞每日上限',notes_quota:'撞總數上限',bad:'格式錯誤',auth:'沒登入／無權限',notfound:'找不到',rate:'太頻繁',error:'伺服器錯誤',other:'其他'};
+const routeNames={'PUT personal-notes/:id':'筆記同步（上傳）','GET personal-notes/:id':'筆記同步（下載）','POST note-shares':'發布分享連結','GET note-shares/:id':'打開分享連結','POST note-shares/:id/save':'收藏分享筆記'};
+const pct=(a,b)=>b?Math.round(1000*a/b)/10+'%':'—';
+const avg=(x,d)=>d?(Math.round(10*x/d)/10).toLocaleString('zh-TW'):'0';
+function arrow(before,after){if(after>before)return ' ↑';if(after<before)return ' ↓';return '';}
+function healthUI(){
+ const s=e('section');s.id='stats-health';s.append(e('h2','上線後先看'),e('p','只有次數和程式位置，不含帳號、筆記內容或錯誤訊息全文。保留 90 天。'));
+ const body=e('div');body.className='health-grid';body.append(e('p','讀取中…'));s.append(body);
+ (async()=>{
+  let build=null;try{const r=await fetch('build-info.json',{cache:'no-store'});if(r.ok)build=await r.json();}catch{}
+  const version=String(build?.source?.commit||'').slice(0,7),released=build?.built_at||'';
+  let h;try{h=await api('/health?'+new URLSearchParams({...(version?{version}:{}),...(released?{released}:{})}));}
+  catch(err){const retry=e('button','重試');retry.onclick=()=>s.replaceWith(healthUI());body.replaceChildren(e('p',err.message),retry);return;}
+  body.replaceChildren(releaseCard(h,version,released),serverCard(h),syncCard(h),clientCard(h,version));
+ })();
+ return s;
+}
+function card(title,lead){const c=e('article');c.className='health-card';c.append(e('h3',title));if(lead)c.append(lead);return c;}
+function releaseCard(h,version,released){
+ const r=h.release;
+ if(!r){return card('最近一次發布',e('p',version?'版本 '+version+'（讀不到上線時間）':'讀不到網站版本資訊。'));}
+ const when=new Date(released).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
+ const c=card('最近一次發布',e('p','版本 '+version+' · 上線（台灣）'+when));
+ const a=r.after,b=r.before,rows=[
+  ['伺服器錯誤（每日）',avg(b.e5,b.days),avg(a.e5,a.days)+arrow(b.e5/b.days,a.e5/a.days)],
+  ['前端錯誤位置（每日）',avg(b.clientErrors,b.days),avg(a.clientErrors,a.days)+arrow(b.clientErrors/b.days,a.clientErrors/a.days)],
+  ['筆記同步成功率',pct(b.syncOk,b.sync),pct(a.syncOk,a.sync)],
+  ['使用頁次（每日）',avg(b.opens,b.days),avg(a.opens,a.days)]];
+ c.append(table(['項目','上線前 '+b.days+' 天','上線當天起 '+a.days+' 天'],rows),e('small','以台灣日期比較，上線當天只算到現在；不是精確的前後 24 小時。'));
+ return c;
+}
+function serverCard(h){
+ const days=[h.today,new Date(Date.parse(h.today)-86400000).toISOString().slice(0,10)];
+ const errs=h.api.filter(x=>x.outcome==='error'),by=new Map();
+ for(const x of errs){const k=x.route;const v=by.get(k)||{today:0,yesterday:0,week:0,kinds:new Map()};if(x.day===days[0])v.today+=x.n;if(x.day===days[1])v.yesterday+=x.n;if(x.day>=new Date(Date.parse(h.today)-6*86400000).toISOString().slice(0,10))v.week+=x.n;v.kinds.set(x.kind,(v.kinds.get(x.kind)||0)+x.n);by.set(k,v);}
+ const total=[...by.values()].reduce((s,v)=>s+v.today,0);
+ const c=card('伺服器健康',e('strong',by.size?'今天 '+n(total)+' 次伺服器錯誤':'近 14 天沒有伺服器錯誤'));
+ if(by.size){
+  const rows=[...by].sort((x,y)=>y[1].week-x[1].week).map(([k,v])=>[routeNames[k]||k,n(v.today),n(v.yesterday),n(v.week),[...v.kinds].map(([kk,nn])=>kk+' ×'+nn).join('、')]);
+  c.append(table(['功能（路徑）','今天','昨天','近 7 天','錯誤種類'],rows),e('small','細節在 Cloudflare Workers Logs（留 3 天），搜尋 "rn":"5xx"。'));
+ }
+ return c;
+}
+function syncCard(h){
+ const by=new Map();
+ for(const x of h.api){if(!routeNames[x.route])continue;const v=by.get(x.route)||{};v[x.outcome]=(v[x.outcome]||0)+x.n;by.set(x.route,v);}
+ const c=card('同步與分享（近 14 天）');
+ if(!by.size){c.append(e('p','還沒有紀錄。'));return c;}
+ const rows=Object.keys(routeNames).filter(k=>by.has(k)).map(k=>{const v=by.get(k),all=Object.values(v).reduce((a,b)=>a+b,0);
+  const fails=Object.entries(v).filter(([o])=>o!=='ok').sort((a,b)=>b[1]-a[1]).map(([o,x])=>(outcomeNames[o]||o)+' '+n(x)).join('、')||'—';
+  return [routeNames[k],n(all),pct(v.ok||0,all),fails];});
+ const quota=(by.get('PUT personal-notes/:id')||{}),hit=(quota.notes_rate||0)+(quota.notes_quota||0);
+ c.append(table(['動作','次數','成功率','沒成功的原因'],rows));
+ if(hit)c.append(e('strong','有 '+n(hit)+' 次撞到筆記上限（每天 20 份或總數 100 份），可考慮調整上限。'));
+ return c;
+}
+function clientCard(h,version){
+ const c=card('前端錯誤（近 14 天）');
+ if(!h.clientErrors.length){c.append(e('p','沒有收到前端錯誤位置。'));return c;}
+ const f=e('label','只看目前版本 '+(version||'')),box=e('input');box.type='checkbox';box.checked=!!version&&h.clientErrors.some(x=>x.version===version);box.disabled=!version;f.prepend(box);
+ const holder=e('div');
+ const draw=()=>{const rows=h.clientErrors.filter(x=>!box.checked||x.version===version).map(x=>[x.page,x.file==='inline'?'頁面內程式':x.file==='external'?'外部（外掛、其他網站）':x.file,x.line?n(x.line):'—',x.kind==='unknown'?'未知':x.kind,n(x.n),x.version,x.last.slice(5)]);
+  holder.replaceChildren(rows.length?table(['頁面','檔案','行','種類','次數','版本','最近'],rows):e('p','目前版本沒有錯誤。'));};
+ box.onchange=draw;draw();
+ const vs=h.versions.map(v=>v.version+' '+n(v.n)+' 次').join('、');
+ c.append(f,holder,e('small','各版本：'+vs+'。同一頁次同一位置只算一次。'));
+ return c;
+}
+let testChanged=false;
+// A4：測試帳號名單（只顯示 ID、伺服器、標記日）。
+function testList(){
+ const d=e('details');d.className='stats-detail-block';d.append(e('summary','測試帳號名單'));let done=false;
+ d.ontoggle=async()=>{if(!d.open||done)return;done=true;const box=e('p','讀取中…');d.append(box);
+  try{const {accounts}=await api('/test-accounts');box.replaceWith(accounts.length?table(['玩家 ID','伺服器','標記日'],accounts.map(x=>[x.ign||'（已改名或刪除）',x.world||'—',x.day])):e('p','還沒有標記測試帳號。到「查玩家 ID」展開玩家後可以標記。'));}
+  catch(err){box.textContent=err.message;done=false;}};
+ return d;
+}
+// A6：從哪裡來、時間軸看哪個副本（近 14 天，新版頁面才有）。
+const sourceNames={baha:'巴哈',discord:'Discord',search:'搜尋引擎',internal:'站內連結',direct:'直接開啟／書籤',other:'其他網站'};
+function originsUI(info){
+ const d=e('details');d.className='stats-detail-block';d.append(e('summary','從哪裡來、看哪個副本（近 14 天）'));
+ const rows=info.origins||[];
+ if(!rows.length){d.append(e('p','新版統計上線後才開始記錄。'));return d;}
+ const sum=(key)=>{const m=new Map();for(const r of rows){if(!r[key])continue;const v=m.get(r[key])||{opens:0,days:0};v.opens+=r.opens;v.days+=r.browser_days;m.set(r[key],v);}return [...m].sort((a,b)=>b[1].opens-a[1].opens);};
+ const src=sum('source'),duty=sum('duty');
+ d.append(e('h3','來源（每個頁次各算一次，站內連結代表從本站其他頁點進來）'),table(['來源','頁次','瀏覽器日'],src.map(([k,v])=>[sourceNames[k]||k,n(v.opens),n(v.days)])));
+ d.append(e('h3','時間軸副本排行'),duty.length?table(['副本','頁次','瀏覽器日'],duty.map(([k,v])=>[k.toUpperCase(),n(v.opens),n(v.days)])):e('p','還沒有時間軸紀錄。'));
+ const baha=rows.filter(r=>r.source==='baha');
+ if(baha.length){const m=new Map();for(const r of baha){const k=r.duty?r.duty.toUpperCase():labels[r.feature]||r.feature;m.set(k,(m.get(k)||0)+r.opens);}d.append(e('h3','巴哈來的頁次落在哪'),table(['頁面','頁次'],[...m].sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,n(v)])));}
+ return d;
+}
 function directory(){
  let exact=false, opener=null;
  const d=e('dialog'),form=e('form'),kind=e('select'),query=e('input'),go=e('button','查詢'),results=e('div'),msg=e('p'),nav=e('nav');
@@ -154,10 +246,15 @@ function directory(){
          heading.append(e('strong',row.ign));
          if(row.world&&worldNames.get(row.ign)>1)heading.append(e('small',' · '+row.world));
          player.append(heading);item.append(player);
+         if(row.test)heading.append(e('small',' · 測試帳號'));
          const metadata=e('p');metadata.className='directory-meta';metadata.textContent='註冊 '+(row.registeredDay||'—')+'　·　最近帳號活動 '+(row.recentHour?row.recentHour.replace('T',' ')+':00 時段':'尚無註冊後紀錄');metadata.title='台灣時間：網站收到有效請求的時段，可能來自背景更新，不代表在線。';player.append(metadata);
          const links=e('div');links.className='directory-links';
          for(const t of row.teams||[])links.append(jump('teams',t.name,t.name+' · '+t.slot));
          player.append(links.childElementCount?links:e('small','沒有固定團紀錄'));
+         // A4：標成測試帳號後，這個帳號不計入使用統計和網站規模。用 ID＋伺服器完全相符來標。
+         const mark=e('button',row.test?'取消測試帳號標記':'標成測試帳號（不計入統計）');mark.type='button';mark.className='directory-mark';
+         mark.onclick=async()=>{mark.disabled=true;try{await api('/test-accounts',{ign:row.ign,world:row.world||'',test:!row.test});msg.textContent=row.ign+(row.test?' 已取消測試帳號標記。':' 已標成測試帳號，之後不計入統計。');row.test=!row.test;mark.textContent=row.test?'取消測試帳號標記':'標成測試帳號（不計入統計）';testChanged=true;}catch(err){msg.textContent=err.message;}finally{mark.disabled=false;}};
+         player.append(mark);
          let pinned=false,closeTimer;
          const shut=()=>{clearTimeout(closeTimer);player.open=false;pinned=false;if(openPlayer===shut)openPlayer=null;};
          const reveal=(keep)=>{if(openPlayer&&openPlayer!==shut)openPlayer();openPlayer=shut;player.open=true;pinned=keep;};
@@ -198,7 +295,7 @@ function directory(){
  query.oninput=()=>{exact=false;rev++;results.replaceChildren();nav.replaceChildren();msg.textContent='按 Enter 或「查詢」更新結果。'};
  form.onsubmit=ev=>{ev.preventDefault();exact=false;show()};kind.onchange=()=>navigate(kind.value,'',false);
  d.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();d.close();}});
- d.addEventListener('close',()=>{exact=false;rev++;query.value='';results.replaceChildren();nav.replaceChildren();msg.textContent='';opener?.focus({preventScroll:true});opener=null;});
+ d.addEventListener('close',()=>{if(testChanged){testChanged=false;setTimeout(load,0);}exact=false;rev++;query.value='';results.replaceChildren();nav.replaceChildren();msg.textContent='';opener?.focus({preventScroll:true});opener=null;});
  return {element:d,navigate};
 }
 async function load(){
@@ -215,15 +312,17 @@ async function load(){
   }
   const info=await api();status.textContent='統計基準日（台灣）｜'+info.today;const trendJump=e('a','看統計圖表');trendJump.href='#stats-trend';status.append(' · ',trendJump);
   const a=e('section');a.append(e('h2','網站目前規模'));const cards=e('div'),lookup=directory();cards.className='stats-kpis';
-  for(const [label,v,type,hint] of [['已註冊帳號',info.top.accounts,'players','查玩家 ID'],['固定團',info.top.teams,'teams',info.top.emptyTeams?'看團員 · '+n(info.top.emptyTeams)+' 團尚無團員':'看團名與團員'],['揪團群組',info.top.groups,null,'']]){
+  const t=info.top,extra=(k,word)=>t[k]?' · 另有 '+n(t[k])+' '+word+'（不計）':'';
+  for(const [label,v,type,hint] of [['已註冊帳號',t.accounts,'players','查玩家 ID'+extra('testAccounts','個測試帳號')],['固定團',t.teams,'teams',(t.emptyTeams?'看團員 · '+n(t.emptyTeams)+' 團尚無團員':'看團名與團員')+extra('testTeams','個測試團')],['揪團群組',t.groups,null,extra('testGroups','個測試群組').replace(/^ · /,'')]]){
    const c=e(type?'button':'div');c.append(e('strong',n(v)),e('span',label));
+   if(!type&&hint)c.append(e('small',hint));
    if(type){c.type='button';c.className='stats-directory-card';c.append(e('small',hint));c.setAttribute('aria-haspopup','dialog');c.setAttribute('aria-controls','stats-directory');c.onclick=()=>lookup.navigate(type,'',c);}
    cards.append(c);
   }
-  a.append(cards);
+  a.append(cards,testList());
   const b=e('section'),moreMetrics=e('details');moreMetrics.className='stats-detail-block';moreMetrics.append(e('summary','各功能用量（近 14 天）'),e('p','前景秒數只計前景操作。每瀏覽器日平均把同一瀏覽器同一天的多次開啟合起來；使用不同裝置不會合併成同一玩家。'));
   moreMetrics.append(info.features.length?table(['功能','今天活躍瀏覽器','開啟','每次平均秒數','每瀏覽器日平均秒數','錯誤'],info.features.map(r=>[labels[r.feature]||r.feature,n(r.today_browsers),n(r.opens),n(Math.round(r.seconds/Math.max(1,r.opens))),n(Math.round(r.seconds/Math.max(1,r.browser_days))),n(r.errors)])):e('p','剛開始收集，還沒有使用紀錄。'));
-  b.append(moreMetrics);const inbox=e('section');root.append(a,trendUI(info),b,flowUI(info),inbox,lookup.element);
+  b.append(moreMetrics,originsUI(info));const inbox=e('section');root.append(healthUI(),a,trendUI(info),b,flowUI(info),inbox,lookup.element);
   if(window.RaidNotesFeedback?.mount)window.RaidNotesFeedback.mount(inbox,api);else inbox.append(e('h2','站內回報'),e('p','收件匣目前無法載入。'));
  }catch(error){status.textContent=error.message;}
 }

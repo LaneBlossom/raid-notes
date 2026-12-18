@@ -12,6 +12,20 @@ if(!local&&location.origin!=='https://laneblossom.github.io')return;
 const root=/*rn-api-root*/(()=>{let o='';try{o=localStorage.getItem('raid-notes-api')||''}catch{}const h=location.hostname;return o.replace(/\/+$/,'')||(h===''||h==='localhost'||h.endsWith('.localhost')||h==='[::1]'||/^(127|10)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)?'':'https://raid-notes-api.laneblossom-dev.workers.dev')})();
 if(!root)return;  // 本機沒設 raid-notes-api：不送統計
 const endpoint=root+'/api/usage-summary/event';
+// A6：從哪裡來，只送分類（不送網址）。?ref=baha／discord 可指定。
+const source=(()=>{const r=q.get('ref');if(r==='baha'||r==='discord')return r;let h='';try{h=document.referrer?new URL(document.referrer).hostname:''}catch{}
+ if(!h)return 'direct';if(h===location.hostname)return 'internal';if(/(^|\.)gamer\.com\.tw$/.test(h))return 'baha';if(/(^|\.)(discord\.com|discordapp\.com|discord\.gg)$/.test(h))return 'discord';
+ if(/(^|\.)google\.[a-z.]+$|(^|\.)(bing\.com|yahoo\.com|duckduckgo\.com)$|^tw\.search\.yahoo\.com$/.test(h))return 'search';return 'other';})();
+// A2：錯誤位置只送自家檔名、行號和錯誤類別（不送錯誤訊息、堆疊、網址參數）。每頁次最多 4 個位置，每個只送一次。
+let pending=[],version='unknown',versionAsked=false;const places=new Set();
+function place(url,line,name){
+ let file='external';
+ try{if(url){const u=new URL(url,location.href);if(u.origin===location.origin){const f=u.pathname.split('/').pop()||'index.html';file=f===path?'inline':/^[a-z0-9][a-z0-9._-]{0,47}\.(?:js|html)$/.test(f)?f:'external';}}}catch{}
+ const kind=typeof name==='string'&&/^[A-Z][A-Za-z]{0,39}$/.test(name)?name:'unknown',at=Number.isInteger(line)&&line>=0&&line<=500000?line:0,k=file+':'+at+':'+kind;
+ if(places.has(k)||places.size>=4)return;places.add(k);pending.push({file,line:at,kind});
+ if(!versionAsked){versionAsked=true;fetch('build-info.json',{cache:'no-cache',credentials:'omit'}).then(r=>r.ok?r.json():null).then(j=>{const c=String(j?.source?.commit||'').slice(0,7);if(/^[0-9a-f]{7}$/.test(c))version=c;}).catch(()=>{}).then(()=>{if(navigator.onLine)emit(true);});}
+}
+function stackPlace(reason){const m=String(reason&&reason.stack||'').match(/(https?:\/\/[^\s()]+?):(\d+):\d+/);place(m?m[1]:'',m?Number(m[2]):0,reason&&reason.name);}
 const accountKey='raid-notes-sched', roleEpochKey='rn-usage-role-epoch';
 // Request budget (Cloudflare free quota is shared): time is tallied locally every 30 s without network;
 // the server only hears about it every few minutes, when the page is hidden or closed, or after a deliberate action.
@@ -69,7 +83,7 @@ function id(){
  }catch{return null;}
 }
 function snapshot(){
- return {feature,page,browser:null,audience:identity===null?'guest':'signed_in',seconds,errors,mask,hourSeconds,hourErrors,flows:flowStats,day:date,hour:block};
+ return {feature,page,browser:null,audience:identity===null?'guest':'signed_in',seconds,errors,mask,hourSeconds,hourErrors,flows:flowStats,day:date,hour:block,path,source,...(pending.length?{version,where:pending.slice()}:{})};
 }
 // Send one snapshot. Content-Type text/plain keeps it a CORS "simple" request (no preflight request).
 function send(data,beacon){
@@ -77,7 +91,7 @@ function send(data,beacon){
  data.browser=browser;
  const body=JSON.stringify(data),key=body;
  if(key===sent)return false;
- sent=key;last=Date.now();
+ sent=key;last=Date.now();if(data.where)pending=pending.filter(w=>!data.where.includes(w));
  if(beacon&&typeof navigator.sendBeacon==='function'&&navigator.sendBeacon(endpoint,new Blob([body],{type:'text/plain'})))return true;
  fetch(endpoint,{method:'POST',mode:'cors',credentials:'omit',headers:{'Content-Type':'text/plain'},body,keepalive:true,referrerPolicy:'no-referrer'})
  .then(r=>r.ok?r.json():null).then(v=>{if(v&&v.off===true)off=true;}).catch(()=>{});
@@ -105,8 +119,8 @@ function emit(force=false,beacon=false){
 }
 let seen=new Set();const hourSeen=new Set(),flowsSeen=new Set();
 function noteError(kind){if(!refreshRole())return;if(!hourSeen.has(kind)){hourSeen.add(kind);hourErrors=Math.min(4,hourErrors+1);}if(!seen.has(kind)){seen.add(kind);mask|=({script:1,promise:2,task:4})[kind]||0;errors=Math.min(4,errors+1);}}
-window.addEventListener('error',event=>{if(event.target===window)noteError('script');});
-window.addEventListener('unhandledrejection',()=>noteError('promise'));
+window.addEventListener('error',event=>{if(event.target===window){noteError('script');if(identity!==false&&!off)place(event.filename,event.lineno,event.error&&event.error.name);}});
+window.addEventListener('unhandledrejection',event=>{noteError('promise');if(identity!==false&&!off)stackPlace(event.reason);});
 window.addEventListener('rn-usage-error',()=>noteError('task'));
 window.addEventListener('rn-flow',event=>{
  const {flow,phase}=event.detail||{};
