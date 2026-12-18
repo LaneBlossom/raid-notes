@@ -42,3 +42,19 @@
 .rn-np-foot{flex-wrap:wrap}
 .rn-np-foot .rnb-wide{flex:1 0 100%}
 @media(pointer:coarse){.rnb-btn,.rnb-entry,.rnb-link{min-height:44px}}
+
+/* 筆記頁工具列「筆記：<名稱> ▾」（rn-notebook.js）：同一個副本的多份筆記 */
+.rnn-wrap{order:0}
+.rnn-wrap>.rnn-menu{inset-inline-start:0;inset-inline-end:auto}
+.rnn-btn b{display:inline-block;max-width:14em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.rnn-lab{font-weight:400;opacity:.8}
+.rnn-menu .rnn-head{padding:6px 12px 2px;font-size:13px;color:var(--muted,#8fa0b6)}
+.rnn-menu .rnn-sep{height:1px;margin:4px 6px;background:var(--rn-border,var(--line,#567))}
+.rnn-menu button[aria-checked=true] span{color:var(--rn-focus,#4cc3e6)}
+.rnn-missing{margin:8px 0}
+.rnn-missing p{margin:0}
+.rnb-btn.rnb-danger{border-color:#d0315a;color:color-mix(in srgb,#d0315a 70%,var(--fg,CanvasText));font-weight:700}
+.rnb-btn:disabled{opacity:.55;cursor:default}
+/* 選單放在工具列裡時，不要套到工具列按鈕的外框 */
+.rnb-wrap .rnb-menu button{border:0;background:transparent;box-shadow:none;min-height:44px}
+.rnb-wrap .rnb-menu button:hover,.rnb-wrap .rnb-menu button:focus-visible{background:var(--rn-action-tint,rgba(80,160,255,.14))}

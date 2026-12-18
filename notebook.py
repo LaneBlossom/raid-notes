@@ -5,8 +5,11 @@
   頁面偏好（view、span、mode…）照舊用頁面前綴。沒有 ?n= 時 RN_NK＝頁面前綴，讀寫的鍵和以前一模一樣。
 - 有用到筆記清單或刪除的頁：載入 rn-notebook.js。
 """
-import re, shutil
+import json, re, shutil
 from pathlib import Path
+from mynotes import PAGES
+
+INFO = {p['k']: {'c': p['c'], 'n': p['n']} for p in PAGES}
 
 PARTS = ('custom', 'img', 'setup', 'tpl', 'role')
 SKIP = {'m8s-tour.html', 'necronx.html'}   # 範例頁不存使用者筆記；necronx.html 已換成轉址頁
@@ -15,7 +18,10 @@ VER = '1'
 
 def tag(pk=None):
     t = '<script src="rn-notebook.js?v=' + VER + '"></script>'
-    return t + ('<script>RNNote.boot(' + repr(pk).replace("'", '"') + ')</script>' if pk else '')
+    if not pk:
+        return t
+    info = INFO.get(pk) or {'c': pk.rstrip('-').upper(), 'n': ''}
+    return t + '<script>RNNote.boot(' + json.dumps(pk) + ',' + json.dumps(info, ensure_ascii=False) + ')</script>'
 
 
 def note_page(html, name):
@@ -44,7 +50,7 @@ def install(R):
         s = f.read_text(encoding='utf8')
         out, pk = note_page(s, f.name)
         uses = pk or 'function notebook(){' in s or 'rn-note-share.js' in s
-        if not uses or 'rn-notebook.js' in out:
+        if not uses or 'src="rn-notebook.js' in out:
             continue
         i = out.find('</title>')
         i = i + len('</title>') if i >= 0 else out.find('<head>') + len('<head>')

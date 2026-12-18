@@ -155,18 +155,15 @@ function mine(){var out=[];if(!scoped())return out;P.forEach(function(p){var s=s
 function owner(){return g('rn-note-sync-owner')||'device'}
 function roleUrl(h,role){return h+(role!=='team'&&Object.hasOwn(SL,role)?'#'+role:'')}
 /* 我的筆記：側欄、首頁、管理頁都只讀這一份清單，數字一定一樣。
-   來源是 notes 的本機索引 rn-notebook:<owner|device>（同副本多份，批次 3 才會寫入）。
-   索引還沒有時，照 notes 方案從各頁現有的 <前綴>custom 推出第一份（legacy），只讀不寫回。 */
+   每個副本的第一份來自頁面前綴（<前綴>custom）；之後新增的來自 rn-notebook.js 的本機索引（nb<id>-，網址 ?n=<id>）。 */
 function notebook(){
   if(!scoped())return [];
-  var o=owner(),idx=null;try{idx=JSON.parse(g('rn-notebook:'+o)||'null')}catch(e){}
-  var meta=idx&&idx.v===1&&idx.notes&&typeof idx.notes==='object'?idx.notes:{};
   var out=mine().map(function(x){return {key:x.p.k,p:x.p,t:x.t,role:x.role,bits:x.bits,url:roleUrl(x.p.h,x.role),title:titleOf(x.p)}});
-  Object.keys(meta).forEach(function(id){
-    var m=meta[id];if(id==='legacy'||!m||!/^[a-z0-9]{4,16}$/.test(id))return;
+  var extra=window.RNNote&&RNNote.on?RNNote.all():[];
+  extra.forEach(function(m){
     var p=P.find(function(x){return x.k===m.page});if(!p)return;
-    var k='nb'+id+'-',s=stats(k);if(!s)return;
-    out.push({key:k,p:p,t:s.t,role:m.role||s.role,bits:s.bits,url:p.h+'?n='+id+(s.role!=='team'&&Object.hasOwn(SL,s.role)?'#'+s.role:''),title:g('rn-note-title:'+o+':'+k)||m.title||defaultTitle(p)});
+    var s=stats(m.key);if(!s)return;
+    out.push({key:m.key,p:p,t:s.t,role:s.role,bits:s.bits,url:p.h+'?n='+m.id+(s.role!=='team'&&Object.hasOwn(SL,s.role)?'#'+s.role:''),title:m.title||defaultTitle(p)});
   });
   out.sort(function(a,b){return b.t-a.t});return out}
 function defaultTitle(p){return p.c+' '+p.n}   // 預設名稱「副本代號＋王名」，兩份 M8S 才分得出來
@@ -307,6 +304,7 @@ function enhanceCatalog(){
     if(!li.querySelector('[data-note-pick]')){var slot=mk('span','rn-note-pick');slot.dataset.notePick='';slot.hidden=true;li.append(slot)} // 預留：之後「選哪一份／新增一份」
   });
   var tab=f.querySelector('.rn-mine-tab'),list=cat.querySelector('.rn-mine-list');
+  ms=notebook();   // 頁籤列出每一份（同副本多份也各一列）；上面卡片的進度只看第一份
   if(!ms.length){if(tab){if(tab.getAttribute('aria-pressed')==='true'){var first=f.querySelector('button');first&&first.click()}tab.remove();list&&list.remove()}return}
   if(!tab){
     tab=mk('button','rn-ui-button rn-ui-secondary rn-mine-tab');tab.type='button';tab.setAttribute('aria-pressed','false');f.append(tab);

@@ -168,7 +168,7 @@ function makeDeviceRow(data){
    if(noteOwner()!==owner||(owner&&(current()?.id!==uid||current()?.code!==account?.code))||custom()!==baseContent)throw Error('這份筆記或帳號剛有變更，請重新整理再試。');
  };
  const row=noteItem({title:readSetting(nameKey)||title,duty,meta,url,origin:owner?'':'僅此裝置',
-   rename:async title=>{validate();localStorage.setItem(nameKey,title);return title;},
+   rename:async title=>{validate();if(window.RNNote?.idOf(key))return window.RNNote.rename(key,title);localStorage.setItem(nameKey,title);return title;},
    remove:async()=>{await deleteNote(key,validate);forgetLastNote(current(),{url:cleanUrl});},
    deletion:owner?'將刪除這份時間軸原稿。若已同步，其他裝置的副本也會在下次同步時移除；已分享出去的版本不受影響。':'將刪除這台裝置上的筆記與圖片。已分享出去的版本不受影響。'
  });row.setAttribute('data-rn-device-note','');return row;
