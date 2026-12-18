@@ -5,7 +5,7 @@
 // Saves use the rn.biscmp.* prefix; build codes stay format v:1, the same as bis-check.html (which is not changed).
 (function(root){
 'use strict';
-const VERSION='9';
+const VERSION='10';
 
 // ---------------------------------------------------------------- model (no DOM)
 function createModel(core,data){
@@ -249,6 +249,12 @@ const ls={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v)
 const newId=()=>root.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 let goal={t:'',msg:'',busy:false,closest:null},status='',refocus=null;
 const isMobile=()=>doc.body.classList.contains('mobile');
+// The desktop rows (#desk) and the phone panes and sheet (#p0, #p1, #sheet) are both drawn; one of them is hidden.
+// Ids drawn inside the phone layout get the suffix 'M' (idSfx while drawMobile runs) so no id is on the page twice,
+// and code that reads a field takes the one next to the button pressed, or liveId() = the copy that is on screen.
+let idSfx='';
+const liveId=base=>base+(isMobile()?'M':'');
+const onScreen=sel=>[...doc.querySelectorAll(sel)].find(e=>e.getClientRects().length)||null;
 const mq=root.matchMedia?root.matchMedia('(max-width: 720px)'):null;
 const setMobile=()=>{doc.body.classList.toggle('mobile',!!mq?.matches)};
 const SIDE_NAME={L:'左',R:'右'},other=sd=>sd==='L'?'R':'L';
@@ -452,7 +458,7 @@ function presetList(sd){
 function pastePanel(sd){
  const p=paste;
  return '<div class="panelbox" role="group" aria-label="'+SIDE_NAME[sd]+'邊：貼配裝碼"><div class="pbh"><b>'+SIDE_NAME[sd]+'邊：貼配裝碼</b><button type="button" class="lnk sm" data-act="closePanel">關閉</button></div>'+
-  '<label class="pl">配裝碼（RN-BiS: 開頭，或含 #rn-bis= 的網址）<textarea id="pasteBox" rows="3" spellcheck="false">'+esc(p.raw||'')+'</textarea></label>'+
+  '<label class="pl">配裝碼（RN-BiS: 開頭，或含 #rn-bis= 的網址）<textarea id="pasteBox'+idSfx+'" class="pastebox" rows="3" spellcheck="false">'+esc(p.raw||'')+'</textarea></label>'+
   '<div class="acts"><button type="button" class="btn primary" data-act="pasteGo" data-sd="'+sd+'">帶入'+SIDE_NAME[sd]+'邊</button>'+
   (p.other?'<button type="button" class="btn" data-act="pasteSwitch" data-sd="'+sd+'">切到 '+esc(core.duties[p.other.d][0])+'・'+esc(core.profiles[p.other.j].name)+' 再帶入</button>':'')+'</div>'+
   (p.msg?'<p class="msg" role="status">'+esc(p.msg)+'</p>':'')+'</div>';
@@ -526,7 +532,7 @@ function relicState(sd,k){
 }
 function relicEditor(sd,k,row){
  const st=relicState(sd,k);if(!st)return '';
- const {c,r,keys,cur,input}=st,id='rl'+sd+k;
+ const {c,r,keys,cur,input}=st,id='rl'+sd+k+idSfx;
  const fields=r.mode==='order'?[0,1,2].map(i=>'<label>'+(i===2?'次要':'主要 '+(i+1))+'<select data-relic-o="'+i+'" data-sd="'+sd+'" data-k="'+esc(k)+'"><option value="">請選擇</option>'+
    keys.map(x=>'<option value="'+x+'"'+(input[i]===x?' selected':'')+(input.includes(x)&&input[i]!==x?' disabled':'')+'>'+esc(c.labels[x])+'</option>').join('')+'</select></label>').join(''):
   keys.map(x=>'<label>'+esc(c.labels[x])+'<input type="number" inputmode="numeric" min="0" max="'+r.max+'" step="1" data-relic-s="'+x+'" data-sd="'+sd+'" data-k="'+esc(k)+'" value="'+(Number(input[x])||0)+'"></label>').join('');
@@ -543,7 +549,7 @@ function relicTyped(t){
  const sd=t.dataset.sd,k=t.dataset.k,g=S[sd]?.pieces[k]?.gear;if(!g)return;
  if(!relicEdit||relicEdit.sd!==sd||relicEdit.k!==k||relicEdit.id!==g.id)relicEdit={sd,k,id:g.id,input:relicInput(ctx(),g)};
  if(t.dataset.relicS)relicEdit.input[t.dataset.relicS]=t.value===''?0:Number(t.value);
- else{relicEdit.input[+t.dataset.relicO]=t.value;draw();refocus=null;doc.querySelector('[data-relic-o="'+t.dataset.relicO+'"][data-sd="'+sd+'"]')?.focus();return}
+ else{relicEdit.input[+t.dataset.relicO]=t.value;draw();refocus=null;onScreen('[data-relic-o="'+t.dataset.relicO+'"][data-sd="'+sd+'"]')?.focus();return}
  const box=t.closest('.relic'),st=relicState(sd,k);if(!box||!st)return;
  box.querySelector('.relft').outerHTML=relicFoot(st,sd,k);
 }
@@ -590,7 +596,7 @@ function pickerHTML(sd,k){
     '<small><span class="up">▲ '+esc(M.gainText(o))+'</span>'+(o.stones?'・'+esc(o.stones):'')+'</small></span></button>').join(''))+'</div></div>';
  }
  const list=candidates(k,picker.q);
- return head+'<label class="pl">搜尋名稱或品級<input type="search" id="pickQ" value="'+esc(picker.q||'')+'" autocomplete="off"></label>'+
+ return head+'<label class="pl">搜尋名稱或品級<input type="search" id="pickQ'+idSfx+'" class="pickq" value="'+esc(picker.q||'')+'" autocomplete="off"></label>'+
   '<div class="plist">'+list.slice(0,40).map(g=>'<button type="button" data-gear="'+g.id+'" data-sd="'+sd+'" data-k="'+k+'"'+(g.id===cur?' aria-current="true"':'')+'>'+icon(g)+'<span><b>'+esc(g.n)+'</b><small>i'+g.il+(g.il>c.dutyCap()?' → 同步 i'+c.dutyCap():'')+'・'+esc(c.itemRoute(g).short||'')+'</small></span></button>').join('')+
   (list.length>40?'<p class="muted small">還有 '+(list.length-40)+' 件，請輸入名稱縮小範圍。</p>':'')+(!list.length?'<p class="muted small">沒有符合的裝備。</p>':'')+'</div></div>';
 }
@@ -612,7 +618,7 @@ function emptyCol(sd){
   const cur=ok?mx(from).gcd.toFixed(2):'',ref=(()=>{try{return c.teaGcd(c.selectedGoal().values).toFixed(2)}catch{return ''}})();
   const def=opts.includes(goal.t)?goal.t:opts.includes(ref)&&ref!==cur?ref:opts.find(x=>x!==cur);
   h+='<div class="goal"><b>或設目標 GCD，從'+SIDE_NAME[o]+'邊配出來</b>'+
-   (ok?'<label>目標 GCD <select id="goalT">'+opts.map(x=>'<option'+(x===def?' selected':'')+'>'+x+'</option>').join('')+'</select></label>'+
+   (ok?'<label>目標 GCD <select id="goalT'+idSfx+'" class="goalt">'+opts.map(x=>'<option'+(x===def?' selected':'')+'>'+x+'</option>').join('')+'</select></label>'+
     '<button type="button" class="btn primary" data-act="gen" data-sd="'+sd+'"'+(goal.busy?' disabled':'')+'>'+(goal.busy?'配裝中…':'從'+SIDE_NAME[o]+'邊配出來')+'</button>'+
     '<div class="small muted">'+SIDE_NAME[o]+'邊現在 '+UI.tag('duty')+' '+cur+'</div>':
     '<div class="small muted">'+SIDE_NAME[o]+'邊要先選齊整套，不能有屬性示例'+(Object.keys(badOf(o)).length?'或穿不上的裝備':'')+'。</div>')+
@@ -663,6 +669,11 @@ function drawMobile(){
   (both?'<button type="button" class="swapm" data-act="swap" aria-label="左右兩套互換">⇄</button>':'')+'<button type="button" data-side="1" aria-label="看右邊：'+nm('R')+(side===1?'（目前在看）':'')+'" aria-pressed="'+(side===1)+'"><b>右'+(cmp()?'<span class="basetag">目標</span>':'')+'</b><span>'+nm('R')+'</span></button></div>'+
   '<div class="swmeta"><span class="pips" aria-hidden="true"><i class="'+(side===0?'on':'')+'"></i><i class="'+(side===1?'on':'')+'"></i></span><span>'+(both?ds.length+'／'+c.slots.length+' 件不同・<label><input type="checkbox" data-act="only" '+(only?'checked':'')+'> 只看不同</label>':'左右滑動也能切換')+'</span>'+
   (hist.length?'<button type="button" class="undobig" data-act="undo" aria-label="復原：'+esc(hist.at(-1).msg)+'">↶ 復原</button>':'')+'</div>'+(statusLine()?'<div class="mstatus">'+statusLine()+'</div>':'');
+ idSfx='M';
+ try{drawMobileInner(c,both)}finally{idSfx=''}
+ UI.refresh();
+}
+function drawMobileInner(c,both){
  $('p0').innerHTML=pane('L',0);$('p1').innerHTML=pane('R',1);
  const sh=$('sheet');
  if(!isMobile()){sh.hidden=true;$('bcPage').classList.remove('sheet-open');return}
@@ -679,7 +690,6 @@ function drawMobile(){
    '<div class="two">'+detailSide('L',sel,side===0)+detailSide('R',sel,side===1)+'</div>';
   $('bcPage').classList.add('sheet-open');
  }else{sh.hidden=true;$('bcPage').classList.remove('sheet-open')}
- UI.refresh();
 }
 
 // ---- conditions row
@@ -700,9 +710,10 @@ function draw(){
  autoMini=!!sel&&!mini&&!full&&isMobile();
  $('deskSum').innerHTML=summary(false);
  drawDesk();drawMobile();
- if(keep==='pickQ'){const q=$('pickQ');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
- else if(keep==='pasteBox')$('pasteBox')?.focus();
- else if(refocus){const el=doc.querySelector(refocus)||(refocus==='#pickQ'?doc.querySelector('.picker [data-pview][aria-pressed=true]'):null)||(refocus.startsWith('[data-copy')?doc.querySelector(isMobile()?'.undobig':'#bar [data-act=undo]'):null);el?.focus();}
+ if(/^pickQM?$/.test(keep||'')){const q=$(liveId('pickQ'));if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
+ else if(/^pasteBoxM?$/.test(keep||''))$(liveId('pasteBox'))?.focus();
+ else if(refocus){const rf=refocus==='#pickQ'||refocus==='#pasteBox'?'#'+liveId(refocus.slice(1)):refocus;
+  const el=onScreen(rf)||(refocus==='#pickQ'?onScreen('.picker [data-pview][aria-pressed=true]'):null)||(refocus.startsWith('[data-copy')?doc.querySelector(isMobile()?'.undobig':'#bar [data-act=undo]'):null);el?.focus();}
  refocus=null;UI.refresh();
 }
 
@@ -738,13 +749,13 @@ function setMeld(sd,k,i,id){
  while(ms.length&&!ms.at(-1))ms.pop();
  S[sd].pieces=next;if(S[sd].kind!=='manual')S[sd].edited=(S[sd].edited||0)+1;refocus='[data-meld="'+i+'"][data-sd="'+sd+'"]';changed(hist.at(-1).msg);
 }
-function doPaste(sd,switchTo){
+function doPaste(sd,switchTo,btn){
  if(switchTo&&paste?.other){
   const b=paste.build,want=paste.other;switchContext(want.d,want.j);
   const d=ctx().hydrateBuild(b);if(!d){paste={sd,msg:'這段配裝碼裡有這一頁不認得的裝備或魔晶石。'};draw();return}
   startSide(sd,{name:b.n,kind:'code',src:'配裝碼',edited:0,pieces:d.pieces},'已切到 '+core.duties[want.d][0]+'・'+core.profiles[want.j].name+'，並用配裝碼帶入'+SIDE_NAME[sd]+'邊');return;
  }
- const raw=$('pasteBox')?.value||'';
+ const raw=(btn?.closest('.panelbox')?.querySelector('.pastebox')||$(liveId('pasteBox')))?.value||'';
  const r=M.readCode(ctx(),raw);
  if(r.error){paste={sd,msg:r.error,raw};draw();return}
  if(r.other){paste={sd,raw,build:r.build,other:r.other,msg:'這段配裝碼是 '+core.duties[r.other.d][0]+'・'+core.profiles[r.other.j].name+' 的，現在比的是 '+core.duties[duty][0]+'・'+core.profiles[job].name+'。'};draw();return}
@@ -831,12 +842,12 @@ doc.addEventListener('change',e=>{
  if(a==='job'){switchContext(duty,t.value);refocus='[data-act=job]';draw()}
  if(a==='duty'){switchContext(t.value,job);refocus='[data-act=duty]';draw()}
  if(a==='meal'){mealPick=t.value;C=null;persist();refocus='[data-act=meal]';draw()}
- if(t.id==='goalT')goal.t=t.value;
+ if(t.matches?.('.goalt'))goal.t=t.value;
 });
-doc.addEventListener('input',e=>{if(e.target.id==='pickQ'&&picker){picker.q=e.target.value;draw();return}if(e.target.matches('[data-relic-s]'))relicTyped(e.target)});
+doc.addEventListener('input',e=>{if(e.target.matches?.('.pickq')&&picker){picker.q=e.target.value;draw();return}if(e.target.matches('[data-relic-s]'))relicTyped(e.target)});
 doc.addEventListener('click',e=>{
  const t=e.target;if(!t.closest('#bisCompare'))return;
- const mb=t.closest('[data-menu]');if(mb){menu=menu===mb.dataset.menu?null:mb.dataset.menu;draw();if(menu)doc.querySelector('.menu button')?.focus();return}
+ const mb=t.closest('[data-menu]');if(mb){menu=menu===mb.dataset.menu?null:mb.dataset.menu;draw();if(menu)onScreen('.menu button')?.focus();return}
  if(menu&&!t.closest('.menu')){menu=null;draw()}
  const src=t.closest('[data-src]');
  if(src){const sd=src.dataset.sd,a=src.dataset.src;menu=null;
@@ -875,11 +886,11 @@ doc.addEventListener('click',e=>{
   if(a==='ext'){extOn=!extOn;refocus='[data-act=ext]';draw()}
   if(a==='mini'){if(autoMini)full=true;else{mini=!mini;full=false}draw()}
   if(a==='rate'){RATE=!RATE;draw()}
-  if(a==='gen')generate(b.dataset.sd,$('goalT').value);
+  if(a==='gen')generate(b.dataset.sd,(b.closest('.goal')?.querySelector('.goalt')||$(liveId('goalT'))).value);
   if(a==='useClosest'&&goal.closest)putGenerated(b.dataset.sd,goal.closest,goal.closest.metrics.gcd.toFixed(2));
   if(a==='pick'){const p=b.dataset;picker=picker&&picker.sd===p.sd&&picker.k===p.k?null:{sd:p.sd,k:p.k,q:''};refocus=picker?'#pickQ':null;draw()}
-  if(a==='pasteGo')doPaste(b.dataset.sd,false);
-  if(a==='pasteSwitch')doPaste(b.dataset.sd,true);
+  if(a==='pasteGo')doPaste(b.dataset.sd,false,b);
+  if(a==='pasteSwitch')doPaste(b.dataset.sd,true,b);
   if(a==='closePanel'){paste=null;presetMenu=null;savedMenu=null;draw()}
   if(a==='saveAs')saveAs(b.dataset.sd);
   if(a==='close'){sel=null;picker=null;draw()}
@@ -892,7 +903,7 @@ doc.addEventListener('click',e=>{
 });
 doc.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return;
- if(menu){const m=menu;menu=null;draw();doc.querySelector('[data-menu="'+m+'"]')?.focus();return}
+ if(menu){const m=menu;menu=null;draw();onScreen('[data-menu="'+m+'"]')?.focus();return}
  if(picker){picker=null;draw();return}
  if(paste||presetMenu||savedMenu){paste=null;presetMenu=null;savedMenu=null;draw();return}
  if(OPEN&&isMobile()){OPEN=null;draw();return}

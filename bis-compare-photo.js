@@ -6,7 +6,7 @@
 // #photoMount; this file writes a side only through BisCompareHost.put / setPiece, so 復原 and saving work as for any source.
 (function(root){
 'use strict';
-const VERSION='2';
+const VERSION='3';
 const doc=root.document;
 if(!doc)return;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -295,7 +295,7 @@ const CSS=`
 .bcp-guide p{margin:0 0 8px}
 .bcp-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .bcp-btn{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line,#8886);background:var(--chip,transparent);cursor:pointer;font-size:14px}
-.bcp-btn.primary{background:var(--bcp-accent);color:var(--bg,#fff);border-color:transparent;font-weight:700}
+.bcp-btn.primary{background:var(--solid-bg,var(--bcp-accent));color:var(--solid-fg,var(--bg,#fff))!important;border-color:transparent;font-weight:700}/* the host page's main-button colours; !important because the host sets every button's text colour by id */
 .bcp-btn:disabled{opacity:.55;cursor:not-allowed}
 .bcp-muted{color:var(--bcp-muted);font-size:13px}
 .bcp-msg{margin:0;padding:8px 10px;border-radius:8px;background:var(--chip,#8881)}
