@@ -5,7 +5,7 @@
 // Saves use the rn.biscmp.* prefix; build codes stay format v:1, the same as bis-check.html (which is not changed).
 (function(root){
 'use strict';
-const VERSION='7';
+const VERSION='8';
 
 // ---------------------------------------------------------------- model (no DOM)
 function createModel(core,data){
@@ -190,9 +190,32 @@ function createModel(core,data){
   return c.easierAlternatives(k).map(o=>({g:o.g,melds:[...o.melds],level:o.level,levelName:core.routeLevelNames[o.level],
    source:o.route?.short||'',loss:Math.max(0,-o.gain),gcd:o.gcdAfter,stones:c.routeStoneText(o.g,[],o.melds).replace(/^換 /,'鑲 ')}));
  }
+ // Recommended pieces for the picker's 推薦 list: bis-core slotPicks (keeps the in-duty GCD, more single-hit damage,
+ // best first, with the materia to put in). null while the set is not complete (nothing to keep the GCD of).
+ function picks(duty,job,meal,pieces,k){
+  const c=core.context({duty,job,meal,pieces,reference:{kind:'author'}});
+  if(!full(c,pieces))return null;
+  return c.slotPicks(k).map(o=>({g:o.g,melds:[...o.melds],gain:o.gain,gcd:o.gcd,source:o.route?.short||'',
+   stones:o.melds.some(Boolean)?c.routeStoneText(o.g,[],o.melds).replace(/^換 /,'鑲 '):''}));
+ }
+ const gainText=o=>'單擊 +'+o.gain.toFixed(2)+'%';
+ // Text of the rate, single-hit and speed numbers: the same strings as v1 (bis-check.html), built from the same
+ // bis-core formatters. sign: 1 better / -1 worse / 0 same; text: the number without its sign (the page adds ▲▼ words).
+ // Rates: statRateText / statRateDelta (ratePct, one decimal, tenths of a percent). Single hit and speed: routePct with
+ // routeSigned (two decimals), as v1's route lines (單擊傷害 +x.xx%・出手速度 +x.xx%).
+ const rateText=(c,k,panel)=>c.statRateText(k,panel);
+ function rateDiff(c,k,a,b){
+  const r=p=>c.subStatRates({[k]:p}),one=n=>({sign:n>0?1:n<0?-1:0,text:core.ratePct(Math.abs(n))});
+  if(k==='c'){const x=r(a),y=r(b),p=one(x.crit-y.crit),q=one(x.critDamage-y.critDamage);return {sign:p.sign,text:p.text+'｜'+q.text,parts:[p,q]}}
+  const x=one(r(a).dh-r(b).dh);return {...x,parts:[x]};
+ }
+ function pctDiff(x){const t=core.routeSigned(x);return {sign:core.pctSign(x),text:t.slice(1),signed:t}}
+ const hitDiff=(a,b)=>pctDiff(core.routePct(a.score,b.score));     // a's single hit against b's
+ const speedDiff=(a,b)=>pctDiff(core.routePct(b.gcd,a.gcd));       // a's actions per second against b's
+ const shareText=(a,b)=>(a.score/b.score*100).toFixed(2)+'%';
  const altTip=()=>({h:'更好拿的平替',lines:[{t:'比這件好拿，換上後進本 GCD 不變'},{dir:'down',t:'單擊最多少',v:(core.ALT_MAX_LOSS*100).toFixed(1)+'%'}]});
  const lossText=o=>o.loss<.005?'單擊近乎相同':'單擊 −'+o.loss.toFixed(2)+'%';
- return {VERSION,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,altTip,lossText,tierTip,mealOptions,mealFor,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
+ return {VERSION,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
 }
 root.BisCompareModel={VERSION,create:createModel};
 
@@ -296,7 +319,10 @@ function icon(g){
 function dots(c,row){
  const g=row?.gear,ms=(row?.melds||[]).filter(Boolean);if(!g||!ms.length)return '';
  const off=g.il>c.dutyCap();
- return ms.map(id=>'<span class="dot s-'+(data.stones[id]?.[0]||'x')+(off?' off':'')+'"></span>').join('')+(off?'<span class="sr">（魔晶石同步後不生效）</span>':'');
+ // Colour says which stat each materia is; the same in words for hover and screen readers (not colour alone).
+ const n={};for(const id of ms){const k=data.stones[id]?.[0];const lb=c.labels[k]||'其他';n[lb]=(n[lb]||0)+1}
+ const said='鑲：'+Object.entries(n).map(([k,v])=>k+(v>1?' ×'+v:'')).join('、')+(off?'（同步後不生效）':'');
+ return '<span class="dots" title="'+esc(said)+'">'+ms.map(id=>'<span class="dot s-'+(data.stones[id]?.[0]||'x')+(off?' off':'')+'" aria-hidden="true"></span>').join('')+'<span class="sr">'+esc(said)+'</span></span>';
 }
 function item(row,cls='',tag='div'){
  const c=ctx(),g=row?.gear;
@@ -307,6 +333,7 @@ function item(row,cls='',tag='div'){
   (bad?'<span class="badw">'+esc(bad)+'，沒算進總計</span>':(g.simulated?'同步屬性示例':'i'+g.il+(g.il>cap?' → 同步 i'+cap:''))+' '+dots(c,row))+'</span></span></'+tag+'>';
 }
 function chg(a,b,better,f,upW,downW){const d=b-a;if(Math.abs(d)<1e-9||f(Math.abs(d))===f(0))return '<span class="same">不變</span>';const good=better==='up'?d>0:d<0;return '<span class="'+(good?'up':'down')+'">'+(good?'▲':'▼')+' '+(good?upW:downW)+f(Math.abs(d))+'</span>'}
+function pchg(d,upW,downW){return !d.sign?'<span class="same">不變</span>':'<span class="'+(d.sign>0?'up':'down')+'">'+(d.sign>0?'▲ '+upW:'▼ '+downW)+d.text+'</span>'}
 // What the base side gets by taking piece k from the other side: GCD faster / slower, damage up / down.
 function effect(k,base,oth){
  const c=ctx(),mo=meal();
@@ -317,7 +344,7 @@ function effect(k,base,oth){
  const a=M.metrics(c,M.wearable(c,base.pieces),mo),b=M.metrics(c,M.wearable(c,t.pieces),mo);
  if(!a.score||!b.score)return '<span class="muted">算不出傷害</span>';
  if(a.gcd===b.gcd&&Math.abs(b.score/a.score-1)<5e-4)return '<span class="same">數值幾乎不變</span>';
- return 'GCD '+chg(a.gcd,b.gcd,'down',x=>x.toFixed(2),'快 ','慢 ')+'・傷害 '+chg(a.score,b.score,'up',x=>(x/a.score*100).toFixed(1)+'%','增加 ','減少 ');
+ return 'GCD '+chg(a.gcd,b.gcd,'down',x=>x.toFixed(2),'快 ','慢 ')+'・單擊傷害 '+pchg(M.hitDiff(b,a),'增加 ','減少 ');
 }
 
 // ---- summary (the desktop table and the mobile fixed area share it)
@@ -335,40 +362,41 @@ function breakdown(m,k){
 }
 function summary(mob){
  const c=ctx(),A=S.L&&mx(S.L),B=S.R&&mx(S.R),b=A&&B&&A.full&&B.full&&A.score&&B.score?B:null,a=A;
- const rates=m=>{const r=c.subStatRates({c:m.parts.c.panel,h:m.parts.h.panel});return {cr:r.crit/10,cd:r.critDamage/10,dh:r.dh/10}};
+ // Signed differences already worked out by the model (v1 wording): ▲ 高出 / ▼ 還差 / ＝ 和目標一樣.
+ const ddz=d=>!d.sign?'<span class="same">＝ 和目標一樣</span>':'<span class="'+(d.sign>0?'up':'down')+'">'+(d.sign>0?'▲ 高出 ':'▼ 還差 ')+d.text+'</span>';
  function dd(x,y,better,f,kind){const d=x-y;if(Math.abs(d)<1e-9||f(Math.abs(d))===f(0))return '<span class="same">＝ 和目標一樣</span>';const good=better==='up'?d>0:d<0;
   return '<span class="'+(good?'up':'down')+'">'+(good?'▲':'▼')+' '+(kind==='g'?(good?'快 ':'慢 '):(good?'高出 ':'還差 '))+f(Math.abs(d))+'</span>'}
  // Difference bar: centre line = the target; better goes right (green), worse goes left (amber); one ±5% scale for the table.
- function bar(x,y,better,lb){const r=(x/y-1)*100*(better==='up'?1:-1),m=Math.min(Math.abs(r),SCALE),w=(m/SCALE*50).toFixed(1),over=Math.abs(r)>SCALE,z=Math.abs(r)<0.05;
-  const txt=z?lb+'和目標一樣':lb+(r>0?'比目標好 ':'比目標差 ')+Math.abs(r).toFixed(1)+'%';
+ function bar(x,y,better,lb){const r=(x/y-1)*100*(better==='up'?1:-1),m=Math.min(Math.abs(r),SCALE),w=(m/SCALE*50).toFixed(1),over=Math.abs(r)>SCALE,z=!Number(r.toFixed(2));
+  const txt=z?lb+'和目標一樣':lb+(r>0?'比目標好 ':'比目標差 ')+Math.abs(r).toFixed(2)+'%';
   return '<span class="dv" role="img" aria-label="'+txt+'（差異條刻度 ±'+SCALE+'%）"><i class="'+(r>0?'pos':'neg')+'" style="width:'+(z?0:w)+'%"></i>'+(over?'<em class="'+(r>0?'pos':'neg')+'">&gt;'+SCALE+'%</em>':'')+'</span>'}
  const gv=(m,left)=>UI.gcd(m.gcd,m.town,{left,compact:mob});
  const dash='<span class="muted">—</span>';
  const row=(lb,va,vb,dv,cls,br)=>'<tr class="'+(cls||'')+'"><td class="l">'+va+'</td><th class="dd" scope="row"><span class="lb">'+lb+'</span>'+dv+(br||'')+'</th><td class="r'+(b?' isbase':'')+'">'+vb+'</td></tr>';
- const P=(m,v)=>m===b?'<span class="basetag">目標</span> 100%':(v*100).toFixed(1)+'%';
- const sv=(m,k)=>{if(!m)return dash;const q=m.parts[k],rate=RATE&&(k==='c'||k==='h'),r=rates(m);
-  const shown=rate?(k==='c'?r.cr.toFixed(1)+'%｜'+r.cd.toFixed(1)+'%':r.dh.toFixed(1)+'%'):num(q.panel)+(q.panel<=q.base?'<small class="stat-base-tag">基礎</small>':'');
+ const P=(m,v)=>m===b?'<span class="basetag">目標</span> 100%':(v*100).toFixed(2)+'%';
+ const sv=(m,k)=>{if(!m)return dash;const q=m.parts[k],rate=RATE&&(k==='c'||k==='h');
+  const shown=rate?M.rateText(c,k,q.panel):num(q.panel)+(q.panel<=q.base?'<small class="stat-base-tag">基礎</small>':'');
   const desc=M.statName(c,k)+' '+q.panel+'，基礎 '+q.base+'＋裝備 '+q.gear+'＋魔晶石 '+q.meld+'＋食物 '+q.food.v+'。按一下看組成';
   const tip=M.tierTip(c,k,m.after,meal());
   return '<button type="button" class="stv'+(tip?' bui-has-tip':'')+'"'+(tip?' data-tip data-tip-touch="off"':'')+' data-stat="'+k+'" aria-expanded="'+(OPEN===k)+'" aria-label="'+esc(desc)+'"><span aria-hidden="true">'+shown+'</span>'+(tip?'<span class="bui-tip-src" hidden>'+UI.tipHTML(tip)+'</span>':'')+'</button>'+(rate?'':partsTag(q))};
  const lab2=k=>(k==='c'||k==='h')?'<button type="button" class="ratetg" data-act="rate" aria-pressed="'+RATE+'" aria-label="'+M.statName(c,k)+'，'+(RATE?'目前顯示機率，按一下換回面板數值':'按一下讓暴擊、直擊兩列換成機率')+'">'+M.statName(c,k)+' <span class="rsign" aria-hidden="true">%</span></button>'+(RATE?'<small class="lbn">'+(k==='c'?'暴擊率｜傷害':'直擊率')+'</small>':''):M.statName(c,k);
  const srow=k=>{
   let d='—';
-  if(b){if(RATE&&k==='c')d=dd(rates(a).cr,rates(b).cr,'up',x=>x.toFixed(1)+'%');else if(RATE&&k==='h')d=dd(rates(a).dh,rates(b).dh,'up',x=>x.toFixed(1)+'%');else d=dd(a.parts[k].panel,b.parts[k].panel,'up',x=>num(Math.round(x)));}
+  if(b){if(RATE&&(k==='c'||k==='h'))d=ddz(M.rateDiff(c,k,a.parts[k].panel,b.parts[k].panel));else d=dd(a.parts[k].panel,b.parts[k].panel,'up',x=>num(Math.round(x)));}
   return '<tr class="ext st"><td class="l">'+sv(A,k)+'</td><th class="dd" scope="row"><span class="lb">'+lab2(k)+'</span>'+d+'</th><td class="r'+(b?' isbase':'')+'">'+sv(B,k)+'</td></tr>'+
    (!mob&&OPEN===k?'<tr class="ext bkrow"><td class="l">'+breakdown(A,k)+'</td><th class="dd" scope="row"><span class="lb">'+M.statName(c,k)+'的組成</span><button type="button" class="lnk sm" data-stat="'+k+'">收起</button></th><td class="r">'+breakdown(B,k)+'</td></tr>':'')};
  const ext=(A||B)?M.statKeys(c).map(srow).join('')+(mob?'':'<tr class="ext keynote"><td colspan="3">'+keyNote()+'</td></tr>'):'';
  const gcdRow=row('GCD',A?gv(A,false):dash,B?gv(B,true):dash,b?dd(a.gcd,b.gcd,'down',x=>x.toFixed(2),'g'):'—','key gcdrow',b?bar(a.gcd,b.gcd,'down','進本 GCD'):'');
  let body;
  if(b){
-  body=row('單擊傷害',P(a,a.score/b.score),P(b,1),dd(a.score/b.score*100,100,'up',x=>x.toFixed(1)+'%'),'key',bar(a.score,b.score,'up','單擊傷害'))+gcdRow+
-   row('出手速度',P(a,b.gcd/a.gcd),P(b,1),dd(b.gcd/a.gcd*100,100,'up',x=>x.toFixed(1)+'%'),'',bar(b.gcd/a.gcd,1,'up','出手速度'))+ext;
+  body=row('單擊傷害',P(a,a.score/b.score),P(b,1),ddz(M.hitDiff(a,b)),'key',bar(a.score,b.score,'up','單擊傷害'))+gcdRow+
+   row('出手速度',P(a,b.gcd/a.gcd),P(b,1),ddz(M.speedDiff(a,b)),'',bar(b.gcd/a.gcd,1,'up','出手速度'))+ext;
  }else{
   const miss=['L','R'].map(sd=>{const t=lack(sd);return t?SIDE_NAME[sd]+'邊'+t:''}).filter(Boolean).join('；');
   const hint=!A&&!B?'先在任一邊放一套。':miss?miss+'；選齊才比傷害。':!B?'右邊放一套就會比出差距。':'左邊放一套就會比出差距。';
   body='<tr class="hint"><td colspan="3">'+hint+'</td></tr>'+((A||B)?gcdRow:'')+ext;
  }
- const line=!b?(A?'左 '+UI.tag('duty')+' GCD '+g2(A.gcd):'左邊還空著'):'左是目標的 '+(a.score/b.score*100).toFixed(1)+'%（'+dd(a.score/b.score*100,100,'up',x=>x.toFixed(1)+'%')+'）・'+UI.tag('duty')+' GCD '+g2(a.gcd)+'／'+g2(b.gcd);
+ const line=!b?(A?'左 '+UI.tag('duty')+' GCD '+g2(A.gcd):'左邊還空著'):'左是目標的 '+M.shareText(a,b)+'（'+ddz(M.hitDiff(a,b))+'）・'+UI.tag('duty')+' GCD '+g2(a.gcd)+'／'+g2(b.gcd);
  return '<div class="sum'+(extOn?'':' ext-off')+((mini||autoMini)&&mob?' mini':'')+'"><table><colgroup><col><col class="cd"><col></colgroup><thead><tr><th class="l" scope="col">左</th><th class="dd" scope="col">'+(b?UI.withTip('左比目標',{h:'差異條',lines:[{t:'中線是目標，刻度 ±'+SCALE+'%'},{dir:'up',t:'往右：比目標好'},{dir:'down',t:'往左：比目標差'}]},{cls:'bui-num'}):'差值')+'</th><th class="r" scope="col">'+(b?'右（目標）':'右')+'</th></tr></thead><tbody>'+body+'</tbody></table><div class="line">'+line+'</div>'+
   ((A||B)?'<div class="tog"><button type="button" data-act="ext" aria-expanded="'+extOn+'">'+(extOn?'收起暴擊、直擊與面板值':'看暴擊、直擊與面板值')+'</button><span class="sp"></span>'+(mob?'<button type="button" data-act="mini">'+((mini||autoMini)?'展開數值':'收成一行')+'</button>':'')+'</div>':'')+'</div>';
 }
@@ -441,7 +469,7 @@ function detailSide(sd,k,on){
   const r=c.assess(g,row.melds||[]),raw=c.meldedValues(g,row.melds||[]),keys=['d','w','c','t','h','s','n'].filter(x=>raw[x]||r.synced?.[x]);
   const syncd=g.il>c.dutyCap();
   h+='<div class="dl"><table>'+keys.map(x=>'<tr><td>'+esc(c.labels[x])+'</td><td>'+(syncd&&r.synced&&r.synced[x]!==raw[x]?num(raw[x]||0)+' → '+num(r.synced[x]||0):num(raw[x]||0))+'</td></tr>').join('')+'</table>'+meldEditor(sd,k,row)+
-   '<div class="mel">來源：'+esc(c.itemRoute(g).short||'—')+'</div></div>'+altsHTML(sd,k);
+   relicEditor(sd,k,row)+'<div class="mel">來源：'+esc(c.itemRoute(g).short||'—')+'</div></div>'+altsHTML(sd,k);
  }else if(g?.simulated)h+='<p class="mel">這格是屬性參考，不是可取得的裝備。</p>';
  h+='<div class="acts1"><button type="button" class="lnk" data-act="pick" data-sd="'+sd+'" data-k="'+k+'" aria-expanded="'+!!open+'">'+(g?'換這件':'選一件')+'</button></div>';
  if(open)h+=pickerHTML(sd,k);
@@ -455,6 +483,14 @@ function altsFor(sd,k){
  if(!altCache.has(key)){if(altCache.size>200)altCache.clear();altCache.set(key,Object.keys(badOf(sd)).length?[]:M.alternatives(duty,job,meal(),s.pieces,k));}
  return altCache.get(key);
 }
+// 推薦 for the picker, cached like the alternatives. null = the set is not complete.
+const pickCache=new Map();
+function picksFor(sd,k){
+ const s=S[sd];if(!s)return null;
+ const key=[duty,job,meal()?.id||'none',sd,k,JSON.stringify(M.toBuild(ctx(),s.pieces,'').p)].join('|');
+ if(!pickCache.has(key)){if(pickCache.size>200)pickCache.clear();pickCache.set(key,Object.keys(badOf(sd)).length?null:M.picks(duty,job,meal(),s.pieces,k));}
+ return pickCache.get(key);
+}
 function altsHTML(sd,k){
  const list=altsFor(sd,k);if(!list.length)return '';
  return '<div class="alts"><div class="alth">'+UI.withTip('更好拿的平替',M.altTip(),{cls:'bui-num'})+'</div><ul>'+list.map(o=>
@@ -467,6 +503,60 @@ function useAlt(sd,k,id){
  const o=altsFor(sd,k).find(x=>x.g.id===id);if(!o||!S[sd])return;
  const next=M.clonePieces(S[sd].pieces);next[k]={gear:o.g,choice:'',melds:[...o.melds]};
  remember('已把'+SIDE_NAME[sd]+'邊的'+k+'換成 '+o.g.n+'（平替）');
+ S[sd].pieces=next;if(S[sd].kind!=='manual')S[sd].edited=(S[sd].edited||0)+1;picker=null;
+ changed(hist.at(-1).msg);
+}
+// 光武配點: the relic's points (or, for the Mandervillous kind, which stats are main / secondary). Editing is a draft
+// (relicEdit) until 套用配點, which is one undo step; the build code already keeps the points (toBuild).
+let relicEdit=null;   // {sd,k,id,input}
+function relicInput(c,g){
+ const r=c.relicRules(g),cur=g.relicConfig,keys=c.relicAttrs();
+ return r.mode==='order'?[0,1,2].map(i=>cur?.order?.[i]||''):Object.fromEntries(keys.map(x=>[x,cur?.stats?.[x]||0]));
+}
+function relicState(sd,k){
+ const c=ctx(),g=S[sd]?.pieces[k]?.gear,r=g&&c.relicRules(g);if(!r)return null;
+ const keys=c.relicAttrs(),cur=g.relicConfig,ed=relicEdit&&relicEdit.sd===sd&&relicEdit.k===k&&relicEdit.id===g.id?relicEdit.input:relicInput(c,g);
+ const cfg=c.relicConfig(g,ed),same=!!(cfg&&cur&&keys.every(x=>(cfg.stats[x]||0)===(cur.stats[x]||0)));
+ const sum=r.mode==='points'?keys.reduce((a,x)=>a+(Number(ed[x])||0),0):0;
+ const hint=r.mode==='order'?'選三個不同屬性：主要各 +'+r.large+'，次要 +'+r.small+'。':
+  '每項 0～'+r.max+'，合計最多 '+r.total+'（目前 '+sum+(sum>r.total?'，超過 '+(sum-r.total):'')+'）。';
+ const bad=r.mode==='points'&&keys.some(x=>{const v=Number(ed[x]);return !Number.isInteger(v)||v<0||v>r.max});
+ return {c,g,r,keys,cur,input:ed,cfg,same,hint,bad,sum};
+}
+function relicEditor(sd,k,row){
+ const st=relicState(sd,k);if(!st)return '';
+ const {c,r,keys,cur,input}=st,id='rl'+sd+k;
+ const fields=r.mode==='order'?[0,1,2].map(i=>'<label>'+(i===2?'次要':'主要 '+(i+1))+'<select data-relic-o="'+i+'" data-sd="'+sd+'" data-k="'+esc(k)+'"><option value="">請選擇</option>'+
+   keys.map(x=>'<option value="'+x+'"'+(input[i]===x?' selected':'')+(input.includes(x)&&input[i]!==x?' disabled':'')+'>'+esc(c.labels[x])+'</option>').join('')+'</select></label>').join(''):
+  keys.map(x=>'<label>'+esc(c.labels[x])+'<input type="number" inputmode="numeric" min="0" max="'+r.max+'" step="1" data-relic-s="'+x+'" data-sd="'+sd+'" data-k="'+esc(k)+'" value="'+(Number(input[x])||0)+'"></label>').join('');
+ return '<div class="relic" role="group" aria-labelledby="'+id+'"><div class="relh" id="'+id+'">光武配點'+(cur?'':' <span class="down">還沒配點，這件的副屬性先不算</span>')+'</div>'+
+  '<div class="relf'+(r.mode==='order'?' o3':'')+'">'+fields+'</div>'+relicFoot(st,sd,k)+'</div>';
+}
+function relicFoot(st,sd,k){
+ const ok=st.cfg&&!st.same,why=st.same?'和目前相同':!st.cfg?(st.r.mode==='order'?'三格都要選':st.bad?'有一項超出範圍':st.sum>st.r.total?'合計超過上限':'至少要配 1 點'):'';
+ return '<div class="relft"><p class="muted small" data-relic-hint aria-live="polite">'+esc(st.hint)+(why&&!st.same?'<br><span class="down">'+esc(why)+'</span>':'')+'</p>'+
+  '<button type="button" class="lnk" data-relic-apply data-sd="'+sd+'" data-k="'+esc(k)+'"'+(ok?'':' disabled')+'>套用配點</button></div>';
+}
+// Typing in a number field: keep the field (and the caret), only redraw the hint and the button under it.
+function relicTyped(t){
+ const sd=t.dataset.sd,k=t.dataset.k,g=S[sd]?.pieces[k]?.gear;if(!g)return;
+ if(!relicEdit||relicEdit.sd!==sd||relicEdit.k!==k||relicEdit.id!==g.id)relicEdit={sd,k,id:g.id,input:relicInput(ctx(),g)};
+ if(t.dataset.relicS)relicEdit.input[t.dataset.relicS]=t.value===''?0:Number(t.value);
+ else{relicEdit.input[+t.dataset.relicO]=t.value;draw();refocus=null;doc.querySelector('[data-relic-o="'+t.dataset.relicO+'"][data-sd="'+sd+'"]')?.focus();return}
+ const box=t.closest('.relic'),st=relicState(sd,k);if(!box||!st)return;
+ box.querySelector('.relft').outerHTML=relicFoot(st,sd,k);
+}
+function applyRelic(sd,k){
+ const st=relicState(sd,k);if(!st||!st.cfg||st.same)return;
+ const next=M.clonePieces(S[sd].pieces);next[k]={...next[k],gear:st.c.withRelic(st.g,st.cfg)};
+ remember('已改'+SIDE_NAME[sd]+'邊'+k+'的光武配點');
+ S[sd].pieces=next;if(S[sd].kind!=='manual')S[sd].edited=(S[sd].edited||0)+1;relicEdit=null;
+ refocus=':is([data-relic-s],[data-relic-o])[data-sd="'+sd+'"][data-k="'+k+'"]';changed(hist.at(-1).msg);
+}
+function useRec(sd,k,id){
+ const o=picksFor(sd,k)?.find(x=>x.g.id===id);if(!o||!S[sd])return;
+ const next=M.clonePieces(S[sd].pieces);next[k]={gear:o.g,choice:'',melds:[...o.melds]};
+ remember('已把'+SIDE_NAME[sd]+'邊的'+k+'換成 '+o.g.n+'（推薦）');
  S[sd].pieces=next;if(S[sd].kind!=='manual')S[sd].edited=(S[sd].edited||0)+1;picker=null;
  changed(hist.at(-1).msg);
 }
@@ -484,8 +574,22 @@ function candidates(k,q){
   .sort((a,b)=>b.il-a.il||a.id-b.id);
 }
 function pickerHTML(sd,k){
- const c=ctx(),list=candidates(k,picker.q),cur=S[sd].pieces[k]?.gear?.id;
- return '<div class="picker" role="group" aria-label="'+SIDE_NAME[sd]+'邊'+k+'：選裝備"><label class="pl">搜尋名稱或品級<input type="search" id="pickQ" value="'+esc(picker.q||'')+'" autocomplete="off"></label>'+
+ const c=ctx(),cur=S[sd].pieces[k]?.gear?.id,recs=picksFor(sd,k);
+ // 推薦 first when the set is complete (the list then has something to keep); 全部 = every item, searchable.
+ const view=picker.view||(recs?'picks':'all');
+ const tabs='<div class="ptabs" role="group" aria-label="清單">'+[['picks','推薦'],['all','全部']].map(([v,t])=>
+  '<button type="button" data-pview="'+v+'" aria-pressed="'+(view===v)+'">'+t+'</button>').join('')+'</div>';
+ const head='<div class="picker" role="group" aria-label="'+SIDE_NAME[sd]+'邊'+k+'：選裝備">'+tabs;
+ if(view==='picks'){
+  const gcd=mx(S[sd])?.gcd;
+  return head+'<div class="plist">'+(!recs?'<p class="muted small">整套 '+c.slots.length+' 格都有裝備後，才排得出推薦（要保持整套的 GCD）。先用「全部」選。</p>':
+   !recs.length?'<p class="muted small">沒有 GCD 維持'+(gcd?' '+gcd.toFixed(2):'')+'、單擊又更高的單件。這件已經是這格最好的選擇；要換速度請用「配到目標速度」。</p>':
+   '<p class="muted small">GCD 維持'+(gcd?' '+gcd.toFixed(2):'')+'、單擊更高的單件，好的在前；換上會一起鑲好魔晶石。</p>'+
+   recs.map(o=>'<button type="button" data-rec="'+o.g.id+'" data-sd="'+sd+'" data-k="'+esc(k)+'">'+icon(o.g)+'<span><b>'+esc(o.g.n)+'</b><small>i'+o.g.il+(o.g.il>c.dutyCap()?' → 同步 i'+c.dutyCap():'')+(o.source?'・'+esc(o.source):'')+'</small>'+
+    '<small><span class="up">▲ '+esc(M.gainText(o))+'</span>'+(o.stones?'・'+esc(o.stones):'')+'</small></span></button>').join(''))+'</div></div>';
+ }
+ const list=candidates(k,picker.q);
+ return head+'<label class="pl">搜尋名稱或品級<input type="search" id="pickQ" value="'+esc(picker.q||'')+'" autocomplete="off"></label>'+
   '<div class="plist">'+list.slice(0,40).map(g=>'<button type="button" data-gear="'+g.id+'" data-sd="'+sd+'" data-k="'+k+'"'+(g.id===cur?' aria-current="true"':'')+'>'+icon(g)+'<span><b>'+esc(g.n)+'</b><small>i'+g.il+(g.il>c.dutyCap()?' → 同步 i'+c.dutyCap():'')+'・'+esc(c.itemRoute(g).short||'')+'</small></span></button>').join('')+
   (list.length>40?'<p class="muted small">還有 '+(list.length-40)+' 件，請輸入名稱縮小範圍。</p>':'')+(!list.length?'<p class="muted small">沒有符合的裝備。</p>':'')+'</div></div>';
 }
@@ -597,7 +701,7 @@ function draw(){
  drawDesk();drawMobile();
  if(keep==='pickQ'){const q=$('pickQ');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
  else if(keep==='pasteBox')$('pasteBox')?.focus();
- else if(refocus){const el=doc.querySelector(refocus)||(refocus.startsWith('[data-copy')?doc.querySelector(isMobile()?'.undobig':'#bar [data-act=undo]'):null);el?.focus();}
+ else if(refocus){const el=doc.querySelector(refocus)||(refocus==='#pickQ'?doc.querySelector('.picker [data-pview][aria-pressed=true]'):null)||(refocus.startsWith('[data-copy')?doc.querySelector(isMobile()?'.undobig':'#bar [data-act=undo]'):null);el?.focus();}
  refocus=null;UI.refresh();
 }
 
@@ -721,13 +825,14 @@ function goSide(i){side=i;drawMobile();const d=$('deck');steering=i;clearTimeout
 doc.addEventListener('change',e=>{
  const t=e.target;
  if(t.matches('[data-meld]')){setMeld(t.dataset.sd,t.dataset.k,+t.dataset.meld,+t.value);return}
+ if(t.matches('[data-relic-o]')){relicTyped(t);return}
  const a=t.dataset?.act;
  if(a==='job'){switchContext(duty,t.value);refocus='[data-act=job]';draw()}
  if(a==='duty'){switchContext(t.value,job);refocus='[data-act=duty]';draw()}
  if(a==='meal'){mealPick=t.value;C=null;persist();refocus='[data-act=meal]';draw()}
  if(t.id==='goalT')goal.t=t.value;
 });
-doc.addEventListener('input',e=>{if(e.target.id==='pickQ'&&picker){picker.q=e.target.value;draw()}});
+doc.addEventListener('input',e=>{if(e.target.id==='pickQ'&&picker){picker.q=e.target.value;draw();return}if(e.target.matches('[data-relic-s]'))relicTyped(e.target)});
 doc.addEventListener('click',e=>{
  const t=e.target;if(!t.closest('#bisCompare'))return;
  const mb=t.closest('[data-menu]');if(mb){menu=menu===mb.dataset.menu?null:mb.dataset.menu;draw();if(menu)doc.querySelector('.menu button')?.focus();return}
@@ -752,6 +857,9 @@ doc.addEventListener('click',e=>{
  const pr=t.closest('[data-preset]');if(pr){usePreset(pr.dataset.sd,+pr.dataset.preset);return}
  const sv=t.closest('[data-saved]');if(sv){useSaved(sv.dataset.sd,sv.dataset.saved);return}
  const al=t.closest('[data-alt]');if(al){useAlt(al.dataset.sd,al.dataset.k,+al.dataset.alt);return}
+ const ra=t.closest('[data-relic-apply]');if(ra){applyRelic(ra.dataset.sd,ra.dataset.k);return}
+ const rc=t.closest('[data-rec]');if(rc){useRec(rc.dataset.sd,rc.dataset.k,+rc.dataset.rec);return}
+ const pv=t.closest('[data-pview]');if(pv&&picker){picker.view=pv.dataset.pview;refocus='[data-pview="'+picker.view+'"]';draw();return}
  const gr=t.closest('[data-gear]');if(gr){pickGear(gr.dataset.sd,gr.dataset.k,+gr.dataset.gear);return}
  const cp=t.closest('[data-copy]');if(cp){copyOne(cp.dataset.copy,cp.dataset.to);return}
  const stt=t.closest('[data-stat]');if(stt){OPEN=OPEN===stt.dataset.stat?null:stt.dataset.stat;if(OPEN&&isMobile())sel=null;draw();return}

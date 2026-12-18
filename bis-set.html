@@ -9,6 +9,8 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
  --text:var(--fg,CanvasText);--panel2:var(--chip,var(--panel,Canvas));--muted2:color-mix(in srgb,var(--muted,var(--text)) 85%,var(--text));
  --link:light-dark(color-mix(in srgb,var(--accent) 56%,var(--text)),var(--accent));
  --focus:light-dark(color-mix(in srgb,var(--accent) 72%,var(--text)),var(--accent));
+ /* solid buttons and step circles: dark fill + white text in light, accent + page colour in dark (>= 4.5 both) */
+ --solid-bg:light-dark(color-mix(in srgb,var(--accent,#0e7490) 56%,var(--text)),var(--accent,#7dd3fc));--solid-fg:light-dark(#fff,var(--bg,#0b1220));
  --mi:light-dark(#6d28d9,#c9a2ff);--fi:light-dark(#1d4ed8,#7fc4ff);
  font:15px/1.6 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--text)}
 #bisSet :is(button,input,select,textarea,a):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
@@ -18,7 +20,7 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .muted{color:var(--muted2)}
 .mi{color:var(--mi)}.fi{color:var(--fi)}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:14px;cursor:pointer;text-decoration:none}
-.btn.primary{background:var(--accent);color:var(--bg,#000)!important;border-color:transparent;font-weight:700}
+.btn.primary{background:var(--solid-bg);color:var(--solid-fg)!important;border-color:transparent;font-weight:700}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
 .card h2{font-size:15px;margin:0 0 8px}
 
@@ -90,7 +92,7 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 </main>
 <!--BIS-DATA-->
 <script src="bis-ui.js?v=3"></script>
-<script src="bis-core.js?v=4"></script>
-<script src="bis-compare.js?v=7"></script>
+<script src="bis-core.js?v=5"></script>
+<script src="bis-compare.js?v=8"></script>
 <script src="bis-set.js?v=4"></script>
 </body></html>
