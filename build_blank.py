@@ -140,7 +140,8 @@ def make(base, out, *, key_old, key_new, code_old, code_new, exp_old, exp_new,
     if tpl:
         a = s.index('const data = ['); b = s.index('\n];\n', a) + 4
         s = s[:b] + TPL_MERGE.replace('__TPL__', tpl).replace('__KEY__', key_new) + s[b:]
-    s = re.sub(r'const STRAT="[^"]*";', 'const STRAT="";', s, count=1)
+    # 打法：選了「套用版主的版本」就用版主的（使用者自己填的 custom.strat 仍然優先）；其他情況是空的
+    s = re.sub(r'const STRAT="[^"]*";', 'const STRAT=(TPLK&&TPL[TPLK]&&TPL[TPLK].strat)||"";' if tpl else 'const STRAT="";', s, count=1)
     s = re.sub(r'const PALT=\[[^\]]*\];', 'const PALT=' + json.dumps(list(alt)) + ';', s, count=1)
     # header text
     s = re.sub(r'<title>[^<]*</title>', f'<title>{title}</title>', s, count=1)
@@ -182,10 +183,11 @@ def author_tpl(path, who, party):
         d = json.load(open(tmp, encoding='utf8'))
     finally:
         os.remove(tmp)
+    strat = re.search(r'const STRAT="([^"]*)";', open(path, encoding='utf8').read()).group(1)
     return json.dumps({'author': {'name': '套用版主的版本', 'desc': who + '的減傷軸、站位和筆記',
         'note': '<b>版主的版本</b>：這是版主照<b>自己團的打法</b>（' + party + '）排的減傷、站位和筆記，站位、分組以版主的團為準。'
                 '拿來當底稿改成你們團的就好；按「編輯減傷」可以改每一格，也可以按「隊伍職業」換成你們的職業。設定只存在你的瀏覽器。',
-        'data': d},
+        'data': d, 'strat': strat},
         'public': {'name': '網路公版', 'desc': '國服／國際服常見的減傷軸（準備中）', 'soon': True}}, ensure_ascii=False)
 PARTY = 'MT 絕槍、ST 騎士、H1 占星、H2 賢者、D1 忍者、D2 武士、D3 機工、D4 繪靈'
 
