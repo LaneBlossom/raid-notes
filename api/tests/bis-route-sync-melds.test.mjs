@@ -1,0 +1,63 @@
+// GCD route in a synced duty: gear at or under the item-level cap keeps its materia, so a lower piece with materia
+// can beat a higher one that is synced down (and loses its materia). Case reported on 2026-12-18: FRU paladin in
+// 760 savage gear, 97.70% of the reference, while the reference is i730-735 gear with materia.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+
+const root=new URL('../../',import.meta.url);
+const html=readFileSync(new URL('bis-check.html',root),'utf8');
+const raw={};
+for(const m of html.matchAll(/<script (?:type="application\/json" id="([A-Za-z]+)"|id="([A-Za-z]+)" type="application\/json")>([\s\S]*?)<\/script>/g))raw[m[1]||m[2]]=JSON.parse(m[3]);
+const box={TextEncoder,TextDecoder,btoa,atob,Intl};
+runInNewContext(readFileSync(new URL('bis-core.js',root),'utf8'),box);
+const core=box.BisCore.create({catalog:raw.catalog,dutyConfig:raw.dutyConfig,meldData:raw.meldData,stones:raw.stones,teaPresets:raw.teaPresets,
+ extraDutyPresets:raw.extraDutyPresets,marketAlternatives:raw.rnMarketAlternatives,recipeResults:raw.rnRecipeResults,foods:raw.rnFoods});
+
+const gear=core.gearFor('PLD'),byId=new Map(gear.map(g=>[g.id,g]));
+// i735 weapon with 2 direct hit, i740 shield, i750 right ring, the rest i760.
+const set={武器:[43101,[41771,41771]],盾牌:[46031],頭:[46652],身體:[46576],手:[46654],腿:[46655],腳:[46579],耳環:[46687],項鍊:[46615],手鐲:[46620],左戒:[46625],右戒:[46548]};
+const pieces=Object.fromEntries(Object.entries(set).map(([k,[id,melds]])=>{assert.ok(byId.has(id),k+': item '+id+' is missing');return [k,{gear:byId.get(id),melds:melds||[]}];}));
+const c=core.context({duty:'fru',job:'PLD',pieces,reference:'author'});
+const start=c.setMetrics(c.gearTotals().after);
+assert.equal(c.replacementTargetGcd(),2.5);
+assert.equal(start.gcd,2.5);
+
+const t0=Date.now();
+const {main}=c.routeBundle();
+const ms=Date.now()-t0;
+assert.ok(main.reached,'the route reaches GCD 2.50');
+assert.equal(main.metrics.gcd,2.5);
+const gain=main.metrics.score/start.score-1;
+assert.ok(gain>0.02,'swapping to under-cap gear with materia gains over 2% (got '+(gain*100).toFixed(2)+'%)');
+const under=main.steps.filter(s=>s.swap&&s.edit.gear.il<=c.dutyCap()&&s.edit.melds.some(Boolean));
+assert.ok(under.length>=6,'at least six pieces move to under-cap gear with materia (got '+under.length+')');
+for(const s of under)assert.match(s.detail,/換 \d 顆\S+石/,s.k+': the step says which materia to meld');
+for(const s of main.steps)if(s.swap)assert.ok(s.edit.gear.n&&!s.edit.gear.unverifiedTw,s.k+': only gear with a verified Traditional Chinese name');
+
+// Already the best: the FRU paladin reference sets themselves get no steps (no forced suggestion).
+const duty='fru',list=core.context({duty,job:'PLD'}).getPresets()['PLD']||[];
+assert.ok(list.length>=2,'FRU paladin has reference sets');
+for(const p of list){
+ const c0=core.context({duty,job:'PLD'}),ref={};
+ for(const k of c0.slots){const r=c0.presetPiece(k,p.slots[k]);assert.ok(r?.g,duty+' '+k+': preset piece');ref[k]={gear:r.g,melds:r.melds};}
+ const cr=core.context({duty,job:'PLD',pieces:ref,reference:'author'});
+ const r=cr.routeBundle().main;
+ assert.ok(r.reached&&r.steps.length===0,p.name+': the reference set needs no change (got '+(r.steps||[]).map(s=>s.title).join(' / ')+')');
+}
+// Same rule in an older ultimate, read from its own cap (TEA i475): ninja in gear just above the cap.
+{
+ const duty='tea',job='NIN',c0=core.context({duty,job}),cap=c0.dutyCap(),own=core.gearFor(job),start={};
+ assert.equal(cap,475);
+ for(const k of c0.slots){
+  const kind=k.endsWith('戒')?'戒指':k;
+  const pool=own.filter(g=>g.slot===kind&&g.il>cap&&g.il<=cap+40&&/[㐀-鿿]/.test(g.n)&&!g.custom&&!g.unverifiedTw&&!c0.relicRules(g)&&!c0.requiresThisClear(g))
+   .sort((a,b)=>(c0.assess(b).synced?.d||0)+(c0.assess(b).synced?.w||0)*10-(c0.assess(a).synced?.d||0)-(c0.assess(a).synced?.w||0)*10||a.il-b.il);
+  assert.ok(pool.length,duty+' '+k+': gear above the cap');start[k]={gear:pool[k==='右戒'?Math.min(1,pool.length-1):0],melds:[]};
+ }
+ const ct=core.context({duty,job,pieces:start,reference:'author'}),r=ct.routeBundle().main;
+ const melded=r.steps.filter(s=>s.swap&&s.edit.gear.il<=cap&&s.edit.melds.some(Boolean));
+ assert.ok(r.reached&&melded.length>=3,'TEA ninja: at least three pieces move to gear at or under i475 with materia (got '+melded.length+')');
+ for(const s of melded)for(const id of s.edit.melds.filter(Boolean))assert.ok(ct.canMeld(s.edit.gear,s.edit.melds.indexOf(id),id),s.k+': materia the item can take');
+}
+console.log('FRU paladin 760 set: '+main.steps.length+' steps, +'+(gain*100).toFixed(2)+'% at GCD 2.50 in '+ms+' ms; '+under.length+' under-cap pieces with materia. Reference sets get no steps.');

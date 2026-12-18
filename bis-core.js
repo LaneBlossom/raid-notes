@@ -8,7 +8,7 @@
 // bis-check.html loads it (tools/check.py fails while they differ), so no browser keeps a stale copy.
 (function(root){
 'use strict';
-const VERSION='2';
+const VERSION='3';
 
 function create(data){
  if(!data||!Array.isArray(data.catalog)||!data.dutyConfig||!data.meldData||!data.stones)throw new Error('BisCore.create: catalog, dutyConfig, meldData and stones are required');
@@ -92,6 +92,10 @@ function create(data){
  // (meal included). Scores within ROUTE_TIE count as equal and the route with fewer changes wins; a route that needs
  // a level 4+ source is only preferred over an easier one when it is ROUTE_EASY better.
  const ROUTE_TIE=.0005,ROUTE_EASY=.005;
+ // Synced duties: gear at or under the cap keeps its materia, so it can beat a higher piece that is synced down
+ // even with a little less main stat. Such gear enters the route when its main stat is at least this share of the
+ // current piece's and a single swap at the same speed already scores higher (added after the v1 port).
+ const ROUTE_MELD_MAIN=.95,ROUTE_MELD_KEEP=2;
  // v1 :3527
  let ROUTE_BEAM=3,ROUTE_OPT=2,ROUTE_FINAL=3;
  // v1 :3528
@@ -788,7 +792,9 @@ function create(data){
   }
   // v1 :3582-3620
   // Candidate states for one slot. Level 0 keep, 1 for materia / relic re-allocation, otherwise the item's source.
-  function routeSlotOptions(k,row,{levelOk,excluded,flexRelic,noSwap}){
+  // base: set totals the slot sits in (to pre-screen under-cap gear); speedDir: +1 / -1 when the target needs more / less
+  // speed than now, 0 when the speed is right. Under-cap gear with speed materia is only listed toward that direction.
+  function routeSlotOptions(k,row,{levelOk,excluded,flexRelic,noSwap,base=null,speedDir=0}){
    const g=row?.gear;if(!g)return [];
    const relic=flexRelic&&relicRules(g),baseGear=relic?routeRelicBase(g):g;
    const keepStats=assess(baseGear,row.melds||[]).synced;if(!keepStats)return [];
@@ -802,30 +808,74 @@ function create(data){
    const orig=assess(g,row.melds||[]).synced,ring=k==='左戒'?'右戒':k==='右戒'?'左戒':null,seen=new Map();
    const capped=Number.isFinite(dutyCap());
    const pool=capped?C:[...new Set([...(gearOptionsBySlot[k]||[]).slice(0,8).map(o=>o.g),slotReference(k)?.gear,trackedSavageTarget(k)?.g].filter(Boolean))];
-   const baseSeen=new Map();
+   const pace=new Map(),same=new Map(),baseSeen=new Map(),baseScore=base?setMetrics(base,{only:'score'}).score||0:0;
    for(const x of pool){
     if(x.id===g.id||x.il>765||x.slot!==gearKind(k)||!verifiedTwGear(x)||requiresThisClear(x)||blockedAsUpgrade(x))continue;
     if(!capped&&x.il<g.il)continue;
+    // Cheap checks first: under-cap gear with less main stat is skipped before its source and materia are looked up.
+    if(capped&&!relicRules(x)&&!x.custom){
+     const p0=assess(x).synced;if(!p0||(p0.w||0)<(orig.w||0))continue;
+     if((p0.d||0)<(orig.d||0)&&!(base&&x.il<=dutyCap()&&meldData[x.id]?.[0]&&(p0.d||0)>=(orig.d||0)*ROUTE_MELD_MAIN&&(speedDir||routeMeldCeiling(x,p0,base,orig)>baseScore*(1+ROUTE_TIE))))continue;
+    }
     const level=routeLevelOf(x);if(level===null||!levelOk(level)||excluded.has('swap:'+k+':'+x.id))continue;
     if(relicRules(x)&&(excluded.has('relic')||!flexRelic))continue;
     if(x.custom&&!relicRules(x))continue;
     const gear=relicRules(x)?routeRelicBase(x):x;
-    const plain=assess(gear).synced;if(!plain||(plain.w||0)<(orig.w||0)||(plain.d||0)<(orig.d||0))continue;
     const canMeldHere=gear.il<=dutyCap()&&!gear.custom&&meldData[gear.id]?.[0];
+    const plain=assess(gear).synced;if(!plain||(plain.w||0)<(orig.w||0))continue;
+    // Lower main stat than now: only under-cap gear that can take materia, and only with a base to check it against.
+    const lowMain=(plain.d||0)<(orig.d||0);
+    if(lowMain&&!(capped&&canMeldHere&&base&&(plain.d||0)>=(orig.d||0)*ROUTE_MELD_MAIN))continue;
     const bsig=routeVector(plain).join(',')+'|'+(canMeldHere?meldData[gear.id].slice(0,3).join(','):'')+'|'+(slotReference(k)?.gear?.id===x.id?x.id:'');
     const seenBase=baseSeen.get(bsig);if(seenBase!==undefined&&seenBase<=level)continue;baseSeen.set(bsig,level);
     const ref=slotReference(k),refMelds=ref?.gear?.id===x.id?(ref.melds||[]):[];
     const variants=canMeldHere?routeMeldStates(gear,[]).map(s=>({melds:s.melds,stones:s.melds.filter(Boolean).length})):[{melds:refMelds,stones:refMelds.filter(Boolean).length}];
     for(const v of variants){
-     const stats=assess(gear,v.melds).synced;if(!stats||(stats.w||0)<(orig.w||0)||(stats.d||0)<(orig.d||0))continue;
+     const stats=assess(gear,v.melds).synced;if(!stats||(stats.w||0)<(orig.w||0)||(stats.d||0)<(orig.d||0)*(lowMain?ROUTE_MELD_MAIN:1))continue;
+     if(lowMain){
+      // Same speed as now: must already beat the current piece on its own. A speed change is kept only when it comes
+      // from speed materia, toward the target, and per item only the smallest step with the best score (below), so
+      // the search does not blow up. (Gear whose own speed differs pushed better older routes out of the beam.)
+      const ds=(stats.s||0)-(orig.s||0);
+      if(ds){
+       if(Math.sign(ds)!==speedDir||(stats.s||0)===(plain.s||0))continue;
+       const sc=routeSwapScore(base,orig,stats),cur=pace.get(x.id);
+       if(!cur||Math.abs(ds)<cur.ds||Math.abs(ds)===cur.ds&&sc>cur.sc)pace.set(x.id,{ds:Math.abs(ds),sc,stats,v,level,gear});
+       continue;
+      }
+      const sc=routeSwapScore(base,orig,stats);if(!(sc>baseScore*(1+ROUTE_TIE)))continue;
+      // Per item keep the best materia fill at this speed only.
+      const cur=same.get(x.id);if(!cur||sc>cur.sc)same.set(x.id,{sc,stats,v,level,gear,ds:0});
+      continue;
+     }
      const vec=routeVector(stats),sig=vec.join(',');
      const o={k,kind:'swap',gear,melds:v.melds,vec,changes:1+v.stones,level,relic:!!relicRules(x),key:'swap:'+k+':'+x.id,ring:ring&&meldData[x.id]?.[2]?x.id:0};
      const prior=seen.get(sig);
      if(!prior||level<prior.level||level===prior.level&&o.changes<prior.changes)seen.set(sig,o);
     }
    }
+   // Best few overall plus best few from easy sources, so the easy-only pass can reuse this list (routeBundleGen).
+   const top=(m,n)=>{const all=[...m].sort((a,b)=>b[1].sc-a[1].sc);return [...new Set([...all.slice(0,n),...all.filter(e=>e[1].level<4).slice(0,n)])]};
+   // Speed changes widen the search most, so fewer of them.
+   for(const [id,{stats,v,level,gear}] of [...top(same,ROUTE_MELD_KEEP),...top(pace,1)]){
+    const vec=routeVector(stats),sig=vec.join(','),prior=seen.get(sig);
+    const o={k,kind:'swap',gear,melds:v.melds,vec,changes:1+v.stones,level,relic:false,key:'swap:'+k+':'+id,ring:ring&&meldData[id]?.[2]?id:0};
+    if(!prior||level<prior.level||level===prior.level&&o.changes<prior.changes)seen.set(sig,o);
+   }
    out.push(...seen.values());
    return out;
+  }
+  // Upper bound for under-cap gear: every socket's points added to every damage sub stat at once (never reachable,
+  // so a piece that cannot beat the current one even then is safely skipped).
+  function routeMeldCeiling(x,plain,base,orig){
+   const m=meldData[x.id],n=m[1]?5:m[0],up={...plain},most=Math.max(...Object.values(stones).filter(z=>z[0]!=='s').map(z=>z[1]));
+   for(const key of ['c','t','h','n','p'])if(key!=='n'||tankJob(gearJob))if(key!=='p'||healerJob(gearJob))up[key]=(up[key]||0)+n*most;
+   return routeSwapScore(base,orig,up);
+  }
+  // Score of the set after taking `from` out of `base` and putting `to` in.
+  function routeSwapScore(base,from,to){
+   const t={...base};for(const key of comparedGearStats)t[key]=(t[key]||0)-(from[key]||0)+(to[key]||0);
+   return setMetrics(t,{only:'score'}).score||0;
   }
   // v1 :3621-3625
   function routeSpeedRange(target){
@@ -864,13 +914,17 @@ function create(data){
   }
   // v1 :3654-3821
   // One full search under a source rule. Returns {reached, pieces, steps, metrics} or a closest result with why.
-  function* routeSearch({target=replacementTargetGcd(),levelOk=()=>true,noSwap=false,excluded=routeExcluded(),pieces=plan.pieces,nearest=true}={}){
+  function* routeSearch({target=replacementTargetGcd(),levelOk=()=>true,noSwap=false,excluded=routeExcluded(),pieces=plan.pieces,nearest=true,optionCache=new Map(),optionFilter=null}={}){
    const actual=gearTotals(pieces);
    if(actual.afterN!==slotOrder.length||slotOrder.some(k=>pieces[k]?.gear?.simulated))return {error:'先補齊整套裝備，再配速度。'};
    const range=routeSpeedRange(target);if(!range)return {error:'這個目標速度算不出來。'};
    const start=setMetrics(actual.after);
    const flexSlots=(gearJob==='PLD'?['武器','盾牌']:['武器']).filter(k=>!keptGear(pieces[k])&&!(excluded.has('relic')&&relicRules(pieces[k]?.gear)));
-   const options=slotOrder.map(k=>routeSlotOptions(k,pieces[k],{levelOk,excluded,flexRelic:flexSlots.includes(k),noSwap}));
+   const startCs=Math.round(start.gcd*100),speedDir=startCs>Math.round(target*100)?1:startCs<Math.round(target*100)?-1:0;
+   // The nearest-target retries below search the same pieces again; their slot options only differ by speed direction.
+   if(!optionCache.has(speedDir))optionCache.set(speedDir,slotOrder.map(k=>routeSlotOptions(k,pieces[k],{levelOk,excluded,flexRelic:flexSlots.includes(k),noSwap,base:actual.after,speedDir})));
+   // A cached list was built with every source and swap allowed; the easy-only and materia-only passes filter it.
+   const options=optionFilter?optionCache.get(speedDir).map(list=>list.filter(optionFilter)):optionCache.get(speedDir);
    if(options.some(o=>!o.length))return {error:'有部位讀不到同步後屬性。'};
    const si=comparedGearStats.indexOf('s');
    // Upper bound only (any relic the slot could hold); build() checks the real allocation.
@@ -889,7 +943,7 @@ function create(data){
     if(nearest){
      const edge=Math.round((range[0]>fastS?fastest:slowest)*100),dir=Math.sign(Math.round(start.gcd*100)-edge);
      for(let g=edge;dir&&g!==Math.round(start.gcd*100);g+=dir){
-      const r=yield* routeSearch({target:g/100,levelOk,noSwap,excluded,pieces,nearest:false});
+      const r=yield* routeSearch({target:g/100,levelOk,noSwap,excluded,pieces,nearest:false,optionCache,optionFilter});
       if(r.reached){closest=r;break;}
      }
     }
@@ -1204,15 +1258,17 @@ function create(data){
   const C=gearFor(gearJob);
   // Main route plus the easier one when the best needs a new relic or a savage / ultimate drop (v1 routeBundleGen :3858).
   function* routeBundleGen(){
-   const full=yield* routeSearch();
+   // One option list for all three passes: the cache is filled with every source allowed, then filtered.
+   const optionCache=new Map();
+   const full=yield* routeSearch({optionCache});
    let best=full;
    if(full.reached){
-    const meldOnly=yield* routeSearch({noSwap:true,nearest:false});
+    const meldOnly=yield* routeSearch({noSwap:true,nearest:false,optionCache,optionFilter:o=>o.kind!=='swap'});
     if(meldOnly.reached)best=routePick([full,meldOnly]);
    }
    let main=best,harder=null;
    if(best.reached&&best.maxLevel>=4){
-    const easy=yield* routeSearch({levelOk:l=>l<4,nearest:false});
+    const easy=yield* routeSearch({levelOk:l=>l<4,nearest:false,optionCache,optionFilter:o=>o.level<4});
     if(easy.reached&&easy.metrics.score>=best.metrics.score*(1-ROUTE_EASY)&&routeSig(easy)!==routeSig(best)){main=easy;harder=best;}
    }
    return {main,harder};
