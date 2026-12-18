@@ -27,7 +27,7 @@ body :is(button,a).rn-ui-button{
  white-space:normal;text-align:center;overflow-wrap:anywhere;
 }
 body :is(button,a).rn-ui-button:is(.rn-ui-primary,.rn-ui-adaptive.pri){
- color:var(--rn-text);background:var(--rn-action-tint);border:1px solid var(--rn-focus);
+ color:var(--rn-solid-fg);background:var(--rn-solid-bg);border:1px solid var(--rn-solid-bg);
 }
 body :is(button,a).rn-ui-button:disabled{opacity:.68;cursor:not-allowed}
 body :is(button,a).rn-ui-button:focus-visible{outline:2px solid var(--rn-focus);outline-offset:3px}
@@ -100,9 +100,9 @@ html body .rn-timeline-mobile-more>summary{position:absolute;top:0;right:0;box-s
 
 /* 共用規格：分類分頁（零式／極神／其他高難／絕境戰）
    選中＝實心底＋粗字；滑過＝淡底；鍵盤焦點＝文字色外框。不只靠顏色，淺深色都一樣的規則。 */
-:root{--rn-tab-on-bg:color-mix(in srgb,var(--rn-focus) 68%,#000);--rn-tab-on-fg:#fff;--rn-tab-line:color-mix(in srgb,var(--rn-text) 54%,transparent);--rn-tab-hover:color-mix(in srgb,var(--rn-text) 9%,transparent)}
-html[data-theme="dark"]{--rn-tab-on-bg:var(--rn-focus);--rn-tab-on-fg:#04121c;--rn-tab-line:color-mix(in srgb,var(--rn-text) 38%,transparent)}
-@media(prefers-color-scheme:dark){html:not([data-theme]){--rn-tab-on-bg:var(--rn-focus);--rn-tab-on-fg:#04121c;--rn-tab-line:color-mix(in srgb,var(--rn-text) 38%,transparent)}}
+:root{--rn-tab-on-bg:var(--rn-solid-bg);--rn-tab-on-fg:var(--rn-solid-fg);--rn-tab-line:color-mix(in srgb,var(--rn-text) 54%,transparent);--rn-tab-hover:color-mix(in srgb,var(--rn-text) 9%,transparent)}
+html[data-theme="dark"]{--rn-tab-line:color-mix(in srgb,var(--rn-text) 38%,transparent)}
+@media(prefers-color-scheme:dark){html:not([data-theme]){--rn-tab-line:color-mix(in srgb,var(--rn-text) 38%,transparent)}}
 html body:is(*,.rns-view) :is(.rn-timeline-tabs [role="tab"],.rns-catalog-filters > button.rn-ui-button){
  position:relative;appearance:none;box-sizing:border-box;min-height:var(--rn-action-min);padding:4px 12px;
  font:inherit;font-size:var(--rn-help-type);font-weight:650;line-height:1.3;
@@ -157,3 +157,186 @@ body :is(.sc,.pl) :is(#firstRun,.rn-next) .rn-next-steps>li>button{min-height:va
 }
 .rn-vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0}
 .rn-vh:empty{display:none}
+
+/* ==== 全站質感規格 v2（2026-12-20）====
+   規則的理由寫在共用筆記 ui-quality-spec/README.md。這裡只放語意變數和低風險的全站規則；
+   頁面自己的元件改用這些變數，不在頁面另訂數值。 */
+:root{
+ /* 動畫：進場用 ease-out（快速出現、慢慢停），退場比進場短，關得乾脆 */
+ --rn-dur-fast:100ms;      /* hover、按下 */
+ --rn-dur:160ms;           /* 下拉選單、說明框淡入 */
+ --rn-dur-panel:220ms;     /* 側邊面板、抽屜滑入 */
+ --rn-dur-panel-out:180ms; /* 面板滑出、關閉 */
+ --rn-ease-out:cubic-bezier(.2,.8,.2,1);
+ --rn-ease-in:cubic-bezier(.4,0,1,1);
+ /* 間距：4 的倍數，元件內 4–12，元件之間 16–24，區塊之間 32–48 */
+ --rn-space-5:20px; --rn-space-8:32px; --rn-space-12:48px;
+ /* 圓角三種：控制項、卡片、膠囊標籤 */
+ --rn-radius-control:8px; --rn-radius-card:12px; --rn-radius-pill:999px;
+ /* 陰影兩層：卡片（貼著頁面）、浮層（選單、對話框，離頁面較遠） */
+ --rn-shadow-card:0 1px 2px color-mix(in srgb,#000 8%,transparent),0 2px 8px color-mix(in srgb,#000 6%,transparent);
+ --rn-shadow-pop:0 4px 12px color-mix(in srgb,#000 14%,transparent),0 12px 32px color-mix(in srgb,#000 12%,transparent);
+ /* 內容寬度兩種：工具頁、閱讀頁 */
+ --rn-width-tool:1200px; --rn-width-read:760px;
+ /* 標題字型：一套。拉丁字用品牌字，中文一律思源黑體，避免同一站三種中文標題字 */
+ --rn-font-title:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+ --rn-input-min-type:16px; /* 手機輸入欄下限：iPhone 小於 16px 會整頁放大 */
+ /* 實心主色（主要按鈕、選中的膠囊與分頁）：底＝主色混文字色，字＝頁面底色。
+    只用頁面自己的文字色和底色調，不分深淺色各訂一次，所以「自動」模式下作業系統是深色、頁面是淺色也不會配錯。
+    四種佈景×深淺色實測對比寫在共用筆記 ui-quality-spec/README.md「膠囊與實心按鈕對比」。 */
+ --rn-solid-bg:color-mix(in srgb,var(--rn-focus) 50%,var(--rn-text));
+ --rn-solid-bg-hover:color-mix(in srgb,var(--rn-focus) 36%,var(--rn-text));
+ --rn-solid-fg:var(--rn-surface);
+}
+html[data-theme="dark"]{--rn-danger:var(--bad,#ff8fa3)}
+@media(prefers-color-scheme:dark){html:not([data-theme]){--rn-danger:var(--bad,#ff8fa3)}}
+@media(prefers-reduced-motion:reduce){:root{--rn-dur-fast:0ms;--rn-dur:0ms;--rn-dur-panel:0ms;--rn-dur-panel-out:0ms}}
+
+/* 鍵盤焦點：全站一致、看得到。:where() 讓頁面自己的焦點樣式仍然優先 */
+:where(a,button,input,select,textarea,summary,[tabindex]:not([tabindex="-1"])):focus-visible{outline:2px solid var(--rn-focus);outline-offset:2px}
+
+/* N1：手機輸入欄至少 16px。勾選框、單選、滑桿不受影響 */
+@media(max-width:860px),(pointer:coarse){
+ html body :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="color"],[type="file"],[type="button"],[type="submit"],[type="reset"],[type="image"],[type="hidden"]),select,textarea){font-size:max(var(--rn-input-min-type),1em)!important}
+}
+
+/* 動畫減量：系統要求減少動態時，位移和縮放全部拿掉 */
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
+/* 按鈕三種：主要（一個畫面最多一個）、次要、文字。危險動作另加 .rn-ui-danger。
+   高度：滑鼠 36px、觸控 44px；圓角 8px；狀態：hover 加深、按下下沉 1px、處理中 aria-busy、停用 disabled */
+body :is(button,a).rn-ui-button{transition:background-color var(--rn-dur-fast) var(--rn-ease-out),border-color var(--rn-dur-fast) var(--rn-ease-out),color var(--rn-dur-fast) var(--rn-ease-out),transform var(--rn-dur-fast) var(--rn-ease-out);cursor:pointer;text-decoration:none}
+body :is(button,a).rn-ui-button:is(.rn-ui-primary,.rn-ui-adaptive.pri):hover:not(:disabled){background:var(--rn-solid-bg-hover);border-color:var(--rn-solid-bg-hover)}
+body :is(button,a).rn-ui-button:is(.rn-ui-secondary,.rn-ui-adaptive:not(.pri)):hover:not(:disabled){border-color:var(--rn-text)}
+body :is(button,a).rn-ui-button:active:not(:disabled){transform:translateY(1px)}
+body :is(button,a).rn-ui-button.rn-ui-text{background:transparent;border:1px solid transparent;color:var(--rn-focus);text-decoration:underline;text-underline-offset:3px;font-weight:650}
+body :is(button,a).rn-ui-button.rn-ui-text:hover{color:var(--rn-text)}
+body :is(button,a).rn-ui-button.rn-ui-danger{color:var(--rn-danger);background:var(--rn-surface);border:1px solid color-mix(in srgb,var(--rn-danger) 60%,var(--rn-border))}
+body :is(button,a).rn-ui-button.rn-ui-danger:hover:not(:disabled){background:color-mix(in srgb,var(--rn-danger) 10%,var(--rn-surface))}
+body :is(button,a).rn-ui-button[aria-busy="true"]{cursor:progress;opacity:.8}
+body :is(button,a).rn-ui-button[aria-busy="true"]::before{content:"";inline-size:.9em;block-size:.9em;border-radius:50%;border:2px solid currentColor;border-inline-end-color:transparent;animation:rn-spin .8s linear infinite}
+@keyframes rn-spin{to{transform:rotate(1turn)}}
+/* 膠囊標籤：篩選、標籤用。看起來小，觸控時點擊範圍仍撐到 44px */
+body :is(button,a,span).rn-ui-chip{box-sizing:border-box;display:inline-flex;align-items:center;gap:4px;min-block-size:28px;padding:2px 10px;border-radius:var(--rn-radius-pill);border:1px solid var(--rn-border);background:var(--rn-surface);color:var(--rn-text);font-size:var(--rn-help-type);line-height:1.3;transition:background-color var(--rn-dur-fast) var(--rn-ease-out)}
+body :is(button,a).rn-ui-chip{cursor:pointer}
+body :is(button,a).rn-ui-chip:hover{background:color-mix(in srgb,var(--rn-text) 8%,var(--rn-surface));border-color:color-mix(in srgb,var(--rn-text) 55%,var(--rn-surface))}
+/* 選中：實心主色＋粗字（不只靠顏色）。文字色跟著頁面底色，四種佈景深淺色都 ≥ 4.5:1 */
+body :is(button,a).rn-ui-chip[aria-pressed="true"]{background:var(--rn-solid-bg);border-color:var(--rn-solid-bg);color:var(--rn-solid-fg);font-weight:750}
+body :is(button,a).rn-ui-chip[aria-pressed="true"]:hover{background:var(--rn-solid-bg-hover);border-color:var(--rn-solid-bg-hover)}
+
+/* N2：小按鈕的點擊範圍。外觀不變，用透明的 ::after 把可點範圍撐到 44×44。
+   用法：在小按鈕加 class="rn-hit"（按鈕本身不能再用 ::after）。相鄰兩個 .rn-hit 至少隔 8px */
+.rn-hit{position:relative}
+@media(pointer:coarse){.rn-hit::after{content:"";position:absolute;inset:50% auto auto 50%;inline-size:max(100%,44px);block-size:max(100%,44px);transform:translate(-50%,-50%)}}
+
+/* 浮層（選單、說明框、對話框）共用的出現方式：淡入加 4px 位移，不要突然跳出來 */
+.rn-pop-in{animation:rn-pop-in var(--rn-dur) var(--rn-ease-out)}
+@keyframes rn-pop-in{from{opacity:0;transform:translateY(-4px)}}
+/* 側邊面板：只動 transform 和 opacity，捲動才不會卡 */
+.rn-panel-slide{transition:transform var(--rn-dur-panel-out) var(--rn-ease-in),opacity var(--rn-dur-panel-out) var(--rn-ease-in)}
+.rn-panel-slide[data-open="true"],.rn-panel-slide.is-open{transition-duration:var(--rn-dur-panel);transition-timing-function:var(--rn-ease-out)}
+
+/* ==== 對比修正（2026-12-20）====
+   淺色主題的小字、標籤、膠囊一律 ≥ 4.5:1（大字 ≥ 3:1）。量法與改前改後數字在共用筆記 ui-quality-spec/README.md「對比」。
+   只改顏色，不改大小、版面；深色主題另外量過，除了「職責標籤」外不動。 */
+/* 職責標籤（白字）：原本的亮色底（綠 #22c55e 2.28:1）加深，深淺色都用：藍 5.17、綠 5.02、紅 4.83、紫 5.70 */
+body .sc .tag.r-t{background:#2563eb} body .sc .tag.r-h{background:#15803d} body .sc .tag.r-d{background:#dc2626} body .sc .tag.r-s{background:#7c3aed}
+body main.pl #sts button.on{background:#0f766e;border-color:#0f766e}
+/* 個人設定、本團時間的分段切換：選中的那顆原本白字配淡底（1.1:1），改用文字色；深淺色都適用 */
+html body main .rn-av-switch > button[aria-pressed=true]{background:var(--st-bg,var(--chip,var(--rn-action-tint)))!important;color:var(--st-fg,var(--fg,var(--rn-text)))!important}
+/* 預設佈景（沒有 data-skin）的次要文字：由頁面自己的文字色和底色調 */
+html[data-theme="light"]:not([data-skin]):not([data-home]):not(:has(.gearcheck)){--muted:color-mix(in srgb,var(--fg,#122031) 72%,var(--bg,#fff))}
+/* 揪團：綠、青、琥珀、藍、紅文字加深（同一組變數也用在淡底膠囊上） */
+html[data-theme="light"] main.pl{--hl:#15803d;--ok:#115e59;--amb:#92400e;--tk:#1d4ed8;--dp:#b91c1c}
+html[data-theme="light"] main.pl .crown{color:#92400e}
+html[data-theme="light"] main.pl :is(.want.need,.rst.need){color:#be123c}
+html[data-theme="light"] main.pl .roster-progress-top .rst.no{color:var(--muted)}
+html[data-theme="light"] main.pl .bzt{color:#b91c1c}
+/* 固定團：狀態膠囊、團長標記、團練時間 */
+html[data-theme="light"] .sc{--ok:#166534}
+html[data-theme="light"] .sc .pill.ok{color:#166534}
+html[data-theme="light"] .sc :is(.pill.warn,.leadtag){color:#92400e}
+/* 主色當文字用的地方（返回、區塊標題、展開設定、今天）：主色混文字色 */
+html[data-theme="light"] :is(main.pl,.sc) :is(.backl,.sideh.g,#tplOpen b,.tplgo,#wk .hd.today){color:color-mix(in srgb,var(--accent) 70%,var(--fg))}
+/* 全站：頁尾授權、選單英文小字 */
+html[data-theme="light"] .sitecredit > summary{color:var(--rn-text)!important;opacity:.82}
+html[data-theme="light"] :is(.gn-colh,.gn-dgh) small{color:var(--muted);opacity:1}
+/* 筆記頁標題的視角字（金色） */
+html[data-theme="light"] #h-role{color:#7a5806}
+@media(prefers-color-scheme:light){
+ html:not([data-theme]):not([data-skin]):not([data-home]):not(:has(.gearcheck)){--muted:color-mix(in srgb,var(--fg,#122031) 72%,var(--bg,#fff))}
+ html:not([data-theme]) main.pl{--hl:#15803d;--ok:#115e59;--amb:#92400e;--tk:#1d4ed8;--dp:#b91c1c}
+ html:not([data-theme]) main.pl .crown{color:#92400e}
+ html:not([data-theme]) main.pl :is(.want.need,.rst.need){color:#be123c}
+ html:not([data-theme]) main.pl .roster-progress-top .rst.no{color:var(--muted)}
+ html:not([data-theme]) main.pl .bzt{color:#b91c1c}
+ html:not([data-theme]) .sc{--ok:#166534}
+ html:not([data-theme]) .sc .pill.ok{color:#166534}
+ html:not([data-theme]) .sc :is(.pill.warn,.leadtag){color:#92400e}
+ html:not([data-theme]) :is(main.pl,.sc) :is(.backl,.sideh.g,#tplOpen b,.tplgo,#wk .hd.today){color:color-mix(in srgb,var(--accent) 70%,var(--fg))}
+ html:not([data-theme]) .sitecredit > summary{color:var(--rn-text)!important;opacity:.82}
+ html:not([data-theme]) :is(.gn-colh,.gn-dgh) small{color:var(--muted);opacity:1}
+ html:not([data-theme]) #h-role{color:#7a5806}
+}
+/* 首頁（a：--cy；c：--ice 等）與攻略整合頁：只在淺色加深文字用色；攻略頁的白字色塊標籤疊一層 30% 黑 */
+html[data-theme="light"][data-home="a"]{--cy:#0e7490}
+html[data-theme="light"][data-home="c"]{--muted:#575483;--ice:#4a5bd6;--sv:#be2f6c;--ex:#0f766e;--ul:#5b3bd0}
+html[data-theme="light"][data-home] .cph small{opacity:1}
+html[data-theme="light"] body:has(.rn-pov) :is(.tag[class*="t-"]:not(.t-hint),.st){background-image:linear-gradient(rgb(0 0 0/.3),rgb(0 0 0/.3))}
+html[data-theme="light"] body:has(.rn-pov) .mbadge{color:color-mix(in srgb,var(--accent,#3b6fd8) 65%,var(--fg))}
+html[data-theme="light"] body:has(.rn-pov) .mbadge.m3{color:#7a5806}
+html[data-theme="light"] body:has(.rn-pov) :is(.src a,tr.me td,.figbtn){color:color-mix(in srgb,var(--accent,#3b6fd8) 70%,var(--fg))}
+html[data-theme="light"] body:has(.rn-pov) .oth{color:color-mix(in srgb,var(--muted) 75%,var(--fg))}
+html[data-theme="light"] .rn-pov b{color:#92400e}
+@media(prefers-color-scheme:light){
+ html:not([data-theme])[data-home="a"]{--cy:#0e7490}
+ html:not([data-theme])[data-home="c"]{--muted:#575483;--ice:#4a5bd6;--sv:#be2f6c;--ex:#0f766e;--ul:#5b3bd0}
+ html:not([data-theme])[data-home] .cph small{opacity:1}
+ html:not([data-theme]) body:has(.rn-pov) :is(.tag[class*="t-"]:not(.t-hint),.st){background-image:linear-gradient(rgb(0 0 0/.3),rgb(0 0 0/.3))}
+ html:not([data-theme]) body:has(.rn-pov) .mbadge{color:color-mix(in srgb,var(--accent,#3b6fd8) 65%,var(--fg))}
+ html:not([data-theme]) body:has(.rn-pov) .mbadge.m3{color:#7a5806}
+ html:not([data-theme]) body:has(.rn-pov) :is(.src a,tr.me td,.figbtn){color:color-mix(in srgb,var(--accent,#3b6fd8) 70%,var(--fg))}
+ html:not([data-theme]) body:has(.rn-pov) .oth{color:color-mix(in srgb,var(--muted) 75%,var(--fg))}
+ html:not([data-theme]) .rn-pov b{color:#92400e}
+}
+/* 固定團、揪團深色：狀態字原本沿用淺色的深綠、深琥珀、深紅（2.3–3.5:1），深色改用亮一階 */
+html[data-theme="dark"] .sc{--ok:#4ade80}
+html[data-theme="dark"] .sc .pill.ok{color:#4ade80}
+html[data-theme="dark"] .sc :is(.pill.warn,.leadtag){color:#fbbf24}
+html[data-theme="dark"] main.pl{--tk:#7aa7ff;--hl:#4ade80;--dp:#f87171;--amb:#fbbf24;--warn:#fb7185;--ok:#2dd4bf}
+html[data-theme="dark"] main.pl .crown{color:#fbbf24}
+html[data-theme="dark"] main.pl :is(.lvl.l0,.want.need,.rst.need){color:#fb7185}
+html[data-theme="dark"] main.pl .lvl.l4{color:var(--muted)}
+html[data-theme="dark"] main.pl .roster-progress-top .rst.no{color:var(--muted)}
+html[data-theme="dark"] main.pl .slot .q{color:#fbbf24}
+html[data-theme="dark"] main.pl .bzt{color:#f87171}
+html[data-theme="dark"] body:has(.rn-pov) .t-burst{background:#e2775c}
+html[data-theme="dark"] body:has(.rn-pov) .t-prov{background:#d39350}
+html[data-theme="dark"] body:has(.rn-pov) .t-team{background:#45b0a9}
+html[data-theme="dark"] body:has(.rn-pov) .mbadge.m3{color:#e8bf4a}
+@media(prefers-color-scheme:dark){
+ html:not([data-theme]) .sc{--ok:#4ade80}
+ html:not([data-theme]) .sc .pill.ok{color:#4ade80}
+ html:not([data-theme]) .sc :is(.pill.warn,.leadtag){color:#fbbf24}
+ html:not([data-theme]) main.pl{--tk:#7aa7ff;--hl:#4ade80;--dp:#f87171;--amb:#fbbf24;--warn:#fb7185;--ok:#2dd4bf}
+ html:not([data-theme]) main.pl .crown{color:#fbbf24}
+ html:not([data-theme]) main.pl :is(.lvl.l0,.want.need,.rst.need){color:#fb7185}
+ html:not([data-theme]) main.pl .lvl.l4{color:var(--muted)}
+ html:not([data-theme]) main.pl .roster-progress-top .rst.no{color:var(--muted)}
+ html:not([data-theme]) main.pl .slot .q{color:#fbbf24}
+ html:not([data-theme]) main.pl .bzt{color:#f87171}
+ html:not([data-theme]) body:has(.rn-pov) .t-burst{background:#e2775c}
+ html:not([data-theme]) body:has(.rn-pov) .t-prov{background:#d39350}
+ html:not([data-theme]) body:has(.rn-pov) .t-team{background:#45b0a9}
+ html:not([data-theme]) body:has(.rn-pov) .mbadge.m3{color:#e8bf4a}
+}
+/* 預設佈景深色：時間軸筆記、我的筆記等頁沒有自己的 --accent，會落到淺色用的 #147395（3.1:1）。
+   :where() 權重為 0，頁面自己有定義就以頁面為準 */
+:where(html[data-theme="dark"]:not([data-skin]):not([data-home])){--accent:#5fb8e0}
+html[data-theme="dark"] :is(.gn-colh,.gn-dgh) small{color:var(--muted);opacity:1}
+@media(prefers-color-scheme:dark){
+ :where(html:not([data-theme]):not([data-skin]):not([data-home])){--accent:#5fb8e0}
+ html:not([data-theme]) :is(.gn-colh,.gn-dgh) small{color:var(--muted);opacity:1}
+}
