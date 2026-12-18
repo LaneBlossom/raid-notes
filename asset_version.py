@@ -1,6 +1,6 @@
 """共用程式檔的版本號：組裝最後一步把頁面裡引用的 ?v= 換成檔案內容的 hash（做法同 sched_css.py、img_version.py）。
 
-以前 rn-usage.js、rn-feedback.js 的版本號是手寫的數字（rn_ui.py 和幾個來源頁裡的 ?v=5、?v=4），
+以前這些檔的版本號是手寫的數字（rn_ui.py、notebook.py 和幾個來源頁裡的 ?v=…），
 內容改了忘記升，使用者就可能一直讀到舊快取。現在版本號一律從輸出資料夾裡那份檔案算出來，
 內容一變網址就跟著變；來源裡手寫的數字只是佔位，會被換掉。
 check.py 用 problems() 檢查每一處引用都等於內容 hash。
@@ -9,7 +9,12 @@ check.py 用 problems() 檢查每一處引用都等於內容 hash。
 import hashlib, re
 from pathlib import Path
 
-ASSETS = ('rn-usage.js', 'rn-feedback.js')
+ASSETS = ('rn-usage.js', 'rn-feedback.js',
+          'rn_ui.css', 'rn-note-share.js', 'rn-note-share.css',
+          'rn-backup.js', 'rn-backup.css', 'rn-backup-pages.js', 'rn-notebook.js',
+          'rn-guides.css', 'rn-first-visit.js')
+# 不在這裡的：rn-timeline.css、rn-sched.css、rn-pool.css、rn-topbar.css 由各自的模組用內容 hash 產生版本號；
+# 管理後台（admin-stats.html 的 rn-stats-admin.js、rn-stats-trend.css、rn-admin-theme.css）照舊手動，不由這裡改。
 
 
 def version(data):
@@ -18,8 +23,9 @@ def version(data):
 
 
 def _ref(name):
-    # 網址裡的檔名（前面不能接著別的檔名字元），可帶也可不帶 ?v=；後面接引號、反斜線（JS 字串裡）或空白
-    return re.compile(r'(?<![\w./-])' + re.escape(name) + r'(?:\?v=([0-9A-Za-z]+))?(?=["\'\\\s>])')
+    # 屬性或字串裡的網址：前面緊接引號，可帶也可不帶 ?v=，後面接引號或反斜線（JS 字串裡的 \"）。
+    # 註解、說明文字裡提到檔名（前面不是引號）不會被改。
+    return re.compile(r'(?<=["\'])' + re.escape(name) + r'(?:\?v=([0-9A-Za-z]+))?(?=["\'\\])')
 
 
 def versions(output):

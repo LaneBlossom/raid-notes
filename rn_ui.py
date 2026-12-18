@@ -7,7 +7,7 @@ BUTTONS={
  'sched.html':{}, 'pool.html':{'glJoin':'adaptive','glMake':'adaptive'}, 'me.html':{'backupCopy':'primary','backupAck':'secondary'}
 }
 ASSET='rn_ui.css'
-LINK='<link rel="stylesheet" href="rn_ui.css?v=timeline7">'
+LINK='<link rel="stylesheet" href="rn_ui.css?v=timeline7">'   # ?v= 只是佔位：組裝最後由 asset_version.py 換成內容 hash
 
 def add_class(m, role):
     tag=m.group(0)
@@ -334,6 +334,7 @@ def legacy_backup_text(html):
 
 
 # 從備份檔還原（12/18）：全站入口＋筆記頁「⋯ 備份與還原」。副本代碼表在組裝時從各筆記頁產生。
+# 下面兩處的 ?v= 只是佔位：組裝最後由 asset_version.py 換成內容 hash
 BACKUP_TAGS='<link rel="stylesheet" href="rn-backup.css?v=2"><script src="rn-backup-pages.js?v=1" defer></script><script src="rn-backup.js?v=1" defer></script>'
 def backup_pages(output):
     """副本代碼 → 頁面、儲存前綴、圖片鍵、副本名稱。自己的代碼優先；舊代碼（PALT）只在沒有頁面自己用時才對到。"""

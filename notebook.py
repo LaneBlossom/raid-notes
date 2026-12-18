@@ -13,7 +13,7 @@ INFO = {p['k']: {'c': p['c'], 'n': p['n']} for p in PAGES}
 
 PARTS = ('custom', 'img', 'setup', 'tpl', 'role')
 SKIP = {'m8s-tour.html', 'necronx.html'}   # 範例頁不存使用者筆記；necronx.html 已換成轉址頁
-VER = '1'
+VER = '1'   # 只是佔位：組裝最後由 asset_version.py 換成 rn-notebook.js 的內容 hash
 
 
 def tag(pk=None):
