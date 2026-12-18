@@ -677,21 +677,22 @@ const JOBS={
  GNB:{n:"絕槍戰士",s:"絕槍",r:"tank",sk:[["光之心",90,"team"],["大星雲",120,"self"],["偽裝",90,"self"],["剛玉之心",25,"self"],["極光",60,"self"],["超火流星",360,"self"]]},
  WHM:{n:"白魔法師",s:"白魔",r:"healer",sk:[["節制",120,"team"],["庇護所",90,"team"],["禮儀之鈴",180,"team"],["全大赦",60,"team"],["水流幕",60,"self"],["神祝禱",30,"self"],["神名",60,"self"],["天賜祝福",180,"self"]]},
  SCH:{n:"學者",s:"學者",r:"healer",sk:[["野戰治療陣",30,"team"],["疾風怒濤之計",120,"team"],["展開戰術",90,"team"],["熾天召喚",120,"team"],["異想的幻光",120,"team"],["秘策",60,"team"],["意氣軒昂之策",0,"team"],["生命回生法",60,"self"],["鼓舞激勵之策",0,"self"]]},
- AST:{n:"占星術士",s:"占星",r:"healer",sk:[["中間學派",120,"team"],["大宇宙",180,"team"],["天星沖日",60,"team"],["命運之輪",60,"team"],["地星",60,"team"],["天宮圖",60,"team"],["擢升",60,"self"],["天星交錯",30,"self"]]},
+ AST:{n:"占星術師",s:"占星",r:"healer",sk:[["中間學派",120,"team"],["大宇宙",180,"team"],["天星沖日",60,"team"],["命運之輪",60,"team"],["地星",60,"team"],["天宮圖",60,"team"],["擢升",60,"self"],["天星交錯",30,"self"]]},
  SGE:{n:"賢者",s:"賢者",r:"healer",sk:[["堅角清汁",30,"team"],["整體論",120,"team"],["泛輸血",120,"team"],["自生Ⅱ",60,"team"],["智慧之愛",180,"team"],["均衡預後",0,"team"],["輸血",120,"self"],["寄生清汁",45,"self"],["混合",60,"self"]]},
  MNK:{n:"武僧",s:"武僧",r:"melee",sk:[["真言",90,"team"]]},
  DRG:{n:"龍騎士",s:"龍騎",r:"melee",sk:[]},
  NIN:{n:"忍者",s:"忍者",r:"melee",sk:[["殘影",120,"self"]]},
  SAM:{n:"武士",s:"武士",r:"melee",sk:[["天眼通",15,"self"]]},
- RPR:{n:"釤鐮客",s:"釤鐮",r:"melee",sk:[["神秘紋",30,"self"]]},
- VPR:{n:"蝰蛇劍士",s:"蝰蛇",r:"melee",sk:[]},
+ RPR:{n:"奪魂者",s:"奪魂",r:"melee",sk:[["神秘紋",30,"self"]]},
+ VPR:{n:"毒蛇劍士",s:"毒蛇",r:"melee",sk:[]},
  BRD:{n:"吟遊詩人",s:"詩人",r:"ranged",sk:[["行吟",90,"team"],["大地神的抒情戀歌",120,"team"]]},
  MCH:{n:"機工士",s:"機工",r:"ranged",sk:[["策動",90,"team"],["武裝解除",120,"team"]]},
  DNC:{n:"舞者",s:"舞者",r:"ranged",sk:[["防守之桑巴",90,"team"],["即興表演",120,"team"],["治療之華爾茲",60,"team"]]},
- BLM:{n:"黑魔法師",s:"黑魔",r:"caster",sk:[["魔罩",120,"self"]]},
+ BLM:{n:"黑魔道士",s:"黑魔",r:"caster",sk:[["魔罩",120,"self"]]},
  SMN:{n:"召喚士",s:"召喚",r:"caster",sk:[["守護之光",60,"self"]]},
- RDM:{n:"赤魔法師",s:"赤魔",r:"caster",sk:[["抗死",120,"team"]]},
+ RDM:{n:"赤魔道士",s:"赤魔",r:"caster",sk:[["抗死",120,"team"]]},
  PCT:{n:"繪靈法師",s:"繪靈",r:"caster",sk:[["坦培拉塗層",120,"self"],["坦培拉油膏",120,"team"]]}};
+if(window.RNNames)RNNames.relabel(JOBS); // 名稱以 names.json 為準（rn-names.js）
 const JOB_GROUPS=[["坦克",["PLD","WAR","DRK","GNB"]],["補師",["WHM","SCH","AST","SGE"]],["近戰",["MNK","DRG","NIN","SAM","RPR","VPR"]],["遠程物理",["BRD","MCH","DNC"]],["魔法",["BLM","SMN","RDM","PCT"]]];
 const DEF_PARTY={MT:"GNB",ST:"PLD",H1:"AST",H2:"SGE",D1:"NIN",D2:"SAM",D3:"MCH",D4:"PCT"};
 function skillsOf(code){const j=JOBS[code];if(!j)return [];return j.sk.concat(ROLE_SK[j.r]||[])}

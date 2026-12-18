@@ -789,6 +789,7 @@ const makeComp=(t,h)=>[...TK.slice(0,t),...Array.from({length:h},(_,i)=>'H'+(i+1
 const ROLE=s=>s==='MT'||s==='ST'||s[0]==='T'?'t':s[0]==='H'?'h':s[0]==='D'?'d':'x';
 const comp=()=>team().comp||DEF_COMP;
 const SLOTS={indexOf:s=>{const i=comp().indexOf(s);return i<0?99:i}};
+const JN=j=>window.RNNames?RNNames.label(j):(j||''); // 畫面顯示用名稱；存檔、送 Worker 仍用 JOBS 裡的舊名
 const JOBS={t:['騎士','戰士','暗黑騎士','絕槍戰士'],h:['白魔法師','學者','占星術士','賢者'],d:['武僧','龍騎士','忍者','武士','釤鐮客','蝰蛇劍士','吟遊詩人','機工士','舞者','黑魔法師','召喚師','赤魔法師','繪靈法師']};
 const WD=['一','二','三','四','五','六','日'];
 // 時間用「當天 00:00 起算的分鐘」，可以填到隔天 04:00（1680）；整天＝00:00～24:00
@@ -1002,7 +1003,7 @@ if(CLOUD){ setInterval(()=>maybeLoad(5*60000-5000),5*60000); document.addEventLi
 
 const team=()=>db.teams[db.cur];
 const JCODE={'騎士':'PLD','戰士':'WAR','暗黑騎士':'DRK','絕槍戰士':'GNB','白魔法師':'WHM','學者':'SCH','占星術士':'AST','賢者':'SGE','武僧':'MNK','龍騎士':'DRG','忍者':'NIN','武士':'SAM','釤鐮客':'RPR','蝰蛇劍士':'VPR','吟遊詩人':'BRD','機工士':'MCH','舞者':'DNC','黑魔法師':'BLM','召喚師':'SMN','赤魔法師':'RDM','繪靈法師':'PCT'};
-const jav=j=>JCODE[j]?`<img class="jav" src="img/jobs/${JCODE[j]}.webp" alt="${esc(j)}" title="${esc(j)}" loading="lazy">`:'';
+const jav=j=>JCODE[j]?`<img class="jav" src="img/jobs/${JCODE[j]}.webp" alt="${esc(JN(j))}" title="${esc(JN(j))}" loading="lazy">`:'';
 const canConf=t=>!!t&&(t.leader===db.me.id||(t.deps||[]).includes(db.me.id));
 const myMem=()=>team().members.find(m=>m.uid===db.me.id);
 const mine=()=>db.users[db.me.id];
@@ -1031,7 +1032,7 @@ const weekName=(m,t)=>{
   return `<span class="nm">${name}${isSub(m)?'<small class="cov">補 '+esc((m.covers||[]).join('/'))+'</small>':''}</span>`+
     (leader?`<i class="ic ic-crown${leader==='副團長'?' dep':''}" role="img" aria-label="${leader}" title="${leader}"></i>`:'');
 };
-const nameOf=m=>{const n=m.ign||(m.uid===db.me.id?prof().ign:'')||m.job;const t=team(),lw=x=>String(x||'').trim().toLowerCase();
+const nameOf=m=>{const n=m.ign||(m.uid===db.me.id?prof().ign:'')||JN(m.job);const t=team(),lw=x=>String(x||'').trim().toLowerCase();
   /* 同團有人同名（不同伺服器）才在後面加伺服器 */
   if(m.ign&&m.world&&t&&t.members.some(x=>x.uid!==m.uid&&lw(x.ign)===lw(m.ign)))return n+' #'+String(m.world).split('・').pop().trim();return n};
 const free=(a,t,duration=STEP)=>a.from!=null&&t>=a.from&&t+duration<=a.to;
@@ -1133,7 +1134,7 @@ function renderTop(){
   const sel=$('#teamSel'); sel.innerHTML=Object.entries(db.teams).filter(([,t])=>t.members.some(m=>m.uid===db.me.id)).map(([id,t])=>`<option value="${id}"${id===db.cur?' selected':''}>${esc(t.name)}</option>`).join('');
   $('#compBtn').hidden=team().leader!==db.me.id;
   const m=myMem();
-  $('#meTag').innerHTML=m?`<span class="tag r-${ROLE(m.slot)}">${m.slot}</span> ${esc(m.job)}${m.ign?'・'+esc(m.ign):''}`:'<span class="hint">還沒加入這團</span>';
+  $('#meTag').innerHTML=m?`<span class="tag r-${ROLE(m.slot)}">${m.slot}</span> ${esc(JN(m.job))}${m.ign?'・'+esc(m.ign):''}`:'<span class="hint">還沒加入這團</span>';
 }
 
 let RG=[1080,1560];
@@ -1343,7 +1344,7 @@ function renderList(){
   $('#tlGrid').innerHTML=ts.map(([id,t])=>{const m=t.members.find(x=>x.uid===db.me.id);const td=TZ.nowTaipei().date;
     const nx=(t.conf||[]).filter(c=>c.date>=td).sort((a,b)=>a.date<b.date?-1:1)[0];let sh=null;try{const c0=db.cur;db.cur=id;sh=nx?confShort(nx):null;db.cur=c0}catch(e){}
     return `<button type="button" class="tlc" data-open-team="${id}"><span class="n">${esc(t.name)}${t.leader===db.me.id?' <i class="ic ic-crown" title="團長"></i>':''}</span>
-      <span class="row2"><span class="tag r-${m.slot==='SUB'?'s':ROLE(m.slot)}">${m.slot==='SUB'?'支援':m.slot}</span>${jav(m.job)}<span>${esc(m.job)}</span><span class="r">・${t.members.length} 人</span></span>
+      <span class="row2"><span class="tag r-${m.slot==='SUB'?'s':ROLE(m.slot)}">${m.slot==='SUB'?'支援':m.slot}</span>${jav(m.job)}<span>${esc(JN(m.job))}</span><span class="r">・${t.members.length} 人</span></span>
       ${nx?`<span class="nx${sh&&sh.warn?' w':''}"><i class="ic ic-swords"></i> 下一場：${TZ.range(nx.date,nx.from,nx.to)}${sh&&sh.warn?'・缺人':''}</span>`:'<span class="nx none">還沒確定團練</span>'}</button>`}).join('');
 }
 function openTeam(id){db.cur=id;listMode=false;save();history.pushState(null,'','#t='+id);render();scrollTo({top:0})}
@@ -1421,7 +1422,7 @@ function renderMyFixed(){
     const slot=m.slot, desc=slot==='SUB'?'可補：'+((m.covers||[]).join('、')||'未設定'):positionLabel(slot);
     const role=slot==='SUB'?'s':(t.comp||DEF_COMP).includes(slot)?ROLE(slot):'x';
     const lead=t.leader===db.me.id?'團長':(t.deps||[]).includes(db.me.id)?'副團長':'';
-    const meta=`<span class="team-meta-key">我的位置</span><span class="tag r-${role}">${slot==='SUB'?'支援':esc(slot)}</span><span>${esc(desc)}${m.job?' · '+esc(m.job):''}</span>${m.ign?`<span class="team-role-id">${esc(m.ign)}</span>`:''}`;
+    const meta=`<span class="team-meta-key">我的位置</span><span class="tag r-${role}">${slot==='SUB'?'支援':esc(slot)}</span><span>${esc(desc)}${m.job?' · '+esc(JN(m.job)):''}</span>${m.ign?`<span class="team-role-id">${esc(m.ign)}</span>`:''}`;
     const acts=`<button type="button" data-edit="${esc(t.code)}">修改定位</button>${t.leader===db.me.id?'':`<button type="button" class="lnk" data-leave="${esc(t.code)}">退出</button>`}`;
     return teamEntry('sched',{id,label:t.name},lead,meta,acts)
   }).join(''):'<li class="team-empty">還沒加入固定團。</li>';
@@ -1525,7 +1526,7 @@ function renderMyPools(data,state){
     if(mine){
       const idx=mine.lu.findIndex(x=>x?.uid===data.me),slot=poolPositions[idx],job=mine.lu[idx]?.job;
       const pending=!(mine.ok||[]).includes(data.me);
-      meta=`<span class="team-meta-key">下一場位置</span><span class="tag r-${ROLE(slot)}">${slot}</span><span>${esc(positionLabel(slot))}${job?' · '+esc(job):''}</span>${pending?'<span class="team-pending">待確認</span>':''}<span class="team-date">${esc(TZ.range(mine.date,mine.from,mine.from+(mine.duration??120)))}</span>`;
+      meta=`<span class="team-meta-key">下一場位置</span><span class="tag r-${ROLE(slot)}">${slot}</span><span>${esc(positionLabel(slot))}${job?' · '+esc(JN(job)):''}</span>${pending?'<span class="team-pending">待確認</span>':''}<span class="team-date">${esc(TZ.range(mine.date,mine.from,mine.from+(mine.duration??120)))}</span>`;
     }
     return teamEntry('pool',{id,label:g.name},g.owner===data.me?'團主':'',meta,`<a class="btnlink" href="${teamAnchor('pool',id,CLOUD)}">開啟群組</a>`)
   }).join('');
@@ -1576,8 +1577,8 @@ function renderMe(){
   renderBackupAlert();
   const p=pDraft||prof();
   $('#pIgn').value=p.ign||''; worldUI();
-  $('#pMain').innerHTML='<option value="">（還沒選）</option>'+Object.entries(JOBS).map(([r,js])=>`<optgroup label="${RN[r]}">${js.map(j=>`<option${j===p.main?' selected':''}>${j}</option>`).join('')}</optgroup>`).join('');
-  $('#pAlts').innerHTML=Object.entries(JOBS).map(([r,js])=>`<div class="grp">${RN[r]}</div>`+js.filter(j=>j!==p.main).map(j=>`<label><input type="checkbox" data-alt="${j}"${p.alts.includes(j)?' checked':''}>${j}</label>`).join('')).join('');
+  $('#pMain').innerHTML='<option value="">（還沒選）</option>'+Object.entries(JOBS).map(([r,js])=>`<optgroup label="${RN[r]}">${js.map(j=>`<option value="${j}"${j===p.main?' selected':''}>${JN(j)}</option>`).join('')}</optgroup>`).join('');
+  $('#pAlts').innerHTML=Object.entries(JOBS).map(([r,js])=>`<div class="grp">${RN[r]}</div>`+js.filter(j=>j!==p.main).map(j=>`<label><input type="checkbox" data-alt="${j}"${p.alts.includes(j)?' checked':''}>${JN(j)}</label>`).join('')).join('');
   $('#pTp').value=p.tp||'any';
   { const js=[...new Set([p.main,...(p.alts||[])].filter(Boolean))];
     { const ids=RNT.idsOf(p);$('#pTitle').innerHTML=`<button type="button" data-ttl=""${ids.length?'':' class="on"'}>不掛</button>`+RNT.picker(js,p.tp||'any',ids); }
@@ -1716,7 +1717,7 @@ function pickSlot(b,keepJob,keepCov){jSlot=b.dataset.js;
   if(sub){const roles=new Set(mineJ.map(j=>JOB_ROLE[j]));const def=keepCov||jComp.filter(s=>roles.has(ROLE(s)));
     $('#jCov').innerHTML=jComp.map(s=>`<label><input type="checkbox" data-cov="${s}"${def.includes(s)?' checked':''}><span class="tag r-${ROLE(s)}">${s}</span></label>`).join('')}
   const sel=keepJob&&list.includes(keepJob)?keepJob:(mineJ[0]||list[0]);
-  $('#jJob').innerHTML=list.map(j=>`<option${j===sel?' selected':''}>${j}${j===p.main?'（主職）':mineJ.includes(j)?'（會）':''}</option>`).join('');
+  $('#jJob').innerHTML=list.map(j=>`<option value="${j}"${j===sel?' selected':''}>${JN(j)}${j===p.main?'（主職）':mineJ.includes(j)?'（會）':''}</option>`).join('');
   $('#jJobHint').textContent=mineJ.length?'':'個人資料沒有這個定位的職業';$('#jOk').disabled=false}
 $('#jSlots').addEventListener('click',e=>{const b=e.target.closest('[data-js]');if(!b||b.disabled)return;pickSlot(b)});
 $('#jOk').addEventListener('click',()=>{
