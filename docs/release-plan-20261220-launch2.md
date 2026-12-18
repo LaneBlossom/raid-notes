@@ -1,7 +1,8 @@
 # 2026-12-20 發布計畫：上巴哈前第二批
 
 > **草稿，還沒上線**。整合分支 `work/integration-launch2-20261220`，從第一批整合分支頂端 **fc8dff4** 開出，只在本機做。第一批還在等站主核准，所以這批疊在第一批上面。發布要站主核准，而且要**第一批先上線**。
-> **程式 HEAD：d3ae326**。之後的 commit 只改這份計畫。push 時以分支最新的 commit 為準，組裝結果和 d3ae326 相同。
+> **程式 HEAD：546414e**（2026-12-18 追加合入 ui-quality 5c2aafd、bis-v2-data ff803ca，並加上 bis-data 資料檔保留機制）。之後的 commit 只改這份計畫。push 時以分支最新的 commit 為準，組裝結果和 546414e 相同。
+> **⚠ 上線前要先處理**：v2 比較頁在手機寬（375）「貼配裝碼」一定失敗，見「待修」。
 > **只有網站**：沒有 D1 遷移，Worker 不用部署。`api/` 在這批沒有變動。
 > **第一批上線後**：如果 build-src 多了第一批的發布紀錄 commit，把這條分支 rebase 或 merge 到新的 build-src 頂端，再重跑 check.py 和乾跑。
 
@@ -14,7 +15,10 @@
 | 3 | `work/ui-quality-20261220`（到 bb7858d，10 個 commit） | 全站一致性：<br>- **N6/N7 第 1～6 批**：首頁、筆記頁、我的筆記、固定團／揪團、BiS 健檢、個人設定／TEA 攻略／BiS 來源／回報頁，改用共用的三種按鈕（主要、次要、膠囊），36px（觸控 44px）、共用圓角、標題字型，工具頁寬 1200。BiS 健檢的顏色改成跟網站主題，不只跟系統。<br>- **N8**：全站最小字 12px（滑鼠）／13px（觸控）。<br>- **B2**：帳號選單只剩一個「開始設定」；未設定頭像用人形圖示，不用「?」。<br>- **B3（頂欄）**：每頁帳號和選單按鈕同尺寸；預留捲軸空間，頂欄不會在長短頁之間跳 15px。<br>- **淺色 logo**：淺色主題下 logo 加深；選單圖示線條跟字色。 |
 | 4 | `work/bis-center-20261220`（86d8d07） | **F4**：BiS 健檢在 1366 寬置中。原本上限 1380px 比螢幕寬，貼左邊。合入後實際寬度是 1200px（ui-quality 把工具頁寬統一成 1200），左右各留約 75px。 |
 | 5 | `work/bis-v2-rest-20261220`（f71feae） | v2 試用版的第 4、9、11、19 項：<br>- **推薦**：裝備挑選先開「推薦」，列出不破 GCD、單擊傷害較高的裝備和要鑲的魔晶石。<br>- **光武配點**編輯器。<br>- 數值文字和 v1 同一套格式。<br>- v2 兩頁的文字對比全部 ≥ 4.5。<br>- `bis-core.js` VERSION 5，新測試 `bis-v2-picks-relic`、`bis-v2-text`。 |
-| — | 整合時處理的 | 見下一節的衝突處理。`home_portal.css` 的清理**沒有做**，原因見「待決定」。 |
+| 6 | `work/ui-quality-20261220`（追加到 5c2aafd） | - **BiS 來源頁**（`bis-sources.html`）跟網站深色主題。<br>- 揪團、我的一週的「有空／待確認」小標籤對比調高。 |
+| 7 | `work/bis-v2-data-20261220`（ff803ca） | v2 兩頁不再各自內嵌約 3.2 MB 資料，改成共用一個 **`bis-data.<內容雜湊>.json`**（約 2.9 MB，由 `bis-data-load.js` 載入）。頁面本身：`bis-compare.html` 約 3.30 MB → 121 KB，`bis-set.html` 約 3.29 MB → 104 KB。資料檔名是內容雜湊，資料沒變就同名，瀏覽器快取可以沿用。 |
+| 8 | 整合分支自己加的（546414e） | **發布時 bis-data 資料檔的保留機制**，見「bis-data 資料檔保留」。 |
+| — | 整合時處理的 | 見下一節的衝突處理。`home_portal.css` 的規則**保留**（統籌已決定，見「已決定」）。 |
 
 ## 合併與衝突
 
@@ -27,6 +31,9 @@
 | 3 ui-quality | 3 個檔（89bd5eb）：<br>- `assemble.py` 筆記頁寬：保留 notes 的 C5／C7（匯出按鈕樣式），寬度取 ui-quality 的 `--rn-width-tool`（1200）。<br>- `assemble.py` 首頁歡迎框：保留第一批已核准的 A1～A3 文案（「看功能導覽」「知道了」），加上 ui-quality 的共用按鈕 class（主要、文字）。ui-quality 那邊是舊文案（「設定個人資料」「先不用」），只取樣式。<br>- `usage-privacy.html`：保留第一批的頁面（N3 重點框、44px 切換鈕、詳細說明箭頭）。ui-quality 改的是舊版頁面，被第一批取代；它想修的「旧」錯字在第一批版本裡已經沒有。<br>- `rn_ui.py`：兩邊都替 `usage-privacy.html` 加了全站頂欄，只留一次。 |
 | 4 bis-center | 沒有衝突（6980510）。 |
 | 5 bis-v2-rest | 沒有衝突（d3ae326）。 |
+| 6 ui-quality 5c2aafd | 沒有衝突（3cb76bb）。 |
+| 7 bis-v2-data | 1 個檔（cfaa8d3）：<br>- `tools/check.py`：資產 `?v=` 保留整合分支的「內容雜湊」做法（ff803ca 那邊是舊的版本號做法）。v2 兩頁原本檢查頁內 `id="catalog"`，改成檢查資料檔：載入標籤剛好一個、檔案存在、檔名等於內容 sha256 前 12 碼、含 catalog／meldData／rnIconIds、和 `bis-check.html` 的資料一致（ff803ca 的 `data_matches_check`），而且頁內不再有 `id="catalog"`。<br>- `asset_version.py`：ASSETS 加 `bis-data-load.js`，讓它也帶內容雜湊版本號。 |
+| 8 保留機制 | 546414e：`assemble.py` 不再自己刪舊 bis-data（ff803ca 原本組裝時把舊檔全部刪掉）；改由 `tools/build_site.py` 發布時處理，`check.py` 加檢查。 |
 
 ## 發布前已驗（本機，2026-12-18，整合分支 d3ae326）
 
@@ -42,6 +49,38 @@
   - BiS 健檢：1366 置中、寬 1200。
 - **乾跑 `build_site --release`**：見下一節。暫存資料夾用完已刪。
 
+### 追加驗證（2026-12-18，HEAD 546414e）
+
+- **`python tools/check.py`**：全過。D1 一致、34 項 Node 測試、組裝一次；新的保留檢查 PASS；BiS 三頁 PASS；541 處資產引用版本號等於內容雜湊（ASSETS 23 個，含 `bis-data-load.js`）；225 個圖片網址帶雜湊版本。排除 1 項（`pool.local.mjs`，同上）。
+- **v2 兩頁實際操作**（本機網站、內建瀏覽器，深色；截圖在共用筆記 `integration-launch2-20261220/shots/v2-*`）：
+
+| 項目 | 1366 | 375 |
+|---|---|---|
+| 讀取：`bis-data-load.js` 和 `bis-data.f48571c7d490.json` 都 200，內建配裝清單、裝備圖示正常 | ✅ 兩頁都看了 | ✅ 兩頁都看了 |
+| 平替：比較頁打開部位詳情有「更好拿的平替」、按「換上」會換、有復原；單套頁有平替區 | ✅（學者／絕龍詩，腿） | ✅（戰士／絕伊甸，頭） |
+| 配裝碼：「複製這套的配裝碼」→ 另一邊「貼配裝碼」→ 兩邊 0／11 不同 | ✅ | ❌ **貼上一定失敗**，見「待修」 |
+| 分享連結：比較頁複製 → 開單套頁 → 「帶入比較器」→ 兩邊相同 | ✅（開到單套頁） | ✅（單套頁帶入比較器右邊，0／11 不同） |
+| 主控台錯誤 | 沒有 | 沒有 |
+| 橫向捲動 | — | 沒有 |
+
+## bis-data 資料檔保留
+
+v2 頁面的資料檔名跟著內容變。新版上線時，還開著舊頁面（或瀏覽器快取了舊 HTML）的人仍會要舊檔名；舊檔一刪，那些人的 v2 頁就讀不到資料。所以：
+
+- **`assemble.py` 不刪任何 bis-data 檔**，只寫這一版的檔。
+- **`tools/build_site.py`**：
+  - 組裝**前**先讀 main 資料夾裡 `bis-compare.html`、`bis-set.html` 的 `data-src`，當作「上一版」。兩頁不一致就停下。
+  - 組裝、`retire()` **後**呼叫 `prune_bis_data()`：留「這一版＋上一版」，其他 `bis-data.*.json` 才刪。
+  - 安全檢查：這一版的檔不在就停下；頁面沒用資料檔卻有資料檔也停下；刪完再確認這一版（還有上一版，如果它原本在）都還在。
+  - 結果寫進 `build-info.json` 的 `bis_data: {current, previous, deleted}`，畫面也印一行「BiS 資料檔：這一版…；上一版…；刪掉…」。
+- **`tools/check.py`**：
+  - `assemble.py` 裡不能再有「glob bis-data 再 unlink」。
+  - 用暫存資料夾跑 `prune_bis_data` 四種情況：第一次發布（沒有上一版）、四個檔留兩個、資料沒變（這一版＝上一版）、上一版的檔已經不在。任何一種把該留的刪掉就失敗。改成「只留這一版」的假實作試過，檢查會失敗。
+- **這批是第一次有 bis-data**：發布時會印「上一版（沒有）；刪掉（沒有）」，main 只多一個 `bis-data.f48571c7d490.json`。
+- **乾跑模擬第二、三次發布**（在模擬 main 上放 `aaaa…`、`bbbb…` 兩個假舊檔，頁面指向 `bbbb…`）：
+  - 第一次重建：這一版 f48571…；上一版 bbbb…；刪掉 aaaa…。
+  - 再重建一次（資料沒變）：上一版＝這一版 f48571…；刪掉 bbbb…。
+
 ## 上線
 
 只有網站，沒有 D1 和 Worker。**第一批要先上線。**
@@ -50,16 +89,20 @@
 
 在 build-src 乾淨的工作樹執行：`python tools/build_site.py <main 資料夾> --release`
 
-乾跑結果（在 main 的資料夾 `git diff --ignore-cr-at-eol --stat`）：
+乾跑結果（在 main 的資料夾 `git diff --ignore-cr-at-eol --stat`；2026-12-18 用 HEAD 546414e 重跑）：
 
 **對 main 355b643（第一批還沒上線時）**
-- 修改 66 個檔，新增 7 個檔（v2 兩頁、v2 四個程式、`rn-names.js`，都是第一批帶來的），沒有刪除。
+- 修改 66 個檔，新增 9 個檔，沒有刪除。組裝時印出「BiS 資料檔：這一版 bis-data.f48571c7d490.json；上一版 （沒有）；刪掉 （沒有）」。
+  - 新增：v2 兩頁、v2 四個程式、`rn-names.js`（第一批帶來的），加上這批的 `bis-data-load.js`、`bis-data.f48571c7d490.json`。
 
 **對「第一批上線後的 main」（用 fc8dff4 組在 355b643 上模擬）：這批實際新增的變化**
-- **修改 64 個檔**：
-  - 全部時間軸頁、`index*.html`、`guides.html`、`me.html`、`sched.html`、`pool.html`、`note-share.html`、`timeline-notes.html`、`top.html`、`feedback.html`、`usage-privacy.html`、`google-privacy.html`、BiS 四頁（`bis.html`、`bis-check.html`、`bis-sources.html`、v2 兩頁）。
+- **新增 2 個檔**：`bis-data-load.js`、`bis-data.f48571c7d490.json`（約 2.9 MB）。
+- **刪除**：沒有。
+- **修改 67 個檔**（原本 64 個，加上 `bis-compare-photo.js`、`bis-set.js` 和 `build-info.json`）：
+  - v2 兩頁從約 3.3 MB 變成 121 KB／104 KB（資料移到共用檔）。
+  - 全部時間軸頁、`index*.html`、`guides.html`、`me.html`、`sched.html`、`pool.html`、`note-share.html`、`timeline-notes.html`、`top.html`、`feedback.html`、`usage-privacy.html`、`google-privacy.html`、BiS 四頁（`bis.html`、`bis-check.html`、`bis-sources.html`、v2 兩頁）、`build-info.json`。
   - 共用檔：`rn_ui.css`、`rn-topbar.css`、`rn-guides.css`、`rn-sched.css`、`rn-pool.css`、`rn-note-share.js`、`rn-backup.js`、`rn-backup.css`、`rn-feedback.js`。
-  - BiS 程式：`bis-core.js`（VERSION 5，多 `slotPicks`）、`bis-compare.js`。
+  - BiS 程式：`bis-core.js`（VERSION 5，多 `slotPicks`）、`bis-compare.js`、`bis-set.js`、`bis-compare-photo.js`（圖示表改從共用資料檔讀）。
   - `admin-stats.html`：只有共用樣式和 `rn-feedback.js` 的版本號變了。管理後台程式 `rn-stats-admin.js` 和第一批完全相同。
 - **新增、刪除**：都沒有。
 - Windows 上 `git status` 可能把很多檔標成 M，那是換行字元，請用 `--ignore-cr-at-eol` 看。
@@ -77,6 +120,9 @@ commit 訊息最後一行寫 `Source: build-src@<SHA>`，然後 push。
 - [ ] 個人設定：分頁選中是實心色；Discord 說明一行，「怎麼找？」可展開；手機上職業勾選好按。
 - [ ] 揪團（示範）手機寬：建議場次的名字完整，沒有「…」。
 - [ ] BiS 健檢 1366 寬置中；v2 比較的「推薦」分頁有內容；光武可以改配點。
+- [ ] v2 兩頁：網路面板看到 `bis-data.f48571c7d490.json` 200，頁面 HTML 約 100～120 KB；BiS 來源頁深色主題正常。
+- [ ] main 上的 `bis-data.*.json` 只有這一版（第一次）；之後每次發布最多兩個。
+- [ ] 揪團、我的一週的「有空／待確認」標籤看得清楚。
 
 ## 回退
 
@@ -84,15 +130,20 @@ commit 訊息最後一行寫 `Source: build-src@<SHA>`，然後 push。
   - 如果第一批也要一起退，再 revert 第一批，回到 **355b643**。
 - 沒有 D1、Worker 變動，不用處理後端。
 - 存檔格式：這批沒改存檔。v2 的配裝碼仍是 `v:1`，光武配點本來就在配裝碼裡。
+- bis-data：revert 發布 commit 會把 `bis-data.f48571c7d490.json` 一起拿掉，頁面也回到內嵌資料，兩者一致，不用另外處理。如果只 revert 頁面、留下資料檔也沒有害處。
 
-## 待決定
+## 待修（上線前）
 
-- **`home_portal.css` 的 `.cph small`、`.sec small`、Cinzel 規則沒有刪**。ui-ux 說合入 A4 後就沒在用，但 grep 組裝結果發現還有地方用：
-  - `index-c.html`（水晶佈景首頁）快速入口還有 `<small>QUICK START</small>`，用的就是 `html[data-home="c"] :is(.sec,.cph) small{font-family:Cinzel}`。
-  - `index-b.html`（像素佈景首頁）還有 `<small>PRESS START</small>`，用到 `.cph small`。
-  - A4 只拿掉標準首頁（`index.html`）的英文小標，b、c 兩款還在，來源是 `home_b.html`、`home_c.html`。
-  - `.sec small` 目前組裝結果裡確實沒有頁面用到，但它和 `.cph small` 寫在同一條規則裡。
-  - 建議二選一：A4 也套到 b、c 兩款首頁，之後再刪這些規則；或者保留規則。需要 notes 或 ui-ux 決定。
+- **v2 比較頁手機寬「貼配裝碼」一定失敗**（`bis-compare.js`，不是整合造成的，ff803ca、d3ae326 本來就這樣）：
+  - `pastePanel()` 產生 `<textarea id="pasteBox">`，而 `sidePanel()` 會畫兩次：桌機的 `.grid4.panels`（第 641 行）和手機的單邊面板（第 608／656 行），其中一份用 CSS 藏起來。
+  - `doPaste()` 用 `$('pasteBox')` 讀（第 747 行），拿到的是 DOM 裡第一個。1366 時第一個是看得到的桌機面板，正常；375 時第一個是藏起來的那份，永遠是空的，所以一按「帶入左／右邊」就顯示「讀不出這段配裝碼，請確認整段都有貼上。」。
+  - `refocus='#pasteBox'`（第 847 行）在手機上也會對到藏起來的那份，打開貼上框時游標不會進輸入框。
+  - 建議修法：從按下的按鈕所在的 `.panelbox` 找 textarea（或只在看得到的那一邊畫 `sidePanel`），並加一個 375 寬的貼上測試。手機上暫時可以改用「分享連結」→ 單套頁「帶入比較器」，這條路是好的。
+  - 要由 v2 的分支修好後再合入這條整合分支。
+
+## 已決定
+
+- **`home_portal.css` 的 `.cph small`、`.sec small`、Cinzel 規則保留**（統籌 2026-12-18 決定）：像素佈景首頁的 PRESS START、水晶佈景首頁的 QUICK START 是佈景本身的特色，A4 只套用在標準首頁。
 
 ## 沒驗的
 
@@ -100,5 +151,8 @@ commit 訊息最後一行寫 `Source: build-src@<SHA>`，然後 push。
 - 真機、Safari、Firefox（只在 Chromium 內建瀏覽器看過）。
 - 44 個畫面只看第一屏和主要區塊，沒有逐頁捲到底。只量了有沒有橫向捲動和主控台錯誤，版面細節只抽查上面列的幾處。
 - 回報頁的送出、斷網錯誤（notes 分支用本機假後端驗過，這裡沒重驗）。
-- v2 推薦、光武配點的操作（只靠 check.py 裡的新測試）。
+- v2 推薦、光武配點的操作（只靠 check.py 裡的新測試）。平替、配裝碼、分享連結有實際操作過（見「追加驗證」）。
+- v2 兩頁淺色主題、BiS 來源頁深色主題、「有空／待確認」標籤：5c2aafd 合入後沒有重看畫面，只靠 check.py。
+- 真的放了一週、有人開著舊頁面時，舊資料檔還在不在：只用乾跑模擬過保留機制，沒有在正式站跨兩次發布驗。
+- 「我的裝備」「上傳截圖」「我的配裝」這些來源在 v2 頁沒有走。
 - 首頁 b、c 兩款佈景、TEA 攻略頁、時間軸頁的 C5／C7 細節沒有逐一看。
