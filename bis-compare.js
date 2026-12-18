@@ -249,6 +249,7 @@ let duty=DUTY_KEYS.includes(askD)?askD:DUTY_KEYS.includes(last.d)?last.d:'cruise
 // menu item) reads as the default meal with the switch off, so turning it back on gives the default meal.
 const readMeal=(d,j)=>{const v=store.get('meal.'+d+'.'+j)||'',off=store.get('foodOff.'+d+'.'+j);return {pick:v==='none'?'':String(v),on:v==='none'?false:off!==true}};
 let {pick:mealPick,on:foodOn}=readMeal(duty,job);
+let shownSel=null;  // the slot whose sheet was last drawn on a phone (scroll its row into sight only when it changes)
 let S={L:null,R:null},hist=[],sel=null,only=true,side=0,extOn=false,mini=false,full=false,OPEN=null,menu=null,autoMini=false;
 let setMenu=null;     // 'L' | 'R': the 這套 ▾ menu (actions on the set on that side) is open
 let cleared=null;     // {sd, side, name}: the set 清空這一邊 just took off that side, for 復原 right there
@@ -269,7 +270,7 @@ const isMobile=()=>doc.body.classList.contains('mobile');
 let idSfx='';
 const liveId=base=>base+(isMobile()?'M':'');
 // Focus without letting the phone's pinned summary (.mtop) cover it: scroll just enough to show it below the pin.
-function focusVisible(el){if(!el)return;el.focus({preventScroll:true});const r=el.getBoundingClientRect(),pin=isMobile()?doc.querySelector('.mtop'):null;
+function focusVisible(el){if(!el)return;el.focus({preventScroll:true});const r=el.getBoundingClientRect(),pin=isMobile()?doc.querySelector('.mtop'):null;if(pin?.contains(el))return;
  const top=(pin?pin.getBoundingClientRect().bottom:0)+8,bottom=root.innerHeight-8;
  if(r.top<top)root.scrollBy(0,r.top-top);else if(r.bottom>bottom)root.scrollBy(0,r.bottom-bottom);}
 const onScreen=sel=>[...doc.querySelectorAll(sel)].find(e=>e.getClientRects().length)||null;
@@ -820,9 +821,11 @@ function drawDesk(){
 // ---- mobile: fixed numbers on top, swipe between the two sets, one shared sheet for details
 function pane(sd,i){
  const s=S[sd],c=ctx(),o=other(sd),nm=SIDE_NAME[sd],both=S.L&&S.R;
- if(!s)return '<div class="paneh"><span class="who">'+nm+'邊（'+(i+1)+'／2）<br><b>還空著</b>'+clearedLine(sd)+'</span></div>'+emptyCol(sd);
+ // The side's actions (換來源, 這套, ⇥／⇤, 清空) and their 復原 lines are in the pinned area (mtools), not here: one entry
+ // each, and they stay reachable however far the list is scrolled.
+ if(!s)return '<div class="paneh"><span class="who">'+nm+'邊（'+(i+1)+'／2）<br><b>還空著</b></span></div>'+emptyCol(sd);
  const ds=both?diffs().length:0;
- return '<div class="paneh"><span class="who">'+nm+'邊（'+(i+1)+'／2）'+modTag(sd)+'<b class="pnm">'+esc(s.name)+'</b><span class="src">'+esc(s.src)+'</span>'+appliedLine(sd)+'</span>'+headTools(sd)+'</div>'+sidePanel(sd)+
+ return '<div class="paneh"><span class="who">'+nm+'邊（'+(i+1)+'／2）'+modTag(sd)+'<b class="pnm">'+esc(s.name)+'</b><span class="src">'+esc(s.src)+'</span></span></div>'+sidePanel(sd)+
   (both?rowsSummary(ds,c.slots.length).replace('左邊換成右邊那件的影響','換成'+SIDE_NAME[o]+'邊那件的影響'):'')+
   '<div class="list">'+(both?order():c.slots).map(k=>{const kind=both?diffKind(k):'',d=!!kind;if(both&&only&&!d&&sel!==k)return '';const n=stepNo(k);
    const oth=both&&d?S[o].pieces[k]:null,og=oth?.gear;
@@ -830,12 +833,16 @@ function pane(sd,i){
    return '<button type="button" class="sb '+(both?(d?'diff':'same'):'')+'" data-sel="'+k+'" aria-current="'+(sel===k)+'"><span class="slot">'+(n?'<span class="step">'+n+'</span>':'')+esc(k)+(d?'<span class="dtag">'+(kind==='meld'?'魔晶石不同':'不同')+'</span>':'')+'</span><span>'+
     (both?cell(sd,k,kind).replace('<div class="it mir','<div class="it').replace(/^<div/,'<span').replace(/<\/div>$/,'</span>'):item(s.pieces[k],'','span'))+otherLine+(d?'<span class="ef">換'+SIDE_NAME[o]+'邊的：'+effect(k,s,S[o])+'</span>':'')+'</span></button>'}).join('')+'</div>';
 }
+// Phones: the actions of the side being looked at, pinned under the 左／右 switcher (the pane heads scroll away under
+// the pinned summary). Swiping to the other side redraws this row for that side.
+function mtools(){const sd=side===0?'L':'R',t=S[sd]?headTools(sd):'',msg=appliedLine('L')+appliedLine('R')+clearedLine('L')+clearedLine('R');  // either side: they name it, and 復原 must not vanish
+ return t||msg?'<div class="mtools" role="group" aria-label="'+SIDE_NAME[sd]+'邊這套的動作"><span class="mlab">'+SIDE_NAME[sd]+'邊</span>'+t+msg+'</div>':''}
 function drawMobile(){
  const c=ctx(),both=S.L&&S.R,ds=diffs(),nm=sd=>S[sd]?esc(S[sd].name):'還空著・選來源或設目標';
  $('mtop').innerHTML=summary(true)+'<div class="sw" role="group" aria-label="切換看哪一邊"><button type="button" data-side="0" aria-label="看左邊：'+nm('L')+(side===0?'（目前在看）':'')+'" aria-pressed="'+(side===0)+'"><b>左</b><span>'+nm('L')+'</span></button>'+
   (both?'<button type="button" class="swapm" data-act="swap" aria-label="左右兩套互換">⇄</button>':'')+'<button type="button" data-side="1" aria-label="看右邊：'+nm('R')+(side===1?'（目前在看）':'')+'" aria-pressed="'+(side===1)+'"><b>右'+(cmp()?'<span class="basetag">目標</span>':'')+'</b><span>'+nm('R')+'</span></button></div>'+
   '<div class="swmeta"><span class="pips" aria-hidden="true"><i class="'+(side===0?'on':'')+'"></i><i class="'+(side===1?'on':'')+'"></i></span><span>'+(both?ds.length+'／'+c.slots.length+' 件不同・左右滑動切換':'左右滑動也能切換')+'</span>'+
-  (undoable()?'<button type="button" class="undobig" data-act="undo" aria-label="復原：'+esc(hist.at(-1).msg)+'">↶ 復原</button>':'')+'</div>'+(statusLine()?'<div class="mstatus">'+statusLine()+'</div>':'');
+  (undoable()?'<button type="button" class="undobig" data-act="undo" aria-label="復原：'+esc(hist.at(-1).msg)+'">↶ 復原</button>':'')+'</div>'+mtools()+(statusLine()?'<div class="mstatus">'+statusLine()+'</div>':'');
  idSfx='M';
  try{drawMobileInner(c,both)}finally{idSfx=''}
  UI.refresh();
@@ -847,16 +854,24 @@ function drawMobileInner(c,both){
  if(OPEN){
   const A=S.L&&mx(S.L),B=S.R&&mx(S.R);
   sh.hidden=false;
-  sh.innerHTML='<div class="sh"><b>'+M.statName(c,OPEN)+'　左右組成</b><button type="button" data-act="sprev" aria-label="上一個屬性">↑</button><button type="button" data-act="snext" aria-label="下一個屬性">↓</button><button type="button" data-act="sclose" aria-label="關閉組成">✕</button></div><div class="two"><div class="'+(side===0?'on':'')+'"><div class="lab">左</div>'+breakdown(A,OPEN)+'</div><div class="'+(side===1?'on':'')+'"><div class="lab">右'+(cmp()?'（目標）':'')+'</div>'+breakdown(B,OPEN)+'</div></div><p class="keynote">'+keyNote()+'</p>';
+  sh.innerHTML='<div class="sh"><b>'+M.statName(c,OPEN)+'<small>左右組成・在看'+(side===0?'左':'右')+'邊</small></b><button type="button" data-act="sprev" aria-label="上一個屬性">↑</button><button type="button" data-act="snext" aria-label="下一個屬性">↓</button><button type="button" class="shx" data-act="sclose" aria-label="關閉組成">關閉 ✕</button></div><div class="two"><div class="'+(side===0?'on':'')+'"><div class="lab">左</div>'+breakdown(A,OPEN)+'</div><div class="'+(side===1?'on':'')+'"><div class="lab">右'+(cmp()?'（目標）':'')+'</div>'+breakdown(B,OPEN)+'</div></div><p class="keynote">'+keyNote()+'</p>';
   $('bcPage').classList.add('sheet-open');
  }else if(sel&&(S.L||S.R)){
   const n=stepNo(sel),d=both&&!M.samePiece(S.L.pieces[sel],S.R.pieces[sel]);
   sh.hidden=false;
-  sh.innerHTML='<div class="sh"><b>'+(n?'<span class="step">'+n+'</span>':'')+esc(sel)+'　左右對照</b><button type="button" data-act="prev" aria-label="上一件">↑</button><button type="button" data-act="next" aria-label="下一件">↓</button><button type="button" data-act="close" aria-label="關閉對照">✕</button></div>'+
+  sh.innerHTML='<div class="sh"><b>'+(n?'<span class="step">'+n+'</span>':'')+esc(sel)+'<small>左右對照・在看'+(side===0?'左':'右')+'邊</small></b><button type="button" data-act="prev" aria-label="上一件">↑</button><button type="button" data-act="next" aria-label="下一件">↓</button><button type="button" class="shx" data-act="close" aria-label="關閉對照">關閉 ✕</button></div>'+
       (both?(d?'<div class="eff">左換成右邊的：'+effect(sel,S.L,S.R)+'</div><div class="acts">'+(S.R.pieces[sel]?.gear?'<button type="button" data-copy="'+sel+'" data-to="L">← 用右邊的</button>':'<span></span>')+(S.L.pieces[sel]?.gear?'<button type="button" data-copy="'+sel+'" data-to="R">用左邊的 →</button>':'')+'</div>':'<div class="eff same">兩邊相同</div>'):'')+
    '<div class="two">'+detailSide('L',sel,side===0)+detailSide('R',sel,side===1)+'</div>';
   $('bcPage').classList.add('sheet-open');
  }else{sh.hidden=true;$('bcPage').classList.remove('sheet-open')}
+ // A slot just opened: its row stays in sight between the pinned top and the sheet (the sheet says the slot and side too).
+ // Measured again for a few frames: scrolling can pin the summary (and shrink it), which moves the row again.
+ if(sel&&!sh.hidden&&sel!==shownSel){const fit=n=>{const cur=onScreen('.pane .sb[aria-current=true]');if(!cur||sh.hidden)return;
+  const r=cur.getBoundingClientRect(),top=(doc.querySelector('.mtop')?.getBoundingClientRect().bottom||0)+4,bottom=sh.getBoundingClientRect().top-4;
+  const dy=r.bottom>bottom?Math.min(r.bottom-bottom,r.top-top):r.top<top?r.top-top:0;
+  if(Math.abs(dy)>1){root.scrollBy(0,dy);if(n>0)requestAnimationFrame(()=>fit(n-1))}};
+  requestAnimationFrame(()=>fit(4))}
+ shownSel=sh.hidden?null:sel;
 }
 
 // ---- conditions row
@@ -1112,6 +1127,15 @@ doc.addEventListener('click',e=>{
  const s=t.closest('[data-sel]');
  if(s&&!t.closest('.detail,.picker,select,label')){OPEN=isMobile()?null:OPEN;const k=s.dataset.sel;sel=sel===k&&!isMobile()?null:k;if(!sel||picker?.k!==sel)picker=null;draw()}
 });
+// Phones: a tap outside the bottom sheet closes it (as ✕ and Esc do). Taps on a slot row, the 左／右 switcher or a stat
+// change what the sheet shows instead, so they are left alone.
+doc.addEventListener('click',e=>{
+ if(!isMobile()||$('sheet').hidden||!(sel||OPEN))return;
+ const t=e.target;if(!(t instanceof Element)||!t.isConnected||t.closest('#sheet,[data-sel],[data-side],[data-stat]'))return;
+ // State only, drawn after this click is handled: drawing now would replace the button just tapped (e.g. 貼配裝碼)
+ // before its own handler runs.
+ if(OPEN)OPEN=null;else{sel=null;picker=null}setTimeout(draw,0);
+},true);
 doc.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return;
  if(menu){const m=menu;menu=null;draw();onScreen('[data-menu="'+m+'"]')?.focus();return}
