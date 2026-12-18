@@ -452,3 +452,8 @@ html:root body :is(.pl .st3,.mywk .tg2)[style*="#0d9488"]{background:#0f766e!imp
 html:root body :is(.pl .st3,.mywk .tg2)[style*="#d97706"]{background:#b45309!important}
 /* 功能導覽（guides.html，body.rng-page）接上全站頂欄後，標題仍是 rn-guides.css 的 system-ui；改用全站共用標題字型 */
 html:root body.rng-page main :is(h1,h2,h3){font-family:var(--rn-font-title)}
+
+/* 正式站巡檢 S-2：TEA 的「☍ 一傳／二傳」標記原本只看系統深淺色，網站切淺色、系統深色時變成淡紫字配淡紫底（1.8）。改跟網站設定，淺色再調深到 5 以上 */
+html[data-theme="light"] .poiline b{color:#6430a8}
+html[data-theme="dark"] .poiline b{color:#b98cf0}
+@media (prefers-color-scheme:light){html:not([data-theme]) .poiline b{color:#6430a8}}

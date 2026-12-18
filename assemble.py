@@ -390,6 +390,8 @@ open(R+'me.html','w',encoding='utf8').write(with_week_editor(shared_sched_ui(wit
 _gp=Path(W+'google-privacy.html').read_text(encoding='utf8')
 if '<head' not in _gp: _gp=_gp.replace('<html lang="zh-Hant">','<html lang="zh-Hant"><head>',1).replace('</style>','</style></head>',1)
 assert '<head>' in _gp and '</head>' in _gp, 'google-privacy.html 的版型變了'
+import rn_ui as _rn_ui  # Google 登入說明也套全站頂欄與主題（正式站巡檢第 2 項）；要在 _brand_pages 前，頂欄樣式才不會重複
+_gp=_rn_ui.site_chrome(_gp,Path(W),'google-privacy.html')
 Path(R+'google-privacy.html').write_text(_gp,encoding='utf8')
 # 揪團（預覽）
 _s=open(W+'sched/sched.html',encoding='utf8').read()
