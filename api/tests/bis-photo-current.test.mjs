@@ -3,6 +3,19 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const src=readFileSync(new URL('../../bis-check.html',import.meta.url),'utf8');
+// The BiS calculations moved to bis-core.js; pieces of the page that call them get a core context as pageCtx().
+const rawBlocks={};
+for(const m of src.matchAll(/<script (?:type="application\/json" id="([A-Za-z]+)"|id="([A-Za-z]+)" type="application\/json")>([\s\S]*?)<\/script>/g))rawBlocks[m[1]||m[2]]=JSON.parse(m[3]);
+const coreBox={TextEncoder,TextDecoder,btoa,atob,Intl};
+runInNewContext(readFileSync(new URL('../../bis-core.js',import.meta.url),'utf8'),coreBox);
+const makeCore=(over={})=>coreBox.BisCore.create({catalog:rawBlocks.catalog,dutyConfig:rawBlocks.dutyConfig,meldData:rawBlocks.meldData,stones:rawBlocks.stones,teaPresets:rawBlocks.teaPresets,
+ extraDutyPresets:rawBlocks.extraDutyPresets,marketAlternatives:rawBlocks.rnMarketAlternatives,recipeResults:rawBlocks.rnRecipeResults,foods:rawBlocks.rnFoods,...over});
+const core=makeCore();
+const coreSrc=readFileSync(new URL('../../bis-core.js',import.meta.url),'utf8');
+// Source of a calculation: bis-core.js since bis-check.html delegates to it.
+const extractCore=(name,next)=>{const start=coreSrc.indexOf('function '+name+'(');assert.ok(start>=0,'bis-core.js has no '+name);return coreSrc.slice(start,coreSrc.indexOf('function '+next+'(',start+1));};
+const pageCtx=(o={})=>()=>core.context({duty:'tea',job:'PLD',...o});
+const dutyAtLevel={70:'ucob',80:'tea',90:'dsr',100:'fru'};
 const extract=(name,next)=>{const start=src.indexOf('function '+name+'(');return src.slice(start,src.indexOf('function '+next+'(',start+1));};
 const g={n:'Existing g',id:1,il:760},other={n:'Other g',id:2,il:720};
 const box={innerHTML:''},frame={slot:'hand',id:null};
@@ -200,7 +213,7 @@ console.log('Mask scores: hidden while refining and on fallback, NCC shown after
   if(pending)frames[pending].refinedPicks=null;
   const state={level,frames};
   const vm=runInNewContext(extract('itemLevelSlotWeight','gearFigureIlvl')+extract('uniqueRingConflict','ringConflictText')+extract('shotLevelOK','combinedShotScore')+versionSrc+';shotVersionPlan',
-   {slotOrder:slots,slotGear:()=>null,dutyCap:()=>999,shotState:state,draftPhotoGear:k=>draft[k],shotArtKey:g=>g.art,shotLevelWindow:()=>null,meldData:{},plan:{pieces:{}}});
+   {pageCtx:pageCtx(),slotOrder:slots,slotGear:()=>null,dutyCap:()=>999,shotState:state,draftPhotoGear:k=>draft[k],shotArtKey:g=>g.art,shotLevelWindow:()=>null,meldData:{},plan:{pieces:{}}});
   return {plan:vm(),frames};
  };
  // Unique: every slot 760 or 750 at i760 -> only all-760 adds up (the i720 sample's shape).
@@ -235,11 +248,10 @@ assert.doesNotMatch(extract('photoArtCard','shotCandidateCards'),/<details/);
 console.log('Shared-art versions: unique, several, none, confirmed-fixed, same-level and combination cap and unfinished slot covered; card lists every version as a button.');
 // Crit / direct hit chance shown next to the totals, from the duty's sync level.
 {
- const levelSrc=src.slice(src.indexOf('const levelData='),src.indexOf(';',src.indexOf('const levelData='))+1);
- const env={};runInNewContext(levelSrc+';this.levelData=levelData',env);
+ const env={levelData:core.levelData};
  let lv=100;
- const ctx={levelData:env.levelData,roundedLevel:()=>env.levelData[lv],fmt:n=>new Intl.NumberFormat('zh-TW').format(n),esc:s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]),labels:{d:'力量',c:'暴擊',h:'直擊',t:'信念',s:'技速',w:'物攻',n:'堅韌',p:'信仰'},statRateView:false};
- const rates=runInNewContext(extract('subStatRates','statText')+';({subStatRates,statRateDelta,ratePct,statBase,statPanelParts,statBreakdownText,statCellHTML,statRateText,statTierSteps,statTierText,statTierTag})',ctx);
+ const ctx={core,pageCtx:()=>core.context({duty:dutyAtLevel[lv],job:'PLD'}),levelData:env.levelData,roundedLevel:()=>env.levelData[lv],fmt:n=>new Intl.NumberFormat('zh-TW').format(n),esc:s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]),labels:{d:'力量',c:'暴擊',h:'直擊',t:'信念',s:'技速',w:'物攻',n:'堅韌',p:'信仰'},statRateView:false};
+ const rates=runInNewContext(extract('subStatRates','statText')+';({subStatRates,statRateDelta,ratePct,statBase,statPanelParts,statPartsWords,statCellHTML,statRateText,statTierSteps,statTierShort})',ctx);
  const L100=env.levelData[100];
  // Player panel at Lv.100: crit 3332 -> 25.9% / 160.9%, direct hit 1176 -> 14.9%.
  const p=rates.subStatRates({c:3332,h:1176},L100);
@@ -252,36 +264,51 @@ console.log('Shared-art versions: unique, several, none, confirmed-fixed, same-l
  // Base sub-stat only: 5.0% crit, 140.0% crit damage, 0% direct hit, at every level.
  for(const l of [70,80,90,100]){const b=rates.subStatRates({c:env.levelData[l].sub,h:env.levelData[l].sub},env.levelData[l]);assert.deepEqual([b.crit,b.critDamage,b.dh],[50,1400,0]);}
  // The totals table shows gear bonus; the note adds the level's base (3332 - 420 = 2912).
- // Cells show one panel value (base + gear + materia + food); the breakdown sits in the tip and adds up to it.
- const shown=html=>(html.match(/aria-hidden="true">(.*?)<\/span><\/button>/)||[])[1]?.replace(/<[^>]+>/g,' ').trim();
- const tip=html=>html.match(/data-stat-tip="([^"]*)"/)[1];
+ // Cells show one panel value; the composition (base + gear + materia + food) sits under it in brackets and adds up to it.
+ // Only cells with a tier (my current row) are buttons; their tip is one short sentence about the next step.
+ const shown=html=>(html.match(/<span aria-hidden="true">(.*?)<\/span>(?:<\/button>|<small class="stat-parts"|<span class="visually-hidden")/)||[])[1]?.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+ const parts=html=>(html.match(/<small class="stat-parts"[^>]*>(.*?)<\/small>/)||[])[1]?.replace(/<[^>]+>/g,'');
+ const tip=html=>(html.match(/data-stat-tip="([^"]*)"/)||[])[1];
  const num=t=>Number(t.replace(/,/g,''));
  lv=80;
  const L80=env.levelData[80];
  // The user's set: direct hit = 0 gear + 192 materia -> 572; crit bonus 1,354 -> 1,734.
  assert.equal(shown(rates.statCellHTML('h',192,{meld:192})),'572');
+ assert.equal(parts(rates.statCellHTML('h',192,{meld:192})),'（380＋0＋192）');
  assert.equal(shown(rates.statCellHTML('c',1354)),'1,734');
- assert.equal(tip(rates.statCellHTML('h',192,{meld:192})),'直擊：基礎 380（Lv.80 起點，不算效果）＋裝備 0＋魔晶石 192＝572，有效 192 → 直擊率 8.1%。');
+ assert.equal(parts(rates.statCellHTML('c',1354)),'（380＋1,354）');
+ assert.equal(parts(rates.statCellHTML('c',1391,{food:85})),'（380＋1,306＋85）');
+ // No tier: plain text, no button and no tip.
+ assert.doesNotMatch(rates.statCellHTML('h',192,{meld:192}),/<button|data-stat-tip/);
  assert.equal(shown(rates.statCellHTML('c',1354,{rate:true})),'25.8%｜160.8%');
  assert.equal(shown(rates.statCellHTML('h',192,{rate:true})),'8.1%');
+ assert.equal(parts(rates.statCellHTML('c',1354,{rate:true})),undefined);
  // No panel line anywhere in a cell; one number only.
  assert.doesNotMatch(rates.statCellHTML('c',1354),/面板|stat-panel/);
- // Base only: "380 基礎", rate 0.0%, and the tip says nothing is in effect yet.
+ // Base only: "380 基礎", rate 0.0%, no brackets.
  assert.equal(shown(rates.statCellHTML('h',0)),'380 基礎');
  assert.equal(shown(rates.statCellHTML('h',0,{rate:true})),'0.0%');
- assert.match(tip(rates.statCellHTML('h',0)),/等級起點，還沒加上任何直擊，所以直擊率是 0%/);
+ assert.equal(parts(rates.statCellHTML('h',0)),undefined);
+ // Tooltip: one sentence, current value then the next step either way.
+ assert.equal(tip(rates.statCellHTML('h',26,{tier:rates.statTierSteps('h',26,{l:L80})})),'直擊率 1.1%：再加 3 點到 1.2%，少 1 點掉到 1.0%。');
+ assert.equal(tip(rates.statCellHTML('h',0,{tier:rates.statTierSteps('h',0,{l:L80})})),'直擊率 0.0%：再加 3 點到 0.1%。');
+ assert.match(rates.statCellHTML('h',26,{tier:rates.statTierSteps('h',26,{l:L80})}),/aria-label="直擊 406，基礎 380＋裝備 26。直擊率 1.1%：/);
+ // The "−n ＋n" numbers are no longer printed in the cell.
+ assert.doesNotMatch(rates.statCellHTML('h',26,{tier:rates.statTierSteps('h',26,{l:L80})}),/stat-tier|＋3</);
  // Main number = level base + bonus; parts add up to it, for every sub stat, row and level.
  for(const level of [70,80,90,100])for(const k of ['c','h','t','s','n','p'])for(const [bonus,meld,food] of [[0,0,0],[192,192,0],[1391,0,85],[1632,16,142]]){
   const l=env.levelData[level],html=rates.statCellHTML(k,bonus,{meld,food,l}),base=k==='t'||k==='p'?l.main:l.sub;
   assert.equal(num(shown(html).replace(' 基礎','')),base+bonus);
-  const t=tip(html).replace(/&amp;/g,'&');const sum=[...t.split('＝')[0].matchAll(/(?:基礎|裝備|魔晶石|食物) ([\d,]+)/g)].reduce((a,m)=>a+num(m[1]),0);
-  assert.equal(sum,base+bonus,k+' '+level+' '+t);
-  assert(t.includes('＝'+new Intl.NumberFormat('zh-TW').format(base+bonus)));
+  const words=rates.statPartsWords(rates.statPanelParts(k,bonus,meld,food,l));
+  const sum=[...words.matchAll(/(?:基礎|裝備|魔晶石|食物) ([\d,]+)/g)].reduce((a,m)=>a+num(m[1]),0);
+  assert.equal(sum,base+bonus,k+' '+level+' '+words);
+  if(bonus){const p=parts(html);assert.equal(p.slice(1,-1).split('＋').reduce((a,x)=>a+num(x),0),base+bonus,k+' '+level+' '+p);}
  }
  // Determination and piety start at the main value; Lv.80 determination 340.
  assert.equal(rates.statBase('t',L80),340);assert.equal(rates.statBase('h',L80),380);assert.equal(rates.statBase('d',L80),0);
  // Main stat keeps the gear value (race/job bonus unknown).
  assert.equal(rates.statCellHTML('d',1309),'1,309');
+ assert.equal(parts(rates.statCellHTML('d',1309,{meld:36})),'（1,273＋36）');
  // Delta row in rate mode: rate differences.
  assert.equal(rates.statRateDelta('c',1391,1384,L80),'+0.2%｜+0.2%'); // floor(200·1391/1300)=214, floor(200·1384/1300)=212
  assert.equal(rates.statRateDelta('h',176,176,L80),'＝0%');
@@ -298,10 +325,8 @@ console.log('Shared-art versions: unique, several, none, confirmed-fixed, same-l
  // Skill speed via the real GCD: 0 -> 2.50, 10 -> 2.49, 50 -> 2.48 (no haste). Base only has no "−".
  const gcdAt=v=>Math.floor(Math.floor((1000-Math.floor(130*v/L80.div))*2.5)*100/1000)/100;
  assert.deepEqual(step('s',0,{gcdAt}),[null,10]);assert.deepEqual(step('s',10,{gcdAt}),[1,40]);assert.deepEqual(step('s',49,{gcdAt}),[40,1]);
- assert.equal(rates.statTierText(rates.statTierSteps('s',10,{l:L80,gcdAt}),L80),'再加 40 點技速，GCD 再快 0.01 秒，變 2.48 秒；少 1 點會慢到 2.50 秒。');
- // Base only: just "＋n".
- assert.equal(rates.statTierTag(rates.statTierSteps('h',0,{l:L80})),'<small class="stat-tier">＋3</small>');
- assert.equal(rates.statTierText(rates.statTierSteps('h',26,{l:L80}),L80),'再加 3 點直擊，直擊率升到 1.2%；少 1 點會降到 1.0%。');
+ assert.equal(rates.statTierShort(rates.statTierSteps('s',10,{l:L80,gcdAt}),L80),'GCD 2.49：再加 40 點快到 2.48，少 1 點慢到 2.50。');
+ assert.equal(rates.statTierShort(rates.statTierSteps('t',0,{l:L80}),L80),'信念加成 +0.0%：再加 10 點到 +0.1%。');
  // Food (crit 10%, cap 85): below the cap each point brings food along; at the cap it is a flat +85.
  const food=v=>Math.min(85,Math.floor((v+L80.sub)*10/100));
  assert.equal(food(469),84);assert.equal(food(470),85);
@@ -318,7 +343,18 @@ console.log('Shared-art versions: unique, several, none, confirmed-fixed, same-l
  assert.match(src,/data-stat-rate aria-pressed="'\+statRateView\+'"/);
  assert.match(src,/savePagePref\('rateView'/);
  assert.match(src,/面板屬性<small class="stat-head-note">含等級基礎/);
- assert.match(src,/副屬性從等級基礎值（Lv\.'\+lv\+' 是 '\+fmt\(l\.sub\)\+'）往上加才開始有效果；機率請點暴擊或直擊的標題切換/);
+ assert.match(src,/數字是角色視窗上的面板值，括號是組成：Lv\.'\+lv\+' 基礎＋裝備＋魔晶石/);
+ assert.match(src,/滑過或點「我的同步後屬性」的數字，看再加幾點升一階/);
+ // GCD: the chip says it is the in-duty value and shows the town (unsynced) one beside it; my raw row uses the town GCD.
+ assert.match(src,/'進本後 GCD'/);
+ assert.match(src,/城裡（未壓制）'\+town\.toFixed\(2\)/);
+ assert.match(src,/row==='total-before'\?townGcd\(amount\):teaGcd\(amount\)/);
+ // Town GCD: same gear speed, Lv.100 divisor instead of the duty's. TEA (Lv.80): 400 speed -> 2.40 in the duty, 2.45 in town.
+ {const c=core.context({duty:'tea',job:'PLD',meal:null});assert.equal(c.teaGcd({s:400}),2.40);assert.equal(c.townGcd({s:400}),2.45);assert.equal(c.townGcd({}),2.50);
+  // Food (speed +10%, cap 100 here) reads its cap at Lv.100: (400+420)*10% = 82 -> 482 speed -> 2.45 still; 900 -> +100 capped.
+  const meal={stats:[[45,10,100]]};const f=core.context({duty:'tea',job:'PLD',meal});
+  assert.equal(f.townGcd({s:400}),Math.floor(Math.floor((1000-Math.floor(130*482/2780))*2.5)*100/1000)/100);
+  assert.equal(f.townGcd({s:900}),Math.floor(Math.floor((1000-Math.floor(130*1000/2780))*2.5)*100/1000)/100);}
  // Unused damage helpers are gone; the one cyanRuns keeps the relaxed thresholds.
  assert.doesNotMatch(src,/function (expected|projection|panelReady)\(/);
  assert.equal(src.match(/function cyanRuns\(/g).length,1);
@@ -329,7 +365,7 @@ console.log('Crit/DH rates: player panel example, floor thresholds, base values 
  // Meals: percentage of (gear bonus + level base), floored, then capped; the same meal applies to both sides.
  const levelData={70:{main:292,sub:364,div:900},80:{main:340,sub:380,div:1300},90:{main:390,sub:400,div:1900},100:{main:440,sub:420,div:2780}};
  let lv=80,job='GNB';
- const env={levelData,roundedLevel:()=>levelData[lv],magicJob:j=>['SCH','WHM','BLM'].includes(j),traitHaste:()=>0,get gearJob(){return job},activeCruiserMeal:()=>null};
+ const env={core,pageCtx:()=>core.context({duty:dutyAtLevel[lv],job}),levelData,roundedLevel:()=>levelData[lv],magicJob:j=>['SCH','WHM','BLM'].includes(j),traitHaste:()=>0,get gearJob(){return job},activeCruiserMeal:()=>null};
  const food=runInNewContext('const mealStatKeys={6:\'p\',19:\'n\',22:\'h\',27:\'c\',44:\'t\',45:\'s\',46:\'s\'};'+extract('mealDelta','mealAdjusted')+extract('mealAdjusted','mealOptionLabel')+extract('teaGcd','teaHitIndex')+';({mealDelta,mealAdjusted,teaGcd})',env);
  const mate={id:46002,stats:[[27,10,142],[3,10,246],[45,10,85]]},cookie={id:46003,stats:[[44,10,142],[3,10,246],[27,10,85]]},mollete={id:46007,stats:[[27,10,142],[3,10,246],[46,10,85]]};
  // TEA GNB "2.40 - BIS": gear skill speed 302 -> 2.42 alone; 甜瑪黛茶 HQ adds floor(682*10%)=68 -> 370 -> 2.40.
@@ -381,7 +417,8 @@ console.log('Meals: source meal reproduces TEA GNB 2.40 (gear-only 2.42); floor,
  // Meal menu: stat pairs only (no names or levels); each pair is computed with its highest-level TW HQ meal.
  const levelData={80:{main:340,sub:380,div:1300}};
  const foods={39872:['燒烤暗色茄子',640,[[44,10,103],[3,10,143],[27,10,62]]],44178:['圖萊尤拉燉沼澤鬼魚',710,[[44,10,132],[3,10,203],[27,10,79]]],46003:['高級瑪黛茶餅乾',740,[[44,10,142],[3,10,246],[27,10,85]]],46002:['甜瑪黛茶',740,[[27,10,142],[3,10,246],[45,10,85]]],46007:['烤乳酪莫雷特',740,[[27,10,142],[3,10,246],[46,10,85]]],46004:['羊駝濃湯',740,[[6,10,142],[3,10,246],[44,10,85]]]};
- const env={rnFoodData:{foods},cruiserMealData:{},pagePref:()=>null,dutyKey:'tea',profileBucket:()=>'tea:GNB',roundedLevel:()=>levelData[80],gearJob:'GNB',magicJob:j=>j==='SCH',healerJob:j=>j==='SCH',tankJob:j=>j==='GNB',activeCruiserMeal:()=>null};
+ const foodCore=makeCore({foods:{foods,later:{},presets:{}}});
+ const env={core:foodCore,pageCtx:()=>foodCore.context({duty:'tea',job:'GNB'}),rnFoodData:{foods},cruiserMealData:{},pagePref:()=>null,dutyKey:'tea',profileBucket:()=>'tea:GNB',roundedLevel:()=>levelData[80],gearJob:'GNB',magicJob:j=>j==='SCH',healerJob:j=>j==='SCH',tankJob:j=>j==='GNB',activeCruiserMeal:()=>null};
  const code='const mealStatKeys={6:\'p\',19:\'n\',22:\'h\',27:\'c\',44:\'t\',45:\'s\',46:\'s\'};const foodCache=new Map();'+extract('foodById','cruiserMeal')+
   'const mealStatName=(key,job=gearJob)=>({c:\'暴擊\',h:\'直擊\',t:\'信念\',s:magicJob(job)?\'詠速\':\'技速\',n:\'堅韌\',p:\'信仰\'})[key];const mealCounts=(id,job=gearJob)=>!!mealStatKeys[id]&&(id!==45||!magicJob(job))&&(id!==46||magicJob(job));const mealSig=meal=>(meal?.stats||[]).filter(([id])=>mealStatKeys[id]).map(([id])=>id).join(\'-\');'+
   'const topMealCache=new Map();'+extract('topMealsBySig','resolveDefaultMeal')+extract('resolveDefaultMeal','referenceValuesForMeal')+extract('mealOptionLabel','mealControl')+
@@ -400,13 +437,17 @@ console.log('Meals: source meal reproduces TEA GNB 2.40 (gear-only 2.42); floor,
 }
 {
  // Relic search reads GCD and damage through teaGcd/teaHitIndex defaults, i.e. with the chosen meal and its cap.
- const body=extract('optimizeRelic','sameRelicStats');
+ const body=extractCore('optimizeRelic','teaGcd');
  assert.match(body,/const target=targetGcd\?\?\(gcdOverride\?Number\(gcdOverride\):setMetrics\(refGoal\)\.gcd\);/);
  assert.match(body,/setMetrics\(\{s:n\}\)\.gcd/);
- assert.match(body,/const \{score,gcd:actualGcd\}=setMetrics\(total\)/);
+ // GCD per speed total through setMetrics; the score through routeScorer, whose default meal is the chosen one
+ // (routeScorer equals setMetrics(...,{only:'score'}): see bis-route-sync-melds.test.mjs).
+ assert.match(body,/actualGcd=setMetrics\(\{s:sp\}\)\.gcd/);
+ assert.match(body,/scoreOf=routeScorer\(\)/);
+ assert.match(extractCore('routeScorer','makeScorer'),/function routeScorer\(job=gearJob,meal=activeCruiserMeal\(\)\)/);
  assert.doesNotMatch(body,/teaGcd\([^)]*,\s*null\)|teaHitIndex\([^)]*,\s*null\)/);
  const levelData={80:{main:340,sub:380,div:1300}};let meal=null;
- const env={roundedLevel:()=>levelData[80],magicJob:()=>false,traitHaste:()=>0,gearJob:'GNB',tankJob:()=>true,profiles:{GNB:{mod:100}},activeCruiserMeal:()=>meal};
+ const env={core,pageCtx:()=>core.context({duty:'tea',job:'GNB',meal:()=>meal}),roundedLevel:()=>levelData[80],magicJob:()=>false,traitHaste:()=>0,gearJob:'GNB',tankJob:()=>true,profiles:{GNB:{mod:100}},activeCruiserMeal:()=>meal};
  const f=runInNewContext('const mealStatKeys={6:\'p\',19:\'n\',22:\'h\',27:\'c\',44:\'t\',45:\'s\',46:\'s\'};'+extract('mealDelta','mealAdjusted')+extract('mealAdjusted','mealOptionLabel')+extract('teaGcd','outputBadge')+';({teaGcd,setMetrics})',env);
  // Smallest gear skill speed for 2.40: 370 without food, 302 with 暴擊＋技速 (its 10% line is still under the 85 cap there).
  const need=()=>{for(let s=0;s<1000;s++)if(f.teaGcd({s}).toFixed(2)==='2.40')return s;};
@@ -422,21 +463,24 @@ console.log('Meal menu: stat pairs only, highest-level TW meal per pair, sheet/7
 // GCD route v2: pick rule, 0.5% easy-route threshold, exclusions recompute, unreachable / already met, relic step levels.
 {
  const part=(from,to)=>{const i=src.indexOf(from);assert.ok(i>=0,from);const j=src.indexOf(to,i+1);assert.ok(j>i,to);return src.slice(i,j);};
+ // Page side (bundle cache, exclusions, summary text) from bis-check.html; route steps from bis-core.js, with stubs.
+ const corePart=(from,to)=>{const i=coreSrc.indexOf(from);assert.ok(i>=0,from);const j=coreSrc.indexOf(to,i+1);assert.ok(j>i,to);return coreSrc.slice(i,j);};
  const code=[
-  part('const ROUTE_TIE=','function routeVector('),
-  part('function routeSteps(','function* routeSearch('),
-  part('function routePick(','function routeRun('),
+  part('const {ROUTE_TIE,ROUTE_EASY}=core;','function routeRun('),
   part('function routeKey(','function routeBundle('),
-  part('function routePct(','function routeLevelTag('),
-  part('function routeSummaryText(','function drawRouteSummary('),
+  part('function routeDamageText(','function drawRouteSummary('),
+  corePart('const routeLevelByType=','\n'),
+  corePart('function routeLevelOf(','\n'),
+  corePart('function routeSteps(','function* routeSearch('),
  ].join('\n')+';({routeBundleGen,routeDrain,routeExcluded,routePick,routeSteps,routeSummaryText,routeDamageText,cache:()=>routeCache})';
  let queue=[];const calls=[];
- const env={dutyKey:'tea',gearJob:'GNB',slotOrder:['武器','手'],labels:{s:'技速',c:'暴擊'},stones:{1:['s',36],2:['c',36]},
+ const env={core,pageCtx:()=>core.context({duty:'tea',job:'GNB'}),pageCtxCache:null,dutyKey:'tea',gearJob:'GNB',slotOrder:['武器','手'],labels:{s:'技速',c:'暴擊'},stones:{1:['s',36],2:['c',36]},
   gcdPlanKey:()=>'plan',replacementTargetGcd:()=>2.42,
   relicRules:g=>g.relic?{mode:'points'}:null,itemRoute:g=>({short:g.src,name:g.src,type:g.type}),
   personalCountMelds:(a=[],b=[])=>a.filter((x,i)=>x!==b[i]).length+Math.max(0,b.length-a.length),routeStoneText:()=>'換 1 顆技速石'};
- env.routeSearch=function*(opts={}){calls.push({opts,excluded:[...f.routeExcluded()]});yield;return queue.shift();};
  const f=runInNewContext(code,env);
+ // Set after the page code ran: its own routeSearch (a call into bis-core.js) is replaced by this scripted one.
+ env.routeSearch=function*(opts={}){calls.push({opts,excluded:[...f.routeExcluded()]});yield;return queue.shift();};
  const route=(score,steps,extra={})=>({reached:true,start:{gcd:2.5,score:100},target:2.42,metrics:{gcd:2.42,score},steps:steps.map(k=>({key:k,k,edit:{melds:[],gear:{}}})),changes:steps.length,maxLevel:0,...extra});
  // Within 0.05% the route with fewer steps wins; past it the higher score wins.
  assert.equal(f.routePick([route(97.36,['a','b']),route(97.32,['a'])]).steps.length,1);
@@ -503,7 +547,7 @@ console.log('Meal menu: stat pairs only, highest-level TW meal per pair, sheet/7
 {
  // Suggested gear rows and change colours: one rule everywhere (faster = better, less damage = worse).
  const part=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i+1);assert.ok(i>=0&&j>i,a);return src.slice(i,j);};
- const env={esc:s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]),labels:{c:'暴擊',h:'直擊',t:'信念',s:'技速',n:'堅韌',p:'信仰'},
+ const env={core,pageCtx:()=>core.context({duty:'tea',job:'GNB'}),esc:s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]),labels:{c:'暴擊',h:'直擊',t:'信念',s:'技速',n:'堅韌',p:'信仰'},
   dutyCap:()=>475,gearIcon:g=>'<i data-icon="'+g.id+'"></i>',stones:{1:['c',36,10],2:['s',36,10]}};
  const h=runInNewContext(part('function routePct(','function routeDamageText(')+';({routePct,routeSigned,deltaHTML,pctSign,suggIlvl,suggGearHTML,suggStoneHTML,routeStoneHTML,gcdChangeHTML,routeDamageHTML})',env);
  assert.equal(h.suggIlvl({il:660}),'i660 → 同步 i475');assert.equal(h.suggIlvl({il:470}),'i470');
