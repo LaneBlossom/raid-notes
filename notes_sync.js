@@ -17,6 +17,8 @@ const canon=x=>!x||typeof x!=='object'?x:Array.isArray(x)?x.map(canon):Object.fr
 const fingerprint=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(canon(x))))),x=>x.toString(16).padStart(2,'0')).join('');
 const note=k=>{
  const c=parse(read(k+'custom')),tpl=read(k+'tpl');
+ // 選了「套用版主的版本」也算一份筆記（還沒改過內容，custom 只有 {v:1}），和側欄、首頁的計數一致
+ if(tpl==='author'&&(!c||c.v===1))return {custom:c||{v:1},tpl};
  if(c?.v!==1||!(['party','rows','press','notes','pos','tags'].some(x=>Object.keys(c[x]||{}).length)||typeof c.strat==='string'))return null;
  return {custom:c,tpl:['blank','author','empty'].includes(tpl)?tpl:null};
 };
