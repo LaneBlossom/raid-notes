@@ -1,106 +1,207 @@
 # 發布計畫：2026-12-19 整合批（草稿）
 
-> **草稿，還沒上線**。整合分支 `work/integration-20261219`，從 12-18 發布紀錄 32a4ace 開出，只在本機。要站主核准才發布。
+> **草稿，還沒上線**。整合分支 `work/integration-20261219`，從 12-18 發布紀錄 32a4ace 開出，只在本機做。發布要站主核准。
+> 這批**有 D1 遷移 017，也要部署 Worker**。順序：D1 017 → Worker → 網站。
 
 ## 範圍
 
 | 合入 | 內容 | 碰到 |
 |---|---|---|
-| `work/shared-ui-css-20261218`（de7e173、676c926） | **共用樣式**：sched／me／bis 三頁內嵌的同一段 49 KB 樣式，和 pool 的 43 KB 樣式，組裝時抽成 `rn-sched.css?v=<內容 hash>`、`rn-pool.css?v=<內容 hash>`（新的 `sched_css.py`，做法同 `timeline_css.py`）。內容對不上就讓組裝失敗；`tools/check.py` 撤掉這段的暫時放寬，改成檢查共用檔和版本號。`bis-check.html` 沒動。<br>**本機 API 規則**：所有前端打 API 的地方（固定團、個人設定、BiS、揪團、頂端使用者選單、我的這週、筆記同步、筆記分享、意見回饋、使用統計）改用同一段判斷。localStorage 有 `raid-notes-api` 就照它；本機網址（localhost、127.x、*.localhost、[::1]、區網、file://）沒設就不連任何後端，畫面顯示「本機預覽未連後端」；其他網址連正式 API。新增 `api/tests/api-root.test.mjs`。me.html 原本在本機的 console 錯誤（Google 設定被 CORS 擋）跟著消失。 | 只有前端；`api/` 只有測試檔 |
-| `work/backup-restore-20261218`（685bde9、054a714） | **從備份檔還原**：新的 `rn-backup.js`／`rn-backup.css`，組裝時產生副本代碼表 `rn-backup-pages.js`。全站入口在首頁「我的筆記」、右下「我的筆記」面板、我的筆記管理頁、時間軸筆記入口的「我的筆記」分頁。選檔後會依檔案裡的副本代碼放回對的副本，並打開那一頁。筆記頁工具列有「⋯ 備份與還原」（下載備份檔、從備份檔還原、換回還原前的筆記）。預設整份取代，取代前自動留一份，可以換回。舊的「編輯 → 分享與備份」那組拿掉，頁面上「分享碼」的字樣也一起改掉，舊備份檔照樣讀得到。<br>**054a714**：從帳號拉下筆記時，這台還沒設定過視角就直接用全隊視角，不再跳「開始前先設定一下」；編輯器的復原鈕改名「↶ 上一步」，和「換回還原前的筆記」分開。 | 只有前端（`rn_ui.py`、`mynotes.py`、`notes_sync.js`、`necron/necronx-redirect.html`） |
+| `work/shared-ui-css-20261218`（de7e173、676c926） | **共用樣式**：sched、me、bis 三頁內嵌的同一段 49 KB 樣式，和 pool 的 43 KB 樣式，組裝時抽成 `rn-sched.css?v=<內容 hash>`、`rn-pool.css?v=<內容 hash>`（新的 `sched_css.py`，做法同 `timeline_css.py`）。內容對不上時組裝失敗；`tools/check.py` 撤掉這段的暫時放寬，改成檢查共用檔和版本號。`bis-check.html` 沒動。<br>**本機 API 規則**：所有前端打 API 的地方都改用同一段判斷。localStorage 有 `raid-notes-api` 就照它連；本機網址沒設就不連任何後端，畫面顯示「本機預覽未連後端」；其他網址連正式 API。新增 `api/tests/api-root.test.mjs`。 | 只有前端 |
+| `work/backup-restore-20261218`（685bde9、054a714） | **從備份檔還原**：新增 `rn-backup.js`、`rn-backup.css`，組裝時產生 `rn-backup-pages.js`。全站有「從備份檔還原」入口，筆記頁有「⋯ 備份與還原」；預設整份取代，可以換回還原前的筆記。舊的「分享與備份」那組拿掉。<br>**054a714**：從帳號拉下筆記時，直接用全隊視角；編輯器的復原鈕改名「↶ 上一步」。 | 只有前端 |
+| `work/share-s1`（82aa3c1、fb48dc3、b7e61cc、bbe33ae、8574e0e） | **多份筆記第 1～4 批**：<br>1. 刪除只剩一個入口，只刪那份筆記確切的鍵。<br>2. 筆記頁在執行時才決定存在哪組鍵（`notebook.py`）。<br>3. 同一個副本可以有多份筆記：工具列「筆記：名稱 ▾」可以切換、新增、複製、改名、刪除。額外的筆記存成 `nb<id>-`，網址是 `?n=<id>`。新檔 `rn-notebook.js`。<br>4. 多份筆記會同步到帳號，帶名稱和所屬副本。上限：有內容的 100 份、每天新增 20 份、總列數 300；碰到上限時筆記留在本機，並說明原因。<br>**分享 S1**：打開有 native 格式的分享連結時，直接在該副本的筆記頁打開，內容先放暫存 `rnshare-`，可以直接改。「另存成我的筆記」會存成一份新的筆記。舊格式分享照舊用唯讀頁。 | **D1 遷移 017**、Worker、`rn_ui.py`（`rn-note-share.js?v=10`、`rn-backup.css?v=2`）、`rn-note-share.js`、`notes_sync.js`、`mynotes.py` |
+| `work/arch-cleanup-20261219`（cbef31e、4182689、cffaa31、2da7c47、e3bd44c） | **圖片網址加內容雜湊**：絕亞（`img/tea/fig`、`img/tea/icons`）和 M8S（`img/m8s/fig`）的圖片網址加 `?v=<sha256 前 8 碼>`（`img_version.py`，組裝的最後一步）。`check.py` 會檢查每個網址都帶版本號，而且和內容相符。<br>**清殘留**：刪掉 23 個時間軸來源頁的 `fxSpawn()`、`themes.json`、`_d.js`；necronx-guide 少了 34 列舊減傷；`build_blank.py` 的暫存檔改放系統暫存資料夾。<br>**停用檔清單**：`tools/build_site.py` 的 `RETIRED` 列出停用的檔案，發布時從 main 刪掉。刪之前會確認沒有任何檔案還在引用，有的話停下來，一個都不刪。目前清單是 `rn-direct-guide.js`、`rn-direct-guide.css`。<br>**`tools/post_release.mjs`**：上線後檢查腳本，期望值從這次的組裝結果算出來。 | 只有前端和組裝工具；`api/` 沒動 |
 
-兩條合併都**沒有衝突**（ebf93e0、1271001）。兩邊共同改到的只有 `notes_sync.js`，改的是不同段落，git 自動合併，結果兩邊的改動都在：`apiRoot()` 判斷，以及從帳號拉下時補設 `setup`。`rn_ui.py` 只有 backup-restore 改；shared-ui-css 改的是 `userchip.py` 等檔，`rn_ui.py` 沒動。已在上線版的 guide-mine（0c13283）兩邊都以它為基底，合併後我的筆記分組、首頁示範連結都還在。
+### 合併與衝突
 
-**沒有後端或 D1 的變更**：`api/worker.js`、`api/*.js`、`api/migrations/`、`schema.sql` 都沒改，`api/` 底下只多了或改了測試檔。這次不用跑 D1 遷移，也不用部署 Worker。
+| 合併 | 結果 |
+|---|---|
+| shared-ui-css（ebf93e0）、backup-restore（1271001） | 沒有衝突。`notes_sync.js` 兩邊改的是不同段落，git 自動合併。 |
+| share-s1（da5fedb） | 沒有文字衝突（`assemble.py`、`notes_sync.js`、`rn-note-share.js` 都自動合併）。<br>share-s1 是從 054a714 開的，backup-restore 那兩個 commit 本來就包含在裡面，不會重複套用。<br>**語意衝突**：新檔 `rn-notebook.js` 自己判斷後端位址，本機一律打 `127.0.0.1:8765`，違反本機 API 規則。1220d64 改用共用的判斷式；本機沒設後端時，打開分享連結會顯示「本機預覽未連後端，讀不到這份分享」。`api-root.test.mjs` 同時加了一條檢查：之後新加的前端檔只要寫死正式 API 網址，測試就失敗。 |
+| arch-cleanup（2beea6e） | **`assemble.py` 有衝突**：兩邊都在組裝的最後加了一步。兩步都保留，先 `sched_css`（抽出 sched／pool 樣式），再 `img_version`（改圖片網址）。`img_version` 只改 HTML 裡的圖片網址，不碰樣式，兩步的順序不影響結果。<br>`tools/check.py` 自動合併：圖片版本號檢查和共用樣式檢查都在。<br>fxSpawn 刪除和樣式共用沒有衝突：組裝後時間軸頁仍然連 `rn-timeline.css?v=ed55fb22`，版本號和內容一致。 |
+| 0761ee6 | 合併後 `note-delete.test.mjs` 失敗。這個測試的模擬頁面網址是 localhost，在本機 API 規則下沒設後端就不會連。改成在測試裡設 `raid-notes-api`，並多測一種情況：這台綁了帳號、本機沒設後端時，不刪除，並說明原因。程式沒改。 |
 
-另外補了一處文件（`docs/release-and-checks.md`）：本機連自己的 wrangler 時，網頁來源要同時加進 `api/worker.js` 的 `ORIGINS` 和 `api/usage-summary.js` 的 `origins`，漏了後者使用統計會回 403。這是回歸時發現的，只影響本機測試設定，程式沒有改。
+guide-mine（0c13283）已經在上線版裡，各分支都以它為基底；合併後，我的筆記依副本分組、首頁的示範連結都還在。
+
+## 後端與 D1 的變更
+
+- **D1 017**（`api/migrations/017_personal_note_meta.sql`）：`personal_notes` 加兩個可為空的欄位 `title`、`page`，另外新增計數表 `note_quota_daily`。只加欄位和新表，不改、不刪既有的資料。
+  - `ALTER TABLE ... ADD COLUMN` **不能重跑**，第二次執行會報欄位已存在。套用前一定要先查過。
+- **Worker**：`api/worker.js` 的個人筆記同步有三個改動：
+  - `nb<id>-` 筆記可以帶名稱和所屬副本。
+  - 上限從「每帳號 80 列」改成：有內容 100 份、每天新增 20 份、總列數 300。
+  - 碰到上限時回應帶錯誤代碼 `notes_quota`、`notes_rate`。
+- 新 Worker 讀寫 `title`、`page`，**一定要先套 017 再部署 Worker**；順序反過來，新 Worker 讀寫個人筆記時會出錯。
 
 ## 相容性（新舊版同時在跑）
 
-- **Worker 不變**，新舊頁面打的 API、帶的欄位都跟 12-18 一樣。
-- **正式站行為不變**：正式網址沒設 `raid-notes-api`，一律連正式 API，跟以前一樣。
-- **本機行為改變（只影響開發）**：以前本機不設定時，揪團、筆記同步、我的這週會自動連 8787，分享、回饋、統計會自動連 8765。現在本機要先設 `raid-notes-api` 才會連。各 session 怎麼設見 `docs/release-and-checks.md`「本機連後端」一節。
+- **D1 017 ＋ 舊 Worker**（套完 017、還沒部署 Worker，或 Worker 回退）：本機 wrangler 實測可用。舊 Worker 在 017 上讀清單、改筆記、讀舊分享都正常；它的 INSERT 有列出欄位名稱，所以新欄位不影響。
+- **新 Worker ＋ 舊頁面**：
+  - 舊頁面只同步頁面前綴的筆記，不帶名稱，照舊可用。
+  - 上限改了：同一個帳號第一次把很多舊筆記推上雲端時，一天超過 20 份會被擋（回 429）。舊頁面只會顯示一般的同步失敗，筆記留在本機，隔天再同步就會補上；新頁面會說明原因。
+- **新頁面 ＋ 舊 Worker**（Worker 回退）：
+  - 舊 Worker 會忽略名稱和所屬副本，多份筆記照樣上得去，但雲端存不到名稱，回到每帳號 80 列的上限。
+  - 新頁面碰到不認得的錯誤時，筆記會留在本機。
+- **前端回退**：
+  - `nb<id>-` 的筆記留在使用者的瀏覽器裡，舊頁面看不到，但也不會刪掉。
+  - 雲端的 `nb` 列也留著，舊頁面不會碰。
+  - 再上新版時就看得到了。
 - **快取**：
-  - 新檔：`rn-sched.css?v=0885716f`、`rn-pool.css?v=214b416c`（版本號就是內容 hash）、`rn-backup.js?v=1`、`rn-backup.css?v=1`、`rn-backup-pages.js?v=1`。
-  - `rn-usage.js?v=5`、`rn-feedback.js?v=4`、`rn-note-share.js?v=9` 的內容有改（API 判斷），但**版本號沒升**。在正式站，新舊兩版算出來的 API 位址一樣，所以讀到舊快取也不會出錯，等快取過期就換新。要不要升版號請站主決定，不升也不影響正式站。
-  - `rn-backup-pages.js` 是組裝時產生的，版本號固定 `v=1`。以後新增或改名副本時，內容會變但版本號不會跟著變，舊快取可能暫時認不出新副本的備份檔。這次是第一次上，沒有舊快取。
-  - `rn_ui.css?v=timeline7`、`rn-timeline.css?v=ed55fb22`、`rn-note-share.css?v=4` 不變。
-- **使用者資料**：還原時會多寫 `<前綴>import-undo`（localStorage）和 `<圖片鍵>-undo`（IndexedDB）當「換回」用；從帳號拉下筆記時可能寫 `<前綴>setup=party`。都是新鍵或原本就有的鍵，舊版頁面不讀 `import-undo`，留著無害。
+  - 新檔：`rn-sched.css?v=0885716f`、`rn-pool.css?v=214b416c`、`rn-backup.js?v=1`、`rn-backup-pages.js?v=1`、`rn-notebook.js?v=1`。
+  - 改版號：`rn-backup.css?v=2`、`rn-note-share.js?v=10`。
+  - 圖片網址：絕亞和 M8S 的圖片都帶 `?v=<內容 hash>`，第一次上線時會重新下載一次。
+  - 內容有改但**版本號沒升**：`rn-usage.js?v=5`、`rn-feedback.js?v=4`，改的是 API 判斷。在正式站，新舊兩版算出來的 API 位址一樣，讀到舊快取也不會出錯；要不要升版號請站主決定。
+  - `rn-backup-pages.js` 是組裝時產生的，版本號固定 `v=1`。之後新增或改名副本時，內容會變但版本號不會跟著變。
+  - 不變：`rn-timeline.css?v=ed55fb22`、`rn_ui.css?v=timeline7`、`rn-note-share.css?v=4`。
+- **本機開發（不影響正式站）**：本機要先設 `raid-notes-api` 才會連後端。設定方法見 `docs/release-and-checks.md`「本機連後端」；網頁來源要同時加進 `worker.js` 的 `ORIGINS` 和 `usage-summary.js` 的 `origins`。
 
-## 發布前已驗（本機，2026-12-18，整合分支）
+## 發布前已驗（本機，2026-12-18，整合分支 0761ee6）
 
-- **`python tools/check.py`**（低優先權執行）：全過。D1 資料表一致、20 項 Node 測試全過（含 `api-root`、`usage-client`、`note-share-native`）、組裝 51 頁、每頁 logo／網站圖示、內嵌圖片放寬 0 頁、重複樣式檢查通過（時間軸頁連 `rn-timeline.css`，固定團系列連 `rn-sched.css`／`rn-pool.css`，版本號都和內容一致）、`img/` 引用都在。
-  - `api/tests/pool.local.mjs` 照例排除（它寫死 8787，要開 wrangler 才能跑）。這次沒有後端變更，沒有另外跑。
-  - repo 裡沒有 check.py 以外的單元測試。
-- **組裝前後對照（和 32a4ace 的組裝比）**：新增 5 個檔（上面列的），沒有刪除；改了 46 頁 HTML 和 `rn-feedback.js`、`rn-note-share.js`、`rn-usage.js`。
+- **`python tools/check.py`**（低優先權）：全過。
+  - D1 資料表一致：`schema.sql` 等於基礎表加 001–017。
+  - 23 項 Node 測試全過，包括 `api-root`、`note-delete`、`notebook`、`personal-notes-multi`、`note-share-native`、`usage-client`。
+  - 組裝 51 頁；共用樣式檢查通過；圖片網址檢查 225 處都帶版本號，而且和內容一致；`img/` 引用的圖檔都在。
+  - `pool.local.mjs` 照例排除（寫死 8787）。
+- **本機 wrangler D1（`wrangler d1 execute --local`，資料放暫存資料夾，沒有碰正式 D1）**：
+  1. 用 baseline 加 001–016 建出和正式站同樣狀態的 D1：`personal_notes` 沒有 `title`／`page`，`note_shares` 有 `native`。
+  2. **12-18 版 Worker** 跑在這份 D1 上，寫入舊資料：註冊帳號、存 `m8s-` 筆記、舊格式分享、帶 native 的分享，4/4。
+  3. 舊 Worker 還在跑的時候套 017：成功，`personal_notes` 多了 `title`、`page`，`note_quota_daily` 建好了。
+  4. **舊 Worker 在 017 上**（模擬 Worker 回退）：讀清單、改筆記、讀舊分享，3/3。
+  5. **新 Worker 在 017 上**，13/13：
+     - 舊列的 `title`／`page` 是 NULL，舊筆記讀得到。
+     - 新增 `nb` 筆記時帶名稱和副本；沒帶副本回 400。
+     - 改名後 rev 變 2、副本不變；用舊版本寫入回 409。
+     - 刪除後留刪除紀錄。
+     - 當天第 21 份回 429 `notes_rate`，訊息是「今天新增的雲端筆記已達 20 份，其餘先存在這台裝置，明天會自動補上同步。」達上限後，改既有的、刪除都照常。
+     - 016 時存的舊格式分享、native 分享都照常讀得到；另一個帳號收藏成功。
+- **瀏覽器回歸**（app 內建瀏覽器，桌機寬度；網站和 Worker 都用低優先權）：
+  - **沒設 `raid-notes-api`**：
+    - sched、me、bis、pool、我的筆記、時間軸筆記入口都沒有任何 API 請求，也沒有失敗的請求。
+    - sched、me、bis 連 `rn-sched.css?v=0885716f`，pool 連 `rn-pool.css?v=214b416c`。sched 和 pool 顯示「本機預覽未連後端」。
+    - 本機打開分享連結，顯示「本機預覽未連後端，讀不到這份分享」。
+  - **圖片**：
+    - tea.html 引用 59 個圖片網址，m8s.html 7 個，全部帶 `?v=`，逐張下載都回 200，也都能解碼。
+    - m8s 有 19 顆「看圖」。
+    - 第一次測時 59 張同時下載，把本機的 `http.server` 塞爆，有 4 張連線被拒。逐張重測都正常，版本號也和檔案內容一致。這是測試伺服器的限制，不是頁面的問題。
+  - **備份還原**：從首頁選 m8s 的備份檔還原，內容寫進 `m8s-`（多份筆記的第一份），畫面上也看得到。
+  - **設成本機 Worker，用另一個帳號**：
+    - **打開分享連結**：`m8s.html?share=<native 分享>` 打開時，內容帶進暫存 `rnshare-`，自己的 `m8s-` 沒有被動到。
+    - **修改**：改隊伍職業，重開同一個連結，修改還在。
+    - **另存**：按「另存成我的筆記」後跳到 `?n=<id>`，提示「已另存成『S0 分享』，原本的筆記沒有變動」，接著自動同步。雲端多出 `nb…-`，名稱是「S0 分享」、副本是 `m8s-`，內容是改過的版本。
+    - **筆記選單**：
+      - 「複製這份」：建出「M8S 筆記 2」並同步。
+      - 「改名…」：改成「QA 改名後」，按 Enter 儲存。
+      - 「刪除這份…」：確認後回到第一份。
+      - 雲端那一列依序是 rev 1 → 2 → 3，最後是刪除紀錄，名稱也有跟著改。
+    - **換裝置**：清掉本機資料、保留帳號後重開 m8s，從帳號拉回「S0 分享」（含名稱），已刪除的那份沒有回來。
+    - **舊格式分享**：在筆記頁打開時，顯示「這份分享是舊格式」，附唯讀版連結；`note-share.html?...&view=1` 照常顯示。
+    - **我的筆記**：管理頁顯示 1 份筆記、「待轉換的收藏（1）」。
+    - pool、sched、me 的請求全部打到本機 Worker，沒有送到正式站。
+- **`node tools/post_release.mjs <組裝輸出> http://127.0.0.1:8963/`**：7/7。這次是對本機網站跑，確認這支腳本對合併後的組裝能用，期望值都從這次的組裝算出來。
 
-  | 頁面 | 32a4ace（bytes，gzip） | 這批 |
-  |---|---|---|
-  | sched | 567,092（164,782） | 517,135（155,540） |
-  | me | 835,375（225,242） | 785,418（216,271） |
-  | bis | 567,019（164,754） | 517,062（155,513） |
-  | pool | 400,816（115,554） | 358,063（107,274） |
-  | rn-sched.css | — | 51,697（10,871） |
-  | rn-pool.css | — | 44,404（9,421） |
-
-  共用樣式的逐字還原比對、四頁桌機／手機的計算後樣式比對，在 shared-ui-css 分支上做過（見那邊的回報），這次合併沒有再改這段。
-- **本機回歸**（網站 `http.server`、本機 Worker 副本 `wrangler dev --local`，都用低優先權；瀏覽器是 app 內建的瀏覽器，桌機寬度）：
-  - **沒設 `raid-notes-api`**：sched、me、bis、pool、m8s、首頁、我的筆記管理頁、時間軸筆記入口都只向本機網站要檔案，唯一的外部請求是 Google 字型，沒有任何 API 請求，console 沒有錯誤。sched 顯示「本機預覽未連後端：目前用示範資料……」，pool 顯示「本機預覽未連後端，不會讀寫正式群組……」。四頁都連到 `rn-sched.css?v=0885716f`／`rn-pool.css?v=214b416c`。
-  - **從備份檔還原（沒連後端）**：在 m8s 先放一則舊筆記，從首頁「從備份檔還原」選一份 m8s 的備份檔，看到「還原到『M8S 版主筆記』」的確認框（列出備份內容和目前內容），按「還原並取代目前筆記」後跳到 m8s，顯示「✓ 已從『m8s-backup.json』還原並存好」，備份裡的筆記出現在對的那一列，不是編輯模式。按「換回還原前的筆記」後回到舊筆記，`import-undo` 清掉。
-  - **我的筆記**：m8s 工具列有「⋯ 備份與還原」；右下面板底部、管理頁標題旁、時間軸筆記入口的「我的筆記」分頁都有「從備份檔還原」。管理頁顯示「1 份筆記・依副本分組」和「接著上次」。編輯器的復原鈕叫「↶ 上一步」。
-  - **設成本機 Worker**：在 me 存個人資料會註冊並拿到同步碼。首頁「筆記同步 → 把舊筆記加入帳號」後顯示「筆記已同步」，m8s 筆記 PUT 到本機 Worker。接著清掉這台 m8s 的所有本機資料（模擬新瀏覽器）再開 m8s：從帳號拉回筆記，`m8s-setup` 自動是 `party`，沒有出現「開始前先設定一下」。sched、bis、pool 的請求（state、pool、raid-status、personal-notes、usage-summary）全部打到本機 Worker，沒有送到正式站。
-  - 測試時看到兩筆不是程式問題的錯誤：本機 Worker 副本一開始只在 `worker.js` 加了網頁來源，所以統計回 403，補上 `usage-summary.js` 之後就是 200（文件已補）；網站伺服器有一次拒絕連線（低優先權的 `http.server`），重整後正常。
-
-## 上線順序：只有網站
+## 上線順序：D1 017 → Worker → 網站
 
 ### 0. 發布前
 1. 站主核准後，把 `work/integration-20261219` push 到 build-src（CI 會再跑一次 check）。
-2. 前端回退點：main `d782828`（12-18 發布）。
-3. Worker 不部署，回退點不用記；目前 active 版本應該還是 `14082aa5-d1a3-4a97-9580-0d795e6b60c7`。
+2. 記下回退點：
+   ```
+   cd api
+   npx wrangler deployments list     # 目前 active 應該是 14082aa5-d1a3-4a97-9580-0d795e6b60c7（12-18 發布）
+   ```
+   前端回退點是 main `d782828`（12-18 發布）。
 
-### 1. D1：不用動
+### 1. D1 遷移 017（要站主核准）
+先確認還沒套過：
+```
+npx wrangler d1 execute raid-notes --remote --command "SELECT name FROM pragma_table_info('personal_notes') WHERE name IN ('title','page') UNION ALL SELECT name FROM sqlite_master WHERE name='note_quota_daily'"
+```
+沒有結果才執行（**不能重跑**，第二次會報欄位已存在）：
+```
+npx wrangler d1 execute raid-notes --remote --file migrations/017_personal_note_meta.sql
+```
+再跑一次上面的查詢，應該回 3 列：`title`、`page`、`note_quota_daily`。這一步不影響目前上線的 Worker 和頁面（本機實測過）。
 
-### 2. Worker：不用部署
+如果只套了一半（例如 `title` 有了、`page` 沒有），**不要重跑整個檔案**，只補缺的那幾句。
 
-### 3. 發布前端（要站主核准）
+### 2. 部署 Worker（要站主核准）
+```
+npx wrangler deploy
+```
+- 先用 `--dry-run` 確認綁定只有 `DB`（raid-notes）和 `DISCORD_CLIENT_ID`，並且 `keep_vars = true`。
+- 部署後到後台確認變數還在。
+
+### 3. 用測試帳號實測正式 Worker（前端還是舊版）
+- [ ] 舊版頁面同步一份個人筆記：照常成功。
+- [ ] 用 API 送一份 `nb<id>-` 筆記，帶 `page` 和 `title`：成功；讀回時名稱和副本都對。改名後 rev +1；用舊 base 寫入回 409。最後送 `payload:null` 刪掉。
+- [ ] `nb` 筆記不帶 `page`：回 400。
+- [ ] 讀一份 12-18 以前的分享（舊格式和 native 各一份）：都照常。
+- [ ] `wrangler tail` 沒有例外或 5xx。
+- 每天 20 份的上限在正式站不另外測（會留下 20 列測試資料），本機已經驗過。
+
+任何一項失敗就跳到「回退」。
+
+### 4. 發布前端（要站主核准）
 ```
 python tools/build_site.py ../raid-notes --release
 ```
+執行時會印出「已刪除停用的舊檔：rn-direct-guide.js、rn-direct-guide.css」。如果印出「停用的檔案還有人引用，沒有刪」，就停下來查。
+
 在 main 的資料夾執行 `git status`，應該看到：
-- 新增：`rn-sched.css`、`rn-pool.css`、`rn-backup.js`、`rn-backup.css`、`rn-backup-pages.js`。
-- 刪除：沒有。
+- 新增：`rn-sched.css`、`rn-pool.css`、`rn-backup.js`、`rn-backup.css`、`rn-backup-pages.js`、`rn-notebook.js`。
+- **刪除（main 上的停用檔）**：`rn-direct-guide.js`、`rn-direct-guide.css`。組裝工具會自動刪掉，並寫進 `build-info.json` 的 `retired`。
+  - `themes.json`、`_d.js` 只在 build-src，組裝從來沒有輸出過；main 上不應該有。如果 `git ls-files themes.json _d.js` 有結果，也一起刪掉（沒有任何頁面讀它們）。
 - 修改：46 頁 HTML、`rn-feedback.js`、`rn-note-share.js`、`rn-usage.js`、`build-info.json`。
 - README 不用改。
 
 commit 訊息最後一行寫 `Source: build-src@<SHA>`，然後 push。
 
-### 4. 上線後驗收（正式站，用測試帳號；網址加 `?qa=1` 避免計入統計）
-- [ ] `build-info.json` 的 commit 等於 build-src 的 SHA，而且 `dirty: false`。
-- [ ] sched、me、bis 載入 `rn-sched.css?v=0885716f`，pool 載入 `rn-pool.css?v=214b416c`，都回 200；四頁桌機、手機版面和上線前一樣，淺色和深色各看一次。
-- [ ] 正式站的 sched、me、pool：API 請求打到 `raid-notes-api.laneblossom-dev.workers.dev`，沒有出現「本機預覽未連後端」。
-- [ ] 測試帳號在 me 存個人資料、在 pool 看群組，正常。
-- [ ] 筆記同步：已登入的瀏覽器改一格筆記後同步成功；另一個沒設定過的瀏覽器登入同一帳號，打開那份筆記時不會跳「開始前先設定一下」。
-- [ ] m8s 工具列「⋯ 備份與還原」：下載備份檔 → 改一格 → 從備份檔還原 → 內容回到備份 → 「換回還原前的筆記」回到改過的樣子。
-- [ ] 首頁「我的筆記」的「從備份檔還原」：選另一個副本的備份檔，會跳到那個副本並顯示還原結果。
-- [ ] 舊的分享碼備份檔（例如 12-18 necronx 說明頁下載的 `NECRONXB1:`）還原得進 `necronx-blank.html`。
-- [ ] 筆記頁沒有「分享碼」字樣；編輯模式的復原鈕叫「↶ 上一步」。
-- [ ] 意見回饋送出一則測試回報，後台看得到（測完處理掉）。
-- [ ] 51 頁沒有失敗請求或主控台錯誤。
+### 5. 上線後驗收（正式站，用測試帳號；網址加 `?qa=1` 避免計入統計）
+- [ ] **先跑腳本**：`node tools/post_release.mjs ../raid-notes`（組裝輸出就是 main 資料夾）。這支腳本會檢查：
+  - `build-info.json` 的 commit 等於這次的來源，而且不是 dirty。
+  - 51 頁沒有失敗請求、例外或主控台錯誤。
+  - 時間軸頁載入 `rn-timeline.css`，版本號和規則數都對。
+  - m8s 的 7 張看圖都載入。
+  - 沒有頁面請求已停用的檔案。
+  - necronx 轉址正常。
+
+  結束碼不是 0 就停下來查。
+- [ ] 這支腳本**不會檢查**共用樣式、備份還原和多份筆記，以下手動看：
+  - [ ] sched、me、bis 載入 `rn-sched.css?v=0885716f`，pool 載入 `rn-pool.css?v=214b416c`，都回 200。四頁桌機、手機版面和上線前一樣（淺色、深色各看一次）。
+  - [ ] 絕亞、M8S 的圖片網址都帶 `?v=`，回 200；直接開 `rn-direct-guide.js` 回 404。
+  - [ ] sched、me、pool 的 API 請求打到 `raid-notes-api.laneblossom-dev.workers.dev`，沒有出現「本機預覽未連後端」。
+  - [ ] m8s 筆記選單：新增一份 → 改名 → 在另一個瀏覽器登入同一個帳號，看得到新名稱 → 刪除後，另一個瀏覽器同步後也消失。
+  - [ ] 分享 S1：分享一份 m8s 筆記，用另一個帳號打開連結，在筆記頁直接看到內容；改一格後重開連結，修改還在；「另存成我的筆記」後原本的筆記不變，新的那份同步上去。
+  - [ ] 12-18 以前的分享連結照常打開；舊格式的顯示唯讀頁。
+  - [ ] 從備份檔還原：首頁入口和筆記頁「⋯ 備份與還原」各走一次，「換回還原前的筆記」正常。
+  - [ ] 意見回饋送出一則測試回報，後台看得到（測完處理掉）。
+  - [ ] 測完把測試帳號的 `nb` 筆記刪掉，分享撤下。
 
 ## 回退
 
 | 狀況 | 做法 | 影響 |
 |---|---|---|
-| 前端有錯 | main 上 `git revert <發布提交>` 後 push（回到 d782828 的內容） | Worker 沒變，不用動。已經寫進使用者瀏覽器的 `import-undo`、`setup=party` 留著無害；舊頁面又會內嵌樣式，不再請求 `rn-sched.css`／`rn-pool.css`／`rn-backup.*` |
+| 前端有錯 | main 上 `git revert <發布提交>` 後 push（回到 d782828 的內容）。revert 會把 `rn-direct-guide.*` 放回來，無害 | 新 Worker 照收舊頁面。使用者瀏覽器裡的 `nb` 筆記和雲端的 `nb` 列都留著，舊頁面看不到也不會刪；再上新版時就看得到。 |
+| Worker 有錯 | `npx wrangler rollback 14082aa5-d1a3-4a97-9580-0d795e6b60c7` | 舊 Worker 在 017 上可以正常運作（本機實測過）。新頁面的多份筆記照樣同步，但雲端存不到名稱，回到每帳號 80 列的上限。 |
+| 兩邊都要退 | 先退前端，再退 Worker | D1 017 **不用退**：只多兩個可為空的欄位和一張計數表，舊 Worker 不讀它們 |
+| D1 017 套用失敗 | 不部署 Worker，停在這一步 | 舊 Worker 和舊頁面不受影響 |
 
-不用退 Worker 和 D1，這批沒有動它們。
+不要對正式 D1 刪除 `title`、`page` 欄位或 `note_quota_daily`：已經有使用者存了名稱，刪掉會遺失，而且舊程式也不需要刪。
+
+## 需要站主決定
+
+- `rn-usage.js`、`rn-feedback.js` 的內容有改，但版本號沒升（見「快取」）。不升也不影響正式站。
 
 ## 沒驗的
 
-- 正式站（這批還沒發布）。
-- 手機寬度、深色主題、鍵盤操作：這次回歸只在桌機寬度看。共用樣式的手機計算後樣式比對在 shared-ui-css 分支做過；backup-restore 的手機版（選單從底部滑出）看 notes 那邊的驗收。
-- 筆記頁裡「⋯ 備份與還原 → 下載備份檔」實際下載，以及從筆記頁選單直接還原（這次走的是首頁入口）；含圖片的備份檔。
-- 意見回饋實際送出，以及筆記分享在沒連後端時的提示，只有單元測試涵蓋。
-- Google 登入（本機沒有設定）。
-- `pool.local.mjs`（寫死 8787，這次沒有後端變更，沒跑）。
+- 正式 D1、正式 Worker、正式站（這批還沒發布）。
+- **手機寬度、深色主題、鍵盤操作**：這次回歸只在桌機寬度看。share-s1 在手機 375 寬實際點過一輪（見 notes 的交接）；共用樣式的手機計算後樣式在 shared-ui-css 分支比對過。
+- **分享相關**：
+  - 修改分享內容是用頁面自己的存檔函式改隊伍職業，沒有在編輯器裡逐格點。
+  - 「結束編輯時提醒另存」沒點；含圖片的分享另存也沒測。
+- **多份筆記**：
+  - 「＋ 新增一份」沒有直接點，測的是「複製這份」，兩者走同一條建立和同步的路徑。
+  - 每天 20 份、總數 100 份的上限，只用 API 和單元測試驗過，沒在畫面上碰到過。
+- 筆記頁選單的「下載備份檔」實際下載；含圖片的備份檔。
+- 意見回饋實際送出；Google 登入（本機沒有設定）。
+- `pool.local.mjs`（寫死 8787，這次只有個人筆記和分享的後端變更，沒跑）。
 - 真機和 Safari。
