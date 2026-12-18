@@ -473,7 +473,9 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
   <section id="teamList" hidden>
     <div class="mywk" data-mywk></div>
     <div class="tlh"><h2><i class="ic ic-users"></i> 我的團隊</h2><span class="sp"></span><button type="button" id="tlJoin"><i class="ic ic-link"></i> 用加入碼加入</button><button type="button" class="pri" id="tlMake"><i class="ic ic-plus"></i> 建立新團隊</button></div>
-    <div id="tlFirst" class="card team-first" hidden><h3>還沒有固定團</h3><p>收到邀請就用加入碼加入，或開啟邀請連結選職位。</p><a href="me.html#login">有同步碼？找回原本的團隊</a></div>
+    <div id="tlFirst" class="card team-first" hidden><h3>還沒有固定團</h3>
+      <ol class="rn-first-steps"><li>團長按「建立新團隊」，把邀請連結貼到團的群組。</li><li>隊員開邀請連結（或輸入加入碼），選自己的職位。</li><li>每人填一次每週能打的時間，這裡就會列出全員都能打的時段。</li></ol>
+      <div class="rn-first-acts"><a class="btnlink" href="sched.html?demo#t=t-necron">先看示範團（假資料）</a><a href="me.html#login">有同步碼？找回原本的團隊</a></div></div>
     <div class="tlg" id="tlGrid"></div>
   </section>
   <a class="backl" id="backList" href="#" hidden>← 我的團隊</a>
@@ -614,6 +616,7 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
     <div class="card">
       <h2><i class="ic ic-user"></i> 個人資料 <span class="hint" id="pSaved" style="margin-left:auto"></span></h2>
       <p class="hint">填一次就好，改完按下面的「儲存」。加入新團時會自動帶入，還是可以在加入時改。</p>
+      <p class="backhint" id="backHint" hidden role="status"></p>
       <div class="row"><label>遊戲 ID</label><input type="text" id="pIgn" placeholder="角色名稱"></div>
       <div class="row"><label>伺服器</label><select id="pReg" aria-label="地區"></select><select id="pDc" aria-label="資料中心" hidden></select><select id="pWld" aria-label="伺服器" hidden></select><input type="text" id="pWorld" placeholder="伺服器名稱" hidden maxlength="30"><span class="hint" id="pWorldHint" role="status" hidden>再選伺服器才會存下來（只選地區不會記錄）</span></div>
       <div class="row"><label>主職</label><select id="pMain"></select></div>
@@ -880,7 +883,8 @@ if(CLOUD&&!db.users[db.me.id]) db.users[db.me.id]={weekly:Object.fromEntries([0,
 function toast(msg,ok){let t=document.getElementById('scToast');if(!t){t=document.createElement('div');t.id='scToast';t.className='sctoast';document.body.appendChild(t)}
   t.textContent=msg;t.dataset.ok=ok?'1':'';t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),ok?1800:4500)}
 async function api(m,p,body,anon){
-  const r=await fetch(API+p,{method:m,headers:{'Content-Type':'application/json',...(!anon&&db.me.code?{Authorization:'Bearer '+db.me.code}:{})},body:body==null?undefined:JSON.stringify(body)});
+  let r;try{r=await fetch(API+p,{method:m,headers:{'Content-Type':'application/json',...(!anon&&db.me.code?{Authorization:'Bearer '+db.me.code}:{})},body:body==null?undefined:JSON.stringify(body)})}
+  catch{throw Object.assign(new Error('連不上伺服器，請確認網路後再試'),{status:0,offline:true})}
   const j=await r.json().catch(()=>({}));
   if(!r.ok){const e=new Error(j.error||('連線失敗 '+r.status));e.status=r.status;throw e}
   return j;
@@ -917,7 +921,7 @@ async function sync(){
     if(teamClash){syncing=false;await loadState(true);const now=db.teams[teamClash.id]?.name;
       toast(now&&now!==teamClash.name&&teamClash.name!==teamClash.was?'別人剛把團名改成「'+now+'」，你改的「'+teamClash.name+'」沒有存；要改請再改一次':'別人剛改過這團的設定，已重新載入；請再改一次');return}
     snap=JSON.stringify(cur); setStatus('ok');
-  }catch(e){setStatus('err',e.message); if(e.status===401){toast('同步碼失效了，請重新登入');} else {toast('沒存到雲端：'+e.message+'（等一下會再試）'); syncT=setTimeout(sync,15000)}}
+  }catch(e){setStatus('err',e.message); if(e.status===401){toast('同步碼失效了，請重新登入');} else {toast(e.offline?'沒存到雲端：連不上伺服器，網路恢復後會自動再存':'沒存到雲端：'+e.message+'（等一下會再試）'); syncT=setTimeout(sync,15000)}}
   finally{syncing=false}
 }
 /* 排程版本衝突：別人先改了這團的場次。重新載入後，別人沒動到的日子直接套用自己的變更；
@@ -2002,7 +2006,8 @@ function boardPayload(){
 async function dcPost(body,editId){
   const u=dcOf().url; if(!u) throw new Error('還沒設定 Webhook');
   const base=u.replace(/\?.*$/,'');
-  const res=await fetch(editId?`${base}/messages/${editId}`:`${base}?wait=true`,{method:editId?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  let res;try{res=await fetch(editId?`${base}/messages/${editId}`:`${base}?wait=true`,{method:editId?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}
+  catch{throw new Error('連不上 Discord，請確認網路後再試')}
   if(!res.ok) throw new Error('Discord 回應 '+res.status);
   return res.json();
 }
@@ -2143,7 +2148,19 @@ $('#pMain').addEventListener('change',e=>{const p=PD();p.main=e.target.value;p.a
 $('#pAlts').addEventListener('change',e=>{const j=e.target.dataset.alt;if(!j)return;const p=PD();p.alts=e.target.checked?[...new Set([...p.alts,j])]:p.alts.filter(x=>x!==j);profDirty()});
 document.addEventListener('click',e=>{const b=e.target.closest('#pTitle [data-ttl]');if(!b)return;const d=PD();if(!b.dataset.ttl){d.titles=[];d.title=''}else{const r=RNT.toggle(RNT.idsOf(d),b.dataset.ttl);if(r.full){toast('最多掛 '+RNT.MAX+' 個，先取消一個');return}d.titles=r.ids;d.title=r.ids[0]||''}profDirty();renderMe()});
 $('#pTp').addEventListener('change',e=>{PD().tp=e.target.value;profDirty();renderMe()});
-$('#pSave').addEventListener('click',()=>{if(!pDraft)return;Object.assign(prof(),pDraft);pDraft=null;$('#pSaveBar').hidden=true;profSaved();renderMe();toast('✓ 個人資料已儲存',true)});
+$('#pSave').addEventListener('click',()=>{if(!pDraft)return;Object.assign(prof(),pDraft);pDraft=null;$('#pSaveBar').hidden=true;profSaved();renderMe();toast('✓ 個人資料已儲存',true);goBackWhenReady()});
+/* 從揪團「建立新群組」帶過來（me.html?back=pool）：填好遊戲 ID 和主職、存到伺服器後自動回去開建立視窗 */
+const BACK=PAGE==='me'?({pool:{href:'pool.html#create',name:'揪團'}})[new URLSearchParams(location.search).get('back')]||null:null;
+function backHint(msg){const el=$('#backHint');if(!el||!BACK)return;el.hidden=false;el.innerHTML=esc(msg)+' <a href="'+BACK.href.replace(/#.*$/,'')+'">不填了，回'+BACK.name+'</a>'}
+if(BACK)backHint('填好遊戲 ID 和主職、按「儲存」後，會自動回到'+BACK.name+'建立群組。');
+function goBackWhenReady(){
+  if(!BACK)return;const p=prof();
+  if(!p.ign||!p.main){const m='還差'+(!p.ign&&!p.main?'遊戲 ID 和主職':!p.ign?'遊戲 ID':'主職')+'，填好再按「儲存」就會回到'+BACK.name+'。';backHint(m);toast(m);return}
+  backHint('存好了，正在回到'+BACK.name+'…');
+  const until=Date.now()+15000;
+  (function wait(){if(db.me.code&&!syncing&&!syncT){location.href=BACK.href;return}
+    if(Date.now()>until){backHint('還沒存到伺服器，請確認網路後再按一次「儲存」。');toast('還沒存到伺服器，請確認網路後再按一次「儲存」');return}setTimeout(wait,300)})();
+}
 $('#pCancel').addEventListener('click',()=>{pDraft=null;worldUI.st=null;$('#pSaveBar').hidden=true;renderMe()});
 addEventListener('beforeunload',e=>{if(pDraft){e.preventDefault();e.returnValue=''}});
 $('#pTeams').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(b)openJoin(b.dataset.edit,false)});

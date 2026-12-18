@@ -479,7 +479,10 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
     <details id="outRecent" hidden><summary>最近結束</summary><div id="outDone"></div></details>
   </section>
   <div class="glh"><h2>我的揪團群組</h2><span class="sp"></span><button type="button" id="glJoin"><i class="ic ic-link"></i> 用加入碼加入</button><button type="button" class="pri" id="glMake"><i class="ic ic-plus"></i> 建立新群組</button></div>
-  <p id="poolFirstStart" class="hint" hidden>有朋友邀請？用邀請連結或加入碼進群組。想自己找人一起打，就建立新群組。</p>
+  <div id="poolFirst" class="card pool-first" hidden><h3>還沒有揪團群組</h3>
+    <ol class="rn-first-steps"><li>建立群組，把邀請連結貼到 Discord 或 LINE 群。</li><li>朋友開連結加入，各自填能打的時段。</li><li>要打的時候開一場，這裡會列出誰能來、哪個時段湊得滿。</li></ol>
+    <p id="poolNeedProfile" class="pool-need" hidden tabindex="-1">建立群組前，要先到個人設定填<b>遊戲 ID</b> 和<b>主職</b>（大約 1 分鐘）。有邀請連結或加入碼的話，不用先填也能直接加入。</p>
+    <div class="rn-first-acts"><a class="btnlink pri" id="poolNeedGo" hidden href="me.html?back=pool">去填個人設定（填完會回到這裡）</a><a class="btnlink" href="pool.html?demo#g=g1">先看示範群組（假資料）</a></div></div>
   <div class="glg" id="glGrid"></div>
 </section>
 <div class="pv" id="poolNotice" hidden aria-live="polite"></div>
@@ -771,7 +774,8 @@ async function poolRequest(method,path,body,token=''){
   const root=new URL(POOL_API);
   if(root.origin!=='https://raid-notes-api.laneblossom-dev.workers.dev'&&
       !(['localhost','127.0.0.1'].includes(root.hostname)&&['localhost','127.0.0.1'].includes(location.hostname)))throw new Error('無法使用這個後端網址');
-  const r=await fetch(root.origin+path,{method,cache:'no-store',headers:{...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+  let r;try{r=await fetch(root.origin+path,{method,cache:'no-store',headers:{...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)})}
+  catch{throw Object.assign(new Error('連不上伺服器，請確認網路後再試'),{status:0,offline:true})}
   let data;try{data=await r.json()}catch{throw new Error('無法連上揪團資料，請稍後再試')}
   if(!r.ok){const e=new Error(data.error||'揪團資料更新失敗');e.status=r.status;throw e}
   return data;
@@ -799,8 +803,7 @@ async function refreshPool(){
     render();return;
   }
   if(!code()){
-    $('#poolNotice').hidden=false;
-    $('#poolNotice').innerHTML='有邀請連結或加入碼，可以直接加入群組。要建立自己的群組，請先完成<a href="me.html">個人設定</a>。';
+    $('#poolNotice').hidden=true;  // 要先填什麼、能不能直接加入，空狀態卡裡已經寫了
     render();return;
   }
   const authCode=code();
@@ -813,6 +816,8 @@ async function refreshPool(){
     if(hashGroup&&db.cur===hashGroup)listMode=false;
     if(!editing&&!document.querySelector('dialog[open]'))render();
     if(setupGroup&&db.cur===setupGroup){history.replaceState(null,'','#g='+db.cur);openMyPoolPrefs(true)}
+    // 從個人設定填完回來（pool.html#create）：直接打開建立群組
+    if(location.hash==='#create'){history.replaceState(null,'',location.pathname+location.search);groupPrompt('create')}
     $('#poolNotice').hidden=true;
   }catch(e){
     $('#poolNotice').hidden=false;$('#poolNotice').textContent=e.message;
@@ -974,11 +979,17 @@ $('#poolInviteForm').addEventListener('submit',async e=>{
     if(result&& !$('#poolInviteDlg').open)await refreshPool();
   }
 });
+function showNeedProfile(){
+  listMode=true;render();
+  const n=$('#poolNeedProfile');$('#poolFirst').hidden=n.hidden=$('#poolNeedGo').hidden=false;
+  n.classList.remove('flash');void n.offsetWidth;n.classList.add('flash');
+  n.scrollIntoView({block:'center',behavior:'smooth'});n.focus({preventScroll:true});
+}
 let groupMode='join';
 function groupPrompt(mode,val='',trigger=null){
   if(DEMO){toast('試用版不會建立正式群組');return}
   if(mode==='join'){openPoolInvite(val||inviteFromHash(),trigger);return}
-  if(!code()){location.href='me.html';return}  // 未設定時直接帶去個人設定，不在畫面底部跳錯誤
+  if(!code()){showNeedProfile();return}  // 還沒填個人設定：在原處說明要填什麼，不直接換頁
   if(pending)return;
   groupMode=mode;const create=mode==='create';
   $('#groupTitle').textContent=create?'建立新群組':'用加入碼加入';
@@ -1239,7 +1250,8 @@ function renderOutings(){
 function renderList(){
   renderOutings();
   const first=!Object.values(db.groups).some(g=>g.members.includes(db.me));
-  $('#poolFirstStart').hidden=!first||!code();  // 未登入時上方已有同義提示，不重複
+  $('#poolFirst').hidden=!first||!!code()&&!loaded;  // 有登入但還沒讀到群組（例如斷網）時，不能說「還沒有群組」
+  $('#poolNeedProfile').hidden=$('#poolNeedGo').hidden=!!code();
   $('#myProgressOpen').hidden=first;
   $('.my-outings').hidden=first;
   $('#glJoin').classList.toggle('pri',first);

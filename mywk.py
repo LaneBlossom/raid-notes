@@ -139,8 +139,15 @@ function events(ws,home=false){const out={},put=(date,e)=>{(out[date]=out[date]|
         for(let i=0;i<7;i++){const d=iso(addD(ws,i));if(st.k==='busy'||d<=st.until&&(st.k!=='today'||d===st.until))(out['_n'+d]=out['_n'+d]||[]).push(lab+'（'+g.name+'）')}}})}
   return out}
 let shown=null;
+// 有加入任何固定團或揪團群組，「我的這週」才有東西可看
+function joinedAny(){
+  const T=teamData(),P=poolData();
+  return !!(T?.me?.id&&Object.values(T.teams||{}).some(t=>(t.members||[]).some(m=>m.uid===T.me.id))||
+    P&&Object.values(P.groups||{}).some(g=>(g.members||[]).includes(P.me)));
+}
 function render(el){
   const home=el.hasAttribute('data-home-week'),code=signedCode();
+  if(!home){const show=joinedAny();el.hidden=!show;if(!show){el.innerHTML='';return}}
   if(home&&!demo){
     if(!code){el.innerHTML='<p>在<a href="me.html#login">個人設定</a>登入後，就能看到你的團練和揪團場次。</p>';return}
     if(feedKey!==code||!lastFeed){
