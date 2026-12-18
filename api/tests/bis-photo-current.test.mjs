@@ -442,7 +442,7 @@ console.log('Meals: source meal reproduces TEA GNB 2.40 (gear-only 2.42); floor,
  assert.match(body,/setMetrics\(\{s:n\}\)\.gcd/);
  // GCD per speed total through setMetrics; the score through routeScorer, whose default meal is the chosen one
  // (routeScorer equals setMetrics(...,{only:'score'}): see bis-route-sync-melds.test.mjs).
- assert.match(body,/actualGcd=setMetrics\(\{s:sp\}\)\.gcd/);
+ assert.match(body,/atSpeed===undefined\)\{const g=setMetrics\(\{s:sp\}\)\.gcd;/);
  assert.match(body,/scoreOf=routeScorer\(\)/);
  assert.match(extractCore('routeScorer','makeScorer'),/function routeScorer\(job=gearJob,meal=activeCruiserMeal\(\)\)/);
  assert.doesNotMatch(body,/teaGcd\([^)]*,\s*null\)|teaHitIndex\([^)]*,\s*null\)/);
