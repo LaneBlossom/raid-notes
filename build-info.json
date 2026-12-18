@@ -2,12 +2,16 @@
   "format": 1,
   "source": {
     "repo": "LaneBlossom/raid-notes",
-    "commit": "f4b216b0debce2430b825f093df18fd22c0b826b",
-    "branch": "work/integration-20261218",
+    "commit": "17761762090c8c953eeffa66713a79b91407485b",
+    "branch": "HEAD",
     "dirty": false,
     "changed_files": 0
   },
   "release": true,
-  "built_at": "2026-12-17T17:07:52Z",
-  "builder": "tools/build_site.py"
+  "built_at": "2026-12-18T02:53:45Z",
+  "builder": "tools/build_site.py",
+  "retired": [
+    "rn-direct-guide.js",
+    "rn-direct-guide.css"
+  ]
 }

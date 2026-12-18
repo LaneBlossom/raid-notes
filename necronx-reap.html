@@ -80,69 +80,7 @@ html.mini .bar{display:flex;gap:6px;margin-top:6px}
 html.mini .bar .sm{flex:1}
 .bar{display:none}
 </style>
-<style>.gn-logo i,.logo>i{width:48px!important;height:34px!important;transform:none!important;border:0!important;border-radius:0!important;background:url(img/brand/rn-logo.png) center/contain no-repeat!important;box-shadow:none!important;filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}.gn-logo i::before,.gn-logo i::after,.logo>i::before,.logo>i::after{display:none!important}.gn-logo,.logo{gap:8px!important}html:not([data-theme="dark"]) .gn-logo i,html:not([data-theme="dark"]) .logo>i{filter:drop-shadow(0 0 .6px rgba(91,33,182,.95)) drop-shadow(0 0 .4px rgba(91,33,182,.7)) drop-shadow(0 1px 2px rgba(76,29,149,.3))}@media (prefers-color-scheme:dark){html:not([data-theme]) .gn-logo i,html:not([data-theme]) .logo>i{filter:drop-shadow(0 2px 6px rgba(91,33,182,.35))}}</style><style>/* Match the homepage navigation across all pages. */
-header.gn > .gn-in,.bar > .bari{box-sizing:border-box;max-width:1280px;height:var(--rn-nav-height,64px);gap:var(--rn-nav-gap,18px);padding-inline-start:clamp(14px,3vw,36px);align-items:center}
-header.gn > .gn-in{padding-inline-end:clamp(14px,3vw,36px)}
-.bar > .bari{padding-inline-end:150px}
-header.gn .gn-logo,.bar .bari .logo{font-family:Orbitron,system-ui,sans-serif;font-weight:800;letter-spacing:.18em;font-size:1rem}
-html[data-skin="pixel"] :is(header.gn .gn-logo,.bar .bari .logo){font-family:"Press Start 2P",monospace;font-size:.72rem;letter-spacing:.06em;padding-right:0;margin-right:0;border:0}
-html[data-skin="crystal"] :is(header.gn .gn-logo,.bar .bari .logo){font-family:Cinzel,"Noto Serif TC",serif;letter-spacing:.14em}
-header.gn .gn-nav,.bar .bari .nav{gap:4px;height:100%}
-:is(header.gn .gn-nav,.bar .bari .nav)>li{display:flex;align-items:center;height:100%}
-:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb){position:relative;display:flex;align-items:center;gap:8px;box-sizing:border-box;height:100%;padding:0 14px;border:0;border-radius:0;background:none;color:var(--fg);box-shadow:none;white-space:nowrap}
-:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb) :is(.gn-nzh,.nzh){font-size:var(--rn-nav-label,16px);font-weight:800;color:inherit}
-:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb) :is(.gn-nen,.nen){font-family:Orbitron,system-ui,sans-serif;font-size:var(--rn-nav-caption,10px);letter-spacing:.2em;color:var(--muted)}
-:is(header.gn .gn-nav,.bar .bari .nav)>[data-cat="team"]{--c:#d89222}
-:is(header.gn .gn-nav,.bar .bari .nav)>[data-cat="pool"]{--c:var(--accent,var(--cy,#009bbd))}
-:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb,.rn-timeline-tabs button)::after{content:"";position:absolute;left:14px;right:14px;bottom:0;height:2px;border-radius:0;background:var(--c,var(--accent,#20a4d8));box-shadow:0 0 10px color-mix(in srgb,var(--c,var(--accent,#20a4d8)) 70%,transparent);transform:scaleX(0);transform-origin:left;transition:transform .24s ease-out;animation:none}
-:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb):is(:hover,:focus-visible,[aria-current="page"]),:is(header.gn .gn-ni.gn-open .gn-nb,.bar .bari .ni.open .nb){background:none;color:var(--fg);box-shadow:none}
-:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb):is(:hover,:focus-visible,[aria-current="page"])::after,:is(header.gn .gn-ni.gn-open .gn-nb,.bar .bari .ni.open .nb)::after,header.gn .gn-ni:has(a[aria-current="page"]) > .gn-nb::after,.rn-timeline-tabs button:is(:hover,:focus-visible,[aria-selected="true"])::after{transform:scaleX(1)}
-:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb,.rn-timeline-tabs button):focus-visible{outline:2px solid var(--accent,#20a4d8);outline-offset:-4px}
-.gn-dteam[aria-current="page"]{color:var(--fg);background:transparent;box-shadow:none;border-inline-start:3px solid var(--accent)}
-.gn-dteam[aria-current="page"]::after{content:none}
-@media(max-width:1400px){
-  :is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb) :is(.gn-nen,.nen){display:none}
-  :is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb){padding-inline:9px}
-  :is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb)::after{left:9px;right:9px}
-}
-@media(max-width:860px){header.gn > .gn-in,.bar > .bari{height:var(--rn-nav-height,64px);padding-inline-end:130px}}
-@media(prefers-reduced-motion:reduce){:is(header.gn .gn-nav .gn-nb,.bar .bari .nav .nb,.rn-timeline-tabs button)::after{transition:none}}
-
-/* Keep account, theme and mobile navigation in the same flex layout. */
-html :is(header.gn > .gn-in,.bar > .bari).rn-dock-ready{
-  padding-inline-end:clamp(10px,2vw,28px);
-}
-.rn-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-inline-start:auto;min-width:0}
-.rn-header-actions .rnu{min-width:0;margin:0;flex:0 1 auto}
-.rn-header-actions .rnu-b{max-width:min(185px,100%);min-width:36px}
-.rn-header-actions .rn-thm{position:relative;top:auto!important;right:auto!important;flex:none}
-.rn-header-actions .rn-thm>button{min-height:36px;white-space:nowrap;padding-inline:8px;justify-content:center}
-.rn-header-actions :is(.gn-burger,.burger){margin:0;flex:none}
-@media(max-width:1400px){
- .rn-header-actions .rnu-nm{display:none}
- .rn-header-actions .rnu-b{padding-inline:4px}
-}
-@media(max-width:1240px){
- .rn-dock-ready > :is(.gn-nav,.nav){display:none}
- .rn-header-actions :is(.gn-burger,.burger){display:grid}
-}
-@media(max-width:420px){
- html :is(header.gn > .gn-in,.bar > .bari).rn-dock-ready{gap:6px;padding-inline:8px}
- .rn-header-actions{gap:5px}
- .rn-dock-ready > :is(.gn-logo,.logo){display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- .rn-dock-ready > :is(.gn-logo,.logo) > i{display:inline-block;margin-inline-end:7px;vertical-align:middle}
- .rn-header-actions .rn-thm>button{padding-inline:5px;gap:3px}
-}
-
-
-/* Reserve real space for both right-side controls, even with a long character name. */
-html :is(header.gn > .gn-in,.bar > .bari).rn-dock-ready{max-width:1560px}
-.rn-header-actions{flex:0 0 auto}
-.rn-header-actions .rnu{flex:none;max-width:162px}
-@media(max-width:1500px){
- .rn-dock-ready :is(.gn-nen,.nen){display:none}
-}
-</style><link rel="stylesheet" href="rn_ui.css?v=timeline7"><script src="rn-usage.js?v=5" defer></script></head>
+<link rel="stylesheet" href="rn-topbar.css?v=f192ec3e"><link rel="stylesheet" href="rn_ui.css?v=cb003514"><script src="rn-usage.js?v=56122ce2" defer></script></head>
 <body>
 <h1 class="rn-ui-title">青藍連魂記錄器 <small>極永恆黑暗 P2</small></h1>
 
