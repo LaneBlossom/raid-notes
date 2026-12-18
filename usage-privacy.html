@@ -10,7 +10,9 @@
  .rn-up-toggle button:hover{background:var(--rn-tab-hover)}
  .rn-up-toggle p{margin:0;color:var(--muted,var(--rn-muted))}
  .rn-up details{border-top:1px solid var(--rn-border,var(--line));padding-top:10px}
- .rn-up summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}
+ .rn-up summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;list-style:none}
+ .rn-up summary::-webkit-details-marker{display:none}
+ .rn-up summary::before{content:"▸";display:inline-block;transition:transform var(--rn-dur-fast,100ms)}.rn-up details[open]>summary::before{transform:rotate(90deg)}
  .rn-up details p{margin:0 0 12px;color:var(--rn-text,var(--fg))}
  .rn-up :focus-visible{outline:2px solid var(--rn-focus,var(--accent));outline-offset:3px}
 </style>
