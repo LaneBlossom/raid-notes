@@ -450,3 +450,5 @@ html:root body .wrap:has(.panel .jump) :is(h1,h2,h3,.blk>.bh .bt){font-family:va
 /* 揪團狀態「有空」、我的這週「待確認」小標籤：白字配 #0d9488／#d97706 只有 3.7／3.2，底色調深到 5 以上（顏色寫在頁面程式的 inline style，這裡只蓋顏色） */
 html:root body :is(.pl .st3,.mywk .tg2)[style*="#0d9488"]{background:#0f766e!important}
 html:root body :is(.pl .st3,.mywk .tg2)[style*="#d97706"]{background:#b45309!important}
+/* 功能導覽（guides.html，body.rng-page）接上全站頂欄後，標題仍是 rn-guides.css 的 system-ui；改用全站共用標題字型 */
+html:root body.rng-page main :is(h1,h2,h3){font-family:var(--rn-font-title)}
