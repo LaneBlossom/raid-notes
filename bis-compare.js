@@ -250,7 +250,7 @@ let duty=DUTY_KEYS.includes(askD)?askD:DUTY_KEYS.includes(last.d)?last.d:'cruise
 const readMeal=(d,j)=>{const v=store.get('meal.'+d+'.'+j)||'',off=store.get('foodOff.'+d+'.'+j);return {pick:v==='none'?'':String(v),on:v==='none'?false:off!==true}};
 let {pick:mealPick,on:foodOn}=readMeal(duty,job);
 let shownSel=null;  // the slot whose sheet was last drawn on a phone (scroll its row into sight only when it changes)
-let S={L:null,R:null},hist=[],sel=null,only=true,side=0,extOn=false,mini=false,full=false,OPEN=null,menu=null,autoMini=false;
+let S={L:null,R:null},hist=[],sel=null,only=true,side=0,extOn=false,OPEN=null,menu=null;
 let setMenu=null;     // 'L' | 'R': the 這套 ▾ menu (actions on the set on that side) is open
 let cleared=null;     // {sd, side, name}: the set 清空這一邊 just took off that side, for 復原 right there
 let picker=null;      // {sd:'L'|'R', k, q}: gear list open for one slot of one side
@@ -458,11 +458,10 @@ function summary(mob){
  const headTip=UI.withTip('差距',{h:'左比右（目標）',lines:[{t:'細線從中線往兩邊長；單擊傷害、出手速度刻度 ±'+KEY_PCT+'%，GCD ±'+KEY_GCD+' 秒，目標在一半'},{dir:'up',t:'往右：比目標好'},{dir:'down',t:'往左：比目標差'}]},{cls:'bui-num'});
  const tog=(A||B)?'<div class="tog"><button type="button" class="rn-ui-button rn-ui-secondary exttog" data-act="ext" aria-expanded="'+extOn+'"><span class="chev" aria-hidden="true">'+(extOn?'▴':'▾')+'</span>'+(extOn?'收起暴擊、直擊與面板值':'展開暴擊、直擊與面板值')+'</button>'+
   '</div>':'';
- // Phones: this summary stays pinned at the top while the list scrolls. 縮成一行 shrinks the pinned part to the one
- // summary line (opening a slot does it by itself) — a different thing from 展開暴擊…, so it sits in its own title row.
- const small=(mini||autoMini)&&mob;
- const pin=mob&&(A||B)?'<div class="sumhead"><span>比較摘要<small>・固定在上方</small></span><button type="button" class="lnk sm" data-act="mini" aria-expanded="'+!small+'">'+(small?'展開摘要 ▾':'縮成一行 ▴')+'</button></div>':'';
- return '<div class="sum'+(extOn?'':' ext-off')+(small?' mini':'')+'">'+pin+'<table><colgroup><col class="cn"><col><col class="cd"><col></colgroup><thead><tr><th class="nm" scope="col">項目</th><th class="l" scope="col">左</th><th class="dd" scope="col">'+(b?headTip:'差距')+'</th><th class="r" scope="col">'+(b?'右（目標）':'右')+'</th></tr></thead><tbody>'+body+'</tbody></table><div class="line">'+line+'</div>'+tog+'</div>';
+ // Phones: the table (and 展開暴擊…) scrolls with the page; only this one line is pinned (mob==='line'), with the
+ // 左／右 switcher and the side's actions, so the pinned part stays small however much is expanded.
+ if(mob==='line')return (A||B)?'<div class="sum mline"><div class="line">'+line+'</div></div>':'';
+ return '<div class="sum'+(extOn?'':' ext-off')+'"><table><colgroup><col class="cn"><col><col class="cd"><col></colgroup><thead><tr><th class="nm" scope="col">項目</th><th class="l" scope="col">左</th><th class="dd" scope="col">'+(b?headTip:'差距')+'</th><th class="r" scope="col">'+(b?'右（目標）':'右')+'</th></tr></thead><tbody>'+body+'</tbody></table><div class="line">'+line+'</div>'+tog+'</div>';
 }
 
 // ---- heads: 換來源 ▾ (ways to get a set), 這套 ▾ (things to do with the set on that side), 清空這一邊 (trash icon)
@@ -839,7 +838,8 @@ function mtools(){const sd=side===0?'L':'R',t=S[sd]?headTools(sd):'',msg=applied
  return t||msg?'<div class="mtools" role="group" aria-label="'+SIDE_NAME[sd]+'邊這套的動作"><span class="mlab">'+SIDE_NAME[sd]+'邊</span>'+t+msg+'</div>':''}
 function drawMobile(){
  const c=ctx(),both=S.L&&S.R,ds=diffs(),nm=sd=>S[sd]?esc(S[sd].name):'還空著・選來源或設目標';
- $('mtop').innerHTML=summary(true)+'<div class="sw" role="group" aria-label="切換看哪一邊"><button type="button" data-side="0" aria-label="看左邊：'+nm('L')+(side===0?'（目前在看）':'')+'" aria-pressed="'+(side===0)+'"><b>左</b><span>'+nm('L')+'</span></button>'+
+ $('msum').innerHTML=summary(true);
+ $('mtop').innerHTML=summary('line')+'<div class="sw" role="group" aria-label="切換看哪一邊"><button type="button" data-side="0" aria-label="看左邊：'+nm('L')+(side===0?'（目前在看）':'')+'" aria-pressed="'+(side===0)+'"><b>左</b><span>'+nm('L')+'</span></button>'+
   (both?'<button type="button" class="swapm" data-act="swap" aria-label="左右兩套互換">⇄</button>':'')+'<button type="button" data-side="1" aria-label="看右邊：'+nm('R')+(side===1?'（目前在看）':'')+'" aria-pressed="'+(side===1)+'"><b>右'+(cmp()?'<span class="basetag">目標</span>':'')+'</b><span>'+nm('R')+'</span></button></div>'+
   '<div class="swmeta"><span class="pips" aria-hidden="true"><i class="'+(side===0?'on':'')+'"></i><i class="'+(side===1?'on':'')+'"></i></span><span>'+(both?ds.length+'／'+c.slots.length+' 件不同・左右滑動切換':'左右滑動也能切換')+'</span>'+
   (undoable()?'<button type="button" class="undobig" data-act="undo" aria-label="復原：'+esc(hist.at(-1).msg)+'">↶ 復原</button>':'')+'</div>'+mtools()+(statusLine()?'<div class="mstatus">'+statusLine()+'</div>':'');
@@ -867,7 +867,9 @@ function drawMobileInner(c,both){
  // A slot just opened: its row stays in sight between the pinned top and the sheet (the sheet says the slot and side too).
  // Measured again for a few frames: scrolling can pin the summary (and shrink it), which moves the row again.
  if(sel&&!sh.hidden&&sel!==shownSel){const fit=n=>{const cur=onScreen('.pane .sb[aria-current=true]');if(!cur||sh.hidden)return;
-  const r=cur.getBoundingClientRect(),top=(doc.querySelector('.mtop')?.getBoundingClientRect().bottom||0)+4,bottom=sh.getBoundingClientRect().top-4;
+  // where the pinned area ends once it is pinned (it may still be scrolling with the page): nav offset + its height
+  const pin=doc.querySelector('.mtop'),gn=parseFloat(root.getComputedStyle(doc.documentElement).getPropertyValue('--gn-off'))||0;
+  const r=cur.getBoundingClientRect(),top=gn+(pin?pin.getBoundingClientRect().height:0)+4,bottom=sh.getBoundingClientRect().top-4;
   const dy=r.bottom>bottom?Math.min(r.bottom-bottom,r.top-top):r.top<top?r.top-top:0;
   if(Math.abs(dy)>1){root.scrollBy(0,dy);if(n>0)requestAnimationFrame(()=>fit(n-1))}};
   requestAnimationFrame(()=>fit(4))}
@@ -898,7 +900,6 @@ function draw(){
  const keep=doc.activeElement?.id;markBad();
  drawCond();
  $('heads').innerHTML=head('L')+'<div class="swapc">'+(S.L&&S.R?'<button type="button" class="lnk" data-act="swap" aria-label="左右兩套互換">⇄ 左右互換</button>':'')+'</div>'+head('R');
- autoMini=!!sel&&!mini&&!full&&isMobile();
  $('deskSum').innerHTML=summary(false);
  drawDesk();drawMobile();
  if(/^pickQM?$/.test(keep||'')){const q=$(liveId('pickQ'));if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
@@ -1109,7 +1110,6 @@ doc.addEventListener('click',e=>{
   if(a==='allR'||a==='allL'){const to=a.slice(3),from=other(to);if(copyAll(to)){applied={sd:from,n:hist.length};draw();focusVisible(onScreen('.cleared [data-act=undo]'))}}
   if(a==='ext'){extOn=!extOn;refocus='[data-act=ext]';draw()}
   if(a==='parts'){partsOn=b.checked;draw()}
-  if(a==='mini'){if(autoMini)full=true;else{mini=!mini;full=false}draw()}
   if(a==='food'){foodOn=!foodOn;C=null;persist();refocus='[data-act=food]';draw()}
   if(a==='clear')clearSide(b.dataset.sd);
   if(a==='unclear')unclear(b.dataset.sd);

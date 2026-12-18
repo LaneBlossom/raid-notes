@@ -9,6 +9,7 @@
 // - 「食物」stays on one line and the food list and switch do not overlap (375 and 1366).
 // - Phones: the viewed side's actions are pinned (⇥ reachable and 44px however far the list scrolls, one per side); the
 //   slot sheet has a 44px 關閉, names the slot and side, fits the screen, keeps the row in sight, closes on a tap outside.
+// - Phones: the pinned area is at most half the window, collapsed and expanded; the full summary and 展開暴擊… scroll.
 // - The diff colours (--rn-diff-*) keep text at 4.5:1 or more; the thin lines (--rn-line-*) are 3:1 or more against
 //   their cell and their track, in light and dark and every skin.
 // - 把這套全部套到… sits in each head; panel values and 單擊傷害・GCD・出手速度 are mirrored thin lines (4-6px), the
@@ -172,7 +173,14 @@ try {
     out.oldBig=vis('#bar [data-act=allL],#bar [data-act=allR]').length;
     // Desktop heads keep their buttons on one row; phones put 縮成一行 in the pinned summary's own title row.
     out.headRows=vis('#heads .htools').map(t=>new Set([...t.querySelectorAll(':scope>button')].map(b=>Math.round(b.getBoundingClientRect().top))).size);
-    out.miniInHead=vis('.sumhead [data-act=mini]').length;out.miniInTog=vis('.tog [data-act=mini]').length;
+    // Phones: the pinned area (.mtop) is at most half the window, collapsed and with 暴擊、直擊與面板值 open (that table
+    // scrolls with the page instead); the open/close button is not pinned and there is one of it.
+    if(out.mobile){const ph=()=>{const m=document.querySelector('.mtop');scrollTo(0,0);return m.getBoundingClientRect().height};out.pin={};
+      {const t0=vis('[data-act=ext]')[0];if(t0?.getAttribute('aria-expanded')==='true'){t0.click();await W(400)}}
+      out.pin.closed=ph();const tg=vis('[data-act=ext]');out.pin.toggles=tg.length;out.pin.togPinned=vis('.mtop [data-act=ext]').length;
+      if(tg[0]?.getAttribute('aria-expanded')!=='true'){tg[0]?.click();await W(400)}
+      scrollBy(0,900);await W(400);out.pin.open=document.querySelector('.mtop').getBoundingClientRect().height;out.pin.extPinned=vis('.mtop tr.ext').length;out.pin.extRows=vis('#msum tr.ext.st').length;
+      out.pin.vh=innerHeight;out.pin.miniBtn=vis('[data-act=mini]').length;scrollTo(0,0);await W(200)}
     // Panel values: mirrored bars, the middle says 我－目標 in words.
     const ex=vis('[data-act=ext]')[0];if(ex?.getAttribute('aria-expanded')==='false'){ex.click();await W()}
     out.mbars=vis('tr.st .mbar').length;out.lineH=Math.max(...vis('tr.st .mbar>i, tr.key .mbar>i').map(i=>i.getBoundingClientRect().height));
@@ -261,7 +269,11 @@ try {
     assert.ok(r.restored, w + ': 按「復原」要放回原本那套');
     assert.deepEqual(r.allBtns, ['把這套全部套到右邊', '把這套全部套到左邊'], w + ': 兩邊標題的整套套用按鈕');
     if (!r.mobile) assert.ok(r.headRows.length === 2 && r.headRows.every(n => n === 1), w + ': 標題列的按鈕要在同一行：' + JSON.stringify(r.headRows));
-    if (r.mobile) assert.deepEqual([r.miniInHead, r.miniInTog], [1, 0], w + ': 「縮成一行」要在摘要標題列，不和「展開暴擊…」擠在一起');
+    if (r.mobile) {
+      assert.ok(r.pin.closed <= r.pin.vh / 2 && r.pin.open <= r.pin.vh / 2, w + ': 固定區不能超過視窗高度的一半（收起 ' + r.pin.closed + 'px、展開 ' + r.pin.open + 'px，視窗 ' + r.pin.vh + 'px）');
+      assert.deepEqual([r.pin.toggles, r.pin.togPinned, r.pin.extPinned, r.pin.miniBtn], [1, 0, 0, 0], w + ': 展開鈕只有一個且不固定、展開的面板值不在固定區、手機不再有「縮成一行」：' + JSON.stringify(r.pin));
+      assert.ok(r.pin.extRows >= 5, w + ': 展開後面板值要在一般內容裡往下展開（' + r.pin.extRows + ' 列）');
+    }
     if (r.mobile) {
       assert.deepEqual([r.allCount0, r.allCount1, r.paneTools0, r.paneTools1], [1, 1, 0, 0], w + ': 手機上每邊只有一個 ⇥／⇤（在固定區），分頁標題不再重複');
       assert.ok(r.pinnedAll.found && r.pinnedAll.inPin && r.pinnedAll.hit && r.pinnedAll.w >= 44 && r.pinnedAll.h >= 44, w + ': 捲到下面時 ⇥ 要在固定區、按得到、44px：' + JSON.stringify(r.pinnedAll));
@@ -300,7 +312,7 @@ try {
     assert.ok(r.layoutW <= w && r.docW <= w, w + ': 頁面比螢幕寬（innerWidth ' + r.layoutW + '、內容 ' + r.docW + '）');
   }
   assert.deepEqual(pageErrors, [], '頁面錯誤：' + pageErrors.join(' / '));
-  console.log('bis-compare-ui: ok (375 and 1366: paste, 目標 GCD, picker, relic, food switch, clear/復原, copy-all in heads, 已改 N 件 against the set as it came in, 食物 on one line, pinned side actions and the slot sheet on phones, mirrored thin lines, diff and line contrast, no duplicate ids)');
+  console.log('bis-compare-ui: ok (375 and 1366: paste, 目標 GCD, picker, relic, food switch, clear/復原, copy-all in heads, 已改 N 件 against the set as it came in, 食物 on one line, pinned side actions, the slot sheet and a pinned area under half the window on phones, mirrored thin lines, diff and line contrast, no duplicate ids)');
 } catch (e) {
   console.error(e?.stack || e);
   process.exitCode = 1;
