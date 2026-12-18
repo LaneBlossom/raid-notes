@@ -88,40 +88,34 @@ html[data-skin="pixel"] .mn-it,html[data-skin="pixel"] .mn-it .mn-cd{border-radi
 .rn-np-scrim.is-open{opacity:1;visibility:visible;transition:opacity var(--rn-dur-panel,220ms) linear,visibility 0s}
 .rn-np-search[hidden]{display:none}
 .rn-tab-space{display:block;height:0}
-/* 側邊書籤分頁（取代原本的「我的筆記」浮動膠囊）：貼在螢幕右緣、直式書寫。
-   兩款給站主選：a＝實體書籤（實心、打開後跟著面板邊緣走，當成關閉把手）；b＝索引邊條（面板色、細色條，打開時收進去）。
-   b 只在預覽用 ?tab=b 打開，選定後刪掉另一款。 */
-body a.rns-rail.rn-ui-button.rn-tab{--rn-tab-r:calc(var(--rn-radius-control,7px) + 4px);position:fixed;z-index:63;right:0;left:auto;top:50%;bottom:auto;transform:translateY(-50%);
+/* 側邊書籤分頁（取代原本的「我的筆記」浮動膠囊）：貼在螢幕右緣、直式書寫，樣子是「索引邊條」（站主 12/18 選定 B 款）：
+   面板色底、強調色外框和左側色條。B 比較低調，所以外框用強調色（和頁面底色對比 ≥3:1），滑過或聚焦時往外探出一點、色條加粗、底色變淺。 */
+body a.rns-rail.rn-ui-button.rn-tab{--rn-tab-r:calc(var(--rn-radius-control,7px) + 4px);--rn-tab-ac:color-mix(in srgb,var(--rn-focus,var(--accent)) 70%,var(--rn-text,var(--fg)));--rn-tab-bar:4px;--rn-tab-x:0px;
+ position:fixed;z-index:60;right:0;left:auto;top:50%;bottom:auto;transform:translate(var(--rn-tab-x),-50%);
  writing-mode:vertical-rl;text-orientation:mixed;display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;
- min-width:44px;min-height:0;width:auto;max-width:none;padding:16px 10px;margin:0;border-right:0;border-radius:var(--rn-tab-r) 0 0 var(--rn-tab-r);
+ min-width:44px;min-height:0;width:auto;max-width:none;padding:16px 9px 16px 12px;margin:0;border-radius:var(--rn-tab-r) 0 0 var(--rn-tab-r);
+ background:color-mix(in srgb,var(--rn-focus,var(--accent)) 8%,var(--rn-surface,var(--panel)));border:1px solid var(--rn-tab-ac);border-right:0;color:var(--rn-text,var(--fg));
+ box-shadow:inset var(--rn-tab-bar) 0 0 var(--rn-tab-ac),-4px 4px 14px rgb(0 0 0/.18);
  font-size:15px;font-weight:700;letter-spacing:.14em;line-height:1;white-space:nowrap;text-decoration:none;
- transition:transform var(--rn-dur-panel-out,180ms) var(--rn-ease-in,cubic-bezier(.4,0,1,1)),background-color var(--rn-dur-fast,100ms),box-shadow var(--rn-dur-fast,100ms),border-color var(--rn-dur-fast,100ms)}
-body.rn-np-open a.rns-rail.rn-tab{transition:transform var(--rn-dur-panel,220ms) var(--rn-ease-out,cubic-bezier(.2,.8,.2,1)),background-color var(--rn-dur-fast,100ms),box-shadow var(--rn-dur-fast,100ms),border-color var(--rn-dur-fast,100ms)}
-@media(prefers-reduced-motion:reduce){.rn-np,.rn-np.is-open,body a.rns-rail.rn-ui-button.rn-tab,body.rn-np-open a.rns-rail.rn-ui-button.rn-tab{transition:none}.rn-np-scrim,.rn-np-scrim.is-open{transition:none}}
+ transition:transform var(--rn-dur-panel-out,180ms) var(--rn-ease-in,cubic-bezier(.4,0,1,1)),background-color var(--rn-dur-fast,100ms),box-shadow var(--rn-dur-fast,100ms)}
+body a.rns-rail.rn-ui-button.rn-tab:is(:hover,:focus-visible){--rn-tab-x:-6px;--rn-tab-bar:7px;background:color-mix(in srgb,var(--rn-focus,var(--accent)) 18%,var(--rn-surface,var(--panel)));color:var(--rn-text,var(--fg));border-color:var(--rn-tab-ac);
+ transition:transform var(--rn-dur-panel-out,180ms) var(--rn-ease-in,cubic-bezier(.4,0,1,1)),background-color var(--rn-dur-fast,100ms),box-shadow var(--rn-dur-fast,100ms)}  /* 位移沿用面板的時長，關閉後焦點回到分頁時才不會比面板先跑 */
+body.rn-np-open a.rns-rail.rn-ui-button.rn-tab{transition:transform var(--rn-dur-panel,220ms) var(--rn-ease-out,cubic-bezier(.2,.8,.2,1)),background-color var(--rn-dur-fast,100ms),box-shadow var(--rn-dur-fast,100ms)}
+@media(prefers-reduced-motion:reduce){.rn-np,.rn-np.is-open,body a.rns-rail.rn-ui-button.rn-tab,body a.rns-rail.rn-ui-button.rn-tab:is(:hover,:focus-visible),body.rn-np-open a.rns-rail.rn-ui-button.rn-tab{transition:none}.rn-np-scrim,.rn-np-scrim.is-open{transition:none}}
 html[data-skin="pixel"] body a.rns-rail.rn-tab{--rn-tab-r:0px}
-body a.rns-rail.rn-tab .ic{flex:none;width:18px;height:18px}
-body a.rns-rail.rn-tab .rn-tab-n{font:700 12px/1 "Chakra Petch",ui-monospace,monospace;letter-spacing:0;text-combine-upright:all;min-width:20px;padding:4px 0;border-radius:999px;text-align:center}
+body a.rns-rail.rn-tab .ic{flex:none;width:18px;height:18px;color:var(--rn-tab-ac)}
+body a.rns-rail.rn-tab .rn-tab-n{font:700 12px/1 "Chakra Petch",ui-monospace,monospace;letter-spacing:0;text-combine-upright:all;min-width:20px;padding:4px 0;border-radius:999px;text-align:center;
+ background:var(--rn-action-tint,var(--panel));color:var(--rn-text,var(--fg));border:1px solid color-mix(in srgb,var(--rn-tab-ac) 45%,transparent)}
 body a.rns-rail.rn-tab .rn-tab-n:empty{display:none}
-body a.rns-rail.rn-tab:focus-visible{outline:2px solid var(--rn-text,var(--fg));outline-offset:2px}
-/* a：實體書籤 */
-body a.rns-rail.rn-tab-a{background:var(--rn-tab-on-bg);border:1px solid var(--rn-tab-on-bg);border-right:0;color:var(--rn-tab-on-fg);box-shadow:-5px 5px 16px rgb(0 0 0/.24)}
-body a.rns-rail.rn-tab-a:hover{background:color-mix(in srgb,var(--rn-tab-on-bg) 86%,#fff);border-color:color-mix(in srgb,var(--rn-tab-on-bg) 86%,#fff);color:var(--rn-tab-on-fg)}
-body a.rns-rail.rn-tab-a .ic{color:currentColor}
-body a.rns-rail.rn-tab-a .rn-tab-n{background:color-mix(in srgb,var(--rn-tab-on-fg) 16%,transparent);color:var(--rn-tab-on-fg)}
-body.rn-np-open a.rns-rail.rn-tab-a{transform:translate(calc(-1 * var(--rn-np-w) + 1px),-50%);box-shadow:-5px 5px 16px rgb(0 0 0/.3)}
-/* b：索引邊條 */
-body a.rns-rail.rn-tab-b{z-index:60;padding:16px 9px 16px 11px;background:var(--rn-surface,var(--panel));border:1px solid var(--rn-border,var(--line));border-right:0;color:var(--rn-text,var(--fg));box-shadow:inset 3px 0 0 var(--rn-focus,var(--accent)),-4px 4px 14px rgb(0 0 0/.16)}
-body a.rns-rail.rn-tab-b:hover{background:var(--rn-action-tint,var(--panel));border-color:var(--rn-focus,var(--accent));color:var(--rn-text,var(--fg))}
-body a.rns-rail.rn-tab-b .ic{color:var(--rn-focus,var(--accent))}
-body a.rns-rail.rn-tab-b .rn-tab-n{background:var(--rn-action-tint,var(--panel));color:var(--rn-text,var(--fg));border:1px solid color-mix(in srgb,var(--rn-focus,var(--accent)) 45%,transparent)}
-body.rn-np-open a.rns-rail.rn-tab-b{transform:translate(100%,-50%)}
+body a.rns-rail.rn-ui-button.rn-tab:focus-visible{outline:2px solid var(--rn-text,var(--fg));outline-offset:2px}
+/* 打開時分頁跟著面板左緣一起滑出去，當關閉把手（時長和曲線同面板，逐格量過對齊） */
+body.rn-np-open a.rns-rail.rn-ui-button.rn-tab{z-index:63;transform:translate(calc(-1 * var(--rn-np-w) + 1px),-50%)}
 /* 手機：右緣直式分頁會壓到內文（內容只留 16px 邊距），改成貼底邊的分頁、面板從下方滑出；往下捲時讓開，往上捲再出現 */
 @media(max-width:650px){
- body a.rns-rail.rn-ui-button.rn-tab{writing-mode:horizontal-tb;top:auto;bottom:0;right:16px;transform:none;min-height:44px;min-width:0;padding:0 16px calc(env(safe-area-inset-bottom)) 16px;gap:8px;letter-spacing:.06em;
-  border:1px solid;border-bottom:0;border-radius:var(--rn-tab-r) var(--rn-tab-r) 0 0}
- body a.rns-rail.rn-tab-a{border-color:var(--rn-tab-on-bg);box-shadow:0 -4px 14px rgb(0 0 0/.24)}
- body a.rns-rail.rn-tab-b{padding-left:16px;border-color:var(--rn-border,var(--line));box-shadow:inset 0 3px 0 var(--rn-focus,var(--accent)),0 -4px 14px rgb(0 0 0/.16)}
- body a.rns-rail.rn-tab.rn-tab-away,body.rn-np-open a.rns-rail.rn-tab{transform:translateY(110%)}
+ body a.rns-rail.rn-ui-button.rn-tab{writing-mode:horizontal-tb;top:auto;bottom:0;right:16px;transform:translateY(var(--rn-tab-y,0px));min-height:44px;min-width:0;padding:0 16px calc(env(safe-area-inset-bottom)) 16px;gap:8px;letter-spacing:.06em;
+  border:1px solid var(--rn-tab-ac);border-bottom:0;border-radius:var(--rn-tab-r) var(--rn-tab-r) 0 0;box-shadow:inset 0 var(--rn-tab-bar) 0 var(--rn-tab-ac),0 -4px 14px rgb(0 0 0/.18)}
+ body a.rns-rail.rn-ui-button.rn-tab:is(:hover,:focus-visible){--rn-tab-y:-3px}
+ body a.rns-rail.rn-ui-button.rn-tab.rn-tab-away,body.rn-np-open a.rns-rail.rn-ui-button.rn-tab{transform:translateY(110%)}
  body a.rns-rail.rn-tab .rn-tab-n{padding:4px 7px}
  .rn-tab-space{height:calc(52px + env(safe-area-inset-bottom))}
 }
@@ -372,11 +366,9 @@ function notesPanel(){
   var here=location.pathname.split('/').pop();
   panel=mk('aside','rn-np');panel.id='rnNotesPanel';panel.inert=true;panel.setAttribute('aria-hidden','true');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-labelledby','rnNotesPanelTitle');
   var scrim=mk('div','rn-np-scrim');
-  // 側邊書籤分頁：直式「我的筆記」＋份數。b 款只給預覽比較（?tab=b），選定後刪掉另一款
-  var qs=new URLSearchParams(location.search);try{if(qs.has('tab'))sessionStorage.setItem('rn-tab-style',qs.get('tab')==='b'?'b':'a')}catch(e){}
-  var style='a';try{style=sessionStorage.getItem('rn-tab-style')==='b'?'b':'a'}catch(e){}
+  // 側邊書籤分頁：直式「我的筆記」＋份數（B 款索引邊條）
   var tabN=mk('span','rn-tab-n'),ic=mk('i','ic ic-sheet');ic.setAttribute('aria-hidden','true');
-  btn.classList.remove('rn-ui-secondary');btn.classList.add('rn-tab','rn-tab-'+style);btn.replaceChildren(ic,mk('span','rn-tab-t','我的筆記'),tabN);document.body.classList.add('rn-has-tab');var sp=mk('div','rn-tab-space');sp.setAttribute('aria-hidden','true');btn.before(sp);
+  btn.classList.remove('rn-ui-secondary');btn.classList.add('rn-tab');btn.replaceChildren(ic,mk('span','rn-tab-t','我的筆記'),tabN);document.body.classList.add('rn-has-tab');var sp=mk('div','rn-tab-space');sp.setAttribute('aria-hidden','true');btn.before(sp);
   function tabCount(){var n=notebook().length;tabN.textContent=n?String(n):'';btn.setAttribute('aria-label',n?'我的筆記，'+n+' 份':'我的筆記')}
   tabCount();panel.tabCount=tabCount;
   // 手機：往下捲時分頁讓開，往上捲再出現（面板開著時不動）
