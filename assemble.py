@@ -419,3 +419,7 @@ terms.install(R)
 # 時間軸頁的共同樣式改成共用檔 rn-timeline.css（放最後，前面的步驟都還看得到原本的內嵌樣式）
 import timeline_css
 timeline_css.install(W, R)
+
+# 絕亞、M8S 截圖和圖示的網址加上內容 hash 版本號（換圖時快取跟著失效）
+import img_version
+img_version.install(R)
