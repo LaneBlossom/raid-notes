@@ -60,3 +60,9 @@ html :is(header.gn > .gn-in,.bar > .bari).rn-dock-ready{max-width:1560px}
 @media(max-width:1500px){
  .rn-dock-ready :is(.gn-nen,.nen){display:none}
 }
+
+/* Phone: every control in the bar is at least 44px tall, the size of a fingertip. */
+@media(max-width:860px){
+ .rn-header-actions .rnu-b{min-height:44px;min-width:44px;box-sizing:border-box}
+ .rn-header-actions .rn-thm>button{min-height:44px}
+}
