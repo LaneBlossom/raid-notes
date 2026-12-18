@@ -1,5 +1,13 @@
 # 2026-12-20 發布計畫：上巴哈前第二批
 
+> **2026-12-18 已上線（站主本人核准）**：main 9092aa8 → **26e1f5a**（來源 build-src 1dea543，程式 d6db0f1）。只有網站，D1、Worker 沒動。回退點：main 9092aa8。
+> - 乾跑對 main 9092aa8：改 72、新增 2（`bis-data-load.js`、`bis-data.2bb8023cf4ed.json`）、刪 0，修改清單和 group-qa 逐檔一致；第三批的 `rn-usage.js`、`rn-stats-admin.js` 不變，`rn-feedback.js` 的第三批功能都在，隱私說明文字相同。
+> - 正式站 post_release 7/7（`docs/releases/2026-12-18-1dea543.json`）；`bis-data.2bb8023cf4ed.json` 200（2,885,423 bytes）。
+> - 正式站 375 寬（內建瀏覽器手機模擬含觸控，`?qa=1`）：配裝比較頁寬 375、沒有重複 id；左邊選 BiS 推薦配裝 →「這套 ▾ → 複製配裝碼」→ 右邊「貼配裝碼」游標直接在框內、帶入右邊 0／12 件不同；摘要細線和刻度說明出現；右邊改一顆魔晶石 → 1／12、「已改 1 件」，底部面板有「關閉」，Esc 關得掉；左邊按 ⇥（44px、沒被蓋住）→ 0／12、「已改」消失、出現「已套用到右邊／復原」。M8S 編輯：工具列捲到一半仍貼在上方，按鈕 44px，沒改動時上一步／放棄是灰的、儲存鈕寫「結束」，按結束離開。兩頁主控台都沒有錯誤。
+> - 舊頁面：9092aa8 的 `bis-compare.html`、`bis-set.html`、`bis-check.html` 都是內嵌資料、不引用 bis-data，所以還開著舊頁面的人不受影響；這次是第一個 bis-data 檔，沒有上一版要保留。
+> - 沒驗：真機、Safari、Firefox、淺色主題；1366 寬沒在正式站重走（group-qa 已在本機驗）。
+
+
 > **草稿，還沒上線；已收成可發布的狀態**。整合分支 `work/integration-launch2-20261220`，從第一批整合分支頂端 fc8dff4 開出，只在本機做。**第一批已上線**：main d4a1af1（build-src fc8dff4）。**第三批（後端：監控 A1–A7、Google 方案 B 頁面）也已上線**：main **9092aa8**（build-src 6de06d2，Worker a96681d6，D1 到 019）。這條分支已合入 build-src 頂端 6de06d2（5c299d7）。發布要站主核准。
 > **程式 HEAD：d6db0f1**（2026-12-18 收尾：合入 BiS v1 c9b1e36、v2 947e61a，再合 build-src 6de06d2，最後合 v2 b584e02（「已改 N 件」算實際差異、375 寬「食物」標籤一行），再合 v2 ee1b4af（375 寬頁面不再被撐寬、⇥ 等動作固定在切換鈕下方、底部面板加關閉鈕與點外面關閉）。之前的最後一輪：合入 ui-quality c3bfad8、launch-polish-notes b345e93、bis-v2-data f44892c、bis-v1-ocr-text ff4edec，再加整合時修的水晶首頁數字列；之後再加固定團分組名改「中重量級」、ui-quality efe1ecf、外部攻略連結改用對方頁面標題、launch-polish-notes 531fba5 編輯工具列 A 版與 Ctrl＋Y 重做）。之後的 commit 只改這份計畫。push 時以分支最新的 commit 為準，組裝結果和 d6db0f1 相同。
 > **第一批的已知問題，這批修好**：第一批（含 v2 的 b2db8ee）已上線，v2 比較頁在手機寬「貼配裝碼」現在仍會失敗，要等這批上線才修好。見「第一批已知問題」。
