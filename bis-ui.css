@@ -88,4 +88,6 @@ button.bui-has-tip{font:inherit;color:inherit;background:none;border:0;padding:0
    數字疊在長條上，用 --fg；淺色、深色和三種佈景下對比都在 4.5 以上（tools/bis-compare-ui.test.mjs 有算）。
    不用紅綠配。跟著 color-scheme 走，和 --rn-diff-* 一樣。 */
 :root{--rn-bar-under:light-dark(#ffd27a,#6a4700);--rn-bar-ok:light-dark(#8fe0cf,#0d5a50);--rn-bar-target:light-dark(#d5dce5,#3b4655)}
+/* Thin-line version (preview): the same meanings, darker so a 5px line still stands out (>= 3:1 against the page). */
+:root{--rn-line-under:light-dark(#b87800,#f0b440);--rn-line-ok:light-dark(#13846f,#45cdb3);--rn-line-target:light-dark(#7c8899,#8d9aac);--rn-line-track:light-dark(#e6ebf1,#262f3b)}
 .bui-flipwrap .bui-ic{transform:scaleX(-1)}

@@ -345,6 +345,20 @@ body:not(.mobile) :is(#heads,#deskSum,#bar,#desk){max-width:1180px;margin-left:a
 .mbar>i.under{background:var(--rn-bar-under)}.mbar>i.ok{background:var(--rn-bar-ok)}.mbar>i.tgt{background:var(--rn-bar-target)}
 .mbar .sv{position:relative;padding:0 6px}
 .mbar .stv{color:var(--text);font-weight:700}
+/* ?bar=line preview: a thin line under the number (a faint track shows the full width), same direction and colours */
+.mbar.thin{flex-wrap:wrap;padding-bottom:9px}
+.mbar.thin::before{content:"";position:absolute;left:0;right:0;bottom:1px;height:5px;border-radius:3px;background:var(--rn-line-track)}
+.mbar.thin>i{top:auto;bottom:1px;height:5px;border-radius:3px}
+.mbar.thin>i.under{background:var(--rn-line-under)}.mbar.thin>i.ok{background:var(--rn-line-ok)}.mbar.thin>i.tgt{background:var(--rn-line-target)}
+/* ?key=mirror preview: 單擊傷害・GCD・出手速度 as mirrored bars on a zoomed scale */
+.mbar.kb{min-height:34px}
+.mbar .kover{position:absolute;bottom:-1px;font-size:10px;line-height:1;color:var(--text)}
+.mbar.thin .kover{bottom:-3px}
+.mbar.L .kover.out{left:-2px}.mbar.R .kover.out{right:-2px}
+.mbar.L .kover.in{right:-2px}.mbar.R .kover.in{left:-2px}
+.sum tr.keyscale th{padding-top:4px;white-space:normal}
+body.mobile .mbar.kb .sv{padding:0 2px}
+body.mobile .sum tr.keyscale .scale{display:block;margin-left:0}
 .sum tr.st td.l .stat-parts{display:block;text-align:right}
 .sum tr.st td.r .stat-parts{display:block}
 .sum tr.st small.rate{margin-top:1px}
