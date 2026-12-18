@@ -78,14 +78,14 @@ html[data-skin="pixel"] .mn-it,html[data-skin="pixel"] .mn-it .mn-cd{border-radi
 .rn-np-txt small{display:block;color:var(--rn-muted,var(--muted));font-size:.8rem;line-height:1.3}
 .rn-np-tag{font-size:.75rem;padding:1px 8px;border-radius:999px;border:1px solid var(--rn-tab-line,var(--line));color:var(--rn-muted,var(--muted));white-space:nowrap}
 /* 懸浮「我的筆記」面板：從右側滑出（手機從下方），關閉時滑回去。
-   時長和曲線先用暫定值；ui-ux 的全站質感規格定好後換成共用變數。減少動態效果時不做動畫。 */
-:root{--rn-motion-panel:220ms;--rn-ease-panel:cubic-bezier(.2,.8,.2,1);--rn-np-w:min(380px,100vw)}
-@media(prefers-reduced-motion:reduce){:root{--rn-motion-panel:0ms}}
+   時長和曲線用全站動畫規格的共用變數（之後放進 rn_ui.css 的 :root，這裡先帶預設值）：進場 --rn-dur-panel＋--rn-ease-out，退場 --rn-dur-panel-out＋--rn-ease-in。
+   只動 transform 和 opacity；減少動態效果時不做位移動畫。 */
+:root{--rn-np-w:min(380px,100vw)}
 .rn-np{position:fixed;z-index:62;top:var(--rn-nav-height,64px);right:0;bottom:0;width:var(--rn-np-w);box-sizing:border-box;display:flex;flex-direction:column;background:var(--rn-surface,var(--panel));color:var(--rn-text,var(--fg));border-left:1px solid var(--rn-border,var(--line));box-shadow:-12px 0 32px rgb(0 0 0/.3);
- transform:translateX(100%);visibility:hidden;transition:transform var(--rn-motion-panel) var(--rn-ease-panel),visibility 0s linear var(--rn-motion-panel)}
-.rn-np.is-open{transform:none;visibility:visible;transition:transform var(--rn-motion-panel) var(--rn-ease-panel),visibility 0s}
-.rn-np-scrim{position:fixed;inset:0;z-index:61;background:rgb(0 0 0/.3);opacity:0;visibility:hidden;transition:opacity var(--rn-motion-panel) linear,visibility 0s linear var(--rn-motion-panel)}
-.rn-np-scrim.is-open{opacity:1;visibility:visible;transition:opacity var(--rn-motion-panel) linear,visibility 0s}
+ transform:translateX(100%);visibility:hidden;transition:transform var(--rn-dur-panel-out,180ms) var(--rn-ease-in,cubic-bezier(.4,0,1,1)),visibility 0s linear var(--rn-dur-panel-out,180ms)}
+.rn-np.is-open{transform:none;visibility:visible;transition:transform var(--rn-dur-panel,220ms) var(--rn-ease-out,cubic-bezier(.2,.8,.2,1)),visibility 0s}
+.rn-np-scrim{position:fixed;inset:0;z-index:61;background:rgb(0 0 0/.3);opacity:0;visibility:hidden;transition:opacity var(--rn-dur-panel-out,180ms) linear,visibility 0s linear var(--rn-dur-panel-out,180ms)}
+.rn-np-scrim.is-open{opacity:1;visibility:visible;transition:opacity var(--rn-dur-panel,220ms) linear,visibility 0s}
 .rn-np-search[hidden]{display:none}
 .rn-tab-space{display:block;height:0}
 /* 側邊書籤分頁（取代原本的「我的筆記」浮動膠囊）：貼在螢幕右緣、直式書寫。
@@ -95,7 +95,9 @@ body a.rns-rail.rn-ui-button.rn-tab{--rn-tab-r:calc(var(--rn-radius-control,7px)
  writing-mode:vertical-rl;text-orientation:mixed;display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;
  min-width:44px;min-height:0;width:auto;max-width:none;padding:16px 10px;margin:0;border-right:0;border-radius:var(--rn-tab-r) 0 0 var(--rn-tab-r);
  font-size:15px;font-weight:700;letter-spacing:.14em;line-height:1;white-space:nowrap;text-decoration:none;
- transition:transform var(--rn-motion-panel) var(--rn-ease-panel),background-color .15s,box-shadow .15s,border-color .15s}
+ transition:transform var(--rn-dur-panel-out,180ms) var(--rn-ease-in,cubic-bezier(.4,0,1,1)),background-color var(--rn-dur-fast,100ms),box-shadow var(--rn-dur-fast,100ms),border-color var(--rn-dur-fast,100ms)}
+body.rn-np-open a.rns-rail.rn-tab{transition:transform var(--rn-dur-panel,220ms) var(--rn-ease-out,cubic-bezier(.2,.8,.2,1)),background-color var(--rn-dur-fast,100ms),box-shadow var(--rn-dur-fast,100ms),border-color var(--rn-dur-fast,100ms)}
+@media(prefers-reduced-motion:reduce){.rn-np,.rn-np.is-open,body a.rns-rail.rn-ui-button.rn-tab,body.rn-np-open a.rns-rail.rn-ui-button.rn-tab{transition:none}.rn-np-scrim,.rn-np-scrim.is-open{transition:none}}
 html[data-skin="pixel"] body a.rns-rail.rn-tab{--rn-tab-r:0px}
 body a.rns-rail.rn-tab .ic{flex:none;width:18px;height:18px}
 body a.rns-rail.rn-tab .rn-tab-n{font:700 12px/1 "Chakra Petch",ui-monospace,monospace;letter-spacing:0;text-combine-upright:all;min-width:20px;padding:4px 0;border-radius:999px;text-align:center}
