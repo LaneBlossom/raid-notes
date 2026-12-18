@@ -165,7 +165,7 @@ for src_,dst in [('home.html','index.html'),('home_b.html','index-b.html'),('hom
     h=h.replace('<!--RN_DUTY_STATS-->', stat_body, 1)
     h=h.replace('</head>','<link rel="stylesheet" href="rn-guides.css?v=1"><script src="rn-first-visit.js?v=1" defer></script>'+'</head>',1)
     h=h.replace('</head>','<style>.ni[data-cat=other],.dc.other,.res .other{--c:var(--ex)}</style></head>',1)
-    lede = '<p class="lede rn-home-intro">副本筆記和約團工具。從你現在想做的事開始。</p>'
+    lede = '<p class="lede rn-home-intro"><span class="rn-ph">團減時間軸分享給隊友・</span><span class="rn-ph">固定團自動找時間・</span><span class="rn-ph">BiS 檢查裝備還差什麼</span><br><a class="rn-home-tour-link" href="guides.html">第一次來？看功能導覽 →</a></p>'  # A1：三件事各一個動詞加結果；導覽連結常駐（歡迎框關掉也在）
     h,n=re.subn(r'<p class="lede">.*?</p>',lambda _: lede,h,count=1,flags=re.S)
     assert n==1,src_
     h=h.replace('</head>',HOME_PORTAL_CSS+'</head>',1)
@@ -220,7 +220,7 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
         _search.replace('>找副本</label>','>找副本／開空白筆記</label><small>排減傷、記站位</small>')+
         '<a class="rn-home-demo" href="m8s-tour.html">看完成的範例（M8S）</a></section>')
     _gear_link='<a class="rn-home-gear-link" href="bis-check.html">'+_ic('shield')+'<span>BiS 健檢</span></a>'
-    _shortcuts='<aside id="rn-welcome" aria-labelledby="rn-welcome-title" hidden><h2 id="rn-welcome-title">第一次來？</h2><p>先設定個人資料；換裝置時用同步碼登入。</p><div class="rng-links"><a href="me.html">設定個人資料</a><button id="rn-welcome-skip" type="button">先不用</button></div></aside>'+_note_start+'<div class="rn-home-quick-grid">'+_shortcut_tiles+'</div>'
+    _shortcuts='<aside id="rn-welcome" aria-labelledby="rn-welcome-title" hidden><h2 id="rn-welcome-title">第一次來？</h2><p>不用註冊，筆記和 BiS 健檢打開就能用。要加入固定團或揪團時，再建立帳號（填遊戲 ID 和主職）。</p><div class="rng-links"><a href="guides.html">看功能導覽</a><button id="rn-welcome-skip" type="button">知道了</button></div></aside>'+_note_start+'<div class="rn-home-quick-grid">'+_shortcut_tiles+'</div>'
     h=(h[:_search_a]+_shortcuts+h[_quick_end:]).replace('<!--RN_PORTAL_TOOLS-->',_tools,1)
     h=h.replace('</head>','<style>.ni[data-cat="team"]{--c:#f59e0b}.rn-team{text-decoration:none;color:inherit}.rn-team .ic{color:#f59e0b}'
       '.rn-dteam{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;text-decoration:none;color:var(--fg);border:1px solid color-mix(in srgb,#f59e0b 45%,var(--line));border-radius:12px;padding:10px 14px;margin:44px 0 10px}.rn-dteam+.rn-dteam{margin-top:0}.rn-dteam .ic{grid-row:span 2;width:1.6em;height:1.6em;color:#f59e0b}.rn-dteam small{color:var(--muted);font-size:.75rem}'
@@ -322,7 +322,7 @@ _m=open(W+'sched/sched.html',encoding='utf8').read()
 for _a,_b in [('<main class="sc" id="app">','<main class="sc" id="app" data-page="me">'),('<title>固定團排時間｜Raid Notes</title>','<title>個人設定｜Raid Notes</title>'),
               ('<h1><i class="ic ic-cal"></i> 固定團排時間</h1>','<h1><i class="ic ic-user"></i> 個人設定</h1>')]:
     assert _m.count(_a)==1,_a; _m=_m.replace(_a,_b)
-_m=re.sub(r'<p class="rn-hub-sub">.*?</p>','<p class="lede">遊戲 ID、主職、伺服器填一次，加入團隊、開小抄都會自動帶入。下面也能看你在哪些團、換裝置登入。</p>',_m,count=1,flags=re.S)
+_m=re.sub(r'<p class="rn-hub-sub">.*?</p>','<p class="lede">遊戲 ID、主職、伺服器填一次，加入團隊、開小抄都會自動帶入。下面也能看你在哪些團，或在別台裝置登入。</p>',_m,count=1,flags=re.S)
 _m=_m.replace('<head>','<head>\n'+open(W+'theme_head.html',encoding='utf8').read(),1)
 _i=_m.rindex('</body>'); _m=_m[:_i]+open(W+'theme_body.html',encoding='utf8').read()+_m[_i:]
 _m=_m.replace('<script>/*RNT*/</script>','<script>'+titles.JS+'</script>').replace('<script>/*RNWK*/</script>','<script>'+mywk.JS+'</script>').replace('</style>',titles.CSS+mywk.CSS+'</style>',1)

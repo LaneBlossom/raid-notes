@@ -115,7 +115,8 @@ draw=()=>{
  $('[data-stop]').hidden=!enabled()||paused;$('[data-run]').hidden=!enabled();
  $('[data-run]').textContent=paused?'恢復這台同步':'立即同步';
  dialog.querySelectorAll('[data-run],[data-enable],[data-stop]').forEach(b=>b.disabled=busy||edit());
- $('.rn-sync-status').textContent=!a?.code?'請先到個人設定登入同步碼。':other?'這個瀏覽器的筆記已綁定另一個帳號。請用另一個瀏覽器同步，避免把筆記混在一起。':enabled()?(edit()?'請先結束編輯再同步。':msg):'這個瀏覽器有尚未加入帳號的舊筆記。確認是你的筆記後，再把它們加入目前的帳號。';
+ $('.rn-sync-status').textContent=!a?.code?'還沒登入：筆記先存在這台瀏覽器。':other?'這個瀏覽器的筆記已綁定另一個帳號。請用另一個瀏覽器同步，避免把筆記混在一起。':enabled()?(edit()?'請先結束編輯再同步。':msg):'這個瀏覽器有尚未加入帳號的舊筆記。確認是你的筆記後，再把它們加入目前的帳號。';
+ if(!a?.code){const l=document.createElement('a');l.href='me.html#login';l.textContent='登入或建立帳號';$('.rn-sync-status').append(l,'後會跟著帳號同步。')}
  const list=$('.rn-sync-conflicts');list.replaceChildren();
  if(!enabled())return;
  for(const [k,c] of conflicts){

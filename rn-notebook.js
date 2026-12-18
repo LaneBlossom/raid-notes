@@ -186,7 +186,7 @@ function fetchShare(sh){
   var a=me(),path=sh.kind==='share'?'note-shares/':'saved-note-shares/';
   var root=apiRoot();
   if(!root)return Promise.reject(Object.assign(Error('本機預覽未連後端，讀不到這份分享。'),{status:0}));
-  if(sh.kind==='saved'&&!(a&&a.code))return Promise.reject(Object.assign(Error('登入後才打得開你的收藏。'),{status:401}));
+  if(sh.kind==='saved'&&!(a&&a.code))return Promise.reject(Object.assign(Error('收藏會存在帳號裡：先登入或建立帳號，再回這個連結。'),{status:401}));
   return fetch(root+'/api/'+path+sh.id,{headers:a&&a.code?{Authorization:'Bearer '+a.code}:{},cache:'no-store',referrerPolicy:'no-referrer'})
     .catch(function(){throw Error('連不上伺服器，請確認網路後再試。')})
     .then(function(r){return r.json().catch(function(){return null}).then(function(j){if(!r.ok||!j)throw Object.assign(Error(j&&j.error||'暫時讀不到這份分享，請稍後再試。'),{status:r.status});return j})});

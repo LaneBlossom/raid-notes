@@ -142,7 +142,7 @@ let shown=null;
 function render(el){
   const home=el.hasAttribute('data-home-week'),code=signedCode();
   if(home&&!demo){
-    if(!code){el.innerHTML='<p>在<a href="me.html#login">個人設定</a>登入後，就能看到你的團練和揪團場次。</p>';return}
+    if(!code){el.innerHTML='<p>加入固定團或揪團後，這裡會列出你的場次。<a href="me.html#login">登入或建立帳號</a></p>';return}
     if(feedKey!==code||!lastFeed){
       el.innerHTML='<p role="status">正在讀取本週場次…</p>';return;
     }
