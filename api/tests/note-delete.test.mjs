@@ -5,8 +5,9 @@ import {runInNewContext} from 'node:vm';
 
 const src=readFileSync(new URL('../../rn-note-share.js',import.meta.url),'utf8');
 
-function setup({bound=false,remote=null,offline=false,editing=false,known=null}={}){
+function setup({bound=false,remote=null,offline=false,editing=false,known=null,backend='http://127.0.0.1:8799'}={}){
  const store=new Map(),idbDeleted=[],calls=[],forgotten=[];
+ if(backend)store.set('raid-notes-api',backend);   // 頁面在 localhost：要設 raid-notes-api 才連後端（api-root.test.mjs）
  const ls={getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k),key:i=>[...store.keys()][i],get length(){return store.size}};
  const seed={
   'm1sb-custom':'{"v":1,"notes":{"a":"x"}}','m1sb-tpl':'blank','m1sb-mt':'1','m1sb-setup':'party','m1sb-role':'mt','m1sb-import-undo':'{}',
@@ -70,6 +71,11 @@ const othersKept=store=>store.get('m1sb-view')==='compact'&&store.has('m1sb-span
  const t=setup({bound:true,offline:true});
  await assert.rejects(t.del('m1sb-'),/連不上伺服器/);
  assert(t.store.has('m1sb-custom'));
+}
+{ // 本機沒設後端、這台綁了帳號：不打 API、不刪，說明原因
+ const t=setup({bound:true,backend:null,remote:{rev:3,payload:{custom:{v:1}}},known:{rev:3,hash:'h'}});
+ await assert.rejects(t.del('m1sb-'),/本機預覽未連後端/);
+ assert(t.store.has('m1sb-custom'));assert.equal(t.calls.length,0);
 }
 { // 編輯中：拒絕，避免剛刪又被編輯器存回來
  const t=setup({editing:true});
