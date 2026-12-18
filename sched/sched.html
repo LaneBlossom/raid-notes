@@ -118,7 +118,7 @@ body{background:var(--bg);color:var(--fg);margin:0}
 
 .sc .teamhead .tn{margin:0;font-size:clamp(1.5rem,3.6vw,2.1rem);font-weight:800;letter-spacing:.02em;line-height:1.2;display:flex;align-items:center;flex-wrap:wrap;max-width:100%;gap:8px}
 .sc .teamhead .tn input{font:inherit;font-size:1.2rem;padding:2px 8px;max-width:min(14em,100%);box-sizing:border-box}
-.sc .teamhead .tn-ed{all:unset;cursor:pointer;opacity:.5;font-size:1rem}.sc .teamhead .tn-ed:hover{opacity:1}
+.sc .teamhead .tn-ed{all:unset;position:relative;display:inline-grid;place-items:center;min-width:30px;min-height:30px;border-radius:6px;cursor:pointer;opacity:.5;font-size:1rem}.sc .teamhead .tn-ed:hover{opacity:1}.sc .teamhead .tn-ed:focus-visible{opacity:1;outline:2px solid var(--accent);outline-offset:1px}  /* 30px 點擊區（原本只有圖示 17×18）；.rn-hit 讓觸控撐到 44px。all:unset 會拿掉 position 和焦點框，這裡補回 */
 .sc .teamhead .tn-sub{font-size:.78rem;color:var(--muted);display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px}
 .sc .tn-code{display:inline-flex;align-items:center;gap:6px}.sc .tn-code b{font-family:ui-monospace,monospace;letter-spacing:.08em;color:var(--fg)}
 .sc .tn-code .tn-cp{display:inline-grid;place-items:center;box-sizing:border-box;width:28px;height:28px;padding:0;border-radius:var(--rn-ui-radius,8px);clip-path:none;box-shadow:none;color:var(--fg)}
@@ -210,6 +210,9 @@ html[data-skin="future"] .sc .cf,html[data-skin="future"] .sc .srl{border-radius
 .sc .heat{position:absolute;inset:2px 0;display:flex}
 .sc .heat i{flex:1}
 .sc .axis{display:flex;justify-content:space-between;font-size:.65rem;color:var(--muted,#9aa3b5);padding:0 2px}
+/* 能到人數的時間軸：每格各自量寬度，太窄（手機一欄約 55px）就只留頭尾兩個時間，各自不斷行，避免擠成「1017隔日 00」 */
+.sc .axis{container-type:inline-size;gap:4px}.sc .axis span{white-space:nowrap}
+@container (max-width:100px){.sc .axis span:nth-child(2){display:none}}
 /* 月曆 */
 .sc .tpl{display:block}
 .sc .tp{border:1px solid var(--line,#3a3f52);border-radius:8px;padding:6px;text-align:center;font-size:.8rem}
@@ -626,7 +629,8 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
       <div class="row" style="align-items:flex-start"><label>稱號</label><div><div id="pTitle" class="ttlpick"></div><div class="hint" id="pTitleHint"></div></div></div>
       <div class="row" id="discord-profile"><label for="pDiscordId">Discord 使用者 ID</label><input type="text" inputmode="numeric" maxlength="20" id="pDiscordId" placeholder="貼上使用者 ID 的數字" autocomplete="off" aria-describedby="pDiscordHelp" disabled><button type="button" id="pDiscordSave" disabled>儲存 Discord ID</button><span class="hint" id="pDiscordState" role="status"></span></div>
       <div class="row" id="pDiscordLinkRow" hidden><button type="button" id="pDiscordLink" class="pri">連結 Discord</button><span class="hint">授權一次就自動帶入，不用找 ID。也可以手動填寫。</span></div>
-    <p class="hint" id="pDiscordHelp">選填，不是暱稱。到 Discord「設定 → 進階」開啟開發者模式，再對自己的名字按右鍵選「複製使用者 ID」。這串 ID 不會顯示在網站成員表。Discord @ 你時，會顯示你在該伺服器的暱稱，不會顯示數字。可在各揪團群組分別開啟 @ 通知。</p>
+    <p class="hint" id="pDiscordHelp">選填，不是暱稱。填了揪團才能在 Discord @ 你；這串數字不會顯示在網站上。</p>
+    <details class="hint disc-how"><summary>怎麼找？</summary><p>到 Discord「設定 → 進階」開啟開發者模式，再對自己的名字按右鍵選「複製使用者 ID」。Discord @ 你時，會顯示你在該伺服器的暱稱，不會顯示數字。可在各揪團群組分別開啟 @ 通知。</p></details>
       <div class="row savebar" id="pSaveBar" hidden><span class="hint"><i class="ic ic-warn"></i> 有還沒儲存的修改</span><button type="button" class="pri" id="pSave"><i class="ic ic-check"></i> 儲存</button><button type="button" id="pCancel">取消</button></div>
     </div>
     <div class="card">
@@ -846,7 +850,7 @@ const KEY=CLOUD?'raid-notes-sched':GEAR_DEMO?'raid-notes-sched-gear-demo-v1':'ra
 if(CLOUD) window.RN_API=API;
 const MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(matchMedia('(pointer:coarse)').matches&&matchMedia('(max-width:1024px)').matches)||new URLSearchParams(location.search).has('mobile');
 if(!MOBILE)document.documentElement.classList.add('rn-desk');
-const RAIDS=[{"id": "m1s", "code": "M1S", "name": "黑貓", "cat": "零式", "sheet": "m1s.html", "guide": ""}, {"id": "m2s", "code": "M2S", "name": "蜂蜂小甜心", "cat": "零式", "sheet": "m2s.html", "guide": ""}, {"id": "m3s", "code": "M3S", "name": "野蠻炸彈", "cat": "零式", "sheet": "m3s.html", "guide": ""}, {"id": "m4s", "code": "M4S", "name": "狡雷", "cat": "零式", "sheet": "m4s.html", "guide": ""}, {"id": "m5s", "code": "M5S", "name": "青蛙舞者", "cat": "零式", "sheet": "m5s.html", "guide": ""}, {"id": "m6s", "code": "M6S", "name": "糖彩狂潮", "cat": "零式", "sheet": "m6s.html", "guide": ""}, {"id": "m7s", "code": "M7S", "name": "野蠻憎惡", "cat": "零式", "sheet": "m7s.html", "guide": ""}, {"id": "m8s", "code": "M8S", "name": "呼嘯之劍", "cat": "零式", "sheet": "m8s-blank.html", "guide": ""}, {"id": "m9s", "code": "M9S", "name": "致命美人", "cat": "零式", "sheet": "m9s.html", "guide": ""}, {"id": "m10s", "code": "M10S", "name": "極限兄弟", "cat": "零式", "sheet": "m10s.html", "guide": ""}, {"id": "m11s", "code": "M11S", "name": "霸王", "cat": "零式", "sheet": "m11s.html", "guide": ""}, {"id": "m12s", "code": "M12S", "name": "林德布魯姆", "cat": "零式", "sheet": "m12s.html", "guide": ""}, {"id": "necronx", "code": "EX", "name": "極永恆黑暗", "cat": "極本", "sheet": "necronx.html", "guide": "necronx-guide.html"}, {"id": "ucob", "code": "UCOB", "name": "絕巴哈", "cat": "絕境戰", "sheet": "ucob.html", "guide": ""}, {"id": "uwu", "code": "UWU", "name": "絕神兵", "cat": "絕境戰", "sheet": "uwu.html", "guide": ""}, {"id": "tea", "code": "TEA", "name": "絕亞歷山大", "cat": "絕境戰", "sheet": "tea-blank.html", "guide": "tea-guide.html"}, {"id": "dsr", "code": "DSR", "name": "絕龍詩", "cat": "絕境戰", "sheet": "dsr.html", "guide": ""}, {"id": "top", "code": "TOP", "name": "絕歐米茄", "cat": "絕境戰", "sheet": "top.html", "guide": ""}, {"id": "fru", "code": "FRU", "name": "絕伊甸", "cat": "絕境戰", "sheet": "fru.html", "guide": ""}, {"id": "dmu", "code": "DMU", "name": "Dancing Mad", "cat": "絕境戰", "sheet": "dmu.html", "guide": ""}];
+const RAIDS=[{"id": "m1s", "code": "M1S", "name": "黑貓", "cat": "零式", "sheet": "m1s.html", "guide": ""}, {"id": "m2s", "code": "M2S", "name": "蜂蜂小甜心", "cat": "零式", "sheet": "m2s.html", "guide": ""}, {"id": "m3s", "code": "M3S", "name": "野蠻炸彈", "cat": "零式", "sheet": "m3s.html", "guide": ""}, {"id": "m4s", "code": "M4S", "name": "狡雷", "cat": "零式", "sheet": "m4s.html", "guide": ""}, {"id": "m5s", "code": "M5S", "name": "青蛙舞者", "cat": "零式", "sheet": "m5s.html", "guide": ""}, {"id": "m6s", "code": "M6S", "name": "糖彩狂潮", "cat": "零式", "sheet": "m6s.html", "guide": ""}, {"id": "m7s", "code": "M7S", "name": "野蠻憎惡", "cat": "零式", "sheet": "m7s.html", "guide": ""}, {"id": "m8s", "code": "M8S", "name": "呼嘯之劍", "cat": "零式", "sheet": "m8s-blank.html", "guide": ""}, {"id": "m9s", "code": "M9S", "name": "致命美人", "cat": "零式", "sheet": "m9s.html", "guide": ""}, {"id": "m10s", "code": "M10S", "name": "極限兄弟", "cat": "零式", "sheet": "m10s.html", "guide": ""}, {"id": "m11s", "code": "M11S", "name": "霸王", "cat": "零式", "sheet": "m11s.html", "guide": ""}, {"id": "m12s", "code": "M12S", "name": "林德布魯姆", "cat": "零式", "sheet": "m12s.html", "guide": ""}, {"id": "necronx", "code": "EX", "name": "極永恆黑暗", "cat": "極神", "sheet": "necronx.html", "guide": "necronx-guide.html"}, {"id": "ucob", "code": "UCOB", "name": "絕巴哈", "cat": "絕境戰", "sheet": "ucob.html", "guide": ""}, {"id": "uwu", "code": "UWU", "name": "絕神兵", "cat": "絕境戰", "sheet": "uwu.html", "guide": ""}, {"id": "tea", "code": "TEA", "name": "絕亞歷山大", "cat": "絕境戰", "sheet": "tea-blank.html", "guide": "tea-guide.html"}, {"id": "dsr", "code": "DSR", "name": "絕龍詩", "cat": "絕境戰", "sheet": "dsr.html", "guide": ""}, {"id": "top", "code": "TOP", "name": "絕歐米茄", "cat": "絕境戰", "sheet": "top.html", "guide": ""}, {"id": "fru", "code": "FRU", "name": "絕伊甸", "cat": "絕境戰", "sheet": "fru.html", "guide": ""}, {"id": "dmu", "code": "DMU", "name": "Dancing Mad", "cat": "絕境戰", "sheet": "dmu.html", "guide": ""}];
 const raidOf=id=>RAIDS.find(r=>r.id===id);
 const tierFloors=t=>['m1','m5','m9'].includes(t)?[0,1,2,3].map(i=>'m'+(Number(t.slice(1))+i)+'s'):[];
 const tierText=t=>{const n=Number(t.slice(1));return 'M'+n+'～M'+(n+3)};
@@ -886,7 +890,7 @@ function seed(){
 if(!db){ if(CLOUD) db={me:{id:'_me',code:null,prof:{ign:'',world:'',main:'',alts:[]}},users:{_me:{weekly:Object.fromEntries([0,1,2,3,4,5,6].map(k=>[k,{on:false,from:1140,to:1380}])),ov:{}}},teams:{},cur:null}; else seed(); }
 if(GEAR_DEMO&&db.teams['t-necron']){
  const t=db.teams['t-necron'];delete db.teams['t-necron'];delete db.teams['t-tea'];
- db.teams['t-gear-demo']={...t,name:'次重量級試玩團',raid:'m5s',conf:[]};
+ db.teams['t-gear-demo']={...t,name:'中重量級試玩團',raid:'m5s',conf:[]};
  db.me.prof.main='戰士';db.teams['t-gear-demo'].members.find(m=>m.uid===db.me.id).job='戰士';
  db.cur='t-gear-demo';save();
 }
@@ -1140,7 +1144,7 @@ function renderTop(){
   {const t=team(),lead=t.leader===db.me.id,dep=(t.deps||[]).includes(db.me.id),ldr=t.members.find(m=>m.uid===t.leader);
    const r=raidOf(t.raid);
    const count=t.members.filter(m=>m.slot!=='SUB').length,support=t.members.length-count;
-   $('#teamHead').innerHTML=`<div class="tn-row"><h2 class="tn"><span class="tn-name">${esc(t.name)}</span>${lead?' <button type="button" class="tn-ed" id="tnEd" title="改團名" aria-label="改團名"><i class="ic ic-pen" aria-hidden="true"></i></button>':''}</h2>${t.savage?`<span class="tn-raid"><strong>${esc(planText(t.savage))}</strong></span>`:r?`<span class="tn-raid" title="${esc(r.cat)}"><strong>${esc(r.name)}</strong></span>`:'<span class="tn-raid is-unset">尚未設定副本</span>'}</div>`
+   $('#teamHead').innerHTML=`<div class="tn-row"><h2 class="tn"><span class="tn-name">${esc(t.name)}</span>${lead?' <button type="button" class="tn-ed rn-hit" id="tnEd" title="改團名" aria-label="改團名"><i class="ic ic-pen" aria-hidden="true"></i></button>':''}</h2>${t.savage?`<span class="tn-raid"><strong>${esc(planText(t.savage))}</strong></span>`:r?`<span class="tn-raid" title="${esc(r.cat)}"><strong>${esc(r.name)}</strong></span>`:'<span class="tn-raid is-unset">尚未設定副本</span>'}</div>`
     +`<div class="tn-sub"><span class="tn-code" title="新團員用這組加入碼加入">加入碼 <b>${esc(t.code)}</b><button type="button" class="tn-cp" data-cpcode="${esc(t.code)}" title="複製邀請連結" aria-label="複製邀請連結"><i class="ic ic-link" aria-hidden="true"></i></button></span>${lead?'<span class="leadtag"><i class="ic ic-crown"></i>你是團長</span>':dep?'<span class="leadtag dep"><i class="ic ic-crown"></i>你是副團長</span>':(ldr?`<span>團長：${esc(nameOf(ldr))}</span>`:'')}<span>${count}/${(t.comp||DEF_COMP).length} 人${support?'・支援 '+support:''}</span>${!lead&&myMem()?`<button type="button" class="rn-ui-button rn-ui-danger rn-hit tn-leave" data-leave="${esc(t.code)}" aria-expanded="${askIs('leave',t.code)}">退出這團</button>`+askRow('leave',t.code,leaveMsg(t),'確定退出'):''}</div>`}
   const r=raidOf(team().raid), m0=myMem(), rk=m0?sheetRole(m0.slot):'team';
   $('#raidBar').innerHTML=(r?.sheet?`<a href="${r.sheet}#${rk}"><i class="ic ic-sheet"></i> 小抄${m0?'（'+m0.slot+' 視角）':''}</a>`:r?'<span class="hint">目前沒有本站小抄</span>':'')
@@ -1593,7 +1597,7 @@ function renderMe(){
   const p=pDraft||prof();
   $('#pIgn').value=p.ign||''; worldUI();
   $('#pMain').innerHTML='<option value="">（還沒選）</option>'+Object.entries(JOBS).map(([r,js])=>`<optgroup label="${RN[r]}">${js.map(j=>`<option value="${j}"${j===p.main?' selected':''}>${JN(j)}</option>`).join('')}</optgroup>`).join('');
-  $('#pAlts').innerHTML=Object.entries(JOBS).map(([r,js])=>`<div class="grp">${RN[r]}</div>`+js.filter(j=>j!==p.main).map(j=>`<label><input type="checkbox" data-alt="${j}"${p.alts.includes(j)?' checked':''}>${JN(j)}</label>`).join('')).join('');
+  $('#pAlts').innerHTML=Object.entries(JOBS).map(([r,js])=>`<div class="grp">${RN[r]}</div>`+js.filter(j=>j!==p.main).map(j=>`<label class="rn-hit"><input type="checkbox" data-alt="${j}"${p.alts.includes(j)?' checked':''}>${JN(j)}</label>`).join('')).join('');
   $('#pTp').value=p.tp||'any';
   { const js=[...new Set([p.main,...(p.alts||[])].filter(Boolean))];
     { const ids=RNT.idsOf(p);$('#pTitle').innerHTML=`<button type="button" data-ttl=""${ids.length?'':' class="on"'}>不掛</button>`+RNT.picker(js,p.tp||'any',ids); }

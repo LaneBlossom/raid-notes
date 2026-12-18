@@ -1058,6 +1058,35 @@ function create(data){
     // Two items with the same synced stats and difficulty are one choice: keep the first.
     .filter((o,i,list)=>list.findIndex(p=>p.level===o.level&&routeVector(p.sync).join()===routeVector(o.sync).join())===i).slice(0,limit);
   }
+  // Recommended pieces for one slot of a complete set (the picker's 推薦 list, v1's 推薦 tab): items that keep the
+  // in-duty GCD and raise single-hit damage, each with the normal-socket materia that scores best. Overmelding is left
+  // out (it costs materia the player may not have). The worn piece is not listed. Best gain first, at most `limit`.
+  function slotPicks(k,{pieces=plan.pieces,limit=8}={}){
+   const row=pieces[k],g=row?.gear;
+   if(!g||g.simulated)return [];
+   const z=gearTotals(pieces);if(z.afterN!==slotOrder.length||slotOrder.some(s=>pieces[s]?.gear?.simulated))return [];
+   const orig=assess(g,row.melds||[]).synced;if(!orig)return [];
+   const base=z.after,start=setMetrics(base);if(!start.score)return [];
+   const floor=start.score*(1+ROUTE_TIE),gcd=Math.round(start.gcd*100),kind=gearKind(k),best=new Map();
+   for(const x of C){
+    if(x.id===g.id||x.slot!==kind||x.il>765||x.custom||relicRules(x)||!verifiedTwGear(x)||blockedAsUpgrade(x))continue;
+    if(uniqueRingConflict(k,x,pieces))continue;
+    const plain=assess(x).synced;if(!plain)continue;
+    const sockets=x.il<=dutyCap()?meldData[x.id]?.[0]||0:0;
+    if(routeSwapScore(base,orig,altCeiling(x,plain,sockets))<floor)continue;
+    for(const melds of altFills(x,sockets)){
+     const stats=assess(x,melds).synced;if(!stats)continue;
+     const t={...base};for(const key of comparedGearStats)t[key]=(t[key]||0)-(orig[key]||0)+(stats[key]||0);
+     const m=setMetrics(t);if(Math.round(m.gcd*100)!==gcd||!(m.score>=floor))continue;
+     const stones=melds.filter(Boolean).length,prior=best.get(x.id);
+     if(!prior||m.score>prior.score+1e-9||Math.abs(m.score-prior.score)<=1e-9&&stones<prior.stones)best.set(x.id,{g:x,melds:[...melds],stones,score:m.score,sync:stats});
+    }
+   }
+   return [...best.values()].map(o=>({g:o.g,melds:o.melds,sync:o.sync,gain:100*(o.score/start.score-1),gcd:start.gcd,route:itemRoute(o.g),level:routeLevelOf(o.g)}))
+    .sort((a,b)=>b.gain-a.gain||(a.level??9)-(b.level??9)||a.g.id-b.g.id)
+    // Same synced stats = the same choice for the numbers: keep the easier (then the first) one.
+    .filter((o,i,list)=>list.findIndex(p=>routeVector(p.sync).join()===routeVector(o.sync).join())===i).slice(0,limit);
+  }
   // Upper bound with every normal socket's points on every damage sub stat at once.
   function altCeiling(x,plain,sockets){
    if(!sockets)return plain;
@@ -1624,7 +1653,7 @@ function create(data){
    teaGcd,townGcd,teaHitIndex,setMetrics,mealDelta,mealAdjusted,mealFill,mealGain,mealCounts,mealStatName,topMealsBySig,presetSourceMeal,dutyDefaultMeal,resolveDefaultMeal,
    subStatRates,statBase,statTierValue,statTierSteps,statRateText,statTierText,
    itemRoute,requiresThisClear,savageFinalWeapon,blockedAsUpgrade,syncRepresentative,referenceGearDraft,validReferenceGear,getPresets,presetPiece,sourcePiece,slotReference,selectedGoal,replacementTargetGcd,trackedSavageTarget,
-   fitGcdOptions,findGcdFit,easierAlternatives,routeLevelOf,routeScorer,routeSlotOptions,routeMeldStates,routeSpeedRange,routeSteps,routeSearch,finishRoute,routeStoneText,gcdGemName,
+   fitGcdOptions,findGcdFit,easierAlternatives,slotPicks,routeLevelOf,routeScorer,routeSlotOptions,routeMeldStates,routeSpeedRange,routeSteps,routeSearch,finishRoute,routeStoneText,gcdGemName,
    route:opts=>routeDrain(routeSearch(opts)),routeBundle:()=>routeDrain(routeBundleGen()),routeBundleGen,
    hydrateBuild,suggIlvl,routeDamageText,uniqueRingConflict,
    weaponCaps,dutyInfo,savageFinalWeapon,alongSavageRoute,slotGear,

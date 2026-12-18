@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BiS 單套總覽（試用版）｜Raid Notes</title><meta name="robots" content="noindex">
-<link rel="stylesheet" href="bis-ui.css?v=3">
+<link rel="stylesheet" href="bis-ui.css?v=4">
 <style>
 /* BiS 單套總覽：只看一套（分享連結打開的頁面）。顏色、按鈕、組成括號和 bis-compare.html 用同一組變數。 */
 :root{color-scheme:light dark}
@@ -9,6 +9,8 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
  --text:var(--fg,CanvasText);--panel2:var(--chip,var(--panel,Canvas));--muted2:color-mix(in srgb,var(--muted,var(--text)) 85%,var(--text));
  --link:light-dark(color-mix(in srgb,var(--accent) 56%,var(--text)),var(--accent));
  --focus:light-dark(color-mix(in srgb,var(--accent) 72%,var(--text)),var(--accent));
+ /* solid buttons and step circles: dark fill + white text in light, accent + page colour in dark (>= 4.5 both) */
+ --solid-bg:light-dark(color-mix(in srgb,var(--accent,#0e7490) 56%,var(--text)),var(--accent,#7dd3fc));--solid-fg:light-dark(#fff,var(--bg,#0b1220));
  --mi:light-dark(#6d28d9,#c9a2ff);--fi:light-dark(#1d4ed8,#7fc4ff);
  font:15px/1.6 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--text)}
 #bisSet :is(button,input,select,textarea,a):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
@@ -19,7 +21,7 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .muted{color:var(--muted2)}
 .mi{color:var(--mi)}.fi{color:var(--fi)}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:14px;cursor:pointer;text-decoration:none}
-.btn.primary{background:var(--accent);color:var(--bg,#000)!important;border-color:transparent;font-weight:700}
+.btn.primary{background:var(--solid-bg);color:var(--solid-fg)!important;border-color:transparent;font-weight:700}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
 .card h2{font-size:15px;margin:0 0 8px}
 
@@ -83,15 +85,25 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
  .acts .btn.primary{flex:1 1 40%}
  .card{padding:12px}
 }
+/* Shared data file (bis-data-load.js): 讀取中 and 讀取失敗＋重試, in the page until the data is here. */
+.bis-load{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:15px;line-height:1.5}
+.bis-load[data-state=error]{border-color:light-dark(#b91c1c,#f87171);border-inline-start-width:4px}
+.bis-load .btn{min-height:40px;font-size:15px}
+.bis-load-spin{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--link,var(--accent));border-radius:50%;animation:bisLoadSpin .9s linear infinite;flex:none}
+@keyframes bisLoadSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.bis-load-spin{animation:none;border-top-color:var(--line)}}
 </style></head>
 <body>
 <main id="bisSet">
  <p class="bui-trial"><span class="bui-trial-tag">試用版</span><a href="bis-check.html">回現行版</a></p>
- <div class="bs-page" id="bsPage"><p class="muted">載入中…</p></div>
+ <div class="bs-page" id="bsPage"><p class="bis-load" id="bisLoad" role="status" data-state="loading"><span class="bis-load-spin" aria-hidden="true"></span>讀取裝備資料中…</p></div>
 </main>
-<!--BIS-DATA-->
-<script src="bis-ui.js?v=3"></script>
-<script src="bis-core.js?v=4"></script>
-<script src="bis-compare.js?v=7"></script>
-<script src="bis-set.js?v=4"></script>
+<!-- The page's scripts run once bis-data-load.js has the equipment data (assemble.py fills in the data file name). -->
+<template id="rnBisRun">
+<script src="bis-ui.js?v=4"></script>
+<script src="bis-core.js?v=5"></script>
+<script src="bis-compare.js?v=11"></script>
+<script src="bis-set.js?v=5"></script>
+</template>
+<script src="bis-data-load.js?v=1" data-src="<!--BIS-DATA-->"></script>
 </body></html>

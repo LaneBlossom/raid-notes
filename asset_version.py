@@ -21,7 +21,9 @@ ASSETS = ('rn-usage.js', 'rn-feedback.js',
           # 但網址的 ?v= 改用內容 hash；來源頁裡手寫的 ?v=4、?v=2、?v=1 只是佔位。
           'bis-core.js', 'bis-ui.js', 'bis-ui.css', 'bis-icon-match.js',
           # BiS v2 試用版（bis-compare.html、bis-set.html）的程式；檔案裡的 VERSION 一樣不再當網址版本號。
-          'bis-compare.js', 'bis-set.js', 'bis-shot-engine.js', 'bis-compare-photo.js')
+          'bis-compare.js', 'bis-set.js', 'bis-shot-engine.js', 'bis-compare-photo.js',
+          # v2 兩頁讀共用資料檔 bis-data.<hash>.json 的載入器（資料檔本身的檔名就是內容 hash，不在這裡）
+          'bis-data-load.js')
 # 不在這裡的：rn-timeline.css、rn-sched.css、rn-pool.css、rn-topbar.css 由各自的模組用內容 hash 產生版本號；
 # 管理後台（admin-stats.html 的 rn-stats-admin.js、rn-stats-trend.css、rn-admin-theme.css）照舊手動，不由這裡改。
 

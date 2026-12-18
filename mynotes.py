@@ -100,6 +100,8 @@ body a.rns-rail.rn-ui-button.rn-tab{--rn-tab-r:calc(var(--rn-radius-control,7px)
  transition:transform var(--rn-dur-panel-out,180ms) var(--rn-ease-in,cubic-bezier(.4,0,1,1)),background-color var(--rn-dur-fast,100ms),box-shadow var(--rn-dur-fast,100ms)}
 body a.rns-rail.rn-ui-button.rn-tab:is(:hover,:focus-visible){--rn-tab-x:-6px;--rn-tab-bar:7px;background:color-mix(in srgb,var(--rn-focus,var(--accent)) 18%,var(--rn-surface,var(--panel)));color:var(--rn-text,var(--fg));border-color:var(--rn-tab-ac);
  transition:transform var(--rn-dur-panel-out,180ms) var(--rn-ease-in,cubic-bezier(.4,0,1,1)),background-color var(--rn-dur-fast,100ms),box-shadow var(--rn-dur-fast,100ms)}  /* 位移沿用面板的時長，關閉後焦點回到分頁時才不會比面板先跑 */
+/* L3：651～1240px 寬時右側書籤分頁會蓋住時間軸列尾 11～24px；有分頁時時間軸右邊多留 48px（分頁寬＋間距），其他寬度不變 */
+@media (min-width:651px) and (max-width:1240px){body.rn-has-tab #tl{margin-inline-end:48px}}
 body.rn-np-open a.rns-rail.rn-ui-button.rn-tab{transition:transform var(--rn-dur-panel,220ms) var(--rn-ease-out,cubic-bezier(.2,.8,.2,1)),background-color var(--rn-dur-fast,100ms),box-shadow var(--rn-dur-fast,100ms)}
 @media(prefers-reduced-motion:reduce){.rn-np,.rn-np.is-open,body a.rns-rail.rn-ui-button.rn-tab,body a.rns-rail.rn-ui-button.rn-tab:is(:hover,:focus-visible),body.rn-np-open a.rns-rail.rn-ui-button.rn-tab{transition:none}.rn-np-scrim,.rn-np-scrim.is-open{transition:none}}
 html[data-skin="pixel"] body a.rns-rail.rn-tab{--rn-tab-r:0px}
@@ -196,7 +198,7 @@ body.rn-has-start-hint .blanknote,body.rn-setup-pending .blanknote{display:none}
 def li(prefix=''):
     p = prefix
     return (f'<li class="{p}ni" data-cat="mine"><a class="{p}nb {p}team" href="note-share.html?mine=1">'
-            f'<i class="ic ic-book"></i><span class="{p}nzh">我的筆記</span><span class="{p}nen">MINE</span></a></li>')
+            f'<i class="ic ic-book"></i><span class="{p}nzh">我的筆記</span></a></li>')
 
 
 
@@ -292,8 +294,8 @@ function fill(box){
   ts.forEach(function(x){if(!x.p)return;var slot=x.m.slot==='SUB'?'替補':x.m.slot,role=/^(MT|ST|H[12]|D[1-4])$/.test(x.m.slot)?'#'+x.m.slot.toLowerCase():'';
     tr+='<li><a class="mn-it" href="'+x.p.h+role+'"><span class="mn-cd">'+esc(x.p.c)+'</span><b>'+esc(x.p.n)+'</b><span class="mn-tg">'+esc(slot)+(x.m.job?' '+esc(x.m.job):'')+'</span><small>固定團「'+esc(x.t.name)+'」要打的副本</small></a></li>'});
   if(tr)h+='<h4 class="mn-team-h">固定團要打的副本<small>不算在筆記數裡</small></h4><ul class="mn-list">'+tr+'</ul>';
-  if(!nb.length&&!tr)h='<div class="mn-sec mn-one"><p class="mn-empty">還沒有筆記。</p><div class="mn-foot"><a class="mn-go" href="timeline-notes.html">選副本開始寫</a></div></div>';
-  else h='<div class="mn-sec mn-one">'+(nb.length?'':'<p class="mn-empty">還沒有筆記。</p>')+h+'<div class="mn-foot"><a class="mn-go" href="note-share.html?mine=1">'+(nb.length?'全部 '+nb.length+' 份筆記':'我的筆記')+'</a>'+(demo?'':'<button type="button" data-note-sync-open>筆記同步</button>')+'</div></div>';
+  if(!nb.length&&!tr)h='<div class="mn-sec mn-one"><p class="mn-empty">還沒有筆記。</p><div class="mn-foot"><a class="mn-go rn-ui-button rn-ui-primary" href="timeline-notes.html">選副本開始寫</a></div></div>';
+  else h='<div class="mn-sec mn-one">'+(nb.length?'':'<p class="mn-empty">還沒有筆記。</p>')+h+'<div class="mn-foot"><a class="mn-go rn-ui-button rn-ui-secondary" href="note-share.html?mine=1">'+(nb.length?'全部 '+nb.length+' 份筆記':'我的筆記')+'</a>'+(demo?'':'<button type="button" class="rn-ui-button rn-ui-secondary" data-note-sync-open>筆記同步</button>')+'</div></div>';
   box.innerHTML=h}
 /* 管理頁（note-share.html?mine=1）：同一份清單依副本分組；收藏另放「待轉換」，不算筆記數。
    每一列仍由分享模組的 RaidNoteDeviceLibraryRow 產生，改名、刪除流程不變。 */
@@ -450,7 +452,7 @@ function versionBadge(){
   if(!a.dataset.rnOrig)a.dataset.rnOrig=a.textContent;
   // 剛選了版主的版本（選完會重新載入）：記下時間，讓這份排在我的筆記最前面，也讓同步知道有新筆記
   if(v==='author'&&!g((window.RN_NK||p.k)+'mt')){try{localStorage.setItem((window.RN_NK||p.k)+'mt',String(Date.now()));dispatchEvent(new Event('rn-notes-changed'))}catch(e){}}
-  vers.hidden=!v;if(v)a.textContent=v==='author'?'版主的版本':'空白自己寫';
+  vers.hidden=!v;if(v)a.textContent=v==='author'?'從版主的版本開始':'空白自己寫';
 }
 // 手機篩選精簡列（C3）：篩選列捲出畫面後出現；「看誰的」和原本的選單同步，「其他篩選」捲回篩選列
 function mobileControls(){
@@ -539,7 +541,8 @@ var editorText=document.querySelector("#edbar .edtxt");
 if(editorText)for(var child of editorText.childNodes)if(child.nodeType===Node.TEXT_NODE)child.textContent=child.textContent.replace("改動只存在你自己的瀏覽器。","改動會先存到這台瀏覽器。");
 var tip=document.createElement("small");tip.style.cssText="display:block;margin-top:4px;color:var(--muted)";tip.textContent="每改一格都會自動存。改錯按「↶ 上一步」，整個不要按「放棄這次編輯」。";
 document.querySelector("#edbar .edtxt").append(tip);
-function ui(){u.disabled=!stack.length;d.disabled=snap===null||snap===cur;u.style.opacity=u.disabled?.45:1;d.style.opacity=d.disabled?.45:1}
+// L4：這次沒改任何東西時，按鈕只寫「結束編輯」（每格本來就自動存，沒改就不必說儲存）
+function ui(){u.disabled=!stack.length;d.disabled=snap===null||snap===cur;dn.textContent=d.disabled?"結束編輯":"儲存並結束編輯";u.style.opacity=u.disabled?.45:1;d.style.opacity=d.disabled?.45:1}
 u.onclick=function(){if(stack.length)set(stack.pop())};
 d.onclick=function(){if(snap===null||snap===cur)return;openModal("放棄這次編輯","會回到你按「編輯減傷」之前的樣子，這次改的都不會留下。","放棄修改",null,false,function(){stack=[];set(snap);modal.hidden=true;toastMsg("已回到編輯前的樣子")})};
 var eb=document.getElementById("edit-btn");
@@ -547,7 +550,7 @@ new MutationObserver(function(){var on=eb.getAttribute("aria-pressed")==="true";
 document.addEventListener("keydown",function(e){if(!editing)return;var t=e.target;if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable))return;
   if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==="z"||e.key==="Z")){e.preventDefault();u.click()}});
 addEventListener("rn-note-reload",function(e){if(PFX!==e.detail||editing)return;location.reload()});
-dn.textContent="儲存並結束編輯";ui();
+ui();
 })();
 </script>'''
 

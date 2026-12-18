@@ -18,7 +18,7 @@ for k, z, e, groups in gnav.CAT:
 CSS = r'''<style>
 '''+__import__('icons').ICON_CSS+r'''
 .rnu{position:relative;font:13px/1.4 "Noto Sans TC",system-ui,sans-serif;color:var(--fg)}
-.rnu-b{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:7px;height:34px;padding:0 10px 0 4px;border:1px solid var(--line);border-radius:999px;background:var(--panel,var(--surface,#fff));white-space:nowrap;max-width:220px}
+.rnu-b{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:7px;height:34px;padding:0 10px 0 4px;border:1px solid var(--line);border-radius:999px;background:var(--panel,var(--surface,var(--bg,#fff)));white-space:nowrap;max-width:220px}
 .rnu-b:hover,.rnu-b:focus-visible,.rnu.open .rnu-b{border-color:var(--accent,#3b6fd8);outline:none}
 .rnu-av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:.68rem;font-weight:800;color:#fff;background:#6b7280;flex:none}
 .rnu-av.job{background:#0b0e1f center/cover no-repeat;box-shadow:0 0 0 1px color-mix(in srgb,#8b5cf6 40%,transparent)}
@@ -31,11 +31,16 @@ CSS = r'''<style>
 .rnu-status-actions button{min-height:36px;border:1px solid var(--line);border-radius:6px;background:var(--surface,var(--panel));color:var(--fg);font:inherit;cursor:pointer}
 .rnu-status-actions button[aria-pressed=true]{border-color:var(--accent,#0891b2);box-shadow:inset 0 -2px var(--accent,#0891b2);font-weight:800}
 .rnu-nm{overflow:hidden;text-overflow:ellipsis;font-weight:700}
-.rnu-p{position:absolute;right:0;top:calc(100% + 8px);width:min(92vw,330px);background:var(--panel,var(--surface,#fff));border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.25);padding:12px;display:none;z-index:80}
+.rnu-p{position:absolute;right:0;top:calc(100% + 8px);width:min(92vw,330px);background:var(--panel,var(--surface,var(--bg,#fff)));border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.25);padding:12px;display:none;z-index:80}
 .rnu.open .rnu-p{display:block}
 .rnu-h{display:flex;gap:10px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .rnu-h .rnu-av{width:40px;height:40px;font-size:.85rem}
-.rnu-h>div{flex:1;min-width:0}.rnu-go{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;text-decoration:none;font-size:.78rem;font-weight:700;color:#fff;background:var(--accent,#3b6fd8);border-radius:999px;padding:6px 11px}.rnu-go:hover{filter:brightness(1.1)}
+.rnu-h>div{flex:1;min-width:0}.rnu-av-empty{background:color-mix(in srgb,var(--muted,#6b7280) 22%,var(--panel,var(--surface,var(--bg,#fff))));color:var(--fg)}.rnu-av-empty .ic{width:58%;height:58%}
+.rnu-start{display:flex;flex-wrap:wrap;gap:8px}
+/* rn-feedback.js 把「問題回報與建議」接在選單最底下：當成次要文字連結，不跟上面的按鈕搶 */
+.rnu-p>.rn-fb-launch{display:inline-flex;align-items:center;min-height:32px;margin-top:6px;padding:0;border:0;border-radius:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px;font-size:.8rem}
+.rnu-p>.rn-fb-launch:hover{color:var(--fg)}
+.rnu-go{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;text-decoration:none;font-size:.78rem;font-weight:700;color:#fff;background:var(--accent,#3b6fd8);border-radius:999px;padding:6px 11px}.rnu-go:hover{filter:brightness(1.1)}
 .rnu-save{display:flex;gap:6px;justify-content:flex-end;margin:6px 0}.rnu-save[hidden],.rnu-saved[hidden]{display:none}.rnu-save button{all:unset;cursor:pointer;font-size:.8rem;padding:5px 12px;border-radius:999px;border:1px solid var(--line)}.rnu-save button[data-act=save]{background:var(--accent,#3b6fd8);color:#fff;border-color:transparent;font-weight:700}.rnu-saved{margin:4px 0;font-size:.78rem;color:#16a34a;text-align:right}
 .rnu-f2{border-top:0;margin-top:8px;padding-top:0}.rnu-f2 .rnu-a{display:grid;grid-template-columns:auto 1fr;column-gap:6px;align-items:center;flex:1;border-radius:10px;padding:7px 10px;font-size:.82rem;font-weight:700}.rnu-f2 .rnu-a .ic{grid-row:span 2}.rnu-f2 .rnu-a small{font-size:.7rem;color:var(--muted);font-weight:400}.rnu-f2 .rnu-a:hover{border-color:var(--accent,#3b6fd8)}
 .rnu-h b{display:block;font-size:1rem}.rnu-h small{color:var(--muted)}
@@ -122,16 +127,18 @@ async function requestRaidStatus(box,kind){
 }
 function saveDb(db){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}dispatchEvent(new Event('rn-user-changed'));
   if(API&&db&&db.me&&db.me.code){clearTimeout(pt);pt=setTimeout(function(){fetch(API+'/api/me',{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+db.me.code},body:JSON.stringify({prof:db.me.prof})}).catch(function(){})},300)}}
+// 還沒設定時不用「?」當頭像（看起來像說明按鈕）：改成人形圖示
+var EMPTY_AV='<span class="rnu-av rnu-av-empty" aria-hidden="true"><i class="ic ic-user"></i></span>';
 function render(box){
   var db=load(), me=db&&db.me&&db.me.code?db.me:null, p=me&&me.prof||{};
-  var r=jr(p.main), av=p.main?p.main.slice(0,1):(p.ign?p.ign.slice(0,1):'?');
-  var avCls='rnu-av '+r, jc=JC[p.main], avH=jc?'<span class="rnu-av job" style="background-image:url(img/jobs/'+jc+'.webp)" title="'+esc(jn(p.main))+'"></span>':'<span class="'+avCls+'">'+esc(av)+'</span>';
+  var r=jr(p.main), av=p.main?p.main.slice(0,1):(p.ign?p.ign.slice(0,1):'');
+  var avCls='rnu-av '+r, jc=JC[p.main], avH=jc?'<span class="rnu-av job" style="background-image:url(img/jobs/'+jc+'.webp)" title="'+esc(jn(p.main))+'"></span>':av?'<span class="'+avCls+'">'+esc(av)+'</span>':EMPTY_AV;
   box.querySelector('.rnu-b').innerHTML=avH+'<span class="rnu-nm">'+(me?esc(p.ign||'使用者設定'):'使用者設定')+'</span>';
   var h;
   if(!me){
-    h='<div class="rnu-h"><span class="rnu-av">?</span><div><b>還沒設定</b><small>第一次使用</small></div><a class="rnu-go" href="me.html"><i class="ic ic-gear"></i> 開始設定</a></div>'
+    h='<div class="rnu-h">'+EMPTY_AV+'<div><b>還沒設定</b><small>第一次使用</small></div></div>'
      +'<p class="rnu-demo" style="margin-top:10px">填好遊戲 ID 和主職，之後加入團隊、開小抄都會自動帶入。</p>'
-     +'<div class="rnu-f"><a class="rnu-a" href="me.html"><i class="ic ic-user"></i> 開始設定</a><a class="rnu-a" href="me.html#login"><i class="ic ic-key"></i> 我有同步碼</a></div>';
+     +'<div class="rnu-f rnu-start"><a class="rn-ui-button rn-ui-primary" href="me.html">開始設定</a><a class="rn-ui-button rn-ui-secondary" href="me.html#login"><i class="ic ic-key"></i> 我有同步碼</a></div>';
   } else {
     var opts='<option value="">（還沒選）</option>'+['t','h','d'].map(function(k){return '<optgroup label="'+RN[k]+'">'+JOBS[k].map(function(j){return '<option value="'+j+'"'+(j===p.main?' selected':'')+'>'+jn(j)+'</option>'}).join('')+'</optgroup>'}).join('');
     var code=me.code||'', mask=code.replace(/[A-Z0-9]/gi,'•');

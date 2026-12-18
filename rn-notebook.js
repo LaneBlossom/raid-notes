@@ -140,7 +140,7 @@ function ui(){
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!menu.hidden){toggle(false);mb.focus()}});
 
   function make(copy){
-    if(editing()){say('請先按「儲存並結束編輯」，再新增筆記。');return}
+    if(editing()){say('請先結束編輯，再新增筆記。');return}
     var c=typeof custom!=='undefined'?custom:null,base=c?JSON.parse(JSON.stringify(c)):null,nk=window.RN_NK;
     var o={page:p.k,title:RN.nextTitle(p.k,p.c),setup:get(nk+'setup')};
     if(copy){o.custom=base;o.tpl=get(nk+'tpl');o.role=get(nk+'role')}

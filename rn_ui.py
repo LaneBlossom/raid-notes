@@ -380,10 +380,11 @@ def add_context_feedback(html, name):
         ]:html=html.replace(old,new)
     feature=feature or ('home' if name in COVERS else 'timeline' if 'class="sitenav"' in html else 'other')
     trigger="  box.querySelector('.rnu-p').innerHTML=h;"
-    if trigger in html and 'rn-fb-launch' not in html:
+    launch_mark='class="rnu-a rn-fb-launch"'   # 比對連結本身；只比 class 名會被 CSS 選擇器誤判（userchip 有 .rn-fb-launch 的樣式）
+    if trigger in html and launch_mark not in html and launch_mark.replace('"','\\"') not in html:
         link=f'<a class="rnu-a rn-fb-launch" aria-haspopup="dialog" href="feedback.html?feature={feature}">問題回報與建議</a>'
         html=html.replace(trigger,"  h+="+json.dumps(link,ensure_ascii=False)+";\n"+trigger)
-    if 'rn-fb-launch' in html:
+    if launch_mark in html or launch_mark.replace('"','\\"') in html:
         html=re.sub(r'<footer class="rn-context-report"[^>]*>.*?</footer>','',html,flags=re.S)
     script='<script src="rn-feedback.js?v=4" defer></script>'   # ?v= 只是佔位：組裝最後由 asset_version.py 換成內容 hash
     if name!='feedback.html' and 'src="rn-feedback.js?' not in html and re.search(r'href=(?:"|\\")feedback\.html',html):
@@ -450,6 +451,28 @@ def with_names(html, tier_label):
     return html[:m.end()]+NAMES_TAG+html[m.end():] if m else NAMES_TAG+html
 
 
+# L12：攻略頁每張示意圖都帶一份同名箭頭 marker（id 重複）。第一份保留原 id，之後每張圖改成自己的 id，
+# 圖裡的 url(#…) 一起改；沒有自帶定義的圖仍指向第一份。
+def unique_svg_ids(html):
+    ids=re.findall(r'<(?:marker|linearGradient|radialGradient|clipPath|pattern|filter)\b[^>]*\bid="([^"]+)"',html)
+    dup={i for i in ids if ids.count(i)>1}
+    if not dup:
+        return html
+    seen={}
+    def block(m):
+        s=m[0]
+        for i in sorted(dup):
+            if f'id="{i}"' not in s:
+                continue
+            n=seen.get(i,0);seen[i]=n+1
+            if n==0:
+                continue
+            new=f'{i}-{n+1}'
+            s=s.replace(f'id="{i}"',f'id="{new}"').replace(f'url(#{i})',f'url(#{new})').replace(f'href="#{i}"',f'href="#{new}"')
+        return s
+    return re.sub(r'<svg\b.*?</svg>',block,html,flags=re.S)
+
+
 def install(source, output):
     (output/ASSET).write_bytes((source/ASSET).read_bytes())
     (output/'rn-names.js').write_bytes((source/'rn-names.js').read_bytes())
@@ -466,6 +489,9 @@ def install(source, output):
     feedback.write_text(site_chrome(feedback.read_text(encoding='utf-8'),source,'feedback.html'),encoding='utf-8',newline='\n')
     usage=output/'usage-privacy.html'  # 使用統計說明：和回報頁一樣套全站頂欄與主題（N3）
     usage.write_text(site_chrome(usage.read_text(encoding='utf-8'),source,'usage-privacy.html'),encoding='utf-8',newline='\n')
+    guides=output/'guides.html'   # B3：功能導覽用全站頂欄、跟主題（assemble.py 先複製過來）
+    if guides.exists():
+        guides.write_text(site_chrome(guides.read_text(encoding='utf-8'),source,'guides.html'),encoding='utf-8',newline='\n')
     admin=output/'admin-stats.html'
     admin.write_text(admin_with_site_theme(admin.read_text(encoding='utf8'), source),encoding='utf8',newline='\n')
     (output/'rn-admin-theme.css').write_bytes((source/'rn-admin-theme.css').read_bytes())
@@ -476,9 +502,11 @@ def install(source, output):
         if LINK in t or '<link rel="stylesheet" href="rn_ui.css">' in t or re.search(r'<link rel="stylesheet" href="rn_ui\.css\?v=timeline[13456]">',t):
             new=re.sub(r'<link rel="stylesheet" href="rn_ui\.css(?:\?v=timeline[134567])?">',LINK,merge_timeline_nav(t),count=1)
             new=with_names(add_backup(add_context_feedback(public_duty_entries(add_usage_summary(share_sheet_ui(new,f.name),f.name),f.name),f.name),f.name),tier_label)
+            new=unique_svg_ids(new)
             if new!=t:
                 f.write_text(new,encoding="utf-8",newline="\n")
             continue
         new=with_names(add_backup(add_context_feedback(public_duty_entries(add_usage_summary(share_sheet_ui(apply_ui(t,f.name),f.name),f.name),f.name),f.name),f.name),tier_label)
+        new=unique_svg_ids(new)
         if new!=t:
             f.write_text(new,encoding='utf-8',newline='\n')

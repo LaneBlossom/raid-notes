@@ -3,10 +3,13 @@
 // 逐格比對兩邊的結果，必須完全相同：定位到的格子中心、讀到的職業與平均裝等、每格的候選清單（順序與分數）、
 // 初篩前 40 個圖示、自動確認的關卡與自動勾選的裝備。
 //
-// 用法：node tools/bis-compare-photo-parity.mjs --shot <截圖> [--shot <截圖> ...] [--job PLD] [--out <報告.json>]
+// 用法：node tools/bis-compare-photo-parity.mjs [--shot <截圖> ...] [--truth <正解.json>] [--job PLD] [--out <報告.json>]
+// 沒給 --shot 就跑 .ocr-runs/samples 裡的每一張（本機截圖，不進版控；worktree 會往上找主目錄的）。
+// 發版前至少跑：crop-720.png（舊裝混搭，平均 i720）、crop-760.png、full-760.webp。
+// --truth：對照正解檔，印出 v1、v2 各自的「清單首名正確 n／12」。例：crop-720.png 對 tools/ocr-truth/pld-knight-20261217.json。
 // 截圖只在本機處理：只放行本機伺服器與 v2.xivapi.com 的圖示，其他外部請求一律擋掉；報告不含圖片。
 import {createServer} from 'node:http';
-import {readFileSync, writeFileSync, existsSync, statSync, mkdtempSync, rmSync} from 'node:fs';
+import {readFileSync, writeFileSync, existsSync, statSync, mkdtempSync, rmSync, readdirSync} from 'node:fs';
 import {join, resolve, extname, basename, dirname, sep} from 'node:path';
 import {tmpdir} from 'node:os';
 import {spawn} from 'node:child_process';
@@ -14,14 +17,33 @@ import {fileURLToPath} from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2), shots = [];
-let job = 'PLD', out = null;
+let job = 'PLD', out = null, truthFile = null;
 for (let i = 0; i < argv.length; i++) {
   if (argv[i] === '--shot') shots.push(argv[++i]);
   else if (argv[i] === '--job') job = argv[++i];
   else if (argv[i] === '--out') out = argv[++i];
+  else if (argv[i] === '--truth') truthFile = argv[++i];
   else { console.error('不認得的參數：' + argv[i]); process.exit(2); }
 }
-if (!shots.length) { console.error('需要 --shot <截圖>'); process.exit(2); }
+if (!shots.length) {
+  // .ocr-runs is ignored by git, so a worktree has none: look in the folders above it too.
+  let dir = ROOT, found = null;
+  for (let i = 0; i < 5 && !found; i++) { const d = join(dir, '.ocr-runs', 'samples'); if (existsSync(d)) found = d; dir = dirname(dir); }
+  if (found) for (const f of readdirSync(found).sort()) if (/\.(png|jpe?g|webp)$/i.test(f)) shots.push(join(found, f));
+}
+if (!shots.length) { console.error('需要 --shot <截圖>（或在 .ocr-runs/samples 放截圖）'); process.exit(2); }
+const truth = truthFile ? JSON.parse(readFileSync(truthFile, 'utf8')) : null;
+// 清單首名：介面上第一張候選卡。同圖示的幾件收成一張卡，正解在那張卡裡就算對（和 bis-ocr-validate.mjs 的算法一樣）；戒指兩格都接受任一枚正解戒指。
+const firstRight = r => {
+  if (!truth || !r?.slots) return null;
+  let n = 0;
+  for (const [k, v] of Object.entries(r.slots)) {
+    const top = v?.groups?.[0] || [];
+    const want = /戒/.test(k) ? truth.rings || [] : [truth.slots[k]];
+    if (top.some(id => want.includes(id))) n++;
+  }
+  return n;
+};
 
 // bis-compare.html 的資料區塊在組裝時才放進去；這裡照 assemble.py 的做法，從 bis-check.html 抄同一份。
 const BIS_DATA = ['catalog', 'meldData', 'stones', 'rnRecipeResults', 'teaPresets', 'dutyConfig', 'extraDutyPresets', 'rnFoods', 'rnIconIds', 'rnMarketAlternatives'];
@@ -29,16 +51,29 @@ const checkSrc = readFileSync(join(ROOT, 'bis-check.html'), 'utf8');
 const blocks = BIS_DATA.map(id => {
   const m = new RegExp('<script (?:type="application/json" id="' + id + '"|id="' + id + '" type="application/json")>[\\s\\S]*?</script>').exec(checkSrc);
   if (!m) throw new Error('bis-check.html 找不到 #' + id);
-  return m[0];
+  return JSON.parse(m[0].replace(/^<script[^>]*>|<\/script>$/g, ''));
 });
+// 和 assemble.py 一樣打包成共用資料檔（拿掉 ja、職業清單改成共用表編號），由頁面的 bis-data-load.js 讀取還原。
+const jobsTable = [], jobsAt = new Map();
+const catalog = blocks[0].map(g => {
+  const { ja, ...rest } = g;
+  if (Array.isArray(rest.jobs)) {
+    const key = JSON.stringify(rest.jobs);
+    if (!jobsAt.has(key)) { jobsAt.set(key, jobsTable.length); jobsTable.push(rest.jobs); }
+    rest.jobs = jobsAt.get(key);
+  }
+  return rest;
+});
+const dataFile = Buffer.from(JSON.stringify({ v: 1, jobs: jobsTable, blocks: Object.fromEntries(BIS_DATA.map((id, i) => [id, i ? blocks[i] : catalog])) }));
 const MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp'};
 const server = createServer((req, res) => {
   try {
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (p === '/bis-data.parity.json') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(dataFile); return; }
     const file = resolve(ROOT, '.' + p);
     if (!file.startsWith(ROOT + sep) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
     let body = readFileSync(file);
-    if (p === '/bis-compare.html') body = Buffer.from(body.toString('utf8').replace('<!--BIS-DATA-->', blocks.join('\n')));
+    if (p === '/bis-compare.html') body = Buffer.from(body.toString('utf8').replace('<!--BIS-DATA-->', 'bis-data.parity.json'));
     res.writeHead(200, {'content-type': MIME[extname(file).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store'});
     res.end(body);
   } catch { res.writeHead(500); res.end(); }
@@ -181,9 +216,11 @@ try {
     const slots = v1.slots ? Object.keys(v1.slots) : [];
     const line = {shot: basename(shot), same: !d.length, differences: d, v1ms: t1 - t0, v2ms: t2 - t1, job: v1.job, gate: v1.gate, level: v1.level, cropped: v1.cropped,
       slots: slots.length, candidates: slots.reduce((n, k) => n + (v1.slots[k]?.picks.length || 0), 0), autoChecked: slots.filter(k => v1.slots[k]?.id).length, panel};
-    if (d.length) bad++;
+    if (truth) { line.v1First = firstRight(v1); line.v2First = firstRight(v2); }
+    if (d.length || (truth && line.v2First < line.v1First)) bad++;
     report.push(line);
     console.log((d.length ? 'DIFF ' : 'SAME ') + line.shot + `：職業 ${line.job ?? '讀不到'}${line.gate ? '（有確認關卡）' : ''}、平均 i${line.level ?? '?'}、${line.slots} 格、候選 ${line.candidates} 個、自動勾選 ${line.autoChecked} 格；v1 ${line.v1ms} ms、v2 ${line.v2ms} ms`);
+    if (truth) console.log(`   對照正解：清單首名正確 v1 ${line.v1First}／${line.slots}、v2 ${line.v2First}／${line.slots}`);
     for (const x of d.slice(0, 10)) console.log('   ' + x);
   }
   if (pageErrors.length) { console.log('頁面錯誤：'); for (const e of pageErrors) console.log('   ' + String(e).split('\n')[0]); }

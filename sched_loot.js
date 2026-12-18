@@ -934,7 +934,7 @@ function renderBisPage(){
   };
   const first=1+bisView.weekPage*8,last=Math.min(99,first+7);
   bisPanel.innerHTML=tabs+'<h1>BiS 配裝</h1>'+
-    '<p class="hint bis-patch"><a href="https://www.ffxiv.com.tw/web/news/news_list.aspx?category=2">繁中服目前版本：7.3</a> ・ <strong>配裝適用：次重量級零式（M5～M8）</strong><br>本頁沿用該層 7.2 的零式／神典石配裝；不適用於 M9～M12。</p>'+
+    '<p class="hint bis-patch"><a href="https://www.ffxiv.com.tw/web/news/news_list.aspx?category=2">繁中服目前版本：7.3</a> ・ <strong>配裝適用：中重量級零式（M5～M8）</strong><br>本頁沿用該層 7.2 的零式／神典石配裝；不適用於 M9～M12。</p>'+
     '<div class="bis-layout"><section class="bis-card"><h2>職業配裝</h2><div class="bis-controls">'+
     '<label>職業 <select id="bisJob">'+jobOptions+'</select></label><label>階段 <select id="bisPhase">'+
     lootOption('end','畢業 BiS',bisView.phase)+lootOption('prog','開荒過渡',bisView.phase)+'</select></label>'+
@@ -966,7 +966,7 @@ function renderBisPage(){
     (t?'<section class="bis-card bis-order"><h2>整隊拿裝順序</h2><p class="hint">先看各層首通週，再依選定的畢業套裝篩選。知道換裝增傷才排，不用 D1／D2 當名次。</p>'+
       '<div class="bis-controls"><button type="button" data-bis-week="-1"'+(first===1?' disabled':'')+'>前 8 週</button><b>第 '+first+'～'+last+' 週</b><button type="button" data-bis-week="1"'+(last===99?' disabled':'')+'>後 8 週</button></div>'+
       '<div class="bis-order-list">'+(bisView.roster?'<p class="hint">先儲存整隊配裝，才能更新這裡的建議。</p>':'')+plans(first,last)+'</div></section>':'')+
-    '</div><p class="hint">資料：<a target="_blank" rel="noopener noreferrer" href="'+LOOT_BIS_GUIDE+'">繁中高難攻略・次重量級配裝</a>。</p>';
+    '</div><p class="hint">資料：<a target="_blank" rel="noopener noreferrer" href="'+LOOT_BIS_GUIDE+'">FF14 繁中高難攻略・配裝推薦</a>。</p>';
 }
 bisPanel?.addEventListener('change',e=>{
   const el=e.target,id=el.id;
