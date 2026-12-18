@@ -274,6 +274,10 @@ body.mobile .bc-page.sheet-open{padding-bottom:52vh}
 .food{max-width:100%;min-width:0}
 .cond .food label{display:inline-flex;align-items:center;max-width:100%;min-width:0}
 .cond .food select{min-width:0;flex:1 1 auto;text-overflow:ellipsis}
+/* 「食物」stays one line; on phones the list takes the row and the switch goes below it, so neither squeezes the other */
+.cond .food .fl{white-space:nowrap;flex:none}
+body.mobile .cond .food{display:flex;width:100%}
+body.mobile .cond .food label{flex:1 1 100%}
 /* 數值表：項目｜左｜差距｜右 */
 .sum th.nm{text-align:left;color:var(--text);font-weight:600;font-size:13.5px;padding-left:12px}
 .sum thead th.nm{color:var(--muted2);font-size:12.5px}
