@@ -7,12 +7,39 @@
 組裝本身仍由 assemble.py 負責；這支只在組裝前後做兩件事：
   1. 讀 build-src 的 git 狀態（commit、分支、是否有未提交改動）。
   2. 組裝成功後在輸出資料夾寫 build-info.json，並印出 main 提交訊息要帶的來源行。
+  3. 刪掉 RETIRED 裡已經停用的舊檔（組裝不會覆蓋它們，輸出資料夾是 main 時會一直留著）。
 """
 import argparse, datetime, json, os, subprocess, sys
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parent.parent
 INFO_NAME = 'build-info.json'
+# 已經停用、組裝不再產生的檔案。輸出資料夾（main）裡還有的話就刪掉；
+# 刪之前確認輸出裡沒有任何頁面、程式或樣式還提到它，有的話停下來。每一項都要寫原因。
+RETIRED = {
+    'rn-direct-guide.js': '2026-12-18 導覽 A 拿掉逐步導覽，頁面不再引用',
+    'rn-direct-guide.css': '同上',
+}
+_TEXT = ('.html', '.js', '.css', '.json', '.webmanifest')
+
+
+def retire(out):
+    """回傳刪掉的檔名；還有人引用就中止，不刪任何檔。"""
+    present = [n for n in RETIRED if (out / n).is_file()]
+    if not present:
+        return []
+    users = {}
+    for f in out.rglob('*'):
+        if f.is_file() and f.suffix in _TEXT and f.name not in RETIRED and f.name != INFO_NAME:
+            t = f.read_text(encoding='utf-8', errors='replace')
+            for n in present:
+                if n in t:
+                    users.setdefault(n, f.relative_to(out).as_posix())
+    if users:
+        raise SystemExit('停用的檔案還有人引用，沒有刪：' + '、'.join('%s（%s）' % kv for kv in users.items()))
+    for n in present:
+        (out / n).unlink()
+    return present
 
 
 def git(*args):
@@ -48,6 +75,7 @@ def build(out, release=False, quiet=False):
         if quiet:
             sys.stderr.write((r.stdout or '')[-4000:] + (r.stderr or '')[-4000:])
         raise SystemExit('assemble.py 失敗（結束碼 %d）' % r.returncode)
+    retired = retire(out)
     info = {
         'format': 1,
         'source': {
@@ -61,6 +89,8 @@ def build(out, release=False, quiet=False):
         'built_at': datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z'),
         'builder': 'tools/build_site.py',
     }
+    if retired:
+        info['retired'] = retired
     (out / INFO_NAME).write_text(json.dumps(info, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
     return info
 
@@ -72,6 +102,8 @@ def main():
     a = ap.parse_args()
     info = build(a.out, release=a.release)
     print('已寫入', os.path.join(a.out, INFO_NAME))
+    if info.get('retired'):
+        print('已刪除停用的舊檔：' + '、'.join(info['retired']))
     if info['source']['dirty']:
         print('注意：工作樹有 %d 個未提交改動，這份輸出只能預覽，不能發布。' % info['source']['changed_files'])
     print('main 的提交訊息最後一行請加上：')
