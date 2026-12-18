@@ -1,10 +1,10 @@
 # 2026-12-20 發布計畫：上巴哈前第二批
 
-> **草稿，還沒上線**。整合分支 `work/integration-launch2-20261220`，從第一批整合分支頂端 fc8dff4 開出，只在本機做。**第一批已上線**：main **d4a1af1**（build-src fc8dff4，發布紀錄 9fef451）。這條分支已合入 build-src 頂端 9fef451（54bd1f7）。發布要站主核准。
-> **程式 HEAD：a8b8318**（2026-12-18 最後一輪：合入 ui-quality c3bfad8、launch-polish-notes b345e93、bis-v2-data f44892c、bis-v1-ocr-text ff4edec，再加整合時修的水晶首頁數字列；之後再加固定團分組名改「中重量級」、ui-quality efe1ecf、外部攻略連結改用對方頁面標題、launch-polish-notes 531fba5 編輯工具列 A 版與 Ctrl＋Y 重做）。之後的 commit 只改這份計畫。push 時以分支最新的 commit 為準，組裝結果和 a8b8318 相同。
+> **草稿，還沒上線；已收成可發布的狀態**。整合分支 `work/integration-launch2-20261220`，從第一批整合分支頂端 fc8dff4 開出，只在本機做。**第一批已上線**：main d4a1af1（build-src fc8dff4）。**第三批（後端：監控 A1–A7、Google 方案 B 頁面）也已上線**：main **9092aa8**（build-src 6de06d2，Worker a96681d6，D1 到 019）。這條分支已合入 build-src 頂端 6de06d2（5c299d7）。發布要站主核准。
+> **程式 HEAD：5c299d7**（2026-12-18 收尾：合入 BiS v1 c9b1e36、v2 947e61a，再合 build-src 6de06d2。之前的最後一輪：合入 ui-quality c3bfad8、launch-polish-notes b345e93、bis-v2-data f44892c、bis-v1-ocr-text ff4edec，再加整合時修的水晶首頁數字列；之後再加固定團分組名改「中重量級」、ui-quality efe1ecf、外部攻略連結改用對方頁面標題、launch-polish-notes 531fba5 編輯工具列 A 版與 Ctrl＋Y 重做）。之後的 commit 只改這份計畫。push 時以分支最新的 commit 為準，組裝結果和 5c299d7 相同。
 > **第一批的已知問題，這批修好**：第一批（含 v2 的 b2db8ee）已上線，v2 比較頁在手機寬「貼配裝碼」現在仍會失敗，要等這批上線才修好。見「第一批已知問題」。
-> **只有網站**：沒有 D1 遷移，Worker 不用部署。`api/` 在這批沒有變動。
-> **接下來**：最後一輪修正都已合入、驗過（見「追加驗證（HEAD 5ee2279）」），**分組名**：站主 12/18 暫定用「中重量級」，固定團這邊已改（範圍第 17、18 項）；bis-ocr 的分組名修正還沒交來，交來後合入、重跑 check.py，再請 arch 準備發布。**編輯工具列**：站主選 A 版，531fba5 已合入（範圍第 20 項）。BiS v2、v1 的收尾等站主選長條樣式，做完再合。
+> **只有網站**：沒有 D1 遷移，Worker 不用部署。和 build-src 6de06d2 比，`api/` 只多 4 個測試檔（`api/tests/bis-v2-picks-relic.test.mjs`、`bis-v2-text.test.mjs`、`bis-compare-photo.test.mjs`、`fixtures/bis-v1-golden.json`），Worker 程式、`schema.sql`、`migrations/`、`wrangler.toml` 都和已上線的相同；`rn-stats-admin.js` 也相同。組裝結果不含 `api/`。
+> **接下來**：全部合入、驗過（見「追加驗證（HEAD 5c299d7，收尾）」），可以請 arch 準備第二批發布。分組名「中重量級」（站主 12/18 暫定）固定團和 BiS 兩邊都已改；編輯工具列 A 版、BiS 長條樣式（細線，站主選定）都已合入。
 
 ## 範圍（依合入順序）
 
@@ -30,6 +30,9 @@
 | 18 | `work/ui-quality-20261220`（efe1ecf） | `names.json`：`tiers.cruiser` 維持「中重量級」，加註「站主 12/18 暫定，待遊戲內確認」（`confirmed` 仍是 false）；`rn-names.js` 重新產生。 |
 | 19 | 整合分支自己加的（3a963b9） | **外部攻略連結寫對方頁面的標題**：BiS 配裝分頁頁尾「資料：」的連結原本寫「繁中高難攻略・次重量級配裝」（7ef5b10 一度改成「中重量級配裝」），都不是對方頁面的標題。對方頁面（`cycleapple.github.io/xiv-tc-battle-guide/savage/cruiser/gearing/`）的標題是「配裝推薦 \| FF14 繁中高難攻略」，連結文字改成「FF14 繁中高難攻略・配裝推薦」，讀者點進去對得上。我們自己的說明（「配裝適用：中重量級零式」）照用「中重量級」。 |
 | 20 | `work/launch-polish-notes-20261220`（531fba5） | **編輯工具列 A 版（站主選定）＋ Ctrl＋Y 重做**：按「編輯減傷」後，筆記工具列同一列換成編輯工具：「編輯中」、自動存狀態與改動數、上一步、放棄、還原預設、「儲存並結束編輯」（375 寬縮成「儲存」，沒改動時是「結束」）。貼上、分享、備份在編輯時先藏起來。圖示按鈕 44px、有 aria-label 和含快捷鍵的 title，不能用時變灰。放棄、還原預設在工具列上就地確認，Esc 取消。粉紅說明框縮成一行加「怎麼編輯？」摺疊，重複的按鈕藏起來。快捷鍵：Ctrl／⌘＋Z 上一步、Ctrl／⌘＋Y 或 Shift＋Z 重做、Ctrl／⌘＋S 儲存並結束；在輸入框裡或對話框開著時不動作。編輯時工具列貼在畫面上方，手機上的小篩選列藏起來；提示訊息出現在工具列下方。改 `mynotes.py`、`sheet_ui.css`。 |
+| 21 | `work/bis-v1-ocr-text-20261220`（c9b1e36） | **BiS 健檢 v1 收尾**：「套用食物」改成開關；「BiS 推薦配裝」「截圖辨識」「已存的配裝」改用站主定的名稱；試用入口寫「試用新版：配裝比較」；M5S～M8S 的分組名從名稱表讀（中重量級）。 |
+| 22 | `work/bis-v2-ui-preview-20261220`（947e61a，已含 c9b1e36 和 bis-v2-data） | **配裝比較／配裝健檢 v2 收尾**：頁名改「配裝比較」「配裝健檢」（在「BiS 配裝」下）；每邊頭列「換來源 ▾」「這套 ▾」選單、⇥／⇤ 整套套到另一邊、垃圾桶清空（可復原）；食物開關；比較摘要四欄；逐格對照（WinMerge 式）；面板值和前三列用左右對稱的細線（站主選定），細線刻度寫在表頭；手機版摘要固定在上方、兩邊左右滑動切換，食物選單不超出列寬。 |
+| 23 | build-src 6de06d2（第三批已上線） | 監控 A1–A7、Google 登入方案 B 的頁面（密鑰還沒設，`/api/google/config` 回 `enabled:false` 時不顯示）、隱私說明文字。這批網站端只是帶著它，不改它。 |
 | — | 整合時處理的 | 見下一節的衝突處理。`home_portal.css` 的規則**保留**（統籌已決定，見「已決定」）。 |
 
 ## 合併與衝突
@@ -59,6 +62,9 @@
 | 19 ui-quality efe1ecf | 沒有衝突（303175b）。 |
 | 20 攻略連結 | 3a963b9：`sched_loot.js`。 |
 | 21 編輯工具列 531fba5 | 沒有衝突（a8b8318）。 |
+| 22 BiS v1 c9b1e36 | 沒有衝突（eabc170）。 |
+| 23 BiS v2 947e61a | 沒有衝突（0193791）。 |
+| 24 build-src 6de06d2 | 1 個檔衝突（5c299d7）：`userchip.py` 未登入選單的第二顆按鈕。保留整合分支 B2 的共用按鈕樣式（`rn-ui-button rn-ui-secondary`），文字用第三批的「換裝置登入」（登入方式已不只同步碼）。第三批對 `userchip.py` 的其他改動（Google 登入時不顯示同步碼、不能複製）自動合入。`sched_google.js`、`usage-privacy.html`、`google-privacy.html`、`rn-usage.js`、`admin-stats.html` 整合分支沒改過，和 6de06d2 完全相同；`rn-feedback.js`、`sched/sched.html` 兩邊都有改，自動合併沒有衝突（`node --check rn-feedback.js` 通過）。 |
 
 ## 發布前已驗（本機，2026-12-18，整合分支 d3ae326）
 
@@ -159,6 +165,28 @@
   - 截圖：共用筆記 `shots/edit-m8s-1366-top.jpg`、`edit-m8s-1366-mid.jpg`、`edit-m8s-375-top.jpg`、`edit-m8s-375-mid.jpg`。
 - 沒驗：「放棄」「還原預設」的就地確認和 Esc、Ctrl＋S、淺色主題、⌘ 鍵（Mac）、Shift＋Z、其他副本頁的編輯模式；乾跑沒重跑（只改 `mynotes.py` 產生的筆記頁和 `sheet_ui.css`，應該都已在 71 個修改檔內，沒核對）。
 
+### 追加驗證（2026-12-18，HEAD 5c299d7，收尾）
+
+- **`python tools/check.py`**（5c299d7，低優先權）：全過，D1 一致、36 項測試（第三批多 1 項）、組裝一次；排除 1 項同上。
+- **乾跑對 main 9092aa8**（`build_site.py <main 工作樹> --release`，在 main 資料夾 `git diff --ignore-cr-at-eol`）：**改 72、新增 2、刪 0**。
+  - 新增：`bis-data-load.js`、`bis-data.2bb8023cf4ed.json`（約 2.9 MB）。組裝印出「這一版 bis-data.2bb8023cf4ed.json；上一版 （沒有）；刪掉 （沒有）」：main 還沒有過 bis-data，正確。資料檔雜湊從 f48571c7d490 變成 2bb8023cf4ed（v2 的資料有改）。
+  - 沒有 `api/` 和 `rn-stats-admin.js`。`admin-stats.html`、`google-privacy.html`、`usage-privacy.html` 只有共用檔版本號和頂欄（分組小標拿掉英文）變了，隱私文字和第三批相同。
+  - 修改清單：`admin-stats.html`、BiS 五頁（`bis.html`、`bis-check.html`、`bis-compare.html`、`bis-set.html`、`bis-sources.html`）、BiS 程式 7 個（`bis-core.js`、`bis-compare.js`、`bis-set.js`、`bis-compare-photo.js`、`bis-shot-engine.js`、`bis-ui.css`、`bis-ui.js`）、`build-info.json`、時間軸頁 34 個（`m1s`～`m12s`、`m8s-blank`、`m8s-tour`、`m9-preview`、絕境戰、極神、`necronx*`、`tea*`、`forked-tower-blood` 等）、`index.html`／`index-b.html`／`index-c.html`、`guides.html`、`me.html`、`sched.html`、`pool.html`、`note-share.html`、`timeline-notes.html`、`top.html`、`feedback.html`、`usage-privacy.html`、`google-privacy.html`，共用檔 `rn_ui.css`、`rn-topbar.css`、`rn-guides.css`、`rn-sched.css`、`rn-pool.css`、`rn-note-share.js`、`rn-notebook.js`、`rn-backup.js`、`rn-backup.css`、`rn-feedback.js`、`rn-names.js`。完整清單：共用筆記 `integration-launch2-20261220/dry-run-main-9092aa8-modified.txt`。
+- **頁面抽看**（乾跑組出的網站、內建瀏覽器；375 用手機模擬含觸控）：首頁三款（`index`、`index-b`、`index-c`）、M8S 編輯、固定團（`sched.html` 和 `?demo`）、BiS 健檢、配裝健檢、配裝比較，**1366 深色、1366 淺色、375 深色、375 淺色**都載入過。每次都沒有橫向捲動（1366 的 scrollWidth 1351＝扣掉捲軸；375 是 375），佈景主題有套上，主控台沒有這些頁面自己的錯誤。
+  - 主控台裡只有 4 條錯誤，都是我測登入時讓頁面直接連本機 wrangler 8799 那一次留下的 CORS 錯誤（本機 Worker 只允許 8765 來源）；改走轉接器後就沒有了，不是網站的問題。
+  - **M8S 編輯**：四種組合都按「編輯減傷」再捲到頁面一半，工具列都貼在上方（1366 上一步按鈕 top 81、375 top 12）。
+  - **配裝比較**（1366 深色實際操作）：左右都選「BiS 推薦配裝」→ 細線摘要和刻度說明出現；「換來源 ▾」選單打開、Esc 關掉；食物開關關／開（`aria-checked` 跟著變）；右邊垃圾桶清空 → 「已清空右邊」＋「復原」→ 復原回來；右邊武器換成平替 → 摘要「單擊傷害 100.41%／100%」「1 格不同」，⇥ 變成可按 → 按 ⇥ 後「0 格不同」。375 深色：摘要固定在上方，兩邊左右滑動切換，頭列按鈕都是 44px 高，「換來源」選單在 12～268px 之內。淺色兩種寬度看了畫面。
+  - 固定團、BiS 健檢、配裝健檢、首頁：只看了載入、主題、橫向捲動和主控台，沒有逐項操作。
+- **登入選單**（本機 wrangler 8799，本機 D1，**沒有設 `GOOGLE_CLIENT_SECRET`**；因為本機 Worker 只允許 8765 來源，另開 8798 的本機轉接器把 CORS 換成 8963）：
+  - `/api/google/config` 回 `{"enabled":false}`，個人設定頁的 `#googleLoginBox` 維持隱藏，頁面上沒有任何 Google 按鈕。
+  - 未登入：頂欄選單是「開始設定」（主按鈕）、「換裝置登入」（次按鈕），沒有 Google。
+  - 在本機建一個測試帳號（遊戲 ID「QA測試甲」，`/api/register` 200）後：選單顯示遮住的同步碼、「顯示」「複製」、QR 碼、「輸入同步碼」，沒有 Google 字樣。測完已清掉。
+  - 截圖：共用筆記 `shots/release2/`（17 張：配裝比較、M8S 編輯、首頁、固定團、登入選單）。
+- **順手看到、沒有改**：
+  - 配裝比較右邊換一件再用 ⇥ 套回後，兩邊已一樣（0 格不同），右邊頭列仍寫「已改 2 件・要從『這套 ▾』另存才會保留」。數的是操作次數，不是和原配裝的差異；不影響結果，交給 v2 下一輪決定要不要改。
+  - 375 寬配裝比較的「食物」標籤被擠成兩行（食／物），選單本身沒超出。
+- 沒驗：Google 密鑰設好之後的登入流程（`enabled:true`）；用 Google 登入時選單改顯示「登入方式」（只讀了程式）；配裝健檢、BiS 健檢在這輪沒有逐項操作；淺色主題下配裝比較的按鈕沒有逐顆點。
+
 ## bis-data 資料檔保留
 
 v2 頁面的資料檔名跟著內容變。新版上線時，還開著舊頁面（或瀏覽器快取了舊 HTML）的人仍會要舊檔名；舊檔一刪，那些人的 v2 頁就讀不到資料。所以：
@@ -179,7 +207,7 @@ v2 頁面的資料檔名跟著內容變。新版上線時，還開著舊頁面�
 
 ## 上線
 
-只有網站，沒有 D1 和 Worker。第一批已上線（main d4a1af1）。
+只有網站，沒有 D1 和 Worker。第一批（main d4a1af1）和第三批（main 9092aa8）都已上線；這批是第二批，要以 main **9092aa8** 為基準組裝。
 
 ### 1. 組裝
 
@@ -191,7 +219,9 @@ v2 頁面的資料檔名跟著內容變。新版上線時，還開著舊頁面�
 - 修改 66 個檔，新增 9 個檔，沒有刪除。組裝時印出「BiS 資料檔：這一版 bis-data.f48571c7d490.json；上一版 （沒有）；刪掉 （沒有）」。
   - 新增：v2 兩頁、v2 四個程式、`rn-names.js`（第一批帶來的），加上這批的 `bis-data-load.js`、`bis-data.f48571c7d490.json`。
 
-**對實際的 main d4a1af1（第一批已上線）：這批實際的變化**（2026-12-18 用 HEAD 5ee2279 重跑）
+**對實際的 main 9092aa8（第一、三批已上線）：這批實際的變化**（2026-12-18 用 HEAD 5c299d7 重跑）：**改 72、新增 2（`bis-data-load.js`、`bis-data.2bb8023cf4ed.json`）、刪 0**，清單見「追加驗證（HEAD 5c299d7，收尾）」。
+
+以下是之前對 main d4a1af1 的紀錄（HEAD 5ee2279），留著對照
 - **新增 2 個檔**：`bis-data-load.js`、`bis-data.f48571c7d490.json`（約 2.9 MB）。
 - **刪除**：沒有。
 - **修改 71 個檔**（98f2719 時 67 個，最後一輪多 `rn-notebook.js`、`bis-shot-engine.js`、`bis-ui.css`、`bis-ui.js`）：
@@ -216,7 +246,7 @@ commit 訊息最後一行寫 `Source: build-src@<SHA>`，然後 push。
 - [ ] 個人設定：分頁選中是實心色；Discord 說明一行，「怎麼找？」可展開；手機上職業勾選好按。
 - [ ] 揪團（示範）手機寬：建議場次的名字完整，沒有「…」。
 - [ ] BiS 健檢 1366 寬置中；v2 比較的「推薦」分頁有內容；光武可以改配點。
-- [ ] v2 兩頁：網路面板看到 `bis-data.f48571c7d490.json` 200，頁面 HTML 約 100～120 KB；BiS 來源頁深色主題正常。
+- [ ] v2 兩頁：網路面板看到 `bis-data.2bb8023cf4ed.json` 200，頁面 HTML 約 100～120 KB；BiS 來源頁深色主題正常。
 - [ ] main 上的 `bis-data.*.json` 只有這一版（第一次）；之後每次發布最多兩個。
 - [ ] 揪團、我的一週的「有空／待確認」標籤看得清楚。
 - [ ] 手機寬：固定團團名旁「改團名」、揪團成員表「授予稱號」好按，不會按到旁邊的「移除」。
@@ -225,15 +255,17 @@ commit 訊息最後一行寫 `Source: build-src@<SHA>`，然後 push。
 - [ ] M8S 在 1024 寬：「我的筆記」分頁沒蓋到時間軸。
 - [ ] 固定團 BiS 配裝分頁寫「配裝適用：中重量級零式（M5～M8）」，頁尾連結寫「FF14 繁中高難攻略・配裝推薦」。
 - [ ] M8S 按「編輯減傷」：工具列換成編輯工具，捲到中段仍在上方；Ctrl＋Z／Ctrl＋Y 能上一步、重做；手機寬按鈕寫「儲存」或「結束」。
+- [ ] 配裝比較：頭列「換來源 ▾」「這套 ▾」、⇥／⇤、垃圾桶（可復原）、食物開關都能用；摘要是細線；手機寬摘要固定在上方。
+- [ ] 頂欄使用者選單：未登入是「開始設定」「換裝置登入」；Google 密鑰還沒設時，個人設定頁沒有 Google 登入框。
 - [ ] BiS 健檢、v2 比較：截圖辨識的提示寫「這格至少 iN 才湊得到截圖平均 iA」；v2 職業選單是遊戲順序。
 
 ## 回退
 
-- 網站：main 回到 **d4a1af1**（第一批的發布 commit）。用 revert 這次的發布 commit，再 push。
-  - 如果第一批也要一起退，再 revert 第一批，回到 **355b643**。
-- 沒有 D1、Worker 變動，不用處理後端。
+- 網站：main 回到 **9092aa8**（第三批的發布 commit）。用 revert 這次的發布 commit，再 push。
+  - 第三批（後端）的回退照 `docs/release-plan-backend.md`，和這批無關；不要為了退這批去動 Worker 或 D1。
+- 這批沒有 D1、Worker 變動，不用處理後端。
 - 存檔格式：這批沒改存檔。v2 的配裝碼仍是 `v:1`，光武配點本來就在配裝碼裡。
-- bis-data：revert 發布 commit 會把 `bis-data.f48571c7d490.json` 一起拿掉，頁面也回到內嵌資料，兩者一致，不用另外處理。如果只 revert 頁面、留下資料檔也沒有害處。
+- bis-data：revert 發布 commit 會把 `bis-data.2bb8023cf4ed.json` 一起拿掉，頁面也回到內嵌資料，兩者一致，不用另外處理。如果只 revert 頁面、留下資料檔也沒有害處。
 
 ## 第一批已知問題（這批修好）
 
