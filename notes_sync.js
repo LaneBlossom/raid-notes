@@ -140,12 +140,6 @@ document.addEventListener('click',e=>{
  draw();if(!dialog.open)dialog.showModal();
  if(enabled()&&!read('rn-note-sync-paused:'+session().id))schedule();
 });
-addEventListener('rn-note-delete',e=>{
- if(!enabled()||!byKey.has(e.detail))return;
- const a=session(),k=metaKey(a.id,e.detail),m=parse(read(k));
- if(m?.rev)localStorage.setItem(k,JSON.stringify({...m,deleted:true}));
- scheduleIfRunning();
-});
 function scheduleIfRunning(){bindEmptyBrowser();if(enabled()&&!paused(session()))schedule();if(dialog.open)draw()}
 ['rn-notes-changed','rn-user-changed','focus','online'].forEach(e=>addEventListener(e,scheduleIfRunning));
 addEventListener('storage',e=>{if(e.key==='raid-notes-sched'||e.key?.endsWith('-custom'))scheduleIfRunning()});

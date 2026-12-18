@@ -115,19 +115,51 @@ function forgetLastNote(a,term){
  if(term.url){if(prev.last===term.url)delete prev.last;if(prev.views)delete prev.views[term.url];}
  try{localStorage.setItem(key,JSON.stringify(prev));}catch{}
 }
-function clearLegacy(key){
- for(const k of Object.keys(localStorage))if(k.startsWith(key))localStorage.removeItem(k);
+/* 一份筆記在這台存的東西（精確鍵名，不用開頭比對：nb<id>- 和頁面前綴不會互相誤刪）。
+   頁面偏好（view、span、mode…）不是筆記內容，不刪。 */
+const NOTE_PARTS=['custom','tpl','mt','setup','role','import-undo'];
+function clearNote(key){
+ for(const part of NOTE_PARTS)localStorage.removeItem(key+part);
  return new Promise((resolve,reject)=>{
+   const fail=()=>reject(new Error('這台的圖片資料目前無法刪除，請再試一次。'));
    const req=indexedDB.open('raid-notes',1);
-   req.onerror=()=>reject(new Error('這台的圖片資料目前無法刪除，請再試一次。'));
+   req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('imgs'))req.result.createObjectStore('imgs')};
+   req.onerror=fail;
    req.onsuccess=()=>{
      const db=req.result;
      if(!db.objectStoreNames.contains('imgs')){db.close();resolve();return;}
-     const t=db.transaction('imgs','readwrite');t.objectStore('imgs').delete(key+'img');
-     t.oncomplete=()=>{db.close();resolve();};t.onerror=t.onabort=()=>{db.close();reject(new Error('這台的圖片資料目前無法刪除，請再試一次。'));};
+     const t=db.transaction('imgs','readwrite'),st=t.objectStore('imgs');st.delete(key+'img');st.delete(key+'img-undo');
+     t.oncomplete=()=>{db.close();resolve();};t.onerror=t.onabort=()=>{db.close();fail();};
    };
  });
 }
+/* 刪除筆記的唯一入口：我的筆記清單、筆記頁的「這份筆記」選單都走這裡。
+   check() 在每個等待之後再呼叫一次，帳號或內容剛變時就停下來。 */
+async function deleteNote(key,check=()=>{}){
+ if(!/^[a-z0-9]{2,40}-$/.test(key||''))throw Error('找不到這份筆記，沒有刪除。');
+ if(document.getElementById('edit-btn')?.getAttribute('aria-pressed')==='true')throw Error('請先結束編輯，再刪除筆記。');
+ const owner=noteOwner(),account=current(),uid=account?.id;
+ check();
+ if(owner){
+   if(!account?.code||uid!==owner)throw Error('這台綁定的帳號和目前登入的不同，請重新整理再試。');
+   const mk='rn-note-sync:'+uid+':'+key,known=getMeta(mk);
+   let remote;
+   try{remote=await api('personal-notes/'+key,'GET',undefined,account)}catch(e){if(e.status!==404)throw e}
+   check();
+   if(remote?.payload){
+     if(!known||known.rev!==remote.rev)throw Error('其他裝置的筆記可能有更新。請先在筆記頁同步確認，再回來刪除。');
+     const res=await api('personal-notes/'+key,'PUT',{base:known.rev,payload:null},account);
+     check();localStorage.setItem(mk,JSON.stringify({rev:res.rev,hash:'74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b'}));
+   }else if(!remote){
+     await api('personal-notes/'+key,'PUT',{base:0,payload:null},account);
+     check();
+   }
+ }
+ await clearNote(key);localStorage.removeItem(deviceNameKey(key));
+ window.RNNote?.forget(key);
+ dispatchEvent(new Event('rn-notes-changed'));
+}
+window.RaidNoteDelete=deleteNote;
 function makeDeviceRow(data){
  const {key,url,title,duty,meta}=data,owner=noteOwner(),account=current(),uid=account?.id;
  const nameKey=deviceNameKey(key),custom=()=>readSetting(key+'custom');
@@ -137,24 +169,7 @@ function makeDeviceRow(data){
  };
  const row=noteItem({title:readSetting(nameKey)||title,duty,meta,url,origin:owner?'':'僅此裝置',
    rename:async title=>{validate();localStorage.setItem(nameKey,title);return title;},
-   remove:async()=>{
-     validate();
-     if(owner){
-       const mk='rn-note-sync:'+uid+':'+key,known=getMeta(mk);
-       let remote;
-       try{remote=await api('personal-notes/'+key,'GET',undefined,account)}catch(e){if(e.status!==404)throw e}
-       validate();
-       if(remote?.payload){
-         if(!known||known.rev!==remote.rev)throw Error('其他裝置的筆記可能有更新。請先在筆記頁同步確認，再回來刪除。');
-         const res=await api('personal-notes/'+key,'PUT',{base:known.rev,payload:null},account);
-         validate();localStorage.setItem(mk,JSON.stringify({rev:res.rev,hash:'74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b'}));
-       }else if(!remote){
-         await api('personal-notes/'+key,'PUT',{base:0,payload:null},account);
-         validate();
-       }
-     }
-     await clearLegacy(key);localStorage.removeItem(nameKey);forgetLastNote(current(),{url:cleanUrl});
-   },
+   remove:async()=>{await deleteNote(key,validate);forgetLastNote(current(),{url:cleanUrl});},
    deletion:owner?'將刪除這份時間軸原稿。若已同步，其他裝置的副本也會在下次同步時移除；已分享出去的版本不受影響。':'將刪除這台裝置上的筆記與圖片。已分享出去的版本不受影響。'
  });row.setAttribute('data-rn-device-note','');return row;
 }
