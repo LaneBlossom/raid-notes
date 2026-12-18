@@ -461,6 +461,11 @@ html[data-theme="dark"] .gearcheck{--photo-error:#ff9cb0}
 .gearcheck #wornTrialCard{scroll-margin-block:76px 15px}
 .gearcheck #wornTrialCard p{margin:0 0 7px;font-size:.86rem}
 .gearcheck #wornTrialCard small{color:var(--gear-muted)}
+</style><style id="bis-nav-without-skin">
+/* The shared top bar takes its text colour from the site style (data-skin), which the theme script always sets.
+   Without one (a page served raw, or a measurement without the style) the light-mode bar turned white while its
+   text kept this page's white body text (1.35:1). Match the page's dark body instead. */
+html:not([data-skin]) :is(.gn,.gn-drawer){--gn-bg:#121212;--fg:#e8eef7;--muted:#aab6c6;color:var(--fg)}
 </style><style id="compact-upgrade-list">
 .gearcheck .gear-upgrades ol{margin:5px 0 8px;padding:0;list-style:none}
 .gearcheck .gear-upgrades .upgrade-row{margin:0;padding:7px 0;border-bottom:1px solid var(--line);min-width:0}
