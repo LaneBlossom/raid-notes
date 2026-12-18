@@ -257,7 +257,7 @@ def run_build(keep):
         for p in core_bad:
             print('  FAIL  ' + p)
         if not core_bad and (out / 'bis-core.js').is_file():
-            print('  PASS  bis-check.html 各載入一次 bis-core.js、bis-ui.js、bis-ui.css')
+            print('  PASS  BiS 三頁（bis-check、v2 bis-compare、bis-set）各載入一次自己的程式和樣式，v2 兩頁帶到資料區塊')
         noimg = missing_image_problems(out, pages)
         if noimg:
             print('  FAIL  頁面引用的圖檔不存在：' + '、'.join(noimg[:20]) + ('…等 %d 個' % len(noimg) if len(noimg) > 20 else ''))
