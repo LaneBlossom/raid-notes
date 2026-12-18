@@ -210,6 +210,9 @@ html[data-skin="future"] .sc .cf,html[data-skin="future"] .sc .srl{border-radius
 .sc .heat{position:absolute;inset:2px 0;display:flex}
 .sc .heat i{flex:1}
 .sc .axis{display:flex;justify-content:space-between;font-size:.65rem;color:var(--muted,#9aa3b5);padding:0 2px}
+/* 能到人數的時間軸：每格各自量寬度，太窄（手機一欄約 55px）就只留頭尾兩個時間，各自不斷行，避免擠成「1017隔日 00」 */
+.sc .axis{container-type:inline-size;gap:4px}.sc .axis span{white-space:nowrap}
+@container (max-width:100px){.sc .axis span:nth-child(2){display:none}}
 /* 月曆 */
 .sc .tpl{display:block}
 .sc .tp{border:1px solid var(--line,#3a3f52);border-radius:8px;padding:6px;text-align:center;font-size:.8rem}
