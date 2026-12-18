@@ -122,7 +122,7 @@ body > .pop{z-index:60}
 
 /* 原因說明＋下一步（12/18）：固定團、揪團沒有建議時段時共用。先說為什麼，再給一個對應的動作 */
 body .rn-why{margin:6px 0 2px;color:var(--rn-text);border-inline-start:3px solid var(--rn-warning);padding:2px 0 2px 10px;font-size:var(--rn-help-type);line-height:1.6}
-body :is(.sc,.pl) .rn-why button.lnk{all:unset;display:inline-block;cursor:pointer;margin-inline-start:4px;padding:4px 2px;color:var(--rn-focus);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+body :is(.sc,.pl) .rn-why button.lnk{all:unset;display:inline-block;cursor:pointer;margin-inline-start:4px;padding:4px 2px;color:color-mix(in srgb,var(--rn-focus) 70%,var(--rn-text));font-weight:700;text-decoration:underline;text-underline-offset:3px}
 body :is(.sc,.pl) .rn-why button.lnk:hover{color:var(--rn-text)}
 body :is(.sc,.pl) .rn-why button.lnk:focus-visible{outline:2px solid var(--rn-focus);outline-offset:2px}
 
@@ -399,3 +399,18 @@ html:root body .rn-note-sync-dialog button:focus-visible{outline:2px solid var(-
 html:root body .rn-note-sync-dialog h2{font-family:var(--rn-font-title)}
 html:root body .rns-note-menu{box-sizing:border-box;min-height:var(--rn-action-min);min-width:var(--rn-action-min);border-radius:var(--rn-radius-control)}
 @media (pointer:coarse){html:root body .rn-note-sync-dialog button,html:root body .rns-note-menu{min-height:var(--rn-action-hit)}html:root body .rns-note-menu{min-width:var(--rn-action-hit)}}
+
+/* N6／N7 第 4 批：固定團、揪團（2026-12-20）。sched_shared.css 自己有一組按鈕變數（每個佈景不同的圓角、主色、標題字型），
+   這裡把它們接到全站規格：一種圓角、實心主色用共用的 --rn-solid-bg、標題用 --rn-font-title、按鈕 36px（觸控 44px）、內容寬 1200。 */
+html:root body main:is(.sc,.pl){--rn-ui-radius:var(--rn-radius-control);--rn-ui-heading:var(--rn-font-title);--rn-ui-primary:var(--rn-solid-bg);--rn-ui-primary-ink:var(--rn-solid-fg)}
+html:root main.sc:not([data-page="me"]),html:root main.pl{max-width:var(--rn-width-tool)}
+html:root body main:is(.sc,.pl) :is(.tlh button,.glh button,.mywk button,.bar button,dialog button,.gh .rt button,.card button):not(.cell,.lnk,.lk,.invite-action,.order-grip,.danger,.ttls button,.seg button,.lvbar button,.lvpop button),html:root body main.sc :is(.team-shortcuts,.team-entry-actions) :is(button,a.btnlink){min-height:var(--rn-action-min)}
+@media (pointer:coarse){html:root body main:is(.sc,.pl) :is(.tlh button,.glh button,.mywk button,.bar button,dialog button,.gh .rt button,.card button):not(.cell,.lnk,.lk,.invite-action,.order-grip,.danger,.ttls button,.seg button,.lvbar button,.lvpop button),html:root body main.sc :is(.team-shortcuts,.team-entry-actions) :is(button,a.btnlink){min-height:var(--rn-action-hit)}}
+html:root main:is(.sc,.pl) :is(h1,h2,h3){font-family:var(--rn-font-title)}
+/* 示範提示的「重設模擬資料」、揪團頁首的「坐騎、圖騰…」也是次要按鈕 */
+html:root body main:is(.sc,.pl) :is(.pv>button,.pool-home-head>button,.rn-hub-head button){box-sizing:border-box;min-height:var(--rn-action-min);border-radius:var(--rn-radius-control)}
+@media (pointer:coarse){html:root body main:is(.sc,.pl) :is(.pv>button,.pool-home-head>button,.rn-hub-head button){min-height:var(--rn-action-hit)}}
+/* 場次的「確認／不能來」、可參團時間的「儲存」原本只有 28～30px：跟其他動作按鈕一樣 36px，確認、儲存用實心主色 */
+html:root body main:is(.sc,.pl) :is(.ses .acts,.rn-av-savebar) button{box-sizing:border-box;min-height:var(--rn-action-min);padding-inline:var(--rn-space-3);border-radius:var(--rn-radius-control)}
+html:root body main:is(.sc,.pl) :is(.ses .acts,.rn-av-savebar) button.pri{background:var(--rn-solid-bg);border-color:var(--rn-solid-bg);color:var(--rn-solid-fg)}
+@media (pointer:coarse){html:root body main:is(.sc,.pl) :is(.ses .acts,.rn-av-savebar) button{min-height:var(--rn-action-hit)}}
