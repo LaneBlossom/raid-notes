@@ -79,11 +79,62 @@
     done.scrollIntoView({block:'nearest'});
     done.focus({preventScroll:true});
   }
+  const FIELD_NAMES = {kind:'回饋類型', feature:'哪個功能', title:'標題', detail:'詳細說明', contact:'回覆聯絡方式'};
+  function fieldHint(form, name) {
+    const control = name === 'kind' ? form.querySelector('fieldset') : form.elements[name];
+    const host = name === 'kind' ? control : control && control.closest('.rn-fb-field');
+    let hint = host && host.querySelector('.rn-fb-missing');
+    if (host && !hint) {
+      hint = document.createElement('small');
+      hint.className = 'rn-fb-missing';
+      hint.id = 'rn-feedback-missing-' + name;
+      hint.hidden = true;
+      if (name === 'kind') host.append(hint); else host.querySelector('.rn-fb-label').after(hint);
+    }
+    return hint;
+  }
+  function markField(form, name, ok) {
+    const hint = fieldHint(form, name);
+    const controls = name === 'kind' ? [...form.querySelectorAll('input[name="kind"]')] : [form.elements[name]];
+    controls.forEach(c => {
+      if (!c) return;
+      if (ok) c.removeAttribute('aria-invalid'); else c.setAttribute('aria-invalid', 'true');
+      const ids = (c.getAttribute('aria-describedby') || '').split(' ').filter(x => x && x !== hint?.id);
+      if (!ok && hint) ids.unshift(hint.id);
+      if (ids.length) c.setAttribute('aria-describedby', ids.join(' ')); else c.removeAttribute('aria-describedby');
+    });
+    if (hint) {
+      hint.textContent = name === 'title' || name === 'detail' || name === 'contact' ? (String(form.elements[name]?.value || '').trim() ? '超過字數上限' : '這欄還沒填') : '這欄還沒選';
+      hint.hidden = ok;
+    }
+  }
+  function missingFields(form, okay) {
+    const out = [];
+    Object.keys(FIELD_NAMES).forEach(name => {
+      markField(form, name, okay[name]);
+      if (okay[name]) return;
+      const focus = name === 'kind' ? (form.querySelector('input[name="kind"]:checked') || form.querySelector('input[name="kind"]')) : form.elements[name];
+      out.push({name:FIELD_NAMES[name], focus});
+    });
+    return out;
+  }
   function installPublic(form) {
     const action = form.querySelector('button[type="submit"]');
     const status = form.querySelector('.rn-fb-status');
     if (!action || !status) return;
     let sending = false;
+    form.noValidate = true;
+    // 補填後馬上拿掉該欄的提示；全部補好時按鈕旁的錯誤也一起清掉
+    const clearMark = event => {
+      const name = event.target && event.target.name;
+      if (!name || !FIELD_NAMES[name] || !event.target.hasAttribute('aria-invalid')) return;
+      const value = name === 'kind' ? form.querySelector('input[name="kind"]:checked') : String(event.target.value || '').trim();
+      if (!value) return;
+      markField(form, name, true);
+      if (status.dataset.state === 'error' && !form.querySelector('[aria-invalid="true"]')) publicStatus(status, '');
+    };
+    form.addEventListener('input', clearMark);
+    form.addEventListener('change', clearMark);
     form.addEventListener('submit', async event => {
       event.preventDefault();
       if (sending) return;
@@ -93,8 +144,13 @@
       const title = String(data.get('title') || '').trim();
       const detail = String(data.get('detail') || '').trim();
       const contact=String(data.get('contact')||'').trim();
-      if (!valid(kinds, kind) || !valid(features, feature) || !title || title.length > 100 || !detail || detail.length > 1200 || contact.length > 64) {
-        publicStatus(status, '請選擇類型和功能，並填寫符合長度限制的標題與詳細說明。', 'error');
+      // N11：缺的欄位各自在旁邊標「這欄還沒填」，按鈕旁列出還缺哪些，焦點移到第一個缺的欄位（不再跳回最上面的瀏覽器提示）
+      const missing = missingFields(form, {kind:valid(kinds, kind), feature:valid(features, feature), title:!!title && title.length <= 100, detail:!!detail && detail.length <= 1200, contact:contact.length <= 64});
+      if (missing.length) {
+        publicStatus(status, '還沒填好：' + missing.map(m => m.name).join('、') + '。', 'error');
+        const first = missing[0].focus;
+        first.scrollIntoView({block:'center', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+        first.focus({preventScroll:true});
         return;
       }
       if (navigator.onLine === false) {
@@ -360,7 +416,7 @@
 .rn-fb-dialog .rn-fb-done-title{font-weight:700;font-size:1.1rem;color:var(--good,var(--accent,currentColor))}
 .rn-fb-dialog .rn-fb-done-mark{margin-right:6px}.rn-fb-dialog .rn-fb-done-ref small{color:var(--muted,currentColor);font-size:.85rem}
 .rn-fb-dialog .rn-fb-done-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
-.rn-fb-dialog .rn-fb-status{overflow-wrap:anywhere}.rn-fb-dialog .rn-fb-status[data-state=error]{color:var(--bad,currentColor)}
+.rn-fb-dialog .rn-fb-missing,.rn-fb-dialog .rn-fb-field small.rn-fb-missing{color:var(--bad,#b42318);font-weight:700}.rn-fb-dialog .rn-fb-missing[hidden]{display:none}.rn-fb-dialog fieldset .rn-fb-missing{display:block;margin-top:4px}.rn-fb-dialog [aria-invalid=true]:not([type=radio]){border-color:var(--bad,#b42318);box-shadow:0 0 0 1px var(--bad,#b42318)}.rn-fb-dialog .rn-fb-status{overflow-wrap:anywhere}.rn-fb-dialog .rn-fb-status[data-state=error]{color:var(--bad,currentColor)}
 @media(pointer:coarse){.rn-fb-dialog button,.rn-fb-dialog .rn-fb-kinds label,.rn-fb-dialog .rn-fb-field :is(input,select){min-height:44px}}
 html[data-skin=pixel] .rn-fb-dialog,html[data-skin=future] .rn-fb-dialog{border-radius:2px}
 `);

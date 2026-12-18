@@ -141,3 +141,10 @@ html[data-home] .cph small{opacity:1}
 @media (max-width: 860px){
   .hero:has(.rn-home-intro)>:first-child>.lcd2{order:2;margin-block:6px 0;max-width:none}
 }
+
+/* L8（2026-12-18）：手機五張數字卡排成一列，不再 4＋1、「副本總數」單獨掉到第二列 */
+@media (max-width:520px){
+  .hero:has(.rn-home-intro) .stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  .hero:has(.rn-home-intro) .stats .stat{min-width:0;padding:8px 4px 8px 6px;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%)}
+  .hero:has(.rn-home-intro) .stats .stat span{display:block;white-space:nowrap;font-size:.75rem}
+}
