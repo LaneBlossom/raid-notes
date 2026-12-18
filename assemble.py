@@ -88,6 +88,10 @@ for f in ['m1s','m2s','m3s','m4s','m5s','m6s','m7s','m8s','m8s-blank','tea','tea
     else:
         if f=='necronx-guide':
             s=open(W+'theme_head.html',encoding='utf8').read()+s
+            # 手機站位圖（N5）：圖內標註是 7.5～9 單位，原本畫在 322px 寬時只有約 9～10px。
+            # 手機讓圖撐滿整個螢幕寬（卡片和頁面的左右留白不算），標註放大到約 11.7px 以上。
+            assert s.count('</head>')==1
+            s=s.replace('</head>','<style>@media(max-width:650px){.sp>svg{flex:none;align-self:center;width:100vw;max-width:none;margin-inline:0}}</style></head>',1)
             i2=s.rindex('</body>'); s=s[:i2]+open(W+'theme_body.html',encoding='utf8').read()+s[i2:]
         i=s.index('<p class="endnote">'); j=s.index('</p>',i)+4
         s=s[:j]+'\n  '+credit(f)+s[j:]
