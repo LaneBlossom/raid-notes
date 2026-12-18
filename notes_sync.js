@@ -38,7 +38,9 @@ async function api(a,method,k='',body){
 function saveMeta(a,k,rev,hash){localStorage.setItem(metaKey(a.id,k),JSON.stringify({rev,hash}))}
 function adopt(k,p,updated){
  if(!p){localStorage.removeItem(k+'custom');localStorage.removeItem(k+'tpl');localStorage.removeItem(k+'mt')}
- else {localStorage.setItem(k+'custom',JSON.stringify(p.custom));if(p.tpl)localStorage.setItem(k+'tpl',p.tpl);else localStorage.removeItem(k+'tpl');localStorage.setItem(k+'mt',String(updated||Date.now()))}
+ else {localStorage.setItem(k+'custom',JSON.stringify(p.custom));if(p.tpl)localStorage.setItem(k+'tpl',p.tpl);else localStorage.removeItem(k+'tpl');localStorage.setItem(k+'mt',String(updated||Date.now()));
+  // 另一台已經能編輯，代表已設定過視角；這台沒設定過就先用全隊視角，不再問「開始前先設定一下」（之後仍可按「重新設定」）
+  if(!read(k+'setup'))localStorage.setItem(k+'setup','party')}
  dispatchEvent(new Event('rn-notes-synced'));
  if(pageHere()?.k===k)setTimeout(()=>{if(!edit())dispatchEvent(new CustomEvent('rn-note-reload',{detail:k}))},700);
 }

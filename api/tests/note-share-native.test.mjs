@@ -9,7 +9,7 @@ import {NATIVE_MAX_BYTES} from '../note-shares.js';
 
 // ---- page bridge: snapshot names + native projection ----
 const py=readFileSync(new URL('../../rn_ui.py',import.meta.url),'utf8');
-const start=py.indexOf('window.RaidNoteSnapshot='),end=py.indexOf('const rnLegacyExport=');
+const start=py.indexOf('window.RaidNoteSnapshot='),end=py.indexOf('""".replace(\'DUTY_VALUE\'',start);
 assert(start>0&&end>start,'bridge found in rn_ui.py');
 const bridge=py.slice(start,end).replace(/\\\\/g,'\\');
 const page={

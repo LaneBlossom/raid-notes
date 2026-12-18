@@ -253,19 +253,8 @@ window.RaidNoteNative=()=>{const rows={},press={},pos={},party={};
  for(const sl of SLOTS)party[sl]=jobOf(sl);
  const c={party,rows,press,pos};if(custom.tags&&Object.keys(custom.tags).length)c.tags=custom.tags;const st=custom.strat??STRAT;if(st)c.strat=String(st);
  return {v:1,page:IMGK.replace(/img$/,''),custom:c};};
-const rnLegacyExport=document.getElementById("ed-export");
-if(rnLegacyExport){rnLegacyExport.textContent="下載備份檔";rnLegacyExport.onclick=async()=>{
- await rnShareImagesReady;
- const backup={app:"raid-notes",code:P1,v:1,data:custom,imgs:NIMG};
- const url=URL.createObjectURL(new Blob([JSON.stringify(backup)],{type:"application/json"}));
- const a=document.createElement("a");a.href=url;a.download=document.title.replace(/[<>:\"/|?*]/g,"_")+".json";
- document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},1000);toastMsg("已下載備份檔");};}
-const rnLegacyImport=document.getElementById("ed-import");if(rnLegacyImport)rnLegacyImport.textContent="從備份復原";
-const rnLegacyHelp=document.getElementById("sop-q");if(rnLegacyHelp){const parent=rnLegacyHelp.closest(".sophelp");if(parent)parent.hidden=true;}
 """.replace('DUTY_VALUE',json.dumps(name.removesuffix('.html').removesuffix('-blank'))).replace('DEMO_VALUE',str(name=='m8s-tour.html').lower())
     base=html.replace(marker,bridge+"const rnShareImagesReady="+marker,1)
-    base=base.replace('editGroup("分享與備份"','editGroup("備份與復原"')
-    base=base.replace('openModal("匯入分享碼","把隊友給你的分享碼貼在下面，或選擇隊友給你的檔案。下一步可以選要匯入哪些職責。"','openModal("從備份復原","請選備份檔（可含圖片），或貼以前的分享碼。核對後才會復原勾選項目。"')
     return base.replace('</head>','<link rel="stylesheet" href="rn-note-share.css?v=4"><script src="rn-note-share.js?v=9" defer></script></head>',1)
 
 
@@ -325,11 +314,62 @@ def public_duty_entries(html, name):
     return html
 
 
+# 舊的分享碼流程（12/18 起介面不再提）：按鈕和對話框由 rn-backup.js 拿掉，這裡把頁面裡留下的字樣一起改掉。
+# 底層解碼（dec、PALT）保留一版，舊備份檔照樣讀得到。
+LEGACY_BACKUP_TEXT=[
+ ('aria-label="分享碼使用說明"','aria-label="說明"'),
+ ('>匯出分享碼</button>','>下載備份檔</button>'),
+ ('>匯入分享碼</button>','>從備份檔還原</button>'),
+ ('openModal("匯出分享碼","複製下面這段文字，貼給隊友，對方按「匯入分享碼」就會套用一樣的減傷軸和職業。"','openModal("下載備份檔","下載這份筆記的備份。"'),
+ ('toastMsg("已複製分享碼")','toastMsg("已複製")'),
+ ('openModal("匯入分享碼","把隊友給你的分享碼貼在下面，或選擇隊友給你的檔案。下一步可以選要匯入哪些職責。"','openModal("從備份檔還原","選擇備份檔，下一步可以選要還原哪些職責。"'),
+ ('toastMsg("分享碼格式不對，請確認有完整複製（開頭是 "+P2+"）",3200)','toastMsg("格式不對，請改選備份檔",3200)'),
+ ('"只有勾選的職責會被換成分享碼裡的內容，沒勾的保留你目前的版本。預設勾選分享碼裡有改過的職責。"','"只有勾選的職責會被換成備份裡的內容，沒勾的保留你目前的版本。預設勾選備份裡有改過的職責。"'),
+]
+def legacy_backup_text(html):
+    for old,new in LEGACY_BACKUP_TEXT:
+        html=html.replace(old,new)
+    # 「分享碼使用說明」彈窗（全隊互傳分享碼再合併的流程）：內容清空，元素留著給頁面原本的程式用
+    return re.sub(r'<h4>彙整全隊減傷軸的流程</h4>.*?</ol>\s*(?:<p class="hint2">[^<]*</p>)?','',html,count=1,flags=re.S)
+
+
+# 從備份檔還原（12/18）：全站入口＋筆記頁「⋯ 備份與還原」。副本代碼表在組裝時從各筆記頁產生。
+BACKUP_TAGS='<link rel="stylesheet" href="rn-backup.css?v=1"><script src="rn-backup-pages.js?v=1" defer></script><script src="rn-backup.js?v=1" defer></script>'
+def backup_pages(output):
+    """副本代碼 → 頁面、儲存前綴、圖片鍵、副本名稱。自己的代碼優先；舊代碼（PALT）只在沒有頁面自己用時才對到。"""
+    own,alts={},[]
+    for f in sorted(output.glob('*.html')):
+        if f.name in ('m8s-tour.html','necronx.html'):   # 示範頁；necronx.html 之後換成轉址頁，它的代碼由 necronx-blank 的 PALT 接手
+            continue
+        t=f.read_text(encoding='utf-8-sig')
+        if 'id="ed-import"' not in t:
+            continue
+        p1=re.search(r'const P1="([^"]+)"',t);key=re.search(r'localStorage\.getItem\("([a-z0-9]+-)custom"\)',t)
+        img=re.search(r'const IMGK="([^"]+)"',t);title=re.search(r'<title>([^<｜|]+)',t)
+        assert p1 and key and img and title, f.name
+        assert p1.group(1) not in own, (p1.group(1), f.name, own.get(p1.group(1)))
+        own[p1.group(1)]={'h':f.name,'k':key.group(1),'img':img.group(1),'name':re.sub(r'\s*時間軸筆記.*$','',title.group(1)).strip()}
+        alt=re.search(r'const PALT=\[([^\]]*)\]',t)
+        alts+=[(c,own[p1.group(1)]) for c in re.findall(r'"([^"]+)"',alt.group(1) if alt else '')]
+    pages=dict(own)
+    for c,e in alts:
+        pages.setdefault(c,e)
+    return pages
+def add_backup(html, name):
+    if 'rn-backup.js' in html or '</head>' not in html:
+        return html
+    if 'rn-note-share.js' in html or 'class="rn-home-notes"' in html:
+        return html.replace('</head>',BACKUP_TAGS+'</head>',1)
+    return html
+
+
 def add_context_feedback(html, name):
     feature={'sched.html':'team','pool.html':'pool','bis-check.html':'bis','bis.html':'bis',
              'guides.html':'guides','note-share.html':'shared-notes','me.html':'profile'}.get(name)
-    if 'id="ed-import"' in html and name!='m8s-tour.html':
-        feature='timeline'
+    if 'id="ed-import"' in html:
+        if name!='m8s-tour.html':
+            feature='timeline'
+        html=legacy_backup_text(html)
         for old,new in [
           ('填好後可以匯出分享碼給隊友匯入。設定只存在你自己的瀏覽器。','填好後按「分享連結」，隊友打開就能看，也可以收藏成自己的版本。'),
           ('分享碼和檔案都會帶上標籤。','下載備份檔會保留自訂標籤。'),
@@ -397,7 +437,7 @@ def shared_note_view(html, source, output):
 
 def install(source, output):
     (output/ASSET).write_bytes((source/ASSET).read_bytes())
-    for name in ("note-share.html","rn-note-share.js","rn-note-share.css","rn-usage.js","admin-stats.html","rn-stats-admin.js","rn-stats-trend.css","usage-privacy.html","feedback.html","rn-feedback.js"):
+    for name in ("note-share.html","rn-note-share.js","rn-note-share.css","rn-usage.js","admin-stats.html","rn-stats-admin.js","rn-stats-trend.css","usage-privacy.html","feedback.html","rn-feedback.js","rn-backup.js","rn-backup.css"):
         (output/name).write_bytes((source/name).read_bytes())
     share=output/'note-share.html'
     share_template=share.read_text(encoding='utf8')
@@ -410,14 +450,16 @@ def install(source, output):
     admin=output/'admin-stats.html'
     admin.write_text(admin_with_site_theme(admin.read_text(encoding='utf8'), source),encoding='utf8',newline='\n')
     (output/'rn-admin-theme.css').write_bytes((source/'rn-admin-theme.css').read_bytes())
+    pages=backup_pages(output)
+    (output/'rn-backup-pages.js').write_text('window.RN_CODE_PAGES='+json.dumps(pages,ensure_ascii=False,sort_keys=True)+';\n',encoding='utf-8',newline='\n')
     for f in sorted(output.glob('*.html')):
         t=f.read_text(encoding='utf-8-sig')
         if LINK in t or '<link rel="stylesheet" href="rn_ui.css">' in t or re.search(r'<link rel="stylesheet" href="rn_ui\.css\?v=timeline[13456]">',t):
             new=re.sub(r'<link rel="stylesheet" href="rn_ui\.css(?:\?v=timeline[134567])?">',LINK,merge_timeline_nav(t),count=1)
-            new=add_context_feedback(public_duty_entries(add_usage_summary(share_sheet_ui(new,f.name),f.name),f.name),f.name)
+            new=add_backup(add_context_feedback(public_duty_entries(add_usage_summary(share_sheet_ui(new,f.name),f.name),f.name),f.name),f.name)
             if new!=t:
                 f.write_text(new,encoding="utf-8",newline="\n")
             continue
-        new=add_context_feedback(public_duty_entries(add_usage_summary(share_sheet_ui(apply_ui(t,f.name),f.name),f.name),f.name),f.name)
+        new=add_backup(add_context_feedback(public_duty_entries(add_usage_summary(share_sheet_ui(apply_ui(t,f.name),f.name),f.name),f.name),f.name),f.name)
         if new!=t:
             f.write_text(new,encoding='utf-8',newline='\n')
