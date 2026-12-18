@@ -360,3 +360,8 @@ html:root body :is(.gn-dgh,.rn-timeline-mobile-link small,.rn-home-demo,.hero .s
 html:root body :is(.rn-tz-badge,.out-tag,.row2 .tag,.team-entry-meta .tag,.chip .r,.chip3,.st3,.tg2,.crown,.wd .empty,.wd .ev,.ev b,.dh span,.wd small,.row2 small,.lg span,.figbtn,.strat .sk,.strat .sedit,.pv button){font-size:12px}
 /* 「我的出團」那一列：左邊的文字原本被設成不換行，標籤一放大就被擠出列外；讓文字可以換行、可以縮 */
 html:root body .out-row>span:not(.out-tag){white-space:normal;min-width:0}
+/* 淺色主題的頂欄 logo：原圖是淡紫色，淺底上看不清楚（手機版沒有旁邊的文字，更明顯）。淺色時把圖壓暗、加深外框 */
+html:root[data-theme="light"] body :is(.gn-logo,.logo)>i{filter:brightness(.62) saturate(1.5) drop-shadow(0 0 .6px rgba(76,29,149,.9)) drop-shadow(0 1px 2px rgba(76,29,149,.3))}
+@media (prefers-color-scheme:light){html:root:not([data-theme]) body :is(.gn-logo,.logo)>i{filter:brightness(.62) saturate(1.5) drop-shadow(0 0 .6px rgba(76,29,149,.9)) drop-shadow(0 1px 2px rgba(76,29,149,.3))}}
+/* 選單按鈕的三條線原本用 var(--fg)；回報頁的標準佈景沒有 --fg（它用 --text），三條線就不見了。改跟按鈕文字同色 */
+html body .gn .gn-burger span{background:currentColor;box-shadow:0 5px 0 currentColor,0 -5px 0 currentColor}
