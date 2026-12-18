@@ -4,6 +4,7 @@
 // - Build codes v:1 written by the page read back to the same pieces and the same numbers.
 // - Copying one piece to the other side, and the unique-ring guard.
 // - A pasted code for another duty / job is recognised instead of being forced in.
+// - Share links (bis-set.html#rn-bis=) and comparator links (#put=L|R&rn-bis=) carry the same set, old v1 shapes included.
 // Runs over every duty x job x built-in set, with the duty's default meal and with no food.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -14,7 +15,7 @@ const html=readFileSync(new URL('bis-check.html',root),'utf8');
 const raw={};
 for(const m of html.matchAll(/<script (?:type="application\/json" id="([A-Za-z]+)"|id="([A-Za-z]+)" type="application\/json")>([\s\S]*?)<\/script>/g))raw[m[1]||m[2]]=m[3];
 const parse=id=>JSON.parse(raw[id]);
-const sandbox={TextEncoder,TextDecoder,btoa,atob,Intl};
+const sandbox={TextEncoder,TextDecoder,btoa,atob,Intl,URL};
 sandbox.window=sandbox;
 runInNewContext(readFileSync(new URL('bis-core.js',root),'utf8'),sandbox,{filename:'bis-core.js'});
 runInNewContext(readFileSync(new URL('bis-compare.js',root),'utf8'),sandbox,{filename:'bis-compare.js'});
@@ -26,11 +27,20 @@ const core=sandbox.BisCore.create(data),M=sandbox.BisCompareModel.create(core,da
 const page=readFileSync(new URL('bis-compare.html',root),'utf8');
 assert.equal(/bis-compare\.js\?v=(\d+)/.exec(page)?.[1],M.VERSION,'bis-compare.html loads bis-compare.js with the VERSION in the file');
 assert.match(page,/<!--BIS-DATA-->/,'bis-compare.html keeps the data marker for assemble.py');
+const setPage=readFileSync(new URL('bis-set.html',root),'utf8'),setJs=readFileSync(new URL('bis-set.js',root),'utf8');
+assert.equal(/bis-compare\.js\?v=(\d+)/.exec(setPage)?.[1],M.VERSION,'bis-set.html loads bis-compare.js with the VERSION in the file');
+assert.equal(/bis-set\.js\?v=(\d+)/.exec(setPage)?.[1],/const VERSION='(\d+)'/.exec(setJs)?.[1],'bis-set.html loads bis-set.js with the VERSION in the file');
+assert.match(setPage,/<!--BIS-DATA-->/,'bis-set.html keeps the data marker for assemble.py');
+// The comparator reads #put=L|R&rn-bis=<code> with this pattern (bis-compare.js receive()).
+const PUT=/^#put=([LR])&rn-bis=([A-Za-z0-9_-]+)$/;
+let links=0;
 
 let sets=0,synced=0,capped=0,offFood=0;
 for(const duty of Object.keys(core.duties))for(const job of Object.keys(core.profiles)){
  const presets=core.presetsFor(duty)[job]||[];
  const c0=core.context({duty,job}),info=c0.presetSourceMeal(0)||c0.dutyDefaultMeal(),meal=info?(c0.resolveDefaultMeal(info,{})||info).meal:null;
+ assert.equal(M.mealFor(duty,job,'')?.id,meal?.id,duty+' '+job+': default meal is the duty default');
+ assert.equal(M.mealFor(duty,job,'none'),null);
  presets.forEach((p,i)=>{
   const draft=core.context({duty,job,meal,reference:{kind:'preset',index:i}}).referenceGearDraft({allowExample:true});
   if(!draft||!M.full(c0,draft.pieces))return;
@@ -55,6 +65,18 @@ for(const duty of Object.keys(core.duties))for(const job of Object.keys(core.pro
   assert.ok(back.pieces,duty+' '+job+' #'+i+': own code reads back ('+(back.error||'')+')');
   for(const k of c.slots)assert.ok(M.samePiece(draft.pieces[k],back.pieces[k]),duty+' '+job+' #'+i+' '+k+': same piece after the code');
   assert.equal(M.metrics(c,back.pieces,meal).score,M.metrics(c,draft.pieces,meal).score);
+  // Share link -> bis-set.html reads it the way the page does (readBuildCode + hydrateBuild); comparator link -> receive().
+  const share=new URL(M.shareLink(b,'https://example.test/raid-notes/bis-compare.html'));
+  assert.equal(share.pathname,'/raid-notes/bis-set.html');
+  const seen=core.context({duty:b.d,job:b.j}).hydrateBuild(core.readBuildCode(share.hash));
+  assert.ok(seen,duty+' '+job+' #'+i+': share link opens');
+  assert.equal(M.metrics(c,seen.pieces,meal).gcd,M.metrics(c,draft.pieces,meal).gcd);
+  for(const sd of ['L','R']){
+   const put=new URL(M.compareLink(b,sd,share.href)),hit=PUT.exec(put.hash);
+   assert.ok(put.pathname.endsWith('/bis-compare.html')&&hit&&hit[1]===sd,'comparator link names the side');
+   assert.deepEqual(JSON.parse(JSON.stringify(core.readBuildCode(hit[2]))),JSON.parse(JSON.stringify(b)),'comparator link carries the same build');
+  }
+  links++;
   sets++;
  });
 }
@@ -97,4 +119,11 @@ assert.ok(offFood>0);
  assert.match(M.readCode(c,'hello').error,/讀不出/);
  assert.match(M.readCode(c,'RN-Note:abc').error,/筆記碼/);
 }
-console.log('bis-compare model: '+sets+' built-in sets, composition / codes / copy all pass');
+// An old v1 share address (bis-check.html#rn-bis=...) and a v1 code naming a built-in set still open.
+{
+ const draft=core.context({duty:'cruiser',job:'WHM',reference:{kind:'preset',index:0}}).referenceGearDraft({allowExample:true}).pieces;
+ const b={...M.toBuild(M.ctx('cruiser','WHM',null),draft,'舊連結'),g:'preset:1'};
+ const old='https://laneblossom.github.io/raid-notes/bis-check.html#rn-bis='+core.buildCode(b);
+ assert.ok(core.context({duty:'cruiser',job:'WHM'}).hydrateBuild(core.readBuildCode(old)),'an old bis-check.html share address opens');
+}
+console.log('bis-compare model: '+sets+' built-in sets, composition / codes / copy / '+links+' share and comparator links all pass');

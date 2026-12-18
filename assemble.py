@@ -314,12 +314,15 @@ for _id in _BIS_DATA:
     _m=re.search(r'<script (?:type="application/json" id="'+_id+r'"|id="'+_id+r'" type="application/json")>.*?</script>',_src,re.S)
     if not _m: raise SystemExit('bis-compare：bis-check.html 找不到資料區塊 #'+_id)
     _blocks.append(_m.group(0))
-_cmp=Path(W+'bis-compare.html').read_text(encoding='utf8')
-if '<!--BIS-DATA-->' not in _cmp: raise SystemExit('bis-compare.html 少了 <!--BIS-DATA--> 標記')
-_cmp=_cmp.replace('<!--BIS-DATA-->','\n'.join(_blocks),1).replace('<body>','<body><nav class="sitenav" hidden></nav>',1)
-_cmp=_cmp.replace('<head>','<head>'+TH,1).replace('</body>',TB+'</body>',1)
-Path(R+'bis-compare.html').write_text(gnav.bar(_cmp,'bis-compare.html'),encoding='utf8')
-Path(R+'bis-compare.js').write_bytes(Path(W+'bis-compare.js').read_bytes())
+# bis-set.html（單套總覽，分享連結打開的頁）和比較器用同一份資料與 bis-compare.js 的計算。
+for _page in ('bis-compare.html','bis-set.html'):
+    _cmp=Path(W+_page).read_text(encoding='utf8')
+    if '<!--BIS-DATA-->' not in _cmp: raise SystemExit(_page+' 少了 <!--BIS-DATA--> 標記')
+    _cmp=_cmp.replace('<!--BIS-DATA-->','\n'.join(_blocks),1).replace('<body>','<body><nav class="sitenav" hidden></nav>',1)
+    _cmp=_cmp.replace('<head>','<head>'+TH,1).replace('</body>',TB+'</body>',1)
+    Path(R+_page).write_text(gnav.bar(_cmp,_page),encoding='utf8')
+for _js in ('bis-compare.js','bis-set.js'):
+    Path(R+_js).write_bytes(Path(W+_js).read_bytes())
 _sources=Path(W+'bis-sources.html').read_text(encoding='utf8').replace('<body>','<body><nav class="sitenav" hidden></nav>',1)
 _sources=_sources.replace('<head>','<head>'+TH,1).replace('</body>',TB+'</body>',1)
 Path(R+'bis-sources.html').write_text(gnav.bar(_sources,'bis-sources.html'),encoding='utf8')

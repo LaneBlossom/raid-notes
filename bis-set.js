@@ -1,0 +1,128 @@
+// BiS 單套總覽：只看一套配裝，分享連結（bis-set.html#rn-bis=<碼>）打開的就是這頁。
+// 計算全用 bis-compare.js 的 BisCompareModel，數字和比較器一致；配裝碼維持 v:1，這頁不寫任何存檔。
+(function(root){
+'use strict';
+const VERSION='1';
+const doc=root.document,$=id=>doc.getElementById(id);
+if(!doc||!$('bisSet'))return;
+const block=id=>JSON.parse(doc.getElementById(id)?.textContent||'null');
+const data={catalog:block('catalog'),dutyConfig:block('dutyConfig'),meldData:block('meldData'),stones:block('stones'),teaPresets:block('teaPresets'),
+ extraDutyPresets:block('extraDutyPresets'),marketAlternatives:block('rnMarketAlternatives'),recipeResults:block('rnRecipeResults'),foods:block('rnFoods')};
+const core=root.BisCore.create(data),M=root.BisCompareModel.create(core,data),iconIds=block('rnIconIds')||{};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const num=x=>core.fmt(x),g2=x=>x==null?'—':x.toFixed(2);
+// The comparator's food choice for this duty + job ('' default, 'none', or a food id). Read only: this page saves nothing.
+const comparatorMeal=(d,j)=>{try{return JSON.parse(localStorage.getItem('rn.biscmp.meal.'+d+'.'+j)||'null')||''}catch{return ''}};
+
+let set=null;          // {build, pieces, code}
+let problem='',pasteRaw='',foodOn=true,foodPick='',status='';
+
+function sourceLabel(b){
+ if(/^preset:/.test(b.g||''))return '內建配裝';
+ return '分享的配裝碼';
+}
+function load(raw,fromPaste){
+ status='';
+ const b=core.readBuildCode(raw);
+ if(!b){problem=/RN-Note|rn-note/i.test(String(raw))?'這是筆記碼，不是配裝碼。':'讀不出這段配裝碼，請確認整段都有貼上。';set=null;return}
+ if(b.v!==1||!core.supportedDuty(b.d)||!core.supportedJob(b.j)){problem='這段配裝碼的格式比這一頁新，請重新整理後再試。';set=null;return}
+ const d=core.context({duty:b.d,job:b.j}).hydrateBuild(b);
+ if(!d){problem='這段配裝碼裡有這一頁不認得的裝備或魔晶石。';set=null;return}
+ const code=core.buildCode(b);
+ set={build:b,pieces:d.pieces,code};problem='';pasteRaw='';
+ const pick=comparatorMeal(b.d,b.j);foodOn=pick!=='none';foodPick=pick==='none'?'':pick;
+ // A pasted code becomes the page address, so reloading or copying the address keeps this set.
+ if(fromPaste)root.history?.replaceState?.(null,'','#rn-bis='+code);
+}
+const meal=()=>set&&foodOn?M.mealFor(set.build.d,set.build.j,foodPick):null;
+
+// ---- parts
+function icon(g){
+ const id=iconIds[g?.id];
+ return id?'<img class="ic" width="30" height="30" alt="" loading="lazy" referrerpolicy="no-referrer" src="'+esc(M.iconSrc(id))+'">':'<span class="ic" aria-hidden="true">'+esc((g?.slot||'裝').slice(0,1))+'</span>';
+}
+// Materia as text, same stones grouped: 暴擊 XII ×2・直擊 XII
+function meldText(c,ids){
+ const counts=new Map();
+ for(const id of ids.filter(Boolean)){const n=c.gcdGemName(id).replace(/（.*?）$/,'');counts.set(n,(counts.get(n)||0)+1)}
+ return [...counts].map(([n,k])=>n+(k>1?' ×'+k:'')).join('・');
+}
+function gearRow(c,k){
+ const row=set.pieces[k],g=row?.gear,cap=c.dutyCap();
+ if(!g)return '<li><span class="slot">'+esc(k)+'</span><span class="ic" aria-hidden="true"></span><span><span class="n muted">這格沒有放裝備</span></span></li>';
+ if(g.simulated)return '<li><span class="slot">'+esc(k)+'</span>'+icon(g)+'<span><span class="n">'+esc(g.n)+'</span><span class="why">屬性參考，不是可取得的裝備</span></span></li>';
+ const synced=g.il>cap,ms=meldText(c,row.melds||[]);
+ return '<li><span class="slot">'+esc(k)+'</span>'+icon(g)+'<span><span class="n">'+esc(g.n)+'<span class="il">i'+g.il+(synced?' → 同步 i'+cap:'')+'</span></span>'+
+  (ms?'<span class="ms'+(synced?' off':'')+'">'+esc(ms)+'</span>'+(synced?'<span class="why">同步後魔晶石不生效，沒算進總屬性</span>':''):'<span class="ms none">沒有鑲魔晶石</span>')+'</span></li>';
+}
+function parts(q){
+ return '（'+num(q.base)+'＋'+num(q.gear)+'<span class="mi">＋'+num(q.meld)+'</span><span class="fi">＋'+num(q.food.v)+'</span>）';
+}
+function rateText(c,k,v){
+ if(k==='c')return '暴擊率 '+core.ratePct(c.subStatRates({c:v}).crit);
+ if(k==='h')return '直擊率 '+core.ratePct(c.subStatRates({h:v}).dh);
+ if(k==='t'||k==='n')return '+'+(c.statTierValue(k,v)/10).toFixed(1)+'%';
+ return '';
+}
+function statsCard(c,m){
+ const {def,list}=M.mealOptions(set.build.d,set.build.j),mo=meal();
+ const opts=(def?'<option value=""'+(foodPick===''?' selected':'')+'>'+esc(def.name)+'（預設）</option>':'')+
+  list.map(x=>'<option value="'+x.id+'"'+(String(foodPick)===String(x.id)?' selected':'')+'>'+esc(x.name)+'</option>').join('');
+ const rows=M.statKeys(c).map(k=>{const q=m.parts[k],r=rateText(c,k,q.panel);
+  return '<tr><th scope="row">'+esc(M.statName(c,k))+'</th><td class="v">'+num(q.panel)+'</td><td class="p">'+parts(q)+(r?'<span class="rate">'+r+'</span>':'')+
+   (q.meldOff?'<span class="rate">魔晶石同步後不算（原本 +'+num(q.meldOff)+'）</span>':'')+'</td></tr>'}).join('');
+ const foodWhy=!mo?'目前不加食物':'';
+ return '<section class="card stats" aria-labelledby="hStats"><h2 id="hStats">總屬性</h2>'+
+  '<div class="gcd"><span class="lb">進本後 GCD</span><b>'+g2(m.gcd)+'</b>'+(m.town!=null?'<small>城裡（未壓制）'+g2(m.town)+'</small>':'')+'</div>'+
+  '<div class="food"><label><input type="checkbox" id="foodOn"'+(foodOn?' checked':'')+(opts?'':' disabled')+'> 加上食物</label>'+
+   (opts?'<select id="foodPick" aria-label="哪一餐"'+(foodOn?'':' disabled')+'>'+opts+'</select>':'<span class="muted">這個副本沒有可選的食物</span>')+'</div>'+
+  '<table class="st">'+rows+'</table>'+
+  '<p class="note">面板值，括號是組成：基礎＋裝備＋<span class="mi">魔晶石</span>＋<span class="fi">食物</span>'+(foodWhy?'（'+foodWhy+'）':'')+'。</p></section>';
+}
+
+function draw(){
+ const page=$('bsPage'),keep=doc.activeElement?.id;
+ if(!set){
+  doc.title='BiS 單套總覽｜Raid Notes';
+  page.innerHTML='<div class="hd"><h1>BiS 單套總覽</h1><p class="meta">貼上配裝碼或分享連結，看這套穿什麼、鑲什麼、總屬性多少。</p></div>'+
+   '<section class="card paste" aria-labelledby="hPaste"><h2 id="hPaste">貼上配裝碼</h2>'+(problem?'<p class="err" role="alert">'+esc(problem)+'</p>':'')+
+   '<label class="muted" for="pasteBox">RN-BiS: 開頭的碼，或整段分享網址</label><textarea id="pasteBox" spellcheck="false">'+esc(pasteRaw)+'</textarea>'+
+   '<div class="row"><button type="button" class="btn primary" data-act="go">看這套</button><a href="bis-compare.html">到比較器自己配</a></div></section>';
+  if(keep==='pasteBox'||problem)$('pasteBox')?.focus();
+  return;
+ }
+ const b=set.build,c=M.ctx(b.d,b.j,meal()),m=M.metrics(c,set.pieces,meal()),cap=c.dutyCap();
+ doc.title=b.n+'｜BiS 單套總覽｜Raid Notes';
+ page.innerHTML='<div class="hd"><p class="kicker">'+esc(core.profiles[b.j].name)+'・'+esc(core.duties[b.d][0])+'</p><h1>'+esc(b.n)+'</h1>'+
+  '<p class="meta">'+esc(sourceLabel(b))+(m.il?'・平均 i'+m.il:'')+(Number.isFinite(cap)?'・副本同步 i'+cap:'')+(m.n<c.slots.length?'・缺 '+(c.slots.length-m.n)+' 件':'')+'</p>'+
+  '<div class="acts"><button type="button" class="btn primary" data-put="L">帶入比較器左邊</button><button type="button" class="btn primary" data-put="R">帶入比較器右邊</button>'+
+   '<button type="button" class="lnkb" data-act="link">複製分享連結</button></div>'+
+  '<p class="acts-note">帶入一邊時，比較器另一邊會保留你原本放的那套。</p>'+
+  (status?'<p class="status" role="status">'+esc(status)+'</p>':'')+'</div>'+
+  '<div class="grid"><section class="card gear" aria-labelledby="hGear"><h2 id="hGear">裝備與魔晶石</h2><ol class="gl">'+c.slots.map(k=>gearRow(c,k)).join('')+'</ol></section>'+
+  statsCard(c,m)+'</div>';
+ if(keep)$(keep)?.focus();
+}
+
+async function copyLink(){
+ const link=M.shareLink(set.build,root.location.href);
+ try{await navigator.clipboard.writeText(link);status='已複製分享連結。'}catch{status='這個瀏覽器不能自動複製，請手動複製：'+link}
+ draw();doc.querySelector('[data-act=link]')?.focus();
+}
+
+doc.addEventListener('click',e=>{
+ const t=e.target;if(!t.closest('#bisSet'))return;
+ const put=t.closest('[data-put]');if(put&&set){root.location.href=M.compareLink(set.build,put.dataset.put,root.location.href);return}
+ const a=t.closest('[data-act]')?.dataset.act;
+ if(a==='go'){pasteRaw=$('pasteBox')?.value||'';load(pasteRaw,true);draw();if(set)doc.querySelector('[data-put]')?.focus();return}
+ if(a==='link'&&set){copyLink();return}
+});
+doc.addEventListener('change',e=>{
+ if(e.target.id==='foodOn'){foodOn=e.target.checked;draw();return}
+ if(e.target.id==='foodPick'){foodPick=e.target.value;draw();return}
+});
+doc.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&e.target.id==='pasteBox'){e.preventDefault();doc.querySelector('[data-act=go]')?.click()}});
+function fromHash(){const h=root.location.hash||'';if(/^#rn-bis=/.test(h))load(h,false);else{set=null;problem=''}draw()}
+root.addEventListener('hashchange',fromHash);
+fromHash();
+})(typeof window!=='undefined'?window:globalThis);

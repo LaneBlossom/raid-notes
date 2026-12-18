@@ -5,7 +5,7 @@
 // Saves use the rn.biscmp.* prefix; build codes stay format v:1, the same as bis-check.html (which is not changed).
 (function(root){
 'use strict';
-const VERSION='1';
+const VERSION='2';
 
 // ---------------------------------------------------------------- model (no DOM)
 function createModel(core,data){
@@ -84,7 +84,25 @@ function createModel(core,data){
   const draft=c.hydrateBuild(b);
   return draft?{build:b,pieces:draft.pieces}:{error:'這段配裝碼裡有這一頁不認得的裝備或魔晶石。'};
  }
- return {VERSION,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
+ // Food: '' = this duty's default meal, 'none' = no food, or a food id. bis-compare.html and bis-set.html share this.
+ function defaultMeal(c0){
+  const info=c0.presetSourceMeal(0)||c0.dutyDefaultMeal();
+  return info?(c0.resolveDefaultMeal(info,{})||info).meal:null;
+ }
+ function mealOptions(duty,job){
+  const c0=core.context({duty,job}),def=defaultMeal(c0);
+  return {def,list:[...c0.topMealsBySig().values()].sort((a,b)=>b.il-a.il||a.id-b.id).filter(m=>!def||m.id!==def.id)};
+ }
+ function mealFor(duty,job,pick){
+  if(pick==='none')return null;
+  const o=mealOptions(duty,job);
+  return pick&&o.list.find(m=>String(m.id)===String(pick))||o.def;
+ }
+ // Links: the one-set page (what a share link opens) and the comparator with the set put on one side.
+ const shareLink=(build,href)=>new URL('bis-set.html#rn-bis='+core.buildCode(build),href).href;
+ const compareLink=(build,sd,href)=>new URL('bis-compare.html#put='+sd+'&rn-bis='+core.buildCode(build),href).href;
+ const iconSrc=id=>{const p=n=>String(n).padStart(6,'0');return 'https://v2.xivapi.com/api/asset?path=ui/icon/'+p(Math.floor(id/1000)*1000)+'/'+p(id)+'.tex&format=png'};
+ return {VERSION,mealOptions,mealFor,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
 }
 root.BisCompareModel={VERSION,create:createModel};
 
@@ -112,16 +130,7 @@ const mq=root.matchMedia?root.matchMedia('(max-width: 720px)'):null;
 const setMobile=()=>{doc.body.classList.toggle('mobile',!!mq?.matches)};
 const SIDE_NAME={L:'左',R:'右'},other=sd=>sd==='L'?'R':'L';
 
-function defaultMeal(c){
- const info=c.presetSourceMeal(0)||c.dutyDefaultMeal();
- return info?(c.resolveDefaultMeal(info,{})||info).meal:null;
-}
-function meal(){
- const c0=core.context({duty,job});
- if(mealPick==='none')return null;
- if(mealPick){const m=[...c0.topMealsBySig().values()].find(x=>String(x.id)===mealPick);if(m)return m;}
- return defaultMeal(c0);
-}
+function meal(){return M.mealFor(duty,job,mealPick)}
 let C=null;const ctx=()=>C||(C=M.ctx(duty,job,meal()));
 
 // ---- saving: one entry per duty + job, both sides, as build codes v:1
@@ -157,8 +166,7 @@ function diffs(){if(!S.L||!S.R)return [];return ctx().slots.filter(k=>!M.samePie
 function icon(g){
  const id=iconIds[g?.id];
  if(!id)return '<span class="ic" aria-hidden="true">'+esc((g?.slot||'裝').slice(0,1))+'</span>';
- const p=n=>String(n).padStart(6,'0');
- return '<img class="ic" width="30" height="30" alt="" loading="lazy" referrerpolicy="no-referrer" src="https://v2.xivapi.com/api/asset?path=ui/icon/'+p(Math.floor(id/1000)*1000)+'/'+p(id)+'.tex&amp;format=png">';
+ return '<img class="ic" width="30" height="30" alt="" loading="lazy" referrerpolicy="no-referrer" src="'+esc(M.iconSrc(id))+'">';
 }
 function dots(c,row){
  const g=row?.gear,ms=(row?.melds||[]).filter(Boolean);if(!g||!ms.length)return '';
@@ -249,7 +257,7 @@ function head(sd){
 function srcMenu(sd){
  const o=other(sd),items=[['manual',S[sd]?'手動換裝':'手動選裝'],['paste','貼配裝碼'],['preset','內建配裝']];
  if(S[o])items.push(['copyOther','複製'+SIDE_NAME[o]+'邊']);
- if(S[sd])items.push(['copyCode','複製這套的配裝碼'],['clear','清空'+SIDE_NAME[sd]+'邊']);
+ if(S[sd])items.push(['copyLink','複製這套的分享連結'],['copyCode','複製這套的配裝碼'],['clear','清空'+SIDE_NAME[sd]+'邊']);
  return '<div class="menu" role="menu" aria-label="'+SIDE_NAME[sd]+'邊換來源">'+items.map(([a,t])=>'<button type="button" role="menuitem" data-src="'+a+'" data-sd="'+sd+'">'+t+'</button>').join('')+'</div>';
 }
 function presetList(sd){
@@ -391,13 +399,13 @@ function drawMobile(){
 
 // ---- conditions row
 function drawCond(){
- const c=ctx(),c0=core.context({duty,job}),def=defaultMeal(c0),meals=[...c0.topMealsBySig().values()].sort((a,b)=>b.il-a.il||a.id-b.id);
+ const c=ctx(),{def,list:meals}=M.mealOptions(duty,job);
  const cap=c.dutyCap();
  $('cond').innerHTML='<label>職業 <select data-act="job">'+JOBS.map(j=>'<option value="'+j+'"'+(j===job?' selected':'')+'>'+esc(core.profiles[j].name)+'</option>').join('')+'</select></label>'+
   '<label>副本 <select data-act="duty">'+DUTY_KEYS.map(d=>'<option value="'+d+'"'+(d===duty?' selected':'')+'>'+esc(core.duties[d][0])+'</option>').join('')+'</select></label>'+
   '<span class="muted">'+(Number.isFinite(cap)?'比較基準：同步到 i'+cap+'（Lv.'+core.duties[duty][1]+'）':'比較基準：零式不壓品級，用原始品級比')+'</span>'+
   '<label>食物（兩邊共用） <select data-act="meal"><option value=""'+(mealPick===''?' selected':'')+'>'+(def?esc(def.name)+'（預設）':'不吃（這個副本沒有預設）')+'</option>'+
-   meals.filter(m=>!def||m.id!==def.id).map(m=>'<option value="'+m.id+'"'+(mealPick===String(m.id)?' selected':'')+'>'+esc(m.name)+'</option>').join('')+'<option value="none"'+(mealPick==='none'?' selected':'')+'>不吃</option></select></label>';
+   meals.map(m=>'<option value="'+m.id+'"'+(mealPick===String(m.id)?' selected':'')+'>'+esc(m.name)+'</option>').join('')+'<option value="none"'+(mealPick==='none'?' selected':'')+'>不吃</option></select></label>';
 }
 
 function draw(){
@@ -463,6 +471,11 @@ function usePreset(sd,i){
  if(!d||!Object.keys(d.pieces).length){status='這套內建配裝資料不完整，先換別套。';draw();return}
  startSide(sd,{name:p.name,kind:'preset',src:'內建配裝'+(p.sourceLabel?'・'+p.sourceLabel:''),edited:0,pieces:M.clonePieces(d.pieces)},'已把「'+p.name+'」放到'+SIDE_NAME[sd]+'邊');
 }
+async function copyLink(sd){
+ const link=M.shareLink(M.toBuild(ctx(),S[sd].pieces,S[sd].name),root.location.href);
+ try{await navigator.clipboard.writeText(link);status='已複製'+SIDE_NAME[sd]+'邊的分享連結，打開是這套的單套總覽。'}catch{status='這個瀏覽器不能自動複製，請手動複製：'+link}
+ draw();
+}
 async function copyCode(sd){
  const code='RN-BiS:'+core.buildCode(M.toBuild(ctx(),S[sd].pieces,S[sd].name));
  try{await navigator.clipboard.writeText(code);status='已複製'+SIDE_NAME[sd]+'邊的配裝碼。'}catch{status='這個瀏覽器不能自動複製，請手動複製：'+code}
@@ -525,6 +538,7 @@ doc.addEventListener('click',e=>{
   if(a==='preset'){presetMenu=sd;paste=null;refocus='[data-preset]';draw();return}
   if(a==='copyOther'){const o=other(sd);startSide(sd,{...M.cloneSide(S[o]),name:S[o].name+'（複製）',kind:'manual',src:'複製'+SIDE_NAME[o]+'邊',edited:0,steps:undefined},'已把'+SIDE_NAME[o]+'邊複製到'+SIDE_NAME[sd]+'邊');return}
   if(a==='copyCode'){copyCode(sd);return}
+  if(a==='copyLink'){copyLink(sd);return}
   if(a==='clear'){remember('已清空'+SIDE_NAME[sd]+'邊');S[sd]=null;sel=null;picker=null;changed(hist.at(-1).msg);return}
  }
  const pr=t.closest('[data-preset]');if(pr){usePreset(pr.dataset.sd,+pr.dataset.preset);return}
@@ -566,5 +580,17 @@ doc.addEventListener('keydown',e=>{
 });
 $('deck').addEventListener('scroll',()=>{const d=$('deck'),i=Math.round(d.scrollLeft/Math.max(1,d.clientWidth));if(steering!==null){if(Math.abs(d.scrollLeft-steering*d.clientWidth)<2)steering=null;return}if(i!==side){side=i;drawMobile()}},{passive:true});
 mq?.addEventListener?.('change',()=>{setMobile();draw()});
-setMobile();restore();draw();
+// A set sent from bis-set.html (#put=L|R&rn-bis=<code>) goes on that side; the other side keeps what the user had, and 復原 brings back the old one.
+function receive(){
+ const m=/^#put=([LR])&rn-bis=([A-Za-z0-9_-]+)$/.exec(root.location?.hash||'');if(!m)return;
+ root.history?.replaceState?.(null,'',root.location.pathname+root.location.search);
+ const b=core.readBuildCode(m[2]);
+ if(!b||b.v!==1||!core.supportedDuty(b.d)||!core.supportedJob(b.j)){status='帶過來的配裝碼讀不出來，比較器沒有變動。';return}
+ if(b.d!==duty||b.j!==job){duty=b.d;job=b.j;mealPick=store.get('meal.'+duty+'.'+job)||'';C=null;restore();}
+ const d=ctx().hydrateBuild(b);if(!d){status='帶過來的配裝裡有這一頁不認得的裝備或魔晶石，比較器沒有變動。';return}
+ const sd=m[1];remember('已把「'+b.n+'」帶入'+SIDE_NAME[sd]+'邊');
+ S[sd]={name:b.n,kind:'code',src:'從單套總覽帶入',edited:0,pieces:d.pieces};side=sd==='L'?0:1;persist();
+}
+setMobile();restore();receive();draw();
+if(side)requestAnimationFrame(()=>{const d=$('deck');d.scrollLeft=d.clientWidth});
 })(typeof window!=='undefined'?window:globalThis);
