@@ -1,7 +1,7 @@
 # 2026-12-20 發布計畫：上巴哈前第二批
 
 > **草稿，還沒上線；已收成可發布的狀態**。整合分支 `work/integration-launch2-20261220`，從第一批整合分支頂端 fc8dff4 開出，只在本機做。**第一批已上線**：main d4a1af1（build-src fc8dff4）。**第三批（後端：監控 A1–A7、Google 方案 B 頁面）也已上線**：main **9092aa8**（build-src 6de06d2，Worker a96681d6，D1 到 019）。這條分支已合入 build-src 頂端 6de06d2（5c299d7）。發布要站主核准。
-> **程式 HEAD：5c299d7**（2026-12-18 收尾：合入 BiS v1 c9b1e36、v2 947e61a，再合 build-src 6de06d2。之前的最後一輪：合入 ui-quality c3bfad8、launch-polish-notes b345e93、bis-v2-data f44892c、bis-v1-ocr-text ff4edec，再加整合時修的水晶首頁數字列；之後再加固定團分組名改「中重量級」、ui-quality efe1ecf、外部攻略連結改用對方頁面標題、launch-polish-notes 531fba5 編輯工具列 A 版與 Ctrl＋Y 重做）。之後的 commit 只改這份計畫。push 時以分支最新的 commit 為準，組裝結果和 5c299d7 相同。
+> **程式 HEAD：d6044e9**（2026-12-18 收尾：合入 BiS v1 c9b1e36、v2 947e61a，再合 build-src 6de06d2，最後合 v2 b584e02（「已改 N 件」算實際差異、375 寬「食物」標籤一行）。之前的最後一輪：合入 ui-quality c3bfad8、launch-polish-notes b345e93、bis-v2-data f44892c、bis-v1-ocr-text ff4edec，再加整合時修的水晶首頁數字列；之後再加固定團分組名改「中重量級」、ui-quality efe1ecf、外部攻略連結改用對方頁面標題、launch-polish-notes 531fba5 編輯工具列 A 版與 Ctrl＋Y 重做）。之後的 commit 只改這份計畫。push 時以分支最新的 commit 為準，組裝結果和 d6044e9 相同。
 > **第一批的已知問題，這批修好**：第一批（含 v2 的 b2db8ee）已上線，v2 比較頁在手機寬「貼配裝碼」現在仍會失敗，要等這批上線才修好。見「第一批已知問題」。
 > **只有網站**：沒有 D1 遷移，Worker 不用部署。和 build-src 6de06d2 比，`api/` 只多 4 個測試檔（`api/tests/bis-v2-picks-relic.test.mjs`、`bis-v2-text.test.mjs`、`bis-compare-photo.test.mjs`、`fixtures/bis-v1-golden.json`），Worker 程式、`schema.sql`、`migrations/`、`wrangler.toml` 都和已上線的相同；`rn-stats-admin.js` 也相同。組裝結果不含 `api/`。
 > **接下來**：全部合入、驗過（見「追加驗證（HEAD 5c299d7，收尾）」），可以請 arch 準備第二批發布。分組名「中重量級」（站主 12/18 暫定）固定團和 BiS 兩邊都已改；編輯工具列 A 版、BiS 長條樣式（細線，站主選定）都已合入。
@@ -33,6 +33,7 @@
 | 21 | `work/bis-v1-ocr-text-20261220`（c9b1e36） | **BiS 健檢 v1 收尾**：「套用食物」改成開關；「BiS 推薦配裝」「截圖辨識」「已存的配裝」改用站主定的名稱；試用入口寫「試用新版：配裝比較」；M5S～M8S 的分組名從名稱表讀（中重量級）。 |
 | 22 | `work/bis-v2-ui-preview-20261220`（947e61a，已含 c9b1e36 和 bis-v2-data） | **配裝比較／配裝健檢 v2 收尾**：頁名改「配裝比較」「配裝健檢」（在「BiS 配裝」下）；每邊頭列「換來源 ▾」「這套 ▾」選單、⇥／⇤ 整套套到另一邊、垃圾桶清空（可復原）；食物開關；比較摘要四欄；逐格對照（WinMerge 式）；面板值和前三列用左右對稱的細線（站主選定），細線刻度寫在表頭；手機版摘要固定在上方、兩邊左右滑動切換，食物選單不超出列寬。 |
 | 23 | build-src 6de06d2（第三批已上線） | 監控 A1–A7、Google 登入方案 B 的頁面（密鑰還沒設，`/api/google/config` 回 `enabled:false` 時不顯示）、隱私說明文字。這批網站端只是帶著它，不改它。 |
+| 24 | `work/bis-v2-ui-preview-20261220`（b584e02） | **配裝比較兩個小修**：頭列「已改 N 件」改成算和原配裝實際不同的格數（換一件再用 ⇥ 套回後就不再顯示）；375 寬「食物」標籤維持一行。改 `bis-compare.html`、`bis-compare.js`，`tools/bis-compare-ui.test.mjs` 加測試。 |
 | — | 整合時處理的 | 見下一節的衝突處理。`home_portal.css` 的規則**保留**（統籌已決定，見「已決定」）。 |
 
 ## 合併與衝突
@@ -65,6 +66,7 @@
 | 22 BiS v1 c9b1e36 | 沒有衝突（eabc170）。 |
 | 23 BiS v2 947e61a | 沒有衝突（0193791）。 |
 | 24 build-src 6de06d2 | 1 個檔衝突（5c299d7）：`userchip.py` 未登入選單的第二顆按鈕。保留整合分支 B2 的共用按鈕樣式（`rn-ui-button rn-ui-secondary`），文字用第三批的「換裝置登入」（登入方式已不只同步碼）。第三批對 `userchip.py` 的其他改動（Google 登入時不顯示同步碼、不能複製）自動合入。`sched_google.js`、`usage-privacy.html`、`google-privacy.html`、`rn-usage.js`、`admin-stats.html` 整合分支沒改過，和 6de06d2 完全相同；`rn-feedback.js`、`sched/sched.html` 兩邊都有改，自動合併沒有衝突（`node --check rn-feedback.js` 通過）。 |
+| 25 BiS v2 b584e02 | 沒有衝突（d6044e9）。 |
 
 ## 發布前已驗（本機，2026-12-18，整合分支 d3ae326）
 
@@ -182,10 +184,19 @@
   - 未登入：頂欄選單是「開始設定」（主按鈕）、「換裝置登入」（次按鈕），沒有 Google。
   - 在本機建一個測試帳號（遊戲 ID「QA測試甲」，`/api/register` 200）後：選單顯示遮住的同步碼、「顯示」「複製」、QR 碼、「輸入同步碼」，沒有 Google 字樣。測完已清掉。
   - 截圖：共用筆記 `shots/release2/`（17 張：配裝比較、M8S 編輯、首頁、固定團、登入選單）。
-- **順手看到、沒有改**：
-  - 配裝比較右邊換一件再用 ⇥ 套回後，兩邊已一樣（0 格不同），右邊頭列仍寫「已改 2 件・要從『這套 ▾』另存才會保留」。數的是操作次數，不是和原配裝的差異；不影響結果，交給 v2 下一輪決定要不要改。
-  - 375 寬配裝比較的「食物」標籤被擠成兩行（食／物），選單本身沒超出。
+- **順手看到的兩點**（「已改 2 件」在兩邊已一樣時仍顯示、375 寬「食物」標籤擠成兩行）：b584e02 已修，見下一節。
 - 沒驗：Google 密鑰設好之後的登入流程（`enabled:true`）；用 Google 登入時選單改顯示「登入方式」（只讀了程式）；配裝健檢、BiS 健檢在這輪沒有逐項操作；淺色主題下配裝比較的按鈕沒有逐顆點。
+
+### 追加驗證（2026-12-18，HEAD d6044e9，合入 b584e02）
+
+- **`python tools/check.py`**（d6044e9，低優先權）：全過，D1 一致、36 項測試（`bis-compare-ui.test.mjs` 含 b584e02 新加的測試）、組裝一次；排除 1 項同上。
+- 本機網站（`tools/build_site.py` 組出）、內建瀏覽器深色，`bis-compare.html` 左右都放「BiS 推薦配裝」，實際點擊操作：
+  - **1366**：右邊武器按「換上」換成幻影利劍 → 右邊頭列出現「已改 1 件・要從『這套 ▾』另存才會保留」、「1 格不同」→ 左邊頭列按 ⇥ → 「0 格不同」，「已改」消失，右邊回到平均 i761。
+  - **375**（手機模擬含觸控）：切到右邊、打開武器格、按「換上」→「右邊（2／2）已改 1 件」、「1／12 件不同」→ 切回左邊按 ⇥ →「0／12 件不同」，切到右邊確認頭列沒有「已改」。「食物」標籤一行（文字只有一個框、高 19px），食物選單右緣 352px，沒有橫向捲動。
+  - 主控台兩種寬度都沒有錯誤。
+  - 截圖：共用筆記 `shots/release2-b584e02/`（`1366-edited-1`、`1366-after-copy-no-edited`、`375-edited-1`、`375-after-copy-no-edited`、`375-food-label-one-line`、`375-food-label-zoom`）。
+- 沒重跑：對 main 9092aa8 的乾跑（b584e02 只改 `bis-compare.html`、`bis-compare.js`，兩個都已在 72 個修改檔裡；資料檔沒動，`bis-data.2bb8023cf4ed.json` 不變）；淺色主題下這兩項。
+- 375 寬順手看到：⇥ 所在的頭列捲到「比較摘要・固定在上方」底下時會被蓋住，要往上捲一點才按得到；格子詳細是底部面板，會蓋住頭列，按 Esc 關掉。都是現有設計，沒有改。
 
 ## bis-data 資料檔保留
 
