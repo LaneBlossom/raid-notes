@@ -190,6 +190,7 @@ html[data-skin="future"] .sc .cf,html[data-skin="future"] .sc .srl{border-radius
 .sc #cMems [data-seat-select]{min-width:0;max-width:100%;width:100%}
 .sc #cMems [data-seat]{grid-column:3;white-space:nowrap}
 .sc #cMems .member-tools{display:inline-flex;gap:3px;flex:none;margin-inline-start:auto}
+@media(pointer:coarse){.sc #cMems .member-tools{gap:16px}}  /* .rn-hit 撐到 44px；按鈕 29px 寬，隔 16px 兩邊點擊區才不重疊，不會誤按到「移除」 */
 .sc #cMems .member-tool{display:inline-grid;place-items:center;padding:0;min-width:29px;min-height:30px}
 .sc #cMems .member-tool[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
 @media(max-width:880px){.sc #compDlg .comp-layout{grid-template-columns:1fr;gap:12px}}
@@ -1167,11 +1168,11 @@ function renderWeek(){
       +conf.map(c=>{const d=new Date(c.date+'T00:00'),b=confShort(c),past=confEnded(c),done=!!c.done;
         const who=past?(done?'已完成':'時段已過・未標記完成'):`${b.short?`<b class="cf-miss">⚠ 缺 ${b.missTxt.join('、')}</b>　${b.n}/${b.total} 人`:`${b.n}/${b.total} 人到齊`}${subs(b)?'・支援 '+subs(b):''}${b.short&&!b.warn?'・照樣打':''}`;
         const history=lead&&confStarted(c)?`<button type="button" class="${done?'lnk':'sm'}" data-conf-done="${c.date}">${done?'取消完成標記':'練完了'}</button>`:'';
-        const dec=b.warn&&!past?(lead?`<button type="button" class="pri sm" data-keep="${c.date}|${b.sig}">照樣打</button><button type="button" class="sm" data-unconf="${c.date}">取消這場</button>`:'<span class="hint">等團長決定</span>'):'';
+        const dec=b.warn&&!past?(lead?`<button type="button" class="pri sm" data-keep="${c.date}|${b.sig}">照樣打</button><button type="button" class="rn-ui-button rn-ui-danger rn-hit" data-unconf="${c.date}">取消這場</button>`:'<span class="hint">等團長決定</span>'):'';
         const editable=!past&&lead&&!confStarted(c);
         const draft=editable&&practiceDraft?.teamId===db.cur&&practiceDraft.before===JSON.stringify(c)?practiceDraft:null;
         const times=editable?practiceTimeMarkup(c,draft):practiceDisplayTime(c);
-        return `<div class="cf${past?' past':''}${b.warn&&!past?' warn':''}${done?' done':''}"><div class="cf-d">${dayT(TZ.parseDay(TZ.at(c.date,c.from).date))}</div><div class="cf-m"><div class="cf-t">${times}</div><div class="cf-w">${who}${c.floors?.length?`・這場打 ${esc(floorsText(c.floors))}`: ''}</div>${draft?practiceDraftMarkup(c,draft):''}</div><div class="cf-a">${history}${!past&&MOBILE?`<button type="button" data-ics="${c.date}|${c.from}|${c.to}" title="加入手機行事曆"><i class="ic ic-calplus"></i></button>`:''}${dec||(!past&&lead?`<button type="button" class="lnk" data-unconf="${c.date}">取消這場</button>`:'')}</div></div>`}).join('')+'</div>';
+        return `<div class="cf${past?' past':''}${b.warn&&!past?' warn':''}${done?' done':''}"><div class="cf-d">${dayT(TZ.parseDay(TZ.at(c.date,c.from).date))}</div><div class="cf-m"><div class="cf-t">${times}</div><div class="cf-w">${who}${c.floors?.length?`・這場打 ${esc(floorsText(c.floors))}`: ''}</div>${draft?practiceDraftMarkup(c,draft):''}</div><div class="cf-a">${history}${!past&&MOBILE?`<button type="button" data-ics="${c.date}|${c.from}|${c.to}" title="加入手機行事曆"><i class="ic ic-calplus"></i></button>`:''}${dec||(!past&&lead?`<button type="button" class="rn-ui-button rn-ui-danger rn-hit" data-unconf="${c.date}">取消這場</button>`:'')}</div></div>`}).join('')+'</div>';
   }
   const rest=sg.filter(s=>!conf.some(c=>c.date===s.date));
   if(rest.length){
@@ -1426,7 +1427,7 @@ function renderMyFixed(){
     const role=slot==='SUB'?'s':(t.comp||DEF_COMP).includes(slot)?ROLE(slot):'x';
     const lead=t.leader===db.me.id?'團長':(t.deps||[]).includes(db.me.id)?'副團長':'';
     const meta=`<span class="team-meta-key">我的位置</span><span class="tag r-${role}">${slot==='SUB'?'支援':esc(slot)}</span><span>${esc(desc)}${m.job?' · '+esc(m.job):''}</span>${m.ign?`<span class="team-role-id">${esc(m.ign)}</span>`:''}`;
-    const acts=`<button type="button" data-edit="${esc(t.code)}">修改定位</button>${t.leader===db.me.id?'':`<button type="button" class="lnk" data-leave="${esc(t.code)}">退出</button>`}`;
+    const acts=`<button type="button" data-edit="${esc(t.code)}">修改定位</button>${t.leader===db.me.id?'':`<button type="button" class="rn-ui-button rn-ui-danger rn-hit" data-leave="${esc(t.code)}">退出</button>`}`;
     return teamEntry('sched',{id,label:t.name},lead,meta,acts)
   }).join(''):'<li class="team-empty">還沒加入固定團。</li>';
 }
@@ -1782,7 +1783,7 @@ function renderLeadMgmt(){const t=team();
     }).join('');
     const dep=(t.deps||[]).includes(m.uid);
     const icons={transfer:'<path d="M4 12h15m-5-5l5 5-5 5"/>',remove:'<path d="M8 8l8 8m0-8l-8 8"/>'};
-    const ctl=(attr,icon,label,extra='')=>`<button type="button" class="member-tool" ${attr}="${esc(m.uid)}" title="${esc(label)}" aria-label="${esc(label+'：'+nameOf(m))}" ${extra}>${icon==='deputy'?'<i class="ic ic-crown" aria-hidden="true"></i>':`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[icon]}</svg>`}</button>`;
+    const ctl=(attr,icon,label,extra='')=>`<button type="button" class="member-tool rn-hit${attr==='data-kick'?' rn-ui-button rn-ui-danger':''}" ${attr}="${esc(m.uid)}" title="${esc(label)}" aria-label="${esc(label+'：'+nameOf(m))}" ${extra}>${icon==='deputy'?'<i class="ic ic-crown" aria-hidden="true"></i>':`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[icon]}</svg>`}</button>`;
     const memberTools=m.uid===t.leader?'<i class="ic ic-crown" role="img" aria-label="團長" title="團長"></i>':
       '<span class="member-tools">'+ctl('data-dep','deputy',dep?'取消副團長':'指定副團長',' aria-pressed="'+dep+'"')+
        ctl('data-transfer','transfer','轉交團長')+ctl('data-kick','remove','移除團員')+'</span>';

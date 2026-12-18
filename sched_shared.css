@@ -36,12 +36,12 @@ main:is(.sc,.pl) :is(.rn-hub-head,.tlh,.glh,.mywk) {min-width:0}
 main:is(.sc,.pl) :is(.tlh,.glh) {display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 10px}
 main:is(.sc,.pl) :is(.tlh,.glh) h2 {margin:0}
 main:is(.sc,.pl) :is(.tlh,.glh) .sp {flex:1}
-main:is(.sc,.pl) :is(.tlh button,.glh button,.mywk button,.bar button,dialog button,.gh .rt button,.card button):not(.cell,.lnk,.lk,.invite-action,.order-grip,.danger,.ttls button,.seg button,.lvbar button,.lvpop button) {
+main:is(.sc,.pl) :is(.tlh button,.glh button,.mywk button,.bar button,dialog button,.gh .rt button,.card button):not(.cell,.lnk,.lk,.invite-action,.order-grip,.danger,.rn-ui-danger,.ttls button,.seg button,.lvbar button,.lvpop button) {
   box-sizing:border-box;min-height:34px;padding:5px 10px;border:1px solid var(--rn-ui-border);
   border-radius:var(--rn-ui-radius);background:var(--rn-ui-button);color:var(--fg);
   font:inherit;font-size:.86rem;line-height:1.25;white-space:nowrap;clip-path:none;box-shadow:none;
 }
-main:is(.sc,.pl) :is(.tlh button,.glh button,.mywk button,.bar button,dialog button,.gh .rt button,.card button):not(.cell,.lnk,.lk,.invite-action,.order-grip,.danger,.ttls button,.seg button,.lvbar button,.lvpop button):hover:enabled {
+main:is(.sc,.pl) :is(.tlh button,.glh button,.mywk button,.bar button,dialog button,.gh .rt button,.card button):not(.cell,.lnk,.lk,.invite-action,.order-grip,.danger,.rn-ui-danger,.ttls button,.seg button,.lvbar button,.lvpop button):hover:enabled {
   border-color:var(--accent);background:var(--rn-ui-hover)
 }
 main:is(.sc,.pl) :is(.tlh,.glh,.mywk,.bar,dialog,.gh,.card) :is(button.pri,button.now):not(.danger),
@@ -56,7 +56,7 @@ main:is(.sc,.pl) :is(.tlh,.glh,.mywk,dialog,.gh,.bar) :is(select,input[type=text
   border:1px solid var(--rn-ui-border);border-radius:var(--rn-ui-radius);background-color:var(--surface);
 }
 main:is(.sc,.pl) .rn-hub-head h1 .ic {width:1em;height:1em;flex:none}
-main:is(.sc,.pl) :is(.tlh button,.glh button,.mywk button,.bar button,dialog button,.gh .rt button,.card button):not(.cell,.lnk,.lk,.invite-action,.order-grip,.danger,.ttls button,.seg button,.lvbar button,.lvpop button):is(.pri,.now) {
+main:is(.sc,.pl) :is(.tlh button,.glh button,.mywk button,.bar button,dialog button,.gh .rt button,.card button):not(.cell,.lnk,.lk,.invite-action,.order-grip,.danger,.rn-ui-danger,.ttls button,.seg button,.lvbar button,.lvpop button):is(.pri,.now) {
   background:var(--rn-ui-primary);border-color:var(--rn-ui-primary);color:var(--rn-ui-primary-ink);font-weight:700;
 }
 main.sc .memlist .ml {flex-wrap:wrap}
@@ -86,3 +86,7 @@ main.pl .pool-need.flash{animation:rnNeedFlash 1.2s ease-out}
 @media (prefers-reduced-motion:reduce){main.pl .pool-need.flash{animation:none}}
 main.sc .backhint{margin:0 0 8px;padding:8px 12px;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:10px;background:color-mix(in srgb,var(--accent) 10%,transparent);line-height:1.6;font-size:.9rem}
 main.sc .backhint a{color:var(--accent);margin-left:6px;text-underline-offset:3px}
+
+/* N2：會造成後果的小按鈕用 rn_ui.css 的 .rn-ui-button.rn-ui-danger（上面的通用按鈕樣式已排除它）。
+   .rn-hit 用透明 ::after 撐大點擊區；佈景的斜角 clip-path 會把它裁掉，所以這類按鈕不裁角 */
+html main:is(.sc,.pl) button.rn-hit{clip-path:none}
