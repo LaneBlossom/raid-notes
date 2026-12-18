@@ -1306,18 +1306,6 @@ render();
 })();
 
 
-/* 主題特效 */
-function fxSpawn(skin){const box=document.getElementById("fx");box.textContent="";
-  const cfg={sakura:["petal",22],matcha:["leaf",14],deepsea:["bub",18],bushido:["maple",12],fluffy:["pbub",16]}[skin];if(!cfg)return;
-  const [cls,n]=cfg;
-  for(let i=0;i<n;i++){const e=document.createElement("i");e.className=cls;
-    e.style.left=(Math.random()*100)+"vw";
-    const dur=(cls==="bub"||cls==="pbub")?(10+Math.random()*12):(12+Math.random()*14);
-    e.style.animationDuration=dur+"s";e.style.animationDelay=(-Math.random()*dur)+"s";
-    e.style.setProperty("--y",(Math.random()*95)+"vh");
-    if(cls==="bub"||cls==="pbub"){const z=6+Math.random()*16;e.style.width=e.style.height=z+"px"}
-    else{const k=.7+Math.random()*.7;e.style.scale=k}
-    box.append(e)}}
 /* theme switch */
 (function(){const btn=document.getElementById("thm-btn"),menu=document.getElementById("thm-menu"),nm=document.getElementById("thm-name"),items=menu.querySelectorAll("[data-thm]");
   const BASE={sakura:"light",matcha:"light",deepsea:"dark",contrast:"dark",journal:"light",cyber:"dark",rgb:"dark",island:"light",ink:"light",bushido:"dark",fluffy:"light"};const R=document.documentElement;
@@ -1326,7 +1314,6 @@ function fxSpawn(skin){const box=document.getElementById("fx");box.textContent="
     if(t==="light"||t==="dark")R.setAttribute("data-theme",t);
     else if(BASE[t]){R.setAttribute("data-theme",BASE[t]);R.setAttribute("data-skin",t)}
     for(const b of items)b.setAttribute("aria-checked",b.dataset.thm===t);
-    fxSpawn(t);
     nm.textContent=menu.querySelector('[data-thm="'+t+'"]').textContent;
     try{localStorage.setItem("raid-notes-theme",t)}catch(e){}}
   function open(o){menu.hidden=!o;btn.setAttribute("aria-expanded",o)}
