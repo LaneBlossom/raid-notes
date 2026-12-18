@@ -100,6 +100,8 @@ body a.rns-rail.rn-ui-button.rn-tab{--rn-tab-r:calc(var(--rn-radius-control,7px)
  transition:transform var(--rn-dur-panel-out,180ms) var(--rn-ease-in,cubic-bezier(.4,0,1,1)),background-color var(--rn-dur-fast,100ms),box-shadow var(--rn-dur-fast,100ms)}
 body a.rns-rail.rn-ui-button.rn-tab:is(:hover,:focus-visible){--rn-tab-x:-6px;--rn-tab-bar:7px;background:color-mix(in srgb,var(--rn-focus,var(--accent)) 18%,var(--rn-surface,var(--panel)));color:var(--rn-text,var(--fg));border-color:var(--rn-tab-ac);
  transition:transform var(--rn-dur-panel-out,180ms) var(--rn-ease-in,cubic-bezier(.4,0,1,1)),background-color var(--rn-dur-fast,100ms),box-shadow var(--rn-dur-fast,100ms)}  /* 位移沿用面板的時長，關閉後焦點回到分頁時才不會比面板先跑 */
+/* L3：651～1240px 寬時右側書籤分頁會蓋住時間軸列尾 11～24px；有分頁時時間軸右邊多留 48px（分頁寬＋間距），其他寬度不變 */
+@media (min-width:651px) and (max-width:1240px){body.rn-has-tab #tl{margin-inline-end:48px}}
 body.rn-np-open a.rns-rail.rn-ui-button.rn-tab{transition:transform var(--rn-dur-panel,220ms) var(--rn-ease-out,cubic-bezier(.2,.8,.2,1)),background-color var(--rn-dur-fast,100ms),box-shadow var(--rn-dur-fast,100ms)}
 @media(prefers-reduced-motion:reduce){.rn-np,.rn-np.is-open,body a.rns-rail.rn-ui-button.rn-tab,body a.rns-rail.rn-ui-button.rn-tab:is(:hover,:focus-visible),body.rn-np-open a.rns-rail.rn-ui-button.rn-tab{transition:none}.rn-np-scrim,.rn-np-scrim.is-open{transition:none}}
 html[data-skin="pixel"] body a.rns-rail.rn-tab{--rn-tab-r:0px}
