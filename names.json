@@ -3,7 +3,7 @@
     "全站職業與分組名稱表（唯一來源）。改這裡之後跑 python tools/build_names.py 產生 rn-names.js；check.py 會檢查兩者一致。",
     "職業名稱：奪魂者已由站主確認，其餘依 BiS 繁中 7.3 資料。",
     "name＝畫面上顯示的名稱；short＝兩字簡稱；stored＝Worker／D1 與舊筆記存的值（揪團、固定團、個人資料的主職與副職都存這個字串），不能改，改了舊資料就讀不到；aliases＝舊譯名與截圖辨識常見誤字，讀取時一律認得。",
-    "tiers.cruiser 是零式分組名稱，站主還沒確認：label 是畫面上用的字，改成 alternatives 裡的另一個即可全站替換（組裝時把頁面上的「中重量級」換成 label）。BiS 的裝備名稱（例如「次重量級精準耳墜」）是遊戲物品名，不在替換範圍。"
+    "tiers.cruiser 是零式 M5S～M8S 的分組名稱。站主 12/18 暫定用「中重量級」（和輕重量級、重量級成一套），台服官方寫法待遊戲內確認，所以 confirmed 仍是 false：label 是畫面上用的字，改成 alternatives 裡的另一個即可全站替換（組裝時把頁面上的「中重量級」換成 label）。BiS 的裝備名稱（例如「次重量級精準耳墜」）是遊戲物品名，不在替換範圍。"
   ],
   "version": 1,
   "jobs": [
@@ -30,6 +30,6 @@
     {"code": "PCT", "role": "caster", "name": "繪靈法師", "short": "繪靈", "stored": "繪靈法師", "aliases": []}
   ],
   "tiers": {
-    "cruiser": {"label": "中重量級", "alternatives": ["中重量級", "次重量級"], "confirmed": false}
+    "cruiser": {"label": "中重量級", "alternatives": ["中重量級", "次重量級"], "confirmed": false, "note": "站主 12/18 暫定，待遊戲內確認"}
   }
 }
