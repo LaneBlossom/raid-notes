@@ -37,7 +37,7 @@
 
 ## 上線順序（要站主核准）
 
-1. **D1**：`npx wrangler d1 migrations apply raid-notes --remote`（套用 `018_monitoring.sql`；第三批整合後連同 `019_google_create.sql`）。
+1. **D1**：`npx wrangler d1 execute raid-notes --remote --file migrations/018_monitoring.sql`（第三批整合後再套 `019_google_create.sql`）。不要用 `migrations apply`：正式 D1 的遷移紀錄表是空的，會從 001 重套。細節見 `docs/release-plan-backend.md`。
 2. **Worker**：`npx wrangler deploy`（含 cron）。部署後在 Cloudflare 後台 Worker → Settings → Triggers 確認有 `0 19 * * *`。
 3. **網站**：照慣例組裝、推 main。
 - 順序不能反：Worker 的統計事件會寫新欄位 `source`、`duty`，D1 沒套用 018 時那筆統計會失敗（頁面不受影響，但會少記）。A1／A3 的寫入失敗一律吞掉，不影響回應。

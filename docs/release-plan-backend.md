@@ -1,7 +1,8 @@
 # 第三批發布計畫：監控 A1～A7 ＋ Google 方案 B（後端批）
 
 - 分支：`work/integration-backend-20261220`，只在本機 commit，**沒有 push、沒有部署**。
-- 基底：build-src `9fef451`（第一批上線紀錄）。第二批（launch2，只改網站）上線後，要 **rebase 到第二批上線後的 build-src**，重跑第 5 節的驗證再發布。
+- 基底：build-src `9fef451`（第一批上線紀錄），2026-12-18 再確認仍是頂端，不用 rebase。
+- **站主決定第三批先上線，不等第二批**。第二批之後改成 rebase 到第三批上（由 group-qa 處理）。
 - 內容：
   - `work/monitoring-a1-a7-20261220`（f6b2049）：監控 A1～A7，以及同步碼輸錯 IP 的每日刪除。細節見 `docs/monitoring-a1-a7.md`。
   - `work/google-login-ui-20261219`（6cae7e7、8badded、4e5167d）：Google 方案 B，用同步碼和用 Google 兩種方式並列；第一次用 Google 登入要先確認才建立帳號；同一個 Google 碰到兩個帳號時由玩家選一個。原本的說明在協作筆記 `google-login-20261219/launch-plan-b.md`，本文件取代它的上線順序。
@@ -17,8 +18,8 @@
 
 | 步驟 | 誰做 | 做什麼 | 確認方式 |
 |---|---|---|---|
-| 0 | 我 | 記下回退點：<br>・Worker 目前版本（`npx wrangler deployments list`）<br>・main 目前的 commit（第二批上線後的那個）<br>・D1 各表筆數（只讀，只查 `COUNT(*)`） | — |
-| 1 | 我（站主核准） | D1：先跑 `npx wrangler d1 migrations list raid-notes --remote`，應該**只列出 018、019 兩個**；再跑 `npx wrangler d1 migrations apply raid-notes --remote` | 新表 `rn_api_daily`、`rn_client_errors_daily`、`rn_test_accounts`、`rn_device_kinds`、`rn_google_tickets` 都在；`users.code_set`、`rn_feedback` 和 `rn_usage_daily` 的新欄位都在；舊資料筆數不變 |
+| 0 | 我 | 回退點（2026-12-18 只讀查過）：<br>・Worker **492c0663-a28f-4756-9736-8212c24135bf**（12-18 02:52 UTC 部署）<br>・main **d4a1af1**（第一批）<br>・正式 D1 停在 017（`personal_notes.title` 在；018、019 的表和欄位都還沒有）。發布前再查一次 | — |
+| 1 | 我（站主核准） | D1：照以前的做法**逐檔套用**：先只讀確認還沒有新結構，再跑<br>`npx wrangler d1 execute raid-notes --remote --file migrations/018_monitoring.sql`<br>確認後再跑<br>`npx wrangler d1 execute raid-notes --remote --file migrations/019_google_create.sql`<br>**不要用 `migrations apply`**：正式 D1 的遷移紀錄表是空的（以前都用 `execute --file`），`migrations apply` 會從 001 重套，ALTER TABLE 會失敗，而且可能停在一半 | 新表 `rn_api_daily`、`rn_client_errors_daily`、`rn_test_accounts`、`rn_device_kinds`、`rn_google_tickets` 都在；`users.code_set`、`rn_feedback` 和 `rn_usage_daily` 的新欄位都在；舊資料筆數不變 |
 | 2 | 我（站主核准） | Worker：在 `api/` 跑 `npx wrangler deploy`。`wrangler.toml` 已經有用戶端 ID 和每日排程，但**還沒有密鑰，所以 Google 登入仍是關的** | ・`/api/google/config` 回 `{"enabled":false}`<br>・同步碼登入、筆記同步照常<br>・Cloudflare 後台 Worker → Settings → Triggers 有 `0 19 * * *`<br>・`wrangler tail` 沒有例外 |
 | 3 | 我（站主核准） | 網站：照慣例組裝，推上 main | ・`post_release.mjs` 全過，用 `--json docs/releases/<日期>-<版本>.json` 存結果<br>・個人設定頁的 Google 區塊仍隱藏<br>・後台「上線後先看」打得開 |
 | 4 | **站主本人** | 輸入 Google 密鑰：在 `api` 資料夾跑 `npx wrangler secret put GOOGLE_CLIENT_SECRET`。步驟見 `launch-plan-b.md` 第 2 節。**密鑰不要貼給 Claude**，也不要放進 repo、Discord、網頁或截圖 | `/api/google/config` 回 `{"enabled":true}`；個人設定頁出現「用同步碼／用 Google」兩種方式並排 |
@@ -29,6 +30,14 @@
   - Worker 比 D1 先上：監控的統計事件要寫新欄位，那幾筆會失敗。頁面不受影響，但會少記。Google 建立帳號也會失敗。
   - 網站比 Worker 先上：新網頁的 Google 選擇視窗等不到回應。
 - wrangler 要登入時，由站主自己登入。
+
+### 網站這次會看到的變化
+
+乾跑（main d4a1af1 ＋ 這批）改 56 個檔，沒有新增或刪除：
+- 每一頁共用程式的版本號（`rn-usage.js`、`rn-feedback.js`）。
+- 全站頂欄選單：未登入時「我有同步碼」改成「**換裝置登入**」；用 Google 登入的裝置不顯示同步碼，改顯示「登入方式」和「管理 Google 登入」。
+- 個人設定頁（`me.html`）的登入區：同步碼和 Google 兩種方式並排。密鑰輸入前，Google 這半邊會隱藏。
+- 後台（`admin-stats.html`）、兩頁隱私說明。
 
 ## 2. 上線後實測
 
@@ -80,7 +89,9 @@
 
 ## 5. 本機驗證（2026-12-18，f1eb9f6）
 
-- `python tools/check.py`：D1 資料表一致、33 項測試全過，組裝 53 頁。
+- `python tools/check.py`：D1 資料表一致、33 項測試全過，組裝 53 頁（12f4635 再跑一次也全過）。
+- 乾跑：對 main d4a1af1 用 `--release` 組裝，改 56 個檔、新增 0、刪除 0；本機架起後 `post_release` 7/7。用 Python 的 `http.server` 跑時，會零星出現連線被拒（每次是不同的檔），改用 Node 的靜態伺服器後全過，問題在本機伺服器，不在網站。
+- 正式環境（只讀）：Worker 目前版本、正式 D1 的結構（見步驟 0）。
 - **本機 D1 依序套用**：用 wrangler `--local` 建一個暫存資料庫，順序是基礎表 → 001～017 → `migrations list` 只列 018 → 套用 018 → 只列 019 → 套用 019。套完後 49 個表和索引的結構與 `api/schema.sql` 完全一致，`d1_migrations` 依序記到 019。
 - **Google 方案 B 走查**（本機 Worker 用 `wrangler dev` 跑在真的 workerd 上，加本機 D1 和組好的網站；Google 往返那一步用預先放進本機 D1 的憑證模擬），1366 和 375 寬各一次，截圖在協作筆記 `backend-batch-20261220/google/`：
   - 新訪客看到兩種方式並排（375 寬改成上下）。
