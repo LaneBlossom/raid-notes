@@ -5,7 +5,7 @@
 // Saves use the rn.biscmp.* prefix; build codes stay format v:1, the same as bis-check.html (which is not changed).
 (function(root){
 'use strict';
-const VERSION='11';
+const VERSION='12';
 
 // ---------------------------------------------------------------- model (no DOM)
 function createModel(core,data){
@@ -797,7 +797,7 @@ function usePreset(sd,i){
 }
 async function copyLink(sd){
  const link=M.shareLink(M.toBuild(ctx(),S[sd].pieces,S[sd].name),root.location.href);
- try{await navigator.clipboard.writeText(link);status='已複製'+SIDE_NAME[sd]+'邊的分享連結，打開是這套的單套總覽。'}catch{status='這個瀏覽器不能自動複製，請手動複製：'+link}
+ try{await navigator.clipboard.writeText(link);status='已複製'+SIDE_NAME[sd]+'邊的分享連結，打開是這套的配裝健檢。'}catch{status='這個瀏覽器不能自動複製，請手動複製：'+link}
  draw();
 }
 async function copyCode(sd){
@@ -923,11 +923,11 @@ function receive(){
  const m=/^#put=([LR])&rn-bis=([A-Za-z0-9_-]+)$/.exec(root.location?.hash||'');if(!m)return;
  root.history?.replaceState?.(null,'',root.location.pathname+root.location.search);
  const b=core.readBuildCode(m[2]);
- if(!b||b.v!==1||!core.supportedDuty(b.d)||!core.supportedJob(b.j)){status='帶過來的配裝碼讀不出來，比較器沒有變動。';return}
+ if(!b||b.v!==1||!core.supportedDuty(b.d)||!core.supportedJob(b.j)){status='帶過來的配裝碼讀不出來，配裝比較沒有變動。';return}
  if(b.d!==duty||b.j!==job){duty=b.d;job=b.j;mealPick=store.get('meal.'+duty+'.'+job)||'';C=null;restore();}
- const d=ctx().hydrateBuild(b);if(!d){status='帶過來的配裝裡有這一頁不認得的裝備或魔晶石，比較器沒有變動。';return}
+ const d=ctx().hydrateBuild(b);if(!d){status='帶過來的配裝裡有這一頁不認得的裝備或魔晶石，配裝比較沒有變動。';return}
  const sd=m[1];remember('已把「'+b.n+'」帶入'+SIDE_NAME[sd]+'邊');
- S[sd]={name:b.n,kind:'code',src:'從單套總覽帶入',edited:0,pieces:d.pieces};side=sd==='L'?0:1;persist();
+ S[sd]={name:b.n,kind:'code',src:'從配裝健檢帶入',edited:0,pieces:d.pieces};side=sd==='L'?0:1;persist();
 }
 // Another tab (bis-check.html or this page) stored a new 我的裝備 for this duty + job: follow it here, with 復原.
 // 復原 stores the older set back, so the other tab follows in turn. A new or deleted 我的配裝 only redraws the list.
