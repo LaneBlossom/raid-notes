@@ -66,8 +66,8 @@ main.sc .memlist .ml {flex-wrap:wrap}
 }
 
 main.sc .team-shortcuts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
-main.sc :is(.team-shortcuts,.team-entry-actions) :is(button,a.btnlink){display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;min-height:34px;padding:5px 10px;border:1px solid var(--rn-ui-border);border-radius:var(--rn-ui-radius);background:var(--rn-ui-button);color:var(--fg);font-size:.86rem;font-weight:600;line-height:1.25;clip-path:none;box-shadow:none;text-decoration:none}
-main.sc :is(.team-shortcuts,.team-entry-actions) :is(button,a.btnlink):hover{background:var(--rn-ui-hover);border-color:var(--accent)}
+main.sc :is(.team-shortcuts,.team-entry-actions) :is(button,a.btnlink):not(.rn-ui-danger){display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;min-height:34px;padding:5px 10px;border:1px solid var(--rn-ui-border);border-radius:var(--rn-ui-radius);background:var(--rn-ui-button);color:var(--fg);font-size:.86rem;font-weight:600;line-height:1.25;clip-path:none;box-shadow:none;text-decoration:none}
+main.sc :is(.team-shortcuts,.team-entry-actions) :is(button,a.btnlink):not(.rn-ui-danger):hover{background:var(--rn-ui-hover);border-color:var(--accent)}
 main.sc .team-shortcuts button.pri,main.sc .team-shortcuts button.pri:hover{background:var(--rn-ui-primary);color:var(--rn-ui-primary-ink);border-color:var(--rn-ui-primary)}
 
 /* 固定團／揪團的空狀態：3 步驟＋示範入口（E1）；揪團要先填個人設定的說明（E2） */
@@ -90,3 +90,8 @@ main.sc .backhint a{color:var(--accent);margin-left:6px;text-underline-offset:3p
 /* N2：會造成後果的小按鈕用 rn_ui.css 的 .rn-ui-button.rn-ui-danger（上面的通用按鈕樣式已排除它）。
    .rn-hit 用透明 ::after 撐大點擊區；佈景的斜角 clip-path 會把它裁掉，所以這類按鈕不裁角 */
 html main:is(.sc,.pl) button.rn-hit{clip-path:none}
+
+/* 不能復原的動作在原處確認（取消這場、移除團員、退出團隊） */
+main.sc .rn-ask{grid-column:1/-1;flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:2px 0 4px;padding:8px 12px;border:1px solid color-mix(in srgb,var(--rn-danger,#a21d3c) 55%,transparent);border-radius:10px;background:color-mix(in srgb,var(--rn-danger,#a21d3c) 9%,var(--surface,transparent))}
+main.sc .rn-ask-msg{flex:1 1 16em;margin:0;line-height:1.55;font-size:.9rem;color:var(--fg)}
+main.sc .rn-ask-acts{display:flex;flex-wrap:wrap;gap:16px}

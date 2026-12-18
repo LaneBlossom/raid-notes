@@ -825,6 +825,16 @@ const rnd=n=>Array.from({length:n},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.r
 const $=s=>document.querySelector(s);
 const PAGE=(document.getElementById('app')||{dataset:{}}).dataset.page||'sched';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* 原處確認的狀態（用法見下方 askToggle）：放在前面，畫面第一次 render 就讀得到 */
+let ask=null;
+const askIs=(kind,key)=>!!ask&&ask.kind===kind&&ask.key===key;
+function askRow(kind,key,msg,okLabel){if(!askIs(kind,key))return'';
+  return `<div class="rn-ask" role="group" aria-label="${esc(okLabel)}"><p class="rn-ask-msg" id="rnAskMsg">${esc(msg)}</p><span class="rn-ask-acts"><button type="button" class="rn-ui-button rn-ui-danger rn-hit" data-ask-ok aria-describedby="rnAskMsg">${esc(okLabel)}</button><button type="button" class="rn-ui-button rn-ui-secondary rn-hit" data-ask-no>先不要</button></span></div>`}
+const leaveMsg=t=>`退出「${t.name}」？你在這團的位置會空出來，要回來得用加入碼重新加入。`;
+function unconfMsg(c){const f=TZ.at(c.date,c.from),d=TZ.parseDay(f.date);
+  const dc=CLOUD?!!(team().dc||{}).on:!!dcOf().url;
+  return `取消 ${md(d)}（${WD[wdi(d)]}）${practiceDisplayTime(c)} 這場？全團都會看到已取消${dc?'，Discord 看板也會跟著更新':''}。要恢復得重新確認時段。`}
+
 
 /* ===== 資料層（試用版：localStorage；正式版換成 Cloudflare Worker API） ===== */
 // 後端位址：有設 localStorage 的 raid-notes-api 就用它；本機（localhost、127.x、*.localhost、區網）沒設就不連後端，改用示範資料。
@@ -1130,7 +1140,7 @@ function renderTop(){
    const r=raidOf(t.raid);
    const count=t.members.filter(m=>m.slot!=='SUB').length,support=t.members.length-count;
    $('#teamHead').innerHTML=`<div class="tn-row"><h2 class="tn"><span class="tn-name">${esc(t.name)}</span>${lead?' <button type="button" class="tn-ed" id="tnEd" title="改團名" aria-label="改團名"><i class="ic ic-pen" aria-hidden="true"></i></button>':''}</h2>${t.savage?`<span class="tn-raid"><strong>${esc(planText(t.savage))}</strong></span>`:r?`<span class="tn-raid" title="${esc(r.cat)}"><strong>${esc(r.name)}</strong></span>`:'<span class="tn-raid is-unset">尚未設定副本</span>'}</div>`
-    +`<div class="tn-sub"><span class="tn-code" title="新團員用這組加入碼加入">加入碼 <b>${esc(t.code)}</b><button type="button" class="tn-cp" data-cpcode="${esc(t.code)}" title="複製邀請連結" aria-label="複製邀請連結"><i class="ic ic-link" aria-hidden="true"></i></button></span>${lead?'<span class="leadtag"><i class="ic ic-crown"></i>你是團長</span>':dep?'<span class="leadtag dep"><i class="ic ic-crown"></i>你是副團長</span>':(ldr?`<span>團長：${esc(nameOf(ldr))}</span>`:'')}<span>${count}/${(t.comp||DEF_COMP).length} 人${support?'・支援 '+support:''}</span>${!lead&&myMem()?`<button type="button" class="lnk tn-leave" data-leave="${esc(t.code)}">退出這團</button>`:''}</div>`}
+    +`<div class="tn-sub"><span class="tn-code" title="新團員用這組加入碼加入">加入碼 <b>${esc(t.code)}</b><button type="button" class="tn-cp" data-cpcode="${esc(t.code)}" title="複製邀請連結" aria-label="複製邀請連結"><i class="ic ic-link" aria-hidden="true"></i></button></span>${lead?'<span class="leadtag"><i class="ic ic-crown"></i>你是團長</span>':dep?'<span class="leadtag dep"><i class="ic ic-crown"></i>你是副團長</span>':(ldr?`<span>團長：${esc(nameOf(ldr))}</span>`:'')}<span>${count}/${(t.comp||DEF_COMP).length} 人${support?'・支援 '+support:''}</span>${!lead&&myMem()?`<button type="button" class="rn-ui-button rn-ui-danger rn-hit tn-leave" data-leave="${esc(t.code)}" aria-expanded="${askIs('leave',t.code)}">退出這團</button>`+askRow('leave',t.code,leaveMsg(t),'確定退出'):''}</div>`}
   const r=raidOf(team().raid), m0=myMem(), rk=m0?sheetRole(m0.slot):'team';
   $('#raidBar').innerHTML=(r?.sheet?`<a href="${r.sheet}#${rk}"><i class="ic ic-sheet"></i> 小抄${m0?'（'+m0.slot+' 視角）':''}</a>`:r?'<span class="hint">目前沒有本站小抄</span>':'')
     +(r?.guide?`<a href="${r.guide}#${rk}"><i class="ic ic-book"></i> 攻略</a>`:'');
@@ -1168,11 +1178,11 @@ function renderWeek(){
       +conf.map(c=>{const d=new Date(c.date+'T00:00'),b=confShort(c),past=confEnded(c),done=!!c.done;
         const who=past?(done?'已完成':'時段已過・未標記完成'):`${b.short?`<b class="cf-miss">⚠ 缺 ${b.missTxt.join('、')}</b>　${b.n}/${b.total} 人`:`${b.n}/${b.total} 人到齊`}${subs(b)?'・支援 '+subs(b):''}${b.short&&!b.warn?'・照樣打':''}`;
         const history=lead&&confStarted(c)?`<button type="button" class="${done?'lnk':'sm'}" data-conf-done="${c.date}">${done?'取消完成標記':'練完了'}</button>`:'';
-        const dec=b.warn&&!past?(lead?`<button type="button" class="pri sm" data-keep="${c.date}|${b.sig}">照樣打</button><button type="button" class="rn-ui-button rn-ui-danger rn-hit" data-unconf="${c.date}">取消這場</button>`:'<span class="hint">等團長決定</span>'):'';
+        const dec=b.warn&&!past?(lead?`<button type="button" class="pri sm" data-keep="${c.date}|${b.sig}">照樣打</button><button type="button" class="rn-ui-button rn-ui-danger rn-hit" data-unconf="${c.date}" aria-expanded="${askIs('unconf',c.date)}">取消這場</button>`:'<span class="hint">等團長決定</span>'):'';
         const editable=!past&&lead&&!confStarted(c);
         const draft=editable&&practiceDraft?.teamId===db.cur&&practiceDraft.before===JSON.stringify(c)?practiceDraft:null;
         const times=editable?practiceTimeMarkup(c,draft):practiceDisplayTime(c);
-        return `<div class="cf${past?' past':''}${b.warn&&!past?' warn':''}${done?' done':''}"><div class="cf-d">${dayT(TZ.parseDay(TZ.at(c.date,c.from).date))}</div><div class="cf-m"><div class="cf-t">${times}</div><div class="cf-w">${who}${c.floors?.length?`・這場打 ${esc(floorsText(c.floors))}`: ''}</div>${draft?practiceDraftMarkup(c,draft):''}</div><div class="cf-a">${history}${!past&&MOBILE?`<button type="button" data-ics="${c.date}|${c.from}|${c.to}" title="加入手機行事曆"><i class="ic ic-calplus"></i></button>`:''}${dec||(!past&&lead?`<button type="button" class="rn-ui-button rn-ui-danger rn-hit" data-unconf="${c.date}">取消這場</button>`:'')}</div></div>`}).join('')+'</div>';
+        return `<div class="cf${past?' past':''}${b.warn&&!past?' warn':''}${done?' done':''}"><div class="cf-d">${dayT(TZ.parseDay(TZ.at(c.date,c.from).date))}</div><div class="cf-m"><div class="cf-t">${times}</div><div class="cf-w">${who}${c.floors?.length?`・這場打 ${esc(floorsText(c.floors))}`: ''}</div>${draft?practiceDraftMarkup(c,draft):''}</div><div class="cf-a">${history}${!past&&MOBILE?`<button type="button" data-ics="${c.date}|${c.from}|${c.to}" title="加入手機行事曆"><i class="ic ic-calplus"></i></button>`:''}${dec||(!past&&lead?`<button type="button" class="rn-ui-button rn-ui-danger rn-hit" data-unconf="${c.date}" aria-expanded="${askIs('unconf',c.date)}">取消這場</button>`:'')}</div>${!past&&lead?askRow('unconf',c.date,unconfMsg(c),'確定取消'):''}</div>`}).join('')+'</div>';
   }
   const rest=sg.filter(s=>!conf.some(c=>c.date===s.date));
   if(rest.length){
@@ -1427,7 +1437,7 @@ function renderMyFixed(){
     const role=slot==='SUB'?'s':(t.comp||DEF_COMP).includes(slot)?ROLE(slot):'x';
     const lead=t.leader===db.me.id?'團長':(t.deps||[]).includes(db.me.id)?'副團長':'';
     const meta=`<span class="team-meta-key">我的位置</span><span class="tag r-${role}">${slot==='SUB'?'支援':esc(slot)}</span><span>${esc(desc)}${m.job?' · '+esc(m.job):''}</span>${m.ign?`<span class="team-role-id">${esc(m.ign)}</span>`:''}`;
-    const acts=`<button type="button" data-edit="${esc(t.code)}">修改定位</button>${t.leader===db.me.id?'':`<button type="button" class="rn-ui-button rn-ui-danger rn-hit" data-leave="${esc(t.code)}">退出</button>`}`;
+    const acts=`<button type="button" data-edit="${esc(t.code)}">修改定位</button>${t.leader===db.me.id?'':`<button type="button" class="rn-ui-button rn-ui-danger rn-hit" data-leave="${esc(t.code)}" aria-expanded="${askIs('leave',t.code)}">退出</button>`+askRow('leave',t.code,leaveMsg(t),'確定退出')}`;
     return teamEntry('sched',{id,label:t.name},lead,meta,acts)
   }).join(''):'<li class="team-empty">還沒加入固定團。</li>';
 }
@@ -1624,7 +1634,7 @@ document.addEventListener('click',e=>{
   const cl=e.target.closest('[data-clash]');if(cl){const c0=confClash;confClash=null;
     if(c0&&cl.dataset.clash==='mine'&&db.teams[c0.teamId]&&canConf(db.teams[c0.teamId])){c0.items.forEach(x=>applyConfIntent(db.teams[c0.teamId],x));save();toast('已用你的時段再存一次',true)}
     renderWeek();return}
-  const uc=e.target.closest('[data-unconf]'); if(uc){team().conf=team().conf.filter(c=>c.date!==uc.dataset.unconf);save();dcAuto(null);renderWeek();return}
+  const uc=e.target.closest('[data-unconf]'); if(uc){askToggle('unconf',uc.dataset.unconf);return}
   const ph=e.target.closest('[data-phone]'); if(ph){openPhone();return}
   const ic=e.target.closest('[data-ics]'); if(ic){ics(...ic.dataset.ics.split('|'));return}
   const ia=e.target.closest('[data-icsall]'); if(ia){let list,fn;
@@ -1786,8 +1796,8 @@ function renderLeadMgmt(){const t=team();
     const ctl=(attr,icon,label,extra='')=>`<button type="button" class="member-tool rn-hit${attr==='data-kick'?' rn-ui-button rn-ui-danger':''}" ${attr}="${esc(m.uid)}" title="${esc(label)}" aria-label="${esc(label+'：'+nameOf(m))}" ${extra}>${icon==='deputy'?'<i class="ic ic-crown" aria-hidden="true"></i>':`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[icon]}</svg>`}</button>`;
     const memberTools=m.uid===t.leader?'<i class="ic ic-crown" role="img" aria-label="團長" title="團長"></i>':
       '<span class="member-tools">'+ctl('data-dep','deputy',dep?'取消副團長':'指定副團長',' aria-pressed="'+dep+'"')+
-       ctl('data-transfer','transfer','轉交團長')+ctl('data-kick','remove','移除團員')+'</span>';
-    return `<div class="ml"><span class="member-id"><span class="tag r-${m.slot==='SUB'?'s':ROLE(m.slot)}">${esc(seatLabel(m.slot))}</span>${jav(m.job)}<span class="member-label" title="${esc(nameOf(m))}">${esc(nameOf(m))}</span>${memberTools}</span>${pick?`<select data-seat-select aria-label="${esc(nameOf(m))}的新站位"><option value="">新站位…</option>${pick}</select><button type="button" data-seat="${esc(m.uid)}">調整</button>`:''}</div>`;
+       ctl('data-transfer','transfer','轉交團長')+ctl('data-kick','remove','移除團員',' aria-expanded="'+askIs('kick',m.uid)+'"')+'</span>';
+    return `<div class="ml"><span class="member-id"><span class="tag r-${m.slot==='SUB'?'s':ROLE(m.slot)}">${esc(seatLabel(m.slot))}</span>${jav(m.job)}<span class="member-label" title="${esc(nameOf(m))}">${esc(nameOf(m))}</span>${memberTools}</span>${pick?`<select data-seat-select aria-label="${esc(nameOf(m))}的新站位"><option value="">新站位…</option>${pick}</select><button type="button" data-seat="${esc(m.uid)}">調整</button>`:''}</div>`+askRow('kick',m.uid,`把 ${nameOf(m)} 移出這團？對方的位置會空出來，要回來得用加入碼重新加入。`,'確定移除');
   }).join(''):'<span class="hint">還沒有團員。</span>';
 }
 $('#cMems').addEventListener('click',async e=>{
@@ -1805,15 +1815,36 @@ $('#cMems').addEventListener('click',async e=>{
   }catch(err){if(CLOUD){try{await loadState(true);renderLeadMgmt()}catch{}}toast(err.message)}
   finally{b.disabled=false}
 });
-$('#cMems').addEventListener('click',async e=>{const b=e.target.closest('[data-kick]');if(!b)return;
-  if(!b.dataset.arm){b.dataset.arm='1';b.textContent='確定移除？';b.classList.add('danger');return}
-  if(!CLOUD){const t=team();t.members=t.members.filter(m=>m.uid!==b.dataset.kick);t.deps=(t.deps||[]).filter(x=>x!==b.dataset.kick);save();renderLeadMgmt();render();return}
-  try{await api('DELETE','/api/teams/'+db.cur+'/members/'+b.dataset.kick);await loadState(true);renderLeadMgmt();toast('已移除',true)}catch(err){toast(err.message)}});
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-leave]');if(!b)return;
-  if(!b.dataset.arm){b.dataset.arm='1';b.textContent='確定退出？';b.classList.add('danger');return}
-  const ent=Object.entries(db.teams).find(([,t])=>t.code===b.dataset.leave);if(!ent)return;
-  if(!CLOUD){ent[1].members=ent[1].members.filter(m=>m.uid!==db.me.id);save();render();return}
-  try{await api('DELETE','/api/teams/'+ent[0]+'/members/'+db.me.id);await loadState(true);toast('已退出 '+ent[1].name,true)}catch(err){toast(err.message)}});
+$('#cMems').addEventListener('click',e=>{const b=e.target.closest('[data-kick]');if(b)askToggle('kick',b.dataset.kick)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-leave]');if(b)askToggle('leave',b.dataset.leave)});
+$('#cMems').closest('dialog')?.addEventListener('close',()=>{if(ask&&ask.kind==='kick')ask=null});  // 關掉隊伍設定就收起移除確認
+/* 不能復原的動作（取消這場、移除團員、退出團隊）：先在按鈕旁邊展開一行，寫清楚對象和後果。
+   按「確定…」才做；「先不要」或 Esc 收起，焦點回到原本的按鈕。同時只開一個 */
+function askRerender(kind){if(kind==='unconf')renderWeek();else if(kind==='kick')renderLeadMgmt();else render()}
+// 同一個 key 可能有兩顆（例如團隊頁頂的「退出這團」和個人設定的「退出」），挑看得到的那顆
+const askTrigger=a=>[...document.querySelectorAll(`[data-${a.kind}="${CSS.escape(a.key)}"]`)].find(b=>b.getClientRects().length);
+function askToggle(kind,key){
+  if(askIs(kind,key)){askClose();return}
+  const prev=ask;ask={kind,key};if(prev&&prev.kind!==kind)askRerender(prev.kind);askRerender(kind);
+  [...document.querySelectorAll('.rn-ask [data-ask-no]')].find(b=>b.getClientRects().length)?.focus();
+}
+function askClose(){if(!ask)return;const a=ask;ask=null;askRerender(a.kind);askTrigger(a)?.focus()}
+async function askDo(){const a=ask;if(!a)return;ask=null;
+  if(a.kind==='unconf'){team().conf=team().conf.filter(c=>c.date!==a.key);save();dcAuto(null);renderWeek();toast('已取消這場',true);return}
+  if(a.kind==='kick'){
+    if(!CLOUD){const t=team();t.members=t.members.filter(m=>m.uid!==a.key);t.deps=(t.deps||[]).filter(x=>x!==a.key);save();renderLeadMgmt();render();return}
+    try{await api('DELETE','/api/teams/'+db.cur+'/members/'+a.key);await loadState(true);renderLeadMgmt();toast('已移除',true)}catch(err){renderLeadMgmt();toast(err.message)}
+    return}
+  if(a.kind==='leave'){const ent=Object.entries(db.teams).find(([,t])=>t.code===a.key);if(!ent){render();return}
+    if(!CLOUD){ent[1].members=ent[1].members.filter(m=>m.uid!==db.me.id);save();render();return}
+    try{await api('DELETE','/api/teams/'+ent[0]+'/members/'+db.me.id);await loadState(true);toast('已退出 '+ent[1].name,true)}catch(err){render();toast(err.message)}}
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-ask-ok]')){askDo();return}
+  if(e.target.closest('[data-ask-no]'))askClose();
+});
+// Esc 等於「先不要」；在隊伍設定對話框裡只收起確認，不關掉整個對話框
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!ask||e.isComposing)return;e.preventDefault();e.stopPropagation();askClose()},true);
 let roleBusy=false;
 $('#cMems').addEventListener('click',async e=>{
   const x=e.target.closest('[data-dep],[data-transfer]'),t=team();
