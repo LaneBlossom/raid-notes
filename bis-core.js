@@ -13,6 +13,10 @@ const VERSION='5';
 function create(data){
  if(!data||!Array.isArray(data.catalog)||!data.dutyConfig||!data.meldData||!data.stones)throw new Error('BisCore.create: catalog, dutyConfig, meldData and stones are required');
  const allGear=data.catalog,dutyConfig=data.dutyConfig,DUTIES=dutyConfig.duties,meldData=data.meldData,stones=data.stones;
+ // Raid tier names (M5S–M8S is 'cruiser') come from the site name table: names.json → rn-names.js, RNNames.tier().
+ // The page puts rn-names.js in <head>; without it (tests) the label written here is used. Item names stay as the game has them.
+ const cruiserTier=()=>root.RNNames?.tier?.('cruiser')||'中重量級';
+ if(DUTIES.cruiser)DUTIES.cruiser=[cruiserTier()+'零式',...DUTIES.cruiser.slice(1)];
  const supportedDuty=d=>Object.hasOwn(DUTIES,d);
  const teaPresets=data.teaPresets||{},extraDutyPresets=data.extraDutyPresets||{},marketAlternatives=data.marketAlternatives||{};
  const rnFoodData=data.foods||{foods:{},later:{},presets:{}};
@@ -320,7 +324,7 @@ function create(data){
    if(/^Ascension /.test(en)&&[660,665].includes(g.il))return find('oldraid','萬魔殿零式','萬魔殿天獄篇零式','寶箱或對應斷章');
    if(/^Light[- ]heavy /.test(en)&&g.il===710)return find('oldraid','輕量級普通','阿卡狄亞登天鬥技場輕量級','全息投影代幣兌換');
    if(/^Dark Horse Champion/.test(en)&&[730,735].includes(g.il))return find('oldraid','輕量級零式','阿卡狄亞零式登天鬥技場輕量級','寶箱或對應斷章');
-   if(/^Cruiser /.test(en)&&g.il===740)return find('raid','次重量級普通','阿卡狄亞登天鬥技場次重量級','全息投影代幣兌換');
+   if(/^Cruiser /.test(en)&&g.il===740)return find('raid',cruiserTier()+'普通','阿卡狄亞登天鬥技場'+cruiserTier(),'全息投影代幣兌換');
    if(/^Quetzalli /.test(en)&&g.il===720)return find('tokens','神典石','九號解決方案・神典石兌換','所需代幣以現行遊戲為準');
    if(/^Augmented Quetzalli /.test(en)&&g.il===730)return find('upgrade','神典石強化','九號解決方案・神典石裝強化','原 i720 綠咬鵑裝＋相應強化材料');
    if(isOccultCrescentArmor(g))return find('tokens','新月島兌換','新月島裝備／強化','主屬性額外加成只在新月島生效，本頁不計入。取得方式請查看物品資料。');
@@ -345,7 +349,7 @@ function create(data){
    }
    if(/^Babyface Champion/.test(en)&&([765,760].includes(g.il))){
     const books={武器:'第4頁 ×8（劍盾以商店顯示為準）',盾牌:'劍盾以商店顯示為準',頭:'第2頁 ×4',身體:'第3頁 ×6',手:'第2頁 ×4',腿:'第3頁 ×6',腳:'第2頁 ×4',耳環:'第1頁 ×3',項鍊:'第1頁 ×3',手鐲:'第1頁 ×3',戒指:'第1頁 ×3'};
-    return {type:'raid',short:'次重量級零式',name:'次重量級零式寶箱／希灰換裝',cost:'次重量級斷章 '+(books[g.slot]||'依部位')};
+    return {type:'raid',short:cruiserTier()+'零式',name:cruiserTier()+'零式寶箱／希灰換裝',cost:'次重量級斷章 '+(books[g.slot]||'依部位')};
    }
    if(/^Edengrace /.test(en))return {type:'oldraid',short:'伊甸覺醒零式',name:'伊甸覺醒篇零式寶箱／斷章換裝',cost:'各部位斷章數不同；查對應物品'};
    if(/^Augmented Deepshadow /.test(en))return {type:'poetics',short:'詩學',name:'舊神典石裝備・詩學兌換',cost:'詩學數量依部位，請看物品的取得資訊'};
