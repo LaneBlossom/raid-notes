@@ -1,5 +1,13 @@
 # 第三批發布計畫：監控 A1～A7 ＋ Google 方案 B（後端批）
 
+> **2026-12-18 已上線（站主本人核准）**：D1 018、019 → Worker a96681d6（回退點 492c0663）→ main 9092aa8（回退點 d4a1af1，來源 build-src aa17dc9）。
+> - D1：新表和欄位都在；users 16、personal_notes 7、rn_usage_daily 26、rn_feedback 0 筆，套用前後不變；舊帳號 code_set 全部是 1。
+> - Worker：`/api/google/config` 回 `{"enabled":false}`；排程 `0 19 * * *` 已部署。
+> - 網站：post_release 7/7（`docs/releases/2026-12-18-aa17dc9.json`）。
+> - 監控有寫入：`rn_api_daily` 記到 `GET note-shares/:id auth 1`（查不存在的分享）；`rn_usage_daily` 有一筆 `timeline/direct/m8s`（內建瀏覽器開 m8s）。這兩筆是驗證時留下的。
+> - **還沒做**：第 4 步由站主輸入 Google 密鑰；Google 實測（帳號先問站主）；隔天看第一次每日清理的日誌。
+
+
 - 分支：`work/integration-backend-20261220`，只在本機 commit，**沒有 push、沒有部署**。
 - 基底：build-src `9fef451`（第一批上線紀錄），2026-12-18 再確認仍是頂端，不用 rebase。
 - **站主決定第三批先上線，不等第二批**。第二批之後改成 rebase 到第三批上（由 group-qa 處理）。
