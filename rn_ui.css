@@ -433,3 +433,16 @@ html:root body main.gearcheck{--action-height:var(--rn-action-min);--icon-btn-si
 html:root body main.gearcheck :is(.build-fields,#savedBuildRows,#buildImport) :is(button,input){min-height:var(--icon-btn-size);height:auto;border-radius:var(--rn-radius-control)}
 html:root body main.gearcheck #buildImport .build-icon-btn{width:var(--icon-btn-size);min-width:var(--icon-btn-size)}
 @media (pointer:coarse){html:root body main.gearcheck{--action-height:var(--rn-action-hit);--icon-btn-size:var(--rn-action-hit)}}
+
+/* N6／N7 第 6 批：其他頁（2026-12-20）。個人設定、回饋、TEA 攻略、BiS 資料來源，按鈕和輸入框接共用高度、圓角，標題用共用字型 */
+html:root body main.sc[data-page="me"] :is(.rn-av-switch button,.card .row :is(input:is([type="text"],[type="search"],[type="number"],:not([type])),select),.sync-part){box-sizing:border-box;min-height:var(--rn-action-min);border-radius:var(--rn-radius-control)}
+html:root body .wrap .bb :is(.jump,.mtools) button,html:root body .panel .jump button{box-sizing:border-box;min-height:var(--rn-action-min);border-radius:var(--rn-radius-control)}
+html:root body .wrap .fbs .figbtn{min-height:28px}
+html:root body main.blib select{box-sizing:border-box;min-height:var(--rn-action-min);border-radius:var(--rn-radius-control)}
+html:root body :is(main.blib,main.rn-fb-public) :is(h1,h2),html:root body .wrap>:is(header,.hero,.top) h1,html:root body .wrap h1{font-family:var(--rn-font-title)}
+html:root body main.rn-fb-public :is(input,select,textarea,button){border-radius:var(--rn-radius-control)}
+@media (pointer:coarse){
+ html:root body main.sc[data-page="me"] :is(.rn-av-switch button,.card .row :is(input:is([type="text"],[type="search"],[type="number"],:not([type])),select)),html:root body .wrap .bb :is(.jump,.mtools) button,html:root body .panel .jump button,html:root body main.blib select{min-height:var(--rn-action-hit)}
+ html:root body .wrap .fbs .figbtn{min-height:36px}
+}
+html:root body .wrap:has(.panel .jump) :is(h1,h2,h3,.blk>.bh .bt){font-family:var(--rn-font-title)}
