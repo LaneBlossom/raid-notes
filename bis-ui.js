@@ -2,7 +2,7 @@
 // 樣式在 bis-ui.css。bis-compare.html、bis-set.html 都載入這一份；之後 bis-check.html 也改用這一份。
 (function(root){
 'use strict';
-const VERSION='3';
+const VERSION='4';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 
 // ---- 兩種數值狀態：進本（副本同步後，主要）和城內（沒同步的角色面板，次要）。圖示一律配兩個字的標籤。
