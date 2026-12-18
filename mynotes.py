@@ -1,6 +1,6 @@
 """上方選單「我的筆記」＋編輯模式的復原／放棄。
 - 我的筆記：列出這台瀏覽器編輯過的小抄（個人筆記），和你加入的團隊（哪一團、打哪本、你的職位）。
-- 編輯：每次改動自動存；加「↶ 上一步」「放棄這次編輯」，Ctrl+Z 也能復原。"""
+- 編輯：每次改動自動存；加「↶ 上一步」「放棄這次編輯」，Ctrl+Z 也能復原、Ctrl+Y 重做。"""
 import json
 import gnav
 from pathlib import Path
@@ -516,9 +516,9 @@ EDIT_JS = r'''<script>
 (function(){
 if(typeof saveCustom!=="function"||!document.getElementById("edbar"))return;
 var KM=String(saveCustom).match(/"([a-z0-9]+-)custom"/);var PFX=window.RN_NK||(KM?KM[1]:null);
-var raw=saveCustom,cur=JSON.stringify(custom),stack=[],snap=null,muted=false;
+var raw=saveCustom,cur=JSON.stringify(custom),stack=[],rs=[],snap=null,muted=false;
 function set(c){muted=true;custom=JSON.parse(c);cur=c;raw();muted=false;try{applyAssign()}catch(e){}render();ui()}
-saveCustom=function(){var nx=JSON.stringify(custom);if(!muted&&nx!==cur){stack.push(cur);if(stack.length>80)stack.shift()}cur=nx;raw();
+saveCustom=function(){var nx=JSON.stringify(custom);if(!muted&&nx!==cur){stack.push(cur);rs=[];if(stack.length>80)stack.shift()}cur=nx;raw();
   if(PFX){try{localStorage.setItem(PFX+"mt",Date.now())}catch(e){}}dispatchEvent(new Event("rn-notes-changed"));ui()};
 var bx=document.querySelector("#edbar .edbtns"),dn=document.getElementById("ed-done");
 var w=document.createElement("span");w.className="edhist";
@@ -539,16 +539,77 @@ bx.append(
 );bx.classList.add("rn-ed-groups");
 var editorText=document.querySelector("#edbar .edtxt");
 if(editorText)for(var child of editorText.childNodes)if(child.nodeType===Node.TEXT_NODE)child.textContent=child.textContent.replace("改動只存在你自己的瀏覽器。","改動會先存到這台瀏覽器。");
-var tip=document.createElement("small");tip.style.cssText="display:block;margin-top:4px;color:var(--muted)";tip.textContent="每改一格都會自動存。改錯按「↶ 上一步」，整個不要按「放棄這次編輯」。";
+var tip=document.createElement("small");tip.style.cssText="display:block;margin-top:4px;color:var(--muted)";tip.textContent="每改一格都會自動存。改錯按工具列的「上一步」（Ctrl＋Z），上一步按過頭用 Ctrl＋Y 重做；整個不要按「放棄」。Ctrl＋S 儲存並結束編輯（Mac 用 ⌘）。";
 document.querySelector("#edbar .edtxt").append(tip);
+// 編輯說明收成「怎麼編輯？」：第一次編輯時展開，之後預設收起
+(function(){var box=document.querySelector("#edbar .edtxt");if(!box)return;var help=document.createElement("details"),sum=document.createElement("summary");
+  help.className="rn-ed-help";sum.textContent="怎麼編輯？";help.append(sum);
+  [].slice.call(box.childNodes).forEach(function(n){if(n.nodeName==="B"||n.id==="ed-count")return;if(n.nodeType===Node.TEXT_NODE&&!n.textContent.trim())return;if(n.nodeType===Node.TEXT_NODE)n.textContent=n.textContent.replace(/^[\s\u3000]+/,"");help.append(n)});
+  var line=document.createElement("span");line.className="rn-ed-line";line.textContent="在每一招下面按「＋ 減傷」，每改一格都會自動存。上一步、儲存在上面的工具列。";
+  box.append(line,help);var seen=false;try{seen=localStorage.getItem("rn-edit-help-seen")==="1"}catch(e){}help.open=!seen;
+  help.addEventListener("toggle",function(){if(!help.open)try{localStorage.setItem("rn-edit-help-seen","1")}catch(e){}});
+  new MutationObserver(function(){if(document.getElementById("edbar").hidden&&help.open)try{localStorage.setItem("rn-edit-help-seen","1")}catch(e){}}).observe(document.getElementById("edbar"),{attributes:true,attributeFilter:["hidden"]});
+})();
+/* 編輯工具（上巴哈前必修）：不另外加一條列。按「編輯減傷」後，原本跟著捲動的筆記工具列就變成編輯工具：
+   「編輯中」狀態＋上一步｜放棄、還原預設｜儲存並結束編輯；貼文字、分享、備份先收起來。
+   站主選 A：編輯工具在同一列展開（B「下方第二列」已拿掉）。 */
+var entry=document.querySelector(".rn-edit-entry");
+var mac=/Mac|iPhone|iPad/.test(navigator.platform||""),K=mac?"⌘":"Ctrl＋";
+function svg(d){return '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+d+'</svg>'}
+var ICON={undo:'<path d="M7.5 5 3.5 9l4 4"/><path d="M4 9h7.5a4.5 4.5 0 0 1 0 9H9"/>',discard:'<path d="M10 3a7 7 0 1 1-6.6 4.7"/><path d="M3 3v4.7h4.7"/><path d="m7.5 8 5 5m0-5-5 5"/>',
+  reset:'<path d="M3.5 5.5h13M8 5.5V3.5h4v2m2.8 0-.8 11H6l-.8-11"/><path d="M8.5 9v4.5m3-4.5v4.5"/>',pen:'<path d="m12.5 4 3.5 3.5L7.5 16H4v-3.5z"/><path d="m11 5.5 3.5 3.5"/>'};
+function tbtn(cls,icon,label,keys){var b=document.createElement("button");b.type="button";b.className="rn-et-btn "+cls;b.innerHTML=svg(ICON[icon]);b.setAttribute("aria-label",label);b.title=label+(keys?"（"+keys+"）":"");if(keys)b.setAttribute("aria-keyshortcuts",keys.replace("⌘","Meta+").replace("Ctrl＋","Control+"));return b}
+var tools=document.createElement("div");tools.className="rn-et";tools.setAttribute("role","toolbar");tools.setAttribute("aria-label","編輯工具");tools.hidden=true;
+var state=document.createElement("span");state.className="rn-et-state";state.innerHTML=svg(ICON.pen)+'<b>編輯中</b>';
+var st=document.createElement("span");st.className="rn-et-status";st.setAttribute("role","status");
+var tu=tbtn("rn-et-undo","undo","上一步",K+"Z");tu.title="上一步（"+K+"Z）・按過頭可重做（"+K+"Y）";tu.setAttribute("aria-keyshortcuts",(mac?"Meta+Z Meta+Y":"Control+Z Control+Y"));
+var sep=document.createElement("span");sep.className="rn-et-sep";sep.setAttribute("aria-hidden","true");
+var td=tbtn("rn-et-danger","discard","放棄這次所有改動");
+var tr=tbtn("rn-et-danger","reset","還原預設");
+var tdone=document.createElement("button");tdone.type="button";tdone.className="rn-et-done";tdone.setAttribute("aria-keyshortcuts",mac?"Meta+S":"Control+S");
+var row=document.createElement("div");row.className="rn-et-row";row.append(tu,sep,td,tr,tdone);
+var ask=document.createElement("div");ask.className="rn-et-ask";ask.setAttribute("role","group");ask.hidden=true;
+var askT=document.createElement("span"),askGo=document.createElement("button"),askNo=document.createElement("button");
+askGo.type=askNo.type="button";askGo.className="rn-et-go";askNo.className="rn-et-no";askNo.textContent="繼續編輯";ask.append(askT,askGo,askNo);
+tools.append(state,st,row,ask);
+if(entry)(entry.querySelector(".rn-edit-entry-actions")||entry).append(tools);
+// 頁面原本的確認框照用（同一份還原邏輯），只是改成在工具列原地確認後直接執行
+function confirmed(btn){var o=window.openModal;window.openModal=function(a,b,c,dd,ee,go){go()};try{btn.onclick()}finally{window.openModal=o}}
+var asking=null;
+function askOpen(kind){asking=kind;ask.hidden=false;row.hidden=true;
+  askT.textContent=kind==="discard"?"放棄這次所有改動？":"整份還原成預設？你自訂的減傷、站位、標籤都會清掉";askGo.textContent=kind==="discard"?"放棄":"還原預設";askAria();askNo.focus()}
+function askClose(back){asking=null;ask.hidden=true;row.hidden=false;if(back)back.focus()}
+function askAria(){ask.setAttribute("aria-label",askT.textContent)}
+td.onclick=function(){askOpen("discard")};tr.onclick=function(){askOpen("reset")};
+askNo.onclick=function(){var k=asking;askClose(k==="discard"?td:tr)};
+askGo.onclick=function(){var k=asking;askClose(null);
+  if(k==="discard"){if(snap!==null&&snap!==cur){stack=[];rs=[];set(snap);toastMsg("已放棄這次的改動")}}
+  else if(reset)confirmed(reset);
+  tu.focus()};
+ask.addEventListener("keydown",function(e){if(e.key==="Escape"){e.preventDefault();askNo.click()}});
+tu.onclick=function(){u.click()};tdone.onclick=function(){dn.click()};
+// 編輯時提示泡泡放在工具列下緣之下，不疊在按鈕上（L9 原本固定 76px）
+var tq=false;function toastSpot(){tq=false;if(!editing||!entry)return;var r=entry.getBoundingClientRect();document.body.style.setProperty("--rn-toast-top",Math.round(Math.max(76,r.top<innerHeight?r.bottom+8:76))+"px")}
+addEventListener("scroll",function(){if(editing&&!tq){tq=true;requestAnimationFrame(toastSpot)}},{passive:true});addEventListener("resize",function(){toastSpot()});
+function toolsPlace(){tools.hidden=!editing;toastSpot();document.body.classList.toggle("rn-et-on",!!editing);if(!editing&&asking)askClose(null)}
+function toolsUi(){var n=stack.length,changed=!d.disabled,long=changed?"儲存並結束編輯":"結束編輯",short=changed?"儲存":"結束";
+  tu.disabled=!n;td.disabled=!changed;
+  tdone.innerHTML='<span class="rn-et-long">'+long+'</span><span class="rn-et-short" aria-hidden="true">'+short+'</span>';tdone.setAttribute("aria-label",long);tdone.title=long+"（"+K+"S）";
+  st.innerHTML='<span class="rn-et-l">已自動存在這台瀏覽器・</span>'+(n?n+' 處改動':(changed?'有改動':'還沒改動'));
+  toolsPlace()}
 // L4：這次沒改任何東西時，按鈕只寫「結束編輯」（每格本來就自動存，沒改就不必說儲存）
-function ui(){u.disabled=!stack.length;d.disabled=snap===null||snap===cur;dn.textContent=d.disabled?"結束編輯":"儲存並結束編輯";u.style.opacity=u.disabled?.45:1;d.style.opacity=d.disabled?.45:1}
-u.onclick=function(){if(stack.length)set(stack.pop())};
-d.onclick=function(){if(snap===null||snap===cur)return;openModal("放棄這次編輯","會回到你按「編輯減傷」之前的樣子，這次改的都不會留下。","放棄修改",null,false,function(){stack=[];set(snap);modal.hidden=true;toastMsg("已回到編輯前的樣子")})};
+function ui(){u.disabled=!stack.length;d.disabled=snap===null||snap===cur;dn.textContent=d.disabled?"結束編輯":"儲存並結束編輯";u.style.opacity=u.disabled?.45:1;d.style.opacity=d.disabled?.45:1;toolsUi()}
+u.onclick=function(){if(stack.length){rs.push(cur);set(stack.pop())}};
+function redo(){if(rs.length){stack.push(cur);set(rs.pop())}}
+d.onclick=function(){if(snap===null||snap===cur)return;openModal("放棄這次編輯","會回到你按「編輯減傷」之前的樣子，這次改的都不會留下。","放棄修改",null,false,function(){stack=[];rs=[];set(snap);modal.hidden=true;toastMsg("已回到編輯前的樣子")})};
 var eb=document.getElementById("edit-btn");
-new MutationObserver(function(){var on=eb.getAttribute("aria-pressed")==="true";if(on&&snap===null){snap=cur;stack=[];ui()}if(!on)snap=null}).observe(eb,{attributes:true,attributeFilter:["aria-pressed"]});
-document.addEventListener("keydown",function(e){if(!editing)return;var t=e.target;if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable))return;
-  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==="z"||e.key==="Z")){e.preventDefault();u.click()}});
+new MutationObserver(function(){var on=eb.getAttribute("aria-pressed")==="true";if(on&&snap===null){snap=cur;stack=[];rs=[];ui()}if(!on)snap=null;toolsPlace()}).observe(eb,{attributes:true,attributeFilter:["aria-pressed"]});
+// 快捷鍵：Ctrl/⌘+Z 上一步、Ctrl/⌘+Y 或 Ctrl/⌘+Shift+Z 重做、Ctrl/⌘+S 儲存並結束。對話框開著或游標在輸入框裡時不動作（Ctrl+S 仍擋掉瀏覽器的「另存網頁」）
+document.addEventListener("keydown",function(e){if(!editing||!(e.ctrlKey||e.metaKey)||e.altKey)return;var k=e.key.toLowerCase();if(e.shiftKey&&k==="z")k="y";else if(e.shiftKey)return;if(k!=="z"&&k!=="s"&&k!=="y")return;
+  if(k==="s")e.preventDefault();
+  var t=e.target;if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT"||t.isContentEditable))return;
+  if(typeof modal!=="undefined"&&modal&&!modal.hidden||document.querySelector("dialog[open]"))return;
+  e.preventDefault();if(k==="z")u.click();else if(k==="y")redo();else dn.click()});
 addEventListener("rn-note-reload",function(e){if(PFX!==e.detail||editing)return;location.reload()});
 ui();
 })();

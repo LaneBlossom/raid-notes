@@ -25,3 +25,36 @@
 /* L9: while editing, toasts sit under the top bar and never take taps, so they cannot cover the edit buttons */
 body:has(#edbar:not([hidden])) .toast{bottom:auto;top:calc(76px + env(safe-area-inset-top,0px))}
 .toast{pointer-events:none}
+/* Edit tools live inside the sticky notes toolbar (no extra bar), on the same row as the edit button. */
+#edbar .edbtns,#edbar #ed-count{display:none}
+.rn-ed-line{display:block;margin-top:2px}
+.rn-ed-help{margin-top:2px}.rn-ed-help>summary{cursor:pointer;display:inline-flex;align-items:center;min-height:32px;font-size:.9em;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+body.editing .rn-edit-entry #edit-btn,body.editing .rn-edit-entry #rn-mit-text,body.editing .rn-edit-entry #rn-share-link,body.editing .rn-edit-entry .rnb-wrap,body.editing .rn-edit-entry .rn-edit-entry-slot{display:none!important}
+.rn-et{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;flex:1 1 auto;min-width:0;order:9}
+.rn-et[hidden]{display:none}
+.rn-et-state{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:8px;background:var(--self-bg);color:var(--self-fg);border:1px solid var(--self);font-weight:800;white-space:nowrap}
+.rn-et-status{font-size:.85rem;color:var(--muted);min-width:0}
+.rn-et-row,.rn-et-ask{display:flex;align-items:center;gap:6px;margin-left:auto}
+.rn-et-row[hidden],.rn-et-ask[hidden]{display:none}
+html body .rn-edit-entry .rn-et button{min-height:44px;border-radius:8px;font:inherit;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.rn-edit-entry .rn-et .rn-et-btn{width:44px;padding:0;border:1px solid var(--line);background:var(--panel);color:var(--fg)}
+.rn-edit-entry .rn-et .rn-et-danger{color:#c0392b}
+.rn-edit-entry .rn-et button:disabled{opacity:.4;cursor:default}
+.rn-et-sep{width:1px;align-self:stretch;margin:6px 6px;background:var(--line)}
+.rn-edit-entry .rn-et .rn-et-done{margin-left:10px;padding:0 16px;border:1px solid var(--self);background:var(--self);color:var(--panel);white-space:nowrap}
+.rn-et-short{display:none}
+.rn-et-ask span{font-weight:700;font-size:.9rem}
+.rn-edit-entry .rn-et .rn-et-go{padding:0 14px;border:1px solid #c0392b;background:#c0392b;color:#fff}
+.rn-edit-entry .rn-et .rn-et-no{padding:0 14px;border:1px solid var(--line);background:var(--panel);color:var(--fg)}
+.rn-edit-entry .rn-et button:focus-visible{outline:2px solid var(--self);outline-offset:2px}
+body.rn-et-on:has(#edbar:not([hidden])) .toast{top:var(--rn-toast-top,76px)}
+@media(max-width:650px){
+ body.editing .rn-edit-entry{position:sticky;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:30;box-shadow:0 6px 16px rgb(0 0 0/.18)}
+ body.editing .rn-ctl-mini{display:none!important}
+ .rn-et{gap:6px}.rn-et-l{display:none}.rn-et-long{display:none}.rn-et-short{display:inline}
+ .rn-et-sep{margin:6px 2px}
+ .rn-edit-entry .rn-et .rn-et-done{margin-left:4px;padding:0 12px}
+ .rn-et-state{padding:0 10px}
+ .rn-et-ask{flex-wrap:wrap;margin-left:0}.rn-et-ask span{flex:1 0 100%}
+ .rn-et-status{order:5;flex:1 0 100%;font-size:.8rem;margin-top:-2px}
+}
