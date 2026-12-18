@@ -890,7 +890,7 @@ function seed(){
 if(!db){ if(CLOUD) db={me:{id:'_me',code:null,prof:{ign:'',world:'',main:'',alts:[]}},users:{_me:{weekly:Object.fromEntries([0,1,2,3,4,5,6].map(k=>[k,{on:false,from:1140,to:1380}])),ov:{}}},teams:{},cur:null}; else seed(); }
 if(GEAR_DEMO&&db.teams['t-necron']){
  const t=db.teams['t-necron'];delete db.teams['t-necron'];delete db.teams['t-tea'];
- db.teams['t-gear-demo']={...t,name:'次重量級試玩團',raid:'m5s',conf:[]};
+ db.teams['t-gear-demo']={...t,name:'中重量級試玩團',raid:'m5s',conf:[]};
  db.me.prof.main='戰士';db.teams['t-gear-demo'].members.find(m=>m.uid===db.me.id).job='戰士';
  db.cur='t-gear-demo';save();
 }
