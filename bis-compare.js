@@ -209,7 +209,9 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const store={get(k){try{return JSON.parse(localStorage.getItem('rn.biscmp.'+k)||'null')}catch{return null}},set(k,v){try{localStorage.setItem('rn.biscmp.'+k,JSON.stringify(v));return true}catch{return false}}};
 const JOBS=Object.keys(core.profiles),DUTY_KEYS=Object.keys(core.duties);
 const last=store.get('last')||{};
-let duty=DUTY_KEYS.includes(last.d)?last.d:'cruiser',job=JOBS.includes(last.j)?last.j:'PLD';
+// ?duty=&job= (the 試用 link on bis-check.html carries the duty and job open there) wins over the last one used here.
+const askQ=new URLSearchParams(root.location?.search||''),askD=askQ.get('duty'),askJ=askQ.get('job');
+let duty=DUTY_KEYS.includes(askD)?askD:DUTY_KEYS.includes(last.d)?last.d:'cruiser',job=JOBS.includes(askJ)?askJ:JOBS.includes(last.j)?last.j:'PLD';
 let mealPick=store.get('meal.'+duty+'.'+job)||'';  // '' = this duty's default, 'none' = no food, or a food id
 let S={L:null,R:null},hist=[],sel=null,only=true,side=0,extOn=false,mini=false,full=false,RATE=false,OPEN=null,menu=null,autoMini=false;
 let picker=null;      // {sd:'L'|'R', k, q}: gear list open for one slot of one side

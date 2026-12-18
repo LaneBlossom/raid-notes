@@ -2,7 +2,7 @@
 // 計算全用 bis-compare.js 的 BisCompareModel，數字和比較器一致；配裝碼維持 v:1，這頁不寫任何存檔。
 (function(root){
 'use strict';
-const VERSION='3';
+const VERSION='4';
 const doc=root.document,$=id=>doc.getElementById(id);
 if(!doc||!$('bisSet'))return;
 const block=id=>JSON.parse(doc.getElementById(id)?.textContent||'null');
@@ -77,7 +77,7 @@ function statsCard(c,m){
 function draw(){
  const page=$('bsPage'),keep=doc.activeElement?.id;
  if(!set){
-  doc.title='BiS 單套總覽｜Raid Notes';
+  doc.title='BiS 單套總覽（試用版）｜Raid Notes';
   page.innerHTML='<div class="hd"><h1>BiS 單套總覽</h1><p class="meta">貼上配裝碼或分享連結。</p></div>'+
    '<section class="card paste" aria-labelledby="hPaste"><h2 id="hPaste">貼上配裝碼</h2>'+(problem?'<p class="err" role="alert">'+esc(problem)+'</p>':'')+
    '<label class="muted" for="pasteBox">RN-BiS: 開頭的碼，或整段分享網址</label><textarea id="pasteBox" spellcheck="false">'+esc(pasteRaw)+'</textarea>'+
@@ -86,7 +86,7 @@ function draw(){
   return;
  }
  const b=set.build,c=M.ctx(b.d,b.j,meal()),m=M.metrics(c,set.pieces,meal()),cap=c.dutyCap();
- doc.title=b.n+'｜BiS 單套總覽｜Raid Notes';
+ doc.title=b.n+'｜BiS 單套總覽（試用版）｜Raid Notes';
  page.innerHTML='<div class="hd"><p class="kicker">'+esc(core.profiles[b.j].name)+'・'+esc(core.duties[b.d][0])+'</p><h1>'+esc(b.n)+'</h1>'+
   '<p class="meta">'+esc(sourceLabel(b))+(m.il?'・平均 i'+m.il:'')+(Number.isFinite(cap)?'・'+UI.ICON.duty.replace('class="bui-ic"','class="bui-ic bui-inline"')+'同步 i'+cap:'')+(m.n<c.slots.length?'・缺 '+(c.slots.length-m.n)+' 件':'')+'</p>'+
   '<div class="acts"><button type="button" class="btn primary" data-put="L">帶入比較器左邊</button><button type="button" class="btn primary" data-put="R">帶入比較器右邊</button>'+
