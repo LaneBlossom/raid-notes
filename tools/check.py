@@ -25,7 +25,7 @@ EXCLUDED = {
 TEST_TIMEOUT = 180
 BUILD_TIMEOUT = 600
 # 組裝後一定要有的檔案；少了代表組裝流程漏步驟。
-EXPECTED = ['index.html', 'm8s.html', 'sched.html', 'pool.html', 'bis-check.html', 'bis-core.js', 'bis-compare.html', 'bis-compare.js', 'bis-set.html', 'bis-set.js', 'note-share.html', 'build-info.json', 'rn-config.json']
+EXPECTED = ['index.html', 'm8s.html', 'sched.html', 'pool.html', 'bis-check.html', 'bis-core.js', 'bis-compare.html', 'bis-compare.js', 'bis-set.html', 'bis-set.js', 'bis-ui.css', 'bis-ui.js', 'note-share.html', 'build-info.json', 'rn-config.json']
 
 
 def collect():
@@ -141,7 +141,7 @@ def bis_core_problems(out):
         f = out / name
         m = re.search(r"const VERSION='([^']+)'", f.read_text(encoding='utf8')) if f.is_file() else None
         return m.group(1) if m else None
-    for page, scripts in (('bis-compare.html', ['bis-compare.js']), ('bis-set.html', ['bis-compare.js', 'bis-set.js'])):
+    for page, scripts in (('bis-compare.html', ['bis-ui.js', 'bis-compare.js']), ('bis-set.html', ['bis-ui.js', 'bis-compare.js', 'bis-set.js'])):
         f = out / page
         if not f.is_file():
             continue
@@ -154,6 +154,9 @@ def bis_core_problems(out):
                 return ['%s 載入 %s 的版本和檔案的 VERSION 不一致（改了 %s 要一起改載入它的頁面）' % (page, js, js)]
         if '<!--BIS-DATA-->' in text or 'id="catalog"' not in text:
             return ['%s 沒有帶到 bis-check.html 的資料區塊' % page]
+        css = re.findall(r'<link rel="stylesheet" href="bis-ui\.css\?v=([^"]+)">', text)
+        if css != [own_version('bis-ui.js')]:
+            return ['%s 載入 bis-ui.css 的 ?v= 要和 bis-ui.js 的 VERSION 一致（兩個檔案一起改版）' % page]
     return []
 
 

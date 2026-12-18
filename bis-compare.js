@@ -5,7 +5,7 @@
 // Saves use the rn.biscmp.* prefix; build codes stay format v:1, the same as bis-check.html (which is not changed).
 (function(root){
 'use strict';
-const VERSION='2';
+const VERSION='3';
 
 // ---------------------------------------------------------------- model (no DOM)
 function createModel(core,data){
@@ -50,13 +50,20 @@ function createModel(core,data){
    score:m.score,parts:composition(c,pieces,meal),il:ils.length?Math.round(ils.reduce((a,b)=>a+b,0)/ils.length):null};
  }
  // One sentence: the value now, points to the next step up, points to the step down (same wording as bis-check.html).
- function tierText(c,k,after,meal){
+ // The same, as a tooltip: {h:'暴擊率 26.0%', lines:[{dir:'up',t:'再加 11 點 →',v:'26.1%'},{dir:'down',...}]} (bis-ui.js draws it).
+ function tierTip(c,k,after,meal){
   const t=c.statTierSteps(k,after[k]||0,{food:v=>c.mealDelta({...after,[k]:v},k,meal),gcdAt:v=>c.teaGcd({...after,s:v},meal)});
-  if(!t||!t.up&&!t.down)return '';
+  if(!t||!t.up&&!t.down)return null;
   const r=p=>c.subStatRates({[k]:p});
   const v=p=>k==='c'?core.ratePct(r(p).crit):k==='h'?core.ratePct(r(p).dh):k==='t'||k==='n'?'+'+(c.statTierValue(k,p)/10).toFixed(1)+'%':p.toFixed(2);
-  const name={c:'暴擊率',h:'直擊率',t:'信念加成',n:'堅韌加成',s:'GCD'}[k],fast=k==='s';
-  return name+' '+v(t.now)+'：'+[t.up?'再加 '+core.fmt(t.up)+' 點'+(fast?'快':'')+'到 '+v(t.upAt):'',t.down?'少 '+core.fmt(t.down)+' 點'+(fast?'慢':'掉')+'到 '+v(t.downAt):''].filter(Boolean).join('，')+'。';
+  const name={c:'暴擊率',h:'直擊率',t:'信念加成',n:'堅韌加成',s:'進本 GCD'}[k];
+  return {h:name+' '+v(t.now),name,now:v(t.now),lines:[
+   t.up?{dir:'up',t:'再加 '+core.fmt(t.up)+' 點 →',v:v(t.upAt)}:null,
+   t.down?{dir:'down',t:'少 '+core.fmt(t.down)+' 點 →',v:v(t.downAt)}:null].filter(Boolean)};
+ }
+ function tierText(c,k,after,meal){
+  const t=tierTip(c,k,after,meal);if(!t)return '';
+  return t.h+'：'+t.lines.map(l=>l.t.replace(' →','到 ')+l.v).join('，')+'。';
  }
  const clonePieces=p=>Object.fromEntries(Object.entries(p||{}).map(([k,r])=>[k,{gear:r.gear,choice:r.choice||'',melds:[...(r.melds||[])]}]));
  const cloneSide=s=>s&&{...s,pieces:clonePieces(s.pieces),steps:s.steps?[...s.steps]:undefined};
@@ -102,7 +109,7 @@ function createModel(core,data){
  const shareLink=(build,href)=>new URL('bis-set.html#rn-bis='+core.buildCode(build),href).href;
  const compareLink=(build,sd,href)=>new URL('bis-compare.html#put='+sd+'&rn-bis='+core.buildCode(build),href).href;
  const iconSrc=id=>{const p=n=>String(n).padStart(6,'0');return 'https://v2.xivapi.com/api/asset?path=ui/icon/'+p(Math.floor(id/1000)*1000)+'/'+p(id)+'.tex&format=png'};
- return {VERSION,mealOptions,mealFor,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
+ return {VERSION,tierTip,mealOptions,mealFor,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
 }
 root.BisCompareModel={VERSION,create:createModel};
 
@@ -114,6 +121,7 @@ const data={catalog:block('catalog'),dutyConfig:block('dutyConfig'),meldData:blo
  extraDutyPresets:block('extraDutyPresets'),marketAlternatives:block('rnMarketAlternatives'),recipeResults:block('rnRecipeResults'),foods:block('rnFoods')||{foods:{},later:{},presets:{}}};
 const core=root.BisCore.create(data),M=createModel(core,data),iconIds=block('rnIconIds')||{};
 const $=id=>doc.getElementById(id);
+const UI=root.BisUI;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const store={get(k){try{return JSON.parse(localStorage.getItem('rn.biscmp.'+k)||'null')}catch{return null}},set(k,v){try{localStorage.setItem('rn.biscmp.'+k,JSON.stringify(v));return true}catch{return false}}};
 const JOBS=Object.keys(core.profiles),DUTY_KEYS=Object.keys(core.duties);
@@ -150,7 +158,7 @@ function restore(){
 }
 function switchContext(d,j){
  persist();duty=d;job=j;mealPick=store.get('meal.'+d+'.'+j)||'';C=null;hist=[];sel=null;OPEN=null;picker=null;paste=null;presetMenu=null;goal={t:'',msg:'',busy:false,closest:null};status='';genRun++;
- restore();
+ restore();store.set('last',{d,j});
 }
 function remember(msg){hist.push({L:M.cloneSide(S.L),R:M.cloneSide(S.R),msg});if(hist.length>50)hist.shift();}
 function changed(msg){status=msg||'';persist();draw();}
@@ -194,16 +202,16 @@ function effect(k,base,oth){
 
 // ---- summary (the desktop table and the mobile fixed area share it)
 const SCALE=5;
-function keyNote(){const mo=meal();return '數字是角色視窗上的面板值，括號是組成：基礎＋裝備＋<span class="mi">魔晶石</span>＋<span class="fi">食物</span>（'+(mo?esc(mo.name)+'，兩邊同一餐':'目前設定不吃')+'）。點數字看再加幾點升一階'+(RATE?'；機率不含團輔和增益':'；機率請點暴擊或直擊切換')+'。'}
+function keyNote(){return '括號：基礎＋裝備＋<span class="mi">魔晶石</span>＋<span class="fi">食物</span>'+(RATE?'；機率不含團輔':'')}
 function partsTag(q){if(q.panel<=q.base)return '';return '<small class="stat-parts">（'+num(q.base)+'＋'+num(q.gear)+(q.meld?'<span class="mi">＋'+num(q.meld)+'</span>':'')+(q.food.v?'<span class="fi">＋'+num(q.food.v)+'</span>':'')+'）</small>'}
 function breakdown(m,k){
  const c=ctx();if(!m)return '<div class="bk muted">還空著</div>';
  const q=m.parts[k],li=(a,v,note)=>'<span class="k">'+a+'</span><span class="v">'+v+'</span><span class="nt">'+(note||'')+'</span>';
- const meldL=q.meldOff?li('＋魔晶石',0,'同步到 i'+c.dutyCap()+' 後不生效（原本 +'+num(q.meldOff)+'）'):li('＋魔晶石',num(q.meld));
- const f=q.food,foodL=f.why==='off'?li('＋食物',0,'不吃'):f.why==='na'?li('＋食物',0,esc(f.meal)+'不加'+M.statName(c,k)):li('＋食物',num(f.v),f.full?'已達上限':'+'+f.pct+'%，上限 '+f.max);
- const tt=M.tierText(c,k,m.after,meal());
+ const meldL=q.meldOff?li('＋魔晶石',0,'同步後不算（原 +'+num(q.meldOff)+'）'):li('＋魔晶石',num(q.meld));
+ const f=q.food,foodL=f.why==='off'?li('＋食物',0,'不吃'):f.why==='na'?li('＋食物',0,'這餐不加'):li('＋食物',num(f.v),f.full?'已達上限':'+'+f.pct+'%');
+ const tt=M.tierTip(c,k,m.after,meal());
  return '<div class="bk">'+li('基礎',num(q.base))+li('＋裝備',num(q.gear))+meldL+foodL+'<span class="k tot">＝面板</span><span class="v tot">'+num(q.panel)+'</span><span class="nt tot"></span>'+
-  (tt?'<div class="eff2">'+tt+'</div>':q.panel>q.base?'':'<div class="eff2">等級起點，還沒有額外效果。</div>')+'</div>';
+  (tt?'<div class="eff2">'+UI.inline(tt)+'</div>':'')+'</div>';
 }
 function summary(mob){
  const c=ctx(),A=S.L&&mx(S.L),B=S.R&&mx(S.R),b=A&&B&&A.full&&B.full&&A.score&&B.score?B:null,a=A;
@@ -214,33 +222,34 @@ function summary(mob){
  function bar(x,y,better,lb){const r=(x/y-1)*100*(better==='up'?1:-1),m=Math.min(Math.abs(r),SCALE),w=(m/SCALE*50).toFixed(1),over=Math.abs(r)>SCALE,z=Math.abs(r)<0.05;
   const txt=z?lb+'和目標一樣':lb+(r>0?'比目標好 ':'比目標差 ')+Math.abs(r).toFixed(1)+'%';
   return '<span class="dv" role="img" aria-label="'+txt+'（差異條刻度 ±'+SCALE+'%）"><i class="'+(r>0?'pos':'neg')+'" style="width:'+(z?0:w)+'%"></i>'+(over?'<em class="'+(r>0?'pos':'neg')+'">&gt;'+SCALE+'%</em>':'')+'</span>'}
- const town=m=>m?.town!=null?'<small class="town">城裡（未壓制）'+g2(m.town)+'</small>':'';
+ const gv=(m,left)=>UI.gcd(m.gcd,m.town,{left,compact:mob});
  const dash='<span class="muted">—</span>';
  const row=(lb,va,vb,dv,cls,br)=>'<tr class="'+(cls||'')+'"><td class="l">'+va+'</td><th class="dd" scope="row"><span class="lb">'+lb+'</span>'+dv+(br||'')+'</th><td class="r'+(b?' isbase':'')+'">'+vb+'</td></tr>';
  const P=(m,v)=>m===b?'<span class="basetag">目標</span> 100%':(v*100).toFixed(1)+'%';
  const sv=(m,k)=>{if(!m)return dash;const q=m.parts[k],rate=RATE&&(k==='c'||k==='h'),r=rates(m);
   const shown=rate?(k==='c'?r.cr.toFixed(1)+'%｜'+r.cd.toFixed(1)+'%':r.dh.toFixed(1)+'%'):num(q.panel)+(q.panel<=q.base?'<small class="stat-base-tag">基礎</small>':'');
-  const desc=M.statName(c,k)+' '+q.panel+'，基礎 '+q.base+'＋裝備 '+q.gear+'＋魔晶石 '+q.meld+'＋食物 '+q.food.v+'。點一下看再加幾點升一階';
-  return '<button type="button" class="stv" data-stat="'+k+'" aria-expanded="'+(OPEN===k)+'" aria-label="'+esc(desc)+'"><span aria-hidden="true">'+shown+'</span></button>'+(rate?'':partsTag(q))};
+  const desc=M.statName(c,k)+' '+q.panel+'，基礎 '+q.base+'＋裝備 '+q.gear+'＋魔晶石 '+q.meld+'＋食物 '+q.food.v+'。按一下看組成';
+  const tip=M.tierTip(c,k,m.after,meal());
+  return '<button type="button" class="stv'+(tip?' bui-has-tip':'')+'"'+(tip?' data-tip data-tip-touch="off"':'')+' data-stat="'+k+'" aria-expanded="'+(OPEN===k)+'" aria-label="'+esc(desc)+'"><span aria-hidden="true">'+shown+'</span>'+(tip?'<span class="bui-tip-src" hidden>'+UI.tipHTML(tip)+'</span>':'')+'</button>'+(rate?'':partsTag(q))};
  const lab2=k=>(k==='c'||k==='h')?'<button type="button" class="ratetg" data-act="rate" aria-pressed="'+RATE+'" aria-label="'+M.statName(c,k)+'，'+(RATE?'目前顯示機率，按一下換回面板數值':'按一下讓暴擊、直擊兩列換成機率')+'">'+M.statName(c,k)+' <span class="rsign" aria-hidden="true">%</span></button>'+(RATE?'<small class="lbn">'+(k==='c'?'暴擊率｜傷害':'直擊率')+'</small>':''):M.statName(c,k);
  const srow=k=>{
   let d='—';
   if(b){if(RATE&&k==='c')d=dd(rates(a).cr,rates(b).cr,'up',x=>x.toFixed(1)+'%');else if(RATE&&k==='h')d=dd(rates(a).dh,rates(b).dh,'up',x=>x.toFixed(1)+'%');else d=dd(a.parts[k].panel,b.parts[k].panel,'up',x=>num(Math.round(x)));}
   return '<tr class="ext st"><td class="l">'+sv(A,k)+'</td><th class="dd" scope="row"><span class="lb">'+lab2(k)+'</span>'+d+'</th><td class="r'+(b?' isbase':'')+'">'+sv(B,k)+'</td></tr>'+
-   (!mob&&OPEN===k?'<tr class="ext bkrow"><td class="l">'+breakdown(A,k)+'</td><th class="dd" scope="row"><span class="lb">'+M.statName(c,k)+'的組成</span><small>基礎＋裝備＋魔晶石＋食物＝面板</small><button type="button" class="lnk sm" data-stat="'+k+'">收起</button></th><td class="r">'+breakdown(B,k)+'</td></tr>':'')};
+   (!mob&&OPEN===k?'<tr class="ext bkrow"><td class="l">'+breakdown(A,k)+'</td><th class="dd" scope="row"><span class="lb">'+M.statName(c,k)+'的組成</span><button type="button" class="lnk sm" data-stat="'+k+'">收起</button></th><td class="r">'+breakdown(B,k)+'</td></tr>':'')};
  const ext=(A||B)?M.statKeys(c).map(srow).join('')+(mob?'':'<tr class="ext keynote"><td colspan="3">'+keyNote()+'</td></tr>'):'';
- const gcdRow=row('進本後 GCD',A?g2(A.gcd)+town(A):dash,B?g2(B.gcd)+town(B):dash,b?dd(a.gcd,b.gcd,'down',x=>x.toFixed(2),'g'):'—','key',b?bar(a.gcd,b.gcd,'down','進本後 GCD'):'');
+ const gcdRow=row('GCD',A?gv(A,false):dash,B?gv(B,true):dash,b?dd(a.gcd,b.gcd,'down',x=>x.toFixed(2),'g'):'—','key gcdrow',b?bar(a.gcd,b.gcd,'down','進本 GCD'):'');
  let body;
  if(b){
   body=row('單擊傷害',P(a,a.score/b.score),P(b,1),dd(a.score/b.score*100,100,'up',x=>x.toFixed(1)+'%'),'key',bar(a.score,b.score,'up','單擊傷害'))+gcdRow+
    row('出手速度',P(a,b.gcd/a.gcd),P(b,1),dd(b.gcd/a.gcd*100,100,'up',x=>x.toFixed(1)+'%'),'',bar(b.gcd/a.gcd,1,'up','出手速度'))+ext;
  }else{
   const miss=[['L',A],['R',B]].filter(([,m])=>m&&!m.full).map(([sd,m])=>SIDE_NAME[sd]+'邊還缺 '+(c.slots.length-m.n)+' 件').join('、');
-  const hint=!A&&!B?'兩邊都還空著：先在左邊或右邊放一套。':miss?miss+'，選齊後才比較單擊傷害。':!B?'右邊放一套，或設目標 GCD 從左邊配出來，就會顯示左邊離目標還差多少。':'左邊放一套，或設目標 GCD 從右邊配出來，就會顯示左邊離目標還差多少。';
+  const hint=!A&&!B?'先在任一邊放一套。':miss?miss+'，選齊才比傷害。':!B?'右邊放一套就會比出差距。':'左邊放一套就會比出差距。';
   body='<tr class="hint"><td colspan="3">'+hint+'</td></tr>'+((A||B)?gcdRow:'')+ext;
  }
- const line=!b?(A?'左邊進本後 GCD '+g2(A.gcd)+'・右邊還沒有可比的一套':'左邊還空著'):'左是目標的 '+(a.score/b.score*100).toFixed(1)+'%（'+dd(a.score/b.score*100,100,'up',x=>x.toFixed(1)+'%')+'）・進本後 GCD 左 '+g2(a.gcd)+'／目標 '+g2(b.gcd);
- return '<div class="sum'+(extOn?'':' ext-off')+((mini||autoMini)&&mob?' mini':'')+'"><table><colgroup><col><col class="cd"><col></colgroup><thead><tr><th class="l" scope="col">左</th><th class="dd" scope="col">'+(b?'左比目標<span class="scale">（條 ±'+SCALE+'%）</span>':'差值')+'</th><th class="r" scope="col">'+(b?'右（目標）':'右')+'</th></tr></thead><tbody>'+body+'</tbody></table><div class="line">'+line+'</div>'+
+ const line=!b?(A?'左 '+UI.tag('duty')+' GCD '+g2(A.gcd):'左邊還空著'):'左是目標的 '+(a.score/b.score*100).toFixed(1)+'%（'+dd(a.score/b.score*100,100,'up',x=>x.toFixed(1)+'%')+'）・'+UI.tag('duty')+' GCD '+g2(a.gcd)+'／'+g2(b.gcd);
+ return '<div class="sum'+(extOn?'':' ext-off')+((mini||autoMini)&&mob?' mini':'')+'"><table><colgroup><col><col class="cd"><col></colgroup><thead><tr><th class="l" scope="col">左</th><th class="dd" scope="col">'+(b?UI.withTip('左比目標',{h:'差異條',lines:[{t:'中線是目標，刻度 ±'+SCALE+'%'},{dir:'up',t:'往右：比目標好'},{dir:'down',t:'往左：比目標差'}]},{cls:'bui-num'}):'差值')+'</th><th class="r" scope="col">'+(b?'右（目標）':'右')+'</th></tr></thead><tbody>'+body+'</tbody></table><div class="line">'+line+'</div>'+
   ((A||B)?'<div class="tog"><button type="button" data-act="ext" aria-expanded="'+extOn+'">'+(extOn?'收起暴擊、直擊與面板值':'看暴擊、直擊與面板值')+'</button><span class="sp"></span>'+(mob?'<button type="button" data-act="mini">'+((mini||autoMini)?'展開數值':'收成一行')+'</button>':'')+'</div>':'')+'</div>';
 }
 
@@ -300,7 +309,7 @@ function meldEditor(sd,k,row){
  const one=i=>{const cur=Number(melds[i]||0),opts=c.candidateStones(g,i);
   return '<label class="ms">'+(i<m[0]?'洞 '+(i+1):'禁斷 '+(i+1))+' <select data-meld="'+i+'" data-sd="'+sd+'" data-k="'+k+'"><option value="0">未鑲嵌</option>'+
    opts.map(id=>'<option value="'+id+'"'+(id===cur?' selected':'')+'>'+esc(c.gcdGemName(id))+'</option>').join('')+(cur&&!opts.includes(cur)?'<option value="'+cur+'" selected>'+esc(c.gcdGemName(cur))+'</option>':'')+'</select></label>'};
- return '<div class="mel'+(syncd?' off':'')+'"><div class="mrow">'+Array.from({length:max},(_,i)=>one(i)).join('')+'</div></div>'+(syncd?'<div class="melnote">同步到 i'+c.dutyCap()+' 後魔晶石不生效，所以沒算進數值</div>':'');
+ return '<div class="mel'+(syncd?' off':'')+'"><div class="mrow">'+Array.from({length:max},(_,i)=>one(i)).join('')+'</div></div>'+(syncd?'<div class="melnote">同步後不生效，沒算進數值</div>':'');
 }
 function candidates(k,q){
  const c=ctx(),kind=core.gearKind(k),words=String(q||'').trim().toLowerCase();
@@ -330,8 +339,8 @@ function emptyCol(sd){
   h+='<div class="goal"><b>或設目標 GCD，從'+SIDE_NAME[o]+'邊配出來</b>'+
    (ok?'<label>目標 GCD <select id="goalT">'+opts.map(x=>'<option'+(x===def?' selected':'')+'>'+x+'</option>').join('')+'</select></label>'+
     '<button type="button" class="btn primary" data-act="gen" data-sd="'+sd+'"'+(goal.busy?' disabled':'')+'>'+(goal.busy?'配裝中…':'從'+SIDE_NAME[o]+'邊配出來')+'</button>'+
-    '<div class="small muted">'+SIDE_NAME[o]+'邊現在進本後 GCD '+cur+'。先配到目標速度，再挑單擊傷害最高、換最少件的組合。</div>':
-    '<div class="small muted">'+SIDE_NAME[o]+'邊要先選齊整套（不能有屬性示例），才能配速度。</div>')+
+    '<div class="small muted">'+SIDE_NAME[o]+'邊現在 '+UI.tag('duty')+' '+cur+'</div>':
+    '<div class="small muted">'+SIDE_NAME[o]+'邊要先選齊整套，不能有屬性示例。</div>')+
    (goal.msg?'<div class="msg" role="status">'+esc(goal.msg)+'</div>':'')+
    (goal.closest?'<button type="button" class="btn" data-act="useClosest" data-sd="'+sd+'">改用最接近的 GCD '+goal.closest.metrics.gcd.toFixed(2)+'</button>':'')+'</div>';
  }
@@ -355,11 +364,11 @@ function drawDesk(){
  }
  const gen=genSide();
  let h=sidePanel('L')||sidePanel('R')?'<div class="grid4 panels"><div>'+sidePanel('L')+'</div><div></div><div>'+sidePanel('R')+'</div></div>':'';
- if(gen)h+='<p class="genmsg">'+(gen===S.R?'右':'左')+'邊是配到目標的結果：換 '+gen.steps.length+' 處，照編號從 1 號「'+esc(gen.steps[0]||'')+'」開始換。</p>';
+ if(gen)h+='<p class="genmsg">'+(gen===S.R?'右':'左')+'邊換 '+gen.steps.length+' 處，照編號換。</p>';
  h+='<div class="rows">'+order().map(k=>{
   const d=!M.samePiece(S.L.pieces[k],S.R.pieces[k]);if(only&&!d&&sel!==k)return '';const n=stepNo(k),on=sel===k,lb=esc(k),hasL=!!S.L.pieces[k]?.gear,hasR=!!S.R.pieces[k]?.gear;
   return '<div class="r '+(d?'diff':'same')+'" data-sel="'+k+'" aria-current="'+on+'"><div class="grid4"><div>'+item(S.L.pieces[k],gen===S.L&&d?'changed':'')+'</div><div class="mid"><div class="slot">'+(n?'<span class="step">'+n+'</span>':'')+'<b>'+lb+'</b> '+(d?'不同':'相同')+'</div>'+
-   (d?(hasR?'<div class="eff"><span class="muted">左邊換成右邊這件</span><br>'+effect(k,S.L,S.R).replace('・','<br>')+'</div>':'<div class="eff muted">右邊這格還沒選</div>')+'<div class="btns">'+(hasR?'<button type="button" aria-label="把右邊的'+lb+'套用到左邊" data-copy="'+k+'" data-to="L">←</button>':'')+(hasL?'<button type="button" aria-label="把左邊的'+lb+'套用到右邊" data-copy="'+k+'" data-to="R">→</button>':'')+'</div>':'')+
+   (d?(hasR?'<div class="eff"><span class="muted">左換成右邊的</span><br>'+effect(k,S.L,S.R).replace('・','<br>')+'</div>':'<div class="eff muted">右邊這格還沒選</div>')+'<div class="btns">'+(hasR?'<button type="button" aria-label="把右邊的'+lb+'套用到左邊" data-copy="'+k+'" data-to="L">←</button>':'')+(hasL?'<button type="button" aria-label="把左邊的'+lb+'套用到右邊" data-copy="'+k+'" data-to="R">→</button>':'')+'</div>':'')+
    '</div><div>'+item(S.R.pieces[k],gen===S.R&&d?'changed':'')+'</div></div>'+
    (on?'<div class="detail grid4">'+detailSide('L',k,false)+'<div class="slot c"><b>'+lb+'</b><br>詳細<br><button type="button" class="lnk sm" data-act="close">收起</button></div>'+detailSide('R',k,false)+'</div>':'')+'</div>'}).join('')+'</div>';
  $('desk').innerHTML=h;
@@ -391,10 +400,11 @@ function drawMobile(){
   const n=stepNo(sel),d=both&&!M.samePiece(S.L.pieces[sel],S.R.pieces[sel]);
   sh.hidden=false;
   sh.innerHTML='<div class="sh"><b>'+(n?'<span class="step">'+n+'</span>':'')+esc(sel)+'　左右對照</b><button type="button" data-act="prev" aria-label="上一件">↑</button><button type="button" data-act="next" aria-label="下一件">↓</button><button type="button" data-act="close" aria-label="關閉對照">✕</button></div>'+
-      (both?(d?'<div class="eff">左邊換成右邊這件：'+effect(sel,S.L,S.R)+'</div><div class="acts">'+(S.R.pieces[sel]?.gear?'<button type="button" data-copy="'+sel+'" data-to="L">← 用右邊的</button>':'<span></span>')+(S.L.pieces[sel]?.gear?'<button type="button" data-copy="'+sel+'" data-to="R">用左邊的 →</button>':'')+'</div>':'<div class="eff same">兩邊相同</div>'):'')+
+      (both?(d?'<div class="eff">左換成右邊的：'+effect(sel,S.L,S.R)+'</div><div class="acts">'+(S.R.pieces[sel]?.gear?'<button type="button" data-copy="'+sel+'" data-to="L">← 用右邊的</button>':'<span></span>')+(S.L.pieces[sel]?.gear?'<button type="button" data-copy="'+sel+'" data-to="R">用左邊的 →</button>':'')+'</div>':'<div class="eff same">兩邊相同</div>'):'')+
    '<div class="two">'+detailSide('L',sel,side===0)+detailSide('R',sel,side===1)+'</div>';
   $('bcPage').classList.add('sheet-open');
  }else{sh.hidden=true;$('bcPage').classList.remove('sheet-open')}
+ UI.refresh();
 }
 
 // ---- conditions row
@@ -403,8 +413,8 @@ function drawCond(){
  const cap=c.dutyCap();
  $('cond').innerHTML='<label>職業 <select data-act="job">'+JOBS.map(j=>'<option value="'+j+'"'+(j===job?' selected':'')+'>'+esc(core.profiles[j].name)+'</option>').join('')+'</select></label>'+
   '<label>副本 <select data-act="duty">'+DUTY_KEYS.map(d=>'<option value="'+d+'"'+(d===duty?' selected':'')+'>'+esc(core.duties[d][0])+'</option>').join('')+'</select></label>'+
-  '<span class="muted">'+(Number.isFinite(cap)?'比較基準：同步到 i'+cap+'（Lv.'+core.duties[duty][1]+'）':'比較基準：零式不壓品級，用原始品級比')+'</span>'+
-  '<label>食物（兩邊共用） <select data-act="meal"><option value=""'+(mealPick===''?' selected':'')+'>'+(def?esc(def.name)+'（預設）':'不吃（這個副本沒有預設）')+'</option>'+
+  '<span class="muted cap">'+UI.withTip(UI.ICON.duty+(Number.isFinite(cap)?'同步 i'+cap:'不同步'),{h:Number.isFinite(cap)?'進本同步到 i'+cap:'零式不同步裝等',lines:[{t:Number.isFinite(cap)?'Lv.'+core.duties[duty][1]+'，高於 i'+cap+' 的裝備會壓下來':'用裝備原本的裝等算'}]},{cls:'bui-st bui-st-duty'})+'</span>'+
+  '<label>食物 <select data-act="meal" aria-label="食物，兩邊同一餐"><option value=""'+(mealPick===''?' selected':'')+'>'+(def?esc(def.name)+'（預設）':'不吃（這個副本沒有預設）')+'</option>'+
    meals.map(m=>'<option value="'+m.id+'"'+(mealPick===String(m.id)?' selected':'')+'>'+esc(m.name)+'</option>').join('')+'<option value="none"'+(mealPick==='none'?' selected':'')+'>不吃</option></select></label>';
 }
 
@@ -418,7 +428,7 @@ function draw(){
  if(keep==='pickQ'){const q=$('pickQ');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
  else if(keep==='pasteBox')$('pasteBox')?.focus();
  else if(refocus){const el=doc.querySelector(refocus)||(refocus.startsWith('[data-copy')?doc.querySelector(isMobile()?'.undobig':'#bar [data-act=undo]'):null);el?.focus();}
- refocus=null;
+ refocus=null;UI.refresh();
 }
 
 // ---- actions

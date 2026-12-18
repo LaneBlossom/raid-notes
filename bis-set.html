@@ -1,4 +1,5 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BiS 單套總覽｜Raid Notes</title>
+<link rel="stylesheet" href="bis-ui.css?v=1">
 <style>
 /* BiS 單套總覽：只看一套（分享連結打開的頁面）。顏色、按鈕、組成括號和 bis-compare.html 用同一組變數。 */
 :root{color-scheme:light dark}
@@ -34,9 +35,11 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 
 /* totals */
 .gcd{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
-.gcd .lb{font-size:14px;color:var(--muted2)}
-.gcd b{font-size:26px;line-height:1.2}
-.gcd small{font-size:12.5px;color:var(--muted2)}
+.gcd{align-items:center;gap:10px}
+.gcd .lb{font-size:14px;font-weight:600}
+.gcd .bui-gcd-v{font-size:26px}
+.gcd .bui-st{font-size:13.5px}
+.bui-ic.bui-inline{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:2px;color:var(--bui-duty)}
 .food{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .food label{display:inline-flex;gap:6px;align-items:center;min-height:40px;cursor:pointer}
 .food input{width:18px;height:18px;margin:0}
@@ -47,7 +50,6 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .st th{font-weight:600;font-size:14px;width:6.5em;color:var(--text);background:none}
 .st td.v{color:var(--text);background:none;font-size:17px;font-weight:700;text-align:right;padding-right:10px;width:4.5em;font-variant-numeric:tabular-nums}
 .st td.p{font-size:12.5px;color:var(--muted2);font-variant-numeric:tabular-nums}
-.st .rate{display:block;font-size:12px}
 .note{margin:8px 0 0;font-size:12.5px;color:var(--muted2)}
 
 /* gear list */
@@ -82,7 +84,8 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
  <div class="bs-page" id="bsPage"><p class="muted">載入中…</p></div>
 </main>
 <!--BIS-DATA-->
+<script src="bis-ui.js?v=1"></script>
 <script src="bis-core.js?v=2"></script>
-<script src="bis-compare.js?v=2"></script>
-<script src="bis-set.js?v=1"></script>
+<script src="bis-compare.js?v=3"></script>
+<script src="bis-set.js?v=2"></script>
 </body></html>

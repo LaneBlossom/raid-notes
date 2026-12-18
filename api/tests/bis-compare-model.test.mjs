@@ -59,6 +59,7 @@ for(const duty of Object.keys(core.duties))for(const job of Object.keys(core.pro
     if(!mo){assert.equal(q.food.v,0);assert.equal(q.food.why,'off');offFood++;}
    }
    assert.equal(typeof M.tierText(c,'c',m.after,mo),'string');
+   for(const k of M.statKeys(c)){const t=M.tierTip(c,k,m.after,mo);if(t){assert.ok(t.h&&t.lines.length>=1&&t.lines.length<=2,'tier tip has a headline and up/down lines');assert.ok(t.lines.every(l=>l.dir==='up'||l.dir==='down'))}}
   }
   // Build code round trip: same pieces, same numbers.
   const c=M.ctx(duty,job,meal),b=M.toBuild(c,draft.pieces,p.name),code='RN-BiS:'+core.buildCode(b),back=M.readCode(c,code);
@@ -125,5 +126,17 @@ assert.ok(offFood>0);
  const b={...M.toBuild(M.ctx('cruiser','WHM',null),draft,'舊連結'),g:'preset:1'};
  const old='https://laneblossom.github.io/raid-notes/bis-check.html#rn-bis='+core.buildCode(b);
  assert.ok(core.context({duty:'cruiser',job:'WHM'}).hydrateBuild(core.readBuildCode(old)),'an old bis-check.html share address opens');
+}
+// Shared UI (bis-ui.js): tooltip text is escaped, at most 3 lines, and up/down lines carry a text sign, not only colour.
+{
+ const ui={};ui.window=ui;runInNewContext(readFileSync(new URL('bis-ui.js',root),'utf8'),ui,{filename:'bis-ui.js'});
+ const h=ui.BisUI.tipHTML({h:'<x>',lines:[{dir:'up',t:'a'},{dir:'down',t:'b'},{t:'c'},{t:'d'}]});
+ assert.ok(!h.includes('<x>')&&h.includes('&lt;x&gt;'));
+ assert.equal((h.match(/bui-tip-l/g)||[]).length,3);
+ assert.match(h,/bui-up">▲ a/);assert.match(h,/bui-down">▼ b/);
+ const g=ui.BisUI.gcd(2.45,2.5);assert.match(g,/進本/);assert.match(g,/城內/);assert.ok(!/[\u{1F300}-\u{1FAFF}]/u.test(g),'no emoji');
+ for(const f of ['bis-compare.html','bis-set.html']){const t=readFileSync(new URL(f,root),'utf8');
+  assert.equal(/bis-ui\.js\?v=(\d+)/.exec(t)?.[1],ui.BisUI.VERSION,f+' loads bis-ui.js with its VERSION');
+  assert.equal(/bis-ui\.css\?v=(\d+)/.exec(t)?.[1],ui.BisUI.VERSION,f+' loads bis-ui.css with the same version');}
 }
 console.log('bis-compare model: '+sets+' built-in sets, composition / codes / copy / '+links+' share and comparator links all pass');
