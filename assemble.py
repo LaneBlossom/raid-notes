@@ -100,7 +100,7 @@ for f in ['m1s','m2s','m3s','m4s','m5s','m6s','m7s','m8s','m8s-blank','tea','tea
         end=s.rfind('</body>')
         s=s+_TB if end<0 else s[:end]+_TB+s[end:]
     s=s.replace('<div class="wrap">','<div class="wrap" data-rn-duty>',1)
-    duty_css='<style>div.wrap[data-rn-duty]{box-sizing:border-box!important;width:100%!important;max-width:1160px!important;margin-inline:auto!important;padding-inline:max(clamp(16px,3vw,34px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))!important}</style>'
+    duty_css='<style>div.wrap[data-rn-duty]{box-sizing:border-box!important;width:100%!important;max-width:var(--rn-width-tool,1200px)!important;margin-inline:auto!important;padding-inline:max(clamp(16px,3vw,34px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))!important}</style>'
     s=s.replace('</head>',duty_css+'</head>',1) if '</head>' in s else duty_css+s
 
     if f.endswith('-guide'):
