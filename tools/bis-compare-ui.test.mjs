@@ -159,6 +159,9 @@ try {
     // 把這套全部套到…: one icon button in each head (the big buttons under the table are gone).
     out.allBtns=vis('[data-act=allR][data-sd=L],[data-act=allL][data-sd=R]').map(b=>b.getAttribute('aria-label').replace(/（.*）/,''));
     out.oldBig=vis('#bar [data-act=allL],#bar [data-act=allR]').length;
+    // Desktop heads keep their buttons on one row; phones put 縮成一行 in the pinned summary's own title row.
+    out.headRows=vis('#heads .htools').map(t=>new Set([...t.querySelectorAll(':scope>button')].map(b=>Math.round(b.getBoundingClientRect().top))).size);
+    out.miniInHead=vis('.sumhead [data-act=mini]').length;out.miniInTog=vis('.tog [data-act=mini]').length;
     // Panel values: mirrored bars, the middle says 我－目標 in words.
     const ex=vis('[data-act=ext]')[0];if(ex?.getAttribute('aria-expanded')==='false'){ex.click();await W()}
     out.mbars=vis('tr.st .mbar').length;out.stMid=vis('tr.st td.dd').map(e=>e.textContent.trim()).filter(t=>!/^(＝ 一樣|[▲▼] [多少] [\\d,]+)$/.test(t));
@@ -202,6 +205,8 @@ try {
     assert.ok(r.focusUnclear, w + ': 清空後焦點要在「復原」');
     assert.ok(r.restored, w + ': 按「復原」要放回原本那套');
     assert.deepEqual(r.allBtns, ['把這套全部套到右邊', '把這套全部套到左邊'], w + ': 兩邊標題的整套套用按鈕');
+    if (!r.mobile) assert.ok(r.headRows.length === 2 && r.headRows.every(n => n === 1), w + ': 標題列的按鈕要在同一行：' + JSON.stringify(r.headRows));
+    if (r.mobile) assert.deepEqual([r.miniInHead, r.miniInTog], [1, 0], w + ': 「縮成一行」要在摘要標題列，不和「展開暴擊…」擠在一起');
     assert.equal(r.oldBig, 0, w + ': 表格下方不該再有整套套用的大按鈕');
     assert.ok(r.mbars >= 10, w + ': 面板值要有左右兩邊的長條（' + r.mbars + '）');
     assert.deepEqual(r.stMid, [], w + ': 面板值中間只寫「▼ 少 N」「▲ 多 N」「＝ 一樣」');

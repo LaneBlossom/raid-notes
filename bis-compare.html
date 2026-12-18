@@ -289,10 +289,10 @@ body.mobile .bc-page.sheet-open{padding-bottom:52vh}
 .sum .tog .exttog .chev{font-size:13px}
 .sum .tog .lnk.sm{min-height:36px}
 /* 比較區（兩邊標題、數值表、工具列、逐格比較）同一個最大寬度並置中，1366 寬時數字不會離項目名太遠 */
-body:not(.mobile) :is(#heads,#deskSum,#bar,#desk){max-width:1060px;margin-left:auto;margin-right:auto}
+body:not(.mobile) :is(#heads,#deskSum,#bar,#desk){max-width:1180px;margin-left:auto;margin-right:auto}
 /* 逐格比較 */
 .rows.cmp .grid4{grid-template-columns:minmax(0,1fr) 250px minmax(0,1fr);gap:10px}
-.heads.grid4{grid-template-columns:minmax(0,1fr) 120px minmax(0,1fr)}
+.heads.grid4{grid-template-columns:minmax(0,1fr) 112px minmax(0,1fr)}
 .rsum{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13.5px;background:var(--panel2)}
 .rsum .rnote{font-size:12.5px;margin-left:auto}
 .r{padding:4px 10px}
@@ -351,6 +351,22 @@ body:not(.mobile) :is(#heads,#deskSum,#bar,#desk){max-width:1060px;margin-left:a
 /* 左右互換：兩個標題中間、置中、明顯 */
 .swapc .lnk[data-act=swap]{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-weight:700;text-decoration:none;white-space:nowrap}
 .swapc .lnk[data-act=swap]:hover{border-color:var(--link)}
+/* 標題列維持一行：左邊名稱和來源（名稱過長用 … 並有 title），右邊四顆按鈕不換行；1200 以下桌機寬度，換來源／這套只剩圖示 */
+body:not(.mobile) .ch{flex-wrap:nowrap;align-items:flex-start}
+body:not(.mobile) .ch .htools{flex:none;flex-wrap:nowrap}
+.ch .nl{display:flex;align-items:baseline;gap:6px;min-width:0}
+.ch .nl .side{flex:none}.ch .nl .basetag{flex:none}
+body:not(.mobile) .ch .nl .nm{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+.hbtn .hic{display:none}
+@media (max-width:1199px){body:not(.mobile) .ch .hbtn .bl{display:none}body:not(.mobile) .ch .hbtn .hic{display:inline-block;vertical-align:-3px}body:not(.mobile) .ch .hbtn[data-menu],body:not(.mobile) .ch .hbtn[data-setmenu]{padding:0 8px}}
+/* 手機：固定在上方的比較摘要有自己的標題列，「縮成一行」放在這裡，和「展開暴擊…」分開 */
+.sumhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 6px 0 10px;min-height:30px;border-bottom:1px solid var(--line);font-size:12.5px;font-weight:700}
+.sumhead small{display:inline;font-weight:400;color:var(--muted2)}
+.sumhead>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ch .src .basetag{margin-right:6px}
+.sumhead .lnk.sm{min-height:26px;padding:0 8px;white-space:nowrap;position:relative}
+.sumhead .lnk.sm::before{content:"";position:absolute;inset:-9px -4px}  /* 44px hit area */
+body.mobile .sum.mini .tog{display:none}
 /* Shared data file (bis-data-load.js): 讀取中 and 讀取失敗＋重試, in the page until the data is here. */
 .bis-load{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:15px;line-height:1.5}
 #bisCompare .cond:empty{display:none}  /* before the data is here */
@@ -383,7 +399,7 @@ body:not(.mobile) :is(#heads,#deskSum,#bar,#desk){max-width:1060px;margin-left:a
 <template id="rnBisRun">
 <script src="bis-ui.js?v=6"></script>
 <script src="bis-core.js?v=6"></script>
-<script src="bis-compare.js?v=13"></script>
+<script src="bis-compare.js?v=14"></script>
 <script src="bis-shot-engine.js?v=2"></script>
 <script src="bis-compare-photo.js?v=6"></script>
 </template>

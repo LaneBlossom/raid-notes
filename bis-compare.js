@@ -5,7 +5,7 @@
 // Saves use the rn.biscmp.* prefix; build codes stay format v:1, the same as bis-check.html (which is not changed).
 (function(root){
 'use strict';
-const VERSION='13';
+const VERSION='14';
 
 // ---------------------------------------------------------------- model (no DOM)
 function createModel(core,data){
@@ -268,6 +268,10 @@ const isMobile=()=>doc.body.classList.contains('mobile');
 // and code that reads a field takes the one next to the button pressed, or liveId() = the copy that is on screen.
 let idSfx='';
 const liveId=base=>base+(isMobile()?'M':'');
+// Focus without letting the phone's pinned summary (.mtop) cover it: scroll just enough to show it below the pin.
+function focusVisible(el){if(!el)return;el.focus({preventScroll:true});const r=el.getBoundingClientRect(),pin=isMobile()?doc.querySelector('.mtop'):null;
+ const top=(pin?pin.getBoundingClientRect().bottom:0)+8,bottom=root.innerHeight-8;
+ if(r.top<top)root.scrollBy(0,r.top-top);else if(r.bottom>bottom)root.scrollBy(0,r.bottom-bottom);}
 const onScreen=sel=>[...doc.querySelectorAll(sel)].find(e=>e.getClientRects().length)||null;
 const mq=root.matchMedia?root.matchMedia('(max-width: 720px)'):null;
 const setMobile=()=>{doc.body.classList.toggle('mobile',!!mq?.matches)};
@@ -433,15 +437,22 @@ function summary(mob){
  const line=!b?(A?'左 '+UI.tag('duty')+' GCD '+g2(A.gcd):'左邊還空著'):'左是目標的 '+M.shareText(a,b)+'（'+ddz(M.hitDiff(a,b))+'）・'+UI.tag('duty')+' GCD '+g2(a.gcd)+'／'+g2(b.gcd);
  const headTip=UI.withTip('差距',{h:'左比右（目標）',lines:[{t:'中線是目標，刻度 ±'+SCALE+'%；面板值用兩邊長條比'},{dir:'up',t:'往右：比目標好'},{dir:'down',t:'往左：比目標差'}]},{cls:'bui-num'});
  const tog=(A||B)?'<div class="tog"><button type="button" class="rn-ui-button rn-ui-secondary exttog" data-act="ext" aria-expanded="'+extOn+'"><span class="chev" aria-hidden="true">'+(extOn?'▴':'▾')+'</span>'+(extOn?'收起暴擊、直擊與面板值':'展開暴擊、直擊與面板值')+'</button>'+
-  (mob?'<button type="button" class="lnk sm" data-act="mini">'+((mini||autoMini)?'展開數值':'收成一行')+'</button>':'')+'</div>':'';
- return '<div class="sum'+(extOn?'':' ext-off')+((mini||autoMini)&&mob?' mini':'')+'"><table><colgroup><col class="cn"><col><col class="cd"><col></colgroup><thead><tr><th class="nm" scope="col">項目</th><th class="l" scope="col">左</th><th class="dd" scope="col">'+(b?headTip:'差距')+'</th><th class="r" scope="col">'+(b?'右（目標）':'右')+'</th></tr></thead><tbody>'+body+'</tbody></table><div class="line">'+line+'</div>'+tog+'</div>';
+  '</div>':'';
+ // Phones: this summary stays pinned at the top while the list scrolls. 縮成一行 shrinks the pinned part to the one
+ // summary line (opening a slot does it by itself) — a different thing from 展開暴擊…, so it sits in its own title row.
+ const small=(mini||autoMini)&&mob;
+ const pin=mob&&(A||B)?'<div class="sumhead"><span>比較摘要<small>・固定在上方</small></span><button type="button" class="lnk sm" data-act="mini" aria-expanded="'+!small+'">'+(small?'展開摘要 ▾':'縮成一行 ▴')+'</button></div>':'';
+ return '<div class="sum'+(extOn?'':' ext-off')+(small?' mini':'')+'">'+pin+'<table><colgroup><col class="cn"><col><col class="cd"><col></colgroup><thead><tr><th class="nm" scope="col">項目</th><th class="l" scope="col">左</th><th class="dd" scope="col">'+(b?headTip:'差距')+'</th><th class="r" scope="col">'+(b?'右（目標）':'右')+'</th></tr></thead><tbody>'+body+'</tbody></table><div class="line">'+line+'</div>'+tog+'</div>';
 }
 
 // ---- heads: 換來源 ▾ (ways to get a set), 這套 ▾ (things to do with the set on that side), 清空這一邊 (trash icon)
 // One entry per job: changing a piece is done on the slot rows (click a slot), not from either menu.
 const LOCAL_ONLY='只存在這台裝置';
-function menuBtn(sd){return '<button type="button" class="hbtn" aria-haspopup="menu" aria-expanded="'+(menu===sd)+'" data-menu="'+sd+'">換來源 <span aria-hidden="true">▾</span></button>'+(menu===sd?srcMenu(sd):'')}
-function setBtn(sd){return '<button type="button" class="hbtn" aria-haspopup="menu" aria-expanded="'+(setMenu===sd)+'" data-setmenu="'+sd+'">這套 <span aria-hidden="true">▾</span></button>'+(setMenu===sd?setMenuHTML(sd):'')}
+// Narrow desktop widths (under 1200) show only the icon; the name stays in aria-label and title.
+const IC_SRC='<svg class="bui-ic hic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 2v7.5M5 6.6 8 9.6l3-3M2.5 10.5v2.6h11v-2.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const IC_SET='<svg class="bui-ic hic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="3.5" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="12.5" cy="8" r="1.4" fill="currentColor"/></svg>';
+function menuBtn(sd){return '<button type="button" class="hbtn" aria-haspopup="menu" aria-expanded="'+(menu===sd)+'" data-menu="'+sd+'" aria-label="換來源" title="換來源">'+IC_SRC+'<span class="bl">換來源</span> <span aria-hidden="true">▾</span></button>'+(menu===sd?srcMenu(sd):'')}
+function setBtn(sd){return '<button type="button" class="hbtn" aria-haspopup="menu" aria-expanded="'+(setMenu===sd)+'" data-setmenu="'+sd+'" aria-label="這套" title="這套：另存、複製連結或配裝碼">'+IC_SET+'<span class="bl">這套</span> <span aria-hidden="true">▾</span></button>'+(setMenu===sd?setMenuHTML(sd):'')}
 function trashBtn(sd){return '<button type="button" class="hbtn trash" data-act="clear" data-sd="'+sd+'" aria-label="清空這一邊" title="清空這一邊">'+UI.TRASH+'</button>'}
 // 把這套全部套到右邊／左邊: WinMerge's 'copy all' sits on the side it copies from, pointing at the other side.
 function allBtn(sd){const to=other(sd),lab='把這套全部套到'+SIDE_NAME[to]+'邊',none=!diffs().length;
@@ -457,8 +468,8 @@ function head(sd){
  const tag=sd==='R'&&cmp()?'<span class="basetag">目標 100%</span>':'';
  if(!s)return '<div class="ch"><span class="hname"><span class="side">'+label+'</span><span class="nm muted">還空著</span>'+clearedLine(sd)+'</span>'+headTools(sd)+'</div>';
  const m=mx(s);
- return '<div class="ch"><span class="hname"><span class="side">'+label+'</span><span class="nm">'+esc(s.name)+'</span>'+tag+modTag(sd)+
-  '<span class="src">'+esc(s.src)+(m?.il?'・平均 i'+m.il+(Number.isFinite(c.dutyCap())?'（同步後）':''):'')+(lack(sd)?'・'+lack(sd):'')+'</span>'+appliedLine(sd)+'</span>'+headTools(sd)+'</div>';
+ return '<div class="ch"><span class="hname"><span class="nl"><span class="side">'+label+'</span><span class="nm" title="'+esc(s.name)+'">'+esc(s.name)+'</span></span>'+modTag(sd)+
+  '<span class="src">'+tag+esc(s.src)+(m?.il?'・平均 i'+m.il+(Number.isFinite(c.dutyCap())?'（同步後）':''):'')+(lack(sd)?'・'+lack(sd):'')+'</span>'+appliedLine(sd)+'</span>'+headTools(sd)+'</div>';
 }
 // 已改 N 件, and whether that is kept: 目前身上裝備 is stored back at once; any other set needs 另存 (in 這套 ▾).
 function modTag(sd){
@@ -859,7 +870,7 @@ function draw(){
  if(/^pickQM?$/.test(keep||'')){const q=$(liveId('pickQ'));if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
  else if(/^pasteBoxM?$/.test(keep||''))$(liveId('pasteBox'))?.focus();
  else if(refocus){const rf=refocus==='#pickQ'||refocus==='#pasteBox'?'#'+liveId(refocus.slice(1)):refocus;
-  const el=onScreen(rf)||(refocus==='#pickQ'?onScreen('.picker [data-pview][aria-pressed=true]'):null)||(refocus.startsWith('[data-copy')?doc.querySelector(isMobile()?'.undobig':'#bar [data-act=undo]'):null);el?.focus();}
+  const el=onScreen(rf)||(refocus==='#pickQ'?onScreen('.picker [data-pview][aria-pressed=true]'):null)||(refocus.startsWith('[data-copy')?doc.querySelector(isMobile()?'.undobig':'#bar [data-act=undo]'):null);focusVisible(el);}
  refocus=null;UI.refresh();
 }
 
@@ -1061,7 +1072,7 @@ doc.addEventListener('click',e=>{
   if(a==='only'){only=b.checked;draw()}
   if(a==='undo'){const h=hist.pop();if(h){S.L=h.L;S.R=h.R;status='已復原：'+h.msg;persist();draw()}}
   if(a==='swap'){remember('已把左右互換');[S.L,S.R]=[S.R,S.L];sel=null;changed(hist.at(-1).msg)}
-  if(a==='allR'||a==='allL'){const to=a.slice(3),from=other(to);if(copyAll(to)){applied={sd:from,n:hist.length};draw();[...document.querySelectorAll('.cleared [data-act=undo]')].find(e=>e.getClientRects().length)?.focus()}}
+  if(a==='allR'||a==='allL'){const to=a.slice(3),from=other(to);if(copyAll(to)){applied={sd:from,n:hist.length};draw();focusVisible(onScreen('.cleared [data-act=undo]'))}}
   if(a==='ext'){extOn=!extOn;refocus='[data-act=ext]';draw()}
   if(a==='parts'){partsOn=b.checked;draw()}
   if(a==='mini'){if(autoMini)full=true;else{mini=!mini;full=false}draw()}
