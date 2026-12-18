@@ -823,7 +823,8 @@ const PAGE=(document.getElementById('app')||{dataset:{}}).dataset.page||'sched';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ===== 資料層（試用版：localStorage；正式版換成 Cloudflare Worker API） ===== */
-const API=(()=>{let a='';try{a=localStorage.getItem('raid-notes-api')||''}catch(_){}return a||'https://raid-notes-api.laneblossom-dev.workers.dev'})();
+// 後端位址：有設 localStorage 的 raid-notes-api 就用它；本機（localhost、127.x、*.localhost、區網）沒設就不連後端，改用示範資料。
+const API=/*rn-api-root*/(()=>{let o='';try{o=localStorage.getItem('raid-notes-api')||''}catch{}const h=location.hostname;return o.replace(/\/+$/,'')||(h===''||h==='localhost'||h.endsWith('.localhost')||h==='[::1]'||/^(127|10)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)?'':'https://raid-notes-api.laneblossom-dev.workers.dev')})();
 const CLOUD=!!API&&!new URLSearchParams(location.search).has('demo');
 const GEAR_DEMO=!CLOUD&&new URLSearchParams(location.search).has('gearDemo');
 const KEY=CLOUD?'raid-notes-sched':GEAR_DEMO?'raid-notes-sched-gear-demo-v1':'raid-notes-sched-demo6';
@@ -2222,6 +2223,7 @@ render();
   const joinOrSwitch=code=>{const c=code.toUpperCase();const t=Object.entries(db.teams).find(([,x])=>(x.code||'').toUpperCase()===c&&x.members.some(y=>y.uid===db.me.id));
     history.replaceState(null,'',location.pathname+location.search.replace(/[?&]join=[^&]*/,''));
     if(t){db.cur=t[0];listMode=false;save();render();toast('你已經在「'+t[1].name+'」了',true)} else openJoin(code,true)};
+  if(!API&&!new URLSearchParams(location.search).has('demo')){const d=document.querySelector('.sc .demo');d.textContent=' 本機預覽未連後端：目前用示範資料，只存在這個瀏覽器，不會送到正式站。';d.prepend(Object.assign(document.createElement('i'),{className:'ic ic-flask'}))}
   if(CLOUD){ $('#cloudSt').hidden=false; document.querySelector('.sc .demo').hidden=true;
     if(db.me.code){ const pr=loadState(true); if(m) Promise.resolve(pr).catch(()=>{}).then(()=>joinOrSwitch(m[1])); } else { setStatus('ok'); if(m) joinOrSwitch(m[1]); } }
   else if(m) joinOrSwitch(m[1]); else if(!inAny) openJoin('',true);

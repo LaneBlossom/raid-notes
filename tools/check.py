@@ -113,10 +113,8 @@ def missing_image_problems(out, pages):
 # 同一段大的內嵌樣式不要每頁各帶一份：做成共用檔，瀏覽器載一次就能重複用。
 SHARED_STYLE_LIMIT = 20 * 1024
 SHARED_STYLE_PAGES = 3
-# 暫時允許的重複樣式（用樣式開頭辨認），每一項都要寫原因。
-SHARED_STYLE_ALLOW = {
-    'html{font-size:clamp(15px,calc(10px + .45vw),18px)}': '固定團／個人設定／BiS 頁共用的 49 KB 樣式（sched/）。2026-12-18 合入 groups-fix 後 bis、me、sched 仍各內嵌同一份（pool 是另一份 43 KB），等 group-qa 告一段落再做成共用檔。',
-}
+# 暫時允許的重複樣式（用樣式開頭辨認），每一項都要寫原因。目前沒有。
+SHARED_STYLE_ALLOW = {}
 _STYLE = re.compile(r'<style[^>]*>([\s\S]*?)</style>')
 
 
@@ -192,11 +190,12 @@ def run_build(keep):
                   % (RASTER_DATA_LIMIT // 1024, ANY_DATA_LIMIT // 1024, len(DATA_URI_ALLOW) - len(stale)))
         for st in stale:
             print('  提醒  %s 已經沒有大的內嵌圖片，可以從 DATA_URI_ALLOW 拿掉' % st)
-        dup = shared_style_problems(pages) + timeline_css_problems(out, pages)
+        import sched_css
+        dup = shared_style_problems(pages) + timeline_css_problems(out, pages) + sched_css.problems(out, pages)
         for d in dup:
             print('  FAIL  ' + d)
         if not dup:
-            print('  PASS  沒有重複內嵌的大段樣式；時間軸頁都連到共用的 rn-timeline.css，版本號和內容一致')
+            print('  PASS  沒有重複內嵌的大段樣式；時間軸頁連 rn-timeline.css、固定團系列連 rn-sched.css／rn-pool.css，版本號都和內容一致')
         noimg = missing_image_problems(out, pages)
         if noimg:
             print('  FAIL  頁面引用的圖檔不存在：' + '、'.join(noimg[:20]) + ('…等 %d 個' % len(noimg) if len(noimg) > 20 else ''))

@@ -12,7 +12,7 @@ npx wrangler dev --local --port 8787 --persist-to .wrangler/pool-test
 # 在組裝輸出的資料夾，另開終端機
 python3 -m http.server 8765
 ```
-用 http://127.0.0.1:8765 開頁面。以獨立瀏覽器設定檔登入，不要使用正式同步碼。先到個人設定填遊戲 ID 和主職，等同步碼產生；本機可在瀏覽器 Console 設 `localStorage.setItem('raid-notes-api','http://127.0.0.1:8787')`，再重整個人設定頁讓它使用同一個測試後端。一般揪團頁讀自己的群組；`pool.html?demo` 仍保留原本試用模式，假資料不匯入資料庫。
+用 http://127.0.0.1:8765 開頁面。以獨立瀏覽器設定檔登入，不要使用正式同步碼。本機網址（localhost、127.x、*.localhost、區網）沒設後端時不會連任何 API，頁面會顯示「本機預覽未連後端」。先在瀏覽器 Console 設 `localStorage.setItem('raid-notes-api','http://127.0.0.1:8787')` 再重整，固定團、揪團、個人設定、筆記同步、分享、意見回饋和使用統計都會改連這個測試後端；接著到個人設定填遊戲 ID 和主職，等同步碼產生。一般揪團頁讀自己的群組；`pool.html?demo` 仍保留原本試用模式，假資料不匯入資料庫。
 
 在另開的終端機，從 api 目錄執行 `node tests/pool.local.mjs`。測試會在本機測試資料庫建立假帳號及群組，不要把測試環境指往正式資料庫。
 
