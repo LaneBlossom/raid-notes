@@ -97,3 +97,20 @@
   .hero:has(.rn-home-intro)>:first-child>.stats{order:2;margin-block:6px 0}
   .hero:has(.rn-home-intro)>:first-child>.rn-home-tools{order:3;margin-block:0}
 }
+
+/* N10（2026-12-20）：桌機首頁重心。倒數一條橫放在上；快速入口改滿版兩欄（左：第一次來＋找副本，右：固定團／揪團／BiS），
+   不再左邊大片空白、右邊窄欄把「找固定隊友…」擠成每行兩個字 */
+@media(min-width:861px){
+ .rn-home-alt-grid{grid-template-columns:minmax(0,1fr);gap:var(--rn-space-4,16px)}
+ .rn-home-alt-grid .rn-home-clock .rst{max-inline-size:560px}
+ .rn-home-alt-grid .rn-home-clock{display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px}
+ .rn-home-alt-grid .rn-home-clock h2{margin:0}
+ .rn-home-alt-grid .rn-home-clock .rst{flex:1 1 360px}
+ html body .rn-home-alt-grid .cp{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:start;column-gap:var(--rn-space-6,24px)}
+ html body .rn-home-alt-grid .cp>.cph{grid-column:1/-1}
+ html body .rn-home-alt-grid .cp>:is(#rn-welcome,.rn-home-note-start){grid-column:1}
+ html body .rn-home-alt-grid .cp>.rn-home-quick-grid{grid-column:2;grid-row:2/span 2}
+ .rn-home-alt-grid .cp>#rn-welcome[hidden]+.rn-home-note-start{grid-row:2}
+}
+/* 淺色主題：裝飾貼圖不要霓虹光暈，只留一點品牌點綴 */
+html[data-theme="light"] .stk{filter:none!important;opacity:.85}
