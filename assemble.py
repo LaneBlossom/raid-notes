@@ -429,6 +429,9 @@ sched_css.install(R)
 # 全站頂欄（logo、外觀、選單列、圖示與使用者按鈕、我的筆記）的樣式改成共用檔 rn-topbar.css（同樣放最後）
 import topbar_css
 topbar_css.install(W, R, _LOGO)
+# 佈景主題的樣式改成共用檔：時間標籤 rn-theme.css、外觀按鈕 rn-theme-button.css
+import theme_css
+theme_css.install(W, R)
 
 # 絕亞、M8S 截圖和圖示的網址加上內容 hash 版本號（換圖時快取跟著失效）
 import img_version
