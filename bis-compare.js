@@ -5,7 +5,7 @@
 // Saves use the rn.biscmp.* prefix; build codes stay format v:1, the same as bis-check.html (which is not changed).
 (function(root){
 'use strict';
-const VERSION='6';
+const VERSION='7';
 
 // ---------------------------------------------------------------- model (no DOM)
 function createModel(core,data){
@@ -830,14 +830,25 @@ root.BisCompareHost={version:1,mount:$('photoMount'),core,model:M,
   startSide(sd,{name:String(name||'截圖辨識').slice(0,48),kind:'photo',src:'截圖辨識',edited:0,pieces:M.clonePieces(pieces)},'已把截圖讀出的裝備放到'+SIDE_NAME[sd]+'邊');
   return true;
  },
- // One slot of a side that is already there (one 復原 step); row null clears the slot. On 我的裝備 this is stored back.
- setPiece(sd,k,row,msg){
-  const s=S[sd];if(!s||!ctx().slots.includes(k))return false;
-  remember(msg||'已改'+SIDE_NAME[sd]+'邊的'+k);
+ // Several slots of a side that is already there, as ONE 復原 step: rows {slot: row|null} (null clears the slot).
+ // On 我的裝備 this is stored back. false (nothing changed) when the side is empty or a slot is not one of ctx().slots.
+ setPieces(sd,rows,msg){
+  const s=S[sd],slots=ctx().slots,ks=Object.keys(rows||{});
+  if(!s||!ks.length||ks.some(k=>!slots.includes(k)))return false;
   const next=M.clonePieces(s.pieces);
-  if(row?.gear)next[k]={gear:row.gear,choice:row.choice||'',melds:[...(row.melds||[])].map(Number)};else delete next[k];
-  s.pieces=next;if(s.kind!=='manual'&&s.kind!=='photo')s.edited=(s.edited||0)+1;
+  for(const k of ks){const row=rows[k];if(row?.gear)next[k]={gear:row.gear,choice:row.choice||'',melds:[...(row.melds||[])].map(Number)};else delete next[k];}
+  const n=ks.filter(k=>!M.samePiece(s.pieces[k],next[k])).length;if(!n)return false;
+  remember(msg||'已改'+SIDE_NAME[sd]+'邊 '+n+' 件');
+  s.pieces=next;if(s.kind!=='manual'&&s.kind!=='photo')s.edited=(s.edited||0)+n;
   changed(hist.at(-1).msg);return true;
+ },
+ setPiece(sd,k,row,msg){return root.BisCompareHost.setPieces(sd,{[k]:row||null},msg||'已改'+SIDE_NAME[sd]+'邊的'+k)},
+ // Switch the duty and / or job shown (as the selects at the top do). Like those selects it starts a fresh 復原 list for
+ // that pair; 'bis-compare:context' follows. Returns false for an unknown duty or job.
+ setContext(d,j,msg){
+  d=d||duty;j=j||job;if(!core.duties[d]||!core.profiles[j])return false;
+  if(d!==duty||j!==job)switchContext(d,j);
+  status=msg||'已切到 '+core.duties[d][0]+'・'+core.profiles[j].name;draw();return true;
  },
  redraw:()=>draw()
 };
