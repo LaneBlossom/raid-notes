@@ -123,7 +123,7 @@ for f in ['m1s','m2s','m3s','m4s','m5s','m6s','m7s','m8s','m8s-blank','tea','tea
     # C7：右上角只有圖示的「匯出圖片」按鈕，一按就下載，加上文字說清楚
     s=re.sub(r'(<button type="button" class="relbtn" id="exp-btn" title="把目前的畫面存成圖片") aria-label="匯出圖片">(.*?</svg>)</button>',
              r'\1><span class="rn-exp-ic">\2</span><span class="rn-exp-t">存成圖片</span></button>',s,count=1,flags=re.S)
-    duty_css='<style>div.wrap[data-rn-duty]{box-sizing:border-box!important;width:100%!important;max-width:1160px!important;margin-inline:auto!important;padding-inline:max(clamp(16px,3vw,34px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))!important}#exp-btn{width:auto;min-width:36px;grid-auto-flow:column;gap:6px;padding:0 11px;font:inherit;font-size:.85rem;font-weight:600;white-space:nowrap}#exp-btn .rn-exp-ic{display:grid}</style>'
+    duty_css='<style>div.wrap[data-rn-duty]{box-sizing:border-box!important;width:100%!important;max-width:var(--rn-width-tool,1200px)!important;margin-inline:auto!important;padding-inline:max(clamp(16px,3vw,34px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))!important}#exp-btn{width:auto;min-width:36px;grid-auto-flow:column;gap:6px;padding:0 11px;font:inherit;font-size:.85rem;font-weight:600;white-space:nowrap}#exp-btn .rn-exp-ic{display:grid}</style>'
     s=s.replace('</head>',duty_css+'</head>',1) if '</head>' in s else duty_css+s
 
     if f.endswith('-guide'):
@@ -239,7 +239,7 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
         _search.replace('>找副本</label>','>找副本／開空白筆記</label><small>排減傷、記站位</small>')+
         '<a class="rn-home-demo" href="m8s-tour.html">看完成的範例（M8S）</a></section>')
     _gear_link='<a class="rn-home-gear-link" href="bis-check.html">'+_ic('shield')+'<span>BiS 健檢</span></a>'
-    _shortcuts='<aside id="rn-welcome" aria-labelledby="rn-welcome-title" hidden><h2 id="rn-welcome-title">第一次來？</h2><p>不用註冊，筆記和 BiS 健檢打開就能用。要加入固定團或揪團時，再建立帳號（填遊戲 ID 和主職）。</p><div class="rng-links"><a href="guides.html">看功能導覽</a><button id="rn-welcome-skip" type="button">知道了</button></div></aside>'+_note_start+'<div class="rn-home-quick-grid">'+_shortcut_tiles+'</div>'
+    _shortcuts='<aside id="rn-welcome" aria-labelledby="rn-welcome-title" hidden><h2 id="rn-welcome-title">第一次來？</h2><p>不用註冊，筆記和 BiS 健檢打開就能用。要加入固定團或揪團時，再建立帳號（填遊戲 ID 和主職）。</p><div class="rng-links"><a class="rn-ui-button rn-ui-primary" href="guides.html">看功能導覽</a><button class="rn-ui-button rn-ui-text" id="rn-welcome-skip" type="button">知道了</button></div></aside>'+_note_start+'<div class="rn-home-quick-grid">'+_shortcut_tiles+'</div>'
     h=(h[:_search_a]+_shortcuts+h[_quick_end:]).replace('<!--RN_PORTAL_TOOLS-->',_tools,1)
     h=h.replace('</head>','<style>.ni[data-cat="team"]{--c:#f59e0b}.rn-team{text-decoration:none;color:inherit}.rn-team .ic{color:#f59e0b}'
       '.rn-dteam{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;text-decoration:none;color:var(--fg);border:1px solid color-mix(in srgb,#f59e0b 45%,var(--line));border-radius:12px;padding:10px 14px;margin:44px 0 10px}.rn-dteam+.rn-dteam{margin-top:0}.rn-dteam .ic{grid-row:span 2;width:1.6em;height:1.6em;color:#f59e0b}.rn-dteam small{color:var(--muted);font-size:.75rem}'
