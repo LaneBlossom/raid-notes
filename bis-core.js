@@ -8,7 +8,7 @@
 // bis-check.html loads it (tools/check.py fails while they differ), so no browser keeps a stale copy.
 (function(root){
 'use strict';
-const VERSION='3';
+const VERSION='4';
 
 function create(data){
  if(!data||!Array.isArray(data.catalog)||!data.dutyConfig||!data.meldData||!data.stones)throw new Error('BisCore.create: catalog, dutyConfig, meldData and stones are required');
@@ -96,6 +96,9 @@ function create(data){
  // even with a little less main stat. Such gear enters the route when its main stat is at least this share of the
  // current piece's and a single swap at the same speed already scores higher (added after the v1 port).
  const ROUTE_MELD_MAIN=.95,ROUTE_MELD_KEEP=2;
+ // Easier alternatives ("更好拿的平替"): a piece from an easier source that, with its best materia, keeps the in-duty
+ // GCD and loses at most ALT_MAX_LOSS of single-hit damage. At most ALT_PER_SLOT per slot.
+ const ALT_MAX_LOSS=.005,ALT_PER_SLOT=3;
  // v1 :3527
  let ROUTE_BEAM=3,ROUTE_OPT=2,ROUTE_FINAL=3;
  // v1 :3528
@@ -872,6 +875,61 @@ function create(data){
    for(const key of ['c','t','h','n','p'])if(key!=='n'||tankJob(gearJob))if(key!=='p'||healerJob(gearJob))up[key]=(up[key]||0)+n*most;
    return routeSwapScore(base,orig,up);
   }
+  // Easier alternatives for one slot of a complete set: items from an easier source (lower routeLevelOf), each with
+  // the materia that scores best while the in-duty GCD stays where it is. Synced duties cap gear above the item
+  // level cap (its materia then counts for nothing); everything else counts its materia in full. Only losses of at
+  // most maxLoss are kept, and nothing that beats the current piece (that is an improvement, not an alternative).
+  // Sorted easiest first, then by smallest loss.
+  function easierAlternatives(k,{pieces=plan.pieces,maxLoss=ALT_MAX_LOSS,limit=ALT_PER_SLOT}={}){
+   const row=pieces[k],g=row?.gear;
+   if(!g||keptGear(row)||g.simulated)return [];
+   const own=routeLevelOf(g);if(own===null||own<=1)return [];
+   const z=gearTotals(pieces);if(z.afterN!==slotOrder.length||slotOrder.some(s=>pieces[s]?.gear?.simulated))return [];
+   const orig=assess(g,row.melds||[]).synced;if(!orig)return [];
+   const base=z.after,start=setMetrics(base);if(!start.score)return [];
+   const floor=start.score*(1-maxLoss),gcd=Math.round(start.gcd*100),kind=gearKind(k);
+   const best=new Map();
+   for(const x of C){
+    if(x.id===g.id||x.slot!==kind||x.il>765||x.custom||relicRules(x)||!verifiedTwGear(x)||requiresThisClear(x)||blockedAsUpgrade(x))continue;
+    if(uniqueRingConflict(k,x,pieces))continue;
+    const level=routeLevelOf(x);if(level===null||level>=own)continue;
+    const plain=assess(x).synced;if(!plain)continue;
+    // Normal sockets only: overmelding (禁斷) costs materia and is not "easier".
+    const sockets=x.il<=dutyCap()?meldData[x.id]?.[0]||0:0;
+    if(routeSwapScore(base,orig,altCeiling(x,plain,sockets))<floor)continue;
+    const fills=altFills(x,sockets);
+    for(const melds of fills){
+     const stats=assess(x,melds).synced;if(!stats)continue;
+     const t={...base};for(const key of comparedGearStats)t[key]=(t[key]||0)-(orig[key]||0)+(stats[key]||0);
+     const m=setMetrics(t);if(Math.round(m.gcd*100)!==gcd||!(m.score>=floor))continue;
+     const stones=melds.filter(Boolean).length,prior=best.get(x.id);
+     if(!prior||m.score>prior.score+1e-9||Math.abs(m.score-prior.score)<=1e-9&&stones<prior.stones)best.set(x.id,{g:x,melds:[...melds],stones,level,score:m.score,sync:stats,gcd:m.gcd});
+    }
+   }
+   return [...best.values()].map(o=>({g:o.g,melds:o.melds,level:o.level,sync:o.sync,prior:orig,gcdBefore:start.gcd,gcdAfter:o.gcd,
+     gain:100*(o.score/start.score-1),route:itemRoute(o.g)}))
+    .filter(o=>o.gain<=ROUTE_TIE*100)
+    .sort((a,b)=>a.level-b.level||b.gain-a.gain||a.g.id-b.g.id)
+    // Two items with the same synced stats and difficulty are one choice: keep the first.
+    .filter((o,i,list)=>list.findIndex(p=>p.level===o.level&&routeVector(p.sync).join()===routeVector(o.sync).join())===i).slice(0,limit);
+  }
+  // Upper bound with every normal socket's points on every damage sub stat at once.
+  function altCeiling(x,plain,sockets){
+   if(!sockets)return plain;
+   const up={...plain},most=Math.max(0,...Array.from({length:sockets},(_,i)=>candidateStones(x,i)).flat().filter(id=>stones[id][0]!=='s').map(id=>stones[id][1]));
+   for(const key of ['c','t','h','n','p'])if(key!=='n'||tankJob(gearJob))if(key!=='p'||healerJob(gearJob))up[key]=(up[key]||0)+sockets*most;
+   return up;
+  }
+  // Every fill of the normal sockets, one per resulting stat set (an empty socket included).
+  function altFills(x,sockets){
+   let fills=[[]];
+   for(let i=0;i<sockets;i++){
+    const ids=[0,...candidateStones(x,i).filter(id=>stones[id][0]!=='p'||healerJob(gearJob))],seen=new Map();
+    for(const f of fills)for(const id of ids){const melds=[...f,id],key=routeVector(assess(x,melds).synced).join(',');if(!seen.has(key))seen.set(key,melds);}
+    fills=[...seen.values()];
+   }
+   return fills.map(f=>f.some(Boolean)?f:[]);
+  }
   // Score of the set after taking `from` out of `base` and putting `to` in.
   function routeSwapScore(base,from,to){
    const t={...base};for(const key of comparedGearStats)t[key]=(t[key]||0)-(from[key]||0)+(to[key]||0);
@@ -1279,7 +1337,7 @@ function create(data){
    teaGcd,townGcd,teaHitIndex,setMetrics,mealDelta,mealAdjusted,mealFill,mealGain,mealCounts,mealStatName,topMealsBySig,presetSourceMeal,dutyDefaultMeal,resolveDefaultMeal,
    subStatRates,statBase,statTierValue,statTierSteps,statRateText,statTierText,
    itemRoute,requiresThisClear,savageFinalWeapon,blockedAsUpgrade,syncRepresentative,referenceGearDraft,validReferenceGear,getPresets,presetPiece,sourcePiece,slotReference,selectedGoal,replacementTargetGcd,trackedSavageTarget,
-   fitGcdOptions,findGcdFit,routeSlotOptions,routeMeldStates,routeSpeedRange,routeSteps,routeSearch,finishRoute,routeStoneText,gcdGemName,
+   fitGcdOptions,findGcdFit,easierAlternatives,routeLevelOf,routeSlotOptions,routeMeldStates,routeSpeedRange,routeSteps,routeSearch,finishRoute,routeStoneText,gcdGemName,
    route:opts=>routeDrain(routeSearch(opts)),routeBundle:()=>routeDrain(routeBundleGen()),routeBundleGen,
    hydrateBuild,suggIlvl,routeDamageText,uniqueRingConflict,
    weaponCaps,dutyInfo,savageFinalWeapon,alongSavageRoute,slotGear,
@@ -1303,7 +1361,7 @@ function create(data){
   foodById,cruiserMeal,fmt,ratePct,routePct,routeSigned,pctSign,keptGear,gearKind,comparedGearStats,
   // Also used by bis-check.html directly.
   gearFor,presetsFor,tankJob,mainLabel,magicJob,healerJob,occultRaidBase,actualPieceFilter,isFruReward,stoneStats,roman,tomeCost,equalGearStats,blankPlan,
-  ROUTE_TIE,ROUTE_EASY,routeLevelNames,routeDrain,mealStatKeys,mealSig,verifiedTwGear,followsGraduationSockets,routePick,routeSig};
+  ROUTE_TIE,ROUTE_EASY,ALT_MAX_LOSS,ALT_PER_SLOT,routeLevelNames,routeDrain,mealStatKeys,mealSig,verifiedTwGear,followsGraduationSockets,routePick,routeSig};
 }
 root.BisCore={VERSION,create};
 })(typeof globalThis!=='undefined'?globalThis:window);
