@@ -12,7 +12,9 @@ from pathlib import Path
 ASSETS = ('rn-usage.js', 'rn-feedback.js',
           'rn_ui.css', 'rn-note-share.js', 'rn-note-share.css',
           'rn-backup.js', 'rn-backup.css', 'rn-backup-pages.js', 'rn-notebook.js',
-          'rn-guides.css', 'rn-first-visit.js')
+          'rn-guides.css', 'rn-first-visit.js',
+          # theme_css.py 產生、自己也算 hash；放進來是讓 check.py 連「引用忘了帶 ?v=」也擋（install 重算的值相同，不會改動）
+          'rn-theme.css', 'rn-theme-button.css')
 # 不在這裡的：rn-timeline.css、rn-sched.css、rn-pool.css、rn-topbar.css 由各自的模組用內容 hash 產生版本號；
 # 管理後台（admin-stats.html 的 rn-stats-admin.js、rn-stats-trend.css、rn-admin-theme.css）照舊手動，不由這裡改。
 
