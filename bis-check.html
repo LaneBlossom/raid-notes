@@ -707,6 +707,19 @@ html:not([data-skin]) :is(.gn,.gn-drawer){--gn-bg:#121212;--fg:#e8eef7;--muted:#
  .gear-search-pair .gear-hover{grid-row:1;max-height:220px}
  .gear-search-pair .gear-choices{height:210px}
 }
+/* The side panel is about 420–480px beside the slot list on a desktop: lay the search out by the panel's own width,
+   not the window's. Under 560px the results and the item's details go one above the other (details first, as on a
+   phone); result rows grow with a name on two lines instead of keeping one height. */
+#gearSide{container:gearside/inline-size}
+.gear-search-pair .gear-choices{grid-auto-rows:max-content}
+.gearcheck .gear-filters .gear-filter-label{display:block;font-size:.79rem;font-weight:650}
+@container gearside (max-width:559px){
+ .gear-search-pair{grid-template-columns:minmax(0,1fr)}
+ .gear-search-pair .gear-hover{grid-row:1;max-height:220px}
+ .gear-search-pair .gear-choices{height:210px}
+ .gearcheck .gear-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .gearcheck .gear-filters .gear-name-filter{grid-column:1/-1}
+}
 </style><style id="bis-gcd-try">
 .gearcheck .gcd-adjust{margin:4px 0 6px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--chip)}
 .gearcheck .gcd-adjust .gcd-fit{margin:0;padding:0;gap:4px 9px}
@@ -3797,7 +3810,7 @@ function drawSide(){
     (distinct.length?'<ol>'+distinct.map(o=>optionHTML(o)).join('')+'</ol>':alternatives||routeTarget?'':'<p class="hint">沒有 GCD 維持 '+replacementTargetGcd().toFixed(2)+'、單擊又更高的單件。整套換法看「配到目標速度」。</p>')+
     moreGearChoicesHTML(more,o=>optionHTML(o,false,true))+'</section>';
  }else{
-  body=held?'<p class="hint">這格已鎖定，回「詳情」可解鎖。</p>':'<div class="gear-filters"><label class="gear-name-filter">裝備名稱或 ID<input id="gearQuery" type="search" autocomplete="off" placeholder="'+(k==='武器'?'例如：曼武、義武':'支援注音、簡繁、日文')+'"></label><div><span id="gearIlvlRange">裝等範圍</span><div class="gear-level-range" role="group" aria-labelledby="gearIlvlRange"><input id="gearIlvlMin" type="number" inputmode="numeric" min="1" max="765" placeholder="下限" aria-label="裝等下限"><span aria-hidden="true">–</span><input id="gearIlvlMax" type="number" inputmode="numeric" min="1" max="765" placeholder="上限" aria-label="裝等上限"></div></div><label>職業<span class="gear-job-select">'+gearJobIconHTML()+'<select id="gearJob"><option value="'+gearJob+'">'+jobName()+'</option></select></span></label></div>'+nativeSearchFilterHTML()+'<small id="gearSearchCount" class="gear-search-count" role="status" hidden></small><div class="gear-search-pair"><div id="gearChoices" class="gear-choices" role="region" aria-label="裝備搜尋結果"></div><div id="gearHover" class="gear-hover" aria-label="搜尋裝備詳情"></div></div>';
+  body=held?'<p class="hint">這格已鎖定，回「詳情」可解鎖。</p>':'<div class="gear-filters"><label class="gear-name-filter">裝備名稱或 ID<input id="gearQuery" type="search" autocomplete="off" placeholder="'+(k==='武器'?'例如：曼武、義武':'支援注音、簡繁、日文')+'"></label><div><span id="gearIlvlRange" class="gear-filter-label">裝等範圍</span><div class="gear-level-range" role="group" aria-labelledby="gearIlvlRange"><input id="gearIlvlMin" type="number" inputmode="numeric" min="1" max="765" placeholder="下限" aria-label="裝等下限"><span aria-hidden="true">–</span><input id="gearIlvlMax" type="number" inputmode="numeric" min="1" max="765" placeholder="上限" aria-label="裝等上限"></div></div><label>職業<span class="gear-job-select">'+gearJobIconHTML()+'<select id="gearJob"><option value="'+gearJob+'">'+jobName()+'</option></select></span></label></div>'+nativeSearchFilterHTML()+'<small id="gearSearchCount" class="gear-search-count" role="status" hidden></small><div class="gear-search-pair"><div id="gearChoices" class="gear-choices" role="region" aria-label="裝備搜尋結果"></div><div id="gearHover" class="gear-hover" aria-label="搜尋裝備詳情"></div></div>';
  }
  root.innerHTML='<div class="detail-heading"><h2>'+esc(k)+(g?'・裝備詳情':'・選裝備')+'</h2>'+(g&&next?'<button class="gear-next" type="button" data-next-gear="'+esc(next)+'">下一格・'+esc(next)+' →</button>':'')+'</div>'+
   gearSideTabsHTML(view,trial,g)+'<div class="gear-side-panel" id="gearSidePanel-'+view+'" role="tabpanel" aria-labelledby="gearTab-'+view+'">'+(view==='picks'?recommendationSettings():'')+body+'</div>';

@@ -27,6 +27,7 @@ EXCLUDED = {
 # 只有在 CI（環境變數 CI）又找不到瀏覽器時才略過，避免 CI 映像沒裝 Chrome 就整個紅掉。
 NEEDS_BROWSER = {
     'tools/bis-compare-ui.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
+    'tools/bis-check-search-ui.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
 }
 # 和 tools/bis-compare-ui.test.mjs 找瀏覽器的順序一致。
 BROWSER_PATHS = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
