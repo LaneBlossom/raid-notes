@@ -1,0 +1,191 @@
+// BiS v2 comparator in a real browser, at phone width (375) and desktop width (1366):
+// - 貼配裝碼 → 帶入 works at both widths (the desktop rows and the phone panes are both drawn, one hidden; the page
+//   once read the hidden, empty copy of the paste box on phones and always said 讀不出這段配裝碼).
+// - No id is on the page twice, in the states that draw a panel in both layouts: paste box, gear list (推薦／全部),
+//   weapon detail with the 光武配點 editor, and the 目標 GCD box of an empty side.
+// - 目標 GCD: the value in the box on screen is the one used.
+// Headless Chrome or Edge (CHROME_PATH to choose); only this local server is reachable. Data: the same packed file
+// assemble.py writes (bis-data.<hash>.json), built here from bis-check.html's blocks.
+import { createServer } from 'node:http';
+import { readFileSync, existsSync, statSync, mkdtempSync, rmSync } from 'node:fs';
+import { join, resolve, dirname, extname, sep } from 'node:path';
+import { tmpdir } from 'node:os';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const BIS_DATA = ['catalog', 'meldData', 'stones', 'rnRecipeResults', 'teaPresets', 'dutyConfig', 'extraDutyPresets', 'rnFoods', 'rnIconIds', 'rnMarketAlternatives'];
+const checkSrc = readFileSync(join(ROOT, 'bis-check.html'), 'utf8');
+const blocks = BIS_DATA.map(id => {
+  const m = new RegExp('<script (?:type="application/json" id="' + id + '"|id="' + id + '" type="application/json")>([\\s\\S]*?)</script>').exec(checkSrc);
+  if (!m) throw new Error('bis-check.html 找不到 #' + id);
+  return JSON.parse(m[1]);
+});
+const jobsTable = [], jobsAt = new Map();
+const catalog = blocks[0].map(g => {
+  const { ja, ...rest } = g;
+  if (Array.isArray(rest.jobs)) {
+    const key = JSON.stringify(rest.jobs);
+    if (!jobsAt.has(key)) { jobsAt.set(key, jobsTable.length); jobsTable.push(rest.jobs); }
+    rest.jobs = jobsAt.get(key);
+  }
+  return rest;
+});
+const dataFile = Buffer.from(JSON.stringify({ v: 1, jobs: jobsTable, blocks: Object.fromEntries(BIS_DATA.map((id, i) => [id, i ? blocks[i] : catalog])) }));
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
+const server = createServer((req, res) => {
+  try {
+    const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (p === '/bis-data.test.json') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(dataFile); return; }
+    const file = resolve(ROOT, '.' + p);
+    if (!file.startsWith(ROOT + sep) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
+    let body = readFileSync(file);
+    if (p === '/bis-compare.html') body = Buffer.from(body.toString('utf8').replace('<!--BIS-DATA-->', 'bis-data.test.json'));
+    res.writeHead(200, { 'content-type': MIME[extname(file).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store' });
+    res.end(body);
+  } catch { res.writeHead(500); res.end(); }
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const port = server.address().port;
+
+const chromePath = process.env.CHROME_PATH || ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+  '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(existsSync);
+if (!chromePath) { console.error('bis-compare-ui: 找不到 Chrome／Edge（可設 CHROME_PATH）'); server.close(); process.exit(1); }
+const profile = mkdtempSync(join(tmpdir(), 'rn-bis-ui-'));
+const chrome = spawn(chromePath, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--no-first-run', '--no-default-browser-check',
+  '--disable-extensions', '--disable-sync', '--mute-audio', '--window-size=1400,1000', ...(process.platform === 'linux' ? ['--no-sandbox'] : []), 'about:blank'],
+  { stdio: 'ignore', windowsHide: true });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const chromeExited = new Promise(r => chrome.once('exit', r));
+let finished = false;
+const cleanup = async () => {
+  if (finished) return; finished = true;
+  try { chrome.kill(); } catch {}
+  server.close();
+  await Promise.race([chromeExited, sleep(5000)]);
+  try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {}
+};
+process.on('exit', () => { if (!finished) { try { chrome.kill(); } catch {} } });
+
+let ws;
+try {
+  let devPort = null;
+  for (let i = 0; i < 150 && !devPort; i++) { await sleep(100); try { devPort = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0].trim(); } catch {} }
+  if (!devPort) throw new Error('瀏覽器沒有啟動');
+  const target = (await (await fetch(`http://127.0.0.1:${devPort}/json/list`)).json()).find(t => t.type === 'page');
+  ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+  let seq = 0;
+  const pending = new Map(), listeners = new Map();
+  ws.onmessage = ev => {
+    const m = JSON.parse(typeof ev.data === 'string' ? ev.data : Buffer.from(ev.data).toString());
+    if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); }
+    else if (m.method) for (const fn of listeners.get(m.method) || []) fn(m.params);
+  };
+  const send = (method, params = {}) => new Promise((res, rej) => { const id = ++seq; pending.set(id, { res, rej }); ws.send(JSON.stringify({ id, method, params })); });
+  const on = (method, fn) => { if (!listeners.has(method)) listeners.set(method, []); listeners.get(method).push(fn); };
+  on('Fetch.requestPaused', ({ requestId, request }) => {
+    const u = new URL(request.url);
+    const ok = (u.hostname === '127.0.0.1' && u.port === String(port)) || u.protocol === 'data:' || u.protocol === 'blob:';
+    send(ok ? 'Fetch.continueRequest' : 'Fetch.failRequest', ok ? { requestId } : { requestId, errorReason: 'BlockedByClient' }).catch(() => {});
+  });
+  const pageErrors = [];
+  on('Runtime.exceptionThrown', p => pageErrors.push(p.exceptionDetails?.exception?.description || p.exceptionDetails?.text));
+  await send('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
+  await send('Page.enable');
+  await send('Runtime.enable');
+  const evaluate = async expression => {
+    const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, timeout: 120000 });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+    return r.result.value;
+  };
+  const url = `http://127.0.0.1:${port}/bis-compare.html?duty=tea&job=PLD`;
+
+  // Runs in the page: drive the comparator through its own buttons (only ones on screen), report what happened.
+  const SCRIPT = `(async()=>{
+    const W=t=>new Promise(r=>setTimeout(r,t||250));
+    const vis=s=>[...document.querySelectorAll(s)].filter(e=>e.getClientRects().length);
+    const dups=()=>{const m={};for(const e of document.querySelectorAll('[id]'))m[e.id]=(m[e.id]||0)+1;return Object.keys(m).filter(k=>m[k]>1)};
+    const seen={};const note=s=>{const d=dups();if(d.length)seen[s]=d};
+    const side=sd=>vis(sd==='L'?'#heads>*:first-child, #p0 .paneh':'#heads>*:last-child, #p1 .paneh').map(e=>e.innerText).join(' ');
+    // A source for one side: the source buttons of an empty side, else the side's 換來源 menu.
+    const src=async(sd,txt)=>{let b=vis('[data-src][data-sd="'+sd+'"]').find(x=>x.textContent.trim().startsWith(txt));
+      if(!b){vis('[data-menu="'+sd+'"]')[0]?.click();await W();b=vis('.menu button').find(x=>x.textContent.trim().startsWith(txt))}
+      if(!b)throw new Error(sd+' 邊找不到「'+txt+'」');b.click();await W()};
+    const show=async i=>{const s=vis('[data-side="'+i+'"]')[0];if(s){s.click();await W(400)}};
+    const out={mobile:document.body.classList.contains('mobile')};
+    // Left: a built-in set; copy its build code.
+    await src('L','內建配裝');vis('.panelbox .plist button')[0].click();await W(400);
+    let code='';const keepClip=navigator.clipboard;try{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{code=t}}})}catch(e){}
+    await src('L','複製這套的配裝碼');
+    out.code=code.slice(0,7);
+    // Right is empty: its 目標 GCD box is drawn in both layouts.
+    await show(1);note('goal');
+    const g=vis('.goal select')[0];out.goalBox=!!g;
+    if(g){const pick=g.options[Math.min(3,g.options.length-1)].value;g.value=pick;g.dispatchEvent(new Event('change',{bubbles:true}));await W();
+      vis('[data-act=gen]')[0].click();for(let i=0;i<60&&/配裝中/.test(document.body.innerText);i++)await W(250);await W(300);
+      out.goalWant=pick;out.goalGot=(side('R').match(/\\d\\.\\d\\d/g)||[]).includes(pick)||(document.getElementById('cmpLive').textContent+side('R')).includes(pick);
+      vis('[data-act=undo]')[0]?.click();await W(400)}
+    // Gear list and weapon detail (with the relic editor) on the left.
+    await show(0);
+    const weapon=()=>vis('.sb, #desk [data-sel]').find(x=>x.textContent.includes('武器'));
+    weapon()?.click();await W(400);if(!vis('[data-relic-s],[data-relic-o]').length){weapon()?.click();await W(400)}  // desktop rows toggle
+    note('detail');
+    out.relic=vis('[data-relic-s],[data-relic-o]').length;
+    vis('button').find(x=>x.textContent.trim()==='換這件')?.click();await W(500);note('picker');
+    vis('[data-pview]').find(x=>x.getAttribute('aria-pressed')!=='true')?.click();await W(400);note('pickerAll');
+    out.pickQ=vis('.picker input[type=search]').length;out.focusOnScreen=!!document.activeElement&&document.activeElement.getClientRects().length>0;
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await W();
+    // Right: 貼配裝碼 → 帶入右邊.
+    await show(1);await src('R','貼配裝碼');note('paste');
+    const box=vis('.panelbox textarea')[0];if(!box)throw new Error('看不到貼上框');
+    box.value=code;box.dispatchEvent(new Event('input',{bubbles:true}));
+    vis('[data-act=pasteGo]')[0].click();await W(500);
+    out.pasteMsg=(vis('.panelbox .msg')[0]||{}).textContent||'';
+    out.right=side('R');
+    // Both sides set (materia dots in both phone panes): nothing may widen the page past the screen.
+    const onlyBox=vis('input[type=checkbox][data-act=only]')[0];if(onlyBox?.checked){onlyBox.click();await W(400)}
+    await W(300);out.layoutW=innerWidth;out.screenW=document.documentElement.clientWidth;out.docW=document.documentElement.scrollWidth;out.dotsSr=document.querySelectorAll('.dots .sr').length;
+    out.dups=seen;
+    try{Object.defineProperty(navigator,'clipboard',{configurable:true,value:keepClip})}catch(e){}
+    return out;
+  })()`;
+
+  const results = {};
+  for (const [w, h] of [[375, 812], [1366, 768]]) {
+    await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 768 });
+    await send('Page.navigate', { url: 'about:blank' });
+    await sleep(200);
+    const loaded = new Promise(r => on('Page.loadEventFired', r));
+    await send('Page.navigate', { url });
+    await Promise.race([loaded, sleep(30000)]);
+    await evaluate('localStorage.clear();sessionStorage.clear();true');
+    await send('Page.reload', { ignoreCache: true });
+    let ready = false;
+    for (let i = 0; i < 300 && !ready; i++) { await sleep(100); try { ready = await evaluate('!!window.BisCompareHost&&!document.getElementById("bisLoad")&&!!document.querySelector("#heads [data-menu]")'); } catch {} }
+    assert.ok(ready, w + ': 頁面沒有載入');
+    const r = await evaluate(SCRIPT);
+    results[w] = r;
+    assert.equal(r.mobile, w < 768, w + ': 版面（手機／桌機）判斷');
+    assert.equal(r.code, 'RN-BiS:', w + ': 複製這套的配裝碼');
+    assert.equal(r.pasteMsg, '', w + ': 貼配裝碼不該出錯，卻顯示「' + r.pasteMsg + '」');
+    assert.match(r.right, /配裝碼/, w + ': 右邊要是用配裝碼帶入的那套');
+    assert.ok(r.goalBox && r.goalGot, w + ': 目標 GCD 要用畫面上那一格選的 ' + r.goalWant);
+    assert.ok(r.relic > 0, w + ': 武器詳情要有光武配點');
+    assert.equal(r.pickQ, 1, w + ': 「全部」要有一個看得到的搜尋框');
+    assert.ok(r.focusOnScreen, w + ': 焦點要在看得到的元件上');
+    assert.deepEqual(r.dups, {}, w + ': 有重複的 id：' + JSON.stringify(r.dups));
+    assert.ok(r.dotsSr > 0, w + ': 要有魔晶石圓點（測得到它的螢幕閱讀器文字）');
+    assert.ok(r.layoutW <= w && r.docW <= w, w + ': 頁面比螢幕寬（innerWidth ' + r.layoutW + '、內容 ' + r.docW + '）');
+  }
+  assert.deepEqual(pageErrors, [], '頁面錯誤：' + pageErrors.join(' / '));
+  console.log('bis-compare-ui: ok (375 and 1366: paste, 目標 GCD, picker, relic, no duplicate ids)');
+} catch (e) {
+  console.error(e?.stack || e);
+  process.exitCode = 1;
+} finally {
+  try { ws?.close(); } catch {}
+  await cleanup();
+}
