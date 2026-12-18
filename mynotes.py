@@ -31,8 +31,6 @@ CSS = r'''<style>
 .mn-sec h4 .ic{color:#a855f7}
 .mn-it{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;text-decoration:none;color:var(--fg);padding:7px 10px;border-radius:10px;border:1px solid transparent}
 .rn-resume-link{display:block;width:fit-content;margin-top:8px;color:var(--accent,var(--fg));font-weight:700;font-size:.88rem}.mn-row{display:flex;align-items:center;gap:4px}.mn-row .mn-it{flex:1;min-width:0}
-.mn-del{all:unset;cursor:pointer;flex:none;font-size:1rem;line-height:1;color:var(--muted);padding:4px 7px;border-radius:8px;opacity:.55}.mn-del:hover{opacity:1;color:#dc2626;background:color-mix(in srgb,#dc2626 10%,transparent)}
-.mn-del.arm{opacity:1;font-size:.72rem;font-weight:700;color:#fff;background:#dc2626}
 .mn-it:hover{background:color-mix(in srgb,#a855f7 10%,transparent);border-color:color-mix(in srgb,#a855f7 35%,transparent)}
 .mn-it .mn-cd{grid-row:span 2;font:700 .72rem/1 ui-monospace,monospace;padding:5px 6px;border-radius:6px;background:color-mix(in srgb,#a855f7 16%,transparent);color:var(--fg);min-width:38px;text-align:center}
 .mn-it b{font-size:.9rem}.mn-it small{color:var(--muted);font-size:.74rem;grid-column:2/4}
@@ -157,18 +155,15 @@ function mine(){var out=[];if(!scoped())return out;P.forEach(function(p){var s=s
 function owner(){return g('rn-note-sync-owner')||'device'}
 function roleUrl(h,role){return h+(role!=='team'&&Object.hasOwn(SL,role)?'#'+role:'')}
 /* 我的筆記：側欄、首頁、管理頁都只讀這一份清單，數字一定一樣。
-   來源是 notes 的本機索引 rn-notebook:<owner|device>（同副本多份，批次 3 才會寫入）。
-   索引還沒有時，照 notes 方案從各頁現有的 <前綴>custom 推出第一份（legacy），只讀不寫回。 */
+   每個副本的第一份來自頁面前綴（<前綴>custom）；之後新增的來自 rn-notebook.js 的本機索引（nb<id>-，網址 ?n=<id>）。 */
 function notebook(){
   if(!scoped())return [];
-  var o=owner(),idx=null;try{idx=JSON.parse(g('rn-notebook:'+o)||'null')}catch(e){}
-  var meta=idx&&idx.v===1&&idx.notes&&typeof idx.notes==='object'?idx.notes:{};
   var out=mine().map(function(x){return {key:x.p.k,p:x.p,t:x.t,role:x.role,bits:x.bits,url:roleUrl(x.p.h,x.role),title:titleOf(x.p)}});
-  Object.keys(meta).forEach(function(id){
-    var m=meta[id];if(id==='legacy'||!m||!/^[a-z0-9]{4,16}$/.test(id))return;
+  var extra=window.RNNote&&RNNote.on?RNNote.all():[];
+  extra.forEach(function(m){
     var p=P.find(function(x){return x.k===m.page});if(!p)return;
-    var k='nb'+id+'-',s=stats(k);if(!s)return;
-    out.push({key:k,p:p,t:s.t,role:m.role||s.role,bits:s.bits,url:p.h+'?n='+id+(s.role!=='team'&&Object.hasOwn(SL,s.role)?'#'+s.role:''),title:g('rn-note-title:'+o+':'+k)||m.title||defaultTitle(p)});
+    var s=stats(m.key);if(!s)return;
+    out.push({key:m.key,p:p,t:s.t,role:s.role,bits:s.bits,url:p.h+'?n='+m.id+(s.role!=='team'&&Object.hasOwn(SL,s.role)?'#'+s.role:''),title:m.title||defaultTitle(p)});
   });
   out.sort(function(a,b){return b.t-a.t});return out}
 function defaultTitle(p){return p.c+' '+p.n}   // 預設名稱「副本代號＋王名」，兩份 M8S 才分得出來
@@ -272,11 +267,6 @@ function libraryTidy(box){
   var c=box.parentElement.querySelector('.rn-nb-count'),k=box.querySelectorAll('[data-rn-device-note]').length;if(c)c.textContent=k?k+' 份筆記・依副本分組':'';
   var empty=box.parentElement.querySelector('.rns-library-empty');if(empty)empty.hidden=box.childElementCount>0||box.getAttribute('aria-busy')==='true';
 }
-function del(k){try{Object.keys(localStorage).filter(function(x){return x.indexOf(k)===0}).forEach(function(x){localStorage.removeItem(x)})}catch(e){}
-  try{var q=indexedDB.open('raid-notes',1);q.onsuccess=function(){try{q.result.transaction('imgs','readwrite').objectStore('imgs').delete(k+'img')}catch(e){}}}catch(e){}}
-document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.mn-del');if(!b)return;e.preventDefault();e.stopPropagation();
-  if(!b.classList.contains('arm')){document.querySelectorAll('.mn-del.arm').forEach(function(x){x.classList.remove('arm');x.innerHTML='&times;'});b.classList.add('arm');b.textContent='確定刪除？';return}
-  del(b.dataset.del);dispatchEvent(new CustomEvent("rn-note-delete",{detail:b.dataset.del}));all();if(location.pathname.indexOf(P.filter(function(p){return p.k===b.dataset.del})[0].h)>=0)location.reload()},true);
 // 副本選單與時間軸筆記入口：自己編輯過的副本加「已編輯」，沒編輯的不另外標
 function markEdited(){var ed={};mine().forEach(function(x){ed[x.p.h]=1});
   document.querySelectorAll('.gn-lk a,.lk a').forEach(function(a){if(a.closest('.rns-catalog'))return;var h=(a.getAttribute('href')||'').split('#')[0],on=!!ed[h],tag=a.parentElement.querySelector('.rn-edited[data-for="'+h+'"]');
@@ -314,6 +304,7 @@ function enhanceCatalog(){
     if(!li.querySelector('[data-note-pick]')){var slot=mk('span','rn-note-pick');slot.dataset.notePick='';slot.hidden=true;li.append(slot)} // 預留：之後「選哪一份／新增一份」
   });
   var tab=f.querySelector('.rn-mine-tab'),list=cat.querySelector('.rn-mine-list');
+  ms=notebook();   // 頁籤列出每一份（同副本多份也各一列）；上面卡片的進度只看第一份
   if(!ms.length){if(tab){if(tab.getAttribute('aria-pressed')==='true'){var first=f.querySelector('button');first&&first.click()}tab.remove();list&&list.remove()}return}
   if(!tab){
     tab=mk('button','rn-ui-button rn-ui-secondary rn-mine-tab');tab.type='button';tab.setAttribute('aria-pressed','false');f.append(tab);
@@ -369,12 +360,12 @@ function notesPanel(){
 function startHint(){
   var eb=document.getElementById('edit-btn'),entry=document.querySelector('.rn-edit-entry'),here=location.pathname.split('/').pop(),p=P.find(function(x){return x.h===here});
   if(!eb||!entry||!p||!document.querySelector('.blanknote'))return;
-  var c=null;try{c=JSON.parse(g(p.k+'custom')||'null')}catch(e){}
+  var nk=window.RN_NK||p.k,c=null;try{c=JSON.parse(g(nk+'custom')||'null')}catch(e){}
   var used=c&&['rows','press','notes','pos','tags','party'].some(function(k){return c[k]&&Object.keys(c[k]).length})||c&&c.strat;
   // 「開始前先設定／要從哪一版開始」還沒選時，那張卡就是第一步：不再疊一行提示和「尚未編輯」說明
   var setup=document.getElementById('setup'),pending=!!(setup&&!setup.classList.contains('mini')&&setup.offsetParent);
   document.body.classList.toggle('rn-setup-pending',pending&&!used);
-  var show=!used&&!pending&&g(p.k+'tpl')!=='author'&&eb.getAttribute('aria-pressed')!=='true',hint=document.getElementById('rn-start-hint');
+  var show=!used&&!pending&&g(nk+'tpl')!=='author'&&eb.getAttribute('aria-pressed')!=='true',hint=document.getElementById('rn-start-hint');
   if(show&&!hint){hint=mk('p','rn-start-hint','還沒排減傷。先按「編輯減傷」，從第一招開始填。');hint.id='rn-start-hint';entry.after(hint)}
   if(hint)hint.hidden=!show;document.body.classList.toggle('rn-has-start-hint',show);
   if(!eb.dataset.rnHint){eb.dataset.rnHint='1';new MutationObserver(startHint).observe(eb,{attributes:true,attributeFilter:['aria-pressed']});
@@ -392,7 +383,7 @@ if(document.readyState!=='complete')addEventListener('load',all);
 EDIT_JS = r'''<script>
 (function(){
 if(typeof saveCustom!=="function"||!document.getElementById("edbar"))return;
-var KM=String(saveCustom).match(/"([a-z0-9]+-)custom"/);var PFX=KM?KM[1]:null;
+var KM=String(saveCustom).match(/"([a-z0-9]+-)custom"/);var PFX=window.RN_NK||(KM?KM[1]:null);
 var raw=saveCustom,cur=JSON.stringify(custom),stack=[],snap=null,muted=false;
 function set(c){muted=true;custom=JSON.parse(c);cur=c;raw();muted=false;try{applyAssign()}catch(e){}render();ui()}
 saveCustom=function(){var nx=JSON.stringify(custom);if(!muted&&nx!==cur){stack.push(cur);if(stack.length>80)stack.shift()}cur=nx;raw();

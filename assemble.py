@@ -412,6 +412,10 @@ for _page in Path(R).glob("*.html"):
 shutil.copy(W+'necron/necronx-redirect.html',R+'necronx.html')
 _brand_pages()
 
+# 多份筆記的儲存層：時間軸頁的筆記內容鍵改成執行時決定（RN_NK），並載入 rn-notebook.js
+import notebook
+notebook.install(R)
+
 # 全站用語統一成「時間軸筆記」（只改看得到的字，放最後）
 import terms
 terms.install(R)

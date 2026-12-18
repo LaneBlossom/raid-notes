@@ -42,3 +42,29 @@
 .rn-np-foot{flex-wrap:wrap}
 .rn-np-foot .rnb-wide{flex:1 0 100%}
 @media(pointer:coarse){.rnb-btn,.rnb-entry,.rnb-link{min-height:44px}}
+
+/* 筆記頁工具列「筆記：<名稱> ▾」（rn-notebook.js）：同一個副本的多份筆記 */
+.rnn-wrap{order:0}
+.rnn-wrap>.rnn-menu{inset-inline-start:0;inset-inline-end:auto}
+.rnn-btn b{display:inline-block;max-width:14em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.rnn-lab{font-weight:400;opacity:.8}
+.rnn-menu .rnn-head{padding:6px 12px 2px;font-size:13px;color:var(--muted,#8fa0b6)}
+.rnn-menu .rnn-sep{height:1px;margin:4px 6px;background:var(--rn-border,var(--line,#567))}
+.rnn-menu button[aria-checked=true] span{color:var(--rn-focus,#4cc3e6)}
+.rnn-missing{margin:8px 0}
+.rnn-missing p{margin:0}
+.rnb-btn.rnb-danger{border-color:#d0315a;color:color-mix(in srgb,#d0315a 70%,var(--fg,CanvasText));font-weight:700}
+.rnb-btn:disabled{opacity:.55;cursor:default}
+/* 選單放在工具列裡時，不要套到工具列按鈕的外框 */
+.rnb-wrap .rnb-menu button{border:0;background:transparent;box-shadow:none;min-height:44px}
+.rnb-wrap .rnb-menu button:hover,.rnb-wrap .rnb-menu button:focus-visible{background:var(--rn-action-tint,rgba(80,160,255,.14))}
+/* 分享連結打開的筆記頁（rn-notebook.js，S1）：最上面說明這是誰的分享、怎麼存成自己的 */
+.rnn-share{margin:10px 0 12px;padding:12px 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--rn-focus,#4cc3e6) 55%,transparent);background:color-mix(in srgb,var(--rn-focus,#4cc3e6) 10%,transparent)}
+.rnn-share h2{margin:0 0 4px;font-size:18px;line-height:1.4}
+.rnn-share p{margin:4px 0;line-height:1.6}
+.rnn-share .rnb-acts{margin-top:8px}
+.rnn-share.rnn-flash{animation:rnn-flash 1.2s ease-out}
+@keyframes rnn-flash{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--rn-focus,#4cc3e6) 70%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
+@media (prefers-reduced-motion:reduce){.rnn-share.rnn-flash{animation:none;outline:2px solid var(--rn-focus,#4cc3e6)}}
+.rnn-share .rnb-err:empty{display:none}
+.rnn-share .rnb-link{display:inline-flex;align-items:center;min-height:44px;padding-block:0}
