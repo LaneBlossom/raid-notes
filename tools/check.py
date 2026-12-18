@@ -26,7 +26,7 @@ EXCLUDED = {
 TEST_TIMEOUT = 180
 BUILD_TIMEOUT = 600
 # 組裝後一定要有的檔案；少了代表組裝流程漏步驟。
-EXPECTED = ['index.html', 'm8s.html', 'sched.html', 'pool.html', 'bis-check.html', 'bis-core.js', 'note-share.html', 'build-info.json', 'rn-config.json', 'rn-topbar.css', 'rn-theme.css', 'rn-theme-button.css']
+EXPECTED = ['index.html', 'm8s.html', 'sched.html', 'pool.html', 'bis-check.html', 'bis-core.js', 'bis-ui.js', 'bis-ui.css', 'note-share.html', 'build-info.json', 'rn-config.json', 'rn-topbar.css', 'rn-theme.css', 'rn-theme-button.css']
 
 
 def collect():
@@ -189,18 +189,26 @@ def run_d1_schema():
 
 
 def bis_core_problems(out):
-    """bis-check.html must load bis-core.js with ?v= equal to the core's VERSION (a stale cached core would mix versions)."""
-    page, core = out / 'bis-check.html', out / 'bis-core.js'
-    if not page.is_file() or not core.is_file():
+    """bis-check.html 要各載入一次 bis-core.js、bis-ui.js、bis-ui.css。
+
+    版本號由 asset_version.py 換成內容 hash（三個檔都在 ASSETS 裡），「內容改了、?v= 沒跟著變」
+    由 asset_version.problems 擋；這裡只確認頁面真的有載入、而且沒有重複載入。
+    檔案裡的 VERSION 常數照舊保留（parity 測試和頁面自己會用），但不再拿來當網址的版本號。
+    """
+    page = out / 'bis-check.html'
+    if not page.is_file():
         return []
-    version = re.search(r"const VERSION='([^']+)'", core.read_text(encoding='utf8'))
-    loads = re.findall(r'<script src="bis-core\.js\?v=([^"]+)"></script>', page.read_text(encoding='utf8'))
-    if not version:
-        return ['bis-core.js 找不到 VERSION']
-    if loads != [version.group(1)]:
-        return ['bis-check.html 載入 bis-core.js 的版本 %s 和檔案的 VERSION %s 不一致（改了 bis-core.js 要一起改兩邊）'
-                % ('、'.join(loads) or '（沒有載入）', version.group(1))]
-    return []
+    text = page.read_text(encoding='utf8')
+    probs = []
+    for name, pat in (('bis-core.js', r'<script src="bis-core\.js\?v=[0-9A-Za-z]+"></script>'),
+                      ('bis-ui.js', r'<script src="bis-ui\.js\?v=[0-9A-Za-z]+"></script>'),
+                      ('bis-ui.css', r'<link rel="stylesheet" href="bis-ui\.css\?v=[0-9A-Za-z]+">')):
+        if not (out / name).is_file():
+            probs.append('組裝輸出沒有 ' + name)
+        n = len(re.findall(pat, text))
+        if n != 1:
+            probs.append('bis-check.html 載入 %s %d 次（要剛好 1 次，而且帶 ?v=）' % (name, n))
+    return probs
 
 
 def run_build(keep):
@@ -239,7 +247,7 @@ def run_build(keep):
         for p in core_bad:
             print('  FAIL  ' + p)
         if not core_bad and (out / 'bis-core.js').is_file():
-            print('  PASS  bis-check.html 載入的 bis-core.js 版本和檔案一致')
+            print('  PASS  bis-check.html 各載入一次 bis-core.js、bis-ui.js、bis-ui.css')
         noimg = missing_image_problems(out, pages)
         if noimg:
             print('  FAIL  頁面引用的圖檔不存在：' + '、'.join(noimg[:20]) + ('…等 %d 個' % len(noimg) if len(noimg) > 20 else ''))

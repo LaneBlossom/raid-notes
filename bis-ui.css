@@ -1,0 +1,52 @@
+/* BiS 頁共用介面規格（bis-ui.js 產生的零件）。顏色吃全站主題變數，深淺色都會跟著換。
+   ── 數值狀態 ──
+   .bui-st          狀態標籤：16px 圖示＋兩個字（進本／城內）。進本用強調色，城內用灰色。
+   .bui-gcd         GCD：進本主數字（大、粗），城內在下一行（小、灰）。
+   ── 說明框（滑過；手機點一下） ──
+   .bui-tipbox      浮動框，寬 ≤ 280px，第一行粗體重點，最多 3 行短句。
+   .bui-up/.bui-down 往上綠、往下琥珀，並一定帶 ▲▼ 文字符號，不只靠顏色。
+   .bui-tip-inline  同一份內容直接顯示（展開列、手機抽屜）。
+   .bui-has-tip     有說明的數字：虛線底線，滑過或聚焦會開說明框。 */
+:root{
+ --bui-up:light-dark(#11613e,#a0f3c5);
+ --bui-down:light-dark(#7a4d00,#ffd581);
+ --bui-duty:light-dark(color-mix(in srgb,var(--accent,#0e7490) 60%,var(--fg,#000)),var(--accent,#5eead4));
+ --bui-muted:color-mix(in srgb,var(--muted,var(--fg,CanvasText)) 85%,var(--fg,CanvasText));
+ --bui-tip-bg:light-dark(#ffffff,#141d2e);
+ --bui-tip-line:light-dark(#c8d3e3,#33415a);
+}
+.bui-ic{width:16px;height:16px;flex:none;display:block}
+.bui-st{display:inline-flex;align-items:center;gap:3px;font-size:12.5px;font-weight:600;line-height:1.2;white-space:nowrap;vertical-align:middle;cursor:help}
+.bui-st-duty{color:var(--bui-duty)}
+.bui-st-town{color:var(--bui-muted);font-weight:500}
+.bui-st.bui-small{font-size:11.5px}
+.bui-st.bui-small .bui-ic{width:13px;height:13px}
+
+.bui-gcd{display:inline-flex;flex-direction:column;align-items:flex-end;gap:1px;line-height:1.2}
+.bui-gcd-main{display:inline-flex;align-items:center;gap:6px}
+.bui-gcd-v{font-size:1.15em;font-weight:700;font-variant-numeric:tabular-nums}
+.bui-gcd-town{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--bui-muted);font-variant-numeric:tabular-nums}
+.bui-gcd.bui-left{align-items:flex-start}
+
+.bui-has-tip{cursor:help}
+button.bui-has-tip{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:help}
+.bui-has-tip.bui-num{text-decoration:underline dotted color-mix(in srgb,currentColor 55%,transparent);text-underline-offset:4px}
+
+.bui-tipbox{position:fixed;z-index:1000;left:0;top:0;max-width:min(280px,calc(100vw - 16px));min-width:150px;padding:8px 12px;border-radius:10px;
+ background:var(--bui-tip-bg);color:var(--fg,CanvasText);border:1px solid var(--bui-tip-line);box-shadow:0 8px 24px rgb(0 0 0 / .28);
+ font:13px/1.55 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;pointer-events:none}
+.bui-tipbox[hidden]{display:none}
+.bui-tip-h{display:block;font-size:14px;font-weight:700;margin-bottom:3px}
+.bui-tip-l{display:block;font-variant-numeric:tabular-nums}
+.bui-tip-l b{font-weight:700}
+.bui-up{color:var(--bui-up)}
+.bui-down{color:var(--bui-down)}
+.bui-note{color:var(--bui-muted);font-size:12.5px}
+.bui-tip-inline{margin-top:6px;padding:6px 10px;border-radius:8px;border:1px solid var(--bui-tip-line);background:color-mix(in srgb,var(--bui-tip-bg) 70%,transparent);font-size:13px;line-height:1.55}
+.bui-tip-inline .bui-tip-h{font-size:13.5px}
+
+/* 取得難度標籤（bis-core routeLevelNames：已持有、容易、每週、副本、做新光武、絕本・零式）。
+   文字本身就是難度，不只靠顏色；容易的偏綠、難的偏琥珀。 */
+.bui-lvl{display:inline-block;padding:0 7px;border:1px solid var(--line,var(--bui-muted));border-radius:9px;font-size:12px;font-weight:700;line-height:1.5;white-space:nowrap}
+.bui-lvl:is([data-level="0"],[data-level="1"]){color:var(--bui-up);border-color:color-mix(in srgb,var(--bui-up) 45%,transparent)}
+.bui-lvl:is([data-level="4"],[data-level="5"]){color:var(--bui-down);border-color:color-mix(in srgb,var(--bui-down) 45%,transparent)}

@@ -39,6 +39,8 @@ function loadV1(){
  sandbox.window=sandbox;sandbox.self=sandbox;
  // v1 loads bis-core.js with a <script> tag before its own script.
  if(/<script src="bis-core\.js\?v=\d+"><\/script>/.test(html))runInNewContext(coreSrc,sandbox,{filename:'bis-core.js (loaded by v1)'});
+ // ...and the shared UI helpers (bis-ui.js) when the page loads them.
+ if(/<script src="bis-ui\.js\?v=\d+"><\/script>/.test(html))runInNewContext(readFileSync(new URL('../../bis-ui.js',import.meta.url),'utf8'),sandbox,{filename:'bis-ui.js (loaded by v1)'});
  runInNewContext(code+`
 ;// Switching duty/job redraws the whole page; the drawing is irrelevant here and costs ~0.3 s a switch.
 for(const name of ['drawTracker','drawShotFrames','drawPhotoSide','photoStep','drawBuildShelf','togglePhotoUpload','photoStatus','updateProfileJobIcon'])eval(name+'=()=>{}');

@@ -14,7 +14,10 @@ ASSETS = ('rn-usage.js', 'rn-feedback.js',
           'rn-backup.js', 'rn-backup.css', 'rn-backup-pages.js', 'rn-notebook.js',
           'rn-guides.css', 'rn-first-visit.js',
           # theme_css.py 產生、自己也算 hash；放進來是讓 check.py 連「引用忘了帶 ?v=」也擋（install 重算的值相同，不會改動）
-          'rn-theme.css', 'rn-theme-button.css')
+          'rn-theme.css', 'rn-theme-button.css',
+          # BiS 現行版（bis-check.html）載入的程式和樣式。bis-core.js、bis-ui.js 檔案裡的 VERSION 常數照舊，
+          # 但網址的 ?v= 改用內容 hash；來源頁裡手寫的 ?v=4、?v=2、?v=1 只是佔位。
+          'bis-core.js', 'bis-ui.js', 'bis-ui.css', 'bis-icon-match.js')
 # 不在這裡的：rn-timeline.css、rn-sched.css、rn-pool.css、rn-topbar.css 由各自的模組用內容 hash 產生版本號；
 # 管理後台（admin-stats.html 的 rn-stats-admin.js、rn-stats-trend.css、rn-admin-theme.css）照舊手動，不由這裡改。
 

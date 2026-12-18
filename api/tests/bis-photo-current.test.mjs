@@ -268,7 +268,7 @@ console.log('Shared-art versions: unique, several, none, confirmed-fixed, same-l
  // Only cells with a tier (my current row) are buttons; their tip is one short sentence about the next step.
  const shown=html=>(html.match(/<span aria-hidden="true">(.*?)<\/span>(?:<\/button>|<small class="stat-parts"|<span class="visually-hidden")/)||[])[1]?.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
  const parts=html=>(html.match(/<small class="stat-parts"[^>]*>(.*?)<\/small>/)||[])[1]?.replace(/<[^>]+>/g,'');
- const tip=html=>(html.match(/data-stat-tip="([^"]*)"/)||[])[1];
+ const tip=html=>{const m=(html.match(/data-stat-tip="([^"]*)"/)||[])[1];if(!m)return m;const t=JSON.parse(m.replace(/&quot;/g,'"').replace(/&amp;/g,'&'));return t.h+'：'+t.lines.map(x=>(x.dir==='up'?'▲':'▼')+x.t+' '+x.v).join('，')};
  const num=t=>Number(t.replace(/,/g,''));
  lv=80;
  const L80=env.levelData[80];
@@ -289,9 +289,9 @@ console.log('Shared-art versions: unique, several, none, confirmed-fixed, same-l
  assert.equal(shown(rates.statCellHTML('h',0)),'380 基礎');
  assert.equal(shown(rates.statCellHTML('h',0,{rate:true})),'0.0%');
  assert.equal(parts(rates.statCellHTML('h',0)),undefined);
- // Tooltip: one sentence, current value then the next step either way.
- assert.equal(tip(rates.statCellHTML('h',26,{tier:rates.statTierSteps('h',26,{l:L80})})),'直擊率 1.1%：再加 3 點到 1.2%，少 1 點掉到 1.0%。');
- assert.equal(tip(rates.statCellHTML('h',0,{tier:rates.statTierSteps('h',0,{l:L80})})),'直擊率 0.0%：再加 3 點到 0.1%。');
+ // Tooltip (shared bis-ui format): headline is the current value, then ▲ next step up and ▼ next step down.
+ assert.equal(tip(rates.statCellHTML('h',26,{tier:rates.statTierSteps('h',26,{l:L80})})),'直擊率 1.1%：▲再加 3 點 → 1.2%，▼少 1 點 → 1.0%');
+ assert.equal(tip(rates.statCellHTML('h',0,{tier:rates.statTierSteps('h',0,{l:L80})})),'直擊率 0.0%：▲再加 3 點 → 0.1%');
  assert.match(rates.statCellHTML('h',26,{tier:rates.statTierSteps('h',26,{l:L80})}),/aria-label="直擊 406，基礎 380＋裝備 26。直擊率 1.1%：/);
  // The "−n ＋n" numbers are no longer printed in the cell.
  assert.doesNotMatch(rates.statCellHTML('h',26,{tier:rates.statTierSteps('h',26,{l:L80})}),/stat-tier|＋3</);
@@ -325,7 +325,7 @@ console.log('Shared-art versions: unique, several, none, confirmed-fixed, same-l
  // Skill speed via the real GCD: 0 -> 2.50, 10 -> 2.49, 50 -> 2.48 (no haste). Base only has no "−".
  const gcdAt=v=>Math.floor(Math.floor((1000-Math.floor(130*v/L80.div))*2.5)*100/1000)/100;
  assert.deepEqual(step('s',0,{gcdAt}),[null,10]);assert.deepEqual(step('s',10,{gcdAt}),[1,40]);assert.deepEqual(step('s',49,{gcdAt}),[40,1]);
- assert.equal(rates.statTierShort(rates.statTierSteps('s',10,{l:L80,gcdAt}),L80),'GCD 2.49：再加 40 點快到 2.48，少 1 點慢到 2.50。');
+ assert.equal(rates.statTierShort(rates.statTierSteps('s',10,{l:L80,gcdAt}),L80),'進本 GCD 2.49：再加 40 點到 2.48，少 1 點到 2.50。');
  assert.equal(rates.statTierShort(rates.statTierSteps('t',0,{l:L80}),L80),'信念加成 +0.0%：再加 10 點到 +0.1%。');
  // Food (crit 10%, cap 85): below the cap each point brings food along; at the cap it is a flat +85.
  const food=v=>Math.min(85,Math.floor((v+L80.sub)*10/100));
@@ -345,9 +345,9 @@ console.log('Shared-art versions: unique, several, none, confirmed-fixed, same-l
  assert.match(src,/面板屬性<small class="stat-head-note">含等級基礎/);
  assert.match(src,/數字是角色視窗上的面板值，括號是組成：Lv\.'\+lv\+' 基礎＋裝備＋魔晶石/);
  assert.match(src,/滑過或點「我的同步後屬性」的數字，看再加幾點升一階/);
- // GCD: the chip says it is the in-duty value and shows the town (unsynced) one beside it; my raw row uses the town GCD.
- assert.match(src,/'進本後 GCD'/);
- assert.match(src,/城裡（未壓制）'\+town\.toFixed\(2\)/);
+ // GCD: the chip carries the shared 進本 tag on the main number and the 城內 tag on the town (unsynced) one; my raw row uses the town GCD.
+ assert.match(src,/BisUI\.tag\('duty'\)\+original/);
+ assert.match(src,/BisUI\.tag\('town',true\)\+' '\+town\.toFixed\(2\)/);
  assert.match(src,/row==='total-before'\?townGcd\(amount\):teaGcd\(amount\)/);
  // Town GCD: same gear speed, Lv.100 divisor instead of the duty's. TEA (Lv.80): 400 speed -> 2.40 in the duty, 2.45 in town.
  {const c=core.context({duty:'tea',job:'PLD',meal:null});assert.equal(c.teaGcd({s:400}),2.40);assert.equal(c.townGcd({s:400}),2.45);assert.equal(c.townGcd({}),2.50);
