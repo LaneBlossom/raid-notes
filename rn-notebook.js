@@ -33,6 +33,9 @@ RN.list=function(page){return RN.all().filter(function(n){return n.page===page})
 RN.meta=function(id){return readIdx().notes[id]||null};
 RN.rename=function(key,title){var id=RN.idOf(key),x=readIdx();if(!id||!x.notes[id])throw Error('找不到這份筆記。');
   x.notes[id].title=String(title).trim().slice(0,40);writeIdx(x);dispatchEvent(new Event('rn-notes-changed'));return x.notes[id].title};
+// 同步拉下來的其他份：補進索引（保留這台原本的建立時間）
+RN.put=function(id,m){if(!ID.test(id)||!m||typeof m.page!=='string')return;var x=readIdx();if(x.newer)return;var o=x.notes[id]||{created:Date.now()};
+  x.notes[id]={page:m.page,title:String(m.title||o.title||'').slice(0,40),created:o.created};writeIdx(x)};
 RN.forget=function(key){var id=RN.idOf(key);if(!id)return;var x=readIdx();if(!x.notes[id])return;delete x.notes[id];writeIdx(x)};
 // 預設名稱：「副本代號 筆記 n」，n 取同副本下一個沒用過的號碼（第一份算 1）
 RN.nextTitle=function(page,code){var used={};RN.list(page).forEach(function(n){var m=/ 筆記 (\d+)$/.exec(n.title);if(m)used[m[1]]=1});
@@ -92,7 +95,7 @@ function ui(){
     var first=+get(p.k+'mt')||0;
     menu.append(item(RN.firstTitle(),first?ago(first):'第一份',function(){if(RN.cur)location.href=urlOf()},!RN.cur));
     RN.list(p.k).forEach(function(n){var t=+get(n.key+'mt')||n.created;
-      menu.append(item(n.title||p.c+' 筆記',ago(t)+'・僅此裝置',function(){if(!RN.cur||RN.cur.id!==n.id)location.href=urlOf(n.id)},!!RN.cur&&RN.cur.id===n.id))});
+      menu.append(item(n.title||p.c+' 筆記',ago(t)+(get('rn-note-sync-owner')?'':'・僅此裝置'),function(){if(!RN.cur||RN.cur.id!==n.id)location.href=urlOf(n.id)},!!RN.cur&&RN.cur.id===n.id))});
     menu.append(mk('div','rnn-sep'));
     menu.append(item('＋ 新增一份','保留隊伍職業，減傷和筆記從空白開始',function(){make(false)}),
       item('複製這份','連同圖片複製成新的一份',function(){make(true)}),

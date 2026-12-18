@@ -5,6 +5,9 @@ import { googleRoute, googleUser, googleBearer } from './google-auth.js';
 // 綁定：env.DB（D1 資料庫）。網站：https://laneblossom.github.io/raid-notes/
 const ORIGINS = ['https://laneblossom.github.io', 'http://localhost:8765', 'http://127.0.0.1:8765'];
 const TZ_OFF = 8 * 60;              // 台灣時間（分鐘）
+// 個人筆記同步的防濫用上限（介面不顯示上限，只在真的擋下時說明）：
+// notes＝有內容的筆記份數（刪除紀錄不算）、newPerDay＝每天新增幾份、rows＝連刪除紀錄的總列數。單份大小 96 KB 在 PUT 裡檢查。
+const NOTE_LIMITS = { notes: 100, newPerDay: 20, rows: 300 };
 const STEP = 30, SPAN = 28 * 60;    // 時段：00:00～隔天 04:00，每 30 分鐘
 const DEF_COMP = ['MT', 'ST', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'];
 const RAID_NAME = {"m1s": "M1S 黑貓", "m2s": "M2S 蜂蜂小甜心", "m3s": "M3S 野蠻炸彈", "m4s": "M4S 狡雷", "m5s": "M5S 青蛙舞者", "m6s": "M6S 糖彩狂潮", "m7s": "M7S 野蠻憎惡", "m8s": "M8S 呼嘯之劍", "m9s": "M9S 致命美人", "m10s": "M10S 極限兄弟", "m11s": "M11S 霸王", "m12s": "M12S 林德布魯姆", "necronx": "EX 極永恆黑暗", "ucob": "UCOB 絕巴哈", "uwu": "UWU 絕神兵", "tea": "TEA 絕亞歷山大", "dsr": "DSR 絕龍詩", "top": "TOP 絕歐米茄", "fru": "FRU 絕伊甸", "dmu": "DMU Dancing Mad"};   // 副本 id → 顯示名稱（跟網站選單同步）
@@ -22,8 +25,8 @@ function cors(req) {
   return { 'Access-Control-Allow-Origin': ORIGINS.includes(o) ? o : ORIGINS[0], 'Access-Control-Allow-Headers': 'Authorization, Content-Type',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS', 'Access-Control-Max-Age': '86400', 'Vary': 'Origin' };
 }
-class HttpErr extends Error { constructor(s, m) { super(m); this.s = s; } }
-const bad = (s, m) => { throw new HttpErr(s, m); };
+class HttpErr extends Error { constructor(s, m, c) { super(m); this.s = s; if (c) this.c = c; } }
+const bad = (s, m, c) => { throw new HttpErr(s, m, c); };
 
 /* ---------- 時間（台灣時間的日期字串） ---------- */
 const twNow = () => new Date(now() + TZ_OFF * 60000);              // 用 UTC 欄位讀台灣時間
@@ -824,16 +827,16 @@ async function handle(req, env, ctx) {
   const u = await auth(req, env);
   // Private note rows are always scoped to the authenticated account.
   if(p==='/api/personal-notes'&&M==='GET'){
-    return {notes:(await env.DB.prepare('SELECT note_key AS key,rev,updated,payload IS NULL AS deleted FROM personal_notes WHERE uid=?').bind(u.id).all()).results};
+    return {notes:(await env.DB.prepare('SELECT note_key AS key,rev,updated,payload IS NULL AS deleted,title,page FROM personal_notes WHERE uid=?').bind(u.id).all()).results};
   }
   const notePath=p.match(/^\/api\/personal-notes\/([a-z0-9-]{2,40})$/);
   if(notePath){
     const key=notePath[1];
     if(key==='m8stour-'||!key.endsWith('-'))bad(404,'這個筆記無法同步');
     if(M==='GET'){
-      const row=await env.DB.prepare('SELECT rev,payload,updated FROM personal_notes WHERE uid=? AND note_key=?').bind(u.id,key).first();
+      const row=await env.DB.prepare('SELECT rev,payload,updated,title,page FROM personal_notes WHERE uid=? AND note_key=?').bind(u.id,key).first();
       if(!row)bad(404,'雲端還沒有這份筆記');
-      return {rev:row.rev,payload:row.payload===null?null:JSON.parse(row.payload),updated:row.updated};
+      return {rev:row.rev,payload:row.payload===null?null:JSON.parse(row.payload),updated:row.updated,title:row.title??null,page:row.page??null};
     }
     if(M==='PUT'){
       if(!body||!Number.isSafeInteger(body.base)||body.base<0||body.base>2147483646||!Object.hasOwn(body,'payload'))bad(400,'筆記版本不正確');
@@ -851,11 +854,37 @@ async function handle(req, env, ctx) {
         payload=JSON.stringify({custom:c,tpl:v.tpl});
         if(new TextEncoder().encode(payload).length>96*1024)bad(413,'這份筆記太大，請先匯出備份');
       }
+      // 多份筆記：nb<id>- 帶名稱和所屬副本頁；舊的頁面前綴筆記不帶（送了也忽略）
+      const extra=/^nb[a-z0-9]{4,16}-$/.test(key);
+      const title=extra&&typeof body.title==='string'?body.title.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,40)||null:null;
+      const page=extra&&typeof body.page==='string'?body.page:null;
+      if(page!==null&&(!/^[a-z0-9]{2,40}-$/.test(page)||page==='m8stour-'||page.startsWith('nb')))bad(400,'筆記所屬的副本不正確');
+      if(extra&&payload!==null&&body.base===0&&!page)bad(400,'筆記所屬的副本不正確');
       const at=now();
+      // 防濫用上限只在「多一份有內容的筆記」時檢查；修改既有筆記、刪除永遠放行
+      let added=false;
+      if(payload!==null){
+        const prev=body.base===0?null:await env.DB.prepare('SELECT payload IS NULL AS gone FROM personal_notes WHERE uid=? AND note_key=?').bind(u.id,key).first();
+        if(body.base===0||prev?.gone){
+          added=true;
+          const {n}=await env.DB.prepare('SELECT COUNT(*) AS n FROM personal_notes WHERE uid=? AND payload IS NOT NULL').bind(u.id).first();
+          if(n>=NOTE_LIMITS.notes)bad(409,'帳號的雲端筆記已滿（'+NOTE_LIMITS.notes+' 份），這份先存在這台裝置。刪掉不用的筆記後，會自動補上同步。','notes_quota');
+          const day=iso(twNow()),q=await env.DB.prepare('SELECT n FROM note_quota_daily WHERE uid=? AND day=?').bind(u.id,day).first();
+          if((q?.n||0)>=NOTE_LIMITS.newPerDay)bad(429,'今天新增的雲端筆記已達 '+NOTE_LIMITS.newPerDay+' 份，其餘先存在這台裝置，明天會自動補上同步。','notes_rate');
+        }
+      }else if(body.base===0){
+        const {n}=await env.DB.prepare('SELECT COUNT(*) AS n FROM personal_notes WHERE uid=?').bind(u.id).first();
+        if(n>=NOTE_LIMITS.rows)bad(409,'帳號的雲端筆記紀錄太多，請稍後再試。','notes_quota');
+      }
       const wrote=body.base===0?
-        await env.DB.prepare('INSERT OR IGNORE INTO personal_notes(uid,note_key,rev,payload,updated) SELECT ?,?,1,?,? WHERE (SELECT COUNT(*) FROM personal_notes WHERE uid=?)<80').bind(u.id,key,payload,at,u.id).run():
-        await env.DB.prepare('UPDATE personal_notes SET rev=rev+1,payload=?,updated=? WHERE uid=? AND note_key=? AND rev=?').bind(payload,at,u.id,key,body.base).run();
-      if(!wrote.meta.changes)bad(409,'這份筆記已有另一個版本，或已達同步上限');
+        await env.DB.prepare('INSERT OR IGNORE INTO personal_notes(uid,note_key,rev,payload,updated,title,page) VALUES(?,?,1,?,?,?,?)').bind(u.id,key,payload,at,title,page).run():
+        await env.DB.prepare('UPDATE personal_notes SET rev=rev+1,payload=?,updated=?,title=COALESCE(?,title),page=COALESCE(?,page) WHERE uid=? AND note_key=? AND rev=?').bind(payload,at,title,page,u.id,key,body.base).run();
+      if(!wrote.meta.changes)bad(409,'這份筆記已有另一個版本，請先重新同步');
+      if(added)await env.DB.prepare('INSERT INTO note_quota_daily(uid,day,n) VALUES(?,?,1) ON CONFLICT(uid,day) DO UPDATE SET n=n+1').bind(u.id,iso(twNow())).run();
+      // 刪除紀錄保留 180 天後清掉；每日計數只留 3 天
+      ctx?.waitUntil?.(Promise.all([
+        env.DB.prepare('DELETE FROM personal_notes WHERE uid=? AND payload IS NULL AND updated<?').bind(u.id,at-180*86400000).run(),
+        env.DB.prepare('DELETE FROM note_quota_daily WHERE uid=? AND day<?').bind(u.id,iso(new Date(twNow().getTime()-3*86400000))).run()]).catch(()=>{}));
       return {rev:body.base+1,updated:at};
     }
   }
@@ -1229,7 +1258,7 @@ export default {
     } catch (e) {
       const s = e instanceof HttpErr ? e.s : 500;
       if (s===500 && ['localhost','127.0.0.1'].includes(new URL(req.url).hostname)) console.error(e.stack);
-      return new Response(JSON.stringify({ error: s === 500 ? '伺服器出錯了' : e.message }), { status: s, headers: { ...h, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+      return new Response(JSON.stringify({ error: s === 500 ? '伺服器出錯了' : e.message, ...(s !== 500 && e.c ? { code: e.c } : {}) }), { status: s, headers: { ...h, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
     }
   }
 };
