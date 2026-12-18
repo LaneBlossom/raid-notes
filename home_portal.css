@@ -93,7 +93,7 @@
   .hero:has(.rn-home-intro){display:flex;flex-direction:column;align-items:stretch;gap:12px}
   .hero:has(.rn-home-intro)>div:first-child{display:contents}
   .hero:has(.rn-home-intro)>:first-child>:is(.tag,h1,.rn-home-intro){margin-block:0}
-  .hero:has(.rn-home-intro)>.pfw{order:1;margin-block-start:8px;min-width:0}
+  .hero:has(.rn-home-intro)>.pfw{order:1;margin-block:8px 0;min-width:0}   /* 手機不放貼圖，下方不用留貼圖的位置（A7） */
   .hero:has(.rn-home-intro)>.pfw>.stk{display:none}
   .hero:has(.rn-home-intro)>:first-child>.stats{order:2;margin-block:6px 0}
   .hero:has(.rn-home-intro)>:first-child>.rn-home-tools{order:3;margin-block:0}

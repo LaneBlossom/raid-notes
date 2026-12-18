@@ -466,6 +466,9 @@ def install(source, output):
     feedback.write_text(site_chrome(feedback.read_text(encoding='utf-8'),source,'feedback.html'),encoding='utf-8',newline='\n')
     usage=output/'usage-privacy.html'  # 使用統計說明：和回報頁一樣套全站頂欄與主題（N3）
     usage.write_text(site_chrome(usage.read_text(encoding='utf-8'),source,'usage-privacy.html'),encoding='utf-8',newline='\n')
+    guides=output/'guides.html'   # B3：功能導覽用全站頂欄、跟主題（assemble.py 先複製過來）
+    if guides.exists():
+        guides.write_text(site_chrome(guides.read_text(encoding='utf-8'),source,'guides.html'),encoding='utf-8',newline='\n')
     admin=output/'admin-stats.html'
     admin.write_text(admin_with_site_theme(admin.read_text(encoding='utf8'), source),encoding='utf8',newline='\n')
     (output/'rn-admin-theme.css').write_bytes((source/'rn-admin-theme.css').read_bytes())

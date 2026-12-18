@@ -196,7 +196,7 @@ body.rn-has-start-hint .blanknote,body.rn-setup-pending .blanknote{display:none}
 def li(prefix=''):
     p = prefix
     return (f'<li class="{p}ni" data-cat="mine"><a class="{p}nb {p}team" href="note-share.html?mine=1">'
-            f'<i class="ic ic-book"></i><span class="{p}nzh">我的筆記</span><span class="{p}nen">MINE</span></a></li>')
+            f'<i class="ic ic-book"></i><span class="{p}nzh">我的筆記</span></a></li>')
 
 
 
