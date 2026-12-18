@@ -188,7 +188,7 @@ body.mobile .bc-page{padding:12px 12px 24px}
 body.mobile .bc-page .sub{font-size:13.5px;margin-bottom:10px}
 body.mobile .cond{font-size:13px;padding:8px 10px}
 body.mobile .heads,body.mobile #bar,body.mobile #desk,body.mobile #deskSum{display:none}
-body.mobile .mtop{display:block;position:sticky;top:0;z-index:20;background:var(--bg,Canvas);margin:0 -12px;padding:6px 12px 0;border-bottom:1px solid var(--line)}
+body.mobile .mtop{display:block;position:sticky;top:var(--gn-off,0px);z-index:20;background:var(--bg,Canvas);margin:0 -12px;padding:6px 12px 0;border-bottom:1px solid var(--line)}
 body.mobile .sum{margin-bottom:6px}
 body.mobile .sum col.cd{width:112px}body.mobile .sum col.cn{width:58px}
 body.mobile .sum .stat-parts{white-space:normal;font-size:12px;line-height:1.25}
@@ -215,6 +215,11 @@ body.mobile .sum.mini .line{display:block}
 .sw button b .basetag{letter-spacing:0;margin-left:4px;font-size:12px}
 .sw button span:not(.basetag){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .swmeta{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12.5px;color:var(--muted2);padding-bottom:6px}
+/* the viewed side's actions, pinned: 左邊 換來源 這套 ⇥ 🗑 (and 已套用／已清空 with 復原) */
+.mtools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 0 6px}
+.mtools .mlab{font-size:12.5px;font-weight:800;color:var(--muted2);min-width:2.5em}
+.mtools .htools .hbtn{min-height:44px;min-width:44px}
+.mtools .cleared{flex:1 1 100%}
 .mstatus{padding:0 0 6px;line-height:1.4}
 .pips{display:flex;gap:6px;align-items:center}
 .pips i{width:22px;height:6px;border-radius:3px;background:var(--line)}
@@ -222,7 +227,7 @@ body.mobile .sum.mini .line{display:block}
 body.mobile .deckwrap{display:block}
 .deck{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;margin:8px -12px 0}
 .deck::-webkit-scrollbar{display:none}
-.pane{flex:0 0 100%;scroll-snap-align:start;padding:0 12px;min-width:0}
+.pane{position:relative;flex:0 0 100%;scroll-snap-align:start;padding:0 12px;min-width:0}  /* every .sr etc. inside a pane is positioned against it, so #deck clips it */
 .paneh{position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .paneh>button{min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:13px;flex:none}
 .paneh .who{font-size:13px;min-width:0}.paneh .who b{font-size:15px}
@@ -237,8 +242,10 @@ body.mobile .deckwrap{display:block}
 body.mobile .sheet{display:block;position:fixed;left:0;right:0;bottom:0;z-index:30;max-width:720px;margin:0 auto;background:var(--panel);border-top:2px solid var(--accent);border-radius:12px 12px 0 0;box-shadow:0 -8px 24px #0006;padding:8px 12px 12px;max-height:50vh;overflow:auto}
 body.mobile .sheet[hidden]{display:none}
 .sheet .sh{display:flex;align-items:center;gap:6px;margin-bottom:6px}
-.sheet .sh b{font-size:15px;flex:1}
-.sheet .sh button{min-height:40px;min-width:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:13px}
+.sheet .sh b{font-size:15px;flex:1;min-width:0}
+.sheet .sh b small{display:block;font-size:12.5px;font-weight:600;color:var(--muted2)}
+.sheet .sh .shx{min-height:44px;min-width:44px;padding:0 10px;font-weight:700;white-space:nowrap}
+.sheet .sh button{min-height:44px;min-width:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:13px}
 .sheet .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .sheet .two>div{border:1px solid var(--line);border-radius:8px;padding:6px;min-width:0}
 .sheet .two .on{border:2px solid var(--link)}

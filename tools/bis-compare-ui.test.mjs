@@ -7,6 +7,8 @@
 // - 套用食物 switch: off greys the food list and keeps the choice; 清空這一邊 (trash) then 復原 in the same place.
 // - 已改 N 件 is the number of slots that differ from the set as it came in: change one, copy it back, it is gone.
 // - 「食物」stays on one line and the food list and switch do not overlap (375 and 1366).
+// - Phones: the viewed side's actions are pinned (⇥ reachable and 44px however far the list scrolls, one per side); the
+//   slot sheet has a 44px 關閉, names the slot and side, fits the screen, keeps the row in sight, closes on a tap outside.
 // - The diff colours (--rn-diff-*) keep text at 4.5:1 or more; the thin lines (--rn-line-*) are 3:1 or more against
 //   their cell and their track, in light and dark and every skin.
 // - 把這套全部套到… sits in each head; panel values and 單擊傷害・GCD・出手速度 are mirrored thin lines (4-6px), the
@@ -118,7 +120,8 @@ try {
     const seen={};const note=s=>{const d=dups();if(d.length)seen[s]=d};
     const side=sd=>vis(sd==='L'?'#heads>*:first-child, #p0 .paneh':'#heads>*:last-child, #p1 .paneh').map(e=>e.innerText).join(' ');
     // A source for one side: the source buttons of an empty side, else the side's 換來源 menu, else its 這套 menu.
-    const src=async(sd,txt)=>{let b=vis('[data-src][data-sd="'+sd+'"]').find(x=>x.textContent.trim().startsWith(txt));
+    // Phones show the menus of the side being looked at only, so look at that side first.
+    const src=async(sd,txt)=>{if(document.body.classList.contains('mobile')){const p=vis('[data-side="'+(sd==='L'?0:1)+'"]')[0];if(p&&p.getAttribute('aria-pressed')!=='true'){p.click();await W(400)}}let b=vis('[data-src][data-sd="'+sd+'"]').find(x=>x.textContent.trim().startsWith(txt));
       if(!b){vis('[data-menu="'+sd+'"]')[0]?.click();await W();b=vis('.menu button').find(x=>x.textContent.trim().startsWith(txt))}
       if(!b){document.body.click();await W(100);vis('[data-setmenu="'+sd+'"]')[0]?.click();await W();b=vis('.menu button').find(x=>x.textContent.trim().startsWith(txt))}
       if(!b)throw new Error(sd+' 邊找不到「'+txt+'」');b.click();await W()};
@@ -161,7 +164,11 @@ try {
     out.clearedText=vis('.cleared').map(e=>e.innerText).join(' ');out.focusUnclear=document.activeElement?.dataset?.act==='unclear';
     vis('[data-act=unclear][data-sd=R]')[0]?.click();await W(300);out.restored=side('R')===rName;
     // 把這套全部套到…: one icon button in each head (the big buttons under the table are gone).
-    out.allBtns=vis('[data-act=allR][data-sd=L],[data-act=allL][data-sd=R]').map(b=>b.getAttribute('aria-label').replace(/（.*）/,''));
+    // Phones show only the viewed side's actions (pinned under the 左／右 switcher): look at each side in turn.
+    const lab=b=>b.getAttribute('aria-label').replace(/（.*）/,'');
+    if(out.mobile){out.allBtns=[];for(const i of [0,1]){await show(i);out.allBtns.push(...vis('[data-act=allR][data-sd=L],[data-act=allL][data-sd=R]').map(lab));
+      out['allCount'+i]=vis('[data-act=allR],[data-act=allL]').length;out['paneTools'+i]=vis('.pane .paneh .htools, .pane .paneh [data-act^=all]').length}}
+    else out.allBtns=vis('[data-act=allR][data-sd=L],[data-act=allL][data-sd=R]').map(lab);
     out.oldBig=vis('#bar [data-act=allL],#bar [data-act=allR]').length;
     // Desktop heads keep their buttons on one row; phones put 縮成一行 in the pinned summary's own title row.
     out.headRows=vis('#heads .htools').map(t=>new Set([...t.querySelectorAll(':scope>button')].map(b=>Math.round(b.getBoundingClientRect().top))).size);
@@ -208,6 +215,20 @@ try {
      const fr=fl?.getBoundingClientRect(),a=sel?.getBoundingClientRect(),b=sw?.getBoundingClientRect();
      out.foodLabel=fl?{lines:Math.round(fr.height/parseFloat(getComputedStyle(fl).lineHeight||'20')),h:Math.round(fr.height),w:Math.round(fr.width)}:null;
      out.foodOverlap=!!(a&&b&&a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom);out.foodSelW=a?Math.round(a.width):0;out.foodSwW=b?Math.round(b.width):0}
+    // Phones: scrolled far down, the viewed side's ⇥ is still on top (pinned) and 44px; the slot sheet has a 44px 關閉,
+    // says the slot and side, stays inside the screen, and a tap outside it closes it.
+    if(out.mobile){await show(0);scrollTo(0,0);await W(200);scrollBy(0,900);await W(500);
+      const b=vis('[data-act=allR][data-sd=L]')[0],r=b?.getBoundingClientRect(),t=r&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+      out.pinnedAll={found:!!b,hit:!!t&&(t===b||b.contains(t)),w:r?Math.round(r.width):0,h:r?Math.round(r.height):0,inPin:!!b?.closest('.mtop')};
+      scrollTo(0,0);await W(200);
+      const row=vis('#p0 .sb').find(x=>x.dataset.sel);const k=row.dataset.sel;row.click();await W(600);
+      const sh=document.getElementById('sheet'),x=sh.querySelector('[data-act=close]'),sr=sh.getBoundingClientRect();
+      const cur=vis('.pane .sb[aria-current=true]')[0]?.getBoundingClientRect(),pinB=document.querySelector('.mtop').getBoundingClientRect().bottom;
+      out.sheet={open:!sh.hidden,closeW:x?.offsetWidth||0,closeH:x?.offsetHeight||0,closeText:x?.textContent||'',title:sh.querySelector('.sh b')?.textContent||'',slot:k,
+        inside:sr.left>=0&&sr.right<=innerWidth+0.5,vw:innerWidth,screenW:document.documentElement.clientWidth,rowSeen:!!cur&&cur.top>=pinB-2&&cur.bottom<=sr.top+2};
+      document.querySelector('.swmeta span:not(.pips)').click();await W(400);
+      out.sheet.closedByOutside=sh.hidden&&!vis('.sb[aria-current=true]').length;
+      row.click();await W(400);document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await W(300);out.sheet.closedByEsc=sh.hidden}
     out.dups=seen;
     try{Object.defineProperty(navigator,'clipboard',{configurable:true,value:keepClip})}catch(e){}
     return out;
@@ -241,6 +262,17 @@ try {
     assert.deepEqual(r.allBtns, ['把這套全部套到右邊', '把這套全部套到左邊'], w + ': 兩邊標題的整套套用按鈕');
     if (!r.mobile) assert.ok(r.headRows.length === 2 && r.headRows.every(n => n === 1), w + ': 標題列的按鈕要在同一行：' + JSON.stringify(r.headRows));
     if (r.mobile) assert.deepEqual([r.miniInHead, r.miniInTog], [1, 0], w + ': 「縮成一行」要在摘要標題列，不和「展開暴擊…」擠在一起');
+    if (r.mobile) {
+      assert.deepEqual([r.allCount0, r.allCount1, r.paneTools0, r.paneTools1], [1, 1, 0, 0], w + ': 手機上每邊只有一個 ⇥／⇤（在固定區），分頁標題不再重複');
+      assert.ok(r.pinnedAll.found && r.pinnedAll.inPin && r.pinnedAll.hit && r.pinnedAll.w >= 44 && r.pinnedAll.h >= 44, w + ': 捲到下面時 ⇥ 要在固定區、按得到、44px：' + JSON.stringify(r.pinnedAll));
+      const sh = r.sheet;
+      assert.ok(sh.open && sh.closeW >= 44 && sh.closeH >= 44 && /關閉/.test(sh.closeText), w + ': 格子詳細要有 44px 的「關閉」：' + JSON.stringify(sh));
+      assert.ok(sh.title.includes(sh.slot) && /在看[左右]邊/.test(sh.title), w + ': 面板標題要寫是哪一格、在看哪一邊：' + sh.title);
+      assert.ok(sh.inside && sh.vw === 375 && sh.screenW === 375, w + ': 面板不能超出畫面、也不能把頁面撐寬：' + JSON.stringify(sh));
+      assert.ok(sh.rowSeen, w + ': 打開的那一格要看得到（在固定區和面板之間）');
+      assert.ok(sh.closedByOutside, w + ': 點面板外面要關掉');
+      assert.ok(sh.closedByEsc, w + ': 按 Esc 也要關掉');
+    }
     assert.equal(r.oldBig, 0, w + ': 表格下方不該再有整套套用的大按鈕');
     assert.ok(r.mbars >= 10, w + ': 面板值要有左右兩邊的細線（' + r.mbars + '）');
     assert.ok(r.lineH >= 4 && r.lineH <= 6, w + ': 細線高度要在 4～6px，現在是 ' + r.lineH);
@@ -268,7 +300,7 @@ try {
     assert.ok(r.layoutW <= w && r.docW <= w, w + ': 頁面比螢幕寬（innerWidth ' + r.layoutW + '、內容 ' + r.docW + '）');
   }
   assert.deepEqual(pageErrors, [], '頁面錯誤：' + pageErrors.join(' / '));
-  console.log('bis-compare-ui: ok (375 and 1366: paste, 目標 GCD, picker, relic, food switch, clear/復原, copy-all in heads, 已改 N 件 against the set as it came in, 食物 on one line, mirrored thin lines, diff and line contrast, no duplicate ids)');
+  console.log('bis-compare-ui: ok (375 and 1366: paste, 目標 GCD, picker, relic, food switch, clear/復原, copy-all in heads, 已改 N 件 against the set as it came in, 食物 on one line, pinned side actions and the slot sheet on phones, mirrored thin lines, diff and line contrast, no duplicate ids)');
 } catch (e) {
   console.error(e?.stack || e);
   process.exitCode = 1;
