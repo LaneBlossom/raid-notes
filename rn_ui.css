@@ -186,7 +186,7 @@ body :is(.sc,.pl) :is(#firstRun,.rn-next) .rn-next-steps>li>button{min-height:va
     四種佈景×深淺色實測對比寫在共用筆記 ui-quality-spec/README.md「膠囊與實心按鈕對比」。 */
  --rn-solid-bg:color-mix(in srgb,var(--rn-focus) 50%,var(--rn-text));
  --rn-solid-bg-hover:color-mix(in srgb,var(--rn-focus) 36%,var(--rn-text));
- --rn-solid-fg:var(--rn-surface);
+ --rn-solid-fg:var(--bg,var(--rn-surface)); /* 用頁面底色：卡片底（--panel）在首頁是半透明，拿來當字色會透出去 */
 }
 html[data-theme="dark"]{--rn-danger:var(--bad,#ff8fa3)}
 @media(prefers-color-scheme:dark){html:not([data-theme]){--rn-danger:var(--bad,#ff8fa3)}}
