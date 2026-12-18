@@ -1,7 +1,7 @@
 # 2026-12-20 發布計畫：上巴哈前第二批
 
 > **草稿，還沒上線；已收成可發布的狀態**。整合分支 `work/integration-launch2-20261220`，從第一批整合分支頂端 fc8dff4 開出，只在本機做。**第一批已上線**：main d4a1af1（build-src fc8dff4）。**第三批（後端：監控 A1–A7、Google 方案 B 頁面）也已上線**：main **9092aa8**（build-src 6de06d2，Worker a96681d6，D1 到 019）。這條分支已合入 build-src 頂端 6de06d2（5c299d7）。發布要站主核准。
-> **程式 HEAD：d6044e9**（2026-12-18 收尾：合入 BiS v1 c9b1e36、v2 947e61a，再合 build-src 6de06d2，最後合 v2 b584e02（「已改 N 件」算實際差異、375 寬「食物」標籤一行）。之前的最後一輪：合入 ui-quality c3bfad8、launch-polish-notes b345e93、bis-v2-data f44892c、bis-v1-ocr-text ff4edec，再加整合時修的水晶首頁數字列；之後再加固定團分組名改「中重量級」、ui-quality efe1ecf、外部攻略連結改用對方頁面標題、launch-polish-notes 531fba5 編輯工具列 A 版與 Ctrl＋Y 重做）。之後的 commit 只改這份計畫。push 時以分支最新的 commit 為準，組裝結果和 d6044e9 相同。
+> **程式 HEAD：d6db0f1**（2026-12-18 收尾：合入 BiS v1 c9b1e36、v2 947e61a，再合 build-src 6de06d2，最後合 v2 b584e02（「已改 N 件」算實際差異、375 寬「食物」標籤一行），再合 v2 ee1b4af（375 寬頁面不再被撐寬、⇥ 等動作固定在切換鈕下方、底部面板加關閉鈕與點外面關閉）。之前的最後一輪：合入 ui-quality c3bfad8、launch-polish-notes b345e93、bis-v2-data f44892c、bis-v1-ocr-text ff4edec，再加整合時修的水晶首頁數字列；之後再加固定團分組名改「中重量級」、ui-quality efe1ecf、外部攻略連結改用對方頁面標題、launch-polish-notes 531fba5 編輯工具列 A 版與 Ctrl＋Y 重做）。之後的 commit 只改這份計畫。push 時以分支最新的 commit 為準，組裝結果和 d6db0f1 相同。
 > **第一批的已知問題，這批修好**：第一批（含 v2 的 b2db8ee）已上線，v2 比較頁在手機寬「貼配裝碼」現在仍會失敗，要等這批上線才修好。見「第一批已知問題」。
 > **只有網站**：沒有 D1 遷移，Worker 不用部署。和 build-src 6de06d2 比，`api/` 只多 4 個測試檔（`api/tests/bis-v2-picks-relic.test.mjs`、`bis-v2-text.test.mjs`、`bis-compare-photo.test.mjs`、`fixtures/bis-v1-golden.json`），Worker 程式、`schema.sql`、`migrations/`、`wrangler.toml` 都和已上線的相同；`rn-stats-admin.js` 也相同。組裝結果不含 `api/`。
 > **接下來**：全部合入、驗過（見「追加驗證（HEAD 5c299d7，收尾）」），可以請 arch 準備第二批發布。分組名「中重量級」（站主 12/18 暫定）固定團和 BiS 兩邊都已改；編輯工具列 A 版、BiS 長條樣式（細線，站主選定）都已合入。
@@ -34,6 +34,7 @@
 | 22 | `work/bis-v2-ui-preview-20261220`（947e61a，已含 c9b1e36 和 bis-v2-data） | **配裝比較／配裝健檢 v2 收尾**：頁名改「配裝比較」「配裝健檢」（在「BiS 配裝」下）；每邊頭列「換來源 ▾」「這套 ▾」選單、⇥／⇤ 整套套到另一邊、垃圾桶清空（可復原）；食物開關；比較摘要四欄；逐格對照（WinMerge 式）；面板值和前三列用左右對稱的細線（站主選定），細線刻度寫在表頭；手機版摘要固定在上方、兩邊左右滑動切換，食物選單不超出列寬。 |
 | 23 | build-src 6de06d2（第三批已上線） | 監控 A1–A7、Google 登入方案 B 的頁面（密鑰還沒設，`/api/google/config` 回 `enabled:false` 時不顯示）、隱私說明文字。這批網站端只是帶著它，不改它。 |
 | 24 | `work/bis-v2-ui-preview-20261220`（b584e02） | **配裝比較兩個小修**：頭列「已改 N 件」改成算和原配裝實際不同的格數（換一件再用 ⇥ 套回後就不再顯示）；375 寬「食物」標籤維持一行。改 `bis-compare.html`、`bis-compare.js`，`tools/bis-compare-ui.test.mjs` 加測試。 |
+| 25 | `work/bis-v2-375-polish-20261220`（ee1b4af） | **配裝比較 375 寬三個修正**：頁面不再被撐到約 586px（`.pane` 成為定位框）；正在看的那一邊的「換來源／這套／⇥⇤／清空」移到「左／右」切換鈕下方的固定區，捲到多下面都按得到（頭列只留名稱和來源），固定區在網站導覽列出現時排在它下面；格子詳細的底部面板加 44px「關閉 ✕」、標題寫格子和「在看左邊／右邊」、點面板外面會關（同 Esc），打開的那一格會捲到看得到的位置。改 `bis-compare.html`、`bis-compare.js`，`tools/bis-compare-ui.test.mjs` 加測試。 |
 | — | 整合時處理的 | 見下一節的衝突處理。`home_portal.css` 的規則**保留**（統籌已決定，見「已決定」）。 |
 
 ## 合併與衝突
@@ -67,6 +68,7 @@
 | 23 BiS v2 947e61a | 沒有衝突（0193791）。 |
 | 24 build-src 6de06d2 | 1 個檔衝突（5c299d7）：`userchip.py` 未登入選單的第二顆按鈕。保留整合分支 B2 的共用按鈕樣式（`rn-ui-button rn-ui-secondary`），文字用第三批的「換裝置登入」（登入方式已不只同步碼）。第三批對 `userchip.py` 的其他改動（Google 登入時不顯示同步碼、不能複製）自動合入。`sched_google.js`、`usage-privacy.html`、`google-privacy.html`、`rn-usage.js`、`admin-stats.html` 整合分支沒改過，和 6de06d2 完全相同；`rn-feedback.js`、`sched/sched.html` 兩邊都有改，自動合併沒有衝突（`node --check rn-feedback.js` 通過）。 |
 | 25 BiS v2 b584e02 | 沒有衝突（d6044e9）。 |
+| 26 BiS v2 ee1b4af | 沒有衝突（d6db0f1）。 |
 
 ## 發布前已驗（本機，2026-12-18，整合分支 d3ae326）
 
@@ -196,7 +198,19 @@
   - 主控台兩種寬度都沒有錯誤。
   - 截圖：共用筆記 `shots/release2-b584e02/`（`1366-edited-1`、`1366-after-copy-no-edited`、`375-edited-1`、`375-after-copy-no-edited`、`375-food-label-one-line`、`375-food-label-zoom`）。
 - 沒重跑：對 main 9092aa8 的乾跑（b584e02 只改 `bis-compare.html`、`bis-compare.js`，兩個都已在 72 個修改檔裡；資料檔沒動，`bis-data.2bb8023cf4ed.json` 不變）；淺色主題下這兩項。
-- 375 寬順手看到：⇥ 所在的頭列捲到「比較摘要・固定在上方」底下時會被蓋住，要往上捲一點才按得到；格子詳細是底部面板，會蓋住頭列，按 Esc 關掉。都是現有設計，沒有改。
+- 375 寬順手看到：⇥ 所在的頭列捲到「比較摘要・固定在上方」底下時會被蓋住，要往上捲一點才按得到；格子詳細是底部面板，會蓋住頭列，按 Esc 關掉。ee1b4af 已修，見下一節。
+
+### 追加驗證（2026-12-18，HEAD d6db0f1，合入 ee1b4af）
+
+- **`python tools/check.py`**（d6db0f1，低優先權）：全過，D1 一致、36 項測試（`bis-compare-ui.test.mjs` 含 ee1b4af 新加的測試）、組裝一次；排除 1 項同上。
+- 本機網站（`tools/build_site.py` 組出，build-src@d6db0f1）、內建瀏覽器，`bis-compare.html` 左右都放「BiS 推薦配裝」，實際點擊操作：
+  - **375 深色**（手機模擬含觸控）：頁寬全程 375（打開底部面板時也是）。右邊武器格打開底部面板，標題「武器・左右對照・在看右邊」，「關閉 ✕」44px；按「換上」→「已改 1 件」、「1／12 件不同」→ 按「關閉 ✕」面板關掉。捲到頁面最下面（946／998）切到左邊，⇥ 在固定區、44px、沒被蓋住，按下 →「0／12 件不同」、「已改」消失。再打開手鐲格，點面板外面（上方摘要區）→ 面板關掉。
+  - **375 淺色**：同樣流程改在左邊換武器、按「關閉 ✕」，捲到最底（998／998）切到右邊按 ⇤ →「0／12 件不同」、「已改」消失；打開手鐲格點外面關掉。頁寬 375。
+  - **1366 深色抽看**：動作仍在兩邊頭列（每邊一組 ⇥／⇤），排版和之前一樣；右邊換武器 →「已改 1 件」、「1 格不同」→ 左邊 ⇥ →「0 格不同」、「已改」消失。
+  - 主控台三種情況都沒有錯誤。
+  - 截圖：共用筆記 `shots/release2-ee1b4af/`（`375-dark-sheet-close-button`、`375-dark-scrolled-bottom-copy-button`、`375-light-sheet-close-button`、`375-light-scrolled-bottom-copy-button`、`1366-dark-edited-1`、`1366-dark-after-copy`）。
+- 沒重跑：對 main 9092aa8 的乾跑（ee1b4af 只改 `bis-compare.html`、`bis-compare.js` 和測試，資料檔沒動）；1366 淺色；Esc 關面板（UI 測試有涵蓋，這次沒手點）。
+- 順手看到、沒有改：375 寬展開「暴擊、直擊與面板值」後，固定的摘要比畫面還高，要先收起才看得到下面的切換鈕和動作列。
 
 ## bis-data 資料檔保留
 
