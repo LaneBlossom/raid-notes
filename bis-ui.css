@@ -19,7 +19,7 @@
 .bui-st{display:inline-flex;align-items:center;gap:3px;font-size:12.5px;font-weight:600;line-height:1.2;white-space:nowrap;vertical-align:middle;cursor:help}
 .bui-st-duty{color:var(--bui-duty)}
 .bui-st-town{color:var(--bui-muted);font-weight:500}
-.bui-st.bui-small{font-size:11.5px}
+.bui-st.bui-small{font-size:12px}
 .bui-st.bui-small .bui-ic{width:13px;height:13px}
 
 .bui-gcd{display:inline-flex;flex-direction:column;align-items:flex-end;gap:1px;line-height:1.2}

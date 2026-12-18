@@ -54,14 +54,14 @@ export function build(html) {
 // 需要的 v1 全域值由 host 提供（見 bis-compare-photo.js）。
 (function(root){
 'use strict';
-const VERSION='1';
+const VERSION='2';
 function createShotEngine(host){
 const {document,gearJob,C,gearKind,slotOrder,gearGroups,meldData,iconIdsFor,localIcons,actualPieceFilter,uniqueRingConflict,
  itemLevelSlotWeight,profileBucket,urlArgs,showMarkers,photoStep,drawShotFrames,drawPhotoSide,refineShotFrames}=host;
 const window=host.window||root;
 ${parts.join('\n')}
 return {shotState,sampleIcon,compareShot,loadShotTemplates,sampledOptions,layoutCells,recognizeCells,detectPortrait,gearCrop,
- findGearWindow,findSmallWindow,shotLevelWindow,shotLevelOK,shotIconOrder,shotCandidateGroups,rankShotPicks,shotPairedShield,
+ findGearWindow,findSmallWindow,shotSlotCeiling,shotLevelWindow,shotLevelOK,shotIconOrder,shotCandidateGroups,rankShotPicks,shotPairedShield,
  shotAutoCheck,readShotLevel,readShotJob,pendingShotFrames,nextShotFrame,choosePhotoDraft,draftPhotoGear,draftRingConflict,SHOT_SCORE_AUTO};
 }
 root.RNShotEngine={create:createShotEngine,VERSION};

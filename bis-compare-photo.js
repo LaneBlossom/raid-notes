@@ -6,7 +6,7 @@
 // #photoMount; this file writes a side only through BisCompareHost.put / setPiece, so 復原 and saving work as for any source.
 (function(root){
 'use strict';
-const VERSION='3';
+const VERSION='4';
 const doc=root.document;
 if(!doc)return;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -128,7 +128,11 @@ function slotPanel(){
  if(f.clipped)h+='<p class="bcp-note">這格沒有拍完整。可以換圖，或在下面搜尋。</p>';
  else{
   const gate=eng.shotAutoCheck(f),w=eng.shotLevelWindow(f);
-  const range=w&&w.steps===1?(w.lo===w.hi?'此部位推算 i'+w.lo:'此部位推算 i'+w.lo+'–'+w.hi):w&&w.lo>=700?'整裝至少 i'+w.lo:'';
+  // w.lo is this slot's floor when every other unchecked slot is at its highest level, so it is not the set's level:
+  // say whose floor it is and which average it comes from. At the slot's ceiling every remaining slot must be maxed,
+  // which usually means a slot already checked holds the wrong piece.
+  const avg=eng.shotState.level,tight=w&&w.steps>1&&w.lo>=eng.shotSlotCeiling(k);
+  const range=w&&w.steps===1?(w.lo===w.hi?'此部位推算 i'+w.lo:'此部位推算 i'+w.lo+'–'+w.hi):w&&w.lo>=700?'這格至少 i'+w.lo+' 才湊得到截圖平均 i'+avg+(tight?'；已核對的格子可能有選錯':''):'';
   h+='<p class="bcp-note">'+esc(f.duplicateRing&&gate.kind!=='duplicate'?'兩格辨識到同一枚唯一戒指，請核對':REASON[gate.kind]||'')+(range?'<b>'+range+'</b>':'')+'</p>';
   const shield=eng.shotPairedShield(f);
   if(shield&&eng.shotLevelOK(shield,w)&&shield.id!==cur?.id)h+='<div class="bcp-pair"><small>已確認的武器有這件同系列盾牌，請對照截圖：</small>'+pick(shield,null,k)+'</div>';

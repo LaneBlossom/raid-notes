@@ -5,7 +5,7 @@
 // Saves use the rn.biscmp.* prefix; build codes stay format v:1, the same as bis-check.html (which is not changed).
 (function(root){
 'use strict';
-const VERSION='10';
+const VERSION='11';
 
 // ---------------------------------------------------------------- model (no DOM)
 function createModel(core,data){
@@ -231,7 +231,11 @@ const $=id=>doc.getElementById(id);
 const UI=root.BisUI;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const store={get(k){try{return JSON.parse(localStorage.getItem('rn.biscmp.'+k)||'null')}catch{return null}},set(k,v){try{localStorage.setItem('rn.biscmp.'+k,JSON.stringify(v));return true}catch{return false}}};
-const JOBS=Object.keys(core.profiles),DUTY_KEYS=Object.keys(core.duties);
+// The job menu follows the game's order (tanks, healers, melee, ranged, casters), as bis-check.html's menu does;
+// a job the data has but this list lacks goes last rather than missing.
+const JOB_ORDER=['PLD','WAR','DRK','GNB','WHM','SCH','AST','SGE','MNK','DRG','NIN','SAM','RPR','VPR','BRD','MCH','DNC','BLM','SMN','RDM','PCT'];
+const jobRank=j=>{const i=JOB_ORDER.indexOf(j);return i<0?JOB_ORDER.length:i};
+const JOBS=Object.keys(core.profiles).sort((a,b)=>jobRank(a)-jobRank(b)),DUTY_KEYS=Object.keys(core.duties);
 const last=store.get('last')||{};
 // ?duty=&job= (the 試用 link on bis-check.html carries the duty and job open there) wins over the last one used here.
 const askQ=new URLSearchParams(root.location?.search||''),askD=askQ.get('duty'),askJ=askQ.get('job');
@@ -801,6 +805,9 @@ async function copyCode(sd){
  try{await navigator.clipboard.writeText(code);status='已複製'+SIDE_NAME[sd]+'邊的配裝碼。'}catch{status='這個瀏覽器不能自動複製，請手動複製：'+code}
  draw();
 }
+// Long searches run in 40 ms slices. The next slice is queued with a MessageChannel message, not setTimeout(…,0):
+// a hidden tab delays chained timers to about one per second, which made a 1 s route take 7–12 s there.
+const nextTask=(()=>{let c=null;const q=[];return f=>{if(typeof MessageChannel!=='function')return setTimeout(f,0);if(!c){c=new MessageChannel();c.port1.onmessage=()=>q.shift()?.()}q.push(f);c.port2.postMessage(0)}})();
 let genRun=0;
 function generate(sd,t){
  const o=other(sd),from=S[o];if(!from)return;
@@ -810,7 +817,7 @@ function generate(sd,t){
   if(run!==genRun)return;
   const t0=performance.now();let r;
   try{do{r=gen.next()}while(!r.done&&performance.now()-t0<40)}catch{goal={t,msg:'配裝時出錯了，請重新整理再試。',busy:false,closest:null};draw();return}
-  if(!r.done){setTimeout(step,0);return}
+  if(!r.done){nextTask(step);return}
   const main=r.value?.main;
   if(!main||main.error){goal={t,msg:main?.error||'這個目標配不出來。',busy:false,closest:null};draw();return}
   // main.fastest/slowest are bounds that count every relic at its limit; the search may not build them, so they are not shown.
@@ -818,7 +825,7 @@ function generate(sd,t){
   if(!main.steps.length){goal={t,msg:SIDE_NAME[o]+'邊已經是 GCD '+t+'，不用換。',busy:false,closest:null};draw();return}
   putGenerated(sd,main,t);
  };
- setTimeout(step,0);
+ nextTask(step);
 }
 function putGenerated(sd,route,t){
  const o=other(sd);
