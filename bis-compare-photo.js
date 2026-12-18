@@ -6,7 +6,7 @@
 // #photoMount; this file writes a side only through BisCompareHost.put / setPiece, so 復原 and saving work as for any source.
 (function(root){
 'use strict';
-const VERSION='5';
+const VERSION='6';
 const doc=root.document;
 if(!doc)return;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -283,7 +283,7 @@ host.mount.addEventListener('bis-compare:context',e=>{
  st=null;if(dlg?.open)dlg.close();
  if(again){st=fresh();st.sd=again.sd;ensure();render();dlg.showModal();load(again.file,true)}
 });
-host.enablePhoto('上傳截圖');
+host.enablePhoto('截圖辨識');
 
 const CSS=`
 .bcp{width:min(1000px,96vw);max-height:92vh;padding:0;border:1px solid var(--line,#8886);border-radius:12px;background:var(--panel,Canvas);color:var(--fg,CanvasText);

@@ -4,6 +4,8 @@
 // - No id is on the page twice, in the states that draw a panel in both layouts: paste box, gear list (推薦／全部),
 //   weapon detail with the 光武配點 editor, and the 目標 GCD box of an empty side.
 // - 目標 GCD: the value in the box on screen is the one used.
+// - 套用食物 switch: off greys the food list and keeps the choice; 清空這一邊 (trash) then 復原 in the same place.
+// - The diff colours (--rn-diff-bg / --rn-diff-strong) keep text at 4.5:1 or more in light and dark.
 // Headless Chrome or Edge (CHROME_PATH to choose); only this local server is reachable. Data: the same packed file
 // assemble.py writes (bis-data.<hash>.json), built here from bis-check.html's blocks.
 import { createServer } from 'node:http';
@@ -110,16 +112,17 @@ try {
     const dups=()=>{const m={};for(const e of document.querySelectorAll('[id]'))m[e.id]=(m[e.id]||0)+1;return Object.keys(m).filter(k=>m[k]>1)};
     const seen={};const note=s=>{const d=dups();if(d.length)seen[s]=d};
     const side=sd=>vis(sd==='L'?'#heads>*:first-child, #p0 .paneh':'#heads>*:last-child, #p1 .paneh').map(e=>e.innerText).join(' ');
-    // A source for one side: the source buttons of an empty side, else the side's 換來源 menu.
+    // A source for one side: the source buttons of an empty side, else the side's 換來源 menu, else its 這套 menu.
     const src=async(sd,txt)=>{let b=vis('[data-src][data-sd="'+sd+'"]').find(x=>x.textContent.trim().startsWith(txt));
       if(!b){vis('[data-menu="'+sd+'"]')[0]?.click();await W();b=vis('.menu button').find(x=>x.textContent.trim().startsWith(txt))}
+      if(!b){document.body.click();await W(100);vis('[data-setmenu="'+sd+'"]')[0]?.click();await W();b=vis('.menu button').find(x=>x.textContent.trim().startsWith(txt))}
       if(!b)throw new Error(sd+' 邊找不到「'+txt+'」');b.click();await W()};
     const show=async i=>{const s=vis('[data-side="'+i+'"]')[0];if(s){s.click();await W(400)}};
     const out={mobile:document.body.classList.contains('mobile')};
     // Left: a built-in set; copy its build code.
-    await src('L','內建配裝');vis('.panelbox .plist button')[0].click();await W(400);
+    await src('L','BiS 推薦配裝');vis('.panelbox .plist button')[0].click();await W(400);
     let code='';const keepClip=navigator.clipboard;try{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{code=t}}})}catch(e){}
-    await src('L','複製這套的配裝碼');
+    await src('L','複製配裝碼');
     out.code=code.slice(0,7);
     // Right is empty: its 目標 GCD box is drawn in both layouts.
     await show(1);note('goal');
@@ -145,9 +148,22 @@ try {
     vis('[data-act=pasteGo]')[0].click();await W(500);
     out.pasteMsg=(vis('.panelbox .msg')[0]||{}).textContent||'';
     out.right=side('R');
+    // 套用食物: off keeps the chosen food but greys the list; on again.
+    const fs=()=>vis('[data-act=food]')[0];out.foodOn0=fs()?.getAttribute('aria-checked');fs()?.click();await W();
+    out.foodOff=fs()?.getAttribute('aria-checked');out.foodSelDisabled=!!vis('.food select')[0]?.disabled;fs()?.click();await W();out.foodOn1=fs()?.getAttribute('aria-checked');
+    // 清空這一邊 → 已清空右邊 … 復原 in the head → the set is back.
+    const rName=side('R');vis('[data-act=clear][data-sd=R]')[0]?.click();await W(300);
+    out.clearedText=vis('.cleared').map(e=>e.innerText).join(' ');out.focusUnclear=document.activeElement?.dataset?.act==='unclear';
+    vis('[data-act=unclear][data-sd=R]')[0]?.click();await W(300);out.restored=side('R')===rName;
+    // Diff colours: text on --rn-diff-bg and --rn-diff-strong in both themes.
+    const lum=c=>{const m=c.match(/[\\d.]+/g).map(Number),v=c.startsWith('color(')?m.slice(0,3).map(x=>x*255):m.slice(0,3);return v.map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4}).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0)};
+    const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+    const keepTheme=document.documentElement.dataset.theme;out.contrast={};
+    const keepCs=document.documentElement.style.colorScheme;for(const th of ['light','dark']){document.documentElement.dataset.theme=th;document.documentElement.style.colorScheme=th;for(const v of ['--rn-diff-bg','--rn-diff-strong']){const e=document.createElement('span');e.style.cssText='background:var('+v+');color:var(--text)';e.textContent='x';(document.querySelector('#bisCompare')||document.body).appendChild(e);const cs=getComputedStyle(e);out.contrast[th+v]=+ratio(cs.color,cs.backgroundColor).toFixed(2);e.remove()}}
+    document.documentElement.style.colorScheme=keepCs;if(keepTheme)document.documentElement.dataset.theme=keepTheme;else delete document.documentElement.dataset.theme;
     // Both sides set (materia dots in both phone panes): nothing may widen the page past the screen.
     const onlyBox=vis('input[type=checkbox][data-act=only]')[0];if(onlyBox?.checked){onlyBox.click();await W(400)}
-    await W(300);out.layoutW=innerWidth;out.screenW=document.documentElement.clientWidth;out.docW=document.documentElement.scrollWidth;out.dotsSr=document.querySelectorAll('.dots .sr').length;
+    await W(300);out.layoutW=innerWidth;out.screenW=document.documentElement.clientWidth;out.docW=document.documentElement.scrollWidth;out.dotsSr=document.querySelectorAll('.dots .sr, .mcs .mc').length;
     out.dups=seen;
     try{Object.defineProperty(navigator,'clipboard',{configurable:true,value:keepClip})}catch(e){}
     return out;
@@ -164,7 +180,7 @@ try {
     await evaluate('localStorage.clear();sessionStorage.clear();true');
     await send('Page.reload', { ignoreCache: true });
     let ready = false;
-    for (let i = 0; i < 300 && !ready; i++) { await sleep(100); try { ready = await evaluate('!!window.BisCompareHost&&!document.getElementById("bisLoad")&&!!document.querySelector("#heads [data-menu]")'); } catch {} }
+    for (let i = 0; i < 300 && !ready; i++) { await sleep(100); try { ready = await evaluate('!!window.BisCompareHost&&!document.getElementById("bisLoad")&&!!document.querySelector("[data-src][data-sd]")'); } catch {} }
     assert.ok(ready, w + ': 頁面沒有載入');
     const r = await evaluate(SCRIPT);
     results[w] = r;
@@ -174,14 +190,19 @@ try {
     assert.match(r.right, /配裝碼/, w + ': 右邊要是用配裝碼帶入的那套');
     assert.ok(r.goalBox && r.goalGot, w + ': 目標 GCD 要用畫面上那一格選的 ' + r.goalWant);
     assert.ok(r.relic > 0, w + ': 武器詳情要有光武配點');
+    assert.deepEqual([r.foodOn0, r.foodOff, r.foodSelDisabled, r.foodOn1], ['true', 'false', true, 'true'], w + ': 套用食物開關');
+    assert.match(r.clearedText, /已清空右邊/, w + ': 清空後原地顯示「已清空右邊　復原」');
+    assert.ok(r.focusUnclear, w + ': 清空後焦點要在「復原」');
+    assert.ok(r.restored, w + ': 按「復原」要放回原本那套');
+    for (const [k, v] of Object.entries(r.contrast)) assert.ok(v >= 4.5, w + ': 差異底色 ' + k + ' 上的文字對比只有 ' + v);
     assert.equal(r.pickQ, 1, w + ': 「全部」要有一個看得到的搜尋框');
     assert.ok(r.focusOnScreen, w + ': 焦點要在看得到的元件上');
     assert.deepEqual(r.dups, {}, w + ': 有重複的 id：' + JSON.stringify(r.dups));
-    assert.ok(r.dotsSr > 0, w + ': 要有魔晶石圓點（測得到它的螢幕閱讀器文字）');
+    assert.ok(r.dotsSr > 0, w + ': 要看得到魔晶石（圓點的讀屏文字，或比較時的文字標籤）');
     assert.ok(r.layoutW <= w && r.docW <= w, w + ': 頁面比螢幕寬（innerWidth ' + r.layoutW + '、內容 ' + r.docW + '）');
   }
   assert.deepEqual(pageErrors, [], '頁面錯誤：' + pageErrors.join(' / '));
-  console.log('bis-compare-ui: ok (375 and 1366: paste, 目標 GCD, picker, relic, no duplicate ids)');
+  console.log('bis-compare-ui: ok (375 and 1366: paste, 目標 GCD, picker, relic, food switch, clear/復原, diff contrast, no duplicate ids)');
 } catch (e) {
   console.error(e?.stack || e);
   process.exitCode = 1;

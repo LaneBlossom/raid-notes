@@ -56,3 +56,29 @@ button.bui-has-tip{font:inherit;color:inherit;background:none;border:0;padding:0
 .bui-trial-tag{display:inline-block;padding:0 7px;border:1px solid var(--line,var(--bui-muted));border-radius:9px;font-size:12px;font-weight:700;line-height:1.6;color:var(--muted2,var(--bui-muted))}
 .bui-trial a{display:inline-flex;align-items:center;min-height:32px}
 .bui-trial-entry{margin:6px 0 0}
+
+/* ── 比較差異底色（WinMerge 式）──
+   --rn-diff-bg     不同的列：整列淡琥珀（深色主題是暗琥珀）
+   --rn-diff-strong 列內真正不同的那一格：再加深一級
+   用 light-dark()，跟著站台依主題設定的 color-scheme 走（和 --fg 同一個開關）；文字照用 --fg；淺色、深色和三種佈景下對比都在 4.5 以上（tools/bis-compare-ui.test.mjs 有算）。
+   之後其他比較頁也用這兩個變數；要搬進 rn_ui.css 時名稱不變。 */
+:root{--rn-diff-bg:light-dark(#fff3cf,#3a2c08);--rn-diff-strong:light-dark(#ffdf85,#6a4a06);--rn-diff-edge:light-dark(#a86500,#ffc552)}
+
+/* 套用食物開關（bis-ui.js foodSwitch）：軌道＋圓點，旁邊的字寫「開／關」，點擊區 44px */
+.bui-switch{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 10px 0 6px;border:1px solid transparent;border-radius:22px;background:none;color:inherit;font:inherit;font-size:13.5px;cursor:pointer}
+.bui-switch:hover{border-color:var(--line,var(--bui-muted))}
+.bui-switch-track{position:relative;width:38px;height:22px;flex:none;border-radius:11px;background:color-mix(in srgb,var(--bui-muted) 45%,transparent);border:1px solid var(--bui-muted)}
+.bui-switch-knob{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--fg,CanvasText);transition:left .15s}
+.bui-switch[aria-checked=true] .bui-switch-track{background:var(--bui-duty);border-color:var(--bui-duty)}
+.bui-switch[aria-checked=true] .bui-switch-knob{left:18px;background:var(--bg,Canvas)}
+.bui-switch-t b{margin-left:4px;font-weight:700}
+.bui-switch[aria-checked=false] .bui-switch-t b{color:var(--bui-muted)}
+@media(prefers-reduced-motion:reduce){.bui-switch-knob{transition:none}}
+
+/* 差異條（bis-ui.js diffBar）：每一列同一種條、同一個刻度 */
+.bui-dv{position:relative;display:block;height:6px;width:100%;max-width:120px;margin:3px auto 0;background:color-mix(in srgb,var(--line,var(--bui-muted)) 55%,transparent);border-radius:3px}
+.bui-dv::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--fg,CanvasText);opacity:.7;border-radius:1px}
+.bui-dv i{position:absolute;top:0;bottom:0;border-radius:3px}
+.bui-dv i.pos{left:50%;background:var(--bui-up)}.bui-dv i.neg{right:50%;background:var(--bui-down)}
+.bui-dv em{position:absolute;top:-5px;font-style:normal;font-size:12px;font-weight:700;line-height:16px}
+.bui-dv em.pos{left:100%;margin-left:3px;color:var(--bui-up)}.bui-dv em.neg{right:100%;margin-right:3px;color:var(--bui-down)}

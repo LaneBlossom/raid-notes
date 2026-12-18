@@ -2,7 +2,7 @@
 // 樣式在 bis-ui.css。bis-compare.html、bis-set.html 都載入這一份；之後 bis-check.html 也改用這一份。
 (function(root){
 'use strict';
-const VERSION='4';
+const VERSION='5';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 
 // ---- 兩種數值狀態：進本（副本同步後，主要）和城內（沒同步的角色面板，次要）。圖示一律配兩個字的標籤。
@@ -35,6 +35,21 @@ function gcd(main,town,opts={}){
  const f=x=>x==null?'—':Number(x).toFixed(2);
  return '<span class="bui-gcd'+(opts.compact?' bui-compact':'')+(opts.left?' bui-left':'')+'"><span class="bui-gcd-main">'+tag('duty')+'<b class="bui-gcd-v">'+f(main)+'</b></span>'+
   (town!=null?'<span class="bui-gcd-town">'+tag('town',true)+'<span>'+f(town)+'</span></span>':'')+'</span>';
+}
+// 套用食物開關：按鈕本身是 switch，文字寫「開／關」（不只靠顏色），整顆至少 44px 高，空白鍵與 Enter 都能切換。
+// data-act="food"；頁面自己處理點擊。name 是目前選的食物（含加哪兩個屬性），只放在讀屏文字裡。
+function foodSwitch(on,name){
+ return '<button type="button" class="bui-switch" role="switch" aria-checked="'+!!on+'" data-act="food" aria-label="套用食物'+(name?'：'+esc(name):'')+'">'+
+  '<span class="bui-switch-track" aria-hidden="true"><span class="bui-switch-knob"></span></span><span class="bui-switch-t">套用食物<b>'+(on?'開':'關')+'</b></span></button>';
+}
+// 清空這一邊：小垃圾桶圖示（SVG）。
+const TRASH='<svg class="bui-ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 4.2h11M6.2 4.2V2.6h3.6v1.6M4 4.2l.7 9.2h6.6l.7-9.2M6.7 6.6v4.6M9.3 6.6v4.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// 差異條：中線是目標，往右（綠）比目標好，往左（琥珀）比目標差。r 是相對差距（%，好為正）；刻度 scale（%）超出時
+// 條畫滿並加「>scale%」。所有列都用同一個刻度，差 0.1% 的列畫出來就很短，不會看起來很誇張。
+function diffBar(r,scale,label){
+ const z=!Number((r||0).toFixed(2)),m=Math.min(Math.abs(r),scale),w=(m/scale*50).toFixed(1),over=Math.abs(r)>scale;
+ const txt=z?label+'和目標一樣':label+(r>0?'比目標好 ':'比目標差 ')+Math.abs(r).toFixed(2)+'%';
+ return '<span class="bui-dv" role="img" aria-label="'+esc(txt)+'（刻度 ±'+scale+'%）"><i class="'+(r>0?'pos':'neg')+'" style="width:'+(z?0:w)+'%"></i>'+(over?'<em class="'+(r>0?'pos':'neg')+'">&gt;'+scale+'%</em>':'')+'</span>';
 }
 // 一個帶說明框的數字或文字。as='button' 可以用鍵盤聚焦（焦點時也會開）。
 function withTip(inner,tip,{as='span',cls='',attrs=''}={}){
@@ -90,5 +105,5 @@ if(doc){
  root.addEventListener?.('scroll',()=>{if(host)place()},{passive:true,capture:true});
  root.addEventListener?.('resize',()=>{if(host)place()});
 }
-root.BisUI={VERSION,ICON,STATE,tag,gcd,tipHTML,withTip,inline,refresh,close,isOpen:()=>!!host};
+root.BisUI={VERSION,ICON,STATE,TRASH,foodSwitch,diffBar,tag,gcd,tipHTML,withTip,inline,refresh,close,isOpen:()=>!!host};
 })(typeof window!=='undefined'?window:globalThis);

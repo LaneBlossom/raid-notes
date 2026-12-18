@@ -2,7 +2,7 @@
 // 計算全用 bis-compare.js 的 BisCompareModel，數字和比較器一致；配裝碼維持 v:1，這頁不寫任何存檔。
 (function(root){
 'use strict';
-const VERSION='6';
+const VERSION='7';
 const doc=root.document,$=id=>doc.getElementById(id);
 if(!doc||!$('bisSet'))return;
 // Data: the shared file bis-data-load.js read (window.RNBisData), else a <script type="application/json"> block of that id.
@@ -13,13 +13,16 @@ const UI=root.BisUI,core=root.BisCore.create(data),M=root.BisCompareModel.create
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const num=x=>core.fmt(x),g2=x=>x==null?'—':x.toFixed(2);
 // The comparator's food choice for this duty + job ('' default, 'none', or a food id). Read only: this page saves nothing.
-const comparatorMeal=(d,j)=>{try{return JSON.parse(localStorage.getItem('rn.biscmp.meal.'+d+'.'+j)||'null')||''}catch{return ''}};
+const cmpGet=k=>{try{return JSON.parse(localStorage.getItem('rn.biscmp.'+k)||'null')}catch{return null}};
+const comparatorMeal=(d,j)=>cmpGet('meal.'+d+'.'+j)||'';
+// 「剛剛在配裝健檢看的」: the set on this page, offered at the top of 換來源 in 配裝比較 for a day, until it is brought in.
+function markSeen(b){try{localStorage.setItem('rn.biscmp.seen',JSON.stringify({build:b,at:Date.now(),used:false}))}catch{}}
 
 let set=null;          // {build, pieces, code}
 let problem='',pasteRaw='',foodOn=true,foodPick='',status='';
 
 function sourceLabel(b){
- if(/^preset:/.test(b.g||''))return '內建配裝';
+ if(/^preset:/.test(b.g||''))return 'BiS 推薦配裝';
  return '分享的配裝碼';
 }
 function load(raw,fromPaste){
@@ -31,7 +34,8 @@ function load(raw,fromPaste){
  if(!d){problem='這段配裝碼裡有這一頁不認得的裝備或魔晶石。';set=null;return}
  const code=core.buildCode(b);
  set={build:b,pieces:d.pieces,code};problem='';pasteRaw='';
- const pick=comparatorMeal(b.d,b.j);foodOn=pick!=='none';foodPick=pick==='none'?'':pick;
+ markSeen(b);
+ const pick=comparatorMeal(b.d,b.j);foodOn=pick!=='none'&&cmpGet('foodOff.'+b.d+'.'+b.j)!==true;foodPick=pick==='none'?'':String(pick);
  // A pasted code becomes the page address, so reloading or copying the address keeps this set.
  if(fromPaste)root.history?.replaceState?.(null,'','#rn-bis='+code);
 }
@@ -61,18 +65,17 @@ function parts(q){
 }
 function statsCard(c,m){
  const {def,list}=M.mealOptions(set.build.d,set.build.j),mo=meal();
- const opts=(def?'<option value=""'+(foodPick===''?' selected':'')+'>'+esc(def.name)+'（預設）</option>':'')+
-  list.map(x=>'<option value="'+x.id+'"'+(String(foodPick)===String(x.id)?' selected':'')+'>'+esc(x.name)+'</option>').join('');
+ const opts=(def?'<option value=""'+(foodPick===''?' selected':'')+'>'+esc(M.foodName(def))+'（預設）</option>':'')+
+  list.map(x=>'<option value="'+x.id+'"'+(String(foodPick)===String(x.id)?' selected':'')+'>'+esc(M.foodName(x))+'</option>').join('');
  // The number carries the tooltip: rate or bonus now, points to the next step up and down; synced-off materia as a note.
  const rows=M.statKeys(c).map(k=>{const q=m.parts[k],t=M.tierTip(c,k,m.after,mo);
   const tip=t?{h:t.h,lines:[...t.lines,...(q.meldOff?[{dir:'note',t:'魔晶石同步後不算（原 +'+num(q.meldOff)+'）'}]:[])].slice(0,3)}:q.meldOff?{h:M.statName(c,k)+' '+num(q.panel),lines:[{dir:'note',t:'魔晶石同步後不算（原 +'+num(q.meldOff)+'）'}]}:null;
   return '<tr><th scope="row">'+esc(M.statName(c,k))+'</th><td class="v">'+UI.withTip(num(q.panel),tip,{as:'button',cls:'bui-num',attrs:'aria-label="'+esc(M.statName(c,k)+' '+q.panel+(t?'，'+t.h:''))+'"'})+'</td><td class="p">'+parts(q)+'</td></tr>'}).join('');
  return '<section class="card stats" aria-labelledby="hStats"><h2 id="hStats">總屬性</h2>'+
   '<div class="gcd"><span class="lb">GCD</span>'+UI.gcd(m.gcd,m.town,{left:true})+'</div>'+
-  '<div class="food"><label><input type="checkbox" id="foodOn"'+(foodOn?' checked':'')+(opts?'':' disabled')+'> 加上食物</label>'+
-   (opts?'<select id="foodPick" aria-label="哪一餐"'+(foodOn?'':' disabled')+'>'+opts+'</select>':'<span class="muted">這個副本沒有可選的食物</span>')+'</div>'+
+  '<div class="food'+(foodOn?'':' off')+'">'+(opts?'<select id="foodPick" aria-label="食物"'+(foodOn?'':' disabled')+'>'+opts+'</select>'+UI.foodSwitch(foodOn):'<span class="muted">這個副本沒有可選的食物</span>')+'</div>'+
   '<table class="st">'+rows+'</table>'+
-  '<p class="note">括號：基礎＋裝備＋<span class="mi">魔晶石</span>＋<span class="fi">食物</span>'+(mo?'':'（不加食物）')+'</p></section>';
+  '<p class="note">括號：基礎＋裝備＋<span class="mi">魔晶石</span>＋<span class="fi">食物</span>'+(mo?'':'（沒有套用食物）')+'</p></section>';
 }
 
 function draw(){
@@ -131,9 +134,9 @@ doc.addEventListener('click',e=>{
  const a=t.closest('[data-act]')?.dataset.act;
  if(a==='go'){pasteRaw=$('pasteBox')?.value||'';load(pasteRaw,true);draw();if(set)doc.querySelector('[data-put]')?.focus();return}
  if(a==='link'&&set){copyLink();return}
+ if(a==='food'&&set){foodOn=!foodOn;draw();doc.querySelector('[data-act=food]')?.focus();return}
 });
 doc.addEventListener('change',e=>{
- if(e.target.id==='foodOn'){foodOn=e.target.checked;draw();return}
  if(e.target.id==='foodPick'){foodPick=e.target.value;draw();return}
 });
 doc.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&e.target.id==='pasteBox'){e.preventDefault();doc.querySelector('[data-act=go]')?.click()}});
