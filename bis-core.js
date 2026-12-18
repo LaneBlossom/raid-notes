@@ -8,7 +8,7 @@
 // bis-check.html loads it (tools/check.py fails while they differ), so no browser keeps a stale copy.
 (function(root){
 'use strict';
-const VERSION='5';
+const VERSION='6';
 
 function create(data){
  if(!data||!Array.isArray(data.catalog)||!data.dutyConfig||!data.meldData||!data.stones)throw new Error('BisCore.create: catalog, dutyConfig, meldData and stones are required');

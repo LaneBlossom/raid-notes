@@ -56,3 +56,28 @@ button.bui-has-tip{font:inherit;color:inherit;background:none;border:0;padding:0
 .bui-trial-tag{display:inline-block;padding:0 7px;border:1px solid var(--line,var(--bui-muted));border-radius:9px;font-size:12px;font-weight:700;line-height:1.6;color:var(--muted2,var(--bui-muted))}
 .bui-trial a{display:inline-flex;align-items:center;min-height:32px}
 .bui-trial-entry{margin:6px 0 0}
+
+/* ── 比較差異底色（WinMerge 式）──
+   --rn-diff-bg     不同的列：整列淡琥珀（深色主題是暗琥珀）
+   --rn-diff-strong 列內真正不同的那一格：再加深一級
+   用 light-dark()，跟著站台依主題設定的 color-scheme 走（和 --fg 同一個開關）；文字照用 --fg；淺色、深色和三種佈景下對比都在 4.5 以上（tools/bis-compare-ui.test.mjs 有算）。
+   之後其他比較頁也用這兩個變數；要搬進 rn_ui.css 時名稱不變。 */
+:root{--rn-diff-bg:light-dark(#fff3cf,#3a2c08);--rn-diff-strong:light-dark(#ffdf85,#6a4a06);--rn-diff-edge:light-dark(#a86500,#ffc552)}
+
+/* 套用食物開關（bis-ui.js foodSwitch）：軌道＋圓點，旁邊的字寫「開／關」，點擊區 44px */
+.bui-switch{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 10px 0 6px;border:1px solid transparent;border-radius:22px;background:none;color:inherit;font:inherit;font-size:13.5px;cursor:pointer}
+.bui-switch:hover{border-color:var(--line,var(--bui-muted))}
+.bui-switch-track{position:relative;width:38px;height:22px;flex:none;border-radius:11px;background:color-mix(in srgb,var(--bui-muted) 45%,transparent);border:1px solid var(--bui-muted)}
+.bui-switch-knob{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--fg,CanvasText);transition:left .15s}
+.bui-switch[aria-checked=true] .bui-switch-track{background:var(--bui-duty);border-color:var(--bui-duty)}
+.bui-switch[aria-checked=true] .bui-switch-knob{left:18px;background:var(--bg,Canvas)}
+.bui-switch-t b{margin-left:4px;font-weight:700}
+.bui-switch[aria-checked=false] .bui-switch-t b{color:var(--bui-muted)}
+@media(prefers-reduced-motion:reduce){.bui-switch-knob{transition:none}}
+
+/* ── 鏡像細線（bis-compare 的面板值和前三項）──
+   --rn-line-under 我比目標差：琥珀；--rn-line-ok 我達到或更好：青綠；--rn-line-target 目標：中性灰；--rn-line-track 底線。
+   細線是圖形，對所在底色至少 3:1；淺色、深色和三種佈景都量過（tools/bis-compare-ui.test.mjs 有算）。
+   不用紅綠配。跟著 color-scheme 走，和 --rn-diff-* 一樣。 */
+:root{--rn-line-under:light-dark(#a06800,#f0b440);--rn-line-ok:light-dark(#13846f,#45cdb3);--rn-line-target:light-dark(#6c7889,#8d9aac);--rn-line-track:light-dark(#e6ebf1,#262f3b)}
+.bui-flipwrap .bui-ic{transform:scaleX(-1)}

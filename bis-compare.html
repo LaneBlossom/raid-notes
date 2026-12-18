@@ -1,5 +1,5 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BiS 配裝比較（試用版）｜Raid Notes</title><meta name="robots" content="noindex">
-<link rel="stylesheet" href="bis-ui.css?v=4">
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>配裝比較（試用版）｜BiS 配裝｜Raid Notes</title><meta name="robots" content="noindex">
+<link rel="stylesheet" href="bis-ui.css?v=6">
 <style>
 /* BiS 配裝比較 v2。顏色吃全站主題（theme_head 的 --bg/--panel/--fg/--line/--chip/--accent），深淺色都會跟著換。 */
 :root{color-scheme:light dark}
@@ -48,7 +48,7 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 /* 數值表 */
 .sum{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-bottom:12px;overflow:hidden}
 .sum table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
-.sum col.cd{width:210px}
+.sum col.cd{width:200px}.sum col.cn{width:118px}
 .sum th,.sum td{padding:5px 10px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;text-align:left}
 .sum tbody tr:first-child th,.sum tbody tr:first-child td{border-top:0}
 .sum thead th{color:var(--muted2);font-size:12.5px;font-weight:600;border-top:0}
@@ -67,12 +67,6 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .sum td.isbase{color:var(--muted2)}.sum .key td.isbase{font-weight:600}
 .sum .line{display:none;padding:8px 10px;font-size:13.5px}
 .sum.ext-off .ext{display:none}
-.dv{position:relative;display:block;height:8px;width:100%;max-width:150px;margin:4px auto 2px;background:color-mix(in srgb,var(--line) 55%,transparent);border-radius:4px}
-.dv::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--text);opacity:.7;border-radius:1px}
-.dv i{position:absolute;top:0;bottom:0;border-radius:4px}
-.dv i.pos{left:50%;background:var(--ok-text)}.dv i.neg{right:50%;background:var(--down-text)}
-.dv em{position:absolute;top:-4px;font-style:normal;font-size:12px;font-weight:700;line-height:16px}
-.dv em.pos{left:100%;margin-left:3px;color:var(--ok-text)}.dv em.neg{right:100%;margin-right:3px;color:var(--down-text)}
 .stv{display:inline-flex;align-items:baseline;gap:4px;min-height:32px;padding:2px 6px;border:1px solid transparent;border-radius:6px;background:none;color:inherit;font:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .stv:hover,.stv[aria-expanded=true]{border-color:var(--line);background:var(--panel2)}
 .sum .stat-parts{display:block;font-size:12px;font-weight:500;color:var(--muted2);white-space:nowrap;line-height:1.2}
@@ -80,8 +74,6 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .sum .bui-gcd{font-size:inherit}
 .cond .cap .bui-st{font-size:13px}
 .sum small.stat-base-tag{display:inline-block;font-size:12px;margin-left:4px}
-.ratetg{display:inline-flex;align-items:center;gap:3px;min-height:30px;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer}
-.ratetg[aria-pressed=true]{border-color:var(--link);color:var(--link)}
 .rsign{display:inline-grid;place-items:center;width:1.25em;height:1.25em;border-radius:50%;border:1px solid currentColor;font-size:12px;font-weight:800;line-height:1}
 .lbn{display:block;font-size:12px;font-weight:400;color:var(--muted2)}
 .sum tr.keynote td{font-size:12px;color:var(--muted2);text-align:center;padding:6px 12px}
@@ -126,8 +118,6 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .rows{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
 .r,.r1{padding:6px 8px;border-top:1px solid var(--line);cursor:pointer}
 .r:first-child,.r1:first-child{border-top:0}
-.r.same .it{opacity:.6}
-.r.diff{background:color-mix(in srgb,var(--accent) 6%,transparent)}
 .r[aria-current=true],.r1[aria-current=true]{box-shadow:inset 3px 0 0 var(--accent),inset -3px 0 0 var(--accent)}
 .r1h{display:grid;grid-template-columns:64px 1fr;align-items:center;gap:6px}
 .slot{font-size:12.5px;color:var(--muted2)}.slot b{color:var(--text);font-size:14px}
@@ -200,7 +190,7 @@ body.mobile .cond{font-size:13px;padding:8px 10px}
 body.mobile .heads,body.mobile #bar,body.mobile #desk,body.mobile #deskSum{display:none}
 body.mobile .mtop{display:block;position:sticky;top:0;z-index:20;background:var(--bg,Canvas);margin:0 -12px;padding:6px 12px 0;border-bottom:1px solid var(--line)}
 body.mobile .sum{margin-bottom:6px}
-body.mobile .sum col.cd{width:156px}
+body.mobile .sum col.cd{width:112px}body.mobile .sum col.cn{width:58px}
 body.mobile .sum .stat-parts{white-space:normal;font-size:12px;line-height:1.25}
 body.mobile .sum .bui-compact .bui-st{font-size:12px;gap:2px}
 body.mobile .sum .bui-compact .bui-ic{width:13px;height:13px}
@@ -208,7 +198,6 @@ body.mobile .sum .bui-compact .bui-gcd-town{font-size:12px;gap:2px}
 body.mobile .sum .bui-compact .bui-gcd-main{gap:3px}
 body.mobile .sum .dd .lb{display:inline;font-size:12px;margin-right:4px}
 body.mobile .sum .key .dd{font-size:13.5px}
-body.mobile .dv{margin:2px auto 1px;height:6px;max-width:120px}
 body.mobile .sum .dd{line-height:1.25}
 body.mobile .sum .tog{padding-top:1px;padding-bottom:1px}
 body.mobile .sum thead th{padding-top:4px;padding-bottom:2px;font-size:12px;line-height:1.2}
@@ -242,7 +231,6 @@ body.mobile .deckwrap{display:block}
 .sb:first-child{border-top:0}
 .sb .slot{font-size:13px;font-weight:700;color:var(--text)}
 .sb .slot .tag{display:block;margin:2px 0 0;width:max-content}
-.sb.same .it{opacity:.6}
 .sb[aria-current=true]{background:var(--panel2);box-shadow:inset 3px 0 0 var(--accent)}
 .sb .it{padding:2px}
 .sb .ef{display:block;font-size:12px;white-space:nowrap;color:var(--muted2);padding-left:40px}
@@ -265,6 +253,134 @@ body.mobile .sheet[hidden]{display:none}
 .sheet .ms select{max-width:100%}
 body.mobile .srcs{grid-template-columns:1fr 1fr}
 body.mobile .bc-page.sheet-open{padding-bottom:52vh}
+/* ===== 2026-12 預覽：標題列兩個選單＋清空、食物開關、四欄數值表、WinMerge 式逐格比較 ===== */
+.ch .hname{min-width:0;flex:1 1 12em}
+.ch .nm{overflow-wrap:anywhere}
+.htools{display:inline-flex;align-items:center;gap:6px;flex:none;position:relative}
+.hbtn{min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:13px;white-space:nowrap}
+.hbtn.trash{display:inline-grid;place-items:center;width:40px;padding:0;background:none;border-color:transparent;color:var(--muted2)}
+.hbtn.trash:hover,.hbtn.trash:focus-visible{color:var(--text);border-color:var(--line);background:var(--panel2)}
+@media(pointer:coarse){.hbtn{min-height:44px}.hbtn.trash{width:44px}}
+.htools .menu{right:0;top:calc(100% + 4px)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+.menu{min-width:230px;max-width:min(320px,calc(100vw - 24px))}
+.menu button{padding:6px 10px;line-height:1.35}
+.cleared{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:13px;color:var(--muted2);margin-top:2px}
+.food{display:inline-flex;align-items:center;flex-wrap:wrap;gap:2px 6px}
+.food.off select{opacity:.55}
+.cond .food label{gap:6px}
+.cond select{max-width:100%}
+/* the food list keeps to the row: a long dish name shrinks the select instead of widening the phone page */
+.food{max-width:100%;min-width:0}
+.cond .food label{display:inline-flex;align-items:center;max-width:100%;min-width:0}
+.cond .food select{min-width:0;flex:1 1 auto;text-overflow:ellipsis}
+/* 數值表：項目｜左｜差距｜右 */
+.sum th.nm{text-align:left;color:var(--text);font-weight:600;font-size:13.5px;padding-left:12px}
+.sum thead th.nm{color:var(--muted2);font-size:12.5px}
+.sum th,.sum td{padding:3px 10px;line-height:1.3;vertical-align:middle}
+.sum .key th.nm{font-weight:700;font-size:14px}
+.sum .dd{font-size:13.5px}
+.sum .sv{display:inline-flex;align-items:baseline;gap:4px;flex-wrap:wrap}
+.sum td.l .sv{justify-content:flex-end}
+.sum small.rate{display:block;font-size:12px;color:var(--muted2);font-weight:400;line-height:1.25}
+.sum .stat-parts{display:inline;font-size:12px}
+.sum tr.sub th{text-align:left;font-size:12.5px;font-weight:700;color:var(--muted2);padding:6px 12px 2px;background:var(--panel2)}
+.sum tr.sub .scale{font-weight:400;margin-left:8px}
+.sum tr.sub .ptg{float:right;display:inline-flex;align-items:center;gap:4px;font-weight:500;min-height:28px;cursor:pointer}
+.stv{min-height:28px;padding:0 4px}
+.sum .tog{justify-content:center;align-items:center;padding:6px 10px}
+.sum .tog .exttog{min-height:44px;padding:0 18px;gap:8px;display:inline-flex;align-items:center;font-size:14px}
+.sum .tog .exttog .chev{font-size:13px}
+.sum .tog .lnk.sm{min-height:36px}
+/* 比較區（兩邊標題、數值表、工具列、逐格比較）同一個最大寬度並置中，1366 寬時數字不會離項目名太遠 */
+body:not(.mobile) :is(#heads,#deskSum,#bar,#desk){max-width:1180px;margin-left:auto;margin-right:auto}
+/* 逐格比較 */
+.rows.cmp .grid4{grid-template-columns:minmax(0,1fr) 250px minmax(0,1fr);gap:10px}
+.heads.grid4{grid-template-columns:minmax(0,1fr) 112px minmax(0,1fr)}
+.rsum{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13.5px;background:var(--panel2)}
+.rsum .rnote{font-size:12.5px;margin-left:auto}
+.r{padding:4px 10px}
+.r.diff{background:var(--rn-diff-bg);box-shadow:inset 4px 0 0 var(--rn-diff-edge)}
+.r.diff[aria-current=true]{box-shadow:inset 4px 0 0 var(--rn-diff-edge),inset -3px 0 0 var(--accent)}
+.it.mir{flex-direction:row-reverse;text-align:right}
+.it.mir .tx{display:flex;flex-direction:column;align-items:flex-end}
+.it .n{max-width:100%}
+.hit{background:var(--rn-diff-strong);color:var(--text);border-radius:3px;padding:0 3px;box-shadow:0 0 0 1px var(--rn-diff-edge)}
+.it .n.hit{display:inline-block}
+.dtag{display:inline-block;margin-left:6px;padding:0 6px;font-size:12px;font-weight:700;line-height:1.5;border-radius:4px;border:1px solid var(--rn-diff-edge);color:var(--text);background:var(--rn-diff-strong)}
+.mcs{display:inline-flex;gap:3px;vertical-align:1px;flex-wrap:wrap}
+.mc{display:inline-block;font-size:12px;line-height:1.4;padding:0 4px;border-radius:3px;border:1px solid var(--line);color:var(--text)}
+.mc.hit{border-color:var(--rn-diff-edge);font-weight:700}
+.mcs.off .mc{text-decoration:line-through}
+.mid{gap:1px}
+.mid .slot{display:flex;align-items:center;justify-content:center;font-size:12.5px}
+.mid .eff{display:flex;align-items:center;justify-content:center;gap:4px;white-space:normal;font-size:12.5px}
+.mid .efft{min-width:0;white-space:nowrap;font-size:12px}
+.mid .mdiff{font-size:12px;text-align:center;line-height:1.3}
+.ib{display:inline-grid;place-items:center;width:28px;height:28px;flex:none;border-radius:6px;border:1px solid var(--line);background:var(--panel);font-size:14px;cursor:pointer;position:relative}
+.ib::before{content:"";position:absolute;inset:-8px}  /* 44px hit area around the 28px button */
+.ib:hover{border-color:var(--link)}
+.ib0{width:28px;flex:none}
+/* 手機清單 */
+.sb .slot .dtag{display:block;margin:2px 0 0;width:max-content}
+.sb.diff{background:var(--rn-diff-bg);box-shadow:inset 4px 0 0 var(--rn-diff-edge)}
+.sb .oth{display:block;font-size:12.5px;padding-left:40px;line-height:1.35}
+.sb .ef{white-space:normal}
+.paneh{align-items:flex-start;flex-wrap:wrap}
+.paneh .who{flex:1 1 10em}
+.paneh .pnm{display:block;font-size:15px;overflow-wrap:anywhere}
+.pane .rsum{border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0}
+.pane .rsum+.list{border-radius:0 0 10px 10px}
+.pane .rsum .rnote{margin-left:0}
+/* BiS 推薦配裝清單 */
+.plist button.preset small{line-height:1.35}
+.plist .pmeta{color:var(--text)!important;font-size:12.5px!important}
+.emptycol>p.small{margin:0 0 4px}
+/* 鏡像細線（面板值和單擊傷害・GCD・出手速度）：數字下方一條 5px 細線，左邊從中線往左長、右邊往右長；
+   淡色底線標出全長。顏色：--rn-line-under 比目標差、--rn-line-ok 達到或更好、--rn-line-target 目標（bis-ui.css）。 */
+.sum tr.st td.l,.sum tr.st td.r{padding-top:3px;padding-bottom:3px}
+.mbar{position:relative;display:flex;flex-wrap:wrap;align-items:center;min-height:30px;width:100%;padding-bottom:9px}
+.mbar.L{justify-content:flex-end}
+.mbar::before{content:"";position:absolute;left:0;right:0;bottom:1px;height:5px;border-radius:3px;background:var(--rn-line-track)}
+.mbar>i{position:absolute;bottom:1px;height:5px;border-radius:3px;min-width:3px}
+.mbar.L>i{right:0}.mbar.R>i{left:0}
+.mbar>i.under{background:var(--rn-line-under)}.mbar>i.ok{background:var(--rn-line-ok)}.mbar>i.tgt{background:var(--rn-line-target)}
+.mbar .sv{position:relative;padding:0 6px}
+.mbar .stv{color:var(--text);font-weight:700}
+/* 前三項：刻度放大（目標在一半），超出刻度時線畫滿或畫空，加箭頭 */
+.mbar.kb{min-height:34px}
+.mbar .kover{position:absolute;bottom:-3px;font-size:10px;line-height:1;color:var(--text)}
+.mbar.L .kover.out{left:-2px}.mbar.R .kover.out{right:-2px}
+.mbar.L .kover.in{right:-2px}.mbar.R .kover.in{left:-2px}
+.sum tr.keyscale th{padding-top:4px;white-space:normal}
+body.mobile .mbar.kb .sv{padding:0 2px}
+body.mobile .sum tr.keyscale .scale{display:block;margin-left:0}
+.sum tr.st td.l .stat-parts{display:block;text-align:right}
+.sum tr.st td.r .stat-parts{display:block}
+.sum tr.st small.rate{margin-top:1px}
+/* 標題列的「把這套全部套到…」 */
+.hbtn.allto{display:inline-grid;place-items:center;width:40px;padding:0}
+.hbtn.allto:disabled{opacity:.45;cursor:default}
+@media(pointer:coarse){.hbtn.allto{width:44px}}
+/* 左右互換：兩個標題中間、置中、明顯 */
+.swapc .lnk[data-act=swap]{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-weight:700;text-decoration:none;white-space:nowrap}
+.swapc .lnk[data-act=swap]:hover{border-color:var(--link)}
+/* 標題列維持一行：左邊名稱和來源（名稱過長用 … 並有 title），右邊四顆按鈕不換行；1200 以下桌機寬度，換來源／這套只剩圖示 */
+body:not(.mobile) .ch{flex-wrap:nowrap;align-items:flex-start}
+body:not(.mobile) .ch .htools{flex:none;flex-wrap:nowrap}
+.ch .nl{display:flex;align-items:baseline;gap:6px;min-width:0}
+.ch .nl .side{flex:none}.ch .nl .basetag{flex:none}
+body:not(.mobile) .ch .nl .nm{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+.hbtn .hic{display:none}
+@media (max-width:1199px){body:not(.mobile) .ch .hbtn .bl{display:none}body:not(.mobile) .ch .hbtn .hic{display:inline-block;vertical-align:-3px}body:not(.mobile) .ch .hbtn[data-menu],body:not(.mobile) .ch .hbtn[data-setmenu]{padding:0 8px}}
+/* 手機：固定在上方的比較摘要有自己的標題列，「縮成一行」放在這裡，和「展開暴擊…」分開 */
+.sumhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 6px 0 10px;min-height:30px;border-bottom:1px solid var(--line);font-size:12.5px;font-weight:700}
+.sumhead small{display:inline;font-weight:400;color:var(--muted2)}
+.sumhead>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ch .src .basetag{margin-right:6px}
+.sumhead .lnk.sm{min-height:26px;padding:0 8px;white-space:nowrap;position:relative}
+.sumhead .lnk.sm::before{content:"";position:absolute;inset:-9px -4px}  /* 44px hit area */
+body.mobile .sum.mini .tog{display:none}
 /* Shared data file (bis-data-load.js): 讀取中 and 讀取失敗＋重試, in the page until the data is here. */
 .bis-load{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:15px;line-height:1.5}
 #bisCompare .cond:empty{display:none}  /* before the data is here */
@@ -278,7 +394,7 @@ body.mobile .bc-page.sheet-open{padding-bottom:52vh}
 <main id="bisCompare">
  <div class="bc-page" id="bcPage">
   <p class="bui-trial"><span class="bui-trial-tag">試用版</span><a href="bis-check.html">回現行版</a></p>
-  <h1>BiS 配裝比較</h1>
+  <h1>配裝比較</h1>
   <p class="sub">兩套並排比，右邊是目標。</p>
   <p class="bis-load" id="bisLoad" role="status" data-state="loading"><span class="bis-load-spin" aria-hidden="true"></span>讀取裝備資料中…</p>
   <p class="sr" id="cmpLive" aria-live="polite"></p>
@@ -295,11 +411,11 @@ body.mobile .bc-page.sheet-open{padding-bottom:52vh}
 </main>
 <!-- The page's scripts run once bis-data-load.js has the equipment data (assemble.py fills in the data file name). -->
 <template id="rnBisRun">
-<script src="bis-ui.js?v=4"></script>
-<script src="bis-core.js?v=5"></script>
-<script src="bis-compare.js?v=11"></script>
+<script src="bis-ui.js?v=6"></script>
+<script src="bis-core.js?v=6"></script>
+<script src="bis-compare.js?v=14"></script>
 <script src="bis-shot-engine.js?v=2"></script>
-<script src="bis-compare-photo.js?v=4"></script>
+<script src="bis-compare-photo.js?v=6"></script>
 </template>
 <script src="bis-data-load.js?v=1" data-src="<!--BIS-DATA-->"></script>
 </body></html>

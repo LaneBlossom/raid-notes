@@ -38,7 +38,7 @@ const page = read('bis-compare.html'), photo = read('bis-compare-photo.js');
 const order = ['bis-compare.js', 'bis-shot-engine.js', 'bis-compare-photo.js'].map(f => page.indexOf('<script src="' + f + '?v='));
 assert.ok(order.every(i => i > 0) && order[0] < order[1] && order[1] < order[2], 'bis-compare.html 要在 bis-compare.js 之後載入引擎，再載入截圖面板');
 assert.match(page, /<div id="photoMount"><\/div>/);
-assert.match(photo, /host\.enablePhoto\('上傳截圖'\)/);
+assert.match(photo, /host\.enablePhoto\('截圖辨識'\)/);
 assert.match(photo, /host\.mount\.addEventListener\('bis-compare:photo'/);
 assert.match(photo, /host\.mount\.addEventListener\('bis-compare:context'/, '換副本或職業時清掉沒確認的結果');
 assert.match(photo, /host\.mount\.append\(dlg\)/);

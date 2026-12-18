@@ -6,7 +6,7 @@
 // #photoMount; this file writes a side only through BisCompareHost.put / setPiece, so 復原 and saving work as for any source.
 (function(root){
 'use strict';
-const VERSION='4';
+const VERSION='6';
 const doc=root.document;
 if(!doc)return;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -73,7 +73,7 @@ async function load(file,trustJob=false){
   const detected=trustJob?st.job:eng.readShotJob(S.ctx,layout);
   if(detected===st.job){finish();return}
   st.gate={detected};
-  say(detected?'截圖職業是「'+api.core.profiles[detected].name+'」，比較器現在是「'+api.core.profiles[st.job].name+'」。還沒帶入裝備。':'看不清截圖上的職業圖示。請確認這是「'+api.core.profiles[st.job].name+'」的截圖，再繼續。');
+  say(detected?'截圖職業是「'+api.core.profiles[detected].name+'」，配裝比較現在是「'+api.core.profiles[st.job].name+'」。還沒帶入裝備。':'看不清截圖上的職業圖示。請確認這是「'+api.core.profiles[st.job].name+'」的截圖，再繼續。');
  }catch(e){console.error(e);if(run===st.run)say('這張圖暫時無法讀取，請換 PNG，或改用「手動選裝」。')}
 }
 function finish(){
@@ -283,7 +283,7 @@ host.mount.addEventListener('bis-compare:context',e=>{
  st=null;if(dlg?.open)dlg.close();
  if(again){st=fresh();st.sd=again.sd;ensure();render();dlg.showModal();load(again.file,true)}
 });
-host.enablePhoto('上傳截圖');
+host.enablePhoto('截圖辨識');
 
 const CSS=`
 .bcp{width:min(1000px,96vw);max-height:92vh;padding:0;border:1px solid var(--line,#8886);border-radius:12px;background:var(--panel,Canvas);color:var(--fg,CanvasText);
