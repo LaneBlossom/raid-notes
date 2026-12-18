@@ -37,11 +37,11 @@
 
 ## 上線順序（要站主核准）
 
-1. **D1**：`npx wrangler d1 migrations apply raid-notes --remote`（套用 `018_monitoring.sql`）。
+1. **D1**：`npx wrangler d1 migrations apply raid-notes --remote`（套用 `018_monitoring.sql`；第三批整合後連同 `019_google_create.sql`）。
 2. **Worker**：`npx wrangler deploy`（含 cron）。部署後在 Cloudflare 後台 Worker → Settings → Triggers 確認有 `0 19 * * *`。
 3. **網站**：照慣例組裝、推 main。
 - 順序不能反：Worker 的統計事件會寫新欄位 `source`、`duty`，D1 沒套用 018 時那筆統計會失敗（頁面不受影響，但會少記）。A1／A3 的寫入失敗一律吞掉，不影響回應。
-- **migration 編號**：Google 方案 B（`work/google-login-ui-20261219`）也用 018。哪個後上，就把自己的改成 019 並重跑 `python tools/d1_schema.py --write`。
+- **migration 編號**：第三批整合（`work/integration-backend-20261220`）已定為 018＝監控、019＝Google 方案 B。
 
 ## 回退
 

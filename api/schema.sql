@@ -1,5 +1,5 @@
 -- 自動產生，不要手改：python tools/d1_schema.py --write
--- 內容＝api/schema-baseline.sql 依序套用 api/migrations/001～018 的結果（正式 D1 的實際來源是 migrations）。
+-- 內容＝api/schema-baseline.sql 依序套用 api/migrations/001～019 的結果（正式 D1 的實際來源是 migrations）。
 -- 用途：本機測試、全新建庫。正式 D1 只套用還沒跑過的 migration，不要對正式 D1 執行這個檔。
 
 CREATE TABLE IF NOT EXISTS users (
@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS users (
   ov TEXT NOT NULL DEFAULT '{}',    -- 單日請假／改時間
   created INTEGER NOT NULL,
   seen INTEGER NOT NULL
-, raid_status TEXT NOT NULL DEFAULT '{}');
+, raid_status TEXT NOT NULL DEFAULT '{}', code_set INTEGER NOT NULL DEFAULT 1);
 
 CREATE TABLE IF NOT EXISTS teams (
   id TEXT PRIMARY KEY,
@@ -263,3 +263,16 @@ CREATE TABLE IF NOT EXISTS rn_client_errors_daily(
 CREATE TABLE IF NOT EXISTS rn_test_accounts(
  uid TEXT PRIMARY KEY, label TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS rn_device_kinds(
+  uid TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  last INTEGER NOT NULL,
+  PRIMARY KEY(uid, kind)
+);
+
+CREATE TABLE IF NOT EXISTS rn_google_tickets(
+  hash TEXT PRIMARY KEY, sub TEXT NOT NULL, uid TEXT NOT NULL, expires INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS rn_google_tickets_exp ON rn_google_tickets(expires);
