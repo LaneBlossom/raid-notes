@@ -47,6 +47,9 @@
 .rns-library .rns-note-item small{grid-column:1;overflow-wrap:anywhere}
 .rns-library .rns-note-origin{font-size:.78rem;color:var(--rns-muted);white-space:nowrap}
 .rns-library .rns-library-empty{margin:14px 0;color:var(--rns-muted)}
+/* 空狀態：說明、「選副本開始寫」、還原小連結之間用共用間距隔開，按鈕自成一行 */
+.rns-library .rns-library-empty .rns-empty-next{display:flex;inline-size:fit-content;margin-block-start:var(--rn-space-3,12px)}
+.rns-library .rns-library-empty .rnb-quiet{margin-block-start:var(--rn-space-3,12px)}
 .rns-library .rns-library-empty[hidden]{display:none!important}
 .rns-dialog .rns-share-management .rns-line{border-top:1px solid var(--rns-line);padding:12px 0}
 .rns-dialog .rns-share-management a{overflow-wrap:anywhere}
