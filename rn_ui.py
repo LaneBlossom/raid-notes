@@ -263,7 +263,7 @@ def add_usage_summary(html, name):
         return html
     # 逐步導覽已拿掉（12/18）：改在頁面上第一次要做事的地方給提示。舊的 ?tour=1 網址照常打開頁面。
     html=re.sub(r'<link rel="stylesheet" href="rn-direct-guide\.css\?v=\d+"><script src="rn-direct-guide\.js\?v=\d+" defer></script>','',html)
-    entry='<script src="rn-usage.js?v=5" defer></script>'
+    entry='<script src="rn-usage.js?v=5" defer></script>'   # ?v= 只是佔位：組裝最後由 asset_version.py 換成內容 hash
     html=re.sub(r'<script src="rn-usage\.js\?v=\d+" defer></script>',entry,html)
     if entry not in html and '</head>' in html:
         html=html.replace('</head>',entry+'</head>',1)
@@ -384,7 +384,7 @@ def add_context_feedback(html, name):
         html=html.replace(trigger,"  h+="+json.dumps(link,ensure_ascii=False)+";\n"+trigger)
     if 'rn-fb-launch' in html:
         html=re.sub(r'<footer class="rn-context-report"[^>]*>.*?</footer>','',html,flags=re.S)
-    script='<script src="rn-feedback.js?v=4" defer></script>'
+    script='<script src="rn-feedback.js?v=4" defer></script>'   # ?v= 只是佔位：組裝最後由 asset_version.py 換成內容 hash
     if name!='feedback.html' and 'src="rn-feedback.js?' not in html and re.search(r'href=(?:"|\\")feedback\.html',html):
         entry=script.replace(' defer',f' data-feedback-feature="{feature}" defer')
         html=html.replace('</head>',entry+'</head>',1) if '</head>' in html else entry+html

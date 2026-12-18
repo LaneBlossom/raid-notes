@@ -219,12 +219,18 @@ def run_build(keep):
             print('  FAIL  頁面引用的圖檔不存在：' + '、'.join(noimg[:20]) + ('…等 %d 個' % len(noimg) if len(noimg) > 20 else ''))
         else:
             print('  PASS  頁面引用的 img/ 圖檔都在')
+        import asset_version
+        badasset, nasset = asset_version.problems(out, pages)
+        for b in badasset[:20]:
+            print('  FAIL  ' + b)
+        if not badasset:
+            print('  PASS  %s 的 %d 處引用，版本號都等於內容 hash' % ('、'.join(asset_version.ASSETS), nasset))
         badver, nver = image_version_problems(out, pages)
         for b in badver[:20]:
             print('  FAIL  ' + b)
         if not badver:
             print('  PASS  截圖和圖示的 %d 處網址都帶內容 hash 版本號' % nver)
-        return not missing and not unbranded and not big and not noimg and not dup and not badver
+        return not missing and not unbranded and not big and not noimg and not dup and not badver and not badasset
     except SystemExit as e:
         print('  FAIL  ' + str(e))
         return False

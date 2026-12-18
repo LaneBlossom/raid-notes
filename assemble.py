@@ -430,3 +430,7 @@ sched_css.install(R)
 # 絕亞、M8S 截圖和圖示的網址加上內容 hash 版本號（換圖時快取跟著失效）
 import img_version
 img_version.install(R)
+
+# rn-usage.js、rn-feedback.js 的 ?v= 換成檔案內容 hash（內容一改網址就變，不再靠手動升版號）
+import asset_version
+asset_version.install(R)
