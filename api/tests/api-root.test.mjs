@@ -2,12 +2,12 @@
 // 有設 localStorage 的 raid-notes-api 就用它；本機（localhost、127.x、*.localhost、[::1]、區網、file://）沒設時是空字串＝不連後端；
 // 其他網址（正式站）連正式 API。本機測試不能把請求或統計送到正式站。
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync, readdirSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
 const PROD = 'https://raid-notes-api.laneblossom-dev.workers.dev';
 const FILES = ['sched/sched.html', 'pool/pool_main.html', 'userchip.py', 'mywk.py', 'notes_sync.js',
-  'rn-feedback.js', 'rn-note-share.js', 'rn-usage.js'];
+  'rn-feedback.js', 'rn-note-share.js', 'rn-usage.js', 'rn-notebook.js'];
 // 正式 API 網址除了在判斷式裡，只能出現在「後端只接受正式站或本機」的來源比對裡。
 const ORIGIN_GUARDS = {'mywk.py': 1, 'pool/pool_main.html': 1};
 const MARK = '/*rn-api-root*/';
@@ -23,6 +23,16 @@ for (const f of FILES) {
     snippets.add(src.slice(i, end + 6));
   }
   assert.equal(src.split(PROD).length - 1, at + (ORIGIN_GUARDS[f] || 0), f + '：還有別的地方寫死正式 API');
+}
+// 新加的前端檔也要守這條規則：寫到正式 API 網址的前端檔一定要在 FILES 裡（管理後台另有規則）
+const NOT_CLIENT = new Set(['rn-stats-admin.js']);
+const repo = new URL('../../', import.meta.url);
+const skip = /^(?:\.git|\.claude|node_modules|api|docs|tools|img)(?:[\\/]|$)/;
+for (const f of readdirSync(repo, {recursive: true})) {
+  const rel = String(f).replace(/\\/g, '/');
+  if (skip.test(rel) || !/\.(?:js|mjs|html|py)$/.test(rel) || NOT_CLIENT.has(rel) || FILES.includes(rel)) continue;
+  const src = readFileSync(new URL(rel, repo), 'utf8');
+  assert.ok(!src.includes(PROD), rel + '：寫死了正式 API，請改用 ' + MARK + ' 判斷式並加進 FILES');
 }
 assert.equal(snippets.size, 1, '各檔的判斷式不一致：\n' + [...snippets].join('\n'));
 const [expr] = snippets;

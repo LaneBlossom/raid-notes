@@ -179,12 +179,15 @@ function ui(){
     say(made.share?'已另存成「'+RN.title()+'」，原本的筆記沒有變動':made.copy?'已複製「'+made.from+'」成「'+RN.title()+'」':'已新增「'+RN.title()+'」')}}catch(e){}
 }
 /* ---------- 分享連結打開的頁面（S1） ---------- */
-function apiRoot(){return ['localhost','127.0.0.1'].indexOf(location.hostname)>=0?'http://127.0.0.1:8765':'https://raid-notes-api.laneblossom-dev.workers.dev'}
+// 後端位址：全站同一段規則（api/tests/api-root.test.mjs）。本機沒設 raid-notes-api 時是空字串＝不連後端
+function apiRoot(){return /*rn-api-root*/(()=>{let o='';try{o=localStorage.getItem('raid-notes-api')||''}catch{}const h=location.hostname;return o.replace(/\/+$/,'')||(h===''||h==='localhost'||h.endsWith('.localhost')||h==='[::1]'||/^(127|10)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)?'':'https://raid-notes-api.laneblossom-dev.workers.dev')})()}
 function me(){try{return JSON.parse(get('raid-notes-sched')||'null').me||null}catch(e){return null}}
 function fetchShare(sh){
   var a=me(),path=sh.kind==='share'?'note-shares/':'saved-note-shares/';
+  var root=apiRoot();
+  if(!root)return Promise.reject(Object.assign(Error('本機預覽未連後端，讀不到這份分享。'),{status:0}));
   if(sh.kind==='saved'&&!(a&&a.code))return Promise.reject(Object.assign(Error('登入後才打得開你的收藏。'),{status:401}));
-  return fetch(apiRoot()+'/api/'+path+sh.id,{headers:a&&a.code?{Authorization:'Bearer '+a.code}:{},cache:'no-store',referrerPolicy:'no-referrer'})
+  return fetch(root+'/api/'+path+sh.id,{headers:a&&a.code?{Authorization:'Bearer '+a.code}:{},cache:'no-store',referrerPolicy:'no-referrer'})
     .catch(function(){throw Error('連不上伺服器，請確認網路後再試。')})
     .then(function(r){return r.json().catch(function(){return null}).then(function(j){if(!r.ok||!j)throw Object.assign(Error(j&&j.error||'暫時讀不到這份分享，請稍後再試。'),{status:r.status});return j})});
 }
