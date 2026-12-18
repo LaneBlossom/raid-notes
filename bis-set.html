@@ -84,15 +84,25 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
  .acts .btn.primary{flex:1 1 40%}
  .card{padding:12px}
 }
+/* Shared data file (bis-data-load.js): 讀取中 and 讀取失敗＋重試, in the page until the data is here. */
+.bis-load{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:15px;line-height:1.5}
+.bis-load[data-state=error]{border-color:light-dark(#b91c1c,#f87171);border-inline-start-width:4px}
+.bis-load .btn{min-height:40px;font-size:15px}
+.bis-load-spin{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--link,var(--accent));border-radius:50%;animation:bisLoadSpin .9s linear infinite;flex:none}
+@keyframes bisLoadSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.bis-load-spin{animation:none;border-top-color:var(--line)}}
 </style></head>
 <body>
 <main id="bisSet">
  <p class="bui-trial"><span class="bui-trial-tag">試用版</span><a href="bis-check.html">回現行版</a></p>
- <div class="bs-page" id="bsPage"><p class="muted">載入中…</p></div>
+ <div class="bs-page" id="bsPage"><p class="bis-load" id="bisLoad" role="status" data-state="loading"><span class="bis-load-spin" aria-hidden="true"></span>讀取裝備資料中…</p></div>
 </main>
-<!--BIS-DATA-->
+<!-- The page's scripts run once bis-data-load.js has the equipment data (assemble.py fills in the data file name). -->
+<template id="rnBisRun">
 <script src="bis-ui.js?v=3"></script>
 <script src="bis-core.js?v=5"></script>
-<script src="bis-compare.js?v=8"></script>
-<script src="bis-set.js?v=4"></script>
+<script src="bis-compare.js?v=9"></script>
+<script src="bis-set.js?v=5"></script>
+</template>
+<script src="bis-data-load.js?v=1" data-src="<!--BIS-DATA-->"></script>
 </body></html>

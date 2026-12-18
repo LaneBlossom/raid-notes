@@ -29,16 +29,29 @@ const checkSrc = readFileSync(join(ROOT, 'bis-check.html'), 'utf8');
 const blocks = BIS_DATA.map(id => {
   const m = new RegExp('<script (?:type="application/json" id="' + id + '"|id="' + id + '" type="application/json")>[\\s\\S]*?</script>').exec(checkSrc);
   if (!m) throw new Error('bis-check.html 找不到 #' + id);
-  return m[0];
+  return JSON.parse(m[0].replace(/^<script[^>]*>|<\/script>$/g, ''));
 });
+// 和 assemble.py 一樣打包成共用資料檔（拿掉 ja、職業清單改成共用表編號），由頁面的 bis-data-load.js 讀取還原。
+const jobsTable = [], jobsAt = new Map();
+const catalog = blocks[0].map(g => {
+  const { ja, ...rest } = g;
+  if (Array.isArray(rest.jobs)) {
+    const key = JSON.stringify(rest.jobs);
+    if (!jobsAt.has(key)) { jobsAt.set(key, jobsTable.length); jobsTable.push(rest.jobs); }
+    rest.jobs = jobsAt.get(key);
+  }
+  return rest;
+});
+const dataFile = Buffer.from(JSON.stringify({ v: 1, jobs: jobsTable, blocks: Object.fromEntries(BIS_DATA.map((id, i) => [id, i ? blocks[i] : catalog])) }));
 const MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp'};
 const server = createServer((req, res) => {
   try {
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (p === '/bis-data.parity.json') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(dataFile); return; }
     const file = resolve(ROOT, '.' + p);
     if (!file.startsWith(ROOT + sep) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
     let body = readFileSync(file);
-    if (p === '/bis-compare.html') body = Buffer.from(body.toString('utf8').replace('<!--BIS-DATA-->', blocks.join('\n')));
+    if (p === '/bis-compare.html') body = Buffer.from(body.toString('utf8').replace('<!--BIS-DATA-->', 'bis-data.parity.json'));
     res.writeHead(200, {'content-type': MIME[extname(file).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store'});
     res.end(body);
   } catch { res.writeHead(500); res.end(); }

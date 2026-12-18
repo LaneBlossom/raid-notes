@@ -12,7 +12,7 @@
 結果判定看每一項的結束碼和實際跑到的數量，不只看最後的結束碼：
 有任何失敗、逾時或一項都沒跑到，就算失敗。
 """
-import argparse, os, re, shutil, subprocess, sys, tempfile, time
+import argparse, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parent.parent
@@ -25,7 +25,7 @@ EXCLUDED = {
 TEST_TIMEOUT = 180
 BUILD_TIMEOUT = 600
 # 組裝後一定要有的檔案；少了代表組裝流程漏步驟。
-EXPECTED = ['index.html', 'm8s.html', 'sched.html', 'pool.html', 'bis-check.html', 'bis-core.js', 'bis-compare.html', 'bis-compare.js', 'bis-set.html', 'bis-set.js', 'bis-shot-engine.js', 'bis-compare-photo.js', 'bis-ui.css', 'bis-ui.js', 'note-share.html', 'build-info.json', 'rn-config.json']
+EXPECTED = ['index.html', 'm8s.html', 'sched.html', 'pool.html', 'bis-check.html', 'bis-core.js', 'bis-compare.html', 'bis-compare.js', 'bis-set.html', 'bis-set.js', 'bis-shot-engine.js', 'bis-compare-photo.js', 'bis-data-load.js', 'bis-ui.css', 'bis-ui.js', 'note-share.html', 'build-info.json', 'rn-config.json']
 
 
 def collect():
@@ -152,12 +152,45 @@ def bis_core_problems(out):
             want = own_version(js)
             if not want or re.findall(r'<script src="' + re.escape(js) + r'\?v=([^"]+)"></script>', text) != [want]:
                 return ['%s 載入 %s 的版本和檔案的 VERSION 不一致（改了 %s 要一起改載入它的頁面）' % (page, js, js)]
-        if '<!--BIS-DATA-->' in text or 'id="catalog"' not in text:
-            return ['%s 沒有帶到 bis-check.html 的資料區塊' % page]
+        if page != 'bis-check.html':
+            # 資料放在共用檔 bis-data.<內容雜湊>.json，頁面由 bis-data-load.js 讀；檔名的雜湊要對得上內容，才不會讀到舊快取。
+            loader = re.findall(r'<script src="bis-data-load\.js\?v=([^"]+)" data-src="([^"]+)"></script>', text)
+            if len(loader) != 1 or loader[0][0] != own_version('bis-data-load.js'):
+                return ['%s 要用 bis-data-load.js（?v= 和檔案的 VERSION 一致）讀資料檔' % page]
+            name = loader[0][1]
+            data = out / name
+            m = re.fullmatch(r'bis-data\.([0-9a-f]{12})\.json', name)
+            if not m or not data.is_file():
+                return ['%s 的資料檔 %s 不存在' % (page, name)]
+            raw = data.read_bytes()
+            if hashlib.sha256(raw).hexdigest()[:12] != m.group(1):
+                return ['%s 的檔名雜湊和內容不一致' % name]
+            blocks = json.loads(raw).get('blocks', {})
+            if not blocks.get('catalog') or 'meldData' not in blocks or 'rnIconIds' not in blocks:
+                return ['%s 沒有帶到 bis-check.html 的資料區塊' % name]
+            # 還原（bis-data-load.js 的做法：jobs 編號換回清單）後，要和 bis-check.html 的區塊一模一樣，只差拿掉的 ja。
+            if not data_matches_check(out, json.loads(raw)):
+                return ['%s 還原後和 bis-check.html 的資料區塊不一致' % name]
         css = re.findall(r'<link rel="stylesheet" href="bis-ui\.css\?v=([^"]+)">', text)
         if css != [own_version('bis-ui.js')]:
             return ['%s 載入 bis-ui.css 的 ?v= 要和 bis-ui.js 的 VERSION 一致（兩個檔案一起改版）' % page]
     return []
+
+
+def data_matches_check(out, file):
+    src = (out / 'bis-check.html').read_text(encoding='utf8')
+    table, blocks = file.get('jobs', []), file.get('blocks', {})
+    for key, have in blocks.items():
+        m = re.search(r'<script (?:type="application/json" id="' + key + r'"|id="' + key + r'" type="application/json")>(.*?)</script>', src, re.S)
+        if not m:
+            return False
+        want = json.loads(m.group(1))
+        if key == 'catalog':
+            want = [{k: v for k, v in g.items() if k != 'ja'} for g in want]
+            have = [dict(g, jobs=table[g['jobs']]) if isinstance(g.get('jobs'), int) else g for g in have]
+        if have != want:
+            return False
+    return True
 
 
 def run_build(keep):

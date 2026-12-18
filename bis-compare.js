@@ -5,7 +5,7 @@
 // Saves use the rn.biscmp.* prefix; build codes stay format v:1, the same as bis-check.html (which is not changed).
 (function(root){
 'use strict';
-const VERSION='8';
+const VERSION='9';
 
 // ---------------------------------------------------------------- model (no DOM)
 function createModel(core,data){
@@ -222,7 +222,8 @@ root.BisCompareModel={VERSION,create:createModel};
 // ---------------------------------------------------------------- page
 const doc=root.document;
 if(!doc||!doc.getElementById('bisCompare'))return;
-const block=id=>JSON.parse(doc.getElementById(id)?.textContent||'null');
+// Data: the shared file bis-data-load.js read (window.RNBisData), else a <script type="application/json"> block of that id.
+const block=id=>root.RNBisData&&id in root.RNBisData?root.RNBisData[id]:JSON.parse(doc.getElementById(id)?.textContent||'null');
 const data={catalog:block('catalog'),dutyConfig:block('dutyConfig'),meldData:block('meldData'),stones:block('stones'),teaPresets:block('teaPresets'),
  extraDutyPresets:block('extraDutyPresets'),marketAlternatives:block('rnMarketAlternatives'),recipeResults:block('rnRecipeResults'),foods:block('rnFoods')||{foods:{},later:{},presets:{}}};
 const core=root.BisCore.create(data),M=createModel(core,data),iconIds=block('rnIconIds')||{};
