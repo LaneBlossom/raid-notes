@@ -26,7 +26,7 @@ EXCLUDED = {
 TEST_TIMEOUT = 180
 BUILD_TIMEOUT = 600
 # 組裝後一定要有的檔案；少了代表組裝流程漏步驟。
-EXPECTED = ['index.html', 'm8s.html', 'sched.html', 'pool.html', 'bis-check.html', 'note-share.html', 'build-info.json', 'rn-config.json']
+EXPECTED = ['index.html', 'm8s.html', 'sched.html', 'pool.html', 'bis-check.html', 'note-share.html', 'build-info.json', 'rn-config.json', 'rn-topbar.css']
 
 
 def collect():
@@ -61,7 +61,12 @@ BRAND_MARKERS = ('img/brand/favicon', 'img/brand/rn-logo.png')
 
 def site_brand_problems(pages):
     """每一頁都要有網站圖示和全站 logo；組裝步驟順序弄錯時，後產生的頁會漏掉（2026-12-17 曾漏 5 頁）。"""
-    return [p.name for p in pages if not all(m in p.read_text(encoding='utf-8', errors='replace') for m in BRAND_MARKERS)]
+    shared = pages[0].parent / 'rn-topbar.css' if pages else None
+    shared = shared.read_text(encoding='utf-8') if shared and shared.is_file() else ''
+
+    def has(t, m):  # logo 圖可以在頁面裡，或在頁面連到的共用頂欄 rn-topbar.css 裡
+        return m in t or ('rn-topbar.css?v=' in t and m in shared)
+    return [p.name for p in pages if not all(has(p.read_text(encoding='utf-8', errors='replace'), m) for m in BRAND_MARKERS)]
 
 
 # 內嵌圖片（data URI）上限。超過的圖要放成外部檔案（img/...），讓瀏覽器能快取、延後載入。
@@ -208,12 +213,13 @@ def run_build(keep):
                   % (RASTER_DATA_LIMIT // 1024, ANY_DATA_LIMIT // 1024, len(DATA_URI_ALLOW) - len(stale)))
         for st in stale:
             print('  提醒  %s 已經沒有大的內嵌圖片，可以從 DATA_URI_ALLOW 拿掉' % st)
-        import sched_css
-        dup = shared_style_problems(pages) + timeline_css_problems(out, pages) + sched_css.problems(out, pages)
+        import sched_css, topbar_css
+        dup = (shared_style_problems(pages) + timeline_css_problems(out, pages) + sched_css.problems(out, pages)
+               + topbar_css.problems(out, pages))
         for d in dup:
             print('  FAIL  ' + d)
         if not dup:
-            print('  PASS  沒有重複內嵌的大段樣式；時間軸頁連 rn-timeline.css、固定團系列連 rn-sched.css／rn-pool.css，版本號都和內容一致')
+            print('  PASS  沒有重複內嵌的大段樣式；時間軸頁連 rn-timeline.css、固定團系列連 rn-sched.css／rn-pool.css、全站頂欄連 rn-topbar.css，版本號都和內容一致')
         noimg = missing_image_problems(out, pages)
         if noimg:
             print('  FAIL  頁面引用的圖檔不存在：' + '、'.join(noimg[:20]) + ('…等 %d 個' % len(noimg) if len(noimg) > 20 else ''))

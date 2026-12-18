@@ -33,10 +33,11 @@ CSS = r'''<style>
 .gn-ni[data-cat="team"]{--c:#f59e0b}
 .gn-ni[data-cat="pool"]{--c:#72ceff}
 .gn-team{text-decoration:none;color:inherit}.gn-team .ic{color:var(--c)}
-.gn-dteam[href="sched.html"]{--c:#f59e0b}
+/* 手機選單每項用跟桌機頂欄同一個顏色 */
+.gn-dteam{--c:var(--fg,currentColor)}.gn-dteam[href="sched.html"]{--c:#d89222}.gn-dteam[href="pool.html"]{--c:var(--accent,var(--cy,#009bbd))}.gn-dteam[href^="note-share.html"]{--c:#a855f7}
 .gn-nb.gn-team[aria-current="page"]:focus-visible,.gn-dteam[aria-current="page"]:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
-.gn-dteam{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;text-decoration:none;color:var(--fg);border:1px solid color-mix(in srgb,#f59e0b 45%,var(--line));border-radius:12px;padding:10px 14px;margin:44px 0 10px}
-.gn-dteam .ic{grid-row:span 2;width:1.6em;height:1.6em;color:#f59e0b}.gn-dteam small{color:var(--muted);font-size:.75rem}
+.gn-dteam{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;text-decoration:none;color:var(--fg);border:1px solid color-mix(in srgb,var(--c) 45%,var(--line));border-radius:12px;padding:10px 14px;margin:44px 0 10px}
+.gn-dteam .ic{grid-row:span 2;width:1.6em;height:1.6em;color:var(--c)}.gn-dteam small{color:var(--muted);font-size:.75rem}
 .gn-ni[data-cat="savage"]{--c:var(--gn-sv)}.gn-ni[data-cat="ex"],.gn-ni[data-cat="other"]{--c:var(--gn-ex)}.gn-ni[data-cat="ult"]{--c:var(--gn-ul)}
 .gn-nb{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;font-size:.88rem}
 .gn-nb .gn-nzh{font-weight:700}.gn-nb .gn-nen{font-size:.58rem;letter-spacing:.16em;color:var(--muted)}
@@ -61,20 +62,20 @@ CSS = r'''<style>
 .gn-lk a.gn-own{color:var(--fg);border-color:color-mix(in srgb,var(--c,var(--gn-a)) 50%,transparent)}
 .gn-lk a:hover,.gn-lk a:focus-visible{background:var(--c,var(--gn-a));color:#fff;border-color:transparent;outline:none}
 .gn-lk a[aria-current]{background:var(--c,var(--gn-a));color:#fff;border-color:transparent}
-.gn-burger{all:unset;display:none;cursor:pointer;margin-left:auto;width:38px;height:38px;place-items:center;border:1px solid var(--line);border-radius:10px}
+.gn-burger{all:unset;display:none;cursor:pointer;margin-left:auto;width:42px;height:42px;place-items:center;border:1px solid var(--line);border-radius:10px}
 .gn-burger span{display:block;width:16px;height:2px;background:var(--fg);box-shadow:0 5px 0 var(--fg),0 -5px 0 var(--fg)}
 .gn-drawer{position:fixed;inset:0 0 0 auto;width:min(88vw,380px);z-index:70;background:var(--gn-bg);color:var(--fg);border-left:1px solid var(--line);transform:translateX(102%);transition:transform .3s;overflow:auto;padding:64px 14px 30px;font-family:"Noto Sans TC",system-ui,sans-serif}
 .gn-drawer.gn-open{transform:none;box-shadow:0 0 40px rgba(0,0,0,.3)}
 .gn-scrim{position:fixed;inset:0;z-index:69;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s}
 .gn-scrim.gn-open{opacity:1;pointer-events:auto}
-.gn-dclose{all:unset;cursor:pointer;position:absolute;top:14px;right:14px;width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px}
+.gn-dclose{all:unset;cursor:pointer;position:absolute;top:14px;right:14px;width:42px;height:42px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px}
 .gn-dc{border:1px solid var(--line);border-radius:12px;margin-bottom:10px}
 .gn-dc.gn-savage{--c:var(--gn-sv)}.gn-dc.gn-ex,.gn-dc.gn-other{--c:var(--gn-ex)}.gn-dc.gn-ult{--c:var(--gn-ul)}
 .gn-dc summary{list-style:none;padding:11px 14px;cursor:pointer;display:flex;gap:8px;align-items:baseline}
 .gn-dc summary .gn-nzh{font-weight:800;color:var(--c)}.gn-dc summary .gn-nen{font-size:.6rem;letter-spacing:.14em;color:var(--muted)}
 .gn-dg{padding:0 8px 8px}.gn-dgh{font-size:.78rem;font-weight:700;color:var(--muted);margin:6px 4px}
 @media (max-width:860px){.gn-nav{display:none}.gn-burger{display:grid}.gn.gn-pad .gn-in{padding-right:120px}.gn.gn-pad .gn-burger{margin-left:auto}}
-/* 小抄頁的固定控制列在選單列出現時往下讓位 */
+/* 時間軸筆記頁的固定控制列在選單列出現時往下讓位 */
 html:not([data-home]) .controls{top:var(--gn-off,0px)!important;transition:top .28s ease}
 /* 舊的「首頁＋副本下拉」由全站選單列取代 */
 .sitenav>a[href="index.html"],.sitenav>details.rsw{display:none!important}
@@ -146,14 +147,14 @@ def bar(s, cur, guide=False):
     drw = DRAWER.replace(f'href="{cur}"', f'href="{cur}" aria-current="page"')
     check_active=' aria-current="page"' if cur in ('bis-check.html','bis-sources.html') else ''
     check_desktop=f'<li class="gn-ni" data-cat="bis"><a class="gn-nb gn-team" href="bis-check.html"{check_active}><i class="ic ic-shield"></i><span class="gn-nzh">BiS 健檢</span><span class="gn-nen">GEAR</span></a></li>'
-    check_mobile=f'<a class="gn-dteam" href="bis-check.html"{check_active}><i class="ic ic-shield"></i><b>BiS 健檢</b><small>檢查裝備能不能沿用，不用先加入團隊。</small></a>'
+    check_mobile=f'<a class="gn-dteam" href="bis-check.html"{check_active}><i class="ic ic-shield"></i><b>BiS 健檢</b><small>檢查裝備能不能沿用</small></a>'
     html = (CSS + f'<header class="gn"><div class="gn-in">'
             '<a class="gn-logo" href="index.html" aria-label="Raid Notes 首頁"><i aria-hidden="true"></i>RAID NOTES</a>'
-            f'<ul class="gn-nav" aria-label="副本分類">{nav}<li class="gn-ni" data-cat="team"><a class="gn-nb gn-team" href="sched.html"{' aria-current="page"' if cur=='sched.html' else ''}><i class="ic ic-cal"></i><span class="gn-nzh">固定團</span><span class="gn-nen">TEAM</span></a></li><li class="gn-ni" data-cat="pool"><a class="gn-nb gn-team" href="pool.html"{' aria-current="page"' if cur=='pool.html' else ''}><i class="ic ic-users"></i><span class="gn-nzh">揪團</span><span class="gn-nen">PARTY</span></a></li>'+check_desktop+_mn().li('gn-')+'</ul>'
+            f'<ul class="gn-nav" aria-label="副本分類">{nav}<li class="gn-ni" data-cat="team"><a class="gn-nb gn-team" href="sched.html"{' aria-current="page"' if cur=='sched.html' else ''}><i class="ic ic-cal"></i><span class="gn-nzh">固定團</span><span class="gn-nen">TEAM</span></a></li><li class="gn-ni" data-cat="pool"><a class="gn-nb gn-team" href="pool.html"{' aria-current="page"' if cur=='pool.html' else ''}><i class="ic ic-users"></i><span class="gn-nzh">揪團</span><span class="gn-nen">PARTY</span></a></li>'+check_desktop+_mn().li('gn-').replace('ic ic-book','ic ic-sheet',1)+'</ul>'
             + _uc().CHIP +
             '<button type="button" class="gn-burger" aria-label="開啟副本選單" aria-expanded="false" aria-controls="gn-drawer"><span></span></button>'
             '</div></header><div class="gn-scrim" aria-hidden="true"></div>'
-            f'<nav class="gn-drawer" id="gn-drawer" aria-label="副本選單"><button type="button" class="gn-dclose" aria-label="關閉選單">✕</button><a class="gn-dteam" href="sched.html"{' aria-current="page"' if cur=='sched.html' else ''}><i class="ic ic-cal"></i><b>固定團</b><small>固定隊友一起練，缺人再找支援。</small></a><a class="gn-dteam" href="pool.html"{' aria-current="page"' if cur=='pool.html' else ''}><i class="ic ic-users"></i><b>揪團</b><small>群組裡看誰有空，每場再湊隊。</small></a>{check_mobile}<a class="gn-dteam" href="note-share.html?mine=1"><i class="ic ic-book"></i><b>我的筆記</b><small>查看收藏與編輯過的筆記。</small></a>{drw}</nav>')
+            f'<nav class="gn-drawer" id="gn-drawer" aria-label="副本選單"><button type="button" class="gn-dclose" aria-label="關閉選單">✕</button><a class="gn-dteam" href="sched.html"{' aria-current="page"' if cur=='sched.html' else ''}><i class="ic ic-cal"></i><b>固定團</b><small>找固定隊友每週都能打的時間</small></a><a class="gn-dteam" href="pool.html"{' aria-current="page"' if cur=='pool.html' else ''}><i class="ic ic-users"></i><b>揪團</b><small>找誰同時有空，約一場出團</small></a>{check_mobile}<a class="gn-dteam" href="note-share.html?mine=1"><i class="ic ic-sheet"></i><b>我的筆記</b><small>收藏與編輯過的筆記</small></a>{drw}</nav>')
     i = s.index('<nav class="sitenav"')
     b = s.rfind('<body', 0, i)
     b = s.index('>', b) + 1 if b >= 0 else s.rindex('<div class="wrap">', 0, i)
