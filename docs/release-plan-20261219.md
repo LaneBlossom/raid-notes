@@ -1,7 +1,7 @@
 # 發布計畫：2026-12-19 整合批（草稿）
 
 > **草稿，還沒上線**。整合分支 `work/integration-20261219`，從 12-18 發布紀錄 32a4ace 開出，只在本機做。發布要站主核准。
-> 程式的最後一個 commit 是 **515a6f6**，之後的 commit 只改這份計畫。push 時以分支最新的 commit 為準，組裝結果和 515a6f6 相同。
+> 程式的最後一個 commit 是 **eb3862b**，之後的 commit 只改這份計畫。push 時以分支最新的 commit 為準，組裝結果和 eb3862b 相同。
 > 這批**有 D1 遷移 017，也要部署 Worker**。順序：D1 017 → Worker → 網站。
 
 ## 範圍
@@ -13,7 +13,8 @@
 | `work/share-s1`（82aa3c1、fb48dc3、b7e61cc、bbe33ae、8574e0e） | **多份筆記第 1～4 批**：<br>1. 刪除只剩一個入口，只刪那份筆記確切的鍵。<br>2. 筆記頁在執行時才決定存在哪組鍵（`notebook.py`）。<br>3. 同一個副本可以有多份筆記：工具列「筆記：名稱 ▾」可以切換、新增、複製、改名、刪除。額外的筆記存成 `nb<id>-`，網址是 `?n=<id>`。新檔 `rn-notebook.js`。<br>4. 多份筆記會同步到帳號，帶名稱和所屬副本。上限：有內容的 100 份、每天新增 20 份、總列數 300；碰到上限時筆記留在本機，並說明原因。<br>**分享 S1**：打開有 native 格式的分享連結時，直接在該副本的筆記頁打開，內容先放暫存 `rnshare-`，可以直接改。「另存成我的筆記」會存成一份新的筆記。舊格式分享照舊用唯讀頁。 | **D1 遷移 017**、Worker、`rn_ui.py`（`rn-note-share.js?v=10`、`rn-backup.css?v=2`）、`rn-note-share.js`、`notes_sync.js`、`mynotes.py` |
 | `work/arch-cleanup-20261219`（cbef31e、4182689、cffaa31、2da7c47、e3bd44c） | **圖片網址加內容雜湊**：絕亞（`img/tea/fig`、`img/tea/icons`）和 M8S（`img/m8s/fig`）的圖片網址加 `?v=<sha256 前 8 碼>`（`img_version.py`，組裝的最後一步）。`check.py` 會檢查每個網址都帶版本號，而且和內容相符。<br>**清殘留**：刪掉 23 個時間軸來源頁的 `fxSpawn()`、`themes.json`、`_d.js`；necronx-guide 少了 34 列舊減傷；`build_blank.py` 的暫存檔改放系統暫存資料夾。<br>**停用檔清單**：`tools/build_site.py` 的 `RETIRED` 列出停用的檔案，發布時從 main 刪掉。刪之前會確認沒有任何檔案還在引用，有的話停下來，一個都不刪。目前清單是 `rn-direct-guide.js`、`rn-direct-guide.css`。<br>**`tools/post_release.mjs`**：上線後檢查腳本，期望值從這次的組裝結果算出來。 | 只有前端和組裝工具；`api/` 沒動 |
 | `work/topbar-css-20261219`（188895b、75a5a6c、b4b9de8，ui-ux） | **全站頂欄共用 `rn-topbar.css`**：logo、外觀、選單列、圖示與使用者按鈕、我的筆記選單項的樣式，組裝時從產生它的程式取出，接成一份 `rn-topbar.css?v=<內容 hash>`（新的 `topbar_css.py`），51 頁都連它。HTML 合計少約 1.9 MB（gzip 少約 425 KB）。頁面裡的那段對不上就組裝失敗；`check.py` 檢查每頁都連到、版本對，而且沒有再內嵌頂欄樣式。<br>**手機選單**（≤860px）：我的筆記改用清單圖示（桌機頂欄同步）；每項邊框用桌機頂欄的同一色；關閉、漢堡、使用者、外觀按鈕都 ≥44px；說明文字和首頁快速入口一致。 | 只有前端和組裝工具 |
-| `work/notes-jk-20261219`（6a3c9cf，notes） | 筆記頁還在問設定問題（「開始前先設定一下」「要從哪一版開始？」）、打法又是空的時候，先收起頁首的「打法：還沒填…」，答完就回來。只改 `mynotes.py` 的 CSS（`:has`），舊瀏覽器照舊顯示。 | 只有前端 |
+| `work/notes-jk-20261219`（6a3c9cf、8ba8a1c，notes） | 筆記頁還在問設定問題（「開始前先設定一下」「要從哪一版開始？」）、打法又是空的時候，先收起頁首的「打法：還沒填…」，答完就回來。只改 `mynotes.py` 的 CSS（`:has`），舊瀏覽器照舊顯示。<br>**8ba8a1c**：M8S、TEA 選「套用版主的版本」後，打法帶入版主的（M8S 是「MMW、蘇帕」），不再寫「還沒填」。使用者自己填的打法優先；空白版維持空的。`m8s-blank.html`、`tea-blank.html` 手改，`build_blank.py` 同步改（整批重產會動到 20 頁不相關的地方，所以沒重產）。 | 只有前端 |
+| `work/theme-css-20261219`（d2936a4） | **佈景主題樣式抽成共用檔**：`theme_head.html` 的時間標籤樣式變成 `rn-theme.css`（45 頁），`theme_body.html` 的外觀按鈕樣式變成 `rn-theme-button.css`（44 頁），各自留在原本的位置，所以樣式的先後順序不變（新的 `theme_css.py`）。HTML 合計再少約 500 KB（gzip 少約 125 KB）。內容對不上就組裝失敗；`check.py` 檢查都連到、版本對、沒有再內嵌。 | 只有前端和組裝工具 |
 
 ### 合併與衝突
 
@@ -24,6 +25,8 @@
 | arch-cleanup（2beea6e） | **`assemble.py` 有衝突**：兩邊都在組裝的最後加了一步。兩步都保留，先 `sched_css`（抽出 sched／pool 樣式），再 `img_version`（改圖片網址）。`img_version` 只改 HTML 裡的圖片網址，不碰樣式，兩步的順序不影響結果。<br>`tools/check.py` 自動合併：圖片版本號檢查和共用樣式檢查都在。<br>fxSpawn 刪除和樣式共用沒有衝突：組裝後時間軸頁仍然連 `rn-timeline.css?v=ed55fb22`，版本號和內容一致。 |
 | topbar-css（f3139bb） | **`assemble.py` 有衝突**：兩邊都在組裝最後加步驟。順序定為 `sched_css` → `topbar_css`（兩個都是把內嵌樣式抽成共用檔）→ `img_version` → `asset_version`（這兩個只改網址，放最後才看得到最終頁面）。頂欄樣式裡只引用 `img/brand/`，`img_version` 不改它，順序不影響結果。`tools/check.py` 自動合併：頂欄檢查和圖片、程式檔版本號檢查都在。 |
 | notes-jk（6843b68） | 沒有衝突。 |
+| notes-jk 8ba8a1c（dcd85d5）、theme-css（9cde7eb） | 都沒有衝突。theme-css 從 515a6f6 開，`assemble.py` 的順序變成 `sched_css` → `topbar_css` → `theme_css` → `img_version` → `asset_version`。 |
+| eb3862b（統籌決定） | `rn-theme.css`、`rn-theme-button.css` 也加進 `asset_version.ASSETS`。`theme_css.py` 本來就用內容 hash，但它的檢查只看有帶 `?v=` 的引用；加進來後，引用忘了帶 `?v=` 也會讓 `check.py` 失敗（已實測：拿掉 m8s 的 `?v=`，theme_css 的檢查 0 筆，asset_version 抓到）。組裝重算出來的 hash 相同，不會改動輸出。 |
 | c1ad8a0（統籌決定） | `rn-usage.js`、`rn-feedback.js` 的 `?v=` 原本是手寫的數字（5、4），本機 API 規則改了內容卻沒升。新增 `asset_version.py`：組裝最後一步把所有頁面引用的 `?v=` 換成檔案內容的 sha256 前 8 碼，來源裡手寫的數字只是佔位。`check.py` 會檢查每一處引用都帶版本號、而且等於內容 hash，所以內容改了、版本號沒跟著變時會失敗。要納入別的檔，加進 `ASSETS` 即可。 |
 | 515a6f6（統籌決定） | 再把 9 個檔改成內容 hash 版本號（加進 `ASSETS`）：`rn_ui.css`、`rn-note-share.js`、`rn-note-share.css`、`rn-backup.js`、`rn-backup.css`、`rn-backup-pages.js`（組裝時產生，原本固定 `v=1`）、`rn-notebook.js`、`rn-guides.css`、`rn-first-visit.js`。只改緊接在引號後面的網址，註解裡提到檔名不會被改。管理後台的 `rn-stats-admin.js`、`rn-stats-trend.css`、`rn-admin-theme.css` 照舊手寫。`rn-timeline.css`、`rn-sched.css`、`rn-pool.css`、`rn-topbar.css` 由各自的模組算 hash。 |
 | 0761ee6 | 合併後 `note-delete.test.mjs` 失敗。這個測試的模擬頁面網址是 localhost，在本機 API 規則下沒設後端就不會連。改成在測試裡設 `raid-notes-api`，並多測一種情況：這台綁了帳號、本機沒設後端時，不刪除，並說明原因。程式沒改。 |
@@ -58,7 +61,7 @@ guide-mine（0c13283）已經在上線版裡，各分支都以它為基底；合
   - 改版號：`rn-backup.css?v=2`、`rn-note-share.js?v=10`。
   - 圖片網址：絕亞和 M8S 的圖片都帶 `?v=<內容 hash>`，第一次上線時會重新下載一次。
   - 前端共用檔一律用內容 hash，內容一改網址就跟著變（515a6f6 的值）：
-    - `rn-topbar.css?v=f192ec3e`（新檔）
+    - `rn-topbar.css?v=f192ec3e`、`rn-theme.css?v=15fca5e3`、`rn-theme-button.css?v=0539b689`（新檔，後兩個是 eb3862b 的值）
     - `rn-usage.js?v=56122ce2`、`rn-feedback.js?v=f062d876`（原本 `?v=5`、`?v=4`）
     - `rn_ui.css?v=cb003514`（原本 `timeline7`）、`rn-note-share.js?v=d10ea15a`（原本 10）、`rn-note-share.css?v=c4c62432`（原本 4）
     - `rn-backup.js?v=70128805`、`rn-backup.css?v=b66acbea`、`rn-backup-pages.js?v=4ebd48e1`、`rn-notebook.js?v=767d383e`
@@ -67,7 +70,14 @@ guide-mine（0c13283）已經在上線版裡，各分支都以它為基底；合
   - 不變：`rn-timeline.css?v=ed55fb22`、`rn_ui.css?v=timeline7`、`rn-note-share.css?v=4`。
 - **本機開發（不影響正式站）**：本機要先設 `raid-notes-api` 才會連後端。設定方法見 `docs/release-and-checks.md`「本機連後端」；網頁來源要同時加進 `worker.js` 的 `ORIGINS` 和 `usage-summary.js` 的 `origins`。
 
-## 發布前已驗（本機，2026-12-18，整合分支 0761ee6；c1ad8a0、515a6f6 再跑 check.py）
+## 發布前已驗（本機，2026-12-18，整合分支 0761ee6；c1ad8a0、515a6f6、eb3862b 再跑 check.py）
+
+- **eb3862b（合入 notes-jk 8ba8a1c、theme-css 之後）**：
+  - `check.py` 全過：D1 一致、23 項測試、組裝 51 頁（HTML 合計 13.9 MB）；頂欄和佈景主題都連共用檔、沒有重複內嵌；13 個檔共 453 處引用的版本號都等於內容 hash；225 處圖片網址帶版本號。
+  - `rn-theme.css?v=15fca5e3`、`rn-theme-button.css?v=0539b689` 回 200，每頁兩個樣式表都有載入規則。
+  - `m8s-blank.html` 選「套用版主的版本」：打法從收起變成「MMW、蘇帕」。
+  - **四種佈景主題**（預設＝沒存過風格，會套用未來科技；future、pixel、crystal）× 首頁、m8s × 1366、375：截圖都沒跑版；頁面沒有被撐寬（首頁跑馬燈本來就在裁切框裡）；外觀按鈕位置和大小在各主題一致。首頁會依主題轉到 `index-b.html`、`index-c.html`，正常。
+  - m8s 打開外觀選單、切到淺色，選單和頁面正常。
 
 - **515a6f6（合入 topbar-css、notes-jk，加 9 個 hash 版本號之後）**：
   - `check.py` 全過：D1 一致、23 項測試、組裝 51 頁；頂欄全連 `rn-topbar.css` 且沒有重複內嵌；11 個程式／樣式檔共 364 處引用的版本號都等於內容 hash；225 處圖片網址帶版本號。
@@ -166,7 +176,7 @@ python tools/build_site.py ../raid-notes --release
 執行時會印出「已刪除停用的舊檔：rn-direct-guide.js、rn-direct-guide.css」。如果印出「停用的檔案還有人引用，沒有刪」，就停下來查。
 
 在 main 的資料夾執行 `git status`，應該看到：
-- 新增：`rn-topbar.css`、`rn-sched.css`、`rn-pool.css`、`rn-backup.js`、`rn-backup.css`、`rn-backup-pages.js`、`rn-notebook.js`。
+- 新增：`rn-topbar.css`、`rn-theme.css`、`rn-theme-button.css`、`rn-sched.css`、`rn-pool.css`、`rn-backup.js`、`rn-backup.css`、`rn-backup-pages.js`、`rn-notebook.js`。
 - **刪除（main 上的停用檔）**：`rn-direct-guide.js`、`rn-direct-guide.css`。組裝工具會自動刪掉，並寫進 `build-info.json` 的 `retired`。
   - `themes.json`、`_d.js` 只在 build-src，組裝從來沒有輸出過；main 上不應該有。如果 `git ls-files themes.json _d.js` 有結果，也一起刪掉（沒有任何頁面讀它們）。
 - 修改：46 頁 HTML、`rn-feedback.js`、`rn-note-share.js`、`rn-usage.js`、`build-info.json`。頁面裡共用檔的 `?v=` 都變成內容 hash（見「快取」）。HTML 合計比 12-18 版少約 1.9 MB（頂欄樣式抽到 `rn-topbar.css`）。
@@ -188,6 +198,8 @@ commit 訊息最後一行寫 `Source: build-src@<SHA>`，然後 push。
   - [ ] sched、me、bis 載入 `rn-sched.css?v=0885716f`，pool 載入 `rn-pool.css?v=214b416c`，都回 200。四頁桌機、手機版面和上線前一樣（淺色、深色各看一次）。
   - [ ] 頁面載入 `rn-usage.js?v=56122ce2`、`rn-feedback.js?v=f062d876`，都回 200。
   - [ ] 每頁載入 `rn-topbar.css?v=f192ec3e` 回 200；首頁、m8s、sched、我的筆記、BiS 的頂欄在桌機和手機都正常（logo、選單列、外觀、使用者按鈕；手機選單打得開、點得到、Esc 能關）。
+  - [ ] 每頁載入 `rn-theme.css?v=15fca5e3`、`rn-theme-button.css?v=0539b689` 回 200；首頁和 m8s 在四種風格（未來科技、像素、冰藍羽翼，加上沒設過風格的新訪客）都正常，外觀選單打得開、切得了明暗。
+  - [ ] m8s 新筆記選「套用版主的版本」，打法顯示「MMW、蘇帕」。
   - [ ] 頁面的 `rn_ui.css`、`rn-note-share.*`、`rn-backup*`、`rn-notebook.js` 都帶 8 碼 hash，回 200。
   - [ ] 絕亞、M8S 的圖片網址都帶 `?v=`，回 200；直接開 `rn-direct-guide.js` 回 404。
   - [ ] sched、me、pool 的 API 請求打到 `raid-notes-api.laneblossom-dev.workers.dev`，沒有出現「本機預覽未連後端」。
@@ -223,4 +235,5 @@ commit 訊息最後一行寫 `Source: build-src@<SHA>`，然後 push。
 - 意見回饋實際送出；Google 登入（本機沒有設定）。
 - `pool.local.mjs`（寫死 8787，這次只有個人筆記和分享的後端變更，沒跑）。
 - 真機和 Safari。
+- 佈景主題只抽看首頁和 m8s，淺色只看了 m8s 的未來科技；TEA 的「套用版主的版本」沒在瀏覽器點。
 - 頂欄比對只在深色主題、Chromium 做；淺色主題和其他 46 頁靠 ui-ux 分支的 51 頁計算樣式比對。
