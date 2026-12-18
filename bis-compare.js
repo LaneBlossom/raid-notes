@@ -5,7 +5,7 @@
 // Saves use the rn.biscmp.* prefix; build codes stay format v:1, the same as bis-check.html (which is not changed).
 (function(root){
 'use strict';
-const VERSION='5';
+const VERSION='6';
 
 // ---------------------------------------------------------------- model (no DOM)
 function createModel(core,data){
@@ -258,9 +258,12 @@ function restore(){
  const sd=mineSide();mineSig=null;mineFail=false;
  if(sd){if(S[other(sd)]?.kind==='mine')S[other(sd)]=null;S[sd].pieces=readMine();mineSig=M.pieceSig(c,S[sd].pieces);}
 }
+let photoLabel='';  // set by bis-compare-photo.js through BisCompareHost.enablePhoto(): adds that source to both sides
+function photoEvent(type,detail){$('photoMount')?.dispatchEvent(new CustomEvent(type,{bubbles:true,detail}))}
 function switchContext(d,j){
  persist();duty=d;job=j;mealPick=store.get('meal.'+d+'.'+j)||'';C=null;hist=[];sel=null;OPEN=null;picker=null;paste=null;presetMenu=null;savedMenu=null;goal={t:'',msg:'',busy:false,closest:null};status='';genRun++;
  restore();store.set('last',{d,j});
+ photoEvent('bis-compare:context',{duty:d,job:j});
 }
 function remember(msg){hist.push({L:M.cloneSide(S.L),R:M.cloneSide(S.R),msg});if(hist.length>50)hist.shift();}
 function changed(msg){status=msg||'';persist();draw();}
@@ -394,6 +397,7 @@ function srcMenu(sd){
  const o=other(sd),items=[['manual',S[sd]?'手動換裝':'手動選裝'],['paste','貼配裝碼'],['preset','內建配裝']];
  if(S[sd]?.kind!=='mine'){const m=mineNote(sd);items.push(['mine','我的裝備',m.off,m.t])}
  items.push(['saved','我的配裝']);
+ if(photoLabel)items.push(['photo',photoLabel]);
  if(S[o])items.push(['copyOther','複製'+SIDE_NAME[o]+'邊']);
  if(S[sd]&&S[sd].kind!=='mine')items.push(['saveAs','另存到「我的配裝」']);
  if(S[sd])items.push(['copyLink','複製這套的分享連結'],['copyCode','複製這套的配裝碼'],['clear','清空'+SIDE_NAME[sd]+'邊']);
@@ -492,7 +496,8 @@ function emptyCol(sd){
   '<button type="button" data-src="paste" data-sd="'+sd+'">貼配裝碼<small>RN-BiS: 開頭的碼</small></button>'+
   '<button type="button" data-src="preset" data-sd="'+sd+'">內建配裝<small>依副本與職業</small></button>'+
   (()=>{const m=mineNote(sd),n=savedCount();return '<button type="button" data-src="mine" data-sd="'+sd+'"'+(m.off?' disabled':'')+'>我的裝備<small>'+esc(m.t)+'</small></button>'+
-   '<button type="button" data-src="saved" data-sd="'+sd+'">我的配裝<small>'+(n?'已存 '+n+' 套':'還沒存')+'</small></button>'})()+
+   '<button type="button" data-src="saved" data-sd="'+sd+'">我的配裝<small>'+(n?'已存 '+n+' 套':'還沒存')+'</small></button>'+
+   (photoLabel?'<button type="button" data-src="photo" data-sd="'+sd+'">'+esc(photoLabel)+'<small>從遊戲截圖讀出裝備</small></button>':'')})()+
   (from?'<button type="button" data-src="copyOther" data-sd="'+sd+'">複製'+SIDE_NAME[o]+'邊<small>再自己改</small></button>':'')+'</div>'+sidePanel(sd);
  if(from){
   const ok=M.full(c,M.wearable(c,from.pieces))&&!c.slots.some(k=>from.pieces[k]?.gear?.simulated);
@@ -735,6 +740,7 @@ doc.addEventListener('click',e=>{
   if(a==='preset'){presetMenu=sd;savedMenu=null;paste=null;refocus='[data-preset]';draw();return}
   if(a==='saved'){savedMenu=sd;presetMenu=null;paste=null;refocus='[data-saved],[data-sd="'+sd+'"][data-act=closePanel]';draw();return}
   if(a==='mine'){useMine(sd);return}
+  if(a==='photo'){presetMenu=null;savedMenu=null;paste=null;draw();photoEvent('bis-compare:photo',{sd});return}
   if(a==='saveAs'){saveAs(sd);return}
   if(a==='copyOther'){const o=other(sd);startSide(sd,{...M.cloneSide(S[o]),name:S[o].name+'（複製）',kind:'manual',src:'複製'+SIDE_NAME[o]+'邊',edited:0,steps:undefined},'已把'+SIDE_NAME[o]+'邊複製到'+SIDE_NAME[sd]+'邊');return}
   if(a==='copyCode'){copyCode(sd);return}
@@ -810,6 +816,29 @@ function otherTab(e){
  const live=$('cmpLive');if(live)live.textContent=msg+'，可以復原。';
 }
 root.addEventListener?.('storage',otherTab);
+// ---- 截圖辨識 lives in its own file (bis-compare-photo.js). It draws inside #photoMount, which this page never redraws,
+// listens there for 'bis-compare:photo' {sd} (the source was chosen for side L or R) and 'bis-compare:context'
+// {duty, job}, and writes a side only through these calls, so 復原, 我的裝備 write-back and saving work as for any source.
+root.BisCompareHost={version:1,mount:$('photoMount'),core,model:M,
+ state:()=>({duty,job,meal:meal(),ctx:ctx(),L:M.cloneSide(S.L),R:M.cloneSide(S.R)}),
+ enablePhoto(label){photoLabel=String(label||'上傳截圖').slice(0,12);draw()},
+ // A whole set on one side (one 復原 step). pieces: {slot:{gear, melds, choice}} with gear from ctx().catalog.
+ put(sd,pieces,name){
+  if(sd!=='L'&&sd!=='R'||!pieces||typeof pieces!=='object')return false;
+  startSide(sd,{name:String(name||'截圖辨識').slice(0,48),kind:'photo',src:'截圖辨識',edited:0,pieces:M.clonePieces(pieces)},'已把截圖讀出的裝備放到'+SIDE_NAME[sd]+'邊');
+  return true;
+ },
+ // One slot of a side that is already there (one 復原 step); row null clears the slot. On 我的裝備 this is stored back.
+ setPiece(sd,k,row,msg){
+  const s=S[sd];if(!s||!ctx().slots.includes(k))return false;
+  remember(msg||'已改'+SIDE_NAME[sd]+'邊的'+k);
+  const next=M.clonePieces(s.pieces);
+  if(row?.gear)next[k]={gear:row.gear,choice:row.choice||'',melds:[...(row.melds||[])].map(Number)};else delete next[k];
+  s.pieces=next;if(s.kind!=='manual'&&s.kind!=='photo')s.edited=(s.edited||0)+1;
+  changed(hist.at(-1).msg);return true;
+ },
+ redraw:()=>draw()
+};
 setMobile();restore();receive();draw();
 if(side)requestAnimationFrame(()=>{const d=$('deck');d.scrollLeft=d.clientWidth});
 })(typeof window!=='undefined'?window:globalThis);

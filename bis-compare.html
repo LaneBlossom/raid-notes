@@ -1,5 +1,5 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BiS 配裝比較｜Raid Notes</title>
-<link rel="stylesheet" href="bis-ui.css?v=2">
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BiS 配裝比較（試用版）｜Raid Notes</title><meta name="robots" content="noindex">
+<link rel="stylesheet" href="bis-ui.css?v=3">
 <style>
 /* BiS 配裝比較 v2。顏色吃全站主題（theme_head 的 --bg/--panel/--fg/--line/--chip/--accent），深淺色都會跟著換。 */
 :root{color-scheme:light dark}
@@ -248,10 +248,12 @@ body.mobile .bc-page.sheet-open{padding-bottom:52vh}
 <body>
 <main id="bisCompare">
  <div class="bc-page" id="bcPage">
+  <p class="bui-trial"><span class="bui-trial-tag">試用版</span><a href="bis-check.html">回現行版</a></p>
   <h1>BiS 配裝比較</h1>
-  <p class="sub">兩套並排比，右邊是目標。<a href="bis-check.html">回 BiS 健檢</a></p>
+  <p class="sub">兩套並排比，右邊是目標。</p>
   <p class="sr" id="cmpLive" aria-live="polite"></p>
   <div class="cond" id="cond" aria-label="比較條件"></div>
+  <div id="photoMount"></div>
   <div class="grid4 heads" id="heads"></div>
   <div id="deskSum"></div>
   <div class="bar" id="bar"></div>
@@ -262,7 +264,7 @@ body.mobile .bc-page.sheet-open{padding-bottom:52vh}
  <div class="sheet" id="sheet" hidden role="region" aria-label="詳細資訊"></div>
 </main>
 <!--BIS-DATA-->
-<script src="bis-ui.js?v=2"></script>
+<script src="bis-ui.js?v=3"></script>
 <script src="bis-core.js?v=4"></script>
-<script src="bis-compare.js?v=5"></script>
+<script src="bis-compare.js?v=6"></script>
 </body></html>
