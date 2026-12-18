@@ -362,12 +362,12 @@ function notesPanel(){
 function startHint(){
   var eb=document.getElementById('edit-btn'),entry=document.querySelector('.rn-edit-entry'),here=location.pathname.split('/').pop(),p=P.find(function(x){return x.h===here});
   if(!eb||!entry||!p||!document.querySelector('.blanknote'))return;
-  var c=null;try{c=JSON.parse(g(p.k+'custom')||'null')}catch(e){}
+  var nk=window.RN_NK||p.k,c=null;try{c=JSON.parse(g(nk+'custom')||'null')}catch(e){}
   var used=c&&['rows','press','notes','pos','tags','party'].some(function(k){return c[k]&&Object.keys(c[k]).length})||c&&c.strat;
   // 「開始前先設定／要從哪一版開始」還沒選時，那張卡就是第一步：不再疊一行提示和「尚未編輯」說明
   var setup=document.getElementById('setup'),pending=!!(setup&&!setup.classList.contains('mini')&&setup.offsetParent);
   document.body.classList.toggle('rn-setup-pending',pending&&!used);
-  var show=!used&&!pending&&g(p.k+'tpl')!=='author'&&eb.getAttribute('aria-pressed')!=='true',hint=document.getElementById('rn-start-hint');
+  var show=!used&&!pending&&g(nk+'tpl')!=='author'&&eb.getAttribute('aria-pressed')!=='true',hint=document.getElementById('rn-start-hint');
   if(show&&!hint){hint=mk('p','rn-start-hint','還沒排減傷。先按「編輯減傷」，從第一招開始填。');hint.id='rn-start-hint';entry.after(hint)}
   if(hint)hint.hidden=!show;document.body.classList.toggle('rn-has-start-hint',show);
   if(!eb.dataset.rnHint){eb.dataset.rnHint='1';new MutationObserver(startHint).observe(eb,{attributes:true,attributeFilter:['aria-pressed']});
@@ -385,7 +385,7 @@ if(document.readyState!=='complete')addEventListener('load',all);
 EDIT_JS = r'''<script>
 (function(){
 if(typeof saveCustom!=="function"||!document.getElementById("edbar"))return;
-var KM=String(saveCustom).match(/"([a-z0-9]+-)custom"/);var PFX=KM?KM[1]:null;
+var KM=String(saveCustom).match(/"([a-z0-9]+-)custom"/);var PFX=window.RN_NK||(KM?KM[1]:null);
 var raw=saveCustom,cur=JSON.stringify(custom),stack=[],snap=null,muted=false;
 function set(c){muted=true;custom=JSON.parse(c);cur=c;raw();muted=false;try{applyAssign()}catch(e){}render();ui()}
 saveCustom=function(){var nx=JSON.stringify(custom);if(!muted&&nx!==cur){stack.push(cur);if(stack.length>80)stack.shift()}cur=nx;raw();

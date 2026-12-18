@@ -252,7 +252,7 @@ window.RaidNoteNative=()=>{const rows={},press={},pos={},party={};
  for(const g of data)for(const r of g.rows){rows[r._id]=assignOf(r).map(x=>({s:x.s,k:x.k,t:x.t}));const p=(r._id in custom.press)?custom.press[r._id]:r._press;if(p)press[r._id]=String(p);const v=posOf(r);if(v)pos[r._id]=v;}
  for(const sl of SLOTS)party[sl]=jobOf(sl);
  const c={party,rows,press,pos};if(custom.tags&&Object.keys(custom.tags).length)c.tags=custom.tags;const st=custom.strat??STRAT;if(st)c.strat=String(st);
- return {v:1,page:IMGK.replace(/img$/,''),custom:c};};
+ return {v:1,page:window.RN_PK||IMGK.replace(/img$/,''),custom:c};};
 """.replace('DUTY_VALUE',json.dumps(name.removesuffix('.html').removesuffix('-blank'))).replace('DEMO_VALUE',str(name=='m8s-tour.html').lower())
     base=html.replace(marker,bridge+"const rnShareImagesReady="+marker,1)
     return base.replace('</head>','<link rel="stylesheet" href="rn-note-share.css?v=4"><script src="rn-note-share.js?v=9" defer></script></head>',1)
