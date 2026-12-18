@@ -70,7 +70,7 @@ Source: build-src@<完整 SHA>
 - 所有呼叫 API 的前端程式（sched/me/bis、pool、頂端使用者選單、我的這週、筆記同步、筆記分享、意見回饋、使用統計）都用同一段 `/*rn-api-root*/` 判斷後端位址，`api/tests/api-root.test.mjs` 會檢查各處一字不差、沒有別處寫死正式 API。
 - 規則：有設 localStorage 的 `raid-notes-api` 就用它（結尾斜線會去掉）；本機網址（localhost、127.x、*.localhost、[::1]、10.x／192.168.x／172.16–31.x 區網、file://）沒設時不連任何後端；其他網址（正式站）連正式 API。
 - 本機沒設時：固定團／個人設定／BiS 改用示範資料並顯示「本機預覽未連後端」；揪團顯示同樣的提示和示範群組連結；筆記同步、分享、意見回饋會顯示沒有送出；使用統計完全不送。
-- 連自己的 wrangler：`cd api && npx wrangler dev --local --port <埠>`（Worker 的 `ORIGINS` 要包含網頁的來源，例如 `http://127.0.0.1:8765`；用別的網頁埠時，只在自己的暫存副本加），然後在網頁的 Console 執行 `localStorage.setItem('raid-notes-api','http://127.0.0.1:<埠>')` 再重整。取消：`localStorage.removeItem('raid-notes-api')`。
+- 連自己的 wrangler：`cd api && npx wrangler dev --local --port <埠>`（網頁的來源，例如 `http://127.0.0.1:8765`，要同時在 `api/worker.js` 的 `ORIGINS` 和 `api/usage-summary.js` 的 `origins` 裡；用別的網頁埠時，只在自己的暫存副本兩處都加，漏了後者使用統計會回 403），然後在網頁的 Console 執行 `localStorage.setItem('raid-notes-api','http://127.0.0.1:<埠>')` 再重整。取消：`localStorage.removeItem('raid-notes-api')`。
 - 管理後台的 `rn-stats-admin.js` 不在此列（本機固定打 8765）。
 
 ## 組裝後的全站檢查
