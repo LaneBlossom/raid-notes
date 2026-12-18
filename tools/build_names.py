@@ -56,7 +56,7 @@ if __name__ == '__main__':
     out = ROOT / 'rn-names.js'
     js = build()
     if '--check' in sys.argv:
-        ok = out.exists() and out.read_text(encoding='utf-8') == js
+        ok = out.exists() and out.read_text(encoding='utf-8').replace('\r', '') == js  # 不管 git 換行轉換
         print('rn-names.js 和 names.json 一致' if ok else 'rn-names.js 過期：請跑 python tools/build_names.py')
         sys.exit(0 if ok else 1)
     out.write_text(js, encoding='utf-8', newline='\n')
