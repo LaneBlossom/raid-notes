@@ -644,9 +644,9 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
   </form>
 </dialog>
 <dialog id="progressLoginDlg" aria-labelledby="progressLoginTitle">
-  <h3 id="progressLoginTitle">先登入，或試看刷本設定</h3>
+  <h3 id="progressLoginTitle">先登入或建立帳號，或先看示範</h3>
   <p>登入後會載入你的坐騎、圖騰和熟練度。示範版不用登入，只會改示範資料。</p>
-  <div class="row"><a href="me.html">用同步碼登入</a><a href="pool.html?demo&amp;settings">免登入看示範</a></div>
+  <div class="row"><a href="me.html#login">登入或建立帳號</a><a href="pool.html?demo&amp;settings">先看示範（假資料）</a></div>
   <form method="dialog" class="dact"><button>關閉</button></form>
 </dialog>
 <dialog id="myProgressDlg" class="wide" aria-labelledby="myProgressTitle">
@@ -782,7 +782,7 @@ async function poolRequest(method,path,body,token=''){
   return data;
 }
 async function poolApi(method,path='',body){
-  const token=code();if(!token)throw new Error('請先到個人設定登入或建立同步碼');
+  const token=code();if(!token)throw new Error('請先到個人設定登入或建立帳號');
   return poolRequest(method,'/api/pool'+path,body,token);
 }
 function adopt(next,preferred){

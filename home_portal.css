@@ -83,7 +83,8 @@
 .rn-home-gear-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 
 .rn-home-note-start.rn-home-search{margin:0 0 8px}
-.rn-home-tour-link{display:inline-block;margin-top:6px;font-size:.78rem;text-underline-offset:3px;color:var(--fg)}
+.rn-home-intro .rn-ph{display:inline-block}  /* A1：三件事各自不從中間斷行 */
+.rn-home-tour-link{display:inline-flex;align-items:center;min-height:32px;margin-top:2px;font-size:.78rem;text-underline-offset:3px;color:var(--fg)}
 .rn-home-tour-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .rn-home-start .rn-start-links{margin-top:8px}
 

@@ -15,7 +15,7 @@ async function api(path,method='GET',body,session=current()){
  catch{throw Object.assign(new Error('連不上伺服器，請確認網路後再試。這次沒有做任何變更。'),{status:0});}
  const data=await r.json().catch(()=>null);if(!r.ok||!data)throw Object.assign(new Error(data?.error||(method==='GET'?'暫時無法讀取筆記，請稍後再試。':'這次沒有完成，請稍後再試。')),{status:r.status});return data;
 }
-function authLink(){const e=el('a','到個人設定登入');e.href='me.html#login';return e}
+function authLink(){const e=el('a','登入或建立帳號');e.href='me.html#login';return e}
 function dialog(title,cls=''){
  const d=el('dialog',null,'rns-dialog '+cls), h=el('div',null,'rns-line'), heading=el('h2',title);
  heading.id='rns-h-'+Math.random().toString(36).slice(2);
@@ -225,7 +225,7 @@ async function shrinkImage(url,budget=IMG.perImage,env=browserImages){
 window.RaidNoteImage={IMG,shrinkImage,browserImages,imageBudget,fitSize,dataBytes,_reset(){webpOK=undefined}};
 async function compose(){
  const d=dialog('分享連結'),stat=el('p',null,'rns-status');stat.setAttribute('role','status');d.append(stat);d.showModal();if(config.demo)dispatchEvent(new Event('rn-share-dialog'));
- const a=config.demo?null:current();if(!config.demo&&!a?.code){say(stat,'先登入並在個人設定填好遊戲 ID，才會有正確的作者署名。');d.append(authLink());return;}
+ const a=config.demo?null:current();if(!config.demo&&!a?.code){say(stat,'分享前先登入或建立帳號，作者欄才會顯示你的遊戲 ID。');d.append(authLink());return;}
  let profile;try{profile=config.demo?{author:'示範作者'}:await api('note-shares/profile')}catch(e){say(stat,e.message,true);return;}
  if(!profile.author){say(stat,'先在個人設定填好遊戲 ID，才會有正確的作者署名。');d.append(authLink());return;}
  let rows;try{rows=await window.RaidNoteSnapshot()}catch{say(stat,'無法讀取這份時間軸，請重新整理。',true);return;}
@@ -316,7 +316,7 @@ async function view(){
 
  if(!share&&!id){say(status,'請打開隊友給你的分享連結，或從「我的筆記」挑一份。');return}
  if(!/^[a-f0-9]{36}$/.test(share||id)){say(status,'筆記連結格式不正確。',true);return;}
- if(id&&!current()?.code){say(status,'登入後才看得到你的收藏。');main.append(authLink());return;}
+ if(id&&!current()?.code){say(status,'收藏會存在帳號裡：先登入或建立帳號，再回這個連結。');main.append(authLink());return;}
  try{
   const authorized=current();
   const s=await api((share?'note-shares/':'saved-note-shares/')+(share||id));
@@ -334,7 +334,7 @@ async function view(){
   document.title=s.title+'｜Raid Notes';const h=titleHeader(s.title,s.duty.toUpperCase()+' ・ 原作者：'+s.author+(s.revisedBy?' ・ 改編：'+s.revisedBy:''));
   if(share){
    const star=btn('☆ 存到我的筆記',async()=>{
-    if(!current()?.code){say(status,'先登入，再回這個連結收藏。');status.append(' ',authLink());return;}
+    if(!current()?.code){say(status,'收藏會存在帳號裡：先登入或建立帳號，再回這個連結。');status.append(' ',authLink());return;}
     star.disabled=true;
     try{const r=await api('note-shares/'+share+'/save','POST');star.textContent='★ 已收藏';star.onclick=()=>location.assign(href('note',r.note.id));say(status,'已另存「'+r.note.title+'」，不會覆蓋其他筆記。');status.append(' ',noteLink(r.note));}
     catch(e){say(status,e.message,true)}finally{star.disabled=false;}

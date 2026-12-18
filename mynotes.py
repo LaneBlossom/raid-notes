@@ -77,9 +77,48 @@ html[data-skin="pixel"] .mn-it,html[data-skin="pixel"] .mn-it .mn-cd{border-radi
 .rn-np-txt{min-width:0}.rn-np-txt b{display:block;font-weight:700;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rn-np-txt small{display:block;color:var(--rn-muted,var(--muted));font-size:.8rem;line-height:1.3}
 .rn-np-tag{font-size:.75rem;padding:1px 8px;border-radius:999px;border:1px solid var(--rn-tab-line,var(--line));color:var(--rn-muted,var(--muted));white-space:nowrap}
-/* 懸浮「我的筆記」面板 */
-.rn-np{position:fixed;z-index:62;top:var(--rn-nav-height,64px);right:0;bottom:0;width:min(380px,100vw);box-sizing:border-box;display:flex;flex-direction:column;background:var(--rn-surface,var(--panel));color:var(--rn-text,var(--fg));border-left:1px solid var(--rn-border,var(--line));box-shadow:-12px 0 32px rgb(0 0 0/.3)}
-.rn-np[hidden],.rn-np-scrim[hidden],.rn-np-search[hidden]{display:none}
+/* 懸浮「我的筆記」面板：從右側滑出（手機從下方），關閉時滑回去。
+   時長和曲線用全站動畫規格的共用變數（之後放進 rn_ui.css 的 :root，這裡先帶預設值）：進場 --rn-dur-panel＋--rn-ease-out，退場 --rn-dur-panel-out＋--rn-ease-in。
+   只動 transform 和 opacity；減少動態效果時不做位移動畫。 */
+:root{--rn-np-w:min(380px,100vw)}
+.rn-np{position:fixed;z-index:62;top:var(--rn-nav-height,64px);right:0;bottom:0;width:var(--rn-np-w);box-sizing:border-box;display:flex;flex-direction:column;background:var(--rn-surface,var(--panel));color:var(--rn-text,var(--fg));border-left:1px solid var(--rn-border,var(--line));box-shadow:-12px 0 32px rgb(0 0 0/.3);
+ transform:translateX(100%);visibility:hidden;transition:transform var(--rn-dur-panel-out,180ms) var(--rn-ease-in,cubic-bezier(.4,0,1,1)),visibility 0s linear var(--rn-dur-panel-out,180ms)}
+.rn-np.is-open{transform:none;visibility:visible;transition:transform var(--rn-dur-panel,220ms) var(--rn-ease-out,cubic-bezier(.2,.8,.2,1)),visibility 0s}
+.rn-np-scrim{position:fixed;inset:0;z-index:61;background:rgb(0 0 0/.3);opacity:0;visibility:hidden;transition:opacity var(--rn-dur-panel-out,180ms) linear,visibility 0s linear var(--rn-dur-panel-out,180ms)}
+.rn-np-scrim.is-open{opacity:1;visibility:visible;transition:opacity var(--rn-dur-panel,220ms) linear,visibility 0s}
+.rn-np-search[hidden]{display:none}
+.rn-tab-space{display:block;height:0}
+/* 側邊書籤分頁（取代原本的「我的筆記」浮動膠囊）：貼在螢幕右緣、直式書寫，樣子是「索引邊條」（站主 12/18 選定 B 款）：
+   面板色底、強調色外框和左側色條。B 比較低調，所以外框用強調色（和頁面底色對比 ≥3:1），滑過或聚焦時往外探出一點、色條加粗、底色變淺。 */
+body a.rns-rail.rn-ui-button.rn-tab{--rn-tab-r:calc(var(--rn-radius-control,7px) + 4px);--rn-tab-ac:color-mix(in srgb,var(--rn-focus,var(--accent)) 70%,var(--rn-text,var(--fg)));--rn-tab-bar:4px;--rn-tab-x:0px;
+ position:fixed;z-index:60;right:0;left:auto;top:50%;bottom:auto;transform:translate(var(--rn-tab-x),-50%);
+ writing-mode:vertical-rl;text-orientation:mixed;display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;
+ min-width:44px;min-height:0;width:auto;max-width:none;padding:16px 9px 16px 12px;margin:0;border-radius:var(--rn-tab-r) 0 0 var(--rn-tab-r);
+ background:color-mix(in srgb,var(--rn-focus,var(--accent)) 8%,var(--rn-surface,var(--panel)));border:1px solid var(--rn-tab-ac);border-right:0;color:var(--rn-text,var(--fg));
+ box-shadow:inset var(--rn-tab-bar) 0 0 var(--rn-tab-ac),-4px 4px 14px rgb(0 0 0/.18);
+ font-size:15px;font-weight:700;letter-spacing:.14em;line-height:1;white-space:nowrap;text-decoration:none;
+ transition:transform var(--rn-dur-panel-out,180ms) var(--rn-ease-in,cubic-bezier(.4,0,1,1)),background-color var(--rn-dur-fast,100ms),box-shadow var(--rn-dur-fast,100ms)}
+body a.rns-rail.rn-ui-button.rn-tab:is(:hover,:focus-visible){--rn-tab-x:-6px;--rn-tab-bar:7px;background:color-mix(in srgb,var(--rn-focus,var(--accent)) 18%,var(--rn-surface,var(--panel)));color:var(--rn-text,var(--fg));border-color:var(--rn-tab-ac);
+ transition:transform var(--rn-dur-panel-out,180ms) var(--rn-ease-in,cubic-bezier(.4,0,1,1)),background-color var(--rn-dur-fast,100ms),box-shadow var(--rn-dur-fast,100ms)}  /* 位移沿用面板的時長，關閉後焦點回到分頁時才不會比面板先跑 */
+body.rn-np-open a.rns-rail.rn-ui-button.rn-tab{transition:transform var(--rn-dur-panel,220ms) var(--rn-ease-out,cubic-bezier(.2,.8,.2,1)),background-color var(--rn-dur-fast,100ms),box-shadow var(--rn-dur-fast,100ms)}
+@media(prefers-reduced-motion:reduce){.rn-np,.rn-np.is-open,body a.rns-rail.rn-ui-button.rn-tab,body a.rns-rail.rn-ui-button.rn-tab:is(:hover,:focus-visible),body.rn-np-open a.rns-rail.rn-ui-button.rn-tab{transition:none}.rn-np-scrim,.rn-np-scrim.is-open{transition:none}}
+html[data-skin="pixel"] body a.rns-rail.rn-tab{--rn-tab-r:0px}
+body a.rns-rail.rn-tab .ic{flex:none;width:18px;height:18px;color:var(--rn-tab-ac)}
+body a.rns-rail.rn-tab .rn-tab-n{font:700 12px/1 "Chakra Petch",ui-monospace,monospace;letter-spacing:0;text-combine-upright:all;min-width:20px;padding:4px 0;border-radius:999px;text-align:center;
+ background:var(--rn-action-tint,var(--panel));color:var(--rn-text,var(--fg));border:1px solid color-mix(in srgb,var(--rn-tab-ac) 45%,transparent)}
+body a.rns-rail.rn-tab .rn-tab-n:empty{display:none}
+body a.rns-rail.rn-ui-button.rn-tab:focus-visible{outline:2px solid var(--rn-text,var(--fg));outline-offset:2px}
+/* 打開時分頁跟著面板左緣一起滑出去，當關閉把手（時長和曲線同面板，逐格量過對齊） */
+body.rn-np-open a.rns-rail.rn-ui-button.rn-tab{z-index:63;transform:translate(calc(-1 * var(--rn-np-w) + 1px),-50%)}
+/* 手機：右緣直式分頁會壓到內文（內容只留 16px 邊距），改成貼底邊的分頁、面板從下方滑出；往下捲時讓開，往上捲再出現 */
+@media(max-width:650px){
+ body a.rns-rail.rn-ui-button.rn-tab{writing-mode:horizontal-tb;top:auto;bottom:0;right:16px;transform:translateY(var(--rn-tab-y,0px));min-height:44px;min-width:0;padding:0 16px calc(env(safe-area-inset-bottom)) 16px;gap:8px;letter-spacing:.06em;
+  border:1px solid var(--rn-tab-ac);border-bottom:0;border-radius:var(--rn-tab-r) var(--rn-tab-r) 0 0;box-shadow:inset 0 var(--rn-tab-bar) 0 var(--rn-tab-ac),0 -4px 14px rgb(0 0 0/.18)}
+ body a.rns-rail.rn-ui-button.rn-tab:is(:hover,:focus-visible){--rn-tab-y:-3px}
+ body a.rns-rail.rn-ui-button.rn-tab.rn-tab-away,body.rn-np-open a.rns-rail.rn-ui-button.rn-tab{transform:translateY(110%)}
+ body a.rns-rail.rn-tab .rn-tab-n{padding:4px 7px}
+ .rn-tab-space{height:calc(52px + env(safe-area-inset-bottom))}
+}
 .rn-np-head{display:flex;align-items:center;gap:8px;padding:12px 12px 8px 16px}
 .rn-np-head h2{flex:1;margin:0;font-size:var(--rn-section-type,20px)}
 .rn-np-count{color:var(--rn-muted,var(--muted));font-size:.85rem;font-weight:650}
@@ -91,13 +130,36 @@ html[data-skin="pixel"] .mn-it,html[data-skin="pixel"] .mn-it .mn-cd{border-radi
 .rn-np-empty{margin:8px 10px;color:var(--rn-muted,var(--muted))}
 .rn-np-foot{display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--rn-border,var(--line))}
 .rn-np-foot a{flex:1;justify-content:center;text-decoration:none}
-body a.rns-rail[aria-expanded="true"]{background:var(--rn-tab-on-bg);border-color:var(--rn-tab-on-bg);color:var(--rn-tab-on-fg)}
-.rn-np-scrim{display:none}
 @media(max-width:650px){
- .rn-np{top:auto;left:0;width:auto;height:76dvh;border-left:0;border-top:1px solid var(--rn-border,var(--line));border-radius:14px 14px 0 0;box-shadow:0 -12px 32px rgb(0 0 0/.45)}
- .rn-np-scrim{display:block;position:fixed;inset:0;z-index:61;background:rgb(0 0 0/.45)}
+ .rn-np{top:auto;left:0;width:auto;height:76dvh;border-left:0;border-top:1px solid var(--rn-border,var(--line));border-radius:14px 14px 0 0;box-shadow:0 -12px 32px rgb(0 0 0/.45);transform:translateY(100%)}
+ .rn-np.is-open{transform:none}
+ .rn-np-scrim{background:rgb(0 0 0/.45)}
  .rn-np-row{min-height:52px}.rn-np-close{width:44px;height:44px}.rn-np-search{min-height:44px}
 }
+/* 手機篩選列（C3）：原本整排篩選固定在頂端（232px，加頂欄約占 37% 畫面）。
+   手機改成跟著頁面捲走；捲過以後頂端只留一條 44px 精簡列：「看誰的」選單＋「其他篩選」（捲回篩選處）。桌機不變。 */
+.rn-ctl-mini{display:none}
+@media(max-width:650px){
+ html:not([data-home]) .controls{position:static}
+ .controls{scroll-margin-top:calc(var(--gn-off,0px) + 8px)}
+ .rn-ctl-mini{position:fixed;z-index:57;left:0;right:0;top:var(--gn-off,0px);display:flex;align-items:center;gap:8px;box-sizing:border-box;min-height:52px;padding:4px 12px;
+  background:color-mix(in srgb,var(--bg,var(--rn-surface)) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line,var(--rn-border));
+  transform:translateY(-110%);visibility:hidden;transition:top .28s,transform var(--rn-dur-panel-out,180ms) var(--rn-ease-in,cubic-bezier(.4,0,1,1)),visibility 0s linear var(--rn-dur-panel-out,180ms)}
+ .rn-ctl-mini.is-on{transform:none;visibility:visible;transition:top .28s,transform var(--rn-dur-panel,220ms) var(--rn-ease-out,cubic-bezier(.2,.8,.2,1)),visibility 0s}
+ .rn-ctl-mini label{font-size:14px;color:var(--muted,var(--rn-muted));white-space:nowrap}
+ .rn-ctl-mini select{flex:1;min-width:0;min-height:44px;font:inherit;font-size:16px;padding:0 8px;border-radius:var(--rn-radius-control,7px);border:1px solid var(--rn-tab-line,var(--line));background:var(--rn-surface,var(--panel));color:var(--rn-text,var(--fg))}
+ .rn-ctl-mini button{min-height:44px;padding:0 12px;font:inherit;font-size:15px;font-weight:700;white-space:nowrap;border-radius:var(--rn-radius-control,7px);border:1px solid var(--rn-tab-line,var(--line));background:transparent;color:var(--rn-text,var(--fg));cursor:pointer}
+ .rn-ctl-mini :is(select,button):focus-visible{outline:2px solid var(--rn-focus,var(--accent));outline-offset:2px}
+}
+@media(max-width:650px) and (prefers-reduced-motion:reduce){.rn-ctl-mini,.rn-ctl-mini.is-on{transition:none}}
+/* 更多顯示選項（C6）：「版面」「項目」兩排預設收起，按鈕上寫目前設定；打開後記住 */
+.rn-more-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.rn-more-btn{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 12px;font:inherit;font-size:13px;font-weight:700;border-radius:999px;border:1px solid var(--rn-tab-line,var(--line));background:transparent;color:var(--rn-text,var(--fg));cursor:pointer}
+.rn-more-btn:hover{background:var(--rn-tab-hover)}.rn-more-btn:focus-visible{outline:2px solid var(--rn-focus,var(--accent));outline-offset:2px}
+.rn-more-btn .rn-chev-s{transition:transform var(--rn-dur-fast,100ms)}.rn-more-btn[aria-expanded="true"] .rn-chev-s{transform:rotate(180deg)}
+.rn-more-sum{font-size:13px;color:var(--muted,var(--rn-muted))}
+.controls .bar[data-rn-more][hidden]{display:none}
+@media(max-width:650px){.rn-more-btn{min-height:44px}}
 /* 筆記頁起步提示（取代「尚未編輯」那段說明） */
 .rn-start-hint{margin:0 0 10px;padding:8px 12px;border-left:3px solid var(--rn-focus,var(--accent));border-radius:0 8px 8px 0;background:var(--rn-action-tint,var(--panel));color:var(--rn-text,var(--fg));font-size:15px}
 .rn-start-hint[hidden]{display:none}
@@ -149,8 +211,9 @@ function scoped(){var owner=g("rn-note-sync-owner");return !(owner&&resumeScope(
 // 一份筆記的內容摘要；只有真的改過才算一份筆記，單純選底稿、開過頁面不算
 function stats(k){var c=null;try{c=JSON.parse(g(k+'custom')||'null')}catch(e){}
   var tpl=g(k+'tpl');var n=c?Object.keys(c.rows||{}).length+Object.keys(c.press||{}).length:0,m=c?Object.keys(c.notes||{}).length:0,o=c?Object.keys(c.pos||{}).length+Object.keys(c.tags||{}).length+Object.keys(c.party||{}).length+(c.strat?1:0):0;
-  if(!(n||m||o))return null;
-  var bits=[];if(tpl==='author')bits.push('底稿：版主的版本');if(n)bits.push('改了 '+n+' 招');if(m)bits.push('筆記 '+m+' 則');if(o&&!n&&!m)bits.push('有改站位／標籤');
+  // 選了「套用版主的版本」就算一份筆記（C2）：沒改內容也列出來，標「還沒改過」
+  if(!(n||m||o))return tpl==='author'?{t:+(g(k+'mt')||0),role:g(k+'role')||'team',bits:['版主的版本','還沒改過']}:null;
+  var bits=[];if(tpl==='author')bits.push('從版主的版本開始');if(n)bits.push('改了 '+n+' 招');if(m)bits.push('筆記 '+m+' 則');if(o&&!n&&!m)bits.push('有改站位／標籤');
   return {t:+(g(k+'mt')||0),role:g(k+'role')||'team',bits:bits}}
 function mine(){var out=[];if(!scoped())return out;P.forEach(function(p){var s=stats(p.k);if(s)out.push({p:p,t:s.t,role:s.role,bits:s.bits})});
   out.sort(function(a,b){return b.t-a.t});return out}
@@ -276,7 +339,7 @@ function markEdited(){var ed={};mine().forEach(function(x){ed[x.p.h]=1});
 
 function titleOf(p){return g('rn-note-title:'+owner()+':'+p.k)||defaultTitle(p)}
 function full(p){var t=titleOf(p);return t.indexOf(p.c)===0?t:p.c+' '+t}
-function metaOf(x){return x.bits.filter(function(b){return b.indexOf('底稿')!==0}).concat(x.t?[ago(x.t)]:[]).join('・')}
+function metaOf(x){return x.bits.filter(function(b){return b.indexOf('從版主的版本開始')!==0}).concat(x.t?[ago(x.t)]:[]).join('・')}
 function mk(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 // 入口頁「繼續上次」：一條橫條，右邊一個按鈕
 function resumeStrip(host,last,saved,views){
@@ -326,8 +389,22 @@ var panel=null;
 function notesPanel(){
   var btn=document.querySelector('a.rns-rail');if(!btn||btn.dataset.rnPanel)return;btn.dataset.rnPanel='1';
   var here=location.pathname.split('/').pop();
-  panel=mk('aside','rn-np');panel.id='rnNotesPanel';panel.hidden=true;panel.setAttribute('role','dialog');panel.setAttribute('aria-labelledby','rnNotesPanelTitle');
-  var scrim=mk('div','rn-np-scrim');scrim.hidden=true;
+  panel=mk('aside','rn-np');panel.id='rnNotesPanel';panel.inert=true;panel.setAttribute('aria-hidden','true');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-labelledby','rnNotesPanelTitle');
+  var scrim=mk('div','rn-np-scrim');
+  // 側邊書籤分頁：直式「我的筆記」＋份數（B 款索引邊條）
+  var tabN=mk('span','rn-tab-n'),ic=mk('i','ic ic-sheet');ic.setAttribute('aria-hidden','true');
+  btn.classList.remove('rn-ui-secondary');btn.classList.add('rn-tab');btn.replaceChildren(ic,mk('span','rn-tab-t','我的筆記'),tabN);document.body.classList.add('rn-has-tab');var sp=mk('div','rn-tab-space');sp.setAttribute('aria-hidden','true');btn.before(sp);
+  function tabCount(){var n=notebook().length;tabN.textContent=n?String(n):'';btn.setAttribute('aria-label',n?'我的筆記，'+n+' 份':'我的筆記')}
+  tabCount();panel.tabCount=tabCount;
+  // 手機：往下捲時分頁讓開，往上捲再出現（面板開著時不動）
+  // C4：手機的分頁貼在底邊，底下剛好有按鈕或連結（例如「備份與還原」「分享連結」）時也讓開，不會蓋住能按的東西
+  var lastY=scrollY,down=false,phone=matchMedia('(max-width:650px)');
+  function covers(){if(open||!phone.matches)return false;var w=btn.offsetWidth,h=btn.offsetHeight,R=document.documentElement.clientWidth-16,H=innerHeight,hit=false;
+    [[R-w+6,H-h+4],[R-w/2,H-h+4],[R-6,H-h+4],[R-w+6,H-h/2],[R-w/2,H-h/2],[R-6,H-h/2],[R-w+6,H-6],[R-w/2,H-6],[R-6,H-6]].forEach(function(p){var els=document.elementsFromPoint(p[0],p[1]);for(var i=0;i<els.length;i++){var el=els[i];if(el===btn||btn.contains(el)||el===sp)continue;
+      var c=el.closest('a,button,input,select,textarea,summary,label,[role="button"],[tabindex]');if(c&&!btn.contains(c))hit=true;break}});return hit}
+  function place(){btn.classList.toggle('rn-tab-away',!open&&phone.matches&&(down||covers()))}
+  addEventListener('scroll',function(){var y=scrollY;if(Math.abs(y-lastY)>=8){down=y>lastY&&y>80;lastY=y}place()},{passive:true});
+  addEventListener('resize',place);setTimeout(place,300);panel.place=place;
   var head=mk('div','rn-np-head'),h=mk('h2',null,'我的筆記');h.id='rnNotesPanelTitle';var count=mk('span','rn-np-count');
   var x=mk('button','rn-np-close');x.type='button';x.setAttribute('aria-label','關閉');x.innerHTML='<span aria-hidden="true">&#10005;</span>';head.append(h,count,x);
   var search=mk('input','rn-np-search');search.type='search';search.placeholder='搜尋副本或名稱';search.setAttribute('aria-label','搜尋筆記');
@@ -346,20 +423,71 @@ function notesPanel(){
     var r=resumeNote(nb,here);if(r){body.append(mk('h3','rn-np-sec','接著上次'));list([r],false)}
     groupsOf(nb).forEach(function(gp){var h=mk('h3','rn-np-sec rn-np-gh');h.append(mk('span','rn-np-code',gp.code),mk('span',null,gp.name));body.append(h);list(gp.items,true)});
   }
-  function set(on){panel.hidden=scrim.hidden=!on;btn.setAttribute('aria-expanded',String(on));
-    if(on){search.value='';draw();(search.hidden?panel.querySelector('.rn-np-row,.rn-np-foot a'):search).focus()}else btn.focus()}
-  btn.addEventListener('click',function(e){e.preventDefault();set(panel.hidden)});
-  btn.addEventListener('keydown',function(e){if(e.key===' '){e.preventDefault();set(panel.hidden)}});
+  // 開關：面板一直在頁面上，用 class 滑進滑出；關著時 inert，焦點和讀螢幕都進不去
+  var open=false;
+  function set(on){open=on;panel.classList.toggle('is-open',on);scrim.classList.toggle('is-open',on);panel.inert=!on;panel.setAttribute('aria-hidden',String(!on));
+    document.body.classList.toggle('rn-np-open',on);btn.classList.remove('rn-tab-away');if(!on)setTimeout(place,0);btn.setAttribute('aria-expanded',String(on));
+    if(on){search.value='';draw();(search.hidden?panel.querySelector('.rn-np-row,.rn-np-foot a'):search).focus({preventScroll:true})}else btn.focus({preventScroll:true})}
+  panel.isOpen=function(){return open};
+  btn.addEventListener('click',function(e){e.preventDefault();set(!open)});
+  btn.addEventListener('keydown',function(e){if(e.key===' '){e.preventDefault();set(!open)}});
   x.onclick=scrim.onclick=function(){set(false)};search.oninput=draw;
+  document.addEventListener('keydown',function(e){if(open&&e.key==='Escape'&&!panel.contains(e.target)){e.preventDefault();set(false)}});
   panel.addEventListener('keydown',function(e){
     if(e.key==='Escape'){e.preventDefault();set(false);return}
-    if(e.key!=='Tab'||!matchMedia('(max-width:650px)').matches)return; // 手機是全螢幕底部面板：焦點留在面板內
+    if(e.key!=='Tab')return; // 有遮罩的對話框：Tab 只在面板裡轉
     var f=[].filter.call(panel.querySelectorAll('a,button,input:not([hidden])'),function(n){return n.offsetParent});if(!f.length)return;
     if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&document.activeElement===f[f.length-1]){e.preventDefault();f[0].focus()}});
   panel.redraw=draw;
 }
 // 筆記頁：還沒排過時，在時間軸上方的工具列下放一行起步提示
+// 頁首版本徽章（C1）：原本固定寫「自己的版本」，選了「套用版主的版本」也不變。
+// 改成跟著選擇走：還沒選時不顯示；版主的版本／空白自己寫，和下方「要從哪一版開始」那行同一個詞。
+function versionBadge(){
+  var a=document.querySelector('.sitenav .vers a[aria-current="page"]'),here=location.pathname.split('/').pop(),p=P.find(function(x){return x.h===here});
+  if(!a||!p||!document.getElementById('setup'))return;
+  var v=g((window.RN_NK||p.k)+'tpl'),vers=a.closest('.vers');
+  if(!a.dataset.rnOrig)a.dataset.rnOrig=a.textContent;
+  // 剛選了版主的版本（選完會重新載入）：記下時間，讓這份排在我的筆記最前面，也讓同步知道有新筆記
+  if(v==='author'&&!g((window.RN_NK||p.k)+'mt')){try{localStorage.setItem((window.RN_NK||p.k)+'mt',String(Date.now()));dispatchEvent(new Event('rn-notes-changed'))}catch(e){}}
+  vers.hidden=!v;if(v)a.textContent=v==='author'?'版主的版本':'空白自己寫';
+}
+// 手機篩選精簡列（C3）：篩選列捲出畫面後出現；「看誰的」和原本的選單同步，「其他篩選」捲回篩選列
+function mobileControls(){
+  var c=document.querySelector('.controls'),sel=document.getElementById('role-sel');
+  if(!c||!sel||c.dataset.rnMini||typeof IntersectionObserver!=='function')return;c.dataset.rnMini='1';
+  var bar=mk('div','rn-ctl-mini'),lb=mk('label',null,'看誰的'),ms=mk('select'),go=mk('button',null,'其他篩選');
+  ms.id='rn-ctl-mini-role';lb.htmlFor=ms.id;go.type='button';bar.setAttribute('role','group');bar.setAttribute('aria-label','目前的篩選');
+  function copy(){ms.replaceChildren();[].forEach.call(sel.options,function(o){var n=new Option(o.textContent,o.value);ms.append(n)});ms.value=sel.value}
+  copy();bar.append(lb,ms,go);document.body.append(bar);
+  ms.addEventListener('change',function(){sel.value=ms.value;sel.dispatchEvent(new Event('change',{bubbles:true}));sel.dispatchEvent(new Event('input',{bubbles:true}))});
+  sel.addEventListener('change',function(){if(ms.value!==sel.value)ms.value=sel.value});
+  new MutationObserver(copy).observe(sel,{childList:true,subtree:true,characterData:true});
+  go.addEventListener('click',function(){set(false);c.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});var f=c.querySelector('select,button');f&&f.focus({preventScroll:true})});
+  function set(on){bar.classList.toggle('is-on',on);bar.inert=!on}
+  set(false);
+  new IntersectionObserver(function(es){var e=es[0];set(!e.isIntersecting&&e.boundingClientRect.bottom<0&&matchMedia('(max-width:650px)').matches)}).observe(c);
+}
+// 更多顯示選項（C6）：時間軸前面原本有 5 排控制項；不常改的「版面」「項目」收進一顆按鈕，按鈕旁寫出目前設定
+function moreOptions(){
+  var view=document.querySelector('.controls [role=group][aria-label="版面"]'),items=document.querySelector('.controls [role=group][aria-label="顯示項目"]');
+  if(!view||!items||view.dataset.rnMore)return;
+  var K='rn-more-opts',row=mk('div','rn-more-row'),b=mk('button','rn-more-btn'),sum=mk('span','rn-more-sum');
+  b.type='button';b.id='rn-more-btn';b.append(mk('span',null,'更多顯示選項'),mk('span','rn-chev-s','▾'));b.firstChild.nextSibling.setAttribute('aria-hidden','true');
+  [view,items].forEach(function(x){x.dataset.rnMore='1';x.id=x.id||('rn-more-'+(x===view?'view':'items'))});
+  b.setAttribute('aria-controls',view.id+' '+items.id);row.append(b,sum);view.before(row);
+  function summary(){
+    var v=view.querySelector('button[aria-pressed="true"]'),off=[].filter.call(items.querySelectorAll('button[aria-pressed="false"]'),function(x){return !x.hidden&&x.style.display!=='none'}).map(function(x){return x.textContent.trim()});
+    sum.textContent=(v?'版面：'+v.textContent.trim():'')+(off.length?'・不顯示'+off.join('、'):'');
+  }
+  function set(on,save){view.hidden=items.hidden=!on;b.setAttribute('aria-expanded',String(on));sum.hidden=on;if(save)try{on?localStorage.setItem(K,'1'):localStorage.removeItem(K)}catch(e){}}
+  b.addEventListener('click',function(){set(view.hidden,true)});
+  new MutationObserver(summary).observe(view,{attributes:true,subtree:true,attributeFilter:['aria-pressed']});
+  new MutationObserver(summary).observe(items,{attributes:true,subtree:true,attributeFilter:['aria-pressed','hidden','style']});
+  summary();set(g(K)==='1',false);
+}
 function startHint(){
+  versionBadge();mobileControls();moreOptions();
   var eb=document.getElementById('edit-btn'),entry=document.querySelector('.rn-edit-entry'),here=location.pathname.split('/').pop(),p=P.find(function(x){return x.h===here});
   if(!eb||!entry||!p||!document.querySelector('.blanknote'))return;
   var nk=window.RN_NK||p.k,c=null;try{c=JSON.parse(g(nk+'custom')||'null')}catch(e){}
@@ -373,7 +501,7 @@ function startHint(){
   if(!eb.dataset.rnHint){eb.dataset.rnHint='1';new MutationObserver(startHint).observe(eb,{attributes:true,attributeFilter:['aria-pressed']});
     if(setup)new MutationObserver(startHint).observe(setup,{attributes:true,attributeFilter:['class','hidden','style']})}
 }
-function all(){document.querySelectorAll('.mn-body,[data-rn-local-notes]').forEach(fill);resumeLinks();markEdited();if(typeof document.querySelector!=='function')return;enhanceCatalog();notesPanel();if(panel&&!panel.hidden)panel.redraw();startHint()}
+function all(){document.querySelectorAll('.mn-body,[data-rn-local-notes]').forEach(fill);resumeLinks();markEdited();if(typeof document.querySelector!=='function')return;enhanceCatalog();notesPanel();if(panel){panel.tabCount();if(panel.isOpen())panel.redraw()}startHint()}
 recordNote();all();
 addEventListener('pageshow',all);addEventListener('storage',all);addEventListener('rn-user-changed',all);
 addEventListener('rn-notes-changed',all);addEventListener('rn-notes-synced',all);addEventListener('rn-shelf-ready',all);
