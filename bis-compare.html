@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>配裝比較（試用版）｜BiS 配裝｜Raid Notes</title><meta name="robots" content="noindex">
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>配裝比較｜BiS 配裝｜Raid Notes</title>
 <link rel="stylesheet" href="bis-ui.css?v=6">
 <style>
 /* BiS 配裝比較 v2。顏色吃全站主題（theme_head 的 --bg/--panel/--fg/--line/--chip/--accent），深淺色都會跟著換。 */
@@ -23,7 +23,7 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 #bisCompare button{font:inherit;color:var(--text)}
 #bisCompare select,#bisCompare input[type=search],#bisCompare textarea{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:6px;min-height:36px;padding:0 6px}
 #bisCompare textarea{width:100%;padding:6px;min-height:72px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:14px;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:14px;cursor:pointer}
 .btn.primary{background:var(--solid-bg);color:var(--solid-fg)!important;border-color:transparent;font-weight:700}
 .btn:disabled{opacity:.6;cursor:progress}
 .up{color:var(--ok-text)}.down{color:var(--down-text)}.same{color:var(--muted2)}
@@ -137,7 +137,7 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .dl td:first-child{color:var(--muted2);width:64px}
 .mel{color:var(--muted2);margin-top:4px;font-size:13px}
 .alts{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);font-size:13px}.alts ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
-.alts li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}.alts .altm{grid-column:1}.alts li>button{grid-column:2;grid-row:1/span 2;min-height:40px}.alts small{font-size:12px}
+.alts li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}.alts .altm{grid-column:1}.alts li>button{grid-column:2;grid-row:1/span 2;min-height:44px}.alts small{font-size:12px}
 .alth{font-weight:700}
 .mrow{display:flex;flex-wrap:wrap;gap:4px 10px}
 .ms{display:flex;align-items:center;gap:4px;font-size:12px}
@@ -150,11 +150,11 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .relh{font-weight:700;font-size:13px;margin-bottom:6px}.relh .down{font-weight:400;font-size:12px;margin-left:4px}
 .relf{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px}.relf.o3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .relf label{display:grid;gap:2px;font-size:12px;color:var(--muted2)}
-#bisCompare .relf :is(input,select){width:100%;min-height:40px;font-size:16px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+#bisCompare .relf :is(input,select){width:100%;min-height:44px;font-size:16px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:0 6px}
 /* narrow (the phone's two-column sheet): stats two per row, the three order fields one per row */
 .sheet .relf{grid-template-columns:repeat(2,minmax(0,1fr))}.sheet .relf.o3{grid-template-columns:minmax(0,1fr)}
 .relft{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;margin-top:6px}.relft p{margin:0;flex:1 1 12em}
-.relft .lnk{min-height:40px}.relft .lnk:disabled{opacity:.55;cursor:default}
+.relft .lnk{min-height:44px}.relft .lnk:disabled{opacity:.55;cursor:default}
 .ptabs{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:8px}
 .ptabs button{min-height:36px;min-width:64px;padding:0 12px;border:0;background:var(--panel2);cursor:pointer;font-size:13.5px}
 .ptabs button+button{border-left:1px solid var(--line)}
@@ -180,7 +180,7 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .genmsg{margin:0 0 8px;font-size:13px;color:var(--muted2)}
 .solo{display:grid;grid-template-columns:minmax(0,1fr) 210px minmax(0,1fr);gap:8px;align-items:start}
 .panels{align-items:start}
-.undobig{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--link);background:var(--panel2);font-size:14px;font-weight:700;cursor:pointer}
+.undobig{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--link);background:var(--panel2);font-size:14px;font-weight:700;cursor:pointer}
 /* 手機專用區塊預設隱藏 */
 .mtop,.deckwrap,.sheet{display:none}
 /* ===== 手機（≤720px）===== */
@@ -233,7 +233,7 @@ body.mobile .deckwrap{display:block}
 .deck::-webkit-scrollbar{display:none}
 .pane{position:relative;flex:0 0 100%;scroll-snap-align:start;padding:0 12px;min-width:0}  /* every .sr etc. inside a pane is positioned against it, so #deck clips it */
 .paneh{position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
-.paneh>button{min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:13px;flex:none}
+.paneh>button{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:13px;flex:none}
 .paneh .who{font-size:13px;min-width:0}.paneh .who b{font-size:15px}
 .list{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
 .sb{display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px;align-items:center;width:100%;padding:6px 8px;border:0;border-top:1px solid var(--line);background:none;cursor:pointer;text-align:left}
@@ -268,7 +268,7 @@ body.mobile .bc-page.sheet-open{padding-bottom:52vh}
 .ch .hname{min-width:0;flex:1 1 12em}
 .ch .nm{overflow-wrap:anywhere}
 .htools{display:inline-flex;align-items:center;gap:6px;flex:none;position:relative}
-.hbtn{min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:13px;white-space:nowrap}
+.hbtn{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:13px;white-space:nowrap}
 .hbtn.trash{display:inline-grid;place-items:center;width:40px;padding:0;background:none;border-color:transparent;color:var(--muted2)}
 .hbtn.trash:hover,.hbtn.trash:focus-visible{color:var(--text);border-color:var(--line);background:var(--panel2)}
 @media(pointer:coarse){.hbtn{min-height:44px}.hbtn.trash{width:44px}}
@@ -393,7 +393,7 @@ body:not(.mobile) .ch .nl .nm{min-width:0;white-space:nowrap;overflow:hidden;tex
 .bis-load{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:15px;line-height:1.5}
 #bisCompare .cond:empty{display:none}  /* before the data is here */
 .bis-load[data-state=error]{border-color:light-dark(#b91c1c,#f87171);border-inline-start-width:4px}
-.bis-load .btn{min-height:40px;font-size:15px}
+.bis-load .btn{min-height:44px;font-size:15px}
 .bis-load-spin{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--link,var(--accent));border-radius:50%;animation:bisLoadSpin .9s linear infinite;flex:none}
 @keyframes bisLoadSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.bis-load-spin{animation:none;border-top-color:var(--line)}}
@@ -401,7 +401,6 @@ body:not(.mobile) .ch .nl .nm{min-width:0;white-space:nowrap;overflow:hidden;tex
 <body>
 <main id="bisCompare">
  <div class="bc-page" id="bcPage">
-  <p class="bui-trial"><span class="bui-trial-tag">試用版</span><a href="bis-check.html">回現行版</a></p>
   <h1>配裝比較</h1>
   <p class="sub">兩套並排比，右邊是目標。</p>
   <p class="bis-load" id="bisLoad" role="status" data-state="loading"><span class="bis-load-spin" aria-hidden="true"></span>讀取裝備資料中…</p>

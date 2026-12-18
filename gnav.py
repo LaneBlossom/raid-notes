@@ -37,6 +37,16 @@ CSS = r'''<style>
 .gn-dteam{--c:var(--fg,currentColor)}.gn-dteam[href="sched.html"]{--c:#d89222}.gn-dteam[href="pool.html"]{--c:var(--accent,var(--cy,#009bbd))}.gn-dteam[href^="note-share.html"]{--c:#a855f7}
 .gn-nb.gn-team[aria-current="page"]:focus-visible,.gn-dteam[aria-current="page"]:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
 .gn-dteam{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;text-decoration:none;color:var(--fg);border:1px solid color-mix(in srgb,var(--c) 45%,var(--line));border-radius:12px;padding:10px 14px;margin:44px 0 10px}
+.gn-ni[data-cat="bis"]{--c:#34d399;position:relative}
+.gn-dteam[href^="bis-"]{--c:#10b981}.gn-dteam.gn-dsub{margin-top:0}
+.gn-nb.gn-team[data-current]{background:color-mix(in srgb,var(--c) 10%,transparent)}
+.gn-mm.gn-mm-bis{left:50%;right:auto;width:min(360px,92vw);padding:8px 0 0;transform:translate(-50%,-6px)}
+.gn-ni.gn-open .gn-mm.gn-mm-bis{transform:translate(-50%,0)}
+.gn-mm-bis .gn-mmi{display:grid;gap:4px;padding:8px}
+.gn-bis-a{display:grid;gap:1px;min-height:44px;padding:8px 12px;border-radius:10px;text-decoration:none;color:var(--fg)}
+.gn-bis-a b{font-size:.95rem}.gn-bis-a small{color:var(--muted);font-size:.78rem}
+.gn-bis-a:hover,.gn-bis-a:focus-visible{background:color-mix(in srgb,var(--c) 14%,transparent);outline:none}
+.gn-bis-a[aria-current="page"]{box-shadow:inset 3px 0 0 var(--c)}
 .gn-dteam .ic{grid-row:span 2;width:1.6em;height:1.6em;color:var(--c)}.gn-dteam small{color:var(--muted);font-size:.75rem}
 .gn-ni[data-cat="savage"]{--c:var(--gn-sv)}.gn-ni[data-cat="ex"],.gn-ni[data-cat="other"]{--c:var(--gn-ex)}.gn-ni[data-cat="ult"]{--c:var(--gn-ul)}
 .gn-nb{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;font-size:.88rem}
@@ -145,9 +155,19 @@ def bar(s, cur, guide=False):
     """把全站選單列插在頁面主體最前面（sitenav 所在的 <body> 之後）。"""
     nav = NAV.replace(f'href="{cur}"', f'href="{cur}" aria-current="page"')
     drw = DRAWER.replace(f'href="{cur}"', f'href="{cur}" aria-current="page"')
-    check_active=' aria-current="page"' if cur in ('bis-check.html','bis-sources.html','bis-compare.html','bis-set.html') else ''
-    check_desktop=f'<li class="gn-ni" data-cat="bis"><a class="gn-nb gn-team" href="bis-check.html"{check_active}><i class="ic ic-shield"></i><span class="gn-nzh">BiS 健檢</span></a></li>'
-    check_mobile=f'<a class="gn-dteam" href="bis-check.html"{check_active}><i class="ic ic-shield"></i><b>BiS 健檢</b><small>檢查裝備能不能沿用</small></a>'
+    # BiS 配裝: one top-bar item with two pages — 配裝健檢 (bis-check: your gear, routes, plans; bis-sources and the
+    # shared-set page belong to it) and 配裝比較 (two sets side by side). Phones: two rows in the drawer.
+    cur_check = cur in ('bis-check.html', 'bis-sources.html', 'bis-set.html')
+    cur_cmp = cur == 'bis-compare.html'
+    ac = lambda on: ' aria-current="page"' if on else ''
+    check_desktop = ('<li class="gn-ni" data-cat="bis"><button type="button" class="gn-nb gn-team" aria-expanded="false" aria-controls="gn-mm-bis"'
+                     + (' data-current="1"' if cur_check or cur_cmp else '') + '><i class="ic ic-shield"></i><span class="gn-nzh">BiS 配裝</span><span class="gn-car" aria-hidden="true"></span></button>'
+                     '<div class="gn-mm gn-mm-bis" id="gn-mm-bis" role="region" aria-label="BiS 配裝"><div class="gn-mmi">'
+                     f'<a class="gn-bis-a" href="bis-check.html"{ac(cur_check)}><b>配裝健檢</b><small>從目前身上裝備看下一件換什麼、配速怎麼配</small></a>'
+                     f'<a class="gn-bis-a" href="bis-compare.html"{ac(cur_cmp)}><b>配裝比較</b><small>兩套並排，看單擊傷害和 GCD 差多少</small></a>'
+                     '</div></div></li>')
+    check_mobile = (f'<a class="gn-dteam" href="bis-check.html"{ac(cur_check)}><i class="ic ic-shield"></i><b>配裝健檢</b><small>BiS 配裝・看下一件換什麼</small></a>'
+                    f'<a class="gn-dteam gn-dsub" href="bis-compare.html"{ac(cur_cmp)}><i class="ic ic-shield"></i><b>配裝比較</b><small>BiS 配裝・兩套並排比</small></a>')
     html = (CSS + f'<header class="gn"><div class="gn-in">'
             '<a class="gn-logo" href="index.html" aria-label="Raid Notes 首頁"><i aria-hidden="true"></i>RAID NOTES</a>'
             f'<ul class="gn-nav" aria-label="副本分類">{nav}<li class="gn-ni" data-cat="team"><a class="gn-nb gn-team" href="sched.html"{' aria-current="page"' if cur=='sched.html' else ''}><i class="ic ic-cal"></i><span class="gn-nzh">固定團</span></a></li><li class="gn-ni" data-cat="pool"><a class="gn-nb gn-team" href="pool.html"{' aria-current="page"' if cur=='pool.html' else ''}><i class="ic ic-users"></i><span class="gn-nzh">揪團</span></a></li>'+check_desktop+_mn().li('gn-').replace('ic ic-book','ic ic-sheet',1)+'</ul>'

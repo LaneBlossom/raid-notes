@@ -426,7 +426,7 @@ html:root body main.gearcheck{max-width:var(--rn-width-tool)}
 html:root body main.gearcheck :is(button:not(.link-button,.lib-shortcut,[role="tab"]),select){box-sizing:border-box;min-height:var(--rn-action-min);border-radius:var(--rn-radius-control)}
 html:root body main.gearcheck :is(button.photo-primary,button.route-primary,button.gcd-route-entry:not(.met)){background:var(--rn-solid-bg);border-color:var(--rn-solid-bg);color:var(--rn-solid-fg)}
 html:root body main.gearcheck :is(button.photo-primary,button.route-primary,button.gcd-route-entry:not(.met)):hover:enabled{background:var(--rn-solid-bg-hover);border-color:var(--rn-solid-bg-hover)}
-html:root body main.gearcheck :is(h1,h2,h3){font-family:var(--rn-font-title)}
+html:root body main:is(.gearcheck,#bisCompare,#bisSet) :is(h1,h2,h3){font-family:var(--rn-font-title)}  /* BiS 配裝的三頁：crystal 佈景的襯線標題換回站內標題字 */
 @media (pointer:coarse){html:root body main.gearcheck :is(button:not(.link-button,.lib-shortcut,[role="tab"]),select){min-height:var(--rn-action-hit)}}
 /* 頁面自己的按鈕高度變數（29px／觸控 36px）接到共用規格；「我的配裝」側欄的輸入框和按鈕一起變高，維持同列對齊 */
 html:root body main.gearcheck{--action-height:var(--rn-action-min);--icon-btn-size:var(--rn-action-min)}

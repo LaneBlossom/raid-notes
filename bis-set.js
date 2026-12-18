@@ -15,7 +15,7 @@ const num=x=>core.fmt(x),g2=x=>x==null?'—':x.toFixed(2);
 // The comparator's food choice for this duty + job ('' default, 'none', or a food id). Read only: this page saves nothing.
 const cmpGet=k=>{try{return JSON.parse(localStorage.getItem('rn.biscmp.'+k)||'null')}catch{return null}};
 const comparatorMeal=(d,j)=>cmpGet('meal.'+d+'.'+j)||'';
-// 「剛剛在配裝健檢看的」: the set on this page, offered at the top of 換來源 in 配裝比較 for a day, until it is brought in.
+// 「剛剛看的分享配裝」: the set on this page, offered at the top of 換來源 in 配裝比較 for a day, until it is brought in.
 function markSeen(b){try{localStorage.setItem('rn.biscmp.seen',JSON.stringify({build:b,at:Date.now(),used:false}))}catch{}}
 
 let set=null;          // {build, pieces, code}
@@ -81,8 +81,8 @@ function statsCard(c,m){
 function draw(){
  const page=$('bsPage'),keep=doc.activeElement?.id;
  if(!set){
-  doc.title='配裝健檢（試用版）｜BiS 配裝｜Raid Notes';
-  page.innerHTML='<div class="hd"><h1>配裝健檢</h1><p class="meta">貼上配裝碼或分享連結。</p></div>'+
+  doc.title='分享的配裝｜BiS 配裝｜Raid Notes';
+  page.innerHTML='<div class="hd"><h1>分享的配裝</h1><p class="meta">貼上配裝碼或分享連結。</p></div>'+
    '<section class="card paste" aria-labelledby="hPaste"><h2 id="hPaste">貼上配裝碼</h2>'+(problem?'<p class="err" role="alert">'+esc(problem)+'</p>':'')+
    '<label class="muted" for="pasteBox">RN-BiS: 開頭的碼，或整段分享網址</label><textarea id="pasteBox" spellcheck="false">'+esc(pasteRaw)+'</textarea>'+
    '<div class="row"><button type="button" class="btn primary" data-act="go">看這套</button><a href="bis-compare.html">到配裝比較自己配</a></div></section>';
@@ -90,7 +90,7 @@ function draw(){
   return;
  }
  const b=set.build,c=M.ctx(b.d,b.j,meal()),m=M.metrics(c,set.pieces,meal()),cap=c.dutyCap();
- doc.title=b.n+'｜配裝健檢（試用版）｜BiS 配裝｜Raid Notes';
+ doc.title=b.n+'｜分享的配裝｜BiS 配裝｜Raid Notes';
  page.innerHTML='<div class="hd"><p class="kicker">'+esc(core.profiles[b.j].name)+'・'+esc(core.duties[b.d][0])+'</p><h1>'+esc(b.n)+'</h1>'+
   '<p class="meta">'+esc(sourceLabel(b))+(m.il?'・平均 i'+m.il:'')+(Number.isFinite(cap)?'・'+UI.ICON.duty.replace('class="bui-ic"','class="bui-ic bui-inline"')+'同步 i'+cap:'')+(m.n<c.slots.length?'・缺 '+(c.slots.length-m.n)+' 件':'')+'</p>'+
   '<div class="acts"><button type="button" class="btn primary" data-put="L">帶入配裝比較左邊</button><button type="button" class="btn primary" data-put="R">帶入配裝比較右邊</button>'+

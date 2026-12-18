@@ -7,7 +7,7 @@ async function api(path='',body){
  const r=await fetch(end+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+auth(),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store',referrerPolicy:'no-referrer'});
  const d=await r.json().catch(()=>null);if(!r.ok||!d)throw Error(d?.error||'暫時無法讀取數據。');return d;
 }
-const labels={home:'首頁',timeline:'時間軸筆記',team:'固定團',pool:'揪團',bis:'BiS 健檢',guides:'功能導覽',profile:'個人設定','shared-notes':'共享／收藏筆記'};
+const labels={home:'首頁',timeline:'時間軸筆記',team:'固定團',pool:'揪團',bis:'BiS 配裝',guides:'功能導覽',profile:'個人設定','shared-notes':'共享／收藏筆記'};
 const n=x=>Number(x||0).toLocaleString('zh-TW');
 function table(headers,rows){const wrap=e('div');wrap.className='stats-table';const t=e('table'),head=e('thead'),hr=e('tr'),body=e('tbody');headers.forEach(k=>{const h=e('th',k);h.scope='col';hr.append(h)});head.append(hr);for(const row of rows){const tr=e('tr');row.forEach(v=>tr.append(e('td',v)));body.append(tr);}t.append(head,body);wrap.append(t);return wrap;}
 

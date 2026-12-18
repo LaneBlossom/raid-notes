@@ -5,7 +5,7 @@
   const kinds = Object.freeze({issue:'問題',suggestion:'建議'});
   const features = Object.freeze({
     home:'首頁', timeline:'時間軸筆記', team:'固定團', pool:'揪團',
-    bis:'BiS 健檢', guides:'攻略與導覽', profile:'個人設定',
+    bis:'BiS 配裝', guides:'攻略與導覽', profile:'個人設定',
     'shared-notes':'筆記分享與同步', other:'其他'
   });
   const origins=Object.freeze({guest:'未登入訪客','signed-in':'已登入',unknown:'未分類／舊紀錄'});
@@ -430,7 +430,7 @@
    <option value="" selected disabled>請選擇功能</option>
    <option value="home">首頁</option><option value="timeline">時間軸筆記</option>
    <option value="team">固定團</option><option value="pool">揪團</option>
-   <option value="bis">BiS 健檢</option><option value="guides">攻略與導覽</option>
+   <option value="bis">BiS 配裝</option><option value="guides">攻略與導覽</option>
    <option value="profile">個人設定</option><option value="shared-notes">筆記分享與同步</option>
    <option value="other">其他</option>
   </select></label>
