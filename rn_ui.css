@@ -388,3 +388,14 @@ html:root body.rns-view .rns-wrap :is(h1,h2,h3){font-family:var(--rn-font-title)
 /* 筆記內容裡的「看圖／爆發說明」是膠囊，「✎」改打法是小按鈕：統一 28px 高，好點一點 */
 html:root body .wrap .mech .figbtn{box-sizing:border-box;min-height:28px;padding:2px 10px;display:inline-flex;align-items:center;vertical-align:middle}
 html:root body .wrap .strat .sedit{box-sizing:border-box;min-width:28px;min-height:28px;border-radius:var(--rn-radius-control);display:inline-flex;align-items:center;justify-content:center}
+
+/* N6／N7 第 3 批：我的筆記（2026-12-20）
+   清單底下的「全部 N 份筆記」「筆記同步」在 mynotes.py 改成共用按鈕；同步對話框的按鈕在這裡套規格
+   （notes_sync.js 不動）：立即同步、把舊筆記加進同步是主要動作，其他是次要。 */
+html:root body .rn-note-sync-dialog button{box-sizing:border-box;min-height:var(--rn-action-min);padding:var(--rn-space-1) var(--rn-space-3);border-radius:var(--rn-radius-control);font-weight:700;color:var(--rn-text);background:var(--rn-surface);border:1px solid var(--rn-border)}
+html:root body .rn-note-sync-dialog button:is([data-run],[data-enable]){color:var(--rn-solid-fg);background:var(--rn-solid-bg);border-color:var(--rn-solid-bg)}
+html:root body .rn-note-sync-dialog button:is([data-run],[data-enable]):hover:not(:disabled){background:var(--rn-solid-bg-hover);border-color:var(--rn-solid-bg-hover)}
+html:root body .rn-note-sync-dialog button:focus-visible{outline:2px solid var(--rn-focus);outline-offset:3px}
+html:root body .rn-note-sync-dialog h2{font-family:var(--rn-font-title)}
+html:root body .rns-note-menu{box-sizing:border-box;min-height:var(--rn-action-min);min-width:var(--rn-action-min);border-radius:var(--rn-radius-control)}
+@media (pointer:coarse){html:root body .rn-note-sync-dialog button,html:root body .rns-note-menu{min-height:var(--rn-action-hit)}html:root body .rns-note-menu{min-width:var(--rn-action-hit)}}

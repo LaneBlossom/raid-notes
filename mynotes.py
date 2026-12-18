@@ -229,8 +229,8 @@ function fill(box){
   ts.forEach(function(x){if(!x.p)return;var slot=x.m.slot==='SUB'?'替補':x.m.slot,role=/^(MT|ST|H[12]|D[1-4])$/.test(x.m.slot)?'#'+x.m.slot.toLowerCase():'';
     tr+='<li><a class="mn-it" href="'+x.p.h+role+'"><span class="mn-cd">'+esc(x.p.c)+'</span><b>'+esc(x.p.n)+'</b><span class="mn-tg">'+esc(slot)+(x.m.job?' '+esc(x.m.job):'')+'</span><small>固定團「'+esc(x.t.name)+'」要打的副本</small></a></li>'});
   if(tr)h+='<h4 class="mn-team-h">固定團要打的副本<small>不算在筆記數裡</small></h4><ul class="mn-list">'+tr+'</ul>';
-  if(!nb.length&&!tr)h='<div class="mn-sec mn-one"><p class="mn-empty">還沒有筆記。</p><div class="mn-foot"><a class="mn-go" href="timeline-notes.html">選副本開始寫</a></div></div>';
-  else h='<div class="mn-sec mn-one">'+(nb.length?'':'<p class="mn-empty">還沒有筆記。</p>')+h+'<div class="mn-foot"><a class="mn-go" href="note-share.html?mine=1">'+(nb.length?'全部 '+nb.length+' 份筆記':'我的筆記')+'</a>'+(demo?'':'<button type="button" data-note-sync-open>筆記同步</button>')+'</div></div>';
+  if(!nb.length&&!tr)h='<div class="mn-sec mn-one"><p class="mn-empty">還沒有筆記。</p><div class="mn-foot"><a class="mn-go rn-ui-button rn-ui-primary" href="timeline-notes.html">選副本開始寫</a></div></div>';
+  else h='<div class="mn-sec mn-one">'+(nb.length?'':'<p class="mn-empty">還沒有筆記。</p>')+h+'<div class="mn-foot"><a class="mn-go rn-ui-button rn-ui-secondary" href="note-share.html?mine=1">'+(nb.length?'全部 '+nb.length+' 份筆記':'我的筆記')+'</a>'+(demo?'':'<button type="button" class="rn-ui-button rn-ui-secondary" data-note-sync-open>筆記同步</button>')+'</div></div>';
   box.innerHTML=h}
 /* 管理頁（note-share.html?mine=1）：同一份清單依副本分組；收藏另放「待轉換」，不算筆記數。
    每一列仍由分享模組的 RaidNoteDeviceLibraryRow 產生，改名、刪除流程不變。 */
