@@ -321,6 +321,8 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 .pl #mem .roster-identity{display:flex;align-items:center;justify-content:space-between;gap:.3rem;min-inline-size:0}
 .pl #mem .roster-name{min-inline-size:0;overflow-wrap:anywhere}
 .pl #mem .roster-tools{display:flex;align-items:center;gap:.2rem;flex:none;white-space:nowrap}
+.pl #mem .roster-tools .lk[data-group-title]{display:inline-grid;place-items:center;min-width:30px;min-height:30px}  /* 授予稱號：原本只有圖示 14×16，滑鼠也難點 */
+@media(pointer:coarse){.pl #mem .roster-tools{gap:16px}}  /* .rn-hit 撐到 44px，和旁邊的「移除」隔開，不會誤按 */
 .pl #mem .roster-member-meta{display:flex;align-items:center;gap:.2rem;flex-wrap:wrap}
 .pl #mem .roster-cell-layout{display:grid;grid-template-rows:1.1rem 1rem;align-items:center;justify-items:center;gap:2px;min-inline-size:0}
 .pl #mem .roster-progress-top{display:flex;align-items:center;justify-content:center;min-width:0}
@@ -1585,7 +1587,7 @@ function renderMem(){
   table.style.setProperty('--roster-raid-count',String(g.raids.length));
   table.innerHTML='<colgroup><col class="roster-member-col"><col class="roster-job-col">'+g.raids.map(()=>'<col>').join('')+'</colgroup>'+
     `<thead><tr><th scope="col">成員</th><th scope="col" class="roster-job-head">職業</th>${g.raids.map(r=>`<th scope="col" class="roster-raid-head" title="${esc(dispName(r))}">${esc(r==='unreal'?'幻巧戰':(RB[r]?.n||r))}</th>`).join('')}</tr></thead><tbody>`+
-   g.members.map(u=>{const p=P(u);const kick=!DEMO&&g.owner===db.me&&u!==db.me?` <button type="button" class="lk" data-pool-remove="${u}">移除</button>`:'';const other=p.world&&p.world!==P(db.me).world;const title=g.customTitle?.[u],award=g.owner===db.me?` <button type="button" class="lk" data-group-title="${esc(u)}" title="${title?'編輯稱號':'授予稱號'}" aria-label="${title?'編輯稱號':'授予稱號'}：${esc(p.ign)}"><i class="ic ic-spark" aria-hidden="true"></i></button>`:'';
+   g.members.map(u=>{const p=P(u);const kick=!DEMO&&g.owner===db.me&&u!==db.me?` <button type="button" class="lk" data-pool-remove="${u}">移除</button>`:'';const other=p.world&&p.world!==P(db.me).world;const title=g.customTitle?.[u],award=g.owner===db.me?` <button type="button" class="lk rn-hit" data-group-title="${esc(u)}" title="${title?'編輯稱號':'授予稱號'}" aria-label="${title?'編輯稱號':'授予稱號'}：${esc(p.ign)}"><i class="ic ic-spark" aria-hidden="true"></i></button>`:'';
      const name=title||gTtl(u).length?RNT.memberName(p.ign,playJobs(u),p.tp,gTtl(u),title):`<b>${esc(p.ign)}</b>`;
      const officer=u===g.owner?'<span class="crown">團主</span>':(g.deps||[]).includes(u)?'<span class="crown">幹部</span>':'';
      const busy=isBusy(u)?`<span class="bzt">${{busy:'暫停',today:'今天不排',week:'這週不排'}[stOf(u)]}</span>`:'';
