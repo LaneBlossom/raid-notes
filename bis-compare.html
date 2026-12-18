@@ -270,6 +270,10 @@ body.mobile .bc-page.sheet-open{padding-bottom:52vh}
 .food.off select{opacity:.55}
 .cond .food label{gap:6px}
 .cond select{max-width:100%}
+/* the food list keeps to the row: a long dish name shrinks the select instead of widening the phone page */
+.food{max-width:100%;min-width:0}
+.cond .food label{display:inline-flex;align-items:center;max-width:100%;min-width:0}
+.cond .food select{min-width:0;flex:1 1 auto;text-overflow:ellipsis}
 /* 數值表：項目｜左｜差距｜右 */
 .sum th.nm{text-align:left;color:var(--text);font-weight:600;font-size:13.5px;padding-left:12px}
 .sum thead th.nm{color:var(--muted2);font-size:12.5px}
