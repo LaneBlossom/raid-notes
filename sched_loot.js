@@ -966,7 +966,7 @@ function renderBisPage(){
     (t?'<section class="bis-card bis-order"><h2>整隊拿裝順序</h2><p class="hint">先看各層首通週，再依選定的畢業套裝篩選。知道換裝增傷才排，不用 D1／D2 當名次。</p>'+
       '<div class="bis-controls"><button type="button" data-bis-week="-1"'+(first===1?' disabled':'')+'>前 8 週</button><b>第 '+first+'～'+last+' 週</b><button type="button" data-bis-week="1"'+(last===99?' disabled':'')+'>後 8 週</button></div>'+
       '<div class="bis-order-list">'+(bisView.roster?'<p class="hint">先儲存整隊配裝，才能更新這裡的建議。</p>':'')+plans(first,last)+'</div></section>':'')+
-    '</div><p class="hint">資料：<a target="_blank" rel="noopener noreferrer" href="'+LOOT_BIS_GUIDE+'">繁中高難攻略・中重量級配裝</a>。</p>';
+    '</div><p class="hint">資料：<a target="_blank" rel="noopener noreferrer" href="'+LOOT_BIS_GUIDE+'">FF14 繁中高難攻略・配裝推薦</a>。</p>';
 }
 bisPanel?.addEventListener('change',e=>{
   const el=e.target,id=el.id;
