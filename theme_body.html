@@ -60,10 +60,10 @@ btn.setAttribute("aria-label","外觀與時間設定");btn.title="外觀與時�
 menu.setAttribute("aria-label","外觀與時間設定");
 function updateZones(){
   if(!tz)return;
-  nm.textContent=tz.badge(tz.zone);
-  btn.setAttribute("aria-label","外觀與時間設定："+nm.textContent);
+  nm.textContent="外觀";  // B1：按鈕寫它是什麼；時區寫在說明和選單裡，有時間的頁面另有時區標籤
+  var zl="目前時區："+tz.badge(tz.zone);btn.setAttribute("aria-label","外觀與時間設定（"+zl+"）");btn.title="外觀與時間設定（"+zl+"）";
   var dt=menu.querySelector("[data-rn-detected]");
-  if(dt)dt.textContent="偵測到："+tz.label(tz.detected);
+  if(dt)dt.textContent="目前："+tz.badge(tz.zone)+"・偵測到："+tz.label(tz.detected);
   zbs.forEach(function(b){b.setAttribute("aria-checked",b.dataset.rnZone===tz.mode)});
 }
 updateZones();window.addEventListener("rn-time-zone-changed",updateZones);

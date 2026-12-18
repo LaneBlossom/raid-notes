@@ -175,7 +175,7 @@ function stats(k){var c=null;try{c=JSON.parse(g(k+'custom')||'null')}catch(e){}
   var tpl=g(k+'tpl');var n=c?Object.keys(c.rows||{}).length+Object.keys(c.press||{}).length:0,m=c?Object.keys(c.notes||{}).length:0,o=c?Object.keys(c.pos||{}).length+Object.keys(c.tags||{}).length+Object.keys(c.party||{}).length+(c.strat?1:0):0;
   // 選了「套用版主的版本」就算一份筆記（C2）：沒改內容也列出來，標「還沒改過」
   if(!(n||m||o))return tpl==='author'?{t:+(g(k+'mt')||0),role:g(k+'role')||'team',bits:['版主的版本','還沒改過']}:null;
-  var bits=[];if(tpl==='author')bits.push('底稿：版主的版本');if(n)bits.push('改了 '+n+' 招');if(m)bits.push('筆記 '+m+' 則');if(o&&!n&&!m)bits.push('有改站位／標籤');
+  var bits=[];if(tpl==='author')bits.push('從版主的版本開始');if(n)bits.push('改了 '+n+' 招');if(m)bits.push('筆記 '+m+' 則');if(o&&!n&&!m)bits.push('有改站位／標籤');
   return {t:+(g(k+'mt')||0),role:g(k+'role')||'team',bits:bits}}
 function mine(){var out=[];if(!scoped())return out;P.forEach(function(p){var s=stats(p.k);if(s)out.push({p:p,t:s.t,role:s.role,bits:s.bits})});
   out.sort(function(a,b){return b.t-a.t});return out}
@@ -301,7 +301,7 @@ function markEdited(){var ed={};mine().forEach(function(x){ed[x.p.h]=1});
 
 function titleOf(p){return g('rn-note-title:'+owner()+':'+p.k)||defaultTitle(p)}
 function full(p){var t=titleOf(p);return t.indexOf(p.c)===0?t:p.c+' '+t}
-function metaOf(x){return x.bits.filter(function(b){return b.indexOf('底稿')!==0}).concat(x.t?[ago(x.t)]:[]).join('・')}
+function metaOf(x){return x.bits.filter(function(b){return b.indexOf('從版主的版本開始')!==0}).concat(x.t?[ago(x.t)]:[]).join('・')}
 function mk(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 // 入口頁「繼續上次」：一條橫條，右邊一個按鈕
 function resumeStrip(host,last,saved,views){
