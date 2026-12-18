@@ -39,5 +39,5 @@
 
 ## 回退
 
-- 網站：main 回到 **第二批上線後的 main**（SHA：＿＿＿＿，上線後填）。用 revert 這次的發布 commit，再 push。
+- 網站：main 回到 **第二批上線後的 main**（SHA：**26e1f5a**，build-src 1dea543，2026-12-18 上線）。用 revert 這次的發布 commit，再 push。
 - 沒有 D1、Worker、存檔格式或資料檔變動，不用處理後端。
