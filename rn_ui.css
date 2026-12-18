@@ -2,7 +2,7 @@
 :root{
  --rn-nav-height:64px; --rn-nav-gap:18px; --rn-nav-label:16px; --rn-nav-caption:10px;
  --rn-page-type:clamp(24px,calc(18px + .9vw),32px); --rn-page-leading:1.2;
- --rn-section-type:20px; --rn-detail-type:16px; --rn-help-type:14px;
+ --rn-section-type:20px; --rn-detail-type:16px; --rn-help-type:14px; --rn-type-min:12px;
  --rn-space-1:4px; --rn-space-2:8px; --rn-space-3:12px; --rn-space-4:16px; --rn-space-6:24px;
  --rn-radius-control:7px; --rn-action-min:36px; --rn-action-hit:44px;
  --rn-text:var(--fg,#122031); --rn-muted:var(--muted,#4b5f74);
@@ -350,3 +350,13 @@ html body .gn .gn-burger{box-sizing:border-box;padding:0;border-radius:10px}
 /* 只在滑鼠時拿掉 .rns-view button 的 38px 最小高度；觸控的 44px 點擊區保留 */
 @media (pointer:fine){html body .rnu .rnu-b,html body .gn .gn-burger{min-height:0}}
 @media (pointer:coarse){html body .gn .gn-burger{width:var(--rn-action-hit,44px);height:var(--rn-action-hit,44px)}}
+
+/* N8 最小字級（2026-12-20）：說明、標籤、選單小字一律不小於 --rn-type-min（滑鼠 12px、觸控 13px）。
+   只拉高原本小於下限的字；選擇器都比對過改前改後，沒有把原本較大的字縮小。清單來自 13 頁 1366／375 的量測。 */
+@media (pointer:coarse){:root{--rn-type-min:13px}}
+html:root body :is(.gn,.gn-drawer) :is(.gn-code,.gn-lk a,.gn-dgh small,.gn-nen,.gn-own,.rn-edited,.gn-lk span,#rn-thm-name,.gn-dteam small):not([style*="font-size:0"]){font-size:var(--rn-type-min)}
+html:root body :is(.gn-dgh,.rn-timeline-mobile-link small,.rn-home-demo,.hero .stats .stat span,.rn-home-clock b,.bis-flow-nav button,.flow-version,.duty-sync-title,.ref-stats,.ref-stats span,.chips .grp,.gn-colh small,.rn-home-group-main small,.rn-home-clock small,.rn-home-clock .rst span,#homeResetTitle small,[data-home] #rn-home-cards small,[data-home] .cph small,[data-home] .cpl small,[data-home] .cpn,[data-home] .sec small,.mn-cd,.mn-tg,.mn-it small,body>footer,body>footer a,[data-home] .tag,.sitecredit summary,.sitecredit u,.sitecredit li,.sitecredit li b,.sitecredit li a,button small,.mbadge,.src .gen,.ref-ilvl,button .flow-step,.team-lead){font-size:var(--rn-type-min)}
+/* 排得很緊的小標籤（固定團／揪團的時段、角色、狀態，筆記頁的圖片按鈕）：手機也維持 12px，放到 13px 會擠掉同一列的東西 */
+html:root body :is(.rn-tz-badge,.out-tag,.row2 .tag,.team-entry-meta .tag,.chip .r,.chip3,.st3,.tg2,.crown,.wd .empty,.wd .ev,.ev b,.dh span,.wd small,.row2 small,.lg span,.figbtn,.strat .sk,.strat .sedit,.pv button){font-size:12px}
+/* 「我的出團」那一列：左邊的文字原本被設成不換行，標籤一放大就被擠出列外；讓文字可以換行、可以縮 */
+html:root body .out-row>span:not(.out-tag){white-space:normal;min-width:0}
