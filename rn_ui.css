@@ -414,3 +414,22 @@ html:root body main:is(.sc,.pl) :is(.pv>button,.pool-home-head>button,.rn-hub-he
 html:root body main:is(.sc,.pl) :is(.ses .acts,.rn-av-savebar) button{box-sizing:border-box;min-height:var(--rn-action-min);padding-inline:var(--rn-space-3);border-radius:var(--rn-radius-control)}
 html:root body main:is(.sc,.pl) :is(.ses .acts,.rn-av-savebar) button.pri{background:var(--rn-solid-bg);border-color:var(--rn-solid-bg);color:var(--rn-solid-fg)}
 @media (pointer:coarse){html:root body main:is(.sc,.pl) :is(.ses .acts,.rn-av-savebar) button{min-height:var(--rn-action-hit)}}
+
+/* N6／N7 第 5 批：BiS 健檢（2026-12-20）。
+   1. 頁面用 light-dark()／Canvas 跟系統深淺色走，網站切成相反主題時頂欄和內容一深一淺：改跟 data-theme 走。
+   2. 一般按鈕、下拉選單 36px（觸控 44px）、共用圓角；實心按鈕用共用主色；內容寬 1200。 */
+html[data-theme="light"]:has(main.gearcheck){color-scheme:light;--accent:#187995}
+html[data-theme="dark"]:has(main.gearcheck){color-scheme:dark;--accent:#7bc7f3}
+html[data-theme="light"] .gearcheck .keep{color:#168457}html[data-theme="light"] .gearcheck .review{color:#aa6421}html[data-theme="light"] .gearcheck .swap{color:#b34353}
+html[data-theme="dark"] .gearcheck .keep{color:#7bd7a0}html[data-theme="dark"] .gearcheck .review{color:#ffbd76}html[data-theme="dark"] .gearcheck .swap{color:#ff9da9}
+html:root body main.gearcheck{max-width:var(--rn-width-tool)}
+html:root body main.gearcheck :is(button:not(.link-button,.lib-shortcut,[role="tab"]),select){box-sizing:border-box;min-height:var(--rn-action-min);border-radius:var(--rn-radius-control)}
+html:root body main.gearcheck :is(button.photo-primary,button.route-primary,button.gcd-route-entry:not(.met)){background:var(--rn-solid-bg);border-color:var(--rn-solid-bg);color:var(--rn-solid-fg)}
+html:root body main.gearcheck :is(button.photo-primary,button.route-primary,button.gcd-route-entry:not(.met)):hover:enabled{background:var(--rn-solid-bg-hover);border-color:var(--rn-solid-bg-hover)}
+html:root body main.gearcheck :is(h1,h2,h3){font-family:var(--rn-font-title)}
+@media (pointer:coarse){html:root body main.gearcheck :is(button:not(.link-button,.lib-shortcut,[role="tab"]),select){min-height:var(--rn-action-hit)}}
+/* 頁面自己的按鈕高度變數（29px／觸控 36px）接到共用規格；「我的配裝」側欄的輸入框和按鈕一起變高，維持同列對齊 */
+html:root body main.gearcheck{--action-height:var(--rn-action-min);--icon-btn-size:var(--rn-action-min)}
+html:root body main.gearcheck :is(.build-fields,#savedBuildRows,#buildImport) :is(button,input){min-height:var(--icon-btn-size);height:auto;border-radius:var(--rn-radius-control)}
+html:root body main.gearcheck #buildImport .build-icon-btn{width:var(--icon-btn-size);min-width:var(--icon-btn-size)}
+@media (pointer:coarse){html:root body main.gearcheck{--action-height:var(--rn-action-hit);--icon-btn-size:var(--rn-action-hit)}}
