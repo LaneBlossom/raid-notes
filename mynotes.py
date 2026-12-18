@@ -101,6 +101,8 @@ body a.rns-rail[aria-expanded="true"]{background:var(--rn-tab-on-bg);border-colo
 /* 筆記頁起步提示（取代「尚未編輯」那段說明） */
 .rn-start-hint{margin:0 0 10px;padding:8px 12px;border-left:3px solid var(--rn-focus,var(--accent));border-radius:0 8px 8px 0;background:var(--rn-action-tint,var(--panel));color:var(--rn-text,var(--fg));font-size:15px}
 .rn-start-hint[hidden]{display:none}
+/* 頁首「打法：還沒填…」和「開始前先設定一下」「要從哪一版開始？」意思重疊：還在回答設定問題、打法又是空的時候先收起來，答完就回來（不支援 :has 的舊瀏覽器照舊顯示） */
+body:has(#setup:not(.mini) .opts) #strat:has(.sv.empty){display:none}
 body.rn-has-start-hint .blanknote,body.rn-setup-pending .blanknote{display:none}
 /* 我的筆記依副本分組（12/18）：側欄、首頁、管理頁 */
 .rn-np-gh{display:flex;align-items:baseline;gap:8px;margin-top:14px;font-size:.8rem;letter-spacing:0;color:var(--rn-text,var(--fg))}
