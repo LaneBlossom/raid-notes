@@ -5,6 +5,8 @@
 //   weapon detail with the 光武配點 editor, and the 目標 GCD box of an empty side.
 // - 目標 GCD: the value in the box on screen is the one used.
 // - 套用食物 switch: off greys the food list and keeps the choice; 清空這一邊 (trash) then 復原 in the same place.
+// - 已改 N 件 is the number of slots that differ from the set as it came in: change one, copy it back, it is gone.
+// - 「食物」stays on one line and the food list and switch do not overlap (375 and 1366).
 // - The diff colours (--rn-diff-*) keep text at 4.5:1 or more; the thin lines (--rn-line-*) are 3:1 or more against
 //   their cell and their track, in light and dark and every skin.
 // - 把這套全部套到… sits in each head; panel values and 單擊傷害・GCD・出手速度 are mirrored thin lines (4-6px), the
@@ -190,6 +192,22 @@ try {
     // Both sides set (materia dots in both phone panes): nothing may widen the page past the screen.
     const onlyBox=vis('input[type=checkbox][data-act=only]')[0];if(onlyBox?.checked){onlyBox.click();await W(400)}
     await W(300);out.layoutW=innerWidth;out.screenW=document.documentElement.clientWidth;out.docW=document.documentElement.scrollWidth;out.dotsSr=document.querySelectorAll('.dots .sr, .mcs .mc').length;
+    // 已改 N 件 counts slots that differ from the set as it came in: R = L's code, change one piece (1), copy all of L
+    // back with ⇥ (the sides are the same: nothing shown), 復原 (1 again).
+    await src('L','複製配裝碼');await show(1);await src('R','貼配裝碼');
+    {const b=vis('.panelbox textarea')[0];b.value=code;b.dispatchEvent(new Event('input',{bubbles:true}));vis('[data-act=pasteGo]')[0].click();await W(500)}
+    const modR=()=>{const h=document.querySelector('#heads>*:last-child .mod, #p1 .paneh .mod');return h?h.textContent:''};
+    {const H=window.BisCompareHost,st=H.state(),cx=st.ctx,k=cx.slots.find(k=>st.R.pieces[k]?.gear&&cx.catalog.some(x=>x.slot===st.R.pieces[k].gear.slot&&x.id!==st.R.pieces[k].gear.id&&!x.custom));
+     const g=st.R.pieces[k].gear,alt=cx.catalog.find(x=>x.slot===g.slot&&x.id!==g.id&&!x.custom);
+     out.editKind=st.R.kind;out.modStart=modR();H.setPieces('R',{[k]:{gear:alt,melds:[],choice:''}},'測試換一件');await W(300);out.modOne=modR();
+     const all=vis('[data-act=allR]')[0]||document.querySelector('[data-act=allR]');all.click();await W(400);out.modBack=modR();out.sameAfter=!document.querySelector('[data-act=allR]:not([disabled])');
+     out.appliedUndo=vis('.cleared [data-act=undo], [data-act=undo]').length>0;
+     (document.querySelector('.cleared [data-act=undo]')||document.querySelector('[data-act=undo]')).click();await W(400);out.modUndo=modR()}
+    // 食物 stays on one line; the food list and the 套用食物 switch do not overlap.
+    {const fl=vis('.food .fl')[0],sel=vis('.food select')[0],sw=vis('.food [role=switch]')[0];
+     const fr=fl?.getBoundingClientRect(),a=sel?.getBoundingClientRect(),b=sw?.getBoundingClientRect();
+     out.foodLabel=fl?{lines:Math.round(fr.height/parseFloat(getComputedStyle(fl).lineHeight||'20')),h:Math.round(fr.height),w:Math.round(fr.width)}:null;
+     out.foodOverlap=!!(a&&b&&a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom);out.foodSelW=a?Math.round(a.width):0;out.foodSwW=b?Math.round(b.width):0}
     out.dups=seen;
     try{Object.defineProperty(navigator,'clipboard',{configurable:true,value:keepClip})}catch(e){}
     return out;
@@ -232,6 +250,14 @@ try {
     assert.ok(r.gcdTone && !r.gcdTone.missing, w + ': GCD 列要有左右數字和細線：' + JSON.stringify(r.gcdTone));
     if (r.gcdTone && (r.gcdTone.slower || r.gcdTone.faster)) assert.ok(r.gcdTone.slower ? r.gcdTone.cls === 'under' && /慢/.test(r.gcdTone.word) : r.gcdTone.cls === 'ok' && /快/.test(r.gcdTone.word), w + ': GCD 較慢要琥珀加「慢」、較快要青綠加「快」：' + JSON.stringify(r.gcdTone));
     console.log(w + ' 細線對比（最低）：' + JSON.stringify(Object.fromEntries(Object.entries(r.lineContrast).sort((x, y) => x[1] - y[1]).slice(0, 4))) + '；GCD：' + JSON.stringify(r.gcdTone));
+    assert.equal(r.editKind, 'code', w + ': 右邊要是配裝碼帶入的那套');
+    assert.equal(r.modStart, '', w + ': 剛帶入時不該顯示「已改」：' + r.modStart);
+    assert.match(r.modOne, /已改 1 件/, w + ': 換一件後要顯示「已改 1 件」：' + r.modOne);
+    assert.equal(r.modBack, '', w + ': 用 ⇥ 套回去、兩邊一樣後，「已改」要消失，現在是「' + r.modBack + '」');
+    assert.ok(r.sameAfter, w + ': 套回去後兩邊一樣，⇥ 要變成不能按');
+    assert.match(r.modUndo, /已改 1 件/, w + ': 按「復原」後回到換過一件的狀態：' + r.modUndo);
+    assert.ok(r.foodLabel && r.foodLabel.h <= 24, w + ': 「食物」標籤要一行：' + JSON.stringify(r.foodLabel));
+    assert.ok(!r.foodOverlap && r.foodSelW >= 120 && r.foodSwW >= 80, w + ': 食物選單和開關不能互相擠壓：選單 ' + r.foodSelW + 'px、開關 ' + r.foodSwW + 'px');
     for (const [k, v] of Object.entries(r.lineContrast)) assert.ok(v >= 3, w + ': 細線 ' + k + ' 對底色只有 ' + v + ':1');
     assert.deepEqual(r.stMid, [], w + ': 面板值中間只寫「▼ 少 N」「▲ 多 N」「＝ 一樣」');
     for (const [k, v] of Object.entries(r.contrast)) assert.ok(v >= 4.5, w + ': 差異底色 ' + k + ' 上的文字對比只有 ' + v);
@@ -242,7 +268,7 @@ try {
     assert.ok(r.layoutW <= w && r.docW <= w, w + ': 頁面比螢幕寬（innerWidth ' + r.layoutW + '、內容 ' + r.docW + '）');
   }
   assert.deepEqual(pageErrors, [], '頁面錯誤：' + pageErrors.join(' / '));
-  console.log('bis-compare-ui: ok (375 and 1366: paste, 目標 GCD, picker, relic, food switch, clear/復原, copy-all in heads, mirrored thin lines, diff and line contrast, no duplicate ids)');
+  console.log('bis-compare-ui: ok (375 and 1366: paste, 目標 GCD, picker, relic, food switch, clear/復原, copy-all in heads, 已改 N 件 against the set as it came in, 食物 on one line, mirrored thin lines, diff and line contrast, no duplicate ids)');
 } catch (e) {
   console.error(e?.stack || e);
   process.exitCode = 1;

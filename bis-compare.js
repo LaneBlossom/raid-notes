@@ -281,9 +281,16 @@ function meal(){return foodOn?M.mealFor(duty,job,mealPick):null}
 let C=null;const ctx=()=>C||(C=M.ctx(duty,job,meal()));
 
 // ---- saving: one entry per duty + job, both sides, as build codes v:1
+// 已改 N 件 is how many slots differ from the set as it came in (base), not how many changes were made: changing a piece
+// and putting it back is 0 again. base is taken when a side starts or is saved (base:null); a hand-picked set has none.
+function settle(){
+ const ks=ctx().slots;
+ for(const sd of ['L','R']){const s=S[sd];if(!s)continue;if(!s.base)s.base=M.clonePieces(s.pieces);
+  s.edited=s.kind==='manual'?0:ks.filter(k=>!M.samePiece(s.base[k],s.pieces[k])).length;}
+}
 function persist(){
- const c=ctx(),out={};
- for(const sd of ['L','R']){const s=S[sd];out[sd]=s?{name:s.name,kind:s.kind,src:s.src,edited:s.edited||0,steps:s.steps||null,build:M.toBuild(c,s.pieces,s.name)}:null;}
+ const c=ctx(),out={};settle();
+ for(const sd of ['L','R']){const s=S[sd];out[sd]=s?{name:s.name,kind:s.kind,src:s.src,edited:s.edited||0,steps:s.steps||null,build:M.toBuild(c,s.pieces,s.name),base:M.toBuild(c,s.base,s.name)}:null;}
  store.set('sets.'+duty+'.'+job,out);store.set('last',{d:duty,j:job});store.set('meal.'+duty+'.'+job,mealPick);store.set('foodOff.'+duty+'.'+job,!foodOn);
  syncMine();
 }
@@ -302,11 +309,13 @@ function restore(){
   const x=got[sd];S[sd]=null;if(!x?.build)continue;
   // An empty manual set has no pieces; hydrateBuild needs at least one, so keep it as an empty set.
   const d=x.build.p?.length?c.hydrateBuild(x.build):{pieces:{}};if(!d)continue;
-  S[sd]={name:x.name||x.build.n,kind:x.kind||'manual',src:x.src||'',edited:x.edited||0,steps:Array.isArray(x.steps)?x.steps:undefined,pieces:d.pieces};
+  const b=x.base?.p?.length?c.hydrateBuild(x.base):x.base?{pieces:{}}:null;
+  S[sd]={name:x.name||x.build.n,kind:x.kind||'manual',src:x.src||'',edited:x.edited||0,steps:Array.isArray(x.steps)?x.steps:undefined,pieces:d.pieces,base:b?b.pieces:null};
  }
  // 我的裝備 is read again: bis-check.html or another tab may have changed it since.
  const sd=mineSide();mineSig=null;mineFail=false;
- if(sd){if(S[other(sd)]?.kind==='mine')S[other(sd)]=null;S[sd].pieces=readMine();mineSig=M.pieceSig(c,S[sd].pieces);}
+ // Changed in bis-check.html since: that is the set as it comes in now, not an edit made here.
+ if(sd){if(S[other(sd)]?.kind==='mine')S[other(sd)]=null;const was=M.pieceSig(c,S[sd].pieces);S[sd].pieces=readMine();mineSig=M.pieceSig(c,S[sd].pieces);if(mineSig!==was)S[sd].base=null;}
 }
 let photoLabel='';  // set by bis-compare-photo.js through BisCompareHost.enablePhoto(): adds that source to both sides
 function photoEvent(type,detail){$('photoMount')?.dispatchEvent(new CustomEvent(type,{bubbles:true,detail}))}
@@ -625,7 +634,7 @@ function useAlt(sd,k,id){
  const o=altsFor(sd,k).find(x=>x.g.id===id);if(!o||!S[sd])return;
  const next=M.clonePieces(S[sd].pieces);next[k]={gear:o.g,choice:'',melds:[...o.melds]};
  remember('已把'+SIDE_NAME[sd]+'邊的'+k+'換成 '+o.g.n+'（平替）');
- S[sd].pieces=next;if(S[sd].kind!=='manual')S[sd].edited=(S[sd].edited||0)+1;picker=null;
+ S[sd].pieces=next;picker=null;
  changed(hist.at(-1).msg);
 }
 // 光武配點: the relic's points (or, for the Mandervillous kind, which stats are main / secondary). Editing is a draft
@@ -672,14 +681,14 @@ function applyRelic(sd,k){
  const st=relicState(sd,k);if(!st||!st.cfg||st.same)return;
  const next=M.clonePieces(S[sd].pieces);next[k]={...next[k],gear:st.c.withRelic(st.g,st.cfg)};
  remember('已改'+SIDE_NAME[sd]+'邊'+k+'的光武配點');
- S[sd].pieces=next;if(S[sd].kind!=='manual')S[sd].edited=(S[sd].edited||0)+1;relicEdit=null;
+ S[sd].pieces=next;relicEdit=null;
  refocus=':is([data-relic-s],[data-relic-o])[data-sd="'+sd+'"][data-k="'+k+'"]';changed(hist.at(-1).msg);
 }
 function useRec(sd,k,id){
  const o=picksFor(sd,k)?.find(x=>x.g.id===id);if(!o||!S[sd])return;
  const next=M.clonePieces(S[sd].pieces);next[k]={gear:o.g,choice:'',melds:[...o.melds]};
  remember('已把'+SIDE_NAME[sd]+'邊的'+k+'換成 '+o.g.n+'（推薦）');
- S[sd].pieces=next;if(S[sd].kind!=='manual')S[sd].edited=(S[sd].edited||0)+1;picker=null;
+ S[sd].pieces=next;picker=null;
  changed(hist.at(-1).msg);
 }
 function meldEditor(sd,k,row){
@@ -858,7 +867,7 @@ function foodCtl(){
  if(!def&&!list.length)return '<span class="food muted">食物：這個副本沒有可選的食物</span>';
  const opts=(def?'<option value=""'+(mealPick===''?' selected':'')+'>'+esc(M.foodName(def))+'（預設）</option>':'')+
   list.map(m=>'<option value="'+m.id+'"'+(mealPick===String(m.id)?' selected':'')+'>'+esc(M.foodName(m))+'</option>').join('');
- return '<span class="food'+(foodOn?'':' off')+'"><label>食物 <select data-act="meal" aria-label="食物（兩邊同一餐）'+(foodOn?'':'，目前不套用')+'"'+(foodOn?'':' disabled')+'>'+opts+'</select></label>'+
+ return '<span class="food'+(foodOn?'':' off')+'"><label><span class="fl">食物</span><select data-act="meal" aria-label="食物（兩邊同一餐）'+(foodOn?'':'，目前不套用')+'"'+(foodOn?'':' disabled')+'>'+opts+'</select></label>'+
   UI.foodSwitch(foodOn,cur?M.foodName(cur):'')+'</span>';
 }
 function drawCond(){
@@ -890,19 +899,19 @@ function copyOne(k,to){
  const from=other(to),r=M.copyPiece(ctx(),S[from].pieces,S[to].pieces,k);
  if(r.error){status=r.error;draw();return}
  remember('已把'+k+'從'+SIDE_NAME[from]+'邊套用到'+SIDE_NAME[to]+'邊');
- S[to].pieces=r.pieces;S[to].edited=(S[to].edited||0)+1;refocus='[data-copy="'+k+'"][data-to="'+to+'"]';changed(hist.at(-1).msg);
+ S[to].pieces=r.pieces;refocus='[data-copy="'+k+'"][data-to="'+to+'"]';changed(hist.at(-1).msg);
 }
 function copyAll(to){
  const from=other(to),ds=diffs();if(!ds.length)return;
  remember('已把'+SIDE_NAME[from]+'邊全部套用到'+SIDE_NAME[to]+'邊');
- S[to].pieces=M.clonePieces(S[from].pieces);S[to].edited=(S[to].edited||0)+ds.length;changed(hist.at(-1).msg);return true;
+ S[to].pieces=M.clonePieces(S[from].pieces);changed(hist.at(-1).msg);return true;
 }
 function pickGear(sd,k,id){
  const c=ctx(),g=c.catalog.find(x=>x.id===id);if(!g)return;
  const next=M.clonePieces(S[sd].pieces);next[k]={gear:g,choice:'',melds:[]};
  const clash=c.uniqueRingConflict(k,g,next);if(clash){status='這枚戒指是唯一裝備，'+clash+'已經戴了同一枚。';draw();return}
  remember('已把'+SIDE_NAME[sd]+'邊的'+k+'換成 '+g.n);
- S[sd].pieces=next;if(S[sd].kind!=='manual')S[sd].edited=(S[sd].edited||0)+1;picker=null;
+ S[sd].pieces=next;picker=null;
  // Picking a set by hand: move on to the next empty slot, so a whole set is picked in one go.
  if(S[sd].kind==='manual'){const nx=c.slots.find(x=>!next[x]?.gear);if(nx){sel=nx;picker={sd,k:nx,q:''};refocus='#pickQ';}}
  changed(hist.at(-1).msg);
@@ -914,7 +923,7 @@ function setMeld(sd,k,i,id){
  // An overmeld socket cannot stay filled after an earlier socket is emptied.
  if(!id)for(let j=Math.max(i+1,safe);j<ms.length;j++)ms[j]=0;
  while(ms.length&&!ms.at(-1))ms.pop();
- S[sd].pieces=next;if(S[sd].kind!=='manual')S[sd].edited=(S[sd].edited||0)+1;refocus='[data-meld="'+i+'"][data-sd="'+sd+'"]';changed(hist.at(-1).msg);
+ S[sd].pieces=next;refocus='[data-meld="'+i+'"][data-sd="'+sd+'"]';changed(hist.at(-1).msg);
 }
 function doPaste(sd,switchTo,btn){
  if(switchTo&&paste?.other){
@@ -949,7 +958,7 @@ function saveAs(sd){
  const list=M.savedList(ls.get(M.SAVED_KEY)),r=M.addSaved(ctx(),list,s.pieces,s.name,newId());
  if(r.error){status=r.error;draw();return}
  if(!ls.set(M.SAVED_KEY,JSON.stringify(r.list))){status='這個瀏覽器目前無法儲存配裝。';draw();return}
- Object.assign(s,{name:r.entry.build.n,kind:'saved',src:'已存的配裝・'+LOCAL_ONLY,savedId:r.entry.id,edited:0});
+ Object.assign(s,{name:r.entry.build.n,kind:'saved',src:'已存的配裝・'+LOCAL_ONLY,savedId:r.entry.id,edited:0,base:null});
  status='已另存成一套配裝：'+r.entry.build.n+'（在「已存的配裝」，BiS 健檢也看得到）';refocus='[data-setmenu="'+sd+'"]';persist();draw();
 }
 // 更新「名稱」: the set came from 已存的配裝 and was changed here; write it over that entry (same id and name).
@@ -960,7 +969,7 @@ function updateSaved(sd){
  const build=M.toBuild(ctx(),s.pieces,list[i].build.n);if(!ctx().hydrateBuild(build)){status='這套有目前無法儲存的裝備或魔晶石。';draw();return}
  const next=[...list];next[i]={...list[i],build};
  if(!ls.set(M.SAVED_KEY,JSON.stringify(next))){status='這個瀏覽器目前無法儲存配裝。';draw();return}
- s.edited=0;status='已更新「'+build.n+'」（BiS 健檢也看得到）';refocus='[data-setmenu="'+sd+'"]';persist();draw();
+ s.edited=0;s.base=null;status='已更新「'+build.n+'」（BiS 健檢也看得到）';refocus='[data-setmenu="'+sd+'"]';persist();draw();
 }
 function usePreset(sd,i){
  const p=core.presetsFor(duty)[job]?.[i];if(!p)return;
@@ -1065,7 +1074,7 @@ doc.addEventListener('click',e=>{
   if(a==='mine'){useMine(sd);return}
   if(a==='photo'){presetMenu=null;savedMenu=null;paste=null;draw();photoEvent('bis-compare:photo',{sd});return}
   if(a==='seen'){useSeen(sd);return}
-  if(a==='copyOther'){const o=other(sd);startSide(sd,{...M.cloneSide(S[o]),name:S[o].name+'（複製）',kind:'manual',src:'複製'+SIDE_NAME[o]+'邊',edited:0,steps:undefined},'已把'+SIDE_NAME[o]+'邊複製到'+SIDE_NAME[sd]+'邊');return}
+  if(a==='copyOther'){const o=other(sd);startSide(sd,{...M.cloneSide(S[o]),name:S[o].name+'（複製）',kind:'manual',src:'複製'+SIDE_NAME[o]+'邊',edited:0,steps:undefined,base:null},'已把'+SIDE_NAME[o]+'邊複製到'+SIDE_NAME[sd]+'邊');return}
  }
  const pr=t.closest('[data-preset]');if(pr){usePreset(pr.dataset.sd,+pr.dataset.preset);return}
  const sv=t.closest('[data-saved]');if(sv){useSaved(sv.dataset.sd,sv.dataset.saved);return}
@@ -1163,7 +1172,8 @@ root.BisCompareHost={version:1,mount:$('photoMount'),core,model:M,
   for(const k of ks){const row=rows[k];if(row?.gear)next[k]={gear:row.gear,choice:row.choice||'',melds:[...(row.melds||[])].map(Number)};else delete next[k];}
   const n=ks.filter(k=>!M.samePiece(s.pieces[k],next[k])).length;if(!n)return false;
   remember(msg||'已改'+SIDE_NAME[sd]+'邊 '+n+' 件');
-  s.pieces=next;if(s.kind!=='manual'&&s.kind!=='photo')s.edited=(s.edited||0)+n;
+  // A photo side is the screenshot as fixed in the photo panel: that is still the set as it came in.
+  s.pieces=next;if(s.kind==='photo')s.base=null;
   changed(hist.at(-1).msg);return true;
  },
  setPiece(sd,k,row,msg){return root.BisCompareHost.setPieces(sd,{[k]:row||null},msg||'已改'+SIDE_NAME[sd]+'邊的'+k)},
