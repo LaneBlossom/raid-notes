@@ -375,10 +375,7 @@ function effect(k,base,oth){
 // ---- summary (the desktop table and the mobile fixed area share it)
 // The three main rows (單擊傷害, GCD, 出手速度) differ by little: a centred gap bar, the left set's relative gap to the
 // target (right = 100%), better to the right, ±5%. The panel values use mirrored data bars instead (see sv below).
-const SCALE=5;
-// Preview switches for the owner to compare (not final): ?bar=fill (whole-cell bars, the current look) or ?bar=line
-// (a thin line under the number); ?key=mirror draws 單擊傷害・GCD・出手速度 as the same mirrored bars on a zoomed scale.
-const BAR_STYLE=askQ.get('bar')==='line'?'line':'fill',KEY_MIRROR=askQ.get('key')==='mirror';
+// 單擊傷害・GCD・出手速度 lines: the target sits at half the line and the scale is target ±5% (GCD ±0.05 s).
 const KEY_PCT=5,KEY_GCD=0.05;
 let partsOn=false;   // 看組成: the panel values' breakdown (基礎＋裝備＋魔晶石＋食物) shown small on the same line
 function keyNote(){return '組成：基礎＋裝備＋<span class="mi">魔晶石</span>＋<span class="fi">食物</span>；機率不含團輔'}
@@ -404,21 +401,20 @@ function summary(mob){
  const ddz=d=>!d.sign?'<span class="same">＝ 一樣</span>':'<span class="'+(d.sign>0?'up':'down')+'">'+(d.sign>0?'▲ 高出 ':'▼ 還差 ')+d.text+'</span>';
  function dd(x,y,better,f,kind){const d=x-y;if(Math.abs(d)<1e-9||f(Math.abs(d))===f(0))return '<span class="same">＝ 一樣</span>';const good=better==='up'?d>0:d<0;
   return '<span class="'+(good?'up':'down')+'">'+(good?'▲':'▼')+' '+(kind==='g'?(good?'快 ':'慢 '):(good?'高出 ':'還差 '))+f(Math.abs(d))+'</span>'}
- const rel=(x,y,better)=>(x/y-1)*100*(better==='up'?1:-1);
  const gv=(m,left)=>UI.gcd(m.gcd,m.town,{left,compact:mob});
  const dash='<span class="muted">—</span>';
  // 項目｜左｜差距｜右: the name first, the two values mirrored on either side of a fixed-width middle column.
  const row=(lb,va,vb,dv,cls)=>'<tr class="'+(cls||'')+'"><th class="nm" scope="row">'+lb+'</th><td class="l">'+va+'</td><td class="dd">'+dv+'</td><td class="r'+(b?' isbase':'')+'">'+vb+'</td></tr>';
  const P=(m,v)=>m===b?'<span class="basetag">目標</span> 100%':(v*100).toFixed(2)+'%';
- // Panel values as mirrored data bars (Excel style): the larger of the two values is a full bar; the left (me) grows
- // from the middle to the left, the right (target) from the middle to the right, the number sits on the bar.
+ // Panel values as mirrored thin lines under the numbers: the larger of the two values is a full line; the left (me)
+ // grows from the middle to the left, the right (target) from the middle to the right.
  // Left: amber below the target, teal at or above it; the target is always neutral grey.
  const sv=(m,k,side)=>{if(!m)return dash;const q=m.parts[k],rl=rateLine(c,k,q.panel);
   const pa=A?.parts[k].panel,pb=B?.parts[k].panel,mxv=Math.max(pa||0,pb||0)||1,w=(q.panel/mxv*100).toFixed(1);
   const tone=side==='R'?'tgt':A&&B?(pa<pb?'under':'ok'):'tgt';
   const desc=M.statName(c,k)+' '+q.panel+'，基礎 '+q.base+'＋裝備 '+q.gear+'＋魔晶石 '+q.meld+'＋食物 '+q.food.v+'。按一下看組成';
   const tip=M.tierTip(c,k,m.after,meal());
-  return '<span class="mbar '+side+(BAR_STYLE==='line'?' thin':'')+'"><i class="'+tone+'" style="width:'+w+'%"></i><span class="sv"><button type="button" class="stv'+(tip?' bui-has-tip':'')+'"'+(tip?' data-tip data-tip-touch="off"':'')+' data-stat="'+k+'" aria-expanded="'+(OPEN===k)+'" aria-label="'+esc(desc)+'"><span aria-hidden="true">'+num(q.panel)+'</span>'+(tip?'<span class="bui-tip-src" hidden>'+UI.tipHTML(tip)+'</span>':'')+'</button>'+
+  return '<span class="mbar '+side+'"><i class="'+tone+'" style="width:'+w+'%"></i><span class="sv"><button type="button" class="stv'+(tip?' bui-has-tip':'')+'"'+(tip?' data-tip data-tip-touch="off"':'')+' data-stat="'+k+'" aria-expanded="'+(OPEN===k)+'" aria-label="'+esc(desc)+'"><span aria-hidden="true">'+num(q.panel)+'</span>'+(tip?'<span class="bui-tip-src" hidden>'+UI.tipHTML(tip)+'</span>':'')+'</button>'+
    '</span></span>'+(partsOn?partsTag(q):'')+(rl?'<small class="rate">'+rl+'</small>':q.panel<=q.base?'<small class="rate">基礎值</small>':'')};
  const srow=k=>{
   // 我－目標 in words: ▼ 少 176 / ▲ 多 481 / ＝ 一樣 (no plus or minus signs).
@@ -426,33 +422,30 @@ function summary(mob){
   const d=g==null?dash:!g?'<span class="same">＝ 一樣</span>':'<span class="'+(g>0?'up':'down')+'">'+(g>0?'▲ 多 ':'▼ 少 ')+num(Math.abs(g))+'</span>';
   return row(M.statName(c,k),sv(A,k,'L'),sv(B,k,'R'),d,'ext st')+
    (!mob&&OPEN===k?'<tr class="ext bkrow"><th class="nm" scope="row">'+M.statName(c,k)+'的組成</th><td class="l">'+breakdown(A,k)+'</td><td class="dd"><button type="button" class="lnk sm" data-stat="'+k+'">收起</button></td><td class="r">'+breakdown(B,k)+'</td></tr>':'')};
- const ext=(A||B)?'<tr class="ext sub"><th colspan="4">面板值<span class="scale">'+(BAR_STYLE==='line'?'細線':'長條')+'：兩邊較大的值為滿格；中間是左減右</span>'+
+ const ext=(A||B)?'<tr class="ext sub"><th colspan="4">面板值<span class="scale">細線：兩邊較大的值為滿格；中間是左減右</span>'+
    (mob?'':'<label class="ptg"><input type="checkbox" data-act="parts"'+(partsOn?' checked':'')+'> 看組成</label>')+'</th></tr>'+M.statKeys(c).map(srow).join('')+(mob?'':'<tr class="ext keynote"><td colspan="4">'+keyNote()+'</td></tr>'):'';
- const gcdRow=row('GCD',A?gv(A,false):dash,B?gv(B,true):dash,b?dd(a.gcd,b.gcd,'down',x=>x.toFixed(2),'g')+UI.diffBar(rel(a.gcd,b.gcd,'down'),SCALE,'進本 GCD'):dash,'key gcdrow');
- // ?key=mirror: the target fills half the bar and the scale runs target ±5% (GCD ±0.05 s), so 101.31% and 100% look
+ const gcdRow=row('GCD',A?gv(A,false):dash,B?gv(B,true):dash,dash,'key gcdrow');
+ // The target fills half the line and the scale runs target ±5% (GCD ±0.05 s), so 101.31% and 100% look
  // different (from 0 they would be the same length). The length follows the number shown; the colour follows better or
  // worse (GCD: shorter is faster). Past the scale the bar is full or empty and an arrow says it goes further.
  const kbar=(side,text,v,t,span,good,label)=>{const raw=(v-(t-span))/(2*span),w=Math.max(0,Math.min(1,raw)),tone=side==='R'?'tgt':good?'ok':'under';
   const over=raw>1?'<b class="kover out" title="超出刻度" aria-hidden="true">'+(side==='L'?'◀':'▶')+'</b>':raw<0?'<b class="kover in" title="低於刻度" aria-hidden="true">'+(side==='L'?'▶':'◀')+'</b>':'';
-  return '<span class="mbar kb '+side+(BAR_STYLE==='line'?' thin':'')+'" aria-label="'+esc(label)+'"><i class="'+tone+'" style="width:'+(w*100).toFixed(1)+'%"></i>'+over+'<span class="sv">'+text+'</span></span>'};
+  return '<span class="mbar kb '+side+'" aria-label="'+esc(label)+'"><i class="'+tone+'" style="width:'+(w*100).toFixed(1)+'%"></i>'+over+'<span class="sv">'+text+'</span></span>'};
  const gcdText=(m,left)=>gv(m,left);
  let body;
- if(b&&KEY_MIRROR){
+ if(b){
   const hit=a.score/b.score*100,spd=b.gcd/a.gcd*100,gfast=a.gcd<=b.gcd+1e-9;
-  const scaleRow='<tr class="sub keyscale"><th colspan="4">'+(BAR_STYLE==='line'?'細線':'長條')+'刻度<span class="scale">單擊傷害、出手速度 ±'+KEY_PCT+'%，GCD ±'+KEY_GCD+' 秒；目標在一半，超出就畫到底加箭頭。GCD 越短越快</span></th></tr>';
+  const scaleRow='<tr class="sub keyscale"><th colspan="4">細線刻度<span class="scale">單擊傷害、出手速度 ±'+KEY_PCT+'%，GCD ±'+KEY_GCD+' 秒；目標在一半，超出就畫到底加箭頭。GCD 越短越快</span></th></tr>';
   body=scaleRow+row('單擊傷害',kbar('L',P(a,a.score/b.score),hit,100,KEY_PCT,hit>=100-1e-9,'左 單擊傷害 '+hit.toFixed(2)+'%'),kbar('R',P(b,1),100,100,KEY_PCT,true,'目標 100%'),ddz(M.hitDiff(a,b)),'key')+
    row('GCD',kbar('L',gcdText(A,false),a.gcd,b.gcd,KEY_GCD,gfast,'左 GCD '+a.gcd.toFixed(2)),kbar('R',gcdText(B,true),b.gcd,b.gcd,KEY_GCD,true,'目標 GCD '+b.gcd.toFixed(2)),dd(a.gcd,b.gcd,'down',x=>x.toFixed(2),'g'),'key gcdrow')+
    row('出手速度',kbar('L',P(a,b.gcd/a.gcd),spd,100,KEY_PCT,spd>=100-1e-9,'左 出手速度 '+spd.toFixed(2)+'%'),kbar('R',P(b,1),100,100,KEY_PCT,true,'目標 100%'),ddz(M.speedDiff(a,b)),'key')+ext;
- }else if(b){
-  body=row('單擊傷害',P(a,a.score/b.score),P(b,1),ddz(M.hitDiff(a,b))+UI.diffBar(rel(a.score,b.score,'up'),SCALE,'單擊傷害'),'key')+gcdRow+
-   row('出手速度',P(a,b.gcd/a.gcd),P(b,1),ddz(M.speedDiff(a,b))+UI.diffBar(rel(b.gcd/a.gcd,1,'up'),SCALE,'出手速度'),'key')+ext;
  }else{
   const miss=['L','R'].map(sd=>{const t=lack(sd);return t?SIDE_NAME[sd]+'邊'+t:''}).filter(Boolean).join('；');
   const hint=!A&&!B?'兩邊各放一套就會比出差距。':miss?miss+'；選齊才比傷害。':!B?'右邊放一套就會比出差距。':'左邊放一套就會比出差距。';
   body='<tr class="hint"><td colspan="4">'+hint+'</td></tr>'+((A||B)?gcdRow:'')+ext;
  }
  const line=!b?(A?'左 '+UI.tag('duty')+' GCD '+g2(A.gcd):'左邊還空著'):'左是目標的 '+M.shareText(a,b)+'（'+ddz(M.hitDiff(a,b))+'）・'+UI.tag('duty')+' GCD '+g2(a.gcd)+'／'+g2(b.gcd);
- const headTip=UI.withTip('差距',{h:'左比右（目標）',lines:[{t:'中線是目標，刻度 ±'+SCALE+'%；面板值用兩邊長條比'},{dir:'up',t:'往右：比目標好'},{dir:'down',t:'往左：比目標差'}]},{cls:'bui-num'});
+ const headTip=UI.withTip('差距',{h:'左比右（目標）',lines:[{t:'細線從中線往兩邊長；單擊傷害、出手速度刻度 ±'+KEY_PCT+'%，GCD ±'+KEY_GCD+' 秒，目標在一半'},{dir:'up',t:'往右：比目標好'},{dir:'down',t:'往左：比目標差'}]},{cls:'bui-num'});
  const tog=(A||B)?'<div class="tog"><button type="button" class="rn-ui-button rn-ui-secondary exttog" data-act="ext" aria-expanded="'+extOn+'"><span class="chev" aria-hidden="true">'+(extOn?'▴':'▾')+'</span>'+(extOn?'收起暴擊、直擊與面板值':'展開暴擊、直擊與面板值')+'</button>'+
   '</div>':'';
  // Phones: this summary stays pinned at the top while the list scrolls. 縮成一行 shrinks the pinned part to the one

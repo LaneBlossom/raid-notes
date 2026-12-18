@@ -75,19 +75,9 @@ button.bui-has-tip{font:inherit;color:inherit;background:none;border:0;padding:0
 .bui-switch[aria-checked=false] .bui-switch-t b{color:var(--bui-muted)}
 @media(prefers-reduced-motion:reduce){.bui-switch-knob{transition:none}}
 
-/* 差異條（bis-ui.js diffBar）：每一列同一種條、同一個刻度 */
-.bui-dv{position:relative;display:block;height:6px;width:100%;max-width:120px;margin:3px auto 0;background:color-mix(in srgb,var(--line,var(--bui-muted)) 55%,transparent);border-radius:3px}
-.bui-dv::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--fg,CanvasText);opacity:.7;border-radius:1px}
-.bui-dv i{position:absolute;top:0;bottom:0;border-radius:3px}
-.bui-dv i.pos{left:50%;background:var(--bui-up)}.bui-dv i.neg{right:50%;background:var(--bui-down)}
-.bui-dv em{position:absolute;top:-5px;font-style:normal;font-size:12px;font-weight:700;line-height:16px}
-.bui-dv em.pos{left:100%;margin-left:3px;color:var(--bui-up)}.bui-dv em.neg{right:100%;margin-right:3px;color:var(--bui-down)}
-
-/* ── 面板值鏡像長條（Excel 資料橫條）──
-   --rn-bar-under  我比目標少：琥珀；--rn-bar-ok 我達到或超過目標：青綠；--rn-bar-target 目標：中性灰。
-   數字疊在長條上，用 --fg；淺色、深色和三種佈景下對比都在 4.5 以上（tools/bis-compare-ui.test.mjs 有算）。
+/* ── 鏡像細線（bis-compare 的面板值和前三項）──
+   --rn-line-under 我比目標差：琥珀；--rn-line-ok 我達到或更好：青綠；--rn-line-target 目標：中性灰；--rn-line-track 底線。
+   細線是圖形，對所在底色至少 3:1；淺色、深色和三種佈景都量過（tools/bis-compare-ui.test.mjs 有算）。
    不用紅綠配。跟著 color-scheme 走，和 --rn-diff-* 一樣。 */
-:root{--rn-bar-under:light-dark(#ffd27a,#6a4700);--rn-bar-ok:light-dark(#8fe0cf,#0d5a50);--rn-bar-target:light-dark(#d5dce5,#3b4655)}
-/* Thin-line version (preview): the same meanings, darker so a 5px line still stands out (>= 3:1 against the page). */
-:root{--rn-line-under:light-dark(#b87800,#f0b440);--rn-line-ok:light-dark(#13846f,#45cdb3);--rn-line-target:light-dark(#7c8899,#8d9aac);--rn-line-track:light-dark(#e6ebf1,#262f3b)}
+:root{--rn-line-under:light-dark(#a06800,#f0b440);--rn-line-ok:light-dark(#13846f,#45cdb3);--rn-line-target:light-dark(#6c7889,#8d9aac);--rn-line-track:light-dark(#e6ebf1,#262f3b)}
 .bui-flipwrap .bui-ic{transform:scaleX(-1)}
