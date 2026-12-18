@@ -70,7 +70,7 @@ if(CLOUD&&PAGE==='me'){
       const r=await api('POST',path+'finish',{mode:saved.mode,state:saved.state,proof:saved.proof,code:back.get('code')},saved.mode==='login');
       if(saved.mode==='login'){
         if(!isGoogleCredential(r.bearer))throw Error('沒有收到登入資料，請重試');
-        const response=await fetch(API+'/api/state',{headers:{Authorization:'Bearer '+r.bearer}});
+        const response=await fetch(API+'/api/state',{headers:{Authorization:'Bearer '+r.bearer}}).catch(()=>{throw Error('連不上伺服器，請確認網路後再試')});
         if(!response.ok)throw Error('沒讀到已同步的資料，請重試');
         const state=await response.json();
         if(state.me?.id!==r.id)throw Error('登入資料不一致，請重試');

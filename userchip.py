@@ -107,8 +107,9 @@ async function requestRaidStatus(box,kind){
   if(kind){raidPending=true;raidRevision++;paintRaidStatus(box,db.me)}
   var revision=raidRevision;
   try{
-    var r=await fetch(API+'/api/raid-status',{method:kind?'PUT':'GET',cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:kind?JSON.stringify({kind}):undefined});
-    var j=await r.json();
+    var r=await fetch(API+'/api/raid-status',{method:kind?'PUT':'GET',cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:kind?JSON.stringify({kind}):undefined})
+      .catch(function(){throw new Error('連不上伺服器，請確認網路後再試')});
+    var j=await r.json().catch(function(){return {}});
     if(!r.ok||!j.status||typeof j.status!=='object')throw new Error(j.error||'狀態沒有更新');
     var cur=load();if(cur?.me?.code!==token||revision!==raidRevision)return;
     var changed=JSON.stringify(cur.me.raidStatus||{})!==JSON.stringify(j.status);
