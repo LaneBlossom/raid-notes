@@ -18,7 +18,7 @@ for k, z, e, groups in gnav.CAT:
 CSS = r'''<style>
 '''+__import__('icons').ICON_CSS+r'''
 .rnu{position:relative;font:13px/1.4 "Noto Sans TC",system-ui,sans-serif;color:var(--fg)}
-.rnu-b{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:7px;height:34px;padding:0 10px 0 4px;border:1px solid var(--line);border-radius:999px;background:var(--panel,var(--surface,#fff));white-space:nowrap;max-width:220px}
+.rnu-b{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:7px;height:34px;padding:0 10px 0 4px;border:1px solid var(--line);border-radius:999px;background:var(--panel,var(--surface,var(--bg,#fff)));white-space:nowrap;max-width:220px}
 .rnu-b:hover,.rnu-b:focus-visible,.rnu.open .rnu-b{border-color:var(--accent,#3b6fd8);outline:none}
 .rnu-av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:.68rem;font-weight:800;color:#fff;background:#6b7280;flex:none}
 .rnu-av.job{background:#0b0e1f center/cover no-repeat;box-shadow:0 0 0 1px color-mix(in srgb,#8b5cf6 40%,transparent)}
@@ -31,11 +31,11 @@ CSS = r'''<style>
 .rnu-status-actions button{min-height:36px;border:1px solid var(--line);border-radius:6px;background:var(--surface,var(--panel));color:var(--fg);font:inherit;cursor:pointer}
 .rnu-status-actions button[aria-pressed=true]{border-color:var(--accent,#0891b2);box-shadow:inset 0 -2px var(--accent,#0891b2);font-weight:800}
 .rnu-nm{overflow:hidden;text-overflow:ellipsis;font-weight:700}
-.rnu-p{position:absolute;right:0;top:calc(100% + 8px);width:min(92vw,330px);background:var(--panel,var(--surface,#fff));border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.25);padding:12px;display:none;z-index:80}
+.rnu-p{position:absolute;right:0;top:calc(100% + 8px);width:min(92vw,330px);background:var(--panel,var(--surface,var(--bg,#fff)));border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.25);padding:12px;display:none;z-index:80}
 .rnu.open .rnu-p{display:block}
 .rnu-h{display:flex;gap:10px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .rnu-h .rnu-av{width:40px;height:40px;font-size:.85rem}
-.rnu-h>div{flex:1;min-width:0}.rnu-av-empty{background:color-mix(in srgb,var(--muted,#6b7280) 22%,var(--panel,var(--surface,#fff)));color:var(--fg)}.rnu-av-empty .ic{width:58%;height:58%}
+.rnu-h>div{flex:1;min-width:0}.rnu-av-empty{background:color-mix(in srgb,var(--muted,#6b7280) 22%,var(--panel,var(--surface,var(--bg,#fff))));color:var(--fg)}.rnu-av-empty .ic{width:58%;height:58%}
 .rnu-start{display:flex;flex-wrap:wrap;gap:8px}
 /* rn-feedback.js 把「問題回報與建議」接在選單最底下：當成次要文字連結，不跟上面的按鈕搶 */
 .rnu-p>.rn-fb-launch{display:inline-flex;align-items:center;min-height:32px;margin-top:6px;padding:0;border:0;border-radius:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px;font-size:.8rem}

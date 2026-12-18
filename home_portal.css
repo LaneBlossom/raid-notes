@@ -135,3 +135,9 @@ html body #rn-welcome .rng-links{gap:var(--rn-space-2) var(--rn-space-3);padding
 :where(html[data-home="c"]){--accent:var(--ice)}
 /* QUICK START 這類英文小標原本 70% 透明，水晶深色只有 4.47:1；改成不透明（顏色本來就是次要灰） */
 html[data-home] .cph small{opacity:1}
+
+/* L7（最後走查）：像素首頁的數字卡是 .win.lcd2，不是 .stats，上面「手機先給任務」的排序沒套到，
+   375 寬兩欄數字卡占掉首屏、「第一次來？」要往下捲一屏。和標準首頁一樣排在快速入口之後。 */
+@media (max-width: 860px){
+  .hero:has(.rn-home-intro)>:first-child>.lcd2{order:2;margin-block:6px 0;max-width:none}
+}
