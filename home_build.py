@@ -227,10 +227,10 @@ html = f'''<!doctype html>
 <header class="bar"><div class="bari">
   <a class="logo" href="index.html" aria-label="Raid Notes 首頁"><i aria-hidden="true"></i>RAID NOTES</a>
   <ul class="nav" aria-label="副本分類">{nav}</ul>
-  <button type="button" class="burger" aria-label="開啟副本選單" aria-expanded="false" aria-controls="drawer"><span></span></button>
+  <button type="button" class="burger" aria-label="開啟選單" aria-expanded="false" aria-controls="drawer"><span></span></button>
 </div></header>
 <div class="scrim" aria-hidden="true"></div>
-<nav class="drawer" id="drawer" aria-label="副本選單"><button type="button" class="dclose burger" style="display:grid;position:absolute;top:14px;right:14px" aria-label="關閉選單">✕</button>{drawer()}</nav>
+<nav class="drawer" id="drawer" aria-label="主選單"><button type="button" class="dclose burger" style="display:grid;position:absolute;top:14px;right:14px" aria-label="關閉選單">✕</button>{drawer()}</nav>
 <main>
   <div class="tag">FINAL FANTASY XIV · HIGH-END DUTY NOTES</div>
   <h1>RAID NOTES</h1>
