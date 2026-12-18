@@ -144,6 +144,26 @@ function createModel(core,data){
   const entry={id,build};
   return {list:[entry,...list],entry};
  }
+ // Pieces this side cannot wear here, {slot: why}. Level is not a reason: in a synced duty higher-level gear is worn
+ // and synced down (the built-in sets wear i760 gear in TEA). What is: gear this job cannot equip, or that the catalogue
+ // does not know (kept from an old 我的裝備), gear in the wrong slot, and a unique ring on both hands (the right one).
+ const jobIdCache=new WeakMap();
+ const jobIds=c=>{if(!jobIdCache.has(c))jobIdCache.set(c,new Set((c.catalog||[]).map(g=>g.id)));return jobIdCache.get(c)};
+ function unwearable(c,pieces){
+  const ids=jobIds(c),out={};
+  for(const k of c.slots){
+   const g=pieces?.[k]?.gear;if(!g||g.simulated)continue;
+   if(!ids.has(g.id))out[k]='這個職業穿不上';
+   else if(g.slot!==(k==='左戒'||k==='右戒'?'戒指':k))out[k]='這一格放不了這件';
+  }
+  if(!out.左戒&&!out.右戒&&c.uniqueRingConflict('右戒',pieces?.右戒?.gear,pieces||{}))out.右戒='這枚戒指只能戴一枚';
+  return out;
+ }
+ // The pieces that count: without the ones this side cannot wear.
+ function wearable(c,pieces){
+  const bad=unwearable(c,pieces);if(!Object.keys(bad).length)return pieces||{};
+  const out={...pieces};for(const k of Object.keys(bad))delete out[k];return out;
+ }
  // Food: '' = this duty's default meal, 'none' = no food, or a food id. bis-compare.html and bis-set.html share this.
  function defaultMeal(c0){
   const info=c0.presetSourceMeal(0)||c0.dutyDefaultMeal();
@@ -172,7 +192,7 @@ function createModel(core,data){
  }
  const altTip=()=>({h:'更好拿的平替',lines:[{t:'比這件好拿，換上後進本 GCD 不變'},{dir:'down',t:'單擊最多少',v:(core.ALT_MAX_LOSS*100).toFixed(1)+'%'}]});
  const lossText=o=>o.loss<.005?'單擊近乎相同':'單擊 −'+o.loss.toFixed(2)+'%';
- return {VERSION,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,altTip,lossText,tierTip,mealOptions,mealFor,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
+ return {VERSION,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,altTip,lossText,tierTip,mealOptions,mealFor,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
 }
 root.BisCompareModel={VERSION,create:createModel};
 
@@ -246,7 +266,17 @@ function remember(msg){hist.push({L:M.cloneSide(S.L),R:M.cloneSide(S.R),msg});if
 function changed(msg){status=msg||'';persist();draw();}
 
 // ---- numbers
-function mx(s){return s&&Object.keys(s.pieces).length?M.metrics(ctx(),s.pieces,meal()):null}
+function mx(s){return s&&Object.keys(s.pieces).length?M.metrics(ctx(),M.wearable(ctx(),s.pieces),meal()):null}
+// Pieces that cannot be worn here, refreshed on each draw; item() strikes them through.
+let BAD=new WeakMap();
+const badOf=sd=>S[sd]?M.unwearable(ctx(),S[sd].pieces):{};
+function markBad(){BAD=new WeakMap();for(const sd of ['L','R']){const b=badOf(sd);for(const k of Object.keys(b))BAD.set(S[sd].pieces[k],b[k]);}}
+// '還缺 2 件' / '1 件穿不上，沒算進總計' for one side ('' when the side counts in full).
+function lack(sd,m){
+ const c=ctx(),s=S[sd];if(!s)return '';
+ const nb=Object.keys(badOf(sd)).length,miss=c.slots.filter(k=>!s.pieces[k]?.gear).length;
+ return [miss?'還缺 '+miss+' 件':'',nb?nb+' 件穿不上，沒算進總計':''].filter(Boolean).join('、');
+}
 const cmp=()=>{const a=S.L&&mx(S.L),b=S.R&&mx(S.R);return !!(a&&b&&a.full&&b.full)};
 const g2=x=>x==null?'—':x.toFixed(2);
 const num=x=>core.fmt(x);
@@ -267,16 +297,19 @@ function item(row,cls='',tag='div'){
  const c=ctx(),g=row?.gear;
  if(!g)return '<'+tag+' class="it empty">未選</'+tag+'>';
  const cap=c.dutyCap();
- return '<'+tag+' class="it'+(cls?' '+cls:'')+'">'+icon(g)+'<span class="tx"><span class="n" title="'+esc(g.n)+'">'+esc(g.n)+'</span><span class="m">'+(g.simulated?'同步屬性示例':'i'+g.il+(g.il>cap?' → 同步 i'+cap:''))+' '+dots(c,row)+'</span></span></'+tag+'>';
+ const bad=BAD.get(row);
+ return '<'+tag+' class="it'+(cls?' '+cls:'')+(bad?' bad':'')+'">'+icon(g)+'<span class="tx"><span class="n" title="'+esc(g.n)+'">'+(bad?'<s>'+esc(g.n)+'</s>':esc(g.n))+'</span><span class="m">'+
+  (bad?'<span class="badw">'+esc(bad)+'，沒算進總計</span>':(g.simulated?'同步屬性示例':'i'+g.il+(g.il>cap?' → 同步 i'+cap:''))+' '+dots(c,row))+'</span></span></'+tag+'>';
 }
 function chg(a,b,better,f,upW,downW){const d=b-a;if(Math.abs(d)<1e-9||f(Math.abs(d))===f(0))return '<span class="same">不變</span>';const good=better==='up'?d>0:d<0;return '<span class="'+(good?'up':'down')+'">'+(good?'▲':'▼')+' '+(good?upW:downW)+f(Math.abs(d))+'</span>'}
 // What the base side gets by taking piece k from the other side: GCD faster / slower, damage up / down.
 function effect(k,base,oth){
  const c=ctx(),mo=meal();
  if(!oth.pieces[k]?.gear)return '<span class="muted">另一邊這格還沒選</span>';
- if(!M.full(c,base.pieces))return '<span class="muted">這邊選齊後才算得出影響</span>';
+ if(M.unwearable(c,oth.pieces)[k])return '<span class="muted">另一邊這件這裡穿不上</span>';
+ if(!M.full(c,M.wearable(c,base.pieces)))return '<span class="muted">這邊選齊後才算得出影響</span>';
  const t=M.copyPiece(c,oth.pieces,base.pieces,k);if(t.error)return '<span class="down">'+esc(t.error)+'</span>';
- const a=M.metrics(c,base.pieces,mo),b=M.metrics(c,t.pieces,mo);
+ const a=M.metrics(c,M.wearable(c,base.pieces),mo),b=M.metrics(c,M.wearable(c,t.pieces),mo);
  if(!a.score||!b.score)return '<span class="muted">算不出傷害</span>';
  if(a.gcd===b.gcd&&Math.abs(b.score/a.score-1)<5e-4)return '<span class="same">數值幾乎不變</span>';
  return 'GCD '+chg(a.gcd,b.gcd,'down',x=>x.toFixed(2),'快 ','慢 ')+'・傷害 '+chg(a.score,b.score,'up',x=>(x/a.score*100).toFixed(1)+'%','增加 ','減少 ');
@@ -326,8 +359,8 @@ function summary(mob){
   body=row('單擊傷害',P(a,a.score/b.score),P(b,1),dd(a.score/b.score*100,100,'up',x=>x.toFixed(1)+'%'),'key',bar(a.score,b.score,'up','單擊傷害'))+gcdRow+
    row('出手速度',P(a,b.gcd/a.gcd),P(b,1),dd(b.gcd/a.gcd*100,100,'up',x=>x.toFixed(1)+'%'),'',bar(b.gcd/a.gcd,1,'up','出手速度'))+ext;
  }else{
-  const miss=[['L',A],['R',B]].filter(([,m])=>m&&!m.full).map(([sd,m])=>SIDE_NAME[sd]+'邊還缺 '+(c.slots.length-m.n)+' 件').join('、');
-  const hint=!A&&!B?'先在任一邊放一套。':miss?miss+'，選齊才比傷害。':!B?'右邊放一套就會比出差距。':'左邊放一套就會比出差距。';
+  const miss=['L','R'].map(sd=>{const t=lack(sd);return t?SIDE_NAME[sd]+'邊'+t:''}).filter(Boolean).join('；');
+  const hint=!A&&!B?'先在任一邊放一套。':miss?miss+'；選齊才比傷害。':!B?'右邊放一套就會比出差距。':'左邊放一套就會比出差距。';
   body='<tr class="hint"><td colspan="3">'+hint+'</td></tr>'+((A||B)?gcdRow:'')+ext;
  }
  const line=!b?(A?'左 '+UI.tag('duty')+' GCD '+g2(A.gcd):'左邊還空著'):'左是目標的 '+(a.score/b.score*100).toFixed(1)+'%（'+dd(a.score/b.score*100,100,'up',x=>x.toFixed(1)+'%')+'）・'+UI.tag('duty')+' GCD '+g2(a.gcd)+'／'+g2(b.gcd);
@@ -343,7 +376,7 @@ function head(sd){
  if(!s)return '<div class="ch"><span><span class="side">'+label+'</span><span class="nm muted">還空著</span></span>'+menuBtn(sd)+'</div>';
  const m=mx(s);
  return '<div class="ch"><span><span class="side">'+label+'</span><span class="nm">'+esc(s.name)+'</span>'+tag+modTag(sd)+
-  '<span class="src">'+esc(s.src)+(m?.il?'・平均 i'+m.il+(Number.isFinite(c.dutyCap())?'（同步後）':''):'')+(!m||!m.full?'・還缺 '+(c.slots.length-(m?.n||0))+' 件':'')+'</span></span>'+menuBtn(sd)+'</div>';
+  '<span class="src">'+esc(s.src)+(m?.il?'・平均 i'+m.il+(Number.isFinite(c.dutyCap())?'（同步後）':''):'')+(lack(sd)?'・'+lack(sd):'')+'</span></span>'+menuBtn(sd)+'</div>';
 }
 // 已改 N 件, and whether that is kept: 我的裝備 is stored back at once; any other set needs 另存.
 function modTag(sd){
@@ -413,7 +446,7 @@ const altCache=new Map();
 function altsFor(sd,k){
  const s=S[sd];if(!s)return [];
  const key=[duty,job,meal()?.id||'none',sd,k,JSON.stringify(M.toBuild(ctx(),s.pieces,'').p)].join('|');
- if(!altCache.has(key)){if(altCache.size>200)altCache.clear();altCache.set(key,M.alternatives(duty,job,meal(),s.pieces,k));}
+ if(!altCache.has(key)){if(altCache.size>200)altCache.clear();altCache.set(key,Object.keys(badOf(sd)).length?[]:M.alternatives(duty,job,meal(),s.pieces,k));}
  return altCache.get(key);
 }
 function altsHTML(sd,k){
@@ -462,7 +495,7 @@ function emptyCol(sd){
    '<button type="button" data-src="saved" data-sd="'+sd+'">我的配裝<small>'+(n?'已存 '+n+' 套':'還沒存')+'</small></button>'})()+
   (from?'<button type="button" data-src="copyOther" data-sd="'+sd+'">複製'+SIDE_NAME[o]+'邊<small>再自己改</small></button>':'')+'</div>'+sidePanel(sd);
  if(from){
-  const ok=M.full(c,from.pieces)&&!c.slots.some(k=>from.pieces[k]?.gear?.simulated);
+  const ok=M.full(c,M.wearable(c,from.pieces))&&!c.slots.some(k=>from.pieces[k]?.gear?.simulated);
   const top=Math.round(c.teaGcd({})*100),opts=Array.from({length:21},(_,i)=>((top-i)/100).toFixed(2));
   const cur=ok?mx(from).gcd.toFixed(2):'',ref=(()=>{try{return c.teaGcd(c.selectedGoal().values).toFixed(2)}catch{return ''}})();
   const def=opts.includes(goal.t)?goal.t:opts.includes(ref)&&ref!==cur?ref:opts.find(x=>x!==cur);
@@ -470,7 +503,7 @@ function emptyCol(sd){
    (ok?'<label>目標 GCD <select id="goalT">'+opts.map(x=>'<option'+(x===def?' selected':'')+'>'+x+'</option>').join('')+'</select></label>'+
     '<button type="button" class="btn primary" data-act="gen" data-sd="'+sd+'"'+(goal.busy?' disabled':'')+'>'+(goal.busy?'配裝中…':'從'+SIDE_NAME[o]+'邊配出來')+'</button>'+
     '<div class="small muted">'+SIDE_NAME[o]+'邊現在 '+UI.tag('duty')+' '+cur+'</div>':
-    '<div class="small muted">'+SIDE_NAME[o]+'邊要先選齊整套，不能有屬性示例。</div>')+
+    '<div class="small muted">'+SIDE_NAME[o]+'邊要先選齊整套，不能有屬性示例'+(Object.keys(badOf(o)).length?'或穿不上的裝備':'')+'。</div>')+
    (goal.msg?'<div class="msg" role="status">'+esc(goal.msg)+'</div>':'')+
    (goal.closest?'<button type="button" class="btn" data-act="useClosest" data-sd="'+sd+'">改用最接近的 GCD '+goal.closest.metrics.gcd.toFixed(2)+'</button>':'')+'</div>';
  }
@@ -549,7 +582,7 @@ function drawCond(){
 }
 
 function draw(){
- const keep=doc.activeElement?.id;
+ const keep=doc.activeElement?.id;markBad();
  drawCond();
  $('heads').innerHTML=head('L')+'<div class="swapc">'+(S.L&&S.R?'<button type="button" class="lnk" data-act="swap" aria-label="左右兩套互換">⇄ 左右互換</button>':'')+'</div>'+head('R');
  autoMini=!!sel&&!mini&&!full&&isMobile();

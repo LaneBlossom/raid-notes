@@ -91,7 +91,35 @@ assert.ok(sets>400&&relics>0,'every built-in set, relics included ('+sets+' / '+
  assert.match(M.addSaved(c,Array.from({length:M.SAVED_MAX},(_,i)=>({id:'x'+i,build:v1})),pieces,'滿','id4').error,/80 套/);
 }
 
+// 擋下的狀況: pieces this side cannot wear here are named and left out of the numbers; built-in sets have none.
+let clean=0;
+for(const duty of Object.keys(core.duties))for(const job of Object.keys(core.profiles)){
+ (core.presetsFor(duty)[job]||[]).forEach((p,i)=>{
+  const d=core.context({duty,job,reference:{kind:'preset',index:i}}).referenceGearDraft({allowExample:true});
+  if(!d||!Object.keys(d.pieces).length)return;
+  assert.deepEqual({...M.unwearable(M.ctx(duty,job,null),d.pieces)},{},duty+' '+job+' '+p.name+': nothing flagged');clean++;
+ });
+}
+{
+ const c=M.ctx('tea','PLD',null),d=core.context({duty:'tea',job:'PLD',reference:{kind:'preset',index:0}}).referenceGearDraft({allowExample:true});
+ const base=M.clonePieces(d.pieces),full=M.metrics(c,base,null);assert.ok(full.full);
+ // gear of another job (here a dancer weapon), as an old 我的裝備 could hold
+ const dnc=data.catalog.find(g=>g.slot==='武器'&&g.jobs?.length===1&&g.jobs[0]==='DNC');
+ const a=M.clonePieces(base);a.武器={gear:dnc,choice:'',melds:[]};
+ assert.deepEqual({...M.unwearable(c,a)},{武器:'這個職業穿不上'});
+ assert.ok(!('武器' in M.wearable(c,a)));assert.equal(M.metrics(c,M.wearable(c,a),null).full,false,'not counted: the set is not complete');
+ const stored=M.readMine(c,JSON.stringify({pieces:a,panel:{},prices:{}}));assert.equal(stored.武器.gear.id,dnc.id,'kept from storage, so it can be shown and replaced');
+ // a piece in the wrong slot
+ const b=M.clonePieces(base);b.手={gear:base.頭.gear,choice:'',melds:[]};
+ assert.equal(M.unwearable(c,b).手,'這一格放不了這件');
+ // a unique ring on both hands: the right one does not count
+ const ring=data.catalog.find(g=>g.slot==='戒指'&&data.meldData[g.id]?.[2]&&c.catalog.some(x=>x.id===g.id));
+ const r=M.clonePieces(base);r.左戒={gear:ring,choice:'',melds:[]};r.右戒={gear:ring,choice:'',melds:[]};
+ assert.deepEqual({...M.unwearable(c,r)},{右戒:'這枚戒指只能戴一枚'});
+ assert.equal(M.wearable(c,r).左戒.gear.id,ring.id);
+}
+
 // The page loads this file with its VERSION.
 for(const f of ['bis-compare.html','bis-set.html'])
  assert.equal(/bis-compare\.js\?v=(\d+)/.exec(readFileSync(new URL(f,root),'utf8'))?.[1],M.VERSION,f+' loads bis-compare.js with its VERSION');
-console.log('bis-compare my gear / my builds: '+sets+' built-in sets round-trip through v1\'s storage ('+relics+' with relic points); change lines; saved builds add-only with free names');
+console.log('bis-compare my gear / my builds / cannot wear: '+clean+' built-in sets with nothing flagged; '+sets+' built-in sets round-trip through v1\'s storage ('+relics+' with relic points); change lines; saved builds add-only with free names');
