@@ -23,6 +23,23 @@ PATTERNS = ['tests-*.mjs', 'api/tests/*.test.mjs', 'api/tests/*.local.mjs', 'too
 EXCLUDED = {
     'api/tests/pool.local.mjs': '要先開 `wrangler dev --local --port 8787` 和本機 D1，打的是真的 HTTP；CI 沒有這個服務。發布前手動跑。',
 }
+# 要開無頭 Chrome／Edge 的測試：本機一定跑（找不到瀏覽器就算失敗，測試自己會說）；
+# 只有在 CI（環境變數 CI）又找不到瀏覽器時才略過，避免 CI 映像沒裝 Chrome 就整個紅掉。
+NEEDS_BROWSER = {
+    'tools/bis-compare-ui.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
+}
+# 和 tools/bis-compare-ui.test.mjs 找瀏覽器的順序一致。
+BROWSER_PATHS = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+                 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+                 '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser']
+
+
+def browser_found():
+    if os.environ.get('CHROME_PATH'):
+        return True
+    return any(os.path.exists(p) for p in BROWSER_PATHS)
+
+
 TEST_TIMEOUT = 180
 BUILD_TIMEOUT = 600
 # 組裝後一定要有的檔案；少了代表組裝流程漏步驟。
@@ -33,7 +50,12 @@ def collect():
     found = sorted({p.relative_to(SRC).as_posix() for pat in PATTERNS for p in SRC.glob(pat)})
     run = [t for t in found if t not in EXCLUDED]
     stale = [t for t in EXCLUDED if t not in found]
-    return run, stale
+    stale += [t for t in NEEDS_BROWSER if t not in found]
+    skipped = {}
+    if os.environ.get('CI') and not browser_found():
+        skipped = {t: why for t, why in NEEDS_BROWSER.items() if t in run}
+        run = [t for t in run if t not in skipped]
+    return run, stale, skipped
 
 
 def run_tests(tests):
@@ -372,13 +394,13 @@ def main():
     a = ap.parse_args()
     os.environ.setdefault('PYTHONIOENCODING', 'utf-8')
 
-    tests, stale = collect()
+    tests, stale, skipped = collect()
     print('== D1 資料表')
     schema_ok = run_d1_schema()
     print('== Node 測試（%d 項）' % len(tests))
     failed = run_tests(tests)
-    print('== 排除（%d 項）' % len(EXCLUDED))
-    for t, why in EXCLUDED.items():
+    print('== 排除（%d 項）' % (len(EXCLUDED) + len(skipped)))
+    for t, why in {**EXCLUDED, **skipped}.items():
         print('  SKIP  %s：%s' % (t, why))
     problems = [] if schema_ok else ['api/schema.sql 和 migrations 不一致']
     if stale:
