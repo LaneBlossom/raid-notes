@@ -123,8 +123,8 @@ var items=[].slice.call(G.querySelectorAll('.gn-ni:has(>.gn-nb[aria-expanded])')
 function close(ex){items.forEach(function(n){if(n!==ex){n.classList.remove('gn-open');n.querySelector('.gn-nb').setAttribute('aria-expanded','false')}})}
 function open(n){close(n);n.classList.add('gn-open');n.querySelector('.gn-nb').setAttribute('aria-expanded','true')}
 items.forEach(function(n){var b=n.querySelector('.gn-nb');
- if(hover){n.addEventListener('mouseenter',function(){clearTimeout(t);open(n)});n.addEventListener('mouseleave',function(){t=setTimeout(function(){n.classList.remove('gn-open');b.setAttribute('aria-expanded','false')},180)})}
- b.addEventListener('click',function(){n.classList.contains('gn-open')?close():open(n)});
+ if(hover){n.addEventListener('mouseenter',function(){clearTimeout(t);if(!n.classList.contains('gn-open'))n._hov=1;open(n)});n.addEventListener('mouseleave',function(){t=setTimeout(function(){n.classList.remove('gn-open');b.setAttribute('aria-expanded','false')},180)})}
+ b.addEventListener('click',function(){if(n._hov){n._hov=0;open(n);return}n.classList.contains('gn-open')?close():open(n)});
  n.addEventListener('focusout',function(e){if(!n.contains(e.relatedTarget)){n.classList.remove('gn-open');b.setAttribute('aria-expanded','false')}})});
 var D=document.querySelector('.gn-drawer'),S=document.querySelector('.gn-scrim'),B=G.querySelector('.gn-burger');
 function dr(o){D.classList.toggle('gn-open',o);S.classList.toggle('gn-open',o);B.setAttribute('aria-expanded',o);if(o)D.querySelector('summary').focus()}
