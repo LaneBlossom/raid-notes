@@ -463,6 +463,8 @@ def install(source, output):
     catalog=re.sub(r'<title>.*?</title>','<title>時間軸筆記｜Raid Notes</title>',share_template,count=1)
     catalog=catalog.replace('<meta name="robots" content="noindex,nofollow">','',1)
     (output/'timeline-notes.html').write_text(shared_note_view(catalog,source,output),encoding='utf8',newline='\n')
+    privacy=output/'usage-privacy.html'   # 使用統計說明：跟回報頁一樣用全站頂欄和主題
+    privacy.write_text(site_chrome(privacy.read_text(encoding='utf-8'),source,'usage-privacy.html'),encoding='utf-8',newline='\n')
     feedback=output/'feedback.html'
     feedback.write_text(site_chrome(feedback.read_text(encoding='utf-8'),source,'feedback.html'),encoding='utf-8',newline='\n')
     admin=output/'admin-stats.html'

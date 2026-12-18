@@ -340,3 +340,13 @@ html[data-theme="dark"] :is(.gn-colh,.gn-dgh) small{color:var(--muted);opacity:1
  :where(html:not([data-theme]):not([data-skin]):not([data-home])){--accent:#5fb8e0}
  html:not([data-theme]) :is(.gn-colh,.gn-dgh) small{color:var(--muted);opacity:1}
 }
+/* B3 頂欄一致（2026-12-20）
+   1. 頁面長短不同時，有捲軸的頁面內容會往左縮 15px，頂欄按鈕跟著跳位：一律預留捲軸位置。
+   2. 時間軸筆記、我的筆記的 .rns-view button（8px 圓角、38px 高）會套到頂欄的帳號按鈕，變成方框：頂欄按鈕維持圓形。 */
+html{scrollbar-gutter:stable}
+html body .rnu .rnu-b{border-radius:999px}
+/* 同一條 .rns-view button 規則也把手機的選單按鈕撐成 68×58、8px 圓角；拉回頂欄自己的 44×44、10px */
+html body .gn .gn-burger{box-sizing:border-box;padding:0;border-radius:10px}
+/* 只在滑鼠時拿掉 .rns-view button 的 38px 最小高度；觸控的 44px 點擊區保留 */
+@media (pointer:fine){html body .rnu .rnu-b,html body .gn .gn-burger{min-height:0}}
+@media (pointer:coarse){html body .gn .gn-burger{width:var(--rn-action-hit,44px);height:var(--rn-action-hit,44px)}}
