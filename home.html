@@ -84,7 +84,7 @@ a{color:inherit}
 @media (max-width:860px){.nav{display:none}.bar .burger{display:grid}.bari{padding-right:130px}}
 /* hero */
 main{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:clamp(30px,6vw,70px) clamp(14px,3vw,36px) 50px}
-.tag{font-family:Orbitron,sans-serif;font-size:.7rem;letter-spacing:.35em;color:var(--cy)}
+.tag{font-family:Orbitron,sans-serif;font-size:.7rem;letter-spacing:.35em;color:var(--cy)}.tag span{display:inline-block;white-space:nowrap}
 .tag::before{content:"";display:inline-block;width:28px;height:1px;background:var(--cy);vertical-align:middle;margin-right:10px;box-shadow:var(--glow)}
 h1{font-family:Orbitron,sans-serif;font-weight:900;font-size:clamp(2.6rem,7vw,5.2rem);letter-spacing:.06em;margin:.15em 0 .2em;line-height:1;
   background:linear-gradient(90deg,var(--fg) 0%,var(--cy) 55%,var(--mg) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 22px rgba(94,231,255,.25))}
@@ -153,7 +153,7 @@ main{overflow-x:clip}
 .res .rn{font-weight:700}
 .res .rl{display:flex;gap:6px;flex-wrap:wrap}
 .res .rl a{font-size:.74rem;text-decoration:none;padding:2px 9px}
-.res .none{display:block;font-size:.82rem;opacity:.75}
+.res .none{display:block;font-size:.82rem;line-height:1.6;color:var(--muted)}.res .none a{display:inline-block;margin-inline-start:.4em;color:var(--cy);text-underline-offset:3px}.res .rl a small{margin-inline-start:.35em;opacity:.75;font-size:.92em}
 .rst{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
 .rst div{display:flex;flex-direction:column;gap:2px;padding:10px 12px}
 .rst span{font-size:.74rem;display:flex;gap:6px;align-items:baseline}.rst small{opacity:.65;font-size:.66rem}
@@ -206,14 +206,14 @@ main{overflow-x:clip}
 <main>
   <div class="hero">
     <div>
-      <div class="tag">FINAL FANTASY XIV · HIGH-END DUTY NOTES</div>
+      <div class="tag"><span>FINAL FANTASY XIV</span> <span>繁中服・高難副本筆記</span></div>
       <h1>RAID NOTES</h1>
       <p class="lede">繁中服豆芽玩家第一次挑戰高難本，邊打邊做的筆記，整理起來方便記憶。時間軸小抄可以切換職位看減傷和站位；有些副本另外附攻略整理。從上方選單挑副本。</p>
       <div class="stats"><!--RN_DUTY_STATS--></div>
       <!--RN_PORTAL_TOOLS-->
     </div>
     <div class="pfw"><img class="stk neon" src="img/home/neon1.webp" alt="" aria-hidden="true" style="left:-46px;top:-40px;width:92px;animation-delay:-2s"><img class="stk neon" src="img/home/neon3.webp" alt="" aria-hidden="true" style="right:-34px;top:38%;width:72px;animation-delay:-4s"><img class="stk neon" src="img/home/neon2.webp" alt="" aria-hidden="true" style="left:-30px;bottom:-30px;width:64px"><section class="cp" aria-label="快速入口">
-  <div class="cph"><b>快速入口</b><small>QUICK START</small></div>
+  <div class="cph"><b>快速入口</b></div>
   <div class="cpl">我的位置<span class="cpn">選好後，點進小抄會直接切到你的位置</span></div>
   <div class="roles" role="radiogroup" aria-label="我的位置"><button type="button" role="radio" aria-checked="false" data-r="team" class="">全隊</button><button type="button" role="radio" aria-checked="false" data-r="mt" class="tank">MT</button><button type="button" role="radio" aria-checked="false" data-r="st" class="tank">ST</button><button type="button" role="radio" aria-checked="false" data-r="h1" class="heal">H1</button><button type="button" role="radio" aria-checked="false" data-r="h2" class="heal">H2</button><button type="button" role="radio" aria-checked="false" data-r="d1" class="dps">D1</button><button type="button" role="radio" aria-checked="false" data-r="d2" class="dps">D2</button><button type="button" role="radio" aria-checked="false" data-r="d3" class="dps">D3</button><button type="button" role="radio" aria-checked="false" data-r="d4" class="dps">D4</button></div>
   <div class="cpl"><label for="q">找副本</label></div>
@@ -264,10 +264,11 @@ document.querySelectorAll(".roles button").forEach((b,i,all)=>{
 const q=document.getElementById("q"),res=document.getElementById("res");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let hits=[];
+const HINT={"空白筆記":"排減傷","攻略整合":"看打法、站位圖","版主筆記":"版主隊伍的軸"};   // A9：同一個副本有兩種連結時，看得出差別
 function render(){
   const v=q.value.trim().toLowerCase();
   hits=v?D.filter(x=>(x.c+" "+x.n).toLowerCase().includes(v)).slice(0,6):[];
-  res.innerHTML=v&&!hits.length?'<li class="none">找不到這個副本</li>':hits.map(x=>'<li class="'+x.k+'"><span class="rc">'+esc(x.c)+'</span><span class="rn">'+esc(x.n)+'</span><span class="rl">'+x.l.map(l=>'<a href="'+esc(withRole(l[0]))+'">'+esc(l[1])+'</a>').join("")+'</span></li>').join("");
+  res.innerHTML=v&&!hits.length?'<li class="none">找不到「'+esc(q.value.trim())+'」。可以打副本代碼（M8S）、中文名（呼嘯之劍）或簡稱（絕亞）。<a href="timeline-notes.html">看全部副本 →</a></li>':hits.map(x=>'<li class="'+x.k+'"><span class="rc">'+esc(x.c)+'</span><span class="rn">'+esc(x.n)+'</span><span class="rl">'+x.l.map(l=>'<a href="'+esc(withRole(l[0]))+'">'+esc(l[1])+(HINT[l[1]]?'<small>'+HINT[l[1]]+'</small>':'')+'</a>').join("")+'</span></li>').join("");
 }
 q.addEventListener("input",render);
 q.addEventListener("keydown",e=>{if(e.key==="Enter"&&hits[0]){location.href=withRole(hits[0].l[0][0])}else if(e.key==="Escape"){q.value="";render()}});

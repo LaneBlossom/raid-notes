@@ -146,11 +146,11 @@ def bar(s, cur, guide=False):
     nav = NAV.replace(f'href="{cur}"', f'href="{cur}" aria-current="page"')
     drw = DRAWER.replace(f'href="{cur}"', f'href="{cur}" aria-current="page"')
     check_active=' aria-current="page"' if cur in ('bis-check.html','bis-sources.html') else ''
-    check_desktop=f'<li class="gn-ni" data-cat="bis"><a class="gn-nb gn-team" href="bis-check.html"{check_active}><i class="ic ic-shield"></i><span class="gn-nzh">BiS 健檢</span><span class="gn-nen">GEAR</span></a></li>'
+    check_desktop=f'<li class="gn-ni" data-cat="bis"><a class="gn-nb gn-team" href="bis-check.html"{check_active}><i class="ic ic-shield"></i><span class="gn-nzh">BiS 健檢</span></a></li>'
     check_mobile=f'<a class="gn-dteam" href="bis-check.html"{check_active}><i class="ic ic-shield"></i><b>BiS 健檢</b><small>檢查裝備能不能沿用</small></a>'
     html = (CSS + f'<header class="gn"><div class="gn-in">'
             '<a class="gn-logo" href="index.html" aria-label="Raid Notes 首頁"><i aria-hidden="true"></i>RAID NOTES</a>'
-            f'<ul class="gn-nav" aria-label="副本分類">{nav}<li class="gn-ni" data-cat="team"><a class="gn-nb gn-team" href="sched.html"{' aria-current="page"' if cur=='sched.html' else ''}><i class="ic ic-cal"></i><span class="gn-nzh">固定團</span><span class="gn-nen">TEAM</span></a></li><li class="gn-ni" data-cat="pool"><a class="gn-nb gn-team" href="pool.html"{' aria-current="page"' if cur=='pool.html' else ''}><i class="ic ic-users"></i><span class="gn-nzh">揪團</span><span class="gn-nen">PARTY</span></a></li>'+check_desktop+_mn().li('gn-').replace('ic ic-book','ic ic-sheet',1)+'</ul>'
+            f'<ul class="gn-nav" aria-label="副本分類">{nav}<li class="gn-ni" data-cat="team"><a class="gn-nb gn-team" href="sched.html"{' aria-current="page"' if cur=='sched.html' else ''}><i class="ic ic-cal"></i><span class="gn-nzh">固定團</span></a></li><li class="gn-ni" data-cat="pool"><a class="gn-nb gn-team" href="pool.html"{' aria-current="page"' if cur=='pool.html' else ''}><i class="ic ic-users"></i><span class="gn-nzh">揪團</span></a></li>'+check_desktop+_mn().li('gn-').replace('ic ic-book','ic ic-sheet',1)+'</ul>'
             + _uc().CHIP +
             '<button type="button" class="gn-burger" aria-label="開啟副本選單" aria-expanded="false" aria-controls="gn-drawer"><span></span></button>'
             '</div></header><div class="gn-scrim" aria-hidden="true"></div>'

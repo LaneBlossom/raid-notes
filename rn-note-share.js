@@ -247,7 +247,7 @@ async function compose(){
  const submit=el('button',config.demo?'模擬發布':'確認發布','rns-primary');submit.type='submit';form.append(label,info,check,note,preview,submit);stat.before(form);
  form.onsubmit=async event=>{
    event.preventDefault();if(submit.disabled)return;
-   if(config.demo){say(stat,'示範完成，沒有建立正式連結。隊友收到連結，點開就能看到含圖片的唯讀時間軸；按星星會另存一份，不會蓋掉原有筆記。');return;}if(photos.checked&&count>8){say(stat,'最多 8 張圖。可取消帶圖，或先減少要發出的圖片。',true);return;}
+   if(config.demo){say(stat,'示範完成，沒有建立正式連結。隊友收到連結，點開就能看到含圖片的時間軸；按「另存成我的筆記」會存成自己的一份，不會蓋掉原有筆記。');return;}if(photos.checked&&count>8){say(stat,'最多 8 張圖。可取消帶圖，或先減少要發出的圖片。',true);return;}
    submit.disabled=true;say(stat,'準備分享連結…');
    dispatchEvent(new CustomEvent('rn-flow',{detail:{flow:'note_share',phase:'started'}}));
    try{

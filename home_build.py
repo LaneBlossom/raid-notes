@@ -58,10 +58,10 @@ def mega(key, zh, en, groups):
     cols = ''
     for gz, ge, items in groups:
         rows = ''.join(f'<li><span class="code">{c}</span><span class="nm">{n}</span><span class="lk">{links(ls)}</span></li>' for c, n, ls in items)
-        cols += f'<div class="col"><div class="colh"><b>{gz}</b><small>{ge}</small></div><ul>{rows}</ul></div>'
+        cols += f'<div class="col"><div class="colh"><b>{gz}</b></div><ul>{rows}</ul></div>'
     return (f'<li class="ni" data-cat="{key}"><button type="button" class="nb" aria-expanded="false" aria-controls="mm-{key}">'
-            f'<span class="nzh">{zh}</span><span class="nen">{en}</span><span class="car" aria-hidden="true"></span></button>'
-            f'<div class="mm" id="mm-{key}" role="region" aria-label="{zh}"><div class="mmi"><div class="mmh"><span class="hud">// {en}</span><b>{zh}</b></div>'
+            f'<span class="nzh">{zh}</span><span class="car" aria-hidden="true"></span></button>'
+            f'<div class="mm" id="mm-{key}" role="region" aria-label="{zh}"><div class="mmi"><div class="mmh"><b>{zh}</b></div>'
             f'<div class="cols">{cols}</div></div></div></li>')
 
 
@@ -70,9 +70,9 @@ def drawer():
     for key, zh, en, groups in CAT:
         inner = ''
         for gz, ge, items in groups:
-            inner += f'<div class="dg"><div class="dgh">{gz}<small>{ge}</small></div>' + ''.join(
+            inner += f'<div class="dg"><div class="dgh">{gz}</div>' + ''.join(
                 f'<div class="dr"><span class="code">{c}</span><span class="nm">{n}</span><span class="lk">{links(ls)}</span></div>' for c, n, ls in items) + '</div>'
-        out += f'<details class="dc {key}"><summary><span class="nzh">{zh}</span><span class="nen">{en}</span></summary>{inner}</details>'
+        out += f'<details class="dc {key}"><summary><span class="nzh">{zh}</span></summary>{inner}</details>'
     return out
 
 

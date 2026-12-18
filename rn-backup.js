@@ -283,14 +283,22 @@ function start(){
   d.showModal();pick.focus();
 }
 const entry=cls=>{const b=button('從備份檔還原',start,'rn-ui-button rn-ui-secondary rnb-entry'+(cls?' '+cls:''));return b};
+// A6：還沒有任何筆記的人（多半是第一次來）不需要在顯眼的地方看到還原；改成空狀態下方一行小連結，有筆記後才回到按鈕
+const quiet=(tag='p')=>{const p=mk(tag,'rnb-quiet rnb-entry'),b=button('從備份檔還原',start,'rnb-link');p.append('有之前下載的備份檔？',b);return p};
+// 首頁的倒數每秒會改畫面、觸發下面的 mount()，所以結果留 5 秒，不要每秒都把所有筆記讀一遍
+let notesAt=0,notesHas=false;
+const anyNotes=()=>{const t=Date.now();if(t-notesAt>5000){notesAt=t;notesHas=Object.keys(localStorage).some(k=>k.endsWith('custom')&&facts(read(k),null).length)}return notesHas};
 function mount(){
   if(new URLSearchParams(location.search).has('demo')||location.pathname.endsWith('/m8s-tour.html'))return;
   const head=new URLSearchParams(location.search).has('mine')&&document.querySelector('.rns-library-title');   // 我的筆記管理頁：標題旁（入口頁的同名標題不放，入口頁用「我的筆記」分頁裡那顆）
-  if(head&&!head.querySelector('.rnb-entry'))head.append(entry());
+  const none=head&&document.querySelector('.rns-library-empty');          // 清單是空的：放在空狀態「選副本開始寫」下面
+  if(head){const hb=head.querySelector('.rnb-entry');if(none)hb?.remove();else if(!hb)head.append(entry())}
+  if(none&&!none.querySelector('.rnb-entry'))none.append(quiet('span'));
   const foot=document.querySelector('.rn-np-foot');                       // 右下「我的筆記」面板底部
   if(foot&&!foot.querySelector('.rnb-entry'))foot.append(entry('rnb-wide'));
   const home=document.querySelector('.rn-home-notes .mn-body');           // 首頁「我的筆記」區：清單下面
-  if(home&&!home.nextElementSibling?.classList.contains('rnb-row')){const r=mk('div','rnb-row');r.append(entry());home.after(r)}
+  if(home){const has=anyNotes(),r=home.nextElementSibling?.classList.contains('rnb-row')?home.nextElementSibling:null;
+    if(!r||r.dataset.has!==String(has)){const n=mk('div','rnb-row');n.dataset.has=String(has);n.append(has?entry():quiet());r?r.replaceWith(n):home.after(n)}}
   const cat=document.querySelector('.rn-mine-foot');                      // 時間軸筆記入口頁的「我的筆記」分頁
   if(cat&&!cat.querySelector('.rnb-entry'))cat.append(entry());
 }

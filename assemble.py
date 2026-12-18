@@ -12,6 +12,11 @@ head=open(W+'page_head.txt',encoding='utf8').read()
 CB='<a href="https://github.com/OverlayPlugin/cactbot">cactbot</a>（Copyright 2017-2024 cactbot contributors，依 <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a> 使用，<a href="LICENSES/cactbot-LICENSE.txt">授權全文</a>）'
 NAME_TC='技能名稱用 cactbot 的繁中服翻譯。'
 NAME_CN='技能名稱用 cactbot 的國服翻譯轉繁體（繁中服還沒開這個副本）。'
+RN_TIME=('<style>.row time .rn-approx{display:block;font-family:"Noto Sans TC",system-ui,sans-serif;font-size:11px;font-weight:600;line-height:1.2;letter-spacing:.1em}'
+         'body .row>time.rn-time-cue.rn-time-cue{font-family:"Noto Sans TC",system-ui,sans-serif;font-size:12px;line-height:1.35;font-weight:600;word-break:keep-all}</style>'
+         '<script>window.rnTime=function(t){var e=document.createElement("time");t=t==null?"":String(t);'
+         'if(t.charAt(0)==="\u2248"){var a=document.createElement("span");a.className="rn-approx";a.textContent="約";e.title="大約的時間，看打多快會前後移動";e.append(a,t.slice(1))}'
+         'else{e.textContent=t;if(t&&!/\\d/.test(t))e.className="rn-time-cue"}return e}</script>')
 TEA_SRC='打法、減傷和影片截圖整理自ふうcだよ、ぬけまる、魚子醬的攻略影片（連結見<a href="tea-guide.html">攻略整合</a>頁）；次元斷絕和 ST 一圖流是本站依影片重新繪製。'
 PAGE={
  'm5s':('技能名稱對照繁中服攻略站。',''),
@@ -60,10 +65,11 @@ def reap_btn(s):
 
 POV=('<style>.rn-pov{display:flex;gap:10px;align-items:flex-start;margin:12px 0 16px;padding:10px 14px;border-radius:12px;'
  'border:1px solid color-mix(in srgb,#f59e0b 45%,var(--line,#ccc));background:color-mix(in srgb,#f59e0b 9%,transparent);font-size:.9rem;line-height:1.6}'
- '.rn-pov b{color:#d97706}.rn-pov .rn-pi{font-size:1.15rem;line-height:1.3}</style>'
- '<div class="rn-pov"><span class="rn-pi">📌</span><div><b>版主視角的整理</b>：這份是版主照<b>自己團的打法</b>整合幾家攻略、寫給自己團看的，'
- '站位、分組、誰去哪都以我們團為準，你的團可能不一樣，照你們團長的安排為主。'
- '<br>如果很多人想要<b>其他職位視角或全視角</b>的版本，敲碗的人夠多，版主再來整理。</div></div>')
+ '.rn-pov b{color:#d97706}.rn-pov .rn-pi{font-size:1.15rem;line-height:1.3}'
+ '.rn-pov small{display:block;margin-top:2px;color:var(--muted,inherit);font-size:.85em}'
+ '.rn-howto{margin:0 0 14px}.rn-howto summary{cursor:pointer;font-weight:650;color:var(--accent,inherit)}.rn-howto>p{margin:8px 0}</style>'
+ '<div class="rn-pov"><span class="rn-pi" aria-hidden="true">📌</span><div><b>版主視角</b>：照版主<b>自己團的打法</b>整理，站位和分組請以你們團長的安排為主。'
+ '<small>想要其他職位或全視角的版本？敲碗的人夠多，版主再來整理。</small></div></div>')
 _nsn={};_c=open(W+'tea/build.py',encoding='utf8').read();exec(_c[_c.index('NAV_CSS='):_c.index('# ---- M8S page')],_nsn);_NAV=_nsn['nav']
 SE=' FINAL FANTASY XIV © SQUARE ENIX CO., LTD. All Rights Reserved. <a href="index.html#credits">資料來源與授權</a>'
 MIT_TEXT_JS=Path(W+'mit_text.js').read_text(encoding='utf8')+'\n'+Path(W+'mit_text_ui.js').read_text(encoding='utf8')
@@ -81,6 +87,10 @@ for f in ['m1s','m2s','m3s','m4s','m5s','m6s','m7s','m8s','m8s-blank','tea','tea
         s=s.replace('<div class="controls">', TOUR_PANEL+'<div class="controls">',1)
 
     if f=='tea-guide':
+        # N12：開頭約 10 行說明才進到內容。留一句怎麼看，細節和隊伍組成收進「這頁怎麼看」
+        _m=re.search(r'<p class="lede">每個階段依序是：(.*?)</p>\s*(<p class="skill">.*?</p>)',s,re.S); assert _m
+        s=s[:_m.start()]+('<p class="lede">依階段看 <b>ST 一圖流</b>、<b>機制與解法</b>、<b>時間軸</b>，每一塊都能單獨收起或展開。</p>'
+            '<details class="rn-howto"><summary>這頁怎麼看</summary><p>每個階段依序是：'+_m[1]+'</p>'+_m[2]+'</details>')+s[_m.end():]
         a='非商業的隊伍攻略用途。</p>'; assert s.count(a)==1
         s=s.replace(a,'非商業的隊伍攻略用途。</p>\n'+credit(f))
         s=open(W+'theme_head.html',encoding='utf8').read()+s
@@ -100,7 +110,16 @@ for f in ['m1s','m2s','m3s','m4s','m5s','m6s','m7s','m8s','m8s-blank','tea','tea
         end=s.rfind('</body>')
         s=s+_TB if end<0 else s[:end]+_TB+s[end:]
     s=s.replace('<div class="wrap">','<div class="wrap" data-rn-duty>',1)
-    duty_css='<style>div.wrap[data-rn-duty]{box-sizing:border-box!important;width:100%!important;max-width:1160px!important;margin-inline:auto!important;padding-inline:max(clamp(16px,3vw,34px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))!important}</style>'
+    # C5：時間欄只有約 54px。「≈04:08」這種估計時間會壓到招式名，「手亮藍光」這種看信號的時機也塞不下。
+    #     資料不動（筆記的行 id 跟著時間走），只改畫法：「≈」換成時間上方的小字「約」；不是時間的字用小字放進時間欄
+    _n=s.count('row.append(el("time",null,r.t));')+s.count('li.append(el("time",null,(tm.length&&r.press)?r.press:r.t));')
+    if _n:
+        s=s.replace('row.append(el("time",null,r.t));','row.append(rnTime(r.t));').replace('li.append(el("time",null,(tm.length&&r.press)?r.press:r.t));','li.append(rnTime((tm.length&&r.press)?r.press:r.t));')
+        s=s.replace('</head>',RN_TIME+'</head>',1) if '</head>' in s else RN_TIME+s
+    # C7：右上角只有圖示的「匯出圖片」按鈕，一按就下載，加上文字說清楚
+    s=re.sub(r'(<button type="button" class="relbtn" id="exp-btn" title="把目前的畫面存成圖片") aria-label="匯出圖片">(.*?</svg>)</button>',
+             r'\1><span class="rn-exp-ic">\2</span><span class="rn-exp-t">存成圖片</span></button>',s,count=1,flags=re.S)
+    duty_css='<style>div.wrap[data-rn-duty]{box-sizing:border-box!important;width:100%!important;max-width:1160px!important;margin-inline:auto!important;padding-inline:max(clamp(16px,3vw,34px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))!important}#exp-btn{width:auto;min-width:36px;grid-auto-flow:column;gap:6px;padding:0 11px;font:inherit;font-size:.85rem;font-weight:600;white-space:nowrap}#exp-btn .rn-exp-ic{display:grid}</style>'
     s=s.replace('</head>',duty_css+'</head>',1) if '</head>' in s else duty_css+s
 
     if f.endswith('-guide'):
@@ -165,7 +184,7 @@ for src_,dst in [('home.html','index.html'),('home_b.html','index-b.html'),('hom
     h,n=re.subn(r'<p class="lede">.*?</p>',lambda _: lede,h,count=1,flags=re.S)
     assert n==1,src_
     h=h.replace('</head>',HOME_PORTAL_CSS+'</head>',1)
-    own_notes='<section class="rn-home-notes" aria-labelledby="homeNotesTitle"><h2 class="sec" id="homeNotesTitle">我的筆記<small>MY NOTES</small></h2><div class="mn-body"></div></section>'
+    own_notes='<section class="rn-home-notes" aria-labelledby="homeNotesTitle"><h2 class="sec" id="homeNotesTitle">我的筆記</h2><div class="mn-body"></div></section>'
     h,n=re.subn(r'<h2 class="sec">[^\n]*版主整理<small>FEATURED</small></h2>\s*<div class="feat">.*?</div>',lambda _:own_notes,h,count=1,flags=re.S)
     assert n==1,src_
     h=h.replace('本站不收費、沒有廣告，你編輯的內容只存在自己的瀏覽器。','本站不收費、沒有廣告。小抄筆記存在這台瀏覽器；團隊和排程可用同步碼跨裝置。')
@@ -184,7 +203,7 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
     h=h.replace('<head>','<head>\n'+TH,1).replace('</body>',TB+'</body>',1)
     import userchip
     _ic=userchip.ICON
-    _team_li='<li class="ni" data-cat="team"><a class="nb rn-team" href="sched.html">'+_ic('cal')+'<span class="nzh">固定團</span><span class="nen">TEAM</span></a></li>'+'<li class="ni" data-cat="pool"><a class="nb rn-team" href="pool.html">'+_ic('users')+'<span class="nzh">揪團</span><span class="nen">PARTY</span></a></li>'
+    _team_li='<li class="ni" data-cat="team"><a class="nb rn-team" href="sched.html">'+_ic('cal')+'<span class="nzh">固定團</span></a></li>'+'<li class="ni" data-cat="pool"><a class="nb rn-team" href="pool.html">'+_ic('users')+'<span class="nzh">揪團</span></a></li>'
     h=_drop_home_role(h)
     h=h.replace('</head>','<style>main .hero, .hero > .hi{align-items:start}.hero > div:first-child{align-self:start}</style></head>',1)
     _q='<div class="cpl"><label for="q">找副本</label></div>'
@@ -203,7 +222,7 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
     _links=(
         ('fixed','sched.html','cal','固定團','找固定隊友每週都能打的時間','sched.html?demo#t=t-necron','看示範團（假資料）'),
         ('pool','pool.html','users','揪團','找誰同時有空，約一場出團','pool.html?demo#g=g1','看示範群組（假資料）'),
-        ('gear','bis-check.html','shield','BiS 健檢','檢查裝備能不能沿用','guides.html#bis','看操作影片'),
+        ('gear','bis-check.html','shield','BiS 健檢','檢查裝備能不能沿用','guides.html#bis-video','看操作影片'),
     )
     _shortcut_tiles=''.join(
         f'<section class="rn-home-group" aria-label="{label}捷徑">'
