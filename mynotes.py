@@ -450,7 +450,7 @@ function versionBadge(){
   if(!a.dataset.rnOrig)a.dataset.rnOrig=a.textContent;
   // 剛選了版主的版本（選完會重新載入）：記下時間，讓這份排在我的筆記最前面，也讓同步知道有新筆記
   if(v==='author'&&!g((window.RN_NK||p.k)+'mt')){try{localStorage.setItem((window.RN_NK||p.k)+'mt',String(Date.now()));dispatchEvent(new Event('rn-notes-changed'))}catch(e){}}
-  vers.hidden=!v;if(v)a.textContent=v==='author'?'版主的版本':'空白自己寫';
+  vers.hidden=!v;if(v)a.textContent=v==='author'?'從版主的版本開始':'空白自己寫';
 }
 // 手機篩選精簡列（C3）：篩選列捲出畫面後出現；「看誰的」和原本的選單同步，「其他篩選」捲回篩選列
 function mobileControls(){
@@ -539,7 +539,8 @@ var editorText=document.querySelector("#edbar .edtxt");
 if(editorText)for(var child of editorText.childNodes)if(child.nodeType===Node.TEXT_NODE)child.textContent=child.textContent.replace("改動只存在你自己的瀏覽器。","改動會先存到這台瀏覽器。");
 var tip=document.createElement("small");tip.style.cssText="display:block;margin-top:4px;color:var(--muted)";tip.textContent="每改一格都會自動存。改錯按「↶ 上一步」，整個不要按「放棄這次編輯」。";
 document.querySelector("#edbar .edtxt").append(tip);
-function ui(){u.disabled=!stack.length;d.disabled=snap===null||snap===cur;u.style.opacity=u.disabled?.45:1;d.style.opacity=d.disabled?.45:1}
+// L4：這次沒改任何東西時，按鈕只寫「結束編輯」（每格本來就自動存，沒改就不必說儲存）
+function ui(){u.disabled=!stack.length;d.disabled=snap===null||snap===cur;dn.textContent=d.disabled?"結束編輯":"儲存並結束編輯";u.style.opacity=u.disabled?.45:1;d.style.opacity=d.disabled?.45:1}
 u.onclick=function(){if(stack.length)set(stack.pop())};
 d.onclick=function(){if(snap===null||snap===cur)return;openModal("放棄這次編輯","會回到你按「編輯減傷」之前的樣子，這次改的都不會留下。","放棄修改",null,false,function(){stack=[];set(snap);modal.hidden=true;toastMsg("已回到編輯前的樣子")})};
 var eb=document.getElementById("edit-btn");
@@ -547,7 +548,7 @@ new MutationObserver(function(){var on=eb.getAttribute("aria-pressed")==="true";
 document.addEventListener("keydown",function(e){if(!editing)return;var t=e.target;if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable))return;
   if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==="z"||e.key==="Z")){e.preventDefault();u.click()}});
 addEventListener("rn-note-reload",function(e){if(PFX!==e.detail||editing)return;location.reload()});
-dn.textContent="儲存並結束編輯";ui();
+ui();
 })();
 </script>'''
 
