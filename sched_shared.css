@@ -95,3 +95,9 @@ html main:is(.sc,.pl) button.rn-hit{clip-path:none}
 main.sc .rn-ask{grid-column:1/-1;flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:2px 0 4px;padding:8px 12px;border:1px solid color-mix(in srgb,var(--rn-danger,#a21d3c) 55%,transparent);border-radius:10px;background:color-mix(in srgb,var(--rn-danger,#a21d3c) 9%,var(--surface,transparent))}
 main.sc .rn-ask-msg{flex:1 1 16em;margin:0;line-height:1.55;font-size:.9rem;color:var(--fg)}
 main.sc .rn-ask-acts{display:flex;flex-wrap:wrap;gap:16px}
+/* E4：分頁切換（個人設定、時間設定範圍）選中的那顆用實心主要色，深淺色都一眼看得出選了哪個 */
+main.sc .rn-av-switch[role=group]{--st-bg:var(--rn-solid-bg);--st-fg:var(--rn-solid-fg)}
+/* E5：Discord ID 說明收成一行，步驟收進「怎麼找？」 */
+main.sc .disc-how{margin:-2px 0 8px}main.sc .disc-how>summary{cursor:pointer;color:var(--accent);font-weight:700;inline-size:fit-content}main.sc .disc-how>p{margin:6px 0 0}
+/* N13：會的職業勾選，觸控時每顆至少 36px 高，.rn-hit 撐到 44px；間距 8px 讓相鄰點擊區不重疊 */
+@media(pointer:coarse){main.sc #pAlts{gap:8px}main.sc #pAlts label{min-height:36px;padding-inline:12px}}

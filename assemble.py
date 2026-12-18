@@ -122,7 +122,7 @@ for f in ['m1s','m2s','m3s','m4s','m5s','m6s','m7s','m8s','m8s-blank','tea','tea
 # Keep the fixed-team Extreme options in sync with the existing pool catalogue.
 _pool_source=Path(W+'pool/pool_main.html').read_text(encoding='utf8')
 _pool_rows=ast.literal_eval(re.search(r'const RAIDS=(\[.*?\])\.map',_pool_source,re.S).group(1))
-_fixed_ex=[dict(id=k,code=v,name=n,cat='極本',
+_fixed_ex=[dict(id=k,code=v,name=n,cat='極神',
                 sheet=extra_notes.EXTREME_SHEETS[k]+'.html' if k in extra_notes.EXTREME_SHEETS else '',guide='')
            for k,v,n,*_ in _pool_rows if k not in ('unreal','necron')]
 assert len({r['id'] for r in _fixed_ex})==len(_fixed_ex)>0
