@@ -60,7 +60,7 @@ export async function googleRoute(req,env,body,auth,sha,bad,h={}){
   if(origin&&origin!==(new URL(cfg.view)).origin)bad(403,'不支援從這個網頁登入');
   if(action==='status'&&method==='GET'){
     const u=await auth(req,env);
-    return {linked:!!await env.DB.prepare('SELECT uid FROM rn_google_links WHERE uid=?').bind(u.id).first()};
+    return {linked:!!await env.DB.prepare('SELECT uid FROM rn_google_links WHERE uid=?').bind(u.id).first(),googleOnly:Number(u.code_set)===0};
   }
   if(method!=='POST')bad(404,'沒有這個功能');
   const syncAuth=async()=>{

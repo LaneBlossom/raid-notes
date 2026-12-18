@@ -654,19 +654,93 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
 
 .rn-sync-mobile{display:none}html.rn-sync-handheld #syncPhoneLine{display:none!important}html.rn-sync-handheld .rn-sync-mobile{display:block}
 @media(max-width:600px),(hover:none) and (pointer:coarse){#syncPhoneLine{display:none!important}.rn-sync-mobile{display:block}}
-</style><div class="sync-code-login"><b id="restoreLabel">換裝置／輸入同步碼</b><div class="row"><div class="sync-code-parts" role="group" aria-labelledby="restoreLabel" aria-describedby="restoreHelp"><input type="text" id="restore" class="sync-part" aria-label="同步碼第 1 段" placeholder="••••" autocomplete="off" autocapitalize="characters" spellcheck="false"><span aria-hidden="true">-</span><input type="text" class="sync-part" aria-label="同步碼第 2 段" placeholder="••••" autocomplete="off" autocapitalize="characters" spellcheck="false"><span aria-hidden="true">-</span><input type="text" class="sync-part" aria-label="同步碼第 3 段" placeholder="••••" autocomplete="off" autocapitalize="characters" spellcheck="false"></div><button type="button" id="restoreBtn">用這組登入</button></div><p class="hint" id="restoreHelp">每段 4 碼，不用打連字號。也可以在任一格貼上整組。登入後會同步個人筆記文字與減傷軸。</p><p id="restoreError" role="status" hidden></p></div>
+.sc .login-ways.two{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px;align-items:start;margin-top:14px}
+.sc .login-ways.two>div{border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:12px;padding:12px 14px;min-width:0}
+.sc .login-ways.two .sync-code-login{margin:0}
+.sc .login-ways:not(.two) .lw-only{display:none}
+.sc .lw-h{margin:0 0 4px;font-size:1.08rem}
+.sc #googleLoginBox .row{gap:8px;flex-wrap:wrap;margin-top:8px}
+.sc #googleLoginBox button,.sc .g-dlg button{min-height:44px}
+.sc .g-newcode{margin-top:10px;padding:10px 12px;border:2px solid #c47d22;border-radius:10px}
+.sc .g-newcode code{font:700 1.25rem ui-monospace,monospace;letter-spacing:.06em}
+.sc dialog.g-dlg{max-width:560px;width:calc(100% - 24px);box-sizing:border-box;max-height:calc(100dvh - 24px);overflow:auto}
+.sc .g-opts{border:0;margin:0;padding:0;min-width:0}
+.sc .g-opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin:8px 0;cursor:pointer}
+.sc .g-opt:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.sc .g-opt input{flex:none;width:20px;height:20px;margin:2px 0 0}
+.sc .g-opt-b{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sc .g-tag{display:inline-block;font-size:.8rem;font-weight:700;padding:1px 8px;border-radius:999px;border:1px solid var(--line);margin-left:6px;vertical-align:1px}
+.sc .g-opt[data-k=this] .g-tag{border-color:var(--accent);color:var(--accent)}
+.sc .g-sum,.sc .g-dev{font-size:.9rem;color:var(--muted)}
+.sc .g-only{font-size:.9rem;color:#e6a940}
+.sc .g-result{margin:10px 0;padding:8px 12px;border-left:4px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);font-weight:700}
+.sc .g-gate{margin:10px 0;padding:10px 12px;border:2px solid #c47d22;border-radius:10px}
+.sc .g-gate p{margin:0 0 6px}.sc .g-gate .row{gap:10px;align-items:center;flex-wrap:wrap}
+.sc .g-acts{justify-content:flex-end;gap:8px;margin-top:12px;flex-wrap:wrap}
+.sc .g-err{color:var(--warn,#be123c);font-weight:700;margin:6px 0 0}.sc .g-err:empty{display:none}
+.sc .g-dlg details{margin-top:8px}.sc .g-dlg details ol{margin:6px 0;padding-left:1.4em}.sc .g-dlg details li{margin:4px 0}
+@media(max-width:760px){.sc .login-ways.two{grid-template-columns:1fr}}
+</style><div class="login-ways" id="loginWays"><div class="sync-code-login"><h3 class="lw-h lw-only">用同步碼</h3><p class="hint lw-only">不用任何帳號。記好這 12 碼，在哪台輸入都是你。</p><b id="restoreLabel">換裝置／輸入同步碼</b><div class="row"><div class="sync-code-parts" role="group" aria-labelledby="restoreLabel" aria-describedby="restoreHelp"><input type="text" id="restore" class="sync-part" aria-label="同步碼第 1 段" placeholder="••••" autocomplete="off" autocapitalize="characters" spellcheck="false"><span aria-hidden="true">-</span><input type="text" class="sync-part" aria-label="同步碼第 2 段" placeholder="••••" autocomplete="off" autocapitalize="characters" spellcheck="false"><span aria-hidden="true">-</span><input type="text" class="sync-part" aria-label="同步碼第 3 段" placeholder="••••" autocomplete="off" autocapitalize="characters" spellcheck="false"></div><button type="button" id="restoreBtn">用這組登入</button></div><p class="hint" id="restoreHelp">每段 4 碼，不用打連字號。也可以在任一格貼上整組。登入後會同步個人筆記文字與減傷軸。</p><p id="restoreError" role="status" hidden></p></div>
       <div id="googleLoginBox" hidden>
-        <h3>Google 帳號復原（選填）</h3>
-        <p class="hint">換裝置或清掉瀏覽器資料後，可以用已綁定的 Google 帳號找回已同步的紀錄。不需要交出 Google 密碼，也不會儲存你的 Gmail 或頭像。<a href="google-privacy.html">資料怎麼使用</a></p>
+        <h3 class="lw-h">用 Google</h3>
+        <p class="hint">換裝置時按一下就回來，不用記同步碼。只拿 Google 帳號的編號，不拿 Email、名字或頭像，也不用交出 Google 密碼。<a href="google-privacy.html">資料怎麼使用</a></p>
         <div class="row">
           <button type="button" class="pri" id="gLogin" hidden>用 Google 登入</button>
           <button type="button" class="pri" id="gLink" hidden>綁定 Google 帳號</button>
+          <button type="button" id="gMakeCode" hidden>產生同步碼</button>
           <button type="button" id="gUnlink" hidden>解除 Google 綁定</button>
           <button type="button" id="gSignout" hidden>登出這台裝置</button>
-          <span class="hint" role="status" id="gStatus"></span>
         </div>
-        <p class="hint" id="gLoginHint" hidden>要先綁定過才能用。還沒綁定的話，請先在上面輸入同步碼登入，再回來按「綁定 Google 帳號」。</p>
+        <p class="hint" id="gLoginHint" hidden>第一次用的 Google 帳號，會先問你要不要建立新帳號。已經有同步碼的話，請先用同步碼登入，再按「綁定 Google 帳號」，資料才不會分成兩份。</p>
+        <p class="hint" id="gOnlyHint" hidden>這個帳號目前只用 Google 登入。想多一個不靠 Google 的登入方式，可以產生同步碼。</p>
+        <p class="hint" role="status" id="gStatus"></p>
+        <div class="g-newcode" id="gNewCode" hidden>
+          <p><b>你的同步碼（只顯示這一次）</b>：<code id="gNewCodeV"></code></p>
+          <p class="hint">存到密碼管理器或其他只有你看得到的地方。在別台輸入它，也會進到這個帳號。</p>
+          <div class="row"><button type="button" id="gNewCodeCopy">複製同步碼</button><button type="button" class="pri" id="gNewCodeAck">我已另外存好</button></div>
+        </div>
       </div>
+      </div>
+      <dialog id="gCreateDlg" class="g-dlg" aria-labelledby="gCreateH">
+        <h3 id="gCreateH">這個 Google 帳號還沒用過 Raid Notes</h3>
+        <p>要用它建立一個新帳號嗎？</p>
+        <p class="hint">如果你在別台裝置用過 Raid Notes、有同步碼，請選「我有同步碼」：先用同步碼登入再綁定 Google，資料才不會分成兩份。</p>
+        <p class="g-err" id="gCreateErr" role="alert"></p>
+        <div class="row g-acts"><button type="button" id="gCreateNo">取消</button><button type="button" id="gCreateHave">我有同步碼</button><button type="button" class="pri" id="gCreateGo">建立新帳號</button></div>
+      </dialog>
+      <dialog id="gChooseDlg" class="g-dlg" aria-labelledby="gChooseH">
+        <div id="gChoosePick">
+          <h3 id="gChooseH">這個 Google 帳號已經跟另一個帳號連在一起</h3>
+          <p>一個 Google 只能跟著一個帳號。請選要讓哪一個跟著 Google：</p>
+          <fieldset class="g-opts"><legend class="hint">要讓哪一個帳號跟著 Google</legend>
+            <label class="g-opt" data-k="this"><input type="radio" name="gKeep" value="this"><span class="g-opt-b"><span><b class="g-name"></b><span class="g-tag">這台裝置目前用的</span></span><span class="g-sum"></span><span class="g-dev"></span><span class="g-only" hidden></span></span></label>
+            <label class="g-opt" data-k="other"><input type="radio" name="gKeep" value="other"><span class="g-opt-b"><span><b class="g-name"></b><span class="g-tag">另一台裝置的</span></span><span class="g-sum"></span><span class="g-dev"></span><span class="g-only" hidden></span></span></label>
+          </fieldset>
+          <p class="g-result" id="gChooseResult" role="status" hidden></p>
+          <div class="g-gate" id="gKeepGate" hidden>
+            <p>切換前，請先存好「<b id="gKeepName"></b>」的同步碼。這台切換後會忘記它，之後要靠它才能回到這個帳號。</p>
+            <div class="row"><button type="button" id="gKeepCopy">複製同步碼</button><label><input type="checkbox" id="gKeepAck"> 我已另外存好</label></div>
+          </div>
+          <p class="hint">兩個帳號不會合併：個人資料、筆記、固定團、揪團都各自留在原帳號。</p>
+          <details><summary>想把另一個帳號的筆記搬過來？</summary>
+            <ol>
+              <li>用要放棄的帳號打開那份筆記，按工具列「⋯ 備份與還原」→「下載備份檔」。每份筆記各下載一次；備份檔包含減傷、職業、筆記文字和圖片、標籤。</li>
+              <li>換成要留下的帳號後，打開同一個副本頁，按「⋯ 備份與還原」→「從備份檔還原」。</li>
+              <li>還原會取代這頁目前的筆記，取代前會自動留一份，可以按「換回還原前的筆記」。只想把筆記接在原本的後面，選「只還原部分（進階）」。</li>
+              <li>雲端筆記每個帳號最多 100 份。一天新增超過 20 份時，多的先存在這台裝置，隔天自動同步。</li>
+            </ol>
+          </details>
+          <p class="g-err" id="gChooseErr" role="alert"></p>
+          <div class="row g-acts"><button type="button" id="gChooseNo">取消</button><button type="button" class="pri" id="gChooseGo" disabled>確認，讓 Google 跟著它</button></div>
+        </div>
+        <div id="gChooseDone" hidden>
+          <h3>已改成讓 Google 跟著「<span id="gDoneName"></span>」</h3>
+          <p>「<b id="gOtherName"></b>」原本只靠 Google 登入，現在給它一組同步碼（只顯示這一次）：</p>
+          <p class="g-newcode"><code id="gOtherCode"></code></p>
+          <p class="hint">存到密碼管理器或其他只有你看得到的地方。之後在任何裝置輸入它，就能回到「<span id="gOtherName2"></span>」。</p>
+          <div class="row g-acts"><button type="button" id="gOtherCopy">複製同步碼</button><button type="button" class="pri" id="gOtherAck">我已另外存好</button></div>
+        </div>
+      </dialog>
     </div>
     </div>
   </section>
