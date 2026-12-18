@@ -83,6 +83,7 @@ function sheetRole(s){var k=String(s).toLowerCase();return /^(mt|st|h1|h2|d1|d2|
 function raid(id){for(var i=0;i<RAIDS.length;i++)if(RAIDS[i].id===id)return RAIDS[i];return null}
 var JOBS={t:['騎士','戰士','暗黑騎士','絕槍戰士'],h:['白魔法師','學者','占星術士','賢者'],d:['武僧','龍騎士','忍者','武士','釤鐮客','蝰蛇劍士','吟遊詩人','機工士','舞者','黑魔法師','召喚師','赤魔法師','繪靈法師']};
 var RN={t:'坦克',h:'補師',d:'DPS'};
+function jn(j){return window.RNNames?RNNames.label(j):(j||'')} // 畫面顯示用名稱；存檔仍用 JOBS 裡的舊名
 function jr(j){for(var r in JOBS)if(JOBS[r].indexOf(j)>=0)return r;return ''}
 var JC={'騎士':'PLD','戰士':'WAR','暗黑騎士':'DRK','絕槍戰士':'GNB','白魔法師':'WHM','學者':'SCH','占星術士':'AST','賢者':'SGE','武僧':'MNK','龍騎士':'DRG','忍者':'NIN','武士':'SAM','釤鐮客':'RPR','蝰蛇劍士':'VPR','吟遊詩人':'BRD','機工士':'MCH','舞者':'DNC','黑魔法師':'BLM','召喚師':'SMN','赤魔法師':'RDM','繪靈法師':'PCT'};
 window.RN_JOBCODE=JC;
@@ -124,7 +125,7 @@ function saveDb(db){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}d
 function render(box){
   var db=load(), me=db&&db.me&&db.me.code?db.me:null, p=me&&me.prof||{};
   var r=jr(p.main), av=p.main?p.main.slice(0,1):(p.ign?p.ign.slice(0,1):'?');
-  var avCls='rnu-av '+r, jc=JC[p.main], avH=jc?'<span class="rnu-av job" style="background-image:url(img/jobs/'+jc+'.webp)" title="'+esc(p.main)+'"></span>':'<span class="'+avCls+'">'+esc(av)+'</span>';
+  var avCls='rnu-av '+r, jc=JC[p.main], avH=jc?'<span class="rnu-av job" style="background-image:url(img/jobs/'+jc+'.webp)" title="'+esc(jn(p.main))+'"></span>':'<span class="'+avCls+'">'+esc(av)+'</span>';
   box.querySelector('.rnu-b').innerHTML=avH+'<span class="rnu-nm">'+(me?esc(p.ign||'使用者設定'):'使用者設定')+'</span>';
   var h;
   if(!me){
@@ -132,9 +133,9 @@ function render(box){
      +'<p class="rnu-demo" style="margin-top:10px">填好遊戲 ID 和主職，之後加入團隊、開小抄都會自動帶入。</p>'
      +'<div class="rnu-f"><a class="rnu-a" href="me.html"><i class="ic ic-user"></i> 開始設定</a><a class="rnu-a" href="me.html#login"><i class="ic ic-key"></i> 我有同步碼</a></div>';
   } else {
-    var opts='<option value="">（還沒選）</option>'+['t','h','d'].map(function(k){return '<optgroup label="'+RN[k]+'">'+JOBS[k].map(function(j){return '<option'+(j===p.main?' selected':'')+'>'+j+'</option>'}).join('')+'</optgroup>'}).join('');
+    var opts='<option value="">（還沒選）</option>'+['t','h','d'].map(function(k){return '<optgroup label="'+RN[k]+'">'+JOBS[k].map(function(j){return '<option value="'+j+'"'+(j===p.main?' selected':'')+'>'+jn(j)+'</option>'}).join('')+'</optgroup>'}).join('');
     var code=me.code||'', mask=code.replace(/[A-Z0-9]/gi,'•');
-    h='<div class="rnu-h">'+avH+'<div><b>'+esc(p.ign||'還沒填遊戲 ID')+' <span class="rnu-raid-label"></span></b><small>'+(p.main?esc(p.main)+(r?'・'+RN[r]:''):'還沒選主職')+(p.world?'・'+esc(p.world):'')+'</small></div></div>'
+    h='<div class="rnu-h">'+avH+'<div><b>'+esc(p.ign||'還沒填遊戲 ID')+' <span class="rnu-raid-label"></span></b><small>'+(p.main?esc(jn(p.main))+(r?'・'+RN[r]:''):'還沒選主職')+(p.world?'・'+esc(p.world):'')+'</small></div></div>'
      +'<div class="rnu-sec"><i class="ic ic-cal"></i> 全站出團狀態</div><div class="rnu-status-actions" aria-label="全站出團狀態">'+Object.keys(raidLabels).map(function(k){return '<button type="button" data-act="raid-status" data-raid-mode="'+k+'">'+raidLabels[k]+'</button>'}).join('')+'</div><p class="rnu-demo">適用所有固定團和揪團，不會取消已排好的場次。<span class="rnu-status-feedback" role="status"></span></p>'
      +'<div class="rnu-sec"><i class="ic ic-user"></i> 使用者設定</div>'
      +'<label class="rnu-fl">遊戲 ID<input type="text" data-k="ign" value="'+esc(p.ign||'')+'" placeholder="角色名稱"></label>'

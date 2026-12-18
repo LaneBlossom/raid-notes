@@ -10,7 +10,7 @@ const ONE={'騎士':'給你一對翅膀','戰士':'自己奶自己','暗黑騎�
 function titlesOf(js,tp){js=[...new Set((js||[]).filter(Boolean))];const k={};js.forEach(j=>{const x=SUB(j);k[x]=(k[x]||0)+1});const p={tp},out=[];
   const add=(id,n,c,d,top,f)=>out.push({id,n,c,d,top:!!top,f:f||id});
   add('sprout','豆芽初見','N','新手、剛開始打，請多指教');
-  js.forEach(j=>{const id=oneId(j);if(id)add(id,ONE[j]||j,'J','已登記職業：'+j,0,id)});
+  js.forEach(j=>{const id=oneId(j);if(id)add(id,ONE[j]||j,'J','已登記職業：'+(window.RNNames?RNNames.label(j):j),0,id)});
   if((k.T||0)===4){add('tank','護國神盾','T','四坦都會');if(p.tp==='any')add('tank2','真・護國神盾','T','四坦都會，MT、ST 都敢打',1)}
   const P2=(k.P||0)===2,B2=(k.B||0)===2;
   if(P2)add('pure','血條保母','H','白魔、占星都會');if(B2)add('shield','預防勝於治療','H','學者、賢者都會');

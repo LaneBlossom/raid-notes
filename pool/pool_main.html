@@ -694,7 +694,8 @@ const rName=id=>RB[id]?(RB[id].v==='幻'?RB[id].n:'極 '+RB[id].n):id;
 const JC={'騎士':'PLD','戰士':'WAR','暗黑騎士':'DRK','絕槍戰士':'GNB','白魔法師':'WHM','學者':'SCH','占星術士':'AST','賢者':'SGE','武僧':'MNK','龍騎士':'DRG','忍者':'NIN','武士':'SAM','釤鐮客':'RPR','蝰蛇劍士':'VPR','吟遊詩人':'BRD','機工士':'MCH','舞者':'DNC','黑魔法師':'BLM','召喚師':'SMN','赤魔法師':'RDM','繪靈法師':'PCT'};
 const KIND=j=>['騎士','戰士','暗黑騎士','絕槍戰士'].includes(j)?'T':['白魔法師','占星術士'].includes(j)?'P':['學者','賢者'].includes(j)?'B':'D';
 const KN={T:'坦',P:'純補',B:'盾補',D:'DPS'};
-const av=(j,t)=>JC[j]?`<img class="av" src="img/jobs/${JC[j]}.webp" alt="${esc(j)}" title="${esc(t||j)}">`:'';
+const JN=j=>window.RNNames?RNNames.label(j):(j||''); // 畫面顯示用名稱；存檔、送 Worker 仍用舊名
+const av=(j,t)=>JC[j]?`<img class="av" src="img/jobs/${JC[j]}.webp" alt="${esc(JN(j))}" title="${esc(t||JN(j))}">`:'';
 const POS=[['MT','T'],['ST','T'],['H1','P'],['H2','B'],['D1','D'],['D2','D'],['D3','D'],['D4','D']];
 const pcls=k=>k==='T'?'t':k==='D'?'d':'h';
 
@@ -909,7 +910,7 @@ function openPoolInvite(val='',trigger=null){
   $('#poolInviteCode').value=val;
   const prof=stored('raid-notes-sched')?.me?.prof||{};
   $('#poolInviteName').value=prof.ign||'';
-  $('#poolInviteJob').innerHTML='<option value="">請選主職</option>'+Object.keys(KN).map(k=>'<optgroup label="'+KN[k]+'">'+Object.keys(JC).filter(j=>KIND(j)===k).map(j=>'<option>'+esc(j)+'</option>').join('')+'</optgroup>').join('');
+  $('#poolInviteJob').innerHTML='<option value="">請選主職</option>'+Object.keys(KN).map(k=>'<optgroup label="'+KN[k]+'">'+Object.keys(JC).filter(j=>KIND(j)===k).map(j=>'<option value="'+esc(j)+'">'+esc(JN(j))+'</option>').join('')+'</optgroup>').join('');
   $('#poolInviteJob').value=prof.main||'';
   $('#poolInviteSync').value='';
   setInviteMode(code()?'member':'new');
@@ -1196,8 +1197,8 @@ function sesCard(o){ // o:{key,d,h,r,lu,cands,kind:'sug'|'lock',sess}
       :mine&&s.ok.includes(db.me)?`<span class="hint">你已確認</span><button type="button" data-no="${s.id}" data-was-ok="1">改成不能來</button>`:'')
     +(s.by===db.me||staff(db.me)?`<button type="button" class="pri" data-lifecycle="start" data-session="${esc(s.id)}">開始出團</button><button type="button" data-adj="${s.id}">調整</button><button type="button" data-cancel="${s.id}">取消這場</button>`:'')}
   const fills=s?.fills||[],ownFill=fills.find(f=>f.uid===db.me),manage=s&&(s.by===db.me||staff(db.me));
-  const fillRows=o.kind==='lock'&&!s.started&&s.state==='lock'&&!isEd&&manage?fills.filter(f=>f.uid!==db.me).map(f=>`<div class="fill-entry"><span>${esc(P(f.uid).ign)}：${POS[f.slot][0]}・${esc(f.job)}</span><button type="button" data-fill-review="fill-approve" data-session="${esc(s.id)}" data-applicant="${esc(f.uid)}">同意</button><button type="button" data-fill-review="fill-reject" data-session="${esc(s.id)}" data-applicant="${esc(f.uid)}">不接受</button></div>`).join(''):'';
-  const ownFillRow=o.kind==='lock'&&!s.started&&s.state==='lock'&&!isEd&&ownFill?`<div class="fill-entry"><span>已申請補 ${POS[ownFill.slot][0]}・${esc(ownFill.job)}，等團主確認</span><button type="button" data-fill-review="fill-withdraw" data-session="${esc(s.id)}">取消申請</button></div>`:'';
+  const fillRows=o.kind==='lock'&&!s.started&&s.state==='lock'&&!isEd&&manage?fills.filter(f=>f.uid!==db.me).map(f=>`<div class="fill-entry"><span>${esc(P(f.uid).ign)}：${POS[f.slot][0]}・${esc(JN(f.job))}</span><button type="button" data-fill-review="fill-approve" data-session="${esc(s.id)}" data-applicant="${esc(f.uid)}">同意</button><button type="button" data-fill-review="fill-reject" data-session="${esc(s.id)}" data-applicant="${esc(f.uid)}">不接受</button></div>`).join(''):'';
+  const ownFillRow=o.kind==='lock'&&!s.started&&s.state==='lock'&&!isEd&&ownFill?`<div class="fill-entry"><span>已申請補 ${POS[ownFill.slot][0]}・${esc(JN(ownFill.job))}，等團主確認</span><button type="button" data-fill-review="fill-withdraw" data-session="${esc(s.id)}">取消申請</button></div>`:'';
   const pill=o.kind==='lock'?`<span class="pill lk">${s.state==='done'?'已結束':s.started?'開打中':nn===8?'已成團':'招募中'} · ${nn}/8</span>`:`<span class="pill ${nn===8?'ok':'sh'}">${nn}/8</span>`;
   const meta=[nn<8?`缺 <span class="w">${miss.join('、')}</span>`:'',`熟手 <b>${exp}</b>${exp<minE?' <span class="w">（少於 '+minE+'）</span>':''}`,need?`<b>${need}</b> 人想刷`:''].filter(Boolean).join('・');
   const inLu=new Set(lu.filter(Boolean).map(x=>x.uid));const bench=(o.cands||[]).filter(u=>!inLu.has(u));
@@ -1526,7 +1527,7 @@ function renderNow(){
   const R=[['坦','t',['T'],2],['純補','h',['P'],1],['盾補','h',['B'],1],['DPS','d',['D'],4]];
   $('#rBars').innerHTML=R.map(([n2,c,ks,need])=>{const who=ppl.filter(u=>playJobs(u).some(j=>ks.includes(KIND(j))));
     const j=u=>playJobs(u).find(x=>ks.includes(KIND(x)));
-    return `<span class="rl ${c}">${n2}</span><div class="rbar ${c}">${who.slice(0,12).map(u=>`<span title="${esc(P(u).ign)}・${esc(j(u))}">${JC[j(u)]?`<img src="img/jobs/${JC[j(u)]}.webp" alt="">`:''}</span>`).join('')}<i style="left:calc(2px + ${need}*(100% - 4px)/12)"></i></div><span class="rc ${who.length>=need?'ok':'no'}">${who.length}/${need}</span>`}).join('');
+    return `<span class="rl ${c}">${n2}</span><div class="rbar ${c}">${who.slice(0,12).map(u=>`<span title="${esc(P(u).ign)}・${esc(JN(j(u)))}">${JC[j(u)]?`<img src="img/jobs/${JC[j(u)]}.webp" alt="">`:''}</span>`).join('')}<i style="left:calc(2px + ${need}*(100% - 4px)/12)"></i></div><span class="rc ${who.length>=need?'ok':'no'}">${who.length}/${need}</span>`}).join('');
   if(ppl.length<2){$('#nowRes').innerHTML='';return}
   $('#nowRes').innerHTML=g.raids.map(r=>{const c=ppl.filter(u=>wants(u,r));const mt=match(c,r);
     const miss=mt.a.map((v,i)=>v?null:poolSlotName(i)).filter(Boolean);const cnt={};miss.forEach(x=>cnt[x]=(cnt[x]||0)+1);
@@ -1546,7 +1547,7 @@ function renderMine(){
     button.textContent=open?'收合職業清單':'展開其他 '+more+' 個職業';
     $('#myJobs').innerHTML=show.map(({j,off:offHere})=>{
       const r=rank.get(j);
-      return `<div class="orow${offHere?' off':''}"${offHere?'':` data-myjob="${esc(j)}"`}>${offHere?'<span class="order-space" aria-hidden="true"></span>':`<button type="button" class="order-grip" data-order-grip="${esc(j)}" aria-label="拖曳${esc(j)}調整順序，也可用上下鍵"><svg width="10" height="15" aria-hidden="true" viewBox="0 0 10 15" fill="currentColor"><circle cx="3" cy="3" r="1.1"/><circle cx="7" cy="3" r="1.1"/><circle cx="3" cy="7.5" r="1.1"/><circle cx="7" cy="7.5" r="1.1"/><circle cx="3" cy="12" r="1.1"/><circle cx="7" cy="12" r="1.1"/></svg></button>`}<span class="n">${offHere?'–':++n}</span>${av(j)}<span class="nm2">${esc(j)}</span><span class="k ${KIND(j)}">${KN[KIND(j)]}</span><span class="bt">${offHere?'':`<button type="button" data-order="${esc(j)}" data-step="-1"${r>0?'':' disabled'} aria-label="${esc(j)}往上">↑</button><button type="button" data-order="${esc(j)}" data-step="1"${r<active.length-1?'':' disabled'} aria-label="${esc(j)}往下">↓</button>`}<button type="button" data-joff="${esc(j)}">${offHere?'要打':'先不打'}</button></span></div>`;
+      return `<div class="orow${offHere?' off':''}"${offHere?'':` data-myjob="${esc(j)}"`}>${offHere?'<span class="order-space" aria-hidden="true"></span>':`<button type="button" class="order-grip" data-order-grip="${esc(j)}" aria-label="拖曳${esc(JN(j))}調整順序，也可用上下鍵"><svg width="10" height="15" aria-hidden="true" viewBox="0 0 10 15" fill="currentColor"><circle cx="3" cy="3" r="1.1"/><circle cx="7" cy="3" r="1.1"/><circle cx="3" cy="7.5" r="1.1"/><circle cx="7" cy="7.5" r="1.1"/><circle cx="3" cy="12" r="1.1"/><circle cx="7" cy="12" r="1.1"/></svg></button>`}<span class="n">${offHere?'–':++n}</span>${av(j)}<span class="nm2">${esc(JN(j))}</span><span class="k ${KIND(j)}">${KN[KIND(j)]}</span><span class="bt">${offHere?'':`<button type="button" data-order="${esc(j)}" data-step="-1"${r>0?'':' disabled'} aria-label="${esc(JN(j))}往上">↑</button><button type="button" data-order="${esc(j)}" data-step="1"${r<active.length-1?'':' disabled'} aria-label="${esc(JN(j))}往下">↓</button>`}<button type="button" data-joff="${esc(j)}">${offHere?'要打':'先不打'}</button></span></div>`;
     }).join('')||'<p class="hint">還沒設定可補位的職業。</p>';
   }
   { const miss=crysMiss(db.me);
@@ -1572,8 +1573,8 @@ function rosterJobs(uid){
   if(jobs.length<=3&&roles.length<3)return jobs.map(j=>av(j)).join('');
   const text=roles.length===3?'全職能':roles.map(k=>ROSTER_ROLE[k][0]).join('、');
   const paused=new Set(G().joff?.[uid]||[]);
-  return `<details class="roster-jobs"><summary title="${esc(jobs.join('、'))}" aria-label="${text}，${jobs.length} 個職業，展開明細">${(roles.length===3?['A']:roles).map(rosterRoleIcon).join('')}<small class="role-num">${jobs.length} 職</small></summary>
-    <ul aria-label="會打的職業">${jobs.map(j=>`<li${paused.has(j)?' class="job-paused"':''}>${av(j)}<span>${esc(j)}${paused.has(j)?'（這團先不打）':''}</span></li>`).join('')}</ul></details>`;
+  return `<details class="roster-jobs"><summary title="${esc(jobs.map(JN).join('、'))}" aria-label="${text}，${jobs.length} 個職業，展開明細">${(roles.length===3?['A']:roles).map(rosterRoleIcon).join('')}<small class="role-num">${jobs.length} 職</small></summary>
+    <ul aria-label="會打的職業">${jobs.map(j=>`<li${paused.has(j)?' class="job-paused"':''}>${av(j)}<span>${esc(JN(j))}${paused.has(j)?'（這團先不打）':''}</span></li>`).join('')}</ul></details>`;
 }
 function renderMem(){
   const g=G(),sf=staff(db.me);
@@ -2012,7 +2013,7 @@ function openFill(id,slot){
   fillDraft={id,slot,gid:db.cur,revision:s.revision};
   $('#fillTitle').textContent='補 '+pos[0]+'｜'+dispName(s.raid);
   $('#fillHint').textContent=G().selfFill?'確定後會直接加入這場，不會改你的期望補位順序。':'先送出補位申請，團主或開團者同意後才加入。';
-  $('#fillJob').innerHTML=jobs.map(j=>`<option value="${esc(j)}">${esc(j)}</option>`).join('');
+  $('#fillJob').innerHTML=jobs.map(j=>`<option value="${esc(j)}">${esc(JN(j))}</option>`).join('');
   $('#fillSubmit').textContent=G().selfFill?'確認補位':'送出申請';
   $('#fillDlg').showModal();
 }
@@ -2067,7 +2068,7 @@ function reorderJob(j,target,{restore=false,step=null}={}){
     const handle=[...$('#myJobs').querySelectorAll(selector)].find(e=>(e.dataset.orderGrip||e.dataset.order)===j&&(step===null||e.dataset.step===String(step))&&!e.disabled);
     (handle||[...$('#myJobs').querySelectorAll('[data-order-grip]')].find(e=>e.dataset.orderGrip===j))?.focus({preventScroll:true});
   }
-  $('#jobOrderLive').textContent=`${j}移到第 ${to+1} 順位`;
+  $('#jobOrderLive').textContent=`${JN(j)}移到第 ${to+1} 順位`;
 }
 function markOrderTarget(){
   if(!orderDrag)return;
