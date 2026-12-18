@@ -6,7 +6,7 @@
 // #photoMount; this file writes a side only through BisCompareHost.put / setPiece, so 復原 and saving work as for any source.
 (function(root){
 'use strict';
-const VERSION='1';
+const VERSION='2';
 const doc=root.document;
 if(!doc)return;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -19,7 +19,7 @@ const REASON={'duplicate':'另一格已戴這枚唯一戒指','same-art':'同圖
 const host=root.BisCompareHost;
 if(!host||!root.RNShotEngine)return;
 let st=null,dlg=null;
-const iconIds=(()=>{try{return JSON.parse(doc.getElementById('rnIconIds')?.textContent||'{}')}catch{return {}}})();
+const iconIds=(()=>{try{return root.RNBisData?.rnIconIds||JSON.parse(doc.getElementById('rnIconIds')?.textContent||'{}')}catch{return {}}})();
 // What the panel needs from the page; ctx is kept per screenshot so a redraw does not clone both sides again.
 const api={core:host.core,M:host.model,iconIds,meldData:host.model.meldData,ctx:()=>st?.ctx||host.state().ctx,
  duty:()=>host.state().duty,job:()=>host.state().job,side:sd=>host.state()[sd]};

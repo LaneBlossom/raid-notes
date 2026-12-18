@@ -12,7 +12,7 @@
 結果判定看每一項的結束碼和實際跑到的數量，不只看最後的結束碼：
 有任何失敗、逾時或一項都沒跑到，就算失敗。
 """
-import argparse, os, re, shutil, subprocess, sys, tempfile, time
+import argparse, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parent.parent
@@ -26,7 +26,7 @@ EXCLUDED = {
 TEST_TIMEOUT = 180
 BUILD_TIMEOUT = 600
 # 組裝後一定要有的檔案；少了代表組裝流程漏步驟。
-EXPECTED = ['index.html', 'm8s.html', 'sched.html', 'pool.html', 'bis-check.html', 'bis-core.js', 'bis-ui.js', 'bis-ui.css', 'note-share.html', 'build-info.json', 'rn-config.json', 'rn-topbar.css', 'rn-theme.css', 'rn-theme-button.css', 'bis-compare.html', 'bis-compare.js', 'bis-set.html', 'bis-set.js', 'bis-shot-engine.js', 'bis-compare-photo.js']
+EXPECTED = ['index.html', 'm8s.html', 'sched.html', 'pool.html', 'bis-check.html', 'bis-core.js', 'bis-ui.js', 'bis-ui.css', 'note-share.html', 'build-info.json', 'rn-config.json', 'rn-topbar.css', 'rn-theme.css', 'rn-theme-button.css', 'bis-compare.html', 'bis-compare.js', 'bis-set.html', 'bis-set.js', 'bis-shot-engine.js', 'bis-compare-photo.js', 'bis-data-load.js']
 
 
 def collect():
@@ -216,8 +216,83 @@ def bis_core_problems(out):
             n = len(re.findall(pat, t))
             if n != 1:
                 probs.append('%s 載入 %s %d 次（要剛好 1 次，而且帶 ?v=）' % (pname, name, n))
-        if pname != 'bis-check.html' and ('<!--BIS-DATA-->' in t or 'id="catalog"' not in t):
-            probs.append('%s 沒有帶到 bis-check.html 的資料區塊' % pname)
+        if pname != 'bis-check.html':
+            # 資料放在共用檔 bis-data.<內容雜湊>.json，頁面由 bis-data-load.js（?v= 是內容 hash）讀；檔名的雜湊要對得上內容，才不會讀到舊快取。
+            loader = re.findall(r'<script src="bis-data-load\.js\?v=[0-9A-Za-z]+" data-src="([^"]+)"></script>', t)
+            if len(loader) != 1:
+                probs.append('%s 要剛好載入一次 bis-data-load.js（帶 ?v= 和 data-src）讀資料檔' % pname)
+                continue
+            name = loader[0]
+            data = out / name
+            m = re.fullmatch(r'bis-data\.([0-9a-f]{12})\.json', name)
+            if not m or not data.is_file():
+                probs.append('%s 的資料檔 %s 不存在' % (pname, name))
+                continue
+            raw = data.read_bytes()
+            if hashlib.sha256(raw).hexdigest()[:12] != m.group(1):
+                probs.append('%s 的檔名雜湊和內容不一致' % name)
+                continue
+            blocks = json.loads(raw).get('blocks', {})
+            if not blocks.get('catalog') or 'meldData' not in blocks or 'rnIconIds' not in blocks:
+                probs.append('%s 沒有帶到 bis-check.html 的資料區塊' % name)
+            # 還原（bis-data-load.js 的做法：jobs 編號換回清單）後，要和 bis-check.html 的區塊一模一樣，只差拿掉的 ja。
+            elif not data_matches_check(out, json.loads(raw)):
+                probs.append('%s 還原後和 bis-check.html 的資料區塊不一致' % name)
+            if 'id="catalog"' in t:
+                probs.append('%s 還內嵌著資料區塊（應該只讀共用資料檔）' % pname)
+    return probs
+
+
+def data_matches_check(out, file):
+    src = (out / 'bis-check.html').read_text(encoding='utf8')
+    table, blocks = file.get('jobs', []), file.get('blocks', {})
+    for key, have in blocks.items():
+        m = re.search(r'<script (?:type="application/json" id="' + key + r'"|id="' + key + r'" type="application/json")>(.*?)</script>', src, re.S)
+        if not m:
+            return False
+        want = json.loads(m.group(1))
+        if key == 'catalog':
+            want = [{k: v for k, v in g.items() if k != 'ja'} for g in want]
+            have = [dict(g, jobs=table[g['jobs']]) if isinstance(g.get('jobs'), int) else g for g in have]
+        if have != want:
+            return False
+    return True
+
+
+def bis_data_retention_problems():
+    """發布時 bis-data.<hash>.json 要留「這一版＋上一版」，更舊的才刪；絕不能一次把舊檔全刪光。
+
+    在暫存資料夾假造幾種 main 的狀態，直接呼叫 build_site.prune_bis_data 驗；
+    另外確認 assemble.py 自己不刪舊資料檔（刪檔只由 build_site 依上面的規則做）。
+    """
+    import build_site
+    probs = []
+    src = (SRC / 'assemble.py').read_text(encoding='utf8')
+    if re.search(r"glob\(['\"]bis-data\.\*\.json['\"]\)[^\n]*unlink", src):
+        probs.append('assemble.py 會刪掉全部 bis-data.*.json（舊頁讀不到資料）；刪舊檔交給 build_site.prune_bis_data')
+    h = lambda c: 'bis-data.%s.json' % (c * 12)
+    page = lambda name: '<script src="bis-data-load.js?v=abc" data-src="%s"></script>' % name
+
+    def case(label, files, cur, prev, want):
+        d = Path(tempfile.mkdtemp(prefix='rn-bisdata-'))
+        try:
+            for n in files:
+                (d / n).write_text('{}', encoding='utf8')
+            for pg in ('bis-compare.html', 'bis-set.html'):
+                (d / pg).write_text(page(cur), encoding='utf8')
+            build_site.prune_bis_data(d, prev)
+            left = sorted(f.name for f in d.glob('bis-data.*.json'))
+            if left != sorted(want):
+                probs.append('bis-data 保留（%s）：剩下 %s，應該是 %s' % (label, '、'.join(left) or '無', '、'.join(sorted(want))))
+        except SystemExit as e:
+            probs.append('bis-data 保留（%s）中止：%s' % (label, e))
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+    case('第一次上線，沒有舊檔', [h('a')], h('a'), None, [h('a')])
+    case('有上一版和兩個更舊的', [h('a'), h('b'), h('c'), h('d')], h('a'), h('b'), [h('a'), h('b')])
+    case('資料沒變（上一版就是這一版）', [h('a'), h('c')], h('a'), h('a'), [h('a')])
+    case('上一版已經不在（之前手動刪過）', [h('a'), h('c')], h('a'), h('b'), [h('a')])
     return probs
 
 
@@ -258,6 +333,11 @@ def run_build(keep):
             print('  FAIL  ' + p)
         if not core_bad and (out / 'bis-core.js').is_file():
             print('  PASS  BiS 三頁（bis-check、v2 bis-compare、bis-set）各載入一次自己的程式和樣式，v2 兩頁帶到資料區塊')
+        keep_bad = bis_data_retention_problems()
+        for p in keep_bad:
+            print('  FAIL  ' + p)
+        if not keep_bad:
+            print('  PASS  發布時 bis-data 資料檔留「這一版＋上一版」，更舊的才刪（4 種情況），assemble.py 不自己刪')
         noimg = missing_image_problems(out, pages)
         if noimg:
             print('  FAIL  頁面引用的圖檔不存在：' + '、'.join(noimg[:20]) + ('…等 %d 個' % len(noimg) if len(noimg) > 20 else ''))
@@ -274,7 +354,7 @@ def run_build(keep):
             print('  FAIL  ' + b)
         if not badver:
             print('  PASS  截圖和圖示的 %d 處網址都帶內容 hash 版本號' % nver)
-        return not missing and not unbranded and not big and not noimg and not dup and not badver and not badasset and not core_bad
+        return not missing and not unbranded and not big and not noimg and not dup and not badver and not badasset and not core_bad and not keep_bad
     except SystemExit as e:
         print('  FAIL  ' + str(e))
         return False

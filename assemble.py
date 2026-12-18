@@ -337,16 +337,32 @@ _blocks=[]
 for _id in _BIS_DATA:
     _m=re.search(r'<script (?:type="application/json" id="'+_id+r'"|id="'+_id+r'" type="application/json")>.*?</script>',_src,re.S)
     if not _m: raise SystemExit('bis-compare：bis-check.html 找不到資料區塊 #'+_id)
-    _blocks.append(_m.group(0))
+    _blocks.append(json.loads(re.sub(r'^<script[^>]*>|</script>$','',_m.group(0))))
+# 兩頁共用一個資料檔 bis-data.<內容雜湊>.json（由 bis-data-load.js 讀取）：瀏覽器存一份，兩頁和回訪都不必重抓；資料一變檔名就變。
+# 比 bis-check 的區塊小一點：拿掉 v2 不用的日文名（ja），每件的職業清單改成共用表的編號（bis-data-load.js 還原）。
+_jobs_table,_jobs_at=[],{}
+_cat=[]
+for _g in _blocks[0]:
+    _g={k:v for k,v in _g.items() if k!='ja'}
+    if isinstance(_g.get('jobs'),list):
+        _key=json.dumps(_g['jobs'],separators=(',',':'))
+        if _key not in _jobs_at: _jobs_at[_key]=len(_jobs_table); _jobs_table.append(_g['jobs'])
+        _g['jobs']=_jobs_at[_key]
+    _cat.append(_g)
+_bis_file=json.dumps({'v':1,'jobs':_jobs_table,'blocks':dict(zip(_BIS_DATA,[_cat]+_blocks[1:]))},ensure_ascii=False,separators=(',',':')).encode('utf8')
+import hashlib
+_BIS_NAME='bis-data.'+hashlib.sha256(_bis_file).hexdigest()[:12]+'.json'
+for _old in Path(R).glob('bis-data.*.json'): _old.unlink()
+Path(R+_BIS_NAME).write_bytes(_bis_file)
 # bis-set.html（單套總覽，分享連結打開的頁）和比較器用同一份資料與 bis-compare.js 的計算。
 for _page in ('bis-compare.html','bis-set.html'):
     _cmp=Path(W+_page).read_text(encoding='utf8')
-    if '<!--BIS-DATA-->' not in _cmp: raise SystemExit(_page+' 少了 <!--BIS-DATA--> 標記')
-    _cmp=_cmp.replace('<!--BIS-DATA-->','\n'.join(_blocks),1).replace('<body>','<body><nav class="sitenav" hidden></nav>',1)
+    if _cmp.count('data-src="<!--BIS-DATA-->"')!=1: raise SystemExit(_page+' 少了 data-src="<!--BIS-DATA-->"（bis-data-load.js 的資料檔名）')
+    _cmp=_cmp.replace('<!--BIS-DATA-->',_BIS_NAME,1).replace('<body>','<body><nav class="sitenav" hidden></nav>',1)
     _cmp=_cmp.replace('<head>','<head>'+TH,1).replace('</body>',TB+'</body>',1)
     Path(R+_page).write_text(gnav.bar(_cmp,_page),encoding='utf8')
 # bis-ui.css／bis-ui.js：BiS 頁共用的圖示、說明框和規格。
-for _js in ('bis-ui.css','bis-ui.js','bis-compare.js','bis-set.js','bis-shot-engine.js','bis-compare-photo.js'):
+for _js in ('bis-ui.css','bis-ui.js','bis-compare.js','bis-set.js','bis-shot-engine.js','bis-compare-photo.js','bis-data-load.js'):
     Path(R+_js).write_bytes(Path(W+_js).read_bytes())
 _sources=Path(W+'bis-sources.html').read_text(encoding='utf8').replace('<body>','<body><nav class="sitenav" hidden></nav>',1)
 _sources=_sources.replace('<head>','<head>'+TH,1).replace('</body>',TB+'</body>',1)
