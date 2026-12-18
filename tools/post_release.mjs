@@ -8,13 +8,19 @@
 //   - rn-timeline.css 的規則數＝把輸出裡那份檔案交給瀏覽器解析後的規則數；版本號＝檔案內容 sha256 的前 8 碼。
 //   - m8s「看圖」的圖數＝輸出裡 img/m8s/fig/ 的檔案數。
 // 有任何一項失敗，結束碼就是 1。
+//
+// --json <檔案>：另外把結果存成 JSON（A7 發布健康度），建議放 docs/releases/YYYY-MM-DD-<版本>.json 跟發布紀錄一起提交。
+//   內容只有檢查名稱、通過與否、補充數字、網站版本和時間，沒有帳號或個資。
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const [outDir, baseArg] = process.argv.slice(2);
+const argv = process.argv.slice(2), jsonAt = argv.indexOf('--json');
+const jsonOut = jsonAt >= 0 ? argv[jsonAt + 1] : null;
+if (jsonAt >= 0) { if (!jsonOut) { console.error('--json 後面要接檔案路徑'); process.exit(2); } argv.splice(jsonAt, 2); }
+const [outDir, baseArg] = argv;
 if (!outDir || !fs.existsSync(path.join(outDir, 'index.html'))) {
   console.error('用法：node tools/post_release.mjs <組裝輸出資料夾> [網站網址]');
   process.exit(2);
@@ -26,8 +32,8 @@ const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'rn-post-'));
 const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${DBG}`, `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', '--window-size=1280,900', 'about:blank'], { stdio: 'ignore', windowsHide: true });
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const res = [];
-const check = (n, c, x = '') => { res.push(!!c); console.log((c ? 'PASS ' : 'FAIL ') + n + (x ? '  ' + x : '')); };
+const res = [], items = [];
+const check = (n, c, x = '') => { res.push(!!c); items.push({ name: n, pass: !!c, detail: String(x).slice(0, 300) }); console.log((c ? 'PASS ' : 'FAIL ') + n + (x ? '  ' + x : '')); };
 const q = p => B + p + (p.includes('?') ? '&' : '?') + 'qa=1';
 
 // 從組裝輸出算出期望值
@@ -118,4 +124,11 @@ finally {
 }
 const pass = res.filter(Boolean).length;
 console.log(`summary ${pass}/${res.length}`);
+if (jsonOut) {
+  let build = null; try { build = JSON.parse(fs.readFileSync(path.join(outDir, 'build-info.json'), 'utf8')); } catch { }
+  const report = { format: 1, site: B, checkedAt: new Date().toISOString(), commit: build?.source?.commit || null, builtAt: build?.built_at || null, pass, total: res.length, items };
+  fs.mkdirSync(path.dirname(path.resolve(jsonOut)), { recursive: true });
+  fs.writeFileSync(jsonOut, JSON.stringify(report, null, 1) + '\n');
+  console.log('結果另存：' + jsonOut);
+}
 process.exit(pass === res.length && res.length ? 0 : 1);

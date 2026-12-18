@@ -36,7 +36,7 @@ const run=async()=>{
  await call('POST',dir,null,search,401);await call('POST',dir,b,search,403);
  await call('POST',dir,a,{...search,page:-1},400);
  sql.prepare('UPDATE users SET created=?,seen=? WHERE id=?').run(Date.parse('2026-12-15T16:13:00Z'),Date.parse('2026-12-16T02:47:58Z'),b.id);
- assert.deepEqual(await call('POST',dir,a,search),{rows:[{ign:'普通訪客測試',world:'',teams:[],registeredDay:'2026-12-16',recentHour:'2026-12-16T10'}],more:false});
+ assert.deepEqual(await call('POST',dir,a,search),{rows:[{ign:'普通訪客測試',world:'',teams:[],registeredDay:'2026-12-16',recentHour:'2026-12-16T10',test:false}],more:false});
  sql.prepare('UPDATE users SET seen=created WHERE id=?').run(b.id);
  assert.equal((await call('POST',dir,a,search)).rows[0].recentHour,null);
  sql.exec(`INSERT INTO teams(id,name,code,leader,comp,created) SELECT 'T','測試團','never-expose',id,'[]',1 FROM users LIMIT 1;
@@ -65,7 +65,7 @@ const run=async()=>{
  const report=await call('GET',api,a);assert.equal(report.top.accounts,2);assert.equal(report.trend[0].browsers,2);assert.equal(report.trend[0].opens,3);assert.equal(report.trend[0].errors,1);
  const bis=report.features.find(x=>x.feature==='bis');assert.equal(bis.opens,1);assert.equal(bis.seconds,45);assert.equal(bis.async_errors,1);assert.equal(bis.script_errors,0);
  assert(!JSON.stringify(report).includes('此字串不得儲存'));assert(!JSON.stringify(report).includes('普通訪客測試'));
- assert.deepEqual(sql.prepare("SELECT name FROM pragma_table_info('rn_usage_daily') ORDER BY cid").all().map(x=>x.name),['day','feature','page_id','browser_day','seconds','errors','error_mask','audience']);
+ assert.deepEqual(sql.prepare("SELECT name FROM pragma_table_info('rn_usage_daily') ORDER BY cid").all().map(x=>x.name),['day','feature','page_id','browser_day','seconds','errors','error_mask','audience','source','duty']);
  assert.equal(bis.today_browsers,1);assert.equal(bis.browser_days,1);
  assert.deepEqual(report.flows,[{flow:'gear_photo',started:1,done:1,failed:0}]);
  const hourly=await call('GET',api+'?grain=hour&feature=bis',a);

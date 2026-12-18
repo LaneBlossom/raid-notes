@@ -1,5 +1,5 @@
 -- 自動產生，不要手改：python tools/d1_schema.py --write
--- 內容＝api/schema-baseline.sql 依序套用 api/migrations/001～017 的結果（正式 D1 的實際來源是 migrations）。
+-- 內容＝api/schema-baseline.sql 依序套用 api/migrations/001～018 的結果（正式 D1 的實際來源是 migrations）。
 -- 用途：本機測試、全新建庫。正式 D1 只套用還沒跑過的 migration，不要對正式 D1 執行這個檔。
 
 CREATE TABLE IF NOT EXISTS users (
@@ -213,7 +213,7 @@ CREATE TABLE IF NOT EXISTS rn_analytics_admins (
 CREATE TABLE IF NOT EXISTS rn_usage_daily (
  day TEXT NOT NULL, feature TEXT NOT NULL, page_id TEXT NOT NULL, browser_day TEXT NOT NULL,
  seconds INTEGER NOT NULL DEFAULT 0, errors INTEGER NOT NULL DEFAULT 0, error_mask INTEGER NOT NULL DEFAULT 0, audience TEXT NOT NULL DEFAULT 'unknown'
-  CHECK (audience IN ('guest', 'signed_in', 'unknown')),
+  CHECK (audience IN ('guest', 'signed_in', 'unknown')), source TEXT DEFAULT NULL, duty TEXT DEFAULT NULL,
  PRIMARY KEY(day, feature, page_id)
 );
 
@@ -235,7 +235,7 @@ CREATE TABLE IF NOT EXISTS rn_feedback(
  id TEXT PRIMARY KEY, day TEXT NOT NULL, browser TEXT NOT NULL, kind TEXT NOT NULL, feature TEXT NOT NULL,
  title TEXT NOT NULL, detail TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'open',
  created INTEGER NOT NULL,updated INTEGER NOT NULL
-, origin TEXT NOT NULL DEFAULT 'unknown' CHECK (origin IN ('guest','signed-in','unknown')), contact TEXT DEFAULT NULL);
+, origin TEXT NOT NULL DEFAULT 'unknown' CHECK (origin IN ('guest','signed-in','unknown')), contact TEXT DEFAULT NULL, category TEXT DEFAULT NULL, priority TEXT DEFAULT NULL, note TEXT DEFAULT NULL, version TEXT DEFAULT NULL, page TEXT DEFAULT NULL, source TEXT NOT NULL DEFAULT 'site');
 
 CREATE INDEX IF NOT EXISTS rn_feedback_throttle ON rn_feedback(day,browser);
 
@@ -246,4 +246,20 @@ CREATE TABLE IF NOT EXISTS note_quota_daily (
   day TEXT NOT NULL,
   n INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (uid, day)
+);
+
+CREATE TABLE IF NOT EXISTS rn_api_daily(
+ day TEXT NOT NULL, route TEXT NOT NULL, outcome TEXT NOT NULL, kind TEXT NOT NULL DEFAULT '',
+ n INTEGER NOT NULL DEFAULT 0,
+ PRIMARY KEY(day,route,outcome,kind)
+);
+
+CREATE TABLE IF NOT EXISTS rn_client_errors_daily(
+ day TEXT NOT NULL, version TEXT NOT NULL, feature TEXT NOT NULL, page TEXT NOT NULL,
+ file TEXT NOT NULL, line INTEGER NOT NULL, kind TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0,
+ PRIMARY KEY(day,version,feature,page,file,line,kind)
+);
+
+CREATE TABLE IF NOT EXISTS rn_test_accounts(
+ uid TEXT PRIMARY KEY, label TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL
 );

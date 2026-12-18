@@ -9,11 +9,19 @@
     'shared-notes':'筆記分享與同步', other:'其他'
   });
   const origins=Object.freeze({guest:'未登入訪客','signed-in':'已登入',unknown:'未分類／舊紀錄'});
-  const states = Object.freeze({open:'待處理',resolved:'已處理'});
   const valid = (map, key) => Object.prototype.hasOwnProperty.call(map, key);
   const label = (map, key, fallback) => valid(map, key) ? map[key] : fallback;
   const safeId = (value) => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(value) ? value : '';
   let volatileId = null;
+  // A5：回報附上網站版本（build-src commit 前 7 碼）和頁面檔名（不含 ? 之後）。讀不到就不帶。
+  let versionAsk = null;
+  function siteVersion() {
+    versionAsk = versionAsk || window.fetch('build-info.json', {cache:'no-cache', credentials:'omit'})
+      .then(r => r.ok ? r.json() : null).then(j => { const c = String(j && j.source && j.source.commit || '').slice(0, 7); return /^[0-9a-f]{7}$/.test(c) ? c : null; })
+      .catch(() => null);
+    return Promise.race([versionAsk, new Promise(r => setTimeout(() => r(null), 1500))]);
+  }
+  const pageFile = () => { const f = location.pathname.split('/').pop() || 'index.html'; return /^[a-z0-9][a-z0-9-]{0,39}\.html$/.test(f) ? f : null; };
 
   function taiwanDay() {
     return new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -72,7 +80,8 @@
       const abort = typeof AbortController === 'function' ? new AbortController() : null;
       const timer = abort ? setTimeout(() => abort.abort(), 12000) : null;
       try {
-        const body = {kind, feature, title, detail, browser:browserId(),...(contact?{contact}:{})};
+        const version = await siteVersion(), page = pageFile();
+        const body = {kind, feature, title, detail, browser:browserId(),...(contact?{contact}:{}),...(version?{version}:{}),...(page?{page}:{})};
         const headers={'Content-Type':'application/json'};
         try{
           const code=JSON.parse(localStorage.getItem('raid-notes-sched')||'null')?.me?.code;
@@ -144,7 +153,19 @@
       '.rn-fb-inbox-card h3{font-size:1rem;overflow-wrap:anywhere}',
       '.rn-fb-inbox-card .rn-fb-inbox-detail{margin-block:7px;white-space:pre-wrap;overflow-wrap:anywhere}',
       '.rn-fb-inbox-meta,.rn-fb-inbox-status{font-size:.875rem;overflow-wrap:anywhere}',
-      '.rn-fb-inbox-state{font-weight:700}'
+      '.rn-fb-inbox-state{font-weight:700}',
+      '.rn-fb-inbox-counts{font-weight:700}',
+      '.rn-fb-inbox-pri{font-size:.875rem;padding:0 6px;border:1px solid currentColor;border-radius:4px}',
+      '.rn-fb-pri-high{font-weight:700}',
+      '.rn-fb-inbox-edit{display:flex;flex-wrap:wrap;align-items:center;gap:7px 12px;margin-top:8px}',
+      '.rn-fb-inbox-edit label,.rn-fb-outside label{display:inline-flex;align-items:center;gap:6px;font-size:.875rem}',
+      '.rn-fb-inbox-edit input{font:inherit;min-height:36px;padding:3px 8px;min-width:12em;max-width:100%}',
+      '.rn-fb-inbox-ask{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;padding:8px;border:1px dashed currentColor;border-radius:6px}',
+      '.rn-fb-outside form{display:grid;gap:8px;margin-top:8px;max-width:40rem}',
+      '.rn-fb-outside label{display:grid;gap:4px}',
+      '.rn-fb-outside :is(input,textarea){font:inherit;padding:6px 8px;min-height:36px}',
+      '.rn-fb-outside summary{cursor:pointer;padding:8px 0}',
+      '.rn-fb-inbox :is(input,textarea):focus-visible{outline:2px solid currentColor;outline-offset:2px}'
     ].join('\n'));
     css.id = 'rn-feedback-admin-style';
     document.head.appendChild(css);
@@ -156,6 +177,18 @@
     }
     return value;
   }
+  // A5：收件匣能分階段、分類、排優先、寫一行備註，另可手動記站外回報（巴哈、Discord…）。
+  const stages = Object.freeze({open:'新回報',checking:'確認中',planned:'已排入',resolved:'已上線／已處理',wontfix:'不處理'});
+  const categories = Object.freeze({bug:'錯誤',hard:'難用',content:'內容錯誤',idea:'功能建議',other:'其他'});
+  const priorities = Object.freeze({high:'高',mid:'中',low:'低'});
+  const sources = Object.freeze({site:'站內表單',baha:'巴哈',discord:'Discord',other:'其他站外'});
+  const closed = s => s === 'resolved' || s === 'wontfix';
+  function pick(labelText, map, value, blank) {
+    const wrap = el('label', labelText), s = el('select');
+    if (blank) { const o = el('option', blank); o.value = ''; s.append(o); }
+    for (const [k, t] of Object.entries(map)) { const o = el('option', t); o.value = k; s.append(o); }
+    s.value = value == null ? '' : value; wrap.append(s); return [wrap, s];
+  }
   function mount(root, api) {
     if (!root || typeof root.appendChild !== 'function' || typeof api !== 'function') return null;
     if (root.dataset.rnFeedbackMounted === 'yes') return null;
@@ -164,55 +197,105 @@
     const wrap = el('section', null, 'rn-fb-inbox');
     wrap.setAttribute('aria-label', '問題回報與建議');
     const heading = el('h2', '回饋收件匣');
+    const counts = el('p', '', 'rn-fb-inbox-counts');
     const tools = el('div', null, 'rn-fb-inbox-tools');
-    const filterLabel = el('label', '狀態');
-    const filter = el('select');
-    for (const [key, text] of [['all','全部'],...Object.entries(states)]) {
-      const option = el('option', text); option.value = key; filter.appendChild(option);
-    }
-    filterLabel.appendChild(filter);
-    const originLabel=el('label','回報來源'),originFilter=el('select');
-    for(const [key,text] of [['all','全部來源'],...Object.entries(origins)]){
-      const option=el('option',text);option.value=key;originFilter.append(option);
-    }
-    originLabel.append(originFilter);
+    const [stageLabel, filter] = pick('階段', {active:'未結案', all:'全部', ...stages}, 'active');
+    const [sourceLabel, sourceFilter] = pick('來源', {all:'全部來源', ...sources}, 'all');
+    const [catLabel, catFilter] = pick('分類', {all:'全部分類', none:'未分類', ...categories}, 'all');
     const refresh = action('重新載入', () => void load());
-    tools.append(filterLabel, originLabel, refresh);
+    tools.append(stageLabel, sourceLabel, catLabel, refresh);
     const status = el('p', '', 'rn-fb-inbox-status');
     status.setAttribute('role','status'); status.tabIndex = -1;
     const list = el('ul', null, 'rn-fb-inbox-list');
-    wrap.append(heading, tools, status, list); root.appendChild(wrap);
+    const add = outsideForm();
+    wrap.append(heading, counts, tools, add, status, list); root.appendChild(wrap);
     let listData = null, loading = false, writing = false;
     const say = (text) => { status.textContent = text; };
+    function outsideForm() {
+      const box = el('details', null, 'rn-fb-outside'), f = el('form');
+      box.append(el('summary', '記一則站外回報（巴哈、Discord）'));
+      const [s1, src] = pick('來源', {baha:sources.baha, discord:sources.discord, other:sources.other}, 'baha');
+      const [s2, kind] = pick('類型', kinds, 'issue');
+      const [s3, feat] = pick('功能', features, 'other');
+      const t = el('label', '摘要'), ti = el('input'); ti.maxLength = 100; ti.required = true; ti.placeholder = '例：BiS 想要兩套並排比較'; t.append(ti);
+      const d = el('label', '內容'), di = el('textarea'); di.maxLength = 1200; di.required = true; di.rows = 3; di.placeholder = '寫重點就好，不用貼對方帳號或連結'; d.append(di);
+      const go = el('button', '加入收件匣'); go.type = 'submit';
+      f.append(s1, s2, s3, t, d, el('p', '只記摘要，不記對方帳號。', 'rn-fb-inbox-meta'), go); box.append(f);
+      f.addEventListener('submit', async ev => {
+        ev.preventDefault(); if (writing) return; writing = true; go.disabled = true; say('正在加入…');
+        try {
+          const r = await asJson(await api('/feedback/manual', {source:src.value, kind:kind.value, feature:feat.value, title:ti.value, detail:di.value}));
+          if (!r || !safeId(r.id)) throw new Error('bad');
+          f.reset(); box.open = false; writing = false; await load(); say('已加入站外回報。');
+        } catch (e) { say(e && e.message && !/^bad/.test(e.message) ? e.message : '未能加入，內容還在，請再試一次。'); }
+        finally { writing = false; go.disabled = false; }
+      });
+      return box;
+    }
     function render() {
       list.replaceChildren();
       if (!listData) return;
-      const visible=listData.filter(row=>(filter.value==='all'||row.status===filter.value)&&(originFilter.value==='all'||(valid(origins,row.origin)?row.origin:'unknown')===originFilter.value));
-      const empty = visible.length === 0;
-      if (empty) list.appendChild(el('li', '目前沒有符合條件的回饋。'));
-      for (const row of visible) {
-        const id = safeId(row.id);
-        const next = row.status === 'resolved' ? 'open' : 'resolved';
-        const item = el('li', null, 'rn-fb-inbox-card');
-        const header = el('header');
-        header.append(el('h3', String(row.title || '（未填標題）')),el('span', label(states,row.status,'未知狀態'),'rn-fb-inbox-state'));
-        const description = el('p', String(row.detail || ''), 'rn-fb-inbox-detail');
-        const meta = el('div', null, 'rn-fb-inbox-meta');
-        const date = fmtTime(row.created);
-        meta.append(el('span',label(kinds,row.kind,'其他類型')),el('span',label(features,row.feature,'其他功能')));
-        if (date) meta.appendChild(el('span', '收到：' + date));
-        if (id) meta.appendChild(el('span', '編號：' + id));
-        if (id && valid(states,row.status)) {
-          const button = action(next === 'resolved' ? '標為已處理' : '移回待處理', () => void setStatus(row,next,button));
-          button.dataset.reportId = id;
-          meta.appendChild(button);
-        }
-                meta.append(el('span',label(origins,row.origin,origins.unknown)));
-        const details=el('details');
-        details.append(el('summary','查看內容與聯絡方式'),description,
-          el('p',row.contact?'回覆聯絡方式：'+row.contact:'未留聯絡方式','rn-fb-inbox-meta'));
-        item.append(header,meta,details); list.appendChild(item);
+      const open = listData.filter(r => !closed(r.status));
+      counts.textContent = '新回報 ' + listData.filter(r => r.status === 'open').length + ' 則・未結案高優先 ' + open.filter(r => r.priority === 'high').length + ' 則・未結案共 ' + open.length + ' 則';
+      const visible = listData.filter(row => (filter.value === 'all' || (filter.value === 'active' ? !closed(row.status) : row.status === filter.value))
+        && (sourceFilter.value === 'all' || (row.source || 'site') === sourceFilter.value)
+        && (catFilter.value === 'all' || (catFilter.value === 'none' ? !row.category : row.category === catFilter.value)));
+      if (!visible.length) list.appendChild(el('li', '目前沒有符合條件的回饋。'));
+      for (const row of visible) list.appendChild(card(row));
+    }
+    function card(row) {
+      const id = safeId(row.id);
+      const item = el('li', null, 'rn-fb-inbox-card'); item.dataset.reportId = id;
+      const header = el('header');
+      header.append(el('h3', String(row.title || '（未填標題）')), el('span', label(stages, row.status, '未知階段'), 'rn-fb-inbox-state'));
+      if (row.priority) header.append(el('span', '優先度：' + label(priorities, row.priority, '—'), 'rn-fb-inbox-pri rn-fb-pri-' + row.priority));
+      const meta = el('div', null, 'rn-fb-inbox-meta');
+      meta.append(el('span', label(sources, row.source || 'site', '站內表單')), el('span', label(kinds, row.kind, '其他類型')), el('span', label(features, row.feature, '其他功能')));
+      if ((row.source || 'site') === 'site') meta.append(el('span', label(origins, row.origin, origins.unknown)));
+      if (row.page) meta.append(el('span', '頁面：' + row.page));
+      if (row.version) meta.append(el('span', '版本：' + row.version));
+      const date = fmtTime(row.created); if (date) meta.append(el('span', '收到：' + date));
+      if (id) meta.append(el('span', '編號：' + id));
+      const details = el('details');
+      details.append(el('summary', row.contact ? '查看內容與聯絡方式' : '查看內容'), el('p', String(row.detail || ''), 'rn-fb-inbox-detail'),
+        el('p', row.contact ? '回覆聯絡方式：' + row.contact : (row.source || 'site') === 'site' ? '未留聯絡方式' : '站外回報不記聯絡方式', 'rn-fb-inbox-meta'));
+      const edit = el('div', null, 'rn-fb-inbox-edit');
+      const [l1, stage] = pick('階段', stages, row.status);
+      const [l2, cat] = pick('分類', categories, row.category, '未分類');
+      const [l3, pri] = pick('優先度', priorities, row.priority, '未定');
+      const nl = el('label', '備註'), note = el('input'); note.maxLength = 200; note.value = row.note || ''; note.placeholder = '一行內部備註'; nl.append(note);
+      const keep = action('存備註', () => void save({note: note.value.trim()}));
+      const ask = el('div', null, 'rn-fb-inbox-ask'); ask.hidden = true; ask.setAttribute('role', 'group');
+      edit.append(l1, l2, l3, nl, keep);
+      const controls = [stage, cat, pri, note, keep];
+      async function save(change) {
+        if (!id || writing || loading) return;
+        writing = true; controls.forEach(c => c.disabled = true); say('正在更新…');
+        try {
+          const body = {status: change.status || row.status, ...change};
+          const data = await asJson(await api('/feedback/' + encodeURIComponent(id), body));
+          if (!data || data.status !== body.status) throw new Error('bad');
+          Object.assign(row, change); if (closed(row.status)) row.contact = null;
+          writing = false; render(); say('已更新「' + String(row.title || '').slice(0, 20) + '」。');
+          const again = list.querySelector('li[data-report-id="' + id + '"] select'); (again || status).focus({preventScroll:true});
+        } catch (_) { say('未能更新，請重新載入確認。'); stage.value = row.status; cat.value = row.category || ''; pri.value = row.priority || ''; }
+        finally { writing = false; controls.forEach(c => c.disabled = false); }
       }
+      stage.addEventListener('change', () => {
+        // 結案會清掉聯絡方式（不能復原）：有聯絡方式時先在這裡確認一次。
+        if (closed(stage.value) && row.contact) {
+          ask.replaceChildren(el('span', '改成「' + stages[stage.value] + '」會清掉聯絡方式（' + row.contact + '），之後不能復原。'),
+            action('確定', () => { ask.hidden = true; void save({status: stage.value}); }),
+            action('先不要', () => { ask.hidden = true; stage.value = row.status; stage.focus(); }));
+          ask.hidden = false; ask.querySelector('button').focus(); return;
+        }
+        void save({status: stage.value});
+      });
+      cat.addEventListener('change', () => void save({category: cat.value || null}));
+      pri.addEventListener('change', () => void save({priority: pri.value || null}));
+      note.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); keep.click(); } });
+      item.append(header, meta, edit, ask, details);
+      return item;
     }
     async function load() {
       if (loading || writing) return;
@@ -225,21 +308,7 @@
       } catch (_) { say('載入失敗，請重新載入。'); }
       finally { loading = false; refresh.disabled = false; }
     }
-    async function setStatus(row, next, button) {
-      const id = safeId(row.id);
-      if (!id || loading || writing || !valid(states,next)) return;
-      writing = true; button.disabled = true; refresh.disabled = true; say('正在更新狀態…');
-      try {
-        const data = await asJson(await api('/feedback/' + encodeURIComponent(id),{status:next}));
-        if (!data || data.status !== next) throw new Error('bad-status');
-        row.status = next; render();
-        say('已更新為「' + states[next] + '」。');
-        const updated = Array.from(list.querySelectorAll('button[data-report-id]')).find(x => x.dataset.reportId === id);
-        (updated || status).focus({preventScroll:true});
-      } catch (_) { say('未能更新狀態，請重新載入確認。'); }
-      finally { writing = false; button.disabled = false; refresh.disabled = false; }
-    }
-    filter.addEventListener('change',render);originFilter.addEventListener('change',render);
+    filter.addEventListener('change', render); sourceFilter.addEventListener('change', render); catFilter.addEventListener('change', render);
     void load();
     return {refresh:load};
   }

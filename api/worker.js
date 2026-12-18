@@ -1,6 +1,7 @@
 import { analyticsRoute } from './usage-summary.js';
 import { noteShareRoute } from './note-shares.js';
 import { googleRoute, googleUser, googleBearer } from './google-auth.js';
+import { recordApi, errorKind, routeKey, purge } from './monitor.js';
 // Raid Notes 團練喬時間 API（Cloudflare Worker + D1）
 // 綁定：env.DB（D1 資料庫）。網站：https://laneblossom.github.io/raid-notes/
 const ORIGINS = ['https://laneblossom.github.io', 'http://localhost:8765', 'http://127.0.0.1:8765'];
@@ -1251,14 +1252,23 @@ export default {
   async fetch(req, env, ctx) {
     const h = cors(req);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
+    const path = new URL(req.url).pathname;
     try {
       const r = await handle(req, env, ctx);
+      recordApi(env, ctx, req.method, path, r instanceof Response ? r.status : 200);
       if (r instanceof Response) { Object.entries(h).forEach(([k, v]) => r.headers.set(k, v)); return r; }
       return new Response(JSON.stringify(r), { headers: { ...h, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
     } catch (e) {
       const s = e instanceof HttpErr ? e.s : 500;
       if (s===500 && ['localhost','127.0.0.1'].includes(new URL(req.url).hostname)) console.error(e.stack);
+      // 正式站的 5xx：Workers Logs 留一行（3 天，只有站主看得到），D1 只累加「路徑類別＋錯誤種類」的次數。
+      else if (s===500) console.error(JSON.stringify({ rn: '5xx', route: routeKey(req.method, path), kind: errorKind(e), at: String(e.stack || '').split('\n').slice(1, 3).map(x => x.trim()).join(' | ').slice(0, 300) }));
+      recordApi(env, ctx, req.method, path, s, e?.c, s >= 500 ? errorKind(e) : '');
       return new Response(JSON.stringify({ error: s === 500 ? '伺服器出錯了' : e.message, ...(s !== 500 && e.c ? { code: e.c } : {}) }), { status: s, headers: { ...h, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
     }
+  },
+  // 每天台灣 03:00（wrangler.toml 的 cron）：刪 1 天前的同步碼輸錯 IP、過期的統計和監控資料、處理完的回報聯絡方式。
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(purge(env, event?.scheduledTime || Date.now()).then(r => console.log(JSON.stringify({ rn: 'purge', ...r }))));
   }
 };

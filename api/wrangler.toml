@@ -16,3 +16,7 @@ DISCORD_CLIENT_ID = "1580851832128016468"
 enabled = true
 head_sampling_rate = 1
 invocation_logs = false
+
+# 每天台灣 03:00 清理：同步碼輸錯的 IP（1 天）、過期統計與監控資料、處理完回報的聯絡方式（api/monitor.js 的 purge）。
+[triggers]
+crons = ["0 19 * * *"]
