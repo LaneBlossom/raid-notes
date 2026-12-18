@@ -16,9 +16,9 @@ if(CLOUD&&PAGE==='me'){
       linked=null;
       if(saved)try{linked=(await api('GET',path+'status')).linked}catch(e){if(e.status===401)valid=false;else{msg.textContent='暫時讀不到綁定狀態，請重新整理。';return}}
       if(saved!==db.me.code)return;
-      show('gLogin',!valid);show('gLink',valid&&!browserGoogle&&!linked);show('gUnlink',valid&&!browserGoogle&&linked);
+      show('gLogin',!valid);show('gLoginHint',!valid);show('gLink',valid&&!browserGoogle&&!linked);show('gUnlink',valid&&!browserGoogle&&linked);
       show('gSignout',browserGoogle);
-      msg.textContent=linked?'已綁定 Google 帳號。':valid&&browserGoogle?'已用 Google 登入。':'';
+      msg.textContent=valid&&browserGoogle?'這台是用 Google 登入。':linked?'已綁定 Google 帳號。':'';
     }
     async function start(mode){
       if(active)return;
