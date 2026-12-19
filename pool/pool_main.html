@@ -690,9 +690,9 @@ const RAIDS=[
  ['zodiark','6.0','佐狄亞克','永暗猞猁'],['hydae','6.0','海德林','聖光猞猁'],['endsinger','6.0','終極之戰','藍羽猞猁',''],['barba','6.0','巴爾巴莉希亞','煞風猞猁'],['rubi','6.0','盧比坎特','煬火猞猁'],['golbez','6.0','高貝扎','暗影猞猁'],['zeromus','6.0','澤羅姆斯','深淵猞猁'],
  ['vali','7.0','艷翼蛇鳥','天災之翼'],['zoraal','7.0','佐拉加','奇蹟之翼'],['queen','7.0','永恆女王','永恆之翼'],['zelenia','7.0','澤蓮尼亞','騎士之翼'],['necron','7.0','永恆黑暗','死暗之翼'],
  ['unreal','幻','本期幻巧戰','','（每期輪替）'],
-].map(([id,v,n,m,s])=>({id,v,n,m,full:v==='幻'?n:'極 '+n+(s!=null?s:'殲滅戰')}));
+].map(([id,v,n,m,s])=>({id,v,n,m,full:v==='幻'?n:'極'+n+(s!=null?s:'殲滅戰')}));
 const RB=Object.fromEntries(RAIDS.map(r=>[r.id,r]));
-const rName=id=>RB[id]?(RB[id].v==='幻'?RB[id].n:'極 '+RB[id].n):id;
+const rName=id=>RB[id]?(RB[id].v==='幻'?RB[id].n:'極'+RB[id].n):id;
 
 /* ===== 職業 ===== */
 const JC={'騎士':'PLD','戰士':'WAR','暗黑騎士':'DRK','絕槍戰士':'GNB','白魔法師':'WHM','學者':'SCH','占星術士':'AST','賢者':'SGE','武僧':'MNK','龍騎士':'DRG','忍者':'NIN','武士':'SAM','釤鐮客':'RPR','蝰蛇劍士':'VPR','吟遊詩人':'BRD','機工士':'MCH','舞者':'DNC','黑魔法師':'BLM','召喚師':'SMN','赤魔法師':'RDM','繪靈法師':'PCT'};
@@ -725,7 +725,7 @@ addEventListener('rn-time-zone-changed',()=>{showTZ();render()});
 
 
 /* ===== 模擬資料 ===== */
-const KEY='raid-notes-pool-demo12';
+const KEY='raid-notes-pool-demo13';
 function seed(){
   const W=(...a)=>Object.fromEntries(a.map((x,k)=>[k,x?{on:true,from:x[0]*60,to:x[1]*60}:{on:false,from:1140,to:1380}]));
   const U=(ign,world,main,alts,tp,st,w)=>({prof:{ign,world,main,alts,tp:tp||'any',st},weekly:w,ov:{},now:0});
@@ -752,7 +752,7 @@ function seed(){
   const ext={u1:[{date:sun,from:19*60,to:22*60,what:'極永恆黑暗 固定團・團練'}]};
   const wk={};['u2','u3','u5','u7','u9','u11','u10'].forEach(u=>{wk[u]=JSON.parse(JSON.stringify(users[u].weekly));wk[u][wdi(today)]={on:true,from:0,to:1560}});
   const sat=iso(addD(today,(5-wdi(today)+7)%7));
-  const g2={name:'絕本練習（週末）',code:'ULT-77Q',owner:'u7',deps:[],raids:['rath','titania'],open:'staff',minExp:2,members:['u1','u2','u3','u5','u7','u9','u10','u12'],sess:[{id:'s1',date:sat,from:21*60,raid:'titania',rn:'極 緹坦妮雅',lu:[{uid:'u1',job:'騎士'},{uid:'u2',job:'暗黑騎士'},{uid:'u3',job:'白魔法師'},{uid:'u5',job:'賢者'},{uid:'u7',job:'武士'},{uid:'u10',job:'忍者'},{uid:'u9',job:'機工士'},{uid:'u12',job:'赤魔法師'}],by:'u7',ok:['u7','u2'],no:[],state:'lock'}],plays:{}};
+  const g2={name:'絕本練習（週末）',code:'ULT-77Q',owner:'u7',deps:[],raids:['rath','titania'],open:'staff',minExp:2,members:['u1','u2','u3','u5','u7','u9','u10','u12'],sess:[{id:'s1',date:sat,from:21*60,raid:'titania',lu:[{uid:'u1',job:'騎士'},{uid:'u2',job:'暗黑騎士'},{uid:'u3',job:'白魔法師'},{uid:'u5',job:'賢者'},{uid:'u7',job:'武士'},{uid:'u10',job:'忍者'},{uid:'u9',job:'機工士'},{uid:'u12',job:'赤魔法師'}],by:'u7',ok:['u7','u2'],no:[],state:'lock'}],plays:{}};
   if(new URLSearchParams(location.search).has('outings')){
     const lineup=g2.sess[0].lu;
     g2.sess=[
@@ -763,6 +763,8 @@ function seed(){
       {id:'out-other',date:iso(addD(today,3)),from:20*60,raid:'rath',lu:lineup.map(x=>x.uid==='u1'?null:x),by:'u7',ok:['u7'],no:[],state:'lock'}
     ];
   }
+  /* 示範資料直接存進 localStorage，不經過 adopt()；「我的這週」讀 s.rn 顯示副本名，沒有就只剩代號（例如 zelenia），所以這裡補上 */
+  g2.sess.forEach(s=>{s.rn=rName(s.raid)});
   return {me:'u1',users,ext,groups:{g2,g1:{wk,st:{u4:{k:'busy',until:''}},name:'週末刷坐騎小隊',code:'K7Q2-PX',owner:'u1',deps:['u2'],raids:['vali','zoraal','byakko','unreal'],unrealName:'幻 白虎征魂戰',open:'all',minExp:3,members:Object.keys(users),sess:[],plays:{u2:5,u4:4,u6:4,u12:5,u9:3}}},cur:'g1'};
 }
 const DEMO=new URLSearchParams(location.search).has('demo');
@@ -2012,7 +2014,7 @@ function renderSet(){const cnt=memberWants();
   $('#sCount').textContent='已選 '+sDraft.raids.length+'／'+MAX_POOL_RAIDS+(sDraft.raids.length>MAX_POOL_RAIDS?'，舊群組原有項目會保留；可先取消再新增。':maxed?'，先取消一個才能再選。':'');
   $('#sChips').innerHTML=sDraft.raids.map(r=>`<span class="chip">${esc(r==='unreal'&&G().unrealName?G().unrealName:rName(r))}</span>`).join('')||'<span class="hint">還沒選</span>';
   $('#sVer').innerHTML=EXP.map(([v,t])=>`<button type="button" data-ver="${v}" class="${v===sVer?'on':''}">${t}</button>`).join('');
-  $('#sList').innerHTML=RAIDS.filter(r=>r.v===sVer).map(r=>`<label><input type="checkbox" data-pick="${r.id}"${sDraft.raids.includes(r.id)?' checked':maxed?' disabled':''}><span>${esc(r.v==='幻'?r.n:'極 '+r.n)}${r.m?' <small class="mount-pick">坐騎：'+esc(r.m)+'</small>':''}${cnt[r.id]?' <small>・'+cnt[r.id]+' 人想刷</small>':''}</span></label>`).join('');
+  $('#sList').innerHTML=RAIDS.filter(r=>r.v===sVer).map(r=>`<label><input type="checkbox" data-pick="${r.id}"${sDraft.raids.includes(r.id)?' checked':maxed?' disabled':''}><span>${esc(r.v==='幻'?r.n:'極'+r.n)}${r.m?' <small class="mount-pick">坐騎：'+esc(r.m)+'</small>':''}${cnt[r.id]?' <small>・'+cnt[r.id]+' 人想刷</small>':''}</span></label>`).join('');
   $$('#sOpen button').forEach(b=>b.classList.toggle('on',b.dataset.o===sDraft.open))}
 
 let fillDraft=null;

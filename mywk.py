@@ -77,7 +77,7 @@ function teamData(){
 }
 function poolData(){
   if(window.RNPoolData)return window.RNPoolData;
-  return demo?J('raid-notes-pool-demo12'):feedPool;
+  return demo?J('raid-notes-pool-demo13'):feedPool;
 }
 const signedCode=()=>J('raid-notes-sched')?.me?.code;
 function renderHomeJoined(){
