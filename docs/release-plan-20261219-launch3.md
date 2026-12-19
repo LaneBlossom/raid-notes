@@ -1,5 +1,9 @@
 # 2026-12-19 發布計畫：BiS 配裝方案 B ＋ 正式站巡檢修正（launch3）
 
+> **2026-12-19 已上線（站主本人核准，含方案 B）**：main 2cd368e → **e677d62**（來源 build-src d4e7bce；本分支 bc59033 合入 build-src a737668 為 c347f39，再改回退點為 d4e7bce）。乾跑 65 個 M：53 頁 html，加上計畫列的 JS／CSS 與 build-info.json，另外 rn-theme.css、rn-topbar.css、rn_ui.css（來自 theme_head.html、gnav.py、rn_ui.css 的改動）；沒有新增、刪除，資料檔不變。正式站 post_release 7/7（`docs/releases/2026-12-19-d4e7bce.json`），bis-compare.html 沒有 noindex。
+> 正式站實點（`?qa=1`）：1366 深色 M8S 頁滑過頂欄「BiS 配裝」再點，選單保持開啟，點「配裝比較」進得去且標為目前頁、沒有「試用」；375 淺色抽屜有「配裝健檢」「配裝比較」兩列（卡片在畫面內），點「配裝健檢」進得去；舊 `bis-check.html#rn-bis=` 開出「分享預覽」，`bis-set.html#rn-bis=` 頁名「…｜分享的配裝｜BiS 配裝」；375 淺色 M8S 階段 P1／P2 約 6.0、「看圖」約 5.5–6.2，TEA「看圖」5.32、「☍ 一傳」5.86；揪團示範 375「重設模擬資料」一行（44px）；固定團示範 375 團隊選單沒有橫向捲動（省略號）；主控台沒有錯誤。
+> **沒驗：固定團「編輯我的實穿 → 帶回本團比較」**。這個入口只在「裝備分配」分頁，示範的兩個團（極永恆黑暗、絕亞）都沒有裝備分配，所以正式站示範走不到；要用有零式層數的真團（會寫入資料）才能驗，留給站主。
+
 > **草稿，還沒上線，只做準備**：站主還沒確認方案 B 的預覽，**不要 push**。
 > 整合分支 `work/integration-launch3-20261219`，從 `work/bis-v2-switch-20261219`（acd38de）開出，已包含 launch2c（4c1ed41，經 1ca2d6f 合入）。
 > **程式 HEAD：25244d5**。之後的 commit 只改這份計畫；push 時以分支最新的 commit 為準。
