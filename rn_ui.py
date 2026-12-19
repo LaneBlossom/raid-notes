@@ -440,11 +440,14 @@ def shared_note_view(html, source, output):
 NAMES_TAG='<script src="rn-names.js"></script>'   # ?v= 由 asset_version.py 補上內容 hash
 
 
-def with_names(html, tier_label):
+def with_names(html, tier_label, copy=None):
     """每一頁 <head> 一開頭載入全站名稱表（names.json → rn-names.js），頁面自己的程式才讀得到 RNNames。
-    零式分組名稱還沒定案：names.json 的 tiers.cruiser.label 換掉時，頁面上的「中重量級」跟著換。"""
+    零式分組名稱還沒定案：names.json 的 tiers.cruiser.label 換掉時，頁面上的「中重量級」跟著換。
+    各頁共用的說明句（names.json 的 copy）：頁面寫 <!--rn-copy:鍵名-->，這裡換成同一句；鍵名打錯或漏換就讓組裝失敗。"""
     if tier_label and tier_label!='中重量級':
         html=html.replace('中重量級',tier_label)
+    html=re.sub(r'<!--rn-copy:([a-z_]+)-->',lambda m:(copy or {})[m[1]],html)
+    assert '<!--rn-copy:' not in html, '頁面有沒換掉的 <!--rn-copy:…-->'
     if 'src="rn-names.js' in html:
         return html
     m=re.search(r'<head\b[^>]*>',html)
@@ -476,7 +479,8 @@ def unique_svg_ids(html):
 def install(source, output):
     (output/ASSET).write_bytes((source/ASSET).read_bytes())
     (output/'rn-names.js').write_bytes((source/'rn-names.js').read_bytes())
-    tier_label=json.loads((source/'names.json').read_text(encoding='utf-8'))['tiers']['cruiser']['label']
+    names=json.loads((source/'names.json').read_text(encoding='utf-8'))
+    tier_label,copy=names['tiers']['cruiser']['label'],names.get('copy',{})
     for name in ("note-share.html","rn-note-share.js","rn-note-share.css","rn-usage.js","admin-stats.html","rn-stats-admin.js","rn-stats-trend.css","usage-privacy.html","feedback.html","rn-feedback.js","rn-backup.js","rn-backup.css"):
         (output/name).write_bytes((source/name).read_bytes())
     share=output/'note-share.html'
@@ -501,12 +505,12 @@ def install(source, output):
         t=f.read_text(encoding='utf-8-sig')
         if LINK in t or '<link rel="stylesheet" href="rn_ui.css">' in t or re.search(r'<link rel="stylesheet" href="rn_ui\.css\?v=timeline[13456]">',t):
             new=re.sub(r'<link rel="stylesheet" href="rn_ui\.css(?:\?v=timeline[134567])?">',LINK,merge_timeline_nav(t),count=1)
-            new=with_names(add_backup(add_context_feedback(public_duty_entries(add_usage_summary(share_sheet_ui(new,f.name),f.name),f.name),f.name),f.name),tier_label)
+            new=with_names(add_backup(add_context_feedback(public_duty_entries(add_usage_summary(share_sheet_ui(new,f.name),f.name),f.name),f.name),f.name),tier_label,copy)
             new=unique_svg_ids(new)
             if new!=t:
                 f.write_text(new,encoding="utf-8",newline="\n")
             continue
-        new=with_names(add_backup(add_context_feedback(public_duty_entries(add_usage_summary(share_sheet_ui(apply_ui(t,f.name),f.name),f.name),f.name),f.name),f.name),tier_label)
+        new=with_names(add_backup(add_context_feedback(public_duty_entries(add_usage_summary(share_sheet_ui(apply_ui(t,f.name),f.name),f.name),f.name),f.name),f.name),tier_label,copy)
         new=unique_svg_ids(new)
         if new!=t:
             f.write_text(new,encoding='utf-8',newline='\n')

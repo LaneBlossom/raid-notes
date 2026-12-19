@@ -388,6 +388,13 @@ html:root body.rns-view .rns-wrap :is(h1,h2,h3){font-family:var(--rn-font-title)
 /* 筆記內容裡的「看圖／爆發說明」是膠囊，「✎」改打法是小按鈕：統一 28px 高，好點一點 */
 html:root body .wrap .mech .figbtn{box-sizing:border-box;min-height:28px;padding:2px 10px;display:inline-flex;align-items:center;vertical-align:middle}
 html:root body .wrap .strat .sedit{box-sizing:border-box;min-width:28px;min-height:28px;border-radius:var(--rn-radius-control);display:inline-flex;align-items:center;justify-content:center}
+/* S-9（首次造訪走查）：膠囊和 ✎ 外觀維持 28px，可點範圍放大到至少 44×44（手指點得到，不改版面）。
+   ::after 是放大的範圍（蓋過旁邊的文字）；::before 剛好是按鈕本身、疊在所有 ::after 上面：
+   兩排膠囊換行貼在一起時，看得到的膠囊一定點到自己，不會被鄰居的放大範圍搶走。.mech／.strat 自成一層，不會蓋到彈出的選單 */
+html:root body .wrap :is(.mech,.strat){isolation:isolate}
+html:root body .wrap :is(.mech .figbtn,.strat .sedit){position:relative}
+html:root body .wrap :is(.mech .figbtn,.strat .sedit)::after{content:"";position:absolute;z-index:1;left:50%;top:50%;width:max(100%,44px);height:44px;transform:translate(-50%,-50%)}
+html:root body .wrap :is(.mech .figbtn,.strat .sedit)::before{content:"";position:absolute;z-index:2;inset:0}
 
 /* N6／N7 第 3 批：我的筆記（2026-12-20）
    清單底下的「全部 N 份筆記」「筆記同步」在 mynotes.py 改成共用按鈕；同步對話框的按鈕在這裡套規格

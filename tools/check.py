@@ -329,6 +329,44 @@ def bis_data_retention_problems():
     return probs
 
 
+def wording_problems(out, pages):
+    """用詞統一（首次造訪走查 C-5、S-1、S-2）：names.json 的 terms 是同一個東西該用的叫法和不該再出現的別名，
+    copy_pages 是共用說明句一定要出現的頁面。組裝後的頁面逐頁檢查，各頁各寫一套時就會擋下來。"""
+    names = json.loads((SRC / 'names.json').read_text(encoding='utf-8'))
+    texts = {p.name: p.read_text(encoding='utf-8', errors='replace') for p in pages}
+    bad = []
+    for term in names.get('terms', []):
+        for alias in term['avoid']:
+            hit = [n for n, t in texts.items() if alias in t]
+            if hit:
+                bad.append('用詞：「%s」應該叫「%s」（%s），還出現在 %s' % (alias, term['use'], term['where'], '、'.join(hit[:8])))
+        for n in term.get('title_in', []):
+            t = texts.get(n, '')
+            for tag in ('title', 'h1'):
+                m = re.search(r'<%s\b[^>]*>(.*?)</%s>' % (tag, tag), t, re.S)
+                if not m or term['use'] not in re.sub(r'<[^>]+>', '', m[1]):
+                    bad.append('用詞：%s 的 <%s> 要有「%s」' % (n, tag, term['use']))
+    for key, need in names.get('copy_pages', {}).items():
+        line = names['copy'][key]
+        miss = [n for n in need if line not in texts.get(n, '')]
+        if miss:
+            bad.append('共用說明句 %s 沒有出現在 %s' % (key, '、'.join(miss)))
+    return bad
+
+
+def touch_problems(out):
+    """手機 375 的觸控大小和版面小瑕疵（tools/touch_targets.mjs）。沒有瀏覽器時回傳 None（略過）。"""
+    try:
+        r = subprocess.run(['node', str(SRC / 'tools' / 'touch_targets.mjs'), str(out)], cwd=SRC, capture_output=True, text=True,
+                           encoding='utf-8', errors='replace', timeout=TEST_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        return ['觸控大小檢查超過 %d 秒' % TEST_TIMEOUT]
+    if r.returncode == 3:
+        return None
+    lines = (r.stdout + r.stderr).strip().splitlines()
+    return [] if r.returncode == 0 else [l[5:] if l.startswith('FAIL ') else l for l in lines] or ['觸控大小檢查結束碼 %s' % r.returncode]
+
+
 def run_build(keep):
     import build_site
     out = Path(tempfile.mkdtemp(prefix='rn-check-'))
@@ -387,7 +425,23 @@ def run_build(keep):
             print('  FAIL  ' + b)
         if not badver:
             print('  PASS  截圖和圖示的 %d 處網址都帶內容 hash 版本號' % nver)
-        return not missing and not unbranded and not big and not noimg and not dup and not badver and not badasset and not core_bad and not keep_bad
+        words = wording_problems(out, pages)
+        for w in words:
+            print('  FAIL  ' + w)
+        if not words:
+            print('  PASS  用詞統一（names.json terms）：沒有舊叫法；共用說明句出現在該出現的頁面')
+        touch = touch_problems(out)
+        if touch is None:
+            if os.environ.get('CI'):
+                touch = []
+                print('  略過  觸控大小檢查：CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。')
+            else:
+                touch = ['觸控大小檢查找不到 Chrome／Edge（可設 CHROME_PATH）']
+        for t in touch[:30]:
+            print('  FAIL  ' + t)
+        if not touch:
+            print('  PASS  手機 375 觸控大小與版面（tools/touch_targets.mjs）')
+        return not missing and not unbranded and not big and not noimg and not dup and not badver and not badasset and not core_bad and not keep_bad and not words and not touch
     except SystemExit as e:
         print('  FAIL  ' + str(e))
         return False
