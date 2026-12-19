@@ -4,6 +4,10 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import worker from '../worker.js';
+// 看板只列「本週」（週二到下週一）。場次排在今天之後 2～4 天，週日、週一跑會落到下週，看板就寫「還沒確定」。
+// 所以把現在固定在週三中午（台灣），結果不隨哪天跑而變。RN_TEST_NOW 可以換別天重現。
+const FIXED_NOW=Date.parse(process.env.RN_TEST_NOW||'2026-12-16T04:00:00Z');
+Date.now=()=>FIXED_NOW;
 const sql=new DatabaseSync(':memory:');
 sql.exec(readFileSync(new URL('../schema.sql',import.meta.url),'utf8'));
 const DB={prepare(query){
