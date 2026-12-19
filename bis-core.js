@@ -8,7 +8,7 @@
 // bis-check.html loads it (tools/check.py fails while they differ), so no browser keeps a stale copy.
 (function(root){
 'use strict';
-const VERSION='7';
+const VERSION='8';
 
 function create(data){
  if(!data||!Array.isArray(data.catalog)||!data.dutyConfig||!data.meldData||!data.stones)throw new Error('BisCore.create: catalog, dutyConfig, meldData and stones are required');
@@ -187,7 +187,9 @@ function create(data){
  // TC (繁中服) patches a set was made under: append-only. A set without tv was made before sets carried one; it reads
  // as TC_FIRST_PATCH, the patch the site's sets were computed for when versions were added (2026-12-19).
  const TC_PATCHES=['7.0','7.1','7.2','7.3','7.4','7.5','7.6','7.7','7.8','7.9'],TC_FIRST_PATCH='7.3';
- const TC_PATCH=TC_PATCHES.includes(data.tcPatch)?data.tcPatch:TC_FIRST_PATCH;  // the patch the built-in sets are for
+ const TC_PATCH=[data.tcPatch,dutyConfig.tc?.patch].find(p=>TC_PATCHES.includes(p))||TC_FIRST_PATCH;  // the patch the built-in sets are for
+ // The TC patch notes page for a 7.x patch (dawntrail).
+ const tcPatchURL=p=>'https://www.ffxiv.com.tw/web/special/dawntrail/patch_'+String(p).replace('.','_')+'/';
  const buildPatch=b=>TC_PATCHES.includes(b?.tv)?b.tv:TC_FIRST_PATCH;
  const jobSlotCount=j=>j==='PLD'?12:11;
  const SHORT_MARK='2',SHORT_DUTIES=['ucob','uwu','tea','dsr','top','fru','cruiser'];
@@ -1193,6 +1195,77 @@ function create(data){
   // Recommended pieces for one slot of a complete set (the picker's 推薦 list, v1's 推薦 tab): items that keep the
   // in-duty GCD and raise single-hit damage, each with the normal-socket materia that scores best. Overmelding is left
   // out (it costs materia the player may not have). The worn piece is not listed. Best gain first, at most `limit`.
+  // 補上推薦魔晶石 (v1 fillRecommendedMelds :1504, for a whole set given as pieces): fill the empty sockets that count,
+  // one at a time in slot order, each with the stone that keeps the GCD nearest target and then hits hardest.
+  //  target: the GCD to keep or reach (null: this set's own GCD, so speed is never added);
+  //  ref: {slot: melds} to prefer for the same piece (the other side's); includeOver: overmeld sockets too.
+  // Sockets of pieces above the duty's item level do not count after sync and are left empty. Pieces not changed.
+  function emptyMeldSockets(row,includeOver=false){
+   const g=row?.gear,m=g&&meldData[g.id];
+   if(!m?.[0]||g.custom||g.simulated||g.il>dutyCap()||keptGear(row))return [];
+   return Array.from({length:includeOver&&m[1]?5:m[0]},(_,i)=>i).filter(i=>!Number(row.melds?.[i]));
+  }
+  function fillMelds(pieces,{includeOver=false,target=null,meal=activeCruiserMeal(),ref={}}={}){
+   const next={...pieces},totals={...gearTotals(pieces).after},changes=[];
+   const goal=target??teaGcd(totals,meal),gap=v=>Math.abs(Math.round(v*100)-Math.round(goal*100));
+   for(const k of slotOrder){
+    const row=next[k],g=row?.gear,free=emptyMeldSockets(row,includeOver);if(!free.length)continue;
+    const config=meldData[g.id],melds=[...(row.melds||[])].map(Number),prefer=(ref[k]||[]).map(Number);
+    for(const i of free){
+     if(i>=config[0]&&Array.from({length:i},(_,j)=>melds[j]).some(id=>!id))break;  // overmeld only after every earlier socket
+     const before=assess(g,melds).synced,now=teaGcd(totals,meal),baseGap=gap(now),speedCanHelp=now>goal;
+     const options=[...new Set([...candidateStones(g,i),...(prefer[i]&&canMeld(g,i,prefer[i])?[prefer[i]]:[])])].flatMap(id=>{
+      const trial=[...melds];trial[i]=id;
+      const after=assess(g,trial).synced,stat=stones[id][0],effect=(after[stat]||0)-(before[stat]||0);
+      // Piety and tenacity only where the other side has them: the score counts tenacity for a tank, but at the point
+      // steps it can look better one socket at a time than it is for the whole set (no built-in tank set melds it).
+      if(effect<=0||(stat==='s'&&!speedCanHelp)||(stat==='p'||stat==='n')&&id!==prefer[i])return [];
+      const changed={...totals,[stat]:(totals[stat]||0)+effect},gcd=teaGcd(changed,meal);
+      if(gap(gcd)>baseGap||stat==='s'&&gcd<goal)return [];
+      return [{id,changed,dist:gap(gcd),score:teaHitIndex(changed,gearJob,meal)||0,road:stat==='s'?effect:0,preferred:id===prefer[i],cap:stones[id][1]-effect,effect}];
+     });
+     // Slower than the target: speed first (one stone seldom moves the GCD a step, so the step alone cannot tell).
+     options.sort((a,b)=>a.dist-b.dist||(speedCanHelp?b.road-a.road:0)||Number(b.preferred)-Number(a.preferred)||b.score-a.score||b.road-a.road||b.effect-a.effect||a.cap-b.cap||a.id-b.id);
+     const pick=options[0];if(!pick)continue;
+     while(melds.length<i)melds.push(0);melds[i]=pick.id;
+     Object.assign(totals,pick.changed);changes.push({k,i,id:pick.id});
+    }
+    next[k]={...row,melds};
+   }
+   // One socket at a time misses what only adds up (the greedy pass can pile up a stat whose steps fall badly): try every
+   // other stone in each filled socket and keep a change that hits harder without moving the GCD further from the target.
+   const scoreOf=t=>teaHitIndex(t,gearJob,meal)||0,sum=()=>{const t={...gearTotals(next).after};return t};
+   for(let pass=0;pass<4;pass++){
+    let better=false;
+    for(const ch of changes){
+     const row=next[ch.k],g=row.gear,base=sum(),baseGap=gap(teaGcd(base,meal)),baseScore=scoreOf(base);
+     let best=null;
+     for(const id of candidateStones(g,ch.i)){
+      if(id===ch.id||['p','n'].includes(stones[id][0]))continue;
+      const ms=[...row.melds];ms[ch.i]=id;
+      const t={...gearTotals({...next,[ch.k]:{...row,melds:ms}}).after},gc=teaGcd(t,meal),sc=scoreOf(t);
+      if(gap(gc)>baseGap||(stones[id][0]==='s'&&gc<goal&&teaGcd(base,meal)>=goal))continue;
+      if(sc>baseScore+1e-9&&(!best||sc>best.sc))best={id,ms,sc};
+     }
+     if(best){next[ch.k]={...row,melds:best.ms};ch.id=best.id;better=true}
+    }
+    if(!better)break;
+   }
+   return {pieces:next,changes};
+  }
+  // 魔晶石備料 (v1 supplySockets :1236): every socket of the set that counts, with its success chance p
+  // (1 safe; overmeld at the HQ rates for craftable pieces and grade V or up; null: no known rate).
+  function supplySockets(pieces=plan.pieces){
+   return slotOrder.flatMap(k=>{
+    const row=pieces[k],g=row?.gear,m=meldData[g?.id];
+    if(!m||g.il>dutyCap())return [];
+    return (row.melds||[]).flatMap((id,i)=>{
+     id=Number(id);if(!id||!canMeld(g,i,id))return [];
+     const over=i>=m[0],z=stones[id],p=over?(g.market&&z[2]>=5?[.17,.10,.07,.05][i-m[0]]:null):1;
+     return [{k,i,id,over,p}];
+    });
+   });
+  }
   function slotPicks(k,{pieces=plan.pieces,limit=8}={}){
    const row=pieces[k],g=row?.gear;
    if(!g||g.simulated)return [];
@@ -1785,11 +1858,32 @@ function create(data){
    teaGcd,townGcd,teaHitIndex,setMetrics,mealDelta,mealAdjusted,mealFill,mealGain,mealCounts,mealStatName,topMealsBySig,presetSourceMeal,dutyDefaultMeal,resolveDefaultMeal,
    subStatRates,statBase,statTierValue,statTierSteps,statRateText,statTierText,
    itemRoute,requiresThisClear,savageFinalWeapon,blockedAsUpgrade,syncRepresentative,referenceGearDraft,validReferenceGear,getPresets,presetPiece,sourcePiece,slotReference,selectedGoal,replacementTargetGcd,trackedSavageTarget,
-   fitGcdOptions,findGcdFit,easierAlternatives,slotPicks,routeLevelOf,routeScorer,routeSlotOptions,routeMeldStates,routeSpeedRange,routeSteps,routeSearch,finishRoute,routeStoneText,gcdGemName,
+   fitGcdOptions,findGcdFit,easierAlternatives,slotPicks,emptyMeldSockets,fillMelds,supplySockets,routeLevelOf,routeScorer,routeSlotOptions,routeMeldStates,routeSpeedRange,routeSteps,routeSearch,finishRoute,routeStoneText,gcdGemName,
    route:opts=>routeDrain(routeSearch(opts)),routeBundle:()=>routeDrain(routeBundleGen()),routeBundleGen,
    hydrateBuild,suggIlvl,routeDamageText,uniqueRingConflict,
    weaponCaps,dutyInfo,savageFinalWeapon,alongSavageRoute,slotGear,
   };
+ }
+ // 魔晶石備料 (v1 meldSupply :1223): for sockets using one stone with success chances ps, the average number used and
+ // how many to have so that the whole lot is enough with the given chance.
+ function meldSupply(ps,confidence=.90){
+  let known=0,dist=[1];
+  for(const p of ps){
+   if(p===1){known++;continue}
+   let mass=0;const next=new Float64Array(1201);
+   for(let i=1;i<next.length;i++){mass=(dist[i-1]||0)+(1-p)*mass;next[i]=p*mass}
+   dist=next;
+  }
+  let q=0,cdf=0;
+  for(;q<dist.length;q++){cdf+=dist[q];if(cdf+1e-12>=confidence)break}
+  return {mean:ps.reduce((s,p)=>s+1/p,0),count:known+q};
+ }
+ // Stones to have for the given sockets (supplySockets rows): [{id,mean,count,over}] by stone, and sockets without a rate.
+ function meldSupplyList(sockets){
+  const pools=new Map();let unknown=0;
+  for(const {id,p} of sockets){if(!p){unknown++;continue}if(!pools.has(id))pools.set(id,[]);pools.get(id).push(p)}
+  const groups=Math.max(1,[...pools.values()].filter(ps=>ps.some(p=>p<1)).length),confidence=1-.10/groups;
+  return {unknown,over:sockets.some(s=>s.p&&s.p<1),rows:[...pools.entries()].sort((a,b)=>b[0]-a[0]).map(([id,ps])=>({id,...meldSupply(ps,confidence),n:ps.length,over:ps.some(p=>p<1)}))};
  }
  // A shared build as a comparison set: its pieces and summed synced values (v1 makePlayerReference :6100).
  function makePlayerReference(b){
@@ -1805,7 +1899,7 @@ function create(data){
   }
   return {record,plan:p,values};
  }
- return {VERSION,context,makePlayerReference,buildCode,readBuildCode,shortCode,TC_PATCH,TC_PATCHES,buildPatch,shareHash,pasteCode,buildGoal,supportedDuty,supportedJob,duties:DUTIES,levelData,profiles,
+ return {VERSION,context,makePlayerReference,buildCode,readBuildCode,shortCode,TC_PATCH,TC_PATCHES,buildPatch,tcPatchURL,meldSupply,meldSupplyList,shareHash,pasteCode,buildGoal,supportedDuty,supportedJob,duties:DUTIES,levelData,profiles,
   foodById,cruiserMeal,fmt,ratePct,routePct,routeSigned,pctSign,keptGear,gearKind,comparedGearStats,
   // Also used by bis-check.html directly.
   gearFor,presetsFor,tankJob,mainLabel,magicJob,healerJob,occultRaidBase,actualPieceFilter,isFruReward,stoneStats,roman,tomeCost,equalGearStats,blankPlan,

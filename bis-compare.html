@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>配裝比較｜BiS 配裝｜Raid Notes</title>
-<link rel="stylesheet" href="bis-ui.css?v=6">
+<link rel="stylesheet" href="bis-ui.css?v=7">
 <style>
 /* BiS 配裝比較 v2。顏色吃全站主題（theme_head 的 --bg/--panel/--fg/--line/--chip/--accent），深淺色都會跟著換。 */
 :root{color-scheme:light dark}
@@ -168,6 +168,19 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .panelbox{border:1px solid var(--link);border-radius:10px;padding:10px 12px;background:var(--panel);margin:0 0 10px}
 .pbh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .panelbox .acts,.notice .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.psec{font-size:14px;margin:12px 0 6px;font-weight:700}
+.meldfill{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:13.5px;color:var(--muted2,var(--muted))}
+.meldfill .lnk{min-height:44px}
+.supply .spick>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.supply .pbh b{outline-offset:2px}
+.supply .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}
+.supply fieldset{border:1px solid var(--line);border-radius:8px;padding:4px 8px 6px;margin:0;min-width:0}
+.supply legend{font-weight:700;font-size:13.5px;padding:0 4px}
+.supply label{display:flex;align-items:center;gap:6px;min-height:36px;font-size:14px}
+.supply input{width:20px;height:20px;margin:0;flex:none}
+.supply table{border-collapse:collapse;width:100%;font-size:14.5px;margin:4px 0}
+.supply th,.supply td{text-align:start;padding:6px 8px;border-bottom:1px solid var(--line)}
+.supply td{font-variant-numeric:tabular-nums}
 .msg{font-size:13px;color:var(--down-text);margin:6px 0 0}
 .emptycol{border:1px dashed var(--link);border-radius:10px;padding:14px;background:var(--panel)}
 .emptycol h3{margin:0 0 6px;font-size:15px}
@@ -429,6 +442,7 @@ body:not(.mobile) .ch .nl .nm{min-width:0;white-space:nowrap;overflow:hidden;tex
  <div class="bc-page" id="bcPage">
   <h1>配裝比較</h1>
   <p class="sub">兩套並排比，右邊是目標。</p>
+  <div id="tcVer"></div>
   <p class="bis-load" id="bisLoad" role="status" data-state="loading"><span class="bis-load-spin" aria-hidden="true"></span>讀取裝備資料中…</p>
   <p class="sr" id="cmpLive" aria-live="polite"></p>
   <div class="cond" id="cond" aria-label="比較條件"></div>
@@ -447,9 +461,9 @@ body:not(.mobile) .ch .nl .nm{min-width:0;white-space:nowrap;overflow:hidden;tex
 </main>
 <!-- The page's scripts run once bis-data-load.js has the equipment data (assemble.py fills in the data file name). -->
 <template id="rnBisRun">
-<script src="bis-ui.js?v=6"></script>
-<script src="bis-core.js?v=7"></script>
-<script src="bis-compare.js?v=16"></script>
+<script src="bis-ui.js?v=7"></script>
+<script src="bis-core.js?v=8"></script>
+<script src="bis-compare.js?v=18"></script>
 <script src="bis-shot-engine.js?v=2"></script>
 <script src="bis-compare-photo.js?v=6"></script>
 </template>

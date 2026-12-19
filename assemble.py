@@ -270,8 +270,17 @@ def with_week_editor(html):
     return html.replace('</head>','<style>'+css+'</style><script>'+js+'</script></head>',1)
 
 
+def tc_patch():
+    # 繁中服版本：和 bis-core 的 TC_PATCH 同一個來源（bis-check.html #dutyConfig 的 tc.patch），沒有就是 7.3。
+    import json
+    m=re.search(r'<script (?:type="application/json" id="dutyConfig"|id="dutyConfig" type="application/json")>(.*?)</script>',Path(W+'bis-check.html').read_text(encoding='utf8'),re.S)
+    p=((json.loads(m.group(1)) if m else {}).get('tc') or {}).get('patch')
+    return p if isinstance(p,str) and re.fullmatch(r'7\.\d',p) else '7.3'
+
 def with_loot(html):
     js=Path(W+'sched_loot.js').read_text(encoding='utf8')
+    assert js.count("const BIS_TC_PATCH='7.3';")==1
+    js=js.replace("const BIS_TC_PATCH='7.3';","const BIS_TC_PATCH='"+tc_patch()+"';",1)
     js=Path(W+'sched_bis_details.js').read_text(encoding='utf8')+'\n'+js
     css=Path(W+'sched_loot.css').read_text(encoding='utf8')
     assert html.count('/*RNLOOT*/')==1
@@ -286,45 +295,7 @@ open(R+'sched.html','w',encoding='utf8').write(with_week_editor(shared_sched_ui(
 _bis=_s.replace('<main class="sc" id="app">','<main class="sc" id="app" data-page="bis"><section id="bisPanel" aria-label="BiS 配裝"></section>',1)
 _bis=_bis.replace('<title>固定團排時間｜Raid Notes</title>','<title>BiS 配裝｜Raid Notes</title>',1)
 open(R+'bis.html','w',encoding='utf8').write(with_week_editor(shared_sched_ui(with_loot(fixed_extremes(_bis)))))
-def cruiser_prog_catalog():
-    # Use the same decoded source sets as Fixed Team, not a separate hand-maintained catalog.
-    import json, re
-    details=Path(W+'sched_bis_details.js').read_text(encoding='utf8')
-    table=Path(W+'sched_loot.js').read_text(encoding='utf8')
-    def packed(source, key):
-        return json.loads(re.search(r'^const '+key+r'=(.+);$',source,re.M).group(1))
-    jobs=packed(details,'BIS_TW_JOB_CODES')
-    melds=packed(details,'BIS_TW_MELDS')
-    item_meta=packed(details,'BIS_TW_ITEMS')
-    weapons=packed(details,'BIS_TW_SHARED_WEAPONS')
-    phases=packed(table,'LOOT_M5_PROG')
-    reference_jobs=list(packed(table,'LOOT_M5_BIS'))
-    assert len(jobs)==len(reference_jobs)==len(phases)
-    stone_ids=((41759,41772),(41758,41771),(41760,41773),(41768,41781),(41769,41782),(41761,41774),(41757,41770))
-    result={}
-    for job, label in zip(jobs, reference_jobs):
-        builds={}
-        for label_speed, key, _ in phases[label]:
-            speed=format(float(label_speed.split('/')[-1]),'.2f')
-            if key in builds: continue
-            raw=melds[key]
-            assert len(raw)==12
-            shared=weapons.get(key+'|'+job)
-            loadout=[]
-            for i,(item,slots) in enumerate(raw):
-                if shared and i<2:item,slots=shared[i]
-                if i==1 and job!='PLD':continue
-                slot=0 if i==0 else 6 if i==1 else i-1 if i<=6 or job!='PLD' else i
-                slots=slots or []
-                assert item and all(grade in (11,12) for _,grade in slots),(job,key,i)
-                loadout.append([slot,item,[stone_ids[stat][grade-11] for stat,grade in slots],None,''])
-            assert len(loadout)==(12 if job=='PLD' else 11)
-            slots_names=('武器','盾牌','頭','身體','手','腿','腳','耳環','項鍊','手鐲','戒指','戒指')
-            tome_parts=list(dict.fromkeys(slots_names[i] for i,(item,_) in enumerate(raw)
-                           if item and i!=1 and item_meta.get(str(item),[None,0])[1]==750))
-            builds[key]={'speed':speed,'code':key,'pieces':loadout,'tome':tome_parts}
-        result[job]=list(builds.values())
-    return json.dumps(result,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
+from cruiser_prog import cruiser_prog_catalog
 
 _check=Path(W+'bis-check.html').read_text(encoding='utf8').replace('<body>','<body><nav class="sitenav" hidden></nav>',1)
 _check=_check.replace('id="rnCruiserProg">{}</script>','id="rnCruiserProg">'+cruiser_prog_catalog()+'</script>',1)
@@ -351,7 +322,9 @@ for _g in _blocks[0]:
         if _key not in _jobs_at: _jobs_at[_key]=len(_jobs_table); _jobs_table.append(_g['jobs'])
         _g['jobs']=_jobs_at[_key]
     _cat.append(_g)
-_bis_file=json.dumps({'v':1,'jobs':_jobs_table,'blocks':dict(zip(_BIS_DATA,[_cat]+_blocks[1:]))},ensure_ascii=False,separators=(',',':')).encode('utf8')
+# 中重量級零式各 GCD 的開荒套（和 bis-check.html 的 #rnCruiserProg 同一份，cruiser_prog_catalog 產生）：配裝比較的目標選單用。
+_bis_blocks=dict(zip(_BIS_DATA,[_cat]+_blocks[1:]));_bis_blocks['rnCruiserProg']=json.loads(cruiser_prog_catalog())
+_bis_file=json.dumps({'v':1,'jobs':_jobs_table,'blocks':_bis_blocks},ensure_ascii=False,separators=(',',':')).encode('utf8')
 import hashlib
 _BIS_NAME='bis-data.'+hashlib.sha256(_bis_file).hexdigest()[:12]+'.json'
 # 舊的 bis-data.*.json 不在這裡刪：發布時 tools/build_site.py 會留「這一版＋上一版」兩個，更舊的才刪，
