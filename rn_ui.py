@@ -3,7 +3,7 @@ import re, json
 
 COVERS={'index.html','index-b.html','index-c.html','google-privacy.html'}
 BUTTONS={
- 'bis-check.html':{'demo':'secondary','openGearPhoto':'primary','addManualGear':'secondary','copyReferenceGear':'secondary','undoReferenceGear':'secondary','pickGearScreenshot':'primary','wornImportToggle':'secondary'},
+ 'bis-check-legacy.html':{'demo':'secondary','openGearPhoto':'primary','addManualGear':'secondary','copyReferenceGear':'secondary','undoReferenceGear':'secondary','pickGearScreenshot':'primary','wornImportToggle':'secondary'},
  'sched.html':{}, 'pool.html':{'glJoin':'adaptive','glMake':'adaptive'}, 'me.html':{'backupCopy':'primary','backupAck':'secondary'}
 }
 ASSET='rn_ui.css'
@@ -219,7 +219,7 @@ def apply_ui(html, name):
     # On very narrow menus use the existing monogram, retaining the accessible home name.
     html=re.sub(r'(<a[^>]*class="(?:gn-logo|logo)"[^>]*>[^<]*<i[^>]*></i>)RAID NOTES(</a>)',r'\1<span class="rn-ui-brand-wordmark">RAID NOTES</span>\2',html)
     # Real section roles only; exclude table headings, notes, and result-card titles.
-    if name in {'sched.html','pool.html','me.html','bis-check.html'}:
+    if name in {'sched.html','pool.html','me.html','bis-check-legacy.html'}:
         html=re.sub(r'<h2(?=(?: class="flow-title"| id="backupCodeTitle")|>我的(?:這週|團隊|出團|揪團群組)</h2>)[^>]*>',lambda m:add_class(m,'rn-ui-section'),html)
     # Older generated blank pages use the legacy disabled future-template button.
     html=html.replace('Object.keys(TPL).forEach(function(k){var t=TPL[k];var b=btn(t.name,"",t.desc,function(){if(t.soon)return;tset(k);if(k!=="blank"&&!get())set("party");location.reload()});if(t.soon){b.disabled=true;b.style.opacity=.55;b.style.cursor="not-allowed"}o.append(b)});','Object.keys(TPL).forEach(function(k){var t=TPL[k];if(t.soon)return;var b=btn(t.name,"",t.desc,function(){tset(k);if(k!=="blank"&&!get())set("party");location.reload()});o.append(b)});')
@@ -365,7 +365,7 @@ def add_backup(html, name):
 
 
 def add_context_feedback(html, name):
-    feature={'sched.html':'team','pool.html':'pool','bis-check.html':'bis','bis.html':'bis',
+    feature={'sched.html':'team','pool.html':'pool','bis-check-legacy.html':'bis','bis-compare.html':'bis','bis-set.html':'bis','bis-sources.html':'bis','bis.html':'bis',
              'guides.html':'guides','note-share.html':'shared-notes','me.html':'profile'}.get(name)
     if 'id="ed-import"' in html:
         if name!='m8s-tour.html':

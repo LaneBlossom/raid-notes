@@ -201,6 +201,19 @@ body:not(.mobile) .ch:has(>.saverow)>.hname{flex:1 1 0}
 .msg{font-size:13px;color:var(--down-text);margin:6px 0 0}
 .emptycol{border:1px dashed var(--link);border-radius:10px;padding:14px;background:var(--panel)}
 .emptycol h3{margin:0 0 6px;font-size:15px}
+/* the left side, empty: lead with bringing in the gear worn now; the other sources follow, smaller */
+.emptycol.lead{border-style:solid;border-color:var(--link)}
+.emptycol.lead h3{font-size:17px}
+.emptycol.lead>p.small{font-size:14px}
+.leadsrcs{grid-template-columns:1fr 1fr}
+.leadsrcs button{min-height:56px;font-size:15px;font-weight:700}
+.leadsrcs button.primary{background:var(--solid-bg);color:var(--solid-fg)!important;border-color:transparent}
+.leadsrcs button.primary small{color:inherit;opacity:.9}
+.emptycol .orsrc{margin:4px 0 0}
+.restsrcs{margin-top:4px}
+body.mobile .srcs.leadsrcs{grid-template-columns:1fr}
+.legacy-link{margin:28px 0 8px;font-size:13px;color:var(--muted2);text-align:center}
+.legacy-link a{color:inherit}
 .srcs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:8px 0 12px}
 .srcs button{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;text-align:left;padding:4px 10px;font-size:13px}
 .srcs button small{display:block;color:var(--muted2);font-size:12px}
@@ -475,6 +488,7 @@ body:not(.mobile) .ch .nl .nm{min-width:0;white-space:nowrap;overflow:hidden;tex
   <div class="deckwrap"><div class="deck" id="deck" aria-label="左右兩套裝備，可左右滑動"><section class="pane" id="p0" aria-label="左邊"></section><section class="pane" id="p1" aria-label="右邊"></section></div></div>
  </div>
  <div class="sheet" id="sheet" hidden role="region" aria-label="詳細資訊"></div>
+ <p class="legacy-link"><a id="legacyLink" href="bis-check-legacy.html" rel="nofollow">回舊版配裝健檢</a>（舊版只保留兩週）</p>
 </main>
 <!-- The page's scripts run once bis-data-load.js has the equipment data (assemble.py fills in the data file name). -->
 <template id="rnBisRun">

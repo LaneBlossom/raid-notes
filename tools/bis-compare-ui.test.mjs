@@ -254,7 +254,9 @@ try {
     const loaded = new Promise(r => on('Page.loadEventFired', r));
     await send('Page.navigate', { url });
     await Promise.race([loaded, sleep(30000)]);
-    await evaluate('localStorage.clear();sessionStorage.clear();true');
+    // Both sides empty to start: this duty and job counts as visited before (a first visit puts the BiS set on the right;
+    // the 第 5 批 block below covers that).
+    await evaluate('localStorage.clear();sessionStorage.clear();localStorage.setItem("rn.biscmp.sets.tea.PLD","{}");true');
     await send('Page.reload', { ignoreCache: true });
     let ready = false;
     for (let i = 0; i < 300 && !ready; i++) { await sleep(100); try { ready = await evaluate('!!window.BisCompareHost&&!document.getElementById("bisLoad")&&!!document.querySelector("[data-src][data-sd]")'); } catch {} }
@@ -421,7 +423,8 @@ try {
       const L=()=>JSON.parse(localStorage.getItem('rn.bischeck.builds.v1')||'[]');
       o.moved=L().map(e=>[e.build.n,e.src&&e.src.k]);o.gcd=JSON.parse(localStorage.getItem('rn.bischeck.gcd.v1')||'{}')['cruiser|WHM'];
       o.left=h.state().L?.name;o.tab=document.querySelector('.rn-shelf-tab').getAttribute('aria-label');
-      vis('[data-src=shelf][data-sd=R]').click();await w(300);
+      // the right side already has this duty's BiS set (first visit): 換來源 ▾ ▸ 我的配裝
+      vis('[data-menu=R]').click();await w(100);vis('.menu [data-src=shelf][data-sd=R]').click();await w(300);
       const sh=document.querySelector('.rn-shelf');o.title=sh.querySelector('h2').textContent;o.focusIn=sh.contains(document.activeElement);
       // import a code: kept in the list (分享連結), then put on the side the drawer was opened for
       const c1=h.core.context({duty:'cruiser',job:'WHM',reference:{kind:'preset',index:1}}),code=h.core.pasteCode(h.model.toBuild(c1,c1.referenceGearDraft({allowExample:false}).pieces,'朋友的白魔'));
@@ -488,8 +491,80 @@ try {
     assert.equal(b.undone.length, 3, '第 3 批：復原救回來');
     assert.ok(b.escClosed, '第 3 批：Esc 關掉抽屜');
   }
+  // 第 5 批 (1366): a first visit (nothing kept): the right side is this duty and job's BiS, the left leads with
+  // 匯入目前身上裝備 (screenshot first, then a code); 這格不換 is the → of a diff row (one entry); old addresses: the
+  // forward page (built as bis-check.html) sends share links to 分享的配裝 and the team page's links here, which reads
+  // them (試穿比較, 試用開荒配裝); ?openGear=1 opens the screenshot reader; 截圖匯入 in the drawer keeps what it reads.
+  {
+    const go5 = async (url, host = true) => {
+      await send('Page.navigate', { url: 'about:blank' }); await sleep(100);
+      const loaded = new Promise(r => on('Page.loadEventFired', r));
+      await send('Page.navigate', { url }); await Promise.race([loaded, sleep(30000)]);
+      let ok = !host; for (let i = 0; i < 300 && !ok; i++) { await sleep(100); try { ok = await evaluate('!!window.BisCompareHost&&!document.getElementById("bisLoad")&&!!document.querySelector(".rn-shelf-tab")'); } catch {} }
+      if (!host) await sleep(800);
+    };
+    const base = `http://127.0.0.1:${port}/`;
+    await go5(base + 'bis-compare.html?duty=cruiser&job=SCH');
+    await evaluate('localStorage.clear();sessionStorage.clear();true');
+    await go5(base + 'bis-compare.html?duty=cruiser&job=SCH');
+    const f = await evaluate(`(()=>{const h=window.BisCompareHost,s=h.state(),lead=[...document.querySelectorAll('.emptycol.lead .leadsrcs button')].filter(b=>b.getClientRects().length);
+      return {L:s.L?.name||null,R:s.R?.name||'',lead:lead.map(b=>b.dataset.src+(b.classList.contains('primary')?'*':'')),h:lead.map(b=>b.getBoundingClientRect().height),
+        title:document.querySelector('.emptycol.lead h3')?.textContent,rest:[...document.querySelectorAll('.emptycol.lead .restsrcs button')].map(b=>b.dataset.src),
+        legacy:document.getElementById('legacyLink')?.getAttribute('href')}})()`);
+    assert.equal(f.L, null, '第 5 批：第一次來，左邊空著');
+    assert.match(f.R, /畢業配裝|BiS|GCD/, '第 5 批：第一次來，右邊放這個副本、職業的 BiS 推薦：' + f.R);
+    assert.equal(f.title, '先放上你現在身上的裝備', '第 5 批：左邊引導匯入目前裝備');
+    assert.deepEqual(f.lead, ['photo*', 'paste'], '第 5 批：主要按鈕是截圖，其次貼碼：' + JSON.stringify(f.lead));
+    assert.ok(f.h.every(x => x >= 44), '第 5 批：匯入按鈕至少 44px 高');
+    assert.ok(f.rest.includes('preset') && f.rest.includes('manual') && !f.rest.includes('photo'), '第 5 批：其他來源都還在、不重複：' + JSON.stringify(f.rest));
+    assert.equal(f.legacy, 'bis-check-legacy.html?duty=cruiser&job=SCH', '第 5 批：回舊版小連結帶副本和職業');
+    // 這格不換: the diff row's → says so, and 照差異升級 points to it (no second button)
+    const k = await evaluate(`(async()=>{const h=window.BisCompareHost,p=i=>h.core.context({duty:'cruiser',job:'WHM',reference:{kind:'preset',index:i}}).referenceGearDraft({allowExample:false}).pieces;
+      h.setContext('cruiser','WHM');await new Promise(r=>setTimeout(r,50));h.put('L',p(1),'我身上的');h.put('R',p(0),'BiS');await new Promise(r=>setTimeout(r,80));
+      const arrows=[...document.querySelectorAll('.rows.cmp [data-copy][data-to=R]')].filter(b=>b.getClientRects().length);
+      const keep=document.querySelector('#upPlan .upl-keep')?.textContent||'',n0=document.querySelectorAll('#upPlan li').length;
+      arrows[0].click();await new Promise(r=>setTimeout(r,80));
+      return {lab:arrows[0]?.getAttribute('aria-label'),keep,fewer:document.querySelectorAll('#upPlan li').length<n0,mod:document.querySelector('#heads .mod')?.textContent||'',
+        upButtons:document.querySelectorAll('#upPlan [data-copy]').length}})()`);
+    assert.match(k.lab, /^這格不換：右邊（目標）的.+改用左邊這件$/, '第 5 批：→ 寫明是「這格不換」：' + k.lab);
+    assert.match(k.keep, /在下面差異表那一列按 →/, '第 5 批：照差異升級指到 →');
+    assert.equal(k.upButtons, 0, '第 5 批：照差異升級裡不另放按鈕（只有一個入口）');
+    assert.ok(k.fewer, '第 5 批：按了 →，那一格不再列在照差異升級');
+    // old addresses through the forward page
+    const code = await evaluate(`(()=>{const h=window.BisCompareHost,J='WHM',cx=i=>h.core.context({duty:'cruiser',job:J,reference:{kind:'preset',index:i}}),own=h.model.toBuild(cx(1),cx(1).referenceGearDraft({allowExample:false}).pieces,'我的實穿'),goal=h.model.toBuild(cx(0),cx(0).referenceGearDraft({allowExample:false}).pieces,'g');
+      const have=new Map(own.p.map(r=>[r[0],r[1]]));return {code:h.core.buildCode(own),prog:h.core.buildCode({...own,n:'開荒・白魔'}),rows:JSON.stringify(goal.p.filter(r=>have.get(r[0])!==r[1]).slice(0,1)),short:h.core.shareHash(own,{name:true})}})()`);
+    await go5(base + 'bis-check-forward.html?duty=cruiser&job=WHM#rn-bis=' + code.code, false);
+    const share = await evaluate('location.pathname+"|"+location.hash.slice(0,8)');  // (this test server prepares the data of bis-compare.html only)
+    await go5(base + 'bis-check-forward.html#' + code.short, false);
+    const short = await evaluate('location.pathname');
+    await go5(base + 'bis-check-forward.html?duty=cruiser&job=WHM&ownLoot=1&lootTrial=' + encodeURIComponent(code.rows) + '#rn-bis=' + code.code);
+    const trial = await evaluate(`(()=>{const s=window.BisCompareHost.state();return [location.pathname,s.L?.name,s.R?.name,location.hash]})()`);
+    await go5(base + 'bis-check-forward.html?duty=cruiser&job=WHM&progStart=1#rn-bis=' + code.prog);
+    const prog = await evaluate(`(()=>{const s=window.BisCompareHost.state();return [s.R?.name,s.R?.src]})()`);
+    assert.equal(share, '/bis-set.html|#rn-bis=', '第 5 批：舊分享連結轉到分享的配裝：' + share);
+    assert.equal(short, '/bis-set.html', '第 5 批：短碼也轉到分享的配裝');
+    assert.deepEqual(trial.slice(0, 2), ['/bis-compare.html', '本團已同步的實穿'], '第 5 批：試穿比較：左邊是本團同步的實穿：' + JSON.stringify(trial));
+    assert.match(trial[2], /^試穿：/, '第 5 批：試穿比較：右邊是換上之後');
+    assert.equal(trial[3], '', '第 5 批：讀完把 # 拿掉');
+    assert.deepEqual(prog, ['開荒・白魔', '固定團的開荒配裝'], '第 5 批：試用開荒配裝放右邊當目標');
+    // ?openGear=1: the screenshot reader opens for the left side (once the reader has loaded)
+    await evaluate('localStorage.clear();true');
+    await go5(base + 'bis-compare.html?duty=cruiser&job=SCH&openGear=1');
+    let dlg = ''; for (let i = 0; i < 30 && !dlg; i++) { await sleep(100); dlg = await evaluate(`(()=>{const d=document.querySelector('dialog.bcp');return d?.open?d.innerText.slice(0,7):''})()`); }
+    assert.equal(dlg, '左邊：截圖辨識', '第 5 批：openGear 打開左邊的截圖辨識');
+    // 截圖匯入 in the drawer: what the reader puts on the side is kept in 我的配裝 (截圖匯入), one 復原 step
+    const sh = await evaluate(`(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),h=window.BisCompareHost;document.querySelector('dialog.bcp').close();
+      document.querySelector('.rn-shelf-tab').click();await w(350);document.querySelector('[data-bshot]').click();await w(300);
+      const open=document.querySelector('dialog.bcp').open;document.querySelector('dialog.bcp').close();
+      h.put('L',h.core.context({duty:'cruiser',job:'SCH',reference:{kind:'preset',index:0}}).referenceGearDraft({allowExample:false}).pieces,'截圖辨識');await w(100);
+      const list=JSON.parse(localStorage.getItem('rn.bischeck.builds.v1')||'[]');const s=h.state();
+      return {open,list:list.map(e=>e.src&&e.src.k),L:s.L?.name,linked:list[0]&&s.L?.name===list[0].build.n}})()`);
+    assert.ok(sh.open, '第 5 批：抽屜的「截圖匯入」打開截圖辨識');
+    assert.deepEqual(sh.list, ['shot'], '第 5 批：截圖讀出的存進我的配裝，來源「截圖匯入」');
+    assert.ok(sh.linked, '第 5 批：放到那一邊的就是存進去的那套');
+  }
   assert.deepEqual(pageErrors, [], '頁面錯誤：' + pageErrors.join(' / '));
-  console.log('bis-compare-ui: ok (固定團 帶入／存回; 照差異升級; 第 3 批 我的配裝／暫存／命名框／離開提醒; 第 2 批 版本行／開荒／補魔晶石／備料; 375 and 1366: paste, 目標 GCD, picker, relic, food switch, clear/復原, copy-all in heads, 已改 N 件 against the set as it came in, 食物 on one line, pinned side actions, the slot sheet and a pinned area under half the window on phones, mirrored thin lines, diff and line contrast, no duplicate ids)');
+  console.log('bis-compare-ui: ok (第 5 批 第一次來／這格不換／舊網址／openGear／截圖匯入; 固定團 帶入／存回; 照差異升級; 第 3 批 我的配裝／暫存／命名框／離開提醒; 第 2 批 版本行／開荒／補魔晶石／備料; 375 and 1366: paste, 目標 GCD, picker, relic, food switch, clear/復原, copy-all in heads, 已改 N 件 against the set as it came in, 食物 on one line, pinned side actions, the slot sheet and a pinned area under half the window on phones, mirrored thin lines, diff and line contrast, no duplicate ids)');
 } catch (e) {
   console.error(e?.stack || e);
   process.exitCode = 1;

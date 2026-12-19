@@ -12,7 +12,7 @@ body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--bg,Canvas);col
 .lib-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px 12px;margin:6px 0}.lib-actions a{font-weight:750}.lib-choices{margin:5px 0;padding-left:1.3rem;font-size:.89rem}.lib-choices li{padding:2px 0}.lib-choices small{margin-left:.5em;color:var(--muted,GrayText)}.lib-panel :focus-visible{outline:2px solid var(--accent,#176481);outline-offset:2px}
 @media(max-width:500px){.blib{width:calc(100% - 20px);margin-top:16px}.lib-head{padding-right:30px}.lib-pickers select{padding-inline:4px}}
 </style></head><body>
-<main class="blib"><header class="lib-head"><h1>BiS 配裝來源</h1><a href="bis-check.html" id="libBack">回裝備健檢</a></header>
+<main class="blib"><header class="lib-head"><h1>BiS 配裝來源</h1><a href="bis-compare.html" id="libBack">回配裝比較</a></header>
 <section class="lib-panel" aria-label="查配裝來源"><div class="lib-pickers"><label>副本<select id="libDuty"></select></label><label>職業<select id="libJob"></select></label></div><p class="quiet" id="libProgress"></p></section>
 <section class="lib-panel" id="libResult" aria-live="polite"></section>
 <p class="quiet">配裝由原作者提供。這頁核對物品 ID、繁中名稱與裝等範圍，不代表每套都已完成 RN 同步／傷害試算。舊版零式不列入。</p>
@@ -52,7 +52,7 @@ function draw(){
   if(rec.pin)actions.append(link('資料快照',rec.pin));
  }
  if(data.jobs.includes(j)){
-  const back=el('a','開啟這個職業的健檢 →');back.href='bis-check.html?duty='+d+'&job='+j;back.id='libGoCheck';actions.append(back);
+  const back=el('a','用這個職業開配裝比較 →');back.href='bis-compare.html?duty='+d+'&job='+j;back.id='libGoCheck';actions.append(back);
  }
  out.append(actions);
  if(rec.era!=='verified'&&d!=='tea'&&choices.length){

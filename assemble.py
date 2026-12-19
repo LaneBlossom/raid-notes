@@ -226,21 +226,20 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
     _links=(
         ('fixed','sched.html','cal','固定團','找固定隊友每週都能打的時間','sched.html?demo#t=t-necron','看示範團（假資料）'),
         ('pool','pool.html','users','揪團','找誰同時有空，約一場出團','pool.html?demo#g=g1','看示範群組（假資料）'),
-        ('gear','bis-check.html','shield','配裝健檢','從目前身上裝備看下一件換什麼','guides.html#bis-video','看操作影片'),
+        ('gear','bis-compare.html','shield','BiS 配裝','左邊放目前裝備、右邊是 BiS，看還差哪幾件','guides.html#bis-video','看操作影片'),
     )
     _shortcut_tiles=''.join(
         f'<section class="rn-home-group" aria-label="{label}捷徑">'
         f'<a class="rn-home-group-main" href="{url}">{_ic(icon)}<span><b>{label}</b><small>{desc}</small></span><span class="rn-go" aria-hidden="true">→</span></a>'
         f'<div class="rn-home-joined" data-home-joined="{kind}" hidden></div>'
         f'<a class="rn-home-demo" href="{demo}">{demo_label}</a>'
-        # BiS 配裝 has two pages: the tile opens 配裝健檢, this line 配裝比較 (one entry each).
-        +('<a class="rn-home-demo rn-home-alt" href="bis-compare.html">配裝比較：兩套並排比 →</a>' if kind=='gear' else '')+'</section>'
+        +'</section>'
         for kind,url,icon,label,desc,demo,demo_label in _links
     )
     _note_start=('<section class="rn-home-search rn-home-note-start" id="home-note-search" aria-label="找副本或開空白筆記">'+
         _search.replace('>找副本</label>','>找副本／開空白筆記</label><small>排減傷、記站位</small>')+
         '<a class="rn-home-demo" href="m8s-tour.html">看完成的範例（M8S）</a></section>')
-    _gear_link='<a class="rn-home-gear-link" href="bis-check.html">'+_ic('shield')+'<span>配裝健檢</span></a>'
+    _gear_link='<a class="rn-home-gear-link" href="bis-compare.html">'+_ic('shield')+'<span>BiS 配裝</span></a>'
     _shortcuts='<aside id="rn-welcome" aria-labelledby="rn-welcome-title" hidden><h2 id="rn-welcome-title">第一次來？</h2><p>不用註冊，筆記和 BiS 配裝打開就能用。要加入固定團或揪團時，再建立帳號（填遊戲 ID 和主職）。</p><div class="rng-links"><a class="rn-ui-button rn-ui-primary" href="guides.html">看功能導覽</a><button class="rn-ui-button rn-ui-text" id="rn-welcome-skip" type="button">知道了</button></div></aside>'+_note_start+'<div class="rn-home-quick-grid">'+_shortcut_tiles+'</div>'
     h=(h[:_search_a]+_shortcuts+h[_quick_end:]).replace('<!--RN_PORTAL_TOOLS-->',_tools,1)
     h=h.replace('</head>','<style>.ni[data-cat="team"]{--c:#f59e0b}.rn-team{text-decoration:none;color:inherit}.rn-team .ic{color:#f59e0b}'
@@ -300,7 +299,13 @@ from cruiser_prog import cruiser_prog_catalog
 _check=Path(W+'bis-check.html').read_text(encoding='utf8').replace('<body>','<body><nav class="sitenav" hidden></nav>',1)
 _check=_check.replace('id="rnCruiserProg">{}</script>','id="rnCruiserProg">'+cruiser_prog_catalog()+'</script>',1)
 _check=_check.replace('<head>','<head>'+TH,1).replace('</body>',TB+'</body>',1)
-Path(R+'bis-check.html').write_text(gnav.bar(_check,'bis-check.html'),encoding='utf8')
+# 配裝健檢 (v1) moved to 配裝比較: the old page is kept two weeks as bis-check-legacy.html (noindex, a line pointing to the
+# new page; only 配裝比較 links to it), and bis-check.html forwards old addresses (query and hash as they were).
+# The source file keeps its name: it is where the BiS data blocks come from (above and below, and the tools).
+_check=_check.replace('<head>','<head><meta name="robots" content="noindex">',1)
+_check=_check.replace('<nav class="sitenav" hidden></nav>','<nav class="sitenav" hidden></nav><p class="rn-legacy-note" role="note" style="margin:10px auto 0;max-width:1100px;padding:8px 14px;border:1px solid currentColor;border-radius:8px;font-size:14px">這是舊版配裝健檢，只保留兩週。新版是<a href="bis-compare.html"><b>配裝比較</b></a>：你的裝備和存的配裝都已經在那邊。</p>',1)
+Path(R+'bis-check-legacy.html').write_text(gnav.bar(_check,'bis-check-legacy.html'),encoding='utf8')
+Path(R+'bis-check.html').write_bytes(Path(W+'bis-check-forward.html').read_bytes())
 Path(R+'bis-icon-match.js').write_bytes(Path(W+'bis-icon-match.js').read_bytes())
 Path(R+'bis-core.js').write_bytes(Path(W+'bis-core.js').read_bytes())
 # BiS 配裝比較 v2：資料區塊（裝備、魔晶石、副本、內建配裝、食物、圖示）照抄 bis-check.html，只存一份來源。

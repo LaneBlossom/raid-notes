@@ -768,9 +768,9 @@ const BIS_RAID_REFERENCE={
 const bisScope=t=>t?(teamLootTier(t)||raidOf(t.raid)?.id||'unset'):'m5';
 const bisCheckHref=(scope,job)=>{
   const code=bisJobCode(job);
-  return 'bis-check.html?duty='+encodeURIComponent(scope==='m5'?'cruiser':scope)+(code?'&job='+encodeURIComponent(code):'');
+  return 'bis-compare.html?duty='+encodeURIComponent(scope==='m5'?'cruiser':scope)+(code?'&job='+encodeURIComponent(code):'');
 };
-const bisCheckLink=(scope,job)=>'<a class="pri" href="'+esc(bisCheckHref(scope,job))+'">開啟這個副本的配裝健檢 →</a>';
+const bisCheckLink=(scope,job)=>'<a class="pri" href="'+esc(bisCheckHref(scope,job))+'">開啟這個職業的配裝比較 →</a>';
 
 const teamHasBis=t=>!!t&&(bisScope(t)==='m5'||!!BIS_RAID_REFERENCE[bisScope(t)]?.href||
   Object.values(BIS_RAID_REFERENCE[bisScope(t)]||{}).some(x=>!!x?.href));
@@ -791,7 +791,7 @@ function renderBisSynced(scope,job,source){
   return '<div class="bis-sync"><div><h2>'+esc(JN(job))+'・防具與飾品</h2><p><b>i'+p.min+' 以上</b> ・目標 GCD <b>'+esc(p.gcd)+'</b></p>'+
     '<p>頭、身、手、腿、腳和飾品：選原生 <b>'+esc(p.stats)+'</b>。同部位同步後數值一樣就能換，不必為了名字重刷。</p></div>'+
     '<div><h2>武器</h2><p><b>首選：</b>'+esc(p.weapon)+'<br>'+esc(p.points)+'</p><p><b>替代：</b>'+esc(p.alternative)+'</p></div></div>'+rule+
-    '<p><a href="bis-check.html">貼裝備做配裝健檢 →</a></p><p class="hint">參考來源：'+bisSourceLink(source.href,'The Balance 舞者')+' ・ '+bisSourceLink(BIS_TEA_SYNC_RULE,'i595 同步門檻')+'</p>';
+    '<p><a href="bis-compare.html">放上目前裝備，看還差哪幾件 →</a></p><p class="hint">參考來源：'+bisSourceLink(source.href,'The Balance 舞者')+' ・ '+bisSourceLink(BIS_TEA_SYNC_RULE,'i595 同步門檻')+'</p>';
 }
 const bisView={job:'',phase:'end',variant:0,weekPage:0,roster:null,team:'',showNames:false,showMelds:false};
 const bisPanel=$('#bisPanel');

@@ -45,7 +45,7 @@ def browser_found():
 TEST_TIMEOUT = 180
 BUILD_TIMEOUT = 600
 # 組裝後一定要有的檔案；少了代表組裝流程漏步驟。
-EXPECTED = ['index.html', 'm8s.html', 'sched.html', 'pool.html', 'bis-check.html', 'bis-core.js', 'bis-ui.js', 'bis-ui.css', 'note-share.html', 'build-info.json', 'rn-config.json', 'rn-topbar.css', 'rn-theme.css', 'rn-theme-button.css', 'bis-compare.html', 'bis-compare.js', 'bis-set.html', 'bis-set.js', 'bis-shot-engine.js', 'bis-compare-photo.js', 'bis-data-load.js', 'bis-builds.js', 'rn-shelf.js', 'rn-shelf.css']
+EXPECTED = ['index.html', 'm8s.html', 'sched.html', 'pool.html', 'bis-check.html', 'bis-check-legacy.html', 'bis-core.js', 'bis-ui.js', 'bis-ui.css', 'note-share.html', 'build-info.json', 'rn-config.json', 'rn-topbar.css', 'rn-theme.css', 'rn-theme-button.css', 'bis-compare.html', 'bis-compare.js', 'bis-set.html', 'bis-set.js', 'bis-shot-engine.js', 'bis-compare-photo.js', 'bis-data-load.js', 'bis-builds.js', 'rn-shelf.js', 'rn-shelf.css']
 
 
 def collect():
@@ -219,20 +219,29 @@ def bis_core_problems(out):
     由 asset_version.problems 擋；這裡只確認頁面真的有載入、而且沒有重複載入。
     檔案裡的 VERSION 常數照舊保留（parity 測試和頁面自己會用），但不再拿來當網址的版本號。
     """
-    page = out / 'bis-check.html'
-    if not page.is_file():
-        return []
-    text = page.read_text(encoding='utf8')
+    # bis-check.html forwards old addresses to 配裝比較 (or a share link to 分享的配裝), query and hash as they were; the old
+    # page is bis-check-legacy.html for two weeks, kept out of search.
     probs = []
+    fwd = out / 'bis-check.html'
+    if fwd.is_file():
+        f = fwd.read_text(encoding='utf8')
+        if 'location.replace(' not in f or 'bis-compare.html' not in f or 'bis-set.html' not in f or 'id="catalog"' in f:
+            probs.append('bis-check.html 要是轉址頁（location.replace 到 bis-compare.html／bis-set.html，參數和 # 照帶），不能再是舊頁')
+    page = out / 'bis-check-legacy.html'
+    if not page.is_file():
+        return probs + ['組裝輸出沒有 bis-check-legacy.html（舊版配裝健檢，保留兩週）']
+    text = page.read_text(encoding='utf8')
+    if '<meta name="robots" content="noindex">' not in text:
+        probs.append('bis-check-legacy.html 要有 noindex')
     # 現行版和 v2 試用版兩頁：每頁要各載入一次（帶 ?v=）自己需要的程式和樣式；?v= 等不等於內容 hash 由 asset_version.problems 擋。
-    for pname, names in (('bis-check.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css')),
+    for pname, names in (('bis-check-legacy.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css')),
                          ('bis-compare.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css', 'bis-shot-engine.js', 'bis-compare-photo.js', 'bis-compare.js', 'bis-builds.js', 'rn-shelf.js', 'rn-shelf.css')),
                          ('bis-set.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css', 'bis-compare.js', 'bis-set.js', 'bis-builds.js'))):
         f = out / pname
         if not f.is_file():
             probs.append('組裝輸出沒有 ' + pname)
             continue
-        t = text if pname == 'bis-check.html' else f.read_text(encoding='utf8')
+        t = text if pname == 'bis-check-legacy.html' else f.read_text(encoding='utf8')
         for name in names:
             if not (out / name).is_file():
                 probs.append('組裝輸出沒有 ' + name)
@@ -240,7 +249,7 @@ def bis_core_problems(out):
             n = len(re.findall(pat, t))
             if n != 1:
                 probs.append('%s 載入 %s %d 次（要剛好 1 次，而且帶 ?v=）' % (pname, name, n))
-        if pname != 'bis-check.html':
+        if pname != 'bis-check-legacy.html':
             # 資料放在共用檔 bis-data.<內容雜湊>.json，頁面由 bis-data-load.js（?v= 是內容 hash）讀；檔名的雜湊要對得上內容，才不會讀到舊快取。
             loader = re.findall(r'<script src="bis-data-load\.js\?v=[0-9A-Za-z]+" data-src="([^"]+)"></script>', t)
             if len(loader) != 1:
@@ -268,7 +277,7 @@ def bis_core_problems(out):
 
 
 def data_matches_check(out, file):
-    src = (out / 'bis-check.html').read_text(encoding='utf8')
+    src = (out / 'bis-check-legacy.html').read_text(encoding='utf8')
     table, blocks = file.get('jobs', []), file.get('blocks', {})
     for key, have in blocks.items():
         m = re.search(r'<script (?:type="application/json" id="' + key + r'"|id="' + key + r'" type="application/json")>(.*?)</script>', src, re.S)
@@ -356,7 +365,7 @@ def run_build(keep):
         for p in core_bad:
             print('  FAIL  ' + p)
         if not core_bad and (out / 'bis-core.js').is_file():
-            print('  PASS  BiS 三頁（bis-check、v2 bis-compare、bis-set）各載入一次自己的程式和樣式，v2 兩頁帶到資料區塊')
+            print('  PASS  BiS 三頁（舊版 bis-check-legacy、bis-compare、bis-set）各載入一次自己的程式和樣式，新版兩頁帶到資料區塊；bis-check.html 是轉址頁')
         keep_bad = bis_data_retention_problems()
         for p in keep_bad:
             print('  FAIL  ' + p)
