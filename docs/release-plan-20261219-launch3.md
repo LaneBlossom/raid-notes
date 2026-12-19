@@ -62,7 +62,7 @@
 
 ## 上線（站主核准方案 B 之後）
 
-1. 確認 main 仍是 **26e1f5a**（第二批）。如果 launch2c 已經先上線，就以 launch2c 的發布 commit 為準，並把下面的回退點改掉。
+1. 確認 main 仍是 **2cd368e**（launch2c 已於 2026-12-19 上線，build-src 224b250；build-src 的發布紀錄 a737668 已合入本分支 c347f39）。
 2. 在 build-src 乾淨的工作樹執行 `python tools/build_site.py <main 資料夾> --release`。
 3. 乾跑預期：
    - 因為頂欄、主題和外觀是全站共用，大部分 `.html` 都會改動。
@@ -84,5 +84,5 @@
 
 ## 回退
 
-- 網站：main 回到 **26e1f5a**（第二批的發布 commit，build-src 1dea543）。用 revert 這次的發布 commit，再 push。如果 launch2c 已經先上線，回退點改成 launch2c 的發布 commit。
+- 網站：main 回到 **2cd368e**（launch2c 的發布 commit，build-src 224b250）。用 revert 這次的發布 commit，再 push。
 - 沒有 D1、Worker、存檔格式或資料檔變動，不用處理後端。localStorage 的鍵名沒有改，舊分享碼照樣能讀。
