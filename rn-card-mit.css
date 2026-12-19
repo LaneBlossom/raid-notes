@@ -1,0 +1,55 @@
+/* 絕亞攻略頁「ST 一圖流」：要按的技能、顯示減傷開關、打本用小卡（rn-card-mit.js） */
+.rn-cm-bar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--rn-space-2,8px) var(--rn-space-3,12px);margin:var(--rn-space-3,12px) 0 0}
+.rn-cm-src{font-size:.8rem;color:var(--muted)}
+.rn-cm-src a{color:inherit;text-underline-offset:3px}
+.rn-cm-sw{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:4px 12px 4px 6px;border:1px solid var(--line);border-radius:999px;
+  background:var(--surface,transparent);color:var(--fg);font:inherit;font-size:.85rem;font-weight:650;cursor:pointer}
+.rn-cm-knob{position:relative;flex:none;width:30px;height:18px;border-radius:9px;background:color-mix(in srgb,var(--muted) 50%,transparent);transition:background .15s}
+.rn-cm-knob::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}
+.rn-cm-sw[aria-checked=true] .rn-cm-knob{background:#2563eb}
+.rn-cm-sw[aria-checked=true] .rn-cm-knob::after{transform:translateX(12px)}
+.rn-cm-sw:focus-visible,.rn-cm-view button:focus-visible{outline:2px solid var(--rn-focus,#4cc3e6);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.rn-cm-knob,.rn-cm-knob::after{transition:none}}
+@media (max-width:650px){.rn-cm-sw,.rn-cm-open{min-height:44px}}
+
+/* 卡片標題列右側：ST 要按的技能。關掉開關時整組不顯示，卡片和原本一樣 */
+.rn-cm-mit{display:none;margin-left:auto;gap:3px;align-items:center;flex-wrap:wrap}
+html.rn-cm-on .rn-cm-mit{display:inline-flex}
+html.rn-cm-on .sp h4 .rn-cm-mit+.figbtn{margin-left:0}
+/* 圖示外框：團減＝綠、自己的技能＝藍（遊戲圖示和沒有圖時的文字方塊都一樣） */
+.rn-cm-ic{box-sizing:border-box;width:1.75em;height:1.75em;border-radius:.3em;border:2px solid #3b82f6;font-size:.8rem}
+.rn-cm-ic.rn-cm-team{border-color:#22c55e}
+img.rn-cm-ic{display:block;object-fit:cover;background:#000}
+.rn-cm-txt{display:inline-grid;place-items:center;width:auto;min-width:2.3em;padding:0 .2em;white-space:nowrap;font-weight:800;line-height:1;
+  letter-spacing:-.04em;color:#fff;background:#1e3a5f}
+.rn-cm-txt.rn-cm-team{background:#14532d}
+
+/* ---------- 打本用小卡（?card=p3 / p4）：一個畫面放完，不捲動 ---------- */
+html.rn-cm-card,html.rn-cm-card body{overflow:hidden;height:100%;margin:0}
+html.rn-cm-card body>*:not(.rn-cm-view){display:none!important}
+.rn-cm-view{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);z-index:1}
+.rn-cm-top{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line);font-size:14px}
+.rn-cm-top button{min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface,transparent);color:var(--fg);font:inherit;font-weight:650;cursor:pointer}
+.rn-cm-top .rn-cm-sw{border-radius:999px;padding-left:6px}
+.rn-cm-top button:disabled{opacity:.4;cursor:default}
+.rn-cm-seg{display:inline-flex;gap:4px}
+.rn-cm-seg button[aria-pressed=true]{background:#2563eb;border-color:#2563eb;color:#fff}
+.rn-cm-note{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.rn-cm-pg{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-variant-numeric:tabular-nums}
+.rn-cm-pg:empty+.rn-cm-x{margin-left:auto}
+.rn-cm-body{flex:1;min-height:0;overflow:hidden;padding:8px 10px;column-gap:12px;column-fill:auto;box-sizing:border-box}
+.rn-cm-foot{margin:0;padding:2px 10px 4px;font-size:11px;color:var(--muted);text-align:right}
+.rn-cm-body .sp{break-inside:avoid;display:block;margin:0 0 .6em;padding:.5em .6em}
+.rn-cm-body .sp:last-child{margin-bottom:0}
+.rn-cm-body .sp h4{font-size:1.05em;margin:0 0 .3em;gap:.35em}
+.rn-cm-body .sp .st{display:inline-block!important;font-size:.8em}
+.rn-cm-body .sp svg,.rn-cm-body .sp img:not(.ico):not(.rn-cm-ic){width:min(100%,12em)!important;height:auto!important;margin:0 auto;display:block}
+.rn-cm-body .sp ul{font-size:1em;line-height:1.45;margin:.3em 0 0}
+.rn-cm-body .icl{display:flex!important;flex-wrap:wrap;gap:.2em .7em;font-size:.9em!important;margin:.2em 0!important}
+.rn-cm-body .icl span{display:inline-flex!important;align-items:center;gap:.2em;white-space:nowrap}
+.rn-cm-body img.ico{height:1.6em!important}
+.rn-cm-body .rn-cm-ic{font-size:.85em}
+.rn-cm-body .p4-card-tip{display:inline;font-size:.85em}
+.rn-cm-body.rn-cm-compact .sp svg,.rn-cm-body.rn-cm-compact .sp img:not(.ico):not(.rn-cm-ic),.rn-cm-body.rn-cm-compact .sp figure{display:none!important}
+@media (max-width:650px){.rn-cm-top button{min-height:44px}}
+@media (max-width:600px){.rn-cm-top{gap:6px;padding:4px 6px}.rn-cm-top :is(.rn-cm-nt,.rn-cm-swl,.rn-cm-pl){display:none}}
