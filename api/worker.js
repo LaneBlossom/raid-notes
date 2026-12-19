@@ -521,11 +521,11 @@ async function discordFinish(env,u,b){
     code:b.code,redirect_uri:DC_REDIRECT,code_verifier:b.proof});
   // PKCE does not require a shared secret. If the app has one configured, keep it server-side.
   if(env.DISCORD_CLIENT_SECRET)params.set('client_secret',env.DISCORD_CLIENT_SECRET);
-  const token=await fetch('https://discord.com/api/v10/oauth2/token',{method:'POST',body:params,redirect:'error',signal:AbortSignal.timeout(10000)});
+  const token=await fetch('https://discord.com/api/v10/oauth2/token',{method:'POST',body:params,redirect:'manual',signal:AbortSignal.timeout(10000)});
   if(!token.ok)bad(502,'Discord 沒有完成授權，請再試一次');
   const t=await token.json();
   if(typeof t.access_token!=='string'||String(t.token_type).toLowerCase()!=='bearer')bad(502,'Discord 授權回應不完整');
-  const r=await fetch('https://discord.com/api/v10/users/@me',{headers:{Authorization:'Bearer '+t.access_token},redirect:'error',signal:AbortSignal.timeout(10000)});
+  const r=await fetch('https://discord.com/api/v10/users/@me',{headers:{Authorization:'Bearer '+t.access_token},redirect:'manual',signal:AbortSignal.timeout(10000)});
   if(!r.ok)bad(502,'Discord 沒有回傳帳號資料，請再試一次');
   const profile=await r.json();
   if(typeof profile.id!=='string'||!DC_ID.test(profile.id))bad(502,'無法辨識 Discord 使用者');
