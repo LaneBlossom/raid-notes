@@ -857,7 +857,7 @@ function socketText(c,g){
 }
 function candidates(k,q){
  const c=ctx(),kind=core.gearKind(k),words=String(q||'').trim().toLowerCase();
- return c.catalog.filter(g=>g.slot===kind&&g.il<=765&&!g.custom&&core.verifiedTwGear(g)&&(!words||g.n.toLowerCase().includes(words)||String(g.il).includes(words)))
+ return c.catalog.filter(g=>g.slot===kind&&!g.custom&&core.verifiedTwGear(g)&&(!words||g.n.toLowerCase().includes(words)||String(g.il).includes(words)))
   .sort((a,b)=>b.il-a.il||a.id-b.id);
 }
 function pickerHTML(sd,k){
