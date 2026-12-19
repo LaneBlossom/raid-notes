@@ -341,8 +341,29 @@ try {
     assert.deepEqual([t.stored?.d, t.stored?.j, t.stored?.p?.length], ['cruiser', 'WAR', rows.length], '固定團：存回的是目前身上裝備');
     assert.ok(t.btn >= 44, '固定團：「存回固定團」要 44px 高');
   }
+  // 照差異升級 (1366): the GCD group box, the single rows with where to get them, 全部相同, and collapsing that stays.
+  {
+    const u = await evaluate(`(()=>{
+      const h=window.BisCompareHost,core=h.core,el=document.getElementById('upPlan');
+      const s=i=>core.context({duty:'top',job:'WAR',reference:{kind:'preset',index:i}}).referenceGearDraft({allowExample:false}).pieces;
+      h.setContext('top','WAR');h.put('L',s(1),'a');h.put('R',s(3),'b');
+      const o={hidden:el.hidden,head:el.querySelector('.upl-group>p')?.textContent||'',groupRows:el.querySelectorAll('.upl-group li').length,
+        rows:el.querySelectorAll(':scope>details>ul>li').length,gets:el.querySelectorAll('.upl-get').length,sumH:el.querySelector('summary').getBoundingClientRect().height,
+        dps:/DPS/.test(el.textContent),hit:/單擊傷害 [+−]\\d/.test(el.textContent)};
+      el.querySelector(':scope>details>summary').click();h.setPiece('L','頭',null);o.closed=!el.querySelector(':scope>details').open;
+      el.querySelector(':scope>details>summary').click();
+      h.put('R',s(1),'c');h.put('L',s(1),'d');o.same=el.textContent;
+      return o;
+    })()`);
+    assert.deepEqual([u.hidden, u.head, u.groupRows], [false, '這 2 件要一起換，GCD 才會到 2.45。', 2], '照差異升級：GCD 組框：' + JSON.stringify(u));
+    assert.ok(u.rows >= 3 && u.gets >= u.rows, '照差異升級：其他格一件一列，都有取得方式');
+    assert.ok(u.hit && !u.dps, '照差異升級：寫「單擊傷害 ±x%」，不寫 DPS');
+    assert.ok(u.sumH >= 44, '照差異升級：收合列要 44px 高');
+    assert.ok(u.closed, '照差異升級：收起來之後改裝備，不該自己打開');
+    assert.match(u.same, /^\d+ 格都相同：已經是這套。$/, '照差異升級：兩邊一樣只寫一句');
+  }
   assert.deepEqual(pageErrors, [], '頁面錯誤：' + pageErrors.join(' / '));
-  console.log('bis-compare-ui: ok (固定團 帶入／存回; 375 and 1366: paste, 目標 GCD, picker, relic, food switch, clear/復原, copy-all in heads, 已改 N 件 against the set as it came in, 食物 on one line, pinned side actions, the slot sheet and a pinned area under half the window on phones, mirrored thin lines, diff and line contrast, no duplicate ids)');
+  console.log('bis-compare-ui: ok (固定團 帶入／存回; 照差異升級; 375 and 1366: paste, 目標 GCD, picker, relic, food switch, clear/復原, copy-all in heads, 已改 N 件 against the set as it came in, 食物 on one line, pinned side actions, the slot sheet and a pinned area under half the window on phones, mirrored thin lines, diff and line contrast, no duplicate ids)');
 } catch (e) {
   console.error(e?.stack || e);
   process.exitCode = 1;
