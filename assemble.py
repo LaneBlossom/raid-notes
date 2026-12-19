@@ -281,8 +281,8 @@ _i=_s.rindex('</body>'); _s=_s[:_i]+open(W+'theme_body.html',encoding='utf8').re
 _s=_s.replace('<script>/*RNT*/</script>','<script>'+titles.JS+'</script>').replace('<script>/*RNWK*/</script>','<script>'+mywk.JS+'</script>').replace('</style>',titles.CSS+mywk.CSS+'</style>',1)
 _s=gnav.bar(_s,'sched.html')
 open(R+'sched.html','w',encoding='utf8').write(with_week_editor(shared_sched_ui(with_loot(fixed_extremes(_s)))))  # 青藍連魂記錄器（小工具）
-_bis=_s.replace('<main class="sc" id="app">','<main class="sc" id="app" data-page="bis"><section id="bisPanel" aria-label="BiS 配裝"></section>',1)
-_bis=_bis.replace('<title>固定團排時間｜Raid Notes</title>','<title>BiS 配裝｜Raid Notes</title>',1)
+_bis=_s.replace('<main class="sc" id="app">','<main class="sc" id="app" data-page="bis"><section id="bisPanel" aria-label="本團配裝"></section>',1)
+_bis=_bis.replace('<title>固定團排時間｜Raid Notes</title>','<title>本團配裝｜Raid Notes</title>',1)
 open(R+'bis.html','w',encoding='utf8').write(with_week_editor(shared_sched_ui(with_loot(fixed_extremes(_bis)))))
 def cruiser_prog_catalog():
     # Use the same decoded source sets as Fixed Team, not a separate hand-maintained catalog.

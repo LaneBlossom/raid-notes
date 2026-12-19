@@ -895,7 +895,7 @@ function renderBisPage(){
   const schedTab=(view,label,icon)=>'<a data-bis-nav href="'+esc('sched.html?view='+view+(CLOUD?'':'&demo')+(db.cur==='t-gear-demo'?'&gearDemo=1':'')+teamHash)+'"><i class="ic ic-'+icon+'" aria-hidden="true"></i> '+label+'</a>';
   const tabs='<nav class="vtabs'+(tier?'':' no-loot')+(hasBis?'':' no-bis')+'" aria-label="固定團分頁">'+schedTab('week','週顯示','users')+
     schedTab('month','月顯示','cal')+(tier?schedTab('loot','裝備分配','book'):'')+
-    (hasBis?'<a aria-current="page" href="'+esc('bis.html'+(CLOUD?'':'?demo'+(db.cur==='t-gear-demo'?'&gearDemo=1':''))+teamHash)+'"><i class="ic ic-book" aria-hidden="true"></i> BiS 配裝</a>':'')+'</nav>';
+    (hasBis?'<a aria-current="page" href="'+esc('bis.html'+(CLOUD?'':'?demo'+(db.cur==='t-gear-demo'?'&gearDemo=1':''))+teamHash)+'"><i class="ic ic-book" aria-hidden="true"></i> 本團配裝</a>':'')+'</nav>';
   if(!hasBis){bisPanel.innerHTML=tabs+'<p class="hint">這個副本尚無已收錄配裝，請回團隊週表。</p>';return}
   const teamOptions=Object.entries(db.teams||{}).filter(([,x])=>teamHasBis(x)).map(([id,x])=>lootOption(id,x.name,tid)).join('');
   const teamSelect=teamOptions?'<label>團隊 <select id="bisTeam">'+lootOption('','不顯示團隊',tid)+teamOptions+'</select></label>':'';
@@ -906,7 +906,7 @@ function renderBisPage(){
   const jobOptions=Object.keys(LOOT_M5_BIS).map(j=>lootOption(j,JN(j),activeJob)).join('');
   if(scope!=='m5'){
     const title=tier?tierText(tier):raid?raid.name:'尚未設定副本';
-    bisPanel.innerHTML=tabs+'<h1>BiS 配裝</h1><p class="hint bis-patch">'+BIS_TW_PATCH+' ・ <strong>適用副本：'+esc(title)+'</strong></p>'+
+    bisPanel.innerHTML=tabs+'<h1>本團配裝</h1><p class="hint bis-patch">'+BIS_TW_PATCH+' ・ <strong>適用副本：'+esc(title)+'</strong></p>'+
       '<section class="bis-card"><div class="bis-controls">'+teamSelect+'<label>職業 <select id="bisJob">'+jobOptions+'</select></label>'+
       '</div><p>'+bisCheckLink(scope,activeJob)+'</p>'+
       '<p class="hint">帶入目前副本與職業。可套用參考配裝、試穿替代裝備，或比較自己的同步後數值。</p></section>';
@@ -933,7 +933,7 @@ function renderBisPage(){
     }).join('').replace(/^/,'<ul class="bis-plan">')+'</ul>';
   };
   const first=1+bisView.weekPage*8,last=Math.min(99,first+7);
-  bisPanel.innerHTML=tabs+'<h1>BiS 配裝</h1>'+
+  bisPanel.innerHTML=tabs+'<h1>本團配裝</h1>'+
     '<p class="hint bis-patch"><a href="https://www.ffxiv.com.tw/web/news/news_list.aspx?category=2">繁中服目前版本：7.3</a> ・ <strong>配裝適用：中重量級零式（M5～M8）</strong><br>本頁沿用該層 7.2 的零式／神典石配裝；不適用於 M9～M12。</p>'+
     '<div class="bis-layout"><section class="bis-card"><h2>職業配裝</h2><div class="bis-controls">'+
     '<label>職業 <select id="bisJob">'+jobOptions+'</select></label><label>階段 <select id="bisPhase">'+
