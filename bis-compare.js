@@ -5,7 +5,7 @@
 // Saves use the rn.biscmp.* prefix; build codes stay format v:1, the same as bis-check.html (which is not changed).
 (function(root){
 'use strict';
-const VERSION='14';
+const VERSION='15';
 
 // ---------------------------------------------------------------- model (no DOM)
 function createModel(core,data){
@@ -184,8 +184,10 @@ function createModel(core,data){
   return pick&&o.list.find(m=>String(m.id)===String(pick))||o.def;
  }
  // Links: the one-set page (what a share link opens) and the comparator with the set put on one side.
- const shareLink=(build,href)=>new URL('bis-set.html#rn-bis='+core.buildCode(build),href).href;
- const compareLink=(build,sd,href)=>new URL('bis-compare.html#put='+sd+'&rn-bis='+core.buildCode(build),href).href;
+ // Share links carry the short code without the name (bis-set.html#b=...), so they stay within 120 characters;
+ // the comparator link stays on this site's pages and keeps the name.
+ const shareLink=(build,href)=>new URL('bis-set.html#'+core.shareHash(build),href).href;
+ const compareLink=(build,sd,href)=>new URL('bis-compare.html#put='+sd+'&rn-bis='+(core.shortCode(build,{name:true})||core.buildCode(build)),href).href;
  const iconSrc=id=>{const p=n=>String(n).padStart(6,'0');return 'https://v2.xivapi.com/api/asset?path=ui/icon/'+p(Math.floor(id/1000)*1000)+'/'+p(id)+'.tex&format=png'};
  // Easier alternatives (更好拿的平替) for one slot of a complete set: bis-core easierAlternatives, easiest first.
  // Each one keeps the in-duty GCD and loses at most ALT_MAX_LOSS of single-hit damage. [] while the set is not complete.
@@ -1014,12 +1016,12 @@ function useSeen(sd){
  startSide(sd,{name:b.n,kind:'code',src:'從分享的配裝帶入',edited:0,pieces:d.pieces},'已把「'+b.n+'」放到'+SIDE_NAME[sd]+'邊');
 }
 async function copyLink(sd){
- const link=M.shareLink(M.toBuild(ctx(),S[sd].pieces,S[sd].name),root.location.href);
- try{await navigator.clipboard.writeText(link);status='已複製'+SIDE_NAME[sd]+'邊的分享連結，打開只看這一套。'}catch{status='這個瀏覽器不能自動複製，請手動複製：'+link}
+ const b=M.toBuild(ctx(),S[sd].pieces,S[sd].name),link=M.shareLink(b,root.location.href);
+ try{await navigator.clipboard.writeText(link);status='已複製'+SIDE_NAME[sd]+'邊的分享連結，打開只看這一套。連結不含名稱；要連名稱一起給，請改用「複製配裝碼」。'}catch{status='這個瀏覽器不能自動複製，請手動複製：'+link}
  draw();
 }
 async function copyCode(sd){
- const code='RN-BiS:'+core.buildCode(M.toBuild(ctx(),S[sd].pieces,S[sd].name));
+ const code=core.pasteCode(M.toBuild(ctx(),S[sd].pieces,S[sd].name));
  try{await navigator.clipboard.writeText(code);status='已複製'+SIDE_NAME[sd]+'邊的配裝碼。'}catch{status='這個瀏覽器不能自動複製，請手動複製：'+code}
  draw();
 }

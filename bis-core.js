@@ -8,7 +8,7 @@
 // bis-check.html loads it (tools/check.py fails while they differ), so no browser keeps a stale copy.
 (function(root){
 'use strict';
-const VERSION='6';
+const VERSION='7';
 
 function create(data){
  if(!data||!Array.isArray(data.catalog)||!data.dutyConfig||!data.meldData||!data.stones)throw new Error('BisCore.create: catalog, dutyConfig, meldData and stones are required');
@@ -164,9 +164,133 @@ function create(data){
  }
  // v1 :6183-6187
  function readBuildCode(raw){
-  const code=String(raw).trim().replace(/^.*#rn-bis=/,'').replace(/^RN-BiS:/,'');
+  const code=String(raw).trim().replace(/^.*#(?:rn-bis|b)=/,'').replace(/^RN-BiS:/,'');
   if(!/^[A-Za-z0-9_-]{1,5500}$/.test(code))return null;
+  if(code[0]===SHORT_MARK)return readShortCode(code);
   try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(code.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}catch{return null}
+ }
+ // ---- Short build code (format 2, added 2026-12-19): the same {v:1,...} set in about 55 characters instead of ~650,
+ // so a share address (bis-set.html#b=<code>) fits in 120 characters. #rn-bis= and RN-BiS: carry it too; it starts with "2",
+ // which a format-1 code (base64 of '{"v":1') never does, so readBuildCode tells them apart and old links keep working.
+ // buildCode (format 1) is unchanged: saved sets, comparisons and the frozen parity hashes still use it.
+ // The tables below are append-only: an index once written must mean the same duty / job / materia forever.
+ // Layout (bits, most significant first): duty 4, job 5, goal 2 (+5 for a built-in set index), target GCD 1 (+7),
+ // name 1 (+8 byte count + UTF-8), slot count 4, all-present 1 (else one bit per slot), wide ids 1, choices 1,
+ // top grade 4, all-top 1, relics 1, then per piece: item id as a step from the previous piece's id (first piece: from 0):
+ // 2-bit class, then sign 1 + 6 / 10 / 13 bits, or class 3 = the id itself in 16 bits (20 if wide); choice 2 (if any), materia: 1 bit (any?) then count-1 in 3 bits, each materia
+ // stat 3, and unless all materia are the top grade (else the header adds a second grade 4): 1 bit (top?), then
+ // 1 bit (second?), then the grade in 4 bits only for a third grade;
+ // then, if the set has any relic allocation (relics 1 in the header), 1 bit per piece and, when set, either an order
+ // (mode 0: three stats, 3 bits each) or points (mode 1: for each of the job's relic stats in order, 1 bit (has points) + value 8; the stats object
+ // must list exactly those stats in that order, as relicConfig makes it).
+ // A set with a shared reference (base) has no short form: shortCode returns null and the caller uses buildCode.
+ const SHORT_MARK='2',SHORT_DUTIES=['ucob','uwu','tea','dsr','top','fru','cruiser'];
+ const SHORT_JOBS=['PLD','WAR','DRK','GNB','WHM','SCH','AST','SGE','MNK','DRG','NIN','SAM','RPR','VPR','BRD','MCH','DNC','BLM','SMN','RDM','PCT'];
+ const SHORT_STATS=['','n','p','h','c','t','s','sm'],SHORT_CHOICES=['','keep','skip'];
+ const stoneStat=z=>z[0]==='s'?(z[6]==='magic'?'sm':'s'):z[0];
+ const stoneByStat=new Map();
+ for(const [id,z] of Object.entries(stones))if(+id>0&&SHORT_STATS.includes(stoneStat(z)))stoneByStat.set(stoneStat(z)+':'+z[2],+id);
+ // A relic allocation the short form can carry: null, three stats in order, or points 0-255 over the job's relic stats.
+ const shortRelicAttrs=j=>tankJob(j)?['c','t','s','n','h']:['c','t','h','s'];
+ const shortRelicOk=(q,j)=>q===null||(Array.isArray(q)?q.length===3&&q.every(k=>SHORT_STATS.indexOf(k)>0):!!q&&typeof q==='object'&&Object.keys(q).join()===shortRelicAttrs(j).join()&&Object.values(q).every(v=>Number.isInteger(v)&&v>=0&&v<256));
+ const shortDefaultName=(d,j)=>DUTIES[d][0]+'・'+profiles[j].name+'（分享）';
+ // The hash of a share address: b=<short code>, or rn-bis=<format-1 code> for a set without a short form.
+ function shareHash(b,{name=false}={}){const s=shortCode(b,{name});return s?'b='+s:'rn-bis='+buildCode(b)}
+ // A code to paste (RN-BiS:...): the short form with the name, else format 1.
+ function pasteCode(b){return 'RN-BiS:'+(shortCode(b,{name:true})||buildCode(b))}
+ const b64url=bytes=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+ function shortCode(b,{name=false}={}){
+  const d=SHORT_DUTIES.indexOf(b?.d),j=SHORT_JOBS.indexOf(b?.j);
+  if(!b||b.v!==1||d<0||j<0||b.base||!Array.isArray(b.p)||!b.p.length||b.p.length>15)return null;
+  const bits=[];const put=(v,n)=>{for(let i=n-1;i>=0;i--)bits.push(Math.floor(v/2**i)%2);};
+  let goal,index=0;
+  if(b.r===b.d+'-generic-v1'){goal=3;index=31;}
+  else if(b.r){index=presetsFor(b.d)[b.j]?.findIndex(x=>x.key===b.r)??-1;if(index<0||index>30)return null;goal=3;}
+  else if(b.g==='author'||b.g==='sync')goal=b.g==='author'?0:1;
+  else{const m=/^preset:([1-9]\d?)$/.exec(b.g||'');if(!m||+m[1]>31)return null;goal=2;index=+m[1];}
+  const rows=[...b.p].sort((x,y)=>x[0]-y[0]);
+  if(rows.some((r,i)=>!Array.isArray(r)||r.length!==5||!Number.isInteger(r[0])||r[0]<0||r[0]>14||(i&&rows[i-1][0]===r[0])||!shortRelicOk(r[3],b.j)||!SHORT_CHOICES.includes(r[4])||!Number.isSafeInteger(r[1])||r[1]<0||r[1]>=2**20||!Array.isArray(r[2])||r[2].length>7))return null;
+  const count=Math.max(...rows.map(r=>r[0]))+1;
+  const melds=rows.flatMap(r=>r[2].map(Number));
+  if(melds.some(id=>!Number.isSafeInteger(id)||id<0||(id!==0&&!stones[id])))return null;
+  const grades=melds.filter(Boolean).map(id=>stones[id][2]),top=grades.length?Math.max(...grades):12,allTop=grades.every(x=>x===top);
+  const lower=grades.filter(x=>x!==top),second=lower.length?[...new Set(lower)].sort((x,y)=>lower.filter(g=>g===y).length-lower.filter(g=>g===x).length||y-x)[0]:0,wide=rows.some(r=>r[1]>=2**16),choices=rows.some(r=>r[4]);
+  // The name travels only when asked for and when it is not the name the reader would make up anyway.
+  const nameBytes=name&&typeof b.n==='string'&&b.n.trim()&&b.n.trim()!==shortDefaultName(b.d,b.j)?new TextEncoder().encode(b.n.trim().slice(0,48)):null;
+  if(nameBytes&&nameBytes.length>255)return null;
+  const c=b.c?Math.round(+b.c*100)-175:-1;if(b.c&&!(c>=0&&c<128))return null;
+  put(d,4);put(j,5);put(goal,2);if(goal>=2)put(index,5);
+  put(c>=0?1:0,1);if(c>=0)put(c,7);
+  put(nameBytes?1:0,1);if(nameBytes){put(nameBytes.length,8);for(const x of nameBytes)put(x,8);}
+  put(count,4);const full=rows.length===count;put(full?1:0,1);
+  if(!full)for(let i=0;i<count;i++)put(rows.some(r=>r[0]===i)?1:0,1);
+  const relics=rows.some(r=>r[3]!==null);
+  put(wide?1:0,1);put(choices?1:0,1);put(top,4);put(allTop?1:0,1);if(!allTop)put(second,4);put(relics?1:0,1);
+  let prevId=0;
+  for(const r of rows){
+   const step=r[1]-prevId,size=Math.abs(step),cls=size<64?0:size<1024?1:size<8192?2:3;prevId=r[1];
+   put(cls,2);if(cls<3){put(step<0?1:0,1);put(size,[6,10,13][cls]);}else put(r[1],wide?20:16);
+   if(choices)put(SHORT_CHOICES.indexOf(r[4]),2);
+   put(r[2].length?1:0,1);if(r[2].length)put(r[2].length-1,3);
+   for(const raw of r[2]){
+    const id=Number(raw),z=id?stones[id]:null,s=z?SHORT_STATS.indexOf(stoneStat(z)):0;if(s<0)return null;
+    put(s,3);if(z&&!allTop){put(z[2]===top?1:0,1);if(z[2]!==top){put(z[2]===second?1:0,1);if(z[2]!==second)put(z[2],4);}}
+   }
+   if(relics){
+    const q=r[3];put(q?1:0,1);
+    if(Array.isArray(q)){put(0,1);for(const k of q)put(SHORT_STATS.indexOf(k),3);}
+    else if(q){put(1,1);for(const v of Object.values(q)){put(v?1:0,1);if(v)put(v,8);}}
+   }
+  }
+  while(bits.length%8)bits.push(0);
+  const bytes=[];for(let i=0;i<bits.length;i+=8)bytes.push(bits.slice(i,i+8).reduce((a,x)=>a*2+x,0));
+  const out=SHORT_MARK+b64url(bytes);
+  // Only hand out a code that reads back to the same set (same goal, pieces and materia).
+  const back=readShortCode(out);
+  const same=back&&back.d===b.d&&back.j===b.j&&back.c===(b.c||'')&&buildGoal(back)===buildGoal(b)&&
+   JSON.stringify(back.p)===JSON.stringify(rows.map(r=>[r[0],r[1],r[2].map(Number),r[3],r[4]]));
+  return same?out:null;
+ }
+ function readShortCode(code){
+  let bytes;try{bytes=Uint8Array.from(atob(code.slice(1).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));}catch{return null}
+  let pos=0;const total=bytes.length*8;
+  const get=n=>{if(pos+n>total)throw new RangeError('short code ends early');let v=0;for(let i=0;i<n;i++,pos++)v=v*2+((bytes[pos>>3]>>(7-(pos&7)))&1);return v;};
+  try{
+   const d=SHORT_DUTIES[get(4)],j=SHORT_JOBS[get(5)];if(!d||!j||!DUTIES[d]||!profiles[j])return null;
+   const goal=get(2),index=goal>=2?get(5):0;
+   let g='author',r='';
+   if(goal===1)g='sync';
+   else if(goal===2)g='preset:'+index;
+   else if(goal===3){if(index===31)r=d+'-generic-v1';else{const p=presetsFor(d)[j]?.[index];if(!p)return null;r=p.key;}}
+   const c=get(1)?((get(7)+175)/100).toFixed(2):'';
+   let n='';
+   if(get(1)){const len=get(8),nb=new Uint8Array(len);for(let i=0;i<len;i++)nb[i]=get(8);n=new TextDecoder('utf-8',{fatal:true}).decode(nb).trim().slice(0,48);}
+   if(!n)n=shortDefaultName(d,j);
+   const count=get(4),full=get(1),present=[];for(let i=0;i<count;i++)present.push(full?1:get(1));
+   const wide=get(1),choices=get(1),top=get(4),allTop=get(1),second=allTop?0:get(4),relics=get(1),p=[];let prevId=0;
+   for(let i=0;i<count;i++){
+    if(!present[i])continue;
+    const cls=get(2);let id;
+    if(cls<3){const neg=get(1),size=get([6,10,13][cls]);id=prevId+(neg?-size:size);}else id=get(wide?20:16);
+    if(id<0)return null;prevId=id;
+    const choice=choices?SHORT_CHOICES[get(2)]:'';if(choice===undefined)return null;
+    const k=get(1)?get(3)+1:0,m=[];
+    for(let x=0;x<k;x++){
+     const s=SHORT_STATS[get(3)];
+     if(s===undefined)return null;
+     if(!s){m.push(0);continue;}
+     const gr=allTop||get(1)?top:get(1)?second:get(4);
+     const sid=stoneByStat.get(s+':'+gr);if(!sid)return null;m.push(sid);
+    }
+    let q=null;
+    if(relics&&get(1)){
+     if(!get(1)){q=[];for(let x=0;x<3;x++){const k=SHORT_STATS[get(3)];if(!k)return null;q.push(k);}}
+     else{q={};for(const k of shortRelicAttrs(j))q[k]=get(1)?get(8):0;}
+    }
+    p.push([i,id,m,q,choice]);
+   }
+   return p.length?{v:1,d,j,n,g,r,c,p}:null;
+  }catch{return null}
  }
  // v1 :2214
  function verifiedTwGear(g){return !!g&&!g.simulated&&!g.unverifiedTw&&/[\u3400-\u9fff]/.test(g.n)}
@@ -1673,7 +1797,7 @@ function create(data){
   }
   return {record,plan:p,values};
  }
- return {VERSION,context,makePlayerReference,buildCode,readBuildCode,buildGoal,supportedDuty,supportedJob,duties:DUTIES,levelData,profiles,
+ return {VERSION,context,makePlayerReference,buildCode,readBuildCode,shortCode,shareHash,pasteCode,buildGoal,supportedDuty,supportedJob,duties:DUTIES,levelData,profiles,
   foodById,cruiserMeal,fmt,ratePct,routePct,routeSigned,pctSign,keptGear,gearKind,comparedGearStats,
   // Also used by bis-check.html directly.
   gearFor,presetsFor,tankJob,mainLabel,magicJob,healerJob,occultRaidBase,actualPieceFilter,isFruReward,stoneStats,roman,tomeCost,equalGearStats,blankPlan,
