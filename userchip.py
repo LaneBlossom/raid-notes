@@ -28,10 +28,11 @@ CSS = r'''<style>
 .rnu-raid-label{display:inline-block;margin-inline-start:6px;padding:1px 5px;border-radius:5px;border:1px solid #22a05e;font-size:.68rem;vertical-align:2px;font-weight:700}
 .rnu[data-raid-state=paused] .rnu-raid-label{border-color:#ef4762}
 .rnu-status-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-.rnu-status-actions button{min-height:36px;border:1px solid var(--line);border-radius:6px;background:var(--surface,var(--panel));color:var(--fg);font:inherit;cursor:pointer}
+.rnu-status-actions button{min-height:36px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--fg);font:inherit;cursor:pointer}
 .rnu-status-actions button[aria-pressed=true]{border-color:var(--accent,#0891b2);box-shadow:inset 0 -2px var(--accent,#0891b2);font-weight:800}
 .rnu-nm{overflow:hidden;text-overflow:ellipsis;font-weight:700}
-.rnu-p{position:absolute;right:0;top:calc(100% + 8px);width:min(92vw,330px);background:var(--panel,var(--surface,var(--bg,#fff)));border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.25);padding:12px;display:none;z-index:80}
+/* 選單疊在頁面上：主題的 --panel 是半透明的，底下先墊一層不透明的頁面底色 --bg，後面的大字不會透出來，顏色和原本一樣（2026-12-20 launch5） */
+.rnu-p{position:absolute;right:0;top:calc(100% + 8px);width:min(92vw,330px);background:linear-gradient(var(--panel,var(--surface,var(--bg,#fff))),var(--panel,var(--surface,var(--bg,#fff)))),var(--bg,#fff);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.25);padding:12px;display:none;z-index:80}
 .rnu.open .rnu-p{display:block}
 .rnu-h{display:flex;gap:10px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .rnu-h .rnu-av{width:40px;height:40px;font-size:.85rem}
@@ -40,7 +41,7 @@ CSS = r'''<style>
 /* :not(#_) 只為了蓋過 me.html 卡片裡按鈕的共用樣式。沒登入時的兩種登入方式：上下排、同樣大小（兩者地位相同）。Google 那顆照 Google 品牌規範：官方 G 標誌，淺色白底灰框、深色 #131314 底 */
 .rnu-ways{display:grid;gap:8px;margin-top:4px}
 .rnu-way{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:10px;min-height:40px;padding:0 12px;border-radius:4px;font:500 14px/20px Roboto,"Noto Sans TC",system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
-.rnu-way.sync{border:1px solid var(--line);background:var(--surface,var(--panel,#fff));color:var(--fg)}.rnu-way.sync:hover{border-color:var(--accent,#3b6fd8)}
+.rnu-way.sync{border:1px solid var(--line);background:transparent;color:var(--fg)}.rnu-way.sync:hover{border-color:var(--accent,#3b6fd8)}
 html body .rn-gbtn:not(#_){box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:40px;padding:0 12px;border:1px solid #747775;border-radius:4px;background:#fff;color:#1f1f1f;font:500 14px/20px Roboto,"Noto Sans TC",system-ui,sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap}
 html body #googleLoginBox .rn-gbtn:not(#_){min-height:44px}html body .rn-gbtn:not(#_):hover{background:#f7f8f8;border-color:#747775}html body .rn-gbtn:not(#_):focus-visible{outline:2px solid #0b57d0;outline-offset:2px}
 html body .rn-gbtn:not(#_):disabled,html body .rn-gbtn:not(#_)[aria-busy=true]{opacity:.6;cursor:progress}
@@ -49,10 +50,10 @@ html[data-theme="dark"] body .rn-gbtn:not(#_){background:#131314;color:#e3e3e3;b
 @media (prefers-color-scheme:dark){html:not([data-theme]) body .rn-gbtn:not(#_){background:#131314;color:#e3e3e3;border-color:#8e918f}}
 .rnu-gnote{font-size:.75rem;color:var(--muted);margin:6px 0 0}.rnu-gnote b{font-weight:600;color:var(--fg);word-break:break-all}
 .rnu-gmsg{font-size:.78rem;margin:4px 0 0;color:var(--warn,#b42318)}.rnu-gmsg:empty{display:none}
-.rnu-alt{font-size:.78rem;color:var(--muted);margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line)}.rnu-alt a{color:var(--fg);font-weight:700}
+.rnu-alt{font-size:.78rem;color:var(--muted);margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line)}.rnu-alt a{color:var(--fg);font-weight:700;display:inline-block;padding:14px 4px;margin:-14px -4px}
 .rnu-glink{display:inline-flex!important;align-items:center;gap:5px}.rnu-glink svg{width:14px!important;height:14px!important}.rnu-glink[hidden]{display:none!important}
 /* rn-feedback.js 把「問題回報與建議」接在選單最底下：當成次要文字連結，不跟上面的按鈕搶 */
-.rnu-p>.rn-fb-launch{display:inline-flex;align-items:center;min-height:32px;margin-top:6px;padding:0;border:0;border-radius:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px;font-size:.8rem}
+.rnu-p>.rn-fb-launch{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;padding:0;border:0;border-radius:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px;font-size:.8rem}
 .rnu-p>.rn-fb-launch:hover{color:var(--fg)}
 .rnu-go{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;text-decoration:none;font-size:.78rem;font-weight:700;color:#fff;background:var(--accent,#3b6fd8);border-radius:999px;padding:6px 11px}.rnu-go:hover{filter:brightness(1.1)}
 .rnu-save{display:flex;gap:6px;justify-content:flex-end;margin:6px 0}.rnu-save[hidden],.rnu-saved[hidden]{display:none}.rnu-save button{all:unset;cursor:pointer;font-size:.8rem;padding:5px 12px;border-radius:999px;border:1px solid var(--line)}.rnu-save button[data-act=save]{background:var(--accent,#3b6fd8);color:#fff;border-color:transparent;font-weight:700}.rnu-saved{margin:4px 0;font-size:.78rem;color:#16a34a;text-align:right}
@@ -68,7 +69,7 @@ html[data-theme="dark"] body .rn-gbtn:not(#_){background:#131314;color:#e3e3e3;b
 .rnu-l a,.rnu-a{font-size:.75rem;text-decoration:none;color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
 .rnu-l a:hover,.rnu-a:hover{background:var(--accent,#3b6fd8);color:#fff;border-color:transparent}
 .rnu-fl{display:grid;grid-template-columns:4.2em 1fr;align-items:center;gap:8px;font-size:.8rem;color:var(--muted);margin:5px 0}
-.rnu-fl input,.rnu-fl select{font:inherit;font-size:.85rem;color:var(--fg);background:var(--surface,var(--panel,#fff));border:1px solid var(--line);border-radius:8px;padding:5px 8px;min-width:0}
+.rnu-fl input,.rnu-fl select{font:inherit;font-size:.85rem;color:var(--fg);background:var(--bg,#fff);border:1px solid var(--line);border-radius:8px;padding:5px 8px;min-width:0}
 .rnu-more{display:block;text-align:right;font-size:.75rem;color:var(--accent,#3b6fd8);text-decoration:none;margin:2px 0 4px}
 .rnu-code{display:flex;align-items:center;gap:6px}
 .rnu-code code{flex:1;font-family:ui-monospace,monospace;font-size:1rem;letter-spacing:.12em;background:color-mix(in srgb,var(--fg) 6%,transparent);border-radius:8px;padding:5px 9px}
