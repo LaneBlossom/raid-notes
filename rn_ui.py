@@ -215,7 +215,7 @@ def apply_ui(html, name):
         html=re.sub(r'<h1\b[^>]*>',lambda m:add_class(m,'rn-ui-title'),html,count=1)
     # First real fixed-team heading in bis.html is inside a different route; use both scoped roles.
     if name=='bis.html':
-        html=html.replace('<h1>BiS 配裝</h1>','<h1 class="rn-ui-title">BiS 配裝</h1>',1)
+        html=html.replace('<h1>本團配裝</h1>','<h1 class="rn-ui-title">本團配裝</h1>',1)
     # On very narrow menus use the existing monogram, retaining the accessible home name.
     html=re.sub(r'(<a[^>]*class="(?:gn-logo|logo)"[^>]*>[^<]*<i[^>]*></i>)RAID NOTES(</a>)',r'\1<span class="rn-ui-brand-wordmark">RAID NOTES</span>\2',html)
     # Real section roles only; exclude table headings, notes, and result-card titles.
