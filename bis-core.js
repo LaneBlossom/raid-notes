@@ -207,6 +207,21 @@ function create(data){
  // A relic allocation the short form can carry: null, three stats in order, or points 0-255 over the job's relic stats.
  const shortRelicAttrs=j=>tankJob(j)?['c','t','s','n','h']:['c','t','h','s'];
  const shortRelicOk=(q,j)=>q===null||(Array.isArray(q)?q.length===3&&q.every(k=>SHORT_STATS.indexOf(k)>0):!!q&&typeof q==='object'&&Object.keys(q).join()===shortRelicAttrs(j).join()&&Object.values(q).every(v=>Number.isInteger(v)&&v>=0&&v<256));
+ // ---- Set names (站主 2026-12-19): at most NAME_MAX characters and no web address, so a shared set's name cannot carry an
+ // advert or a phishing link. One rule for typing, pasting and importing (refused there: NAME_URL_MSG) and for showing
+ // names already kept (the address is hidden, the name is not deleted). The worker (api/bis-builds.js) keeps the same rule.
+ // Checked on the NFKC form, so full-width letters and dots count too.
+ const NAME_MAX=48,NAME_URL_MSG='名稱不能包含網址',NAME_URL_HIDDEN='（網址已隱藏）';
+ const NAME_TLD='com|net|org|edu|gov|io|co|tw|cn|hk|jp|kr|us|uk|me|cc|gg|ly|tv|to|so|sh|ee|in|ru|info|biz|xyz|top|vip|club|site|online|shop|app|dev|link|icu|live|store|pro|fun|win|bet|asia|tk|ml|ga|cf|gq';
+ const NAME_URL=new RegExp('(?:https?:\\/\\/|www\\s*[.。])\\S*|[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\s*[.。]\\s*[a-z0-9-]+)*\\s*[.。]\\s*(?:'+NAME_TLD+')(?![a-z])\\S*|\\b\\d{1,3}(?:\\.\\d{1,3}){3}\\b\\S*','gi');
+ const nameForm=n=>String(n??'').normalize('NFKC');
+ const nameHasUrl=n=>{NAME_URL.lastIndex=0;return NAME_URL.test(nameForm(n))};
+ // A name as it may be shown: control characters out, the address hidden, NAME_MAX characters.
+ function cleanName(n,fallback='配裝'){
+  let t=String(n??'').replace(/[\u0000-\u001f\u007f]/g,'').trim();
+  if(nameHasUrl(t))t=nameForm(t).replace(NAME_URL,NAME_URL_HIDDEN).replace(/（網址已隱藏）(?:\s*（網址已隱藏）)+/g,NAME_URL_HIDDEN).trim();
+  return [...t].slice(0,NAME_MAX).join('')||fallback;
+ }
  const shortDefaultName=(d,j)=>DUTIES[d][0]+'・'+profiles[j].name+'（分享）';
  // The hash of a share address: b=<short code>, or rn-bis=<format-1 code> for a set without a short form.
  function shareHash(b,{name=false}={}){const s=shortCode(b,{name});return s?'b='+s:'rn-bis='+buildCode(b)}
@@ -1905,7 +1920,7 @@ function create(data){
   }
   return {record,plan:p,values};
  }
- return {VERSION,context,makePlayerReference,buildCode,readBuildCode,shortCode,TC_PATCH,TC_PATCHES,buildPatch,tcPatchURL,meldSupply,meldSupplyList,shareHash,pasteCode,buildGoal,supportedDuty,supportedJob,duties:DUTIES,levelData,profiles,
+ return {VERSION,NAME_MAX,NAME_URL_MSG,nameHasUrl,cleanName,context,makePlayerReference,buildCode,readBuildCode,shortCode,TC_PATCH,TC_PATCHES,buildPatch,tcPatchURL,meldSupply,meldSupplyList,shareHash,pasteCode,buildGoal,supportedDuty,supportedJob,duties:DUTIES,levelData,profiles,
   foodById,cruiserMeal,fmt,ratePct,routePct,routeSigned,pctSign,keptGear,gearKind,comparedGearStats,
   // Also used by bis-check.html directly.
   gearFor,presetsFor,tankJob,mainLabel,magicJob,healerJob,occultRaidBase,actualPieceFilter,tcAllowed,tcInfo:TC,isFruReward,stoneStats,roman,tomeCost,equalGearStats,blankPlan,

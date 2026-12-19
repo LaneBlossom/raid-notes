@@ -31,8 +31,13 @@ function create({core,model,storage=root.localStorage,now=()=>Date.now(),newId}=
  // ---- the list
  function list(){
   const x=read(KEY.saved,[]);
-  return Array.isArray(x)?x.filter(e=>e&&typeof e.id==='string'&&e.build?.v===1&&typeof e.build.n==='string'):[];
+  return Array.isArray(x)?x.filter(e=>e&&typeof e.id==='string'&&e.build?.v===1&&typeof e.build.n==='string').map(shown):[];
  }
+ // Names: a name with a web address is refused when typed or imported (urlName); one kept from before is not changed,
+ // only shown with the address hidden (list() and entry() give that copy; raw() has what is stored).
+ const cleanName=core.cleanName||(n=>n),hasUrl=core.nameHasUrl||(()=>false);
+ const urlName=n=>hasUrl(n)?{error:(core.NAME_URL_MSG||'名稱不能包含網址')+'。'}:null;
+ const shown=e=>{const n=cleanName(e.build.n);return n===e.build.n?e:{...e,build:{...e.build,n}}};
  // Everything stored, also what list() leaves out (written back untouched).
  const raw=()=>{const x=read(KEY.saved,[]);return Array.isArray(x)?x:[]};
  const entry=i=>list().find(e=>e.id===i)||null;
@@ -50,6 +55,7 @@ function create({core,model,storage=root.localStorage,now=()=>Date.now(),newId}=
  // Add a set: {entry} | {dup: the entry with the same content} | {error}. force: add it even when it is a duplicate.
  function add(build,{src=null,name,force=false}={}){
   if(!build||build.v!==1)return {error:'這不是配裝碼。'};
+  const bad=urlName(name??build.n);if(bad)return bad;
   const rows=list();
   if(!force){const f=fingerprint(build),dup=rows.find(e=>e.build.d===build.d&&e.build.j===build.j&&fingerprint(e.build)===f);if(dup)return {dup}}
   if(rows.length>=MAX)return {error:'這台裝置的配裝已經有 '+MAX+' 套，先刪掉幾套再存。'};
@@ -60,11 +66,12 @@ function create({core,model,storage=root.localStorage,now=()=>Date.now(),newId}=
  // Save over an entry (its name stays unless given): {entry} | {error}.
  function update(i,build,{name}={}){
   const rows=raw(),k=rows.findIndex(e=>e?.id===i);if(k<0)return {error:'找不到這一套，可能剛在另一個分頁刪掉了。'};
+  if(name!=null){const bad=urlName(name);if(bad)return bad}
   const old=rows[k],n=name!=null?freeName(old.build.d,old.build.j,name,i):old.build.n;
   const e={...old,build:{...build,n},rev:(old.rev||1)+1,at:now()};
   if(old.src&&old.src.k!=='legacy')e.src={...old.src,edited:true};  // 「匯入後改過」
   rows[k]=e;
-  return store(rows)?{entry:e}:{error:'這個瀏覽器目前無法儲存配裝。'};
+  return store(rows)?{entry:shown(e)}:{error:'這個瀏覽器目前無法儲存配裝。'};
  }
  const rename=(i,name)=>{const e=entry(i);return e?update(i,e.build,{name}):{error:'找不到這一套。'}};
  // Delete at once; the token puts it back where it was (with its unsaved edits) for 復原.
@@ -191,7 +198,7 @@ function create({core,model,storage=root.localStorage,now=()=>Date.now(),newId}=
   if(take){
    const mm=OLD_MINE.exec(key),o={key,duty:mm[1],job:mm[2].toUpperCase(),text:storage.getItem(key)||''};
    const b=mineBuild(o);if(!b)return {error:'舊版那份讀不出裝備。'};
-   r=update(f.id,{...b.build,n:entry(f.id)?.build.n});if(r.error)return r;
+   r=update(f.id,b.build);  // the name stays as storedif(r.error)return r;
   }
   m.from[key]={...f,asked:true,sig:hash(storage.getItem(key)||'')};write(KEY.migrated,m);
   return r;

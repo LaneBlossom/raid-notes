@@ -562,6 +562,19 @@ try {
     assert.ok(sh.open, '第 5 批：抽屜的「截圖匯入」打開截圖辨識');
     assert.deepEqual(sh.list, ['shot'], '第 5 批：截圖讀出的存進我的配裝，來源「截圖匯入」');
     assert.ok(sh.linked, '第 5 批：放到那一邊的就是存進去的那套');
+    // 配裝名稱不能含網址：名稱框就地提示、抽屜改名就地提示、貼碼擋下；連結帶來的名稱只藏起網址
+    const nm = await evaluate(`(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),h=window.BisCompareHost,o={};
+      document.querySelector('[data-setmenu=L]').click();await w(150);document.querySelector('[data-setact=saveAs][data-sd=L]')?.click();await w(200);
+      let i=document.querySelector('[data-name-input=L]');i.value='加我 line.me/abc';i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await w(200);
+      i=document.querySelector('[data-name-input=L]');o.box=!!i;o.kept=i?.value;o.err=document.querySelector('.nm-err')?.textContent;o.invalid=i?.getAttribute('aria-invalid');o.focus=document.activeElement===i;
+      o.n0=JSON.parse(localStorage.getItem('rn.bischeck.builds.v1')||'[]').length;
+      i.value='乾淨的名字';i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await w(200);
+      o.n1=JSON.parse(localStorage.getItem('rn.bischeck.builds.v1')||'[]').length;return o})()`);
+    assert.deepEqual([nm.box, nm.kept, nm.err, nm.invalid, nm.focus], [true, '加我 line.me/abc', '名稱不能包含網址。', 'true', true], '名稱框：含網址就地提示、留著打的字：' + JSON.stringify(nm));
+    assert.equal(nm.n1, nm.n0 + 1, '改掉網址後就存得進去');
+    await go5(base + 'bis-compare.html?duty=cruiser&job=WHM#put=L&rn-bis=' + await evaluate(`window.BisCompareHost.core.buildCode({...window.BisCompareHost.model.toBuild(window.BisCompareHost.core.context({duty:'cruiser',job:'WHM'}),window.BisCompareHost.core.context({duty:'cruiser',job:'WHM',reference:{kind:'preset',index:0}}).referenceGearDraft({allowExample:false}).pieces,'x'),n:'代練找我 discord.gg/xyz'})`));
+    const hid = await evaluate(`({L:window.BisCompareHost.state().L?.name,page:document.body.innerText.includes('discord')})`);
+    assert.deepEqual(hid, { L: '代練找我 （網址已隱藏）', page: false }, '連結帶來的名稱：網址藏起來、配裝照樣帶入：' + JSON.stringify(hid));
   }
   assert.deepEqual(pageErrors, [], '頁面錯誤：' + pageErrors.join(' / '));
   console.log('bis-compare-ui: ok (第 5 批 第一次來／這格不換／舊網址／openGear／截圖匯入; 固定團 帶入／存回; 照差異升級; 第 3 批 我的配裝／暫存／命名框／離開提醒; 第 2 批 版本行／開荒／補魔晶石／備料; 375 and 1366: paste, 目標 GCD, picker, relic, food switch, clear/復原, copy-all in heads, 已改 N 件 against the set as it came in, 食物 on one line, pinned side actions, the slot sheet and a pinned area under half the window on phones, mirrored thin lines, diff and line contrast, no duplicate ids)');

@@ -82,11 +82,14 @@ function createModel(core,data){
    return [[i,g.simulated?0:g.id,(r.melds||[]).map(Number),g.relicConfig?.order||g.relicConfig?.stats||null,r.choice||'']];
   })};
  }
+ // A code whose set name has a web address is not taken in (站主 2026-12-19: no adverts or phishing in set names).
+ const URL_CODE_MSG='名稱不能包含網址：這段配裝碼的配裝名稱含有網址，所以沒有帶入。';
  // A pasted code: {build, pieces} when it fits this duty and job, {other:{d,j}} when it is for another one, {error} otherwise.
  function readCode(c,raw){
   const b=core.readBuildCode(raw);
   if(!b)return {error:/RN-Note|rn-note/i.test(String(raw))?'這是筆記碼，不是配裝碼。':'讀不出這段配裝碼，請確認整段都有貼上。'};
   if(b.v!==1||!core.supportedDuty(b.d)||!core.supportedJob(b.j))return {error:'這段配裝碼的格式比這一頁新，請重新整理後再試。'};
+  if(core.nameHasUrl?.(b.n))return {error:URL_CODE_MSG};
   if(b.d!==c.duty||b.j!==c.job)return {other:{d:b.d,j:b.j},build:b};
   const draft=c.hydrateBuild(b);
   return draft?{build:b,pieces:draft.pieces}:{error:'這段配裝碼裡有這一頁不認得的裝備或魔晶石。'};
@@ -1180,7 +1183,7 @@ function commitName(sd,value){
  const name=String(value||'').trim()||naming.value,c=ctx(),build=M.toBuild(c,s.pieces,name);
  if(!c.hydrateBuild(build)){status='這套有目前無法儲存的裝備或魔晶石。';draw();return}
  const r=B.add(build,{name,src:s.kind==='saved'?(B.entry(s.savedId)?.src||null):srcOf(s),force:true});
- if(r.error){status=r.error;draw();return}
+ if(r.error){if(core.nameHasUrl?.(name)){naming={...naming,value:String(value||''),err:r.error};refocus='[data-name-input="'+sd+'"]'}else status=r.error;draw();return}
  // The edit (if any) went into the new set; the old one stays as it was.
  if(s.kind==='saved'&&s.savedId)B.dropDraft(s.savedId);
  naming=null;
@@ -1215,8 +1218,8 @@ function saveAct(a,sd){
 function saveRow(sd){
  const s=S[sd];if(!s||!B)return '';
  const btn=(a,t,cls='')=>'<button type="button" class="btn sm'+(cls?' '+cls:'')+'" data-act="'+a+'" data-sd="'+sd+'">'+t+'</button>';
- if(naming?.sd===sd)return '<span class="saverow naming"><label for="nm'+sd+idSfx+'">名稱</label><input id="nm'+sd+idSfx+'" data-name-input="'+sd+'" value="'+esc(naming.value)+'" maxlength="44" autocomplete="off" enterkeyhint="done">'+
-  btn('nameGo','存','primary')+btn('nameNo','取消')+'<small class="muted">Enter 存、Esc 取消</small></span>';
+ if(naming?.sd===sd)return '<span class="saverow naming"><label for="nm'+sd+idSfx+'">名稱</label><input id="nm'+sd+idSfx+'" data-name-input="'+sd+'" value="'+esc(naming.value)+'" maxlength="44" autocomplete="off" enterkeyhint="done"'+(naming.err?' aria-invalid="true" aria-describedby="nmErr'+sd+idSfx+'"':'')+'>'+
+  btn('nameGo','存','primary')+btn('nameNo','取消')+(naming.err?'<small class="nm-err" id="nmErr'+sd+idSfx+'" role="alert">'+esc(naming.err)+'</small>':'<small class="muted">Enter 存、Esc 取消</small>')+'</span>';
  if(conflict?.sd===sd)return '<span class="saverow ask" role="alert">這套在別的分頁改過了。'+btn('overwrite','仍要蓋過')+btn('saveAsk','另存一套')+'</span>';
  const e=s.kind==='saved'&&s.savedId?B.entry(s.savedId):null;
  let out='';
@@ -1265,7 +1268,7 @@ function unclear(sd){
 // 剛剛看的分享配裝: put that set on this side (switching duty / job first when it is for another one).
 function useSeen(sd){
  const x=seenSet();if(!x)return;
- const b=x.build;if(b.d!==duty||b.j!==job)switchContext(b.d,b.j);
+ const b={...x.build};hideUrlName(b);if(b.d!==duty||b.j!==job)switchContext(b.d,b.j);
  const d=ctx().hydrateBuild(b);if(!d){status='這套裡有這一頁不認得的裝備或魔晶石，沒有帶入。';draw();return}
  store.set('seen',{...x,used:true});
  startSide(sd,{name:b.n,kind:'code',src:'從分享的配裝帶入',edited:0,pieces:d.pieces},'已把「'+b.n+'」放到'+SIDE_NAME[sd]+'邊');
@@ -1506,6 +1509,9 @@ $('teamBar')?.addEventListener('click',e=>{if(e.target.closest('[data-act=teamSa
 // ---- old links (bis-check.html now forwards here with its query and hash as they were): a set code in the hash without
 // #put=. From the team page: ownLoot + lootTrial = 試穿比較 (left: the member's synced set, right: the same with the tried
 // pieces), progStart = 試用開荒配裝 (right: that 開荒 set as the target). Any other: the member's own set, on the left.
+// A set brought by a link whose name has a web address: it still opens (the address is hidden, not the set).
+const HID_NOTE='這套的名稱含有網址，已經隱藏。';
+const hideUrlName=b=>{if(!core.nameHasUrl?.(b.n))return false;b.n=core.cleanName(b.n);return true};
 let LEGACY='';  // 'own' | 'trial' | 'prog': what the old link put on the page (no first look; no team target over a trial)
 function legacyStart(){
  const h=root.location?.hash||'';if(!/^#(?:rn-bis|b)=[A-Za-z0-9_-]+$/.test(h))return;
@@ -1514,6 +1520,7 @@ function legacyStart(){
  if(!b||b.v!==1||!core.supportedDuty(b.d)||!core.supportedJob(b.j)){status='連結裡的配裝碼讀不出來，配裝比較沒有變動。';return}
  if(b.d!==duty||b.j!==job){duty=b.d;job=b.j;({pick:mealPick,on:foodOn}=readMeal(duty,job));C=null;restore();}
  const c=ctx(),d=c.hydrateBuild(b);if(!d){status='連結裡的配裝有這一頁不認得的裝備或魔晶石，配裝比較沒有變動。';return}
+ const hid=hideUrlName(b);
  if(askQ.has('progStart')){
   LEGACY='prog';S.R={name:b.n,kind:'code',src:'固定團的開荒配裝',edited:0,pieces:d.pieces};
   if(!S.L){const id=B?.last(duty,job);if(id)useSaved('L',id)}
@@ -1531,6 +1538,7 @@ function legacyStart(){
   }
   if(!S.R){const r=presetSide(0);if(r)S.R=r}
  }
+ if(hid)status=(status?status+' ':'')+HID_NOTE;
  hist=[];persist();
 }
 // ?openGear=1 (old 配裝健檢 links, 功能導覽): open bringing in the gear on the left, as 配裝健檢 opened its gear step. The
@@ -1544,9 +1552,10 @@ function receive(){
  if(!b||b.v!==1||!core.supportedDuty(b.d)||!core.supportedJob(b.j)){status='帶過來的配裝碼讀不出來，配裝比較沒有變動。';return}
  if(b.d!==duty||b.j!==job){duty=b.d;job=b.j;({pick:mealPick,on:foodOn}=readMeal(duty,job));C=null;restore();}
  const d=ctx().hydrateBuild(b);if(!d){status='帶過來的配裝裡有這一頁不認得的裝備或魔晶石，配裝比較沒有變動。';return}
- const sd=m[1];remember('已把「'+b.n+'」帶入'+SIDE_NAME[sd]+'邊');
+ const hid=hideUrlName(b),sd=m[1];remember('已把「'+b.n+'」帶入'+SIDE_NAME[sd]+'邊');
  S[sd]={name:b.n,kind:'code',src:'從分享的配裝帶入',edited:0,pieces:d.pieces};side=sd==='L'?0:1;
  if(m[3]){const r=presetSide(0);if(r){S[other(sd)]=r;status='左邊是這套（'+core.buildPatch(b)+' 時存的），右邊是 '+core.TC_PATCH+' 的 BiS 推薦配裝'}}
+ if(hid)status=(status&&status!=='已把「'+b.n+'」帶入'+SIDE_NAME[sd]+'邊'?status+' ':'')+HID_NOTE;
  persist();
  const seen=store.get('seen');if(seen?.build&&core.buildCode(seen.build)===core.buildCode(b))store.set('seen',{...seen,used:true});
 }
@@ -1601,7 +1610,7 @@ root.BisCompareHost={version:1,mount:$('photoMount'),core,model:M,
 };
 // ---- 我的配裝 drawer (rn-shelf.js): every set kept in this browser, its unsaved edits first.
 // Opened from a side (換來源 ▸ 我的配裝): a set goes on that side. From the tab: on the empty side, or it asks in the row.
-const SH={all:false,q:'',more:null,ren:null,ask:null,imp:false,impMsg:'',dup:null,flash:null};
+const SH={all:false,q:'',more:null,ren:null,renErr:'',renVal:'',ask:null,imp:false,impMsg:'',dup:null,flash:null};
 const shortDate=t=>{const d=new Date(t||0);return d.getMonth()+1+'/'+d.getDate()};
 const jobName=j=>core.profiles[j]?.name||j,dutyName=d=>core.duties[d]?.[0]||d;
 function shelfRows(){
@@ -1617,7 +1626,7 @@ function shelfRow(e){
  const id=esc(e.id),b=e.build,sides=onSide(e.id),tv=core.buildPatch(b),dr=B.draft(e.id),lab=B.srcLabel(e);
  const meta=[lab,b.p.length+' 件',SH.all||b.d!==duty?dutyName(b.d)+(SH.all?'・'+jobName(b.j):''):'',b.c?'目標 GCD '+esc(b.c):'',
   e.at?shortDate(e.at)+' 存':'',tv!==core.TC_PATCH?tv+' 時存的':'',dr?'● 有未儲存的改動':''].filter(Boolean).join('・');
- const main=SH.ren===e.id?'<span class="bs-ren"><label class="sr" for="bsRen">新名稱</label><input id="bsRen" data-bren="'+id+'" value="'+esc(b.n)+'" maxlength="44" autocomplete="off" enterkeyhint="done"><small>Enter 存、Esc 取消</small></span>':
+ const main=SH.ren===e.id?'<span class="bs-ren"><label class="sr" for="bsRen">新名稱</label><input id="bsRen" data-bren="'+id+'" value="'+esc(SH.renErr?SH.renVal:b.n)+'" maxlength="44" autocomplete="off" enterkeyhint="done"'+(SH.renErr?' aria-invalid="true" aria-describedby="bsRenErr"':'')+'>'+(SH.renErr?'<small class="nm-err" id="bsRenErr" role="alert">'+esc(SH.renErr)+'</small>':'<small>Enter 存、Esc 取消</small>')+'</span>':
   '<button type="button" class="bs-main" data-bput="'+id+'"><b>'+esc(b.n)+(sides.length?'<span class="bs-on">'+sides.map(sd=>SIDE_NAME[sd]+'邊').join('、')+'正在看</span>':'')+'</b><small>'+esc(meta)+'</small></button>';
  const more='<button type="button" class="bs-more" data-bmore="'+id+'" aria-haspopup="menu" aria-expanded="'+(SH.more===e.id)+'" aria-label="'+esc(b.n)+' 的更多動作"><span aria-hidden="true">⋯</span></button>';
  let under='';
@@ -1672,6 +1681,7 @@ function shelfImport(force){
  if(!b){SH.impMsg=/RN-Note|rn-note/i.test(raw)?'這是筆記碼，不是配裝碼。':'讀不出這段配裝碼，請確認整段都有貼上。';return shelfDraw('#bsImp')}
  if(b.v!==1||!core.supportedDuty(b.d)||!core.supportedJob(b.j)){SH.impMsg='這段配裝碼的格式比這一頁新，請重新整理後再試。';return shelfDraw('#bsImp')}
  if(!core.context({duty:b.d,job:b.j}).hydrateBuild(b)){SH.impMsg='這套裡有這一頁不認得的裝備或魔晶石。';return shelfDraw('#bsImp')}
+ if(core.nameHasUrl?.(b.n)){SH.impMsg='名稱不能包含網址：這段配裝碼的配裝名稱含有網址，所以沒有存進「我的配裝」。';return shelfDraw('#bsImp')}
  const r=B.add(b,{src:{k:'share'},force:!!force});
  if(r.dup){SH.dup={id:r.dup.id,name:r.dup.build.n};SH.impMsg='';return shelfDraw('[data-bput="'+r.dup.id+'"]')}
  if(r.error){SH.impMsg=r.error;return shelfDraw('#bsImp')}
@@ -1728,8 +1738,8 @@ function shelfClick(e){
 function shelfKey(e){
  const t=e.target;
  if(t.matches?.('[data-bren]')){
-  if(e.key==='Enter'){e.preventDefault();const r=B.rename(t.dataset.bren,t.value);SH.ren=null;if(r.error)shelf.toast(r.error);relink();draw();shelfDraw('[data-bput="'+t.dataset.bren+'"]')}
-  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();const id=t.dataset.bren;SH.ren=null;shelfDraw('[data-bput="'+id+'"]')}
+  if(e.key==='Enter'){e.preventDefault();const r=B.rename(t.dataset.bren,t.value);if(r.error&&core.nameHasUrl?.(t.value)){SH.renErr=r.error;SH.renVal=t.value;return shelfDraw('#bsRen')}SH.ren=null;SH.renErr='';if(r.error)shelf.toast(r.error);relink();draw();shelfDraw('[data-bput="'+t.dataset.bren+'"]')}
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();const id=t.dataset.bren;SH.ren=null;SH.renErr='';shelfDraw('[data-bput="'+id+'"]')}
   return}
  if(e.key==='Escape'&&(SH.more||SH.ask)){e.preventDefault();e.stopPropagation();const f=SH.more?'[data-bmore="'+SH.more+'"]':'[data-bput="'+SH.ask+'"]';SH.more=null;SH.ask=null;shelfDraw(f)}
 }
@@ -1742,7 +1752,7 @@ function makeShelf(){
  shelf.el.addEventListener('keydown',shelfKey,true);
  shelf.el.addEventListener('input',e=>{if(e.target.id==='bsQ'){SH.q=e.target.value;const at=e.target.selectionStart;shelf.redraw();const q=shelf.el.querySelector('#bsQ');q?.focus();q?.setSelectionRange(at,at)}});
  // Blur on the rename box keeps the name typed (as Enter does): the name box never loses what was typed.
- shelf.el.addEventListener('focusout',e=>{const t=e.target;if(t.matches?.('[data-bren]')&&SH.ren===t.dataset.bren&&shelf.el.contains(e.relatedTarget)&&!e.relatedTarget.matches('.rn-shelf-close')){const r=B.rename(t.dataset.bren,t.value);SH.ren=null;if(!r.error){relink();draw()}setTimeout(()=>shelf.redraw(),0)}});
+ shelf.el.addEventListener('focusout',e=>{const t=e.target;if(t.matches?.('[data-bren]')&&SH.ren===t.dataset.bren&&shelf.el.contains(e.relatedTarget)&&!e.relatedTarget.matches('.rn-shelf-close')){const r=B.rename(t.dataset.bren,t.value);SH.ren=null;SH.renErr='';if(!r.error){relink();draw()}else shelf.toast(r.error+'名稱沒有改。');setTimeout(()=>shelf.redraw(),0)}});
  root.RNShelf.guardLinks({
   pending:()=>Object.entries(B.drafts()).flatMap(([k,d])=>{const e=!d.warned&&d.base&&B.entry(d.base);return e?[{key:k,name:e.build.n,n:d.changed?.length||1,saveable:!B.stale(k)}]:[]}),
   save:k=>{const r=B.saveDraft(k);return !!r.entry},
