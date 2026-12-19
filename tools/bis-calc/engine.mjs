@@ -10,7 +10,7 @@
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
-export const ENGINE_VERSION='1';
+export const ENGINE_VERSION='2';
 export const KEYS=['d','w','c','t','h','n','s','p'];
 const SPEED=KEYS.indexOf('s');
 
@@ -41,10 +41,41 @@ export const VERSIONS={
 // hardest, so the balanced version never leans on a piece whose source is still to be checked.
 export const UNKNOWN_ROUTE_LEVEL=5;
 
+// Pieces a set may use. Relic weapons whose substats the player assigns (custom) come in through relicChoices.
+// Under a sync cap, gear up to UNDER_CAP item levels below it still counts: it keeps its materia, which can beat the
+// synced stats of better gear (TEA i475: some built-in sets wear i450 / i460 pieces).
+export const UNDER_CAP=30;
 export function candidates(core,ctx,duty,{clearReward}){
  const cap=core.duties[duty][2]??core.tcInfo.maxItemLevel;
- const low=Math.min(cap,core.tcInfo.maxItemLevel)-10;
- return ctx.catalog.filter(g=>core.verifiedTwGear(g)&&!g.custom&&!g.simulated&&g.il>=low&&(clearReward||!ctx.requiresThisClear(g,duty)));
+ const low=Math.min(cap,core.tcInfo.maxItemLevel)-(core.duties[duty][2]?UNDER_CAP:10);
+ return ctx.catalog.filter(g=>core.verifiedTwGear(g)&&(!g.custom||ctx.relicRules(g))&&!g.simulated&&g.il>=low&&(clearReward||!ctx.requiresThisClear(g,duty)));
+}
+
+// The substat assignments of a relic weapon, as bis-core relicConfig inputs. Manderville ('order'): two stats get the
+// large value and one the small. Bozja ('points'): every stat up to max, total points shared. For every skill speed
+// in steps of RELIC_SPEED_STEP (so a GCD tier can be hit), the rest goes to two or more stats either filled one after
+// another or split evenly: under a sync cap every stat is cut to the same cap, so spreading beats filling.
+export const RELIC_SPEED_STEP=3;
+export function relicChoices(ctx,g){
+ const r=ctx.relicRules(g),keys=ctx.relicAttrs();if(!r)return [];
+ const out=[];
+ if(r.mode==='order'){
+  for(const a of keys)for(const b of keys)for(const c of keys)if(a<b&&c!==a&&c!==b)out.push([a,b,c]);
+  return out;
+ }
+ const other=keys.filter(k=>k!=='s'),speeds=new Set([0]);
+ for(let s=RELIC_SPEED_STEP;s<=r.max;s+=RELIC_SPEED_STEP)speeds.add(s);
+ speeds.add(Math.min(r.max,r.total-2*r.max));speeds.add(r.max);
+ const orders=[];
+ const perm=(rest,acc)=>{if(acc.length>=2)orders.push(acc);for(const k of rest)perm(rest.filter(x=>x!==k),[...acc,k])};
+ perm(other,[]);
+ for(const s of speeds)for(const order of orders){
+  const fill={},even={};let left=r.total-s,eleft=r.total-s;
+  for(const k of order){const v=Math.min(r.max,left);if(v>0)fill[k]=v;left-=v}
+  order.forEach((k,i)=>{const v=Math.min(r.max,Math.ceil(eleft/(order.length-i)));if(v>0)even[k]=v;eleft-=v});
+  for(const q of [fill,even])out.push(s?{s,...q}:{...q});
+ }
+ return out;
 }
 
 export const routeCost=(ctx,g)=>ctx.routeLevelOf(g)??UNKNOWN_ROUTE_LEVEL;
@@ -83,6 +114,16 @@ function heapReplace(h,x){h[0]=x;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(
 // Every materia mix of one item, as {vec, cost, picks}.
 // An item above the duty's sync cap loses its materia, so it has one option.
 function itemOptions(ctx,data,g,cap=null){
+ if(g.custom){
+  const out=new Map(),c=routeCost(ctx,g);
+  for(const q of relicChoices(ctx,g)){
+   const cfg=ctx.relicConfig(g,q);if(!cfg)continue;
+   const v=ctx.assess(ctx.withRelic(g,cfg),[]).synced;if(!v)continue;
+   const vec=KEYS.map(k=>v[k]||0),key=vec.join();
+   if(!out.has(key))out.set(key,{vec,cost:c,picks:[{id:g.id,melds:[],relic:q}]});
+  }
+  return [...out.values()];
+ }
  const a=data.meldData[g.id],n=cap!==null&&g.il>cap?0:a?(a[1]?5:a[0]):0,out=new Map(),c=routeCost(ctx,g);
  const rec=(i,melds)=>{
   if(i===n){
@@ -216,5 +257,5 @@ export function balanced({graduation,runs,maxLoss=VERSIONS.balanced.maxLoss}){
 
 // One set as a site build record (bis-core hydrateBuild / buildCode read it); tv = the TC patch it was made under.
 export function toBuild({ctx,duty,job,tv,name,row}){
- return {v:1,tv,d:duty,j:job,n:name,g:'author',c:row.gcd,p:row.pieces.map(p=>[ctx.slots.indexOf(p.slot),p.id,p.melds,null,''])};
+ return {v:1,tv,d:duty,j:job,n:name,g:'author',c:row.gcd,p:row.pieces.map(p=>[ctx.slots.indexOf(p.slot),p.id,p.melds,p.relic??null,''])};
 }
