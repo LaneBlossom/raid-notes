@@ -2,8 +2,8 @@
 
 > **草稿，還沒上線**：只在本機整合，**沒有 push**。要等 launch4 上線之後才能上。
 > 整合分支 `work/integration-launch5-20261220`，從 launch4 的發布來源 **a631397**（`work/launch4-release-20261220`）開出。
-> **程式 HEAD：7d21dce**。之後的 commit 只改這份計畫；push 時以分支最新的 commit 為準。
-> **只有網站**：沒有 D1 遷移，Worker 不用部署。`api/` 只改了一個測試（past-recommendations 多傳 POOL_DURATIONS）。
+> **程式 HEAD：b9588b8**（2026-12-20 第二輪加入 dd94903＋e386db4、33a51cf；userchip-polish 等 ui-ux 做完再併）。之後的 commit 只改這份計畫；push 時以分支最新的 commit 為準。
+> **只有網站**：沒有 D1 遷移，Worker 不用部署。`api/` 改了測試；`api/worker.js` 有一行（33a51cf，Discord 看板的「極」名稱），**要等 Worker 部署才生效，排進 launch6**，這次不部署 Worker。
 > **回退點：launch4 上線後的 main**（launch4 上線時填 commit）。launch4 還沒上之前不能上 launch5，因為 launch5 包含 launch4 全部內容。
 > **第 4 批（帳號同步配裝、短連結；bis-ocr 8fbde0b＋arch a3c6887）不在這次**：要套正式 D1 migration 020，隱私文字也要站主先看，另排 launch6。
 
@@ -18,8 +18,10 @@
 | 3 | `work/first-visit-fix-notes-20261220`（2a64a97） | **筆記說出「已存進我的筆記」**：筆記工具列顯示「✓ 已自動儲存」；剛按「套用版主的版本」那一次，版本卡多一行「✓ 已存進我的筆記（只存在這台瀏覽器）・打開我的筆記」 |
 | 4 | `work/first-visit-fix-groups-20261220`（c720c77） | **固定團、揪團示範**：全團時間文字放在上面、時間條變成格子底部細條；手機（720px 以下）一次看一天，上面七個日期鈕（今天預設、標幾人有空），不用左右捲；揪團建議把同陣容的連續時段合成一場（最長 120 分鐘）；我的出團示範的「開打中」從目前的半點開始 |
 | — | 162a883（固定團週提醒測試的日期） | a631397 已包含，跳過 |
+| 5 | `work/bis-v2-c234-20261220`（e386db4，含 dd94903） | **C-2 推薦配裝原表說明**：目標是內建推薦配裝時，「換這件 → 推薦」先說「這件是推薦配裝原表的選擇。下面是本站只算單擊傷害…差距小的照原表穿就好」，不再像是推薦配裝不夠好。**dd94903（fill5 之後的三個小修，launch4 沒有）一起併**：①我的配裝「貼碼匯入」被拒後保留貼上的內容（原本清空要重貼）；②後端的網域清單和前端一致的測試（第 4 批後端不在這次，測試會自動略過）；③check.py 在 cp950 主控台印不出的字不再中斷。都小、①是使用者看得到的修正，所以併 |
+| 6 | `work/first-visit-fix-groups-20261220`（33a51cf） | **「極」和副本名連著寫**：揪團、首頁兩則說明、BiS 取得說明、備份頁清單不再寫「極 永恆黑暗」；我的這週示範不再顯示 zelenia 這種代號。`bis-v1-golden.json` 重新凍結的只有兩行取得說明文字。新測試 raid-name-space 防空格回來。Discord 看板名稱在 `api/worker.js`，launch6 部署 Worker 才變 |
 
-合併順序：a631397 ← 35f54bc（fc898bf）← ae9fb87（adaa3b0，解衝突）← 2a64a97（d34a1a1）← c720c77（7d21dce）。
+合併順序：a631397 ← 35f54bc（fc898bf）← ae9fb87（adaa3b0，解衝突）← 2a64a97（d34a1a1）← c720c77（7d21dce）← e386db4（dbcf399）← 33a51cf（b9588b8）。
 
 ### 衝突怎麼處理
 
@@ -27,6 +29,7 @@
   - BiS 入口：留 launch4 的 `bis-compare.html`「BiS 配裝」。ae9fb87 這行是從 6bfe7e1 帶來的舊值（`bis-check.html`「配裝健檢」），不是它要改的地方；launch4 已把 bis-check.html 改成轉址頁。
   - 範例連結文字：用 ae9fb87 的「看 M8S 範例筆記」（它的用詞統一，check.py 的用詞檢查也要求這個叫法）。
   - 歡迎卡說明句：用 ae9fb87 的 `<!--rn-copy:account_when-->`（共用說明句）。
+- **e386db4、33a51cf 沒有文字衝突。** 33a51cf 的 `bis-v1-golden.json` 是在 6bfe7e1 的 bis-core 上凍結的，合進來後用 launch4（bis-ocr）的 bis-core 重跑 `bis-core-parity`：40342 項全過，所以不用重新凍結；bis-core.js 兩邊合併後只差那兩行取得說明文字。
 - **`tools/check.py` 的 NEEDS_BROWSER**（2a64a97 × c720c77）：兩邊各加一個瀏覽器測試（notes-saved-state、groups-demo-ui），兩行都留。
 
 ## 存檔格式
@@ -35,7 +38,15 @@
 - sessionStorage：`raid-notes-google-linked`（這個分頁記住「這個帳號綁過 Google 沒」，`{id, linked}`），關掉分頁就沒了。
 - 回退到 launch4 的 main：沒有要處理的資料。
 
-## 驗證（2026-12-20，本機）
+## 驗證：第二輪（2026-12-20，HEAD b9588b8）
+
+- `tools/check.py`：通過，48 項測試（多了 raid-name-space）；bis-builds、bis-core-parity、bis-upgrade-plan、bis-compare-ui、groups-demo-ui 都有跑到。
+- 對 main e677d62 乾跑：新增 5、修改 67、沒有刪除；比第一輪多 `rn-backup-pages.js`（四個「極」副本的空白筆記名稱去掉空格，只是顯示名稱，備份用的鍵不變）。
+- 本機 post_release：7/7。
+- 實際點：配裝比較切到絕亞・騎士，右邊推薦配裝的項鍊「換這件 → 推薦」先出現原表說明，再列改良型影淵禦敵項鍊 +0.06%；中重量級零式・騎士的頭、武器等格沒有更好的單件，照舊顯示「已經是這格最好的選擇」。揪團示範頁全是「極艷翼蛇鳥」「極佐拉加」這種寫法、沒有英文代號。
+- 沒親手點：「貼碼匯入」被拒後保留內容（bis-compare-ui 瀏覽器測試有測，拿掉修正會失敗）。
+
+## 驗證：第一輪（2026-12-20，本機）
 
 - `tools/check.py`：通過（D1 資料表一致、47 項測試、組裝一次、用詞統一）。新加的 google-entry-ui、groups-demo-ui、notes-saved-state、touch_targets 都有實際跑到；排除 1 項 pool.local.mjs（照舊，要本機 wrangler）。
 - 對 main e677d62 乾跑（launch4 還沒上，所以是 launch4＋launch5 一起對 e677d62）：新增 5、修改 66、沒有刪除。比 launch4 單獨乾跑多改 8 個檔：`admin-stats.html`、`necronx.html`、`rn-guides.css`、`rn-names.js`、`rn-pool.css`、`rn-sched.css`、`rn-topbar.css`、`rn_ui.css`。
@@ -53,7 +64,7 @@
 
 1. 確認 launch4 已上線，記下那時的 main commit，填進上面的回退點。
 2. build-src 若在 launch4 之後有新 commit，先合進本分支再組裝。
-3. `python tools/build_site.py <main> --release`，乾跑對 launch4 上線後的 main：應該只有 launch5 這 61 個左右的檔變。
+3. `python tools/build_site.py <main> --release`，乾跑對 launch4 上線後的 main：應該只有 launch5 動到的檔（約 62 個）變。
 4. push build-src，再 push main；等 `build-info.json` 換成新的來源。
 5. `node tools/post_release.mjs <out> https://laneblossom.github.io/raid-notes/ --json`。
 6. 寫發布紀錄 `docs/releases/2026-12-20-<sha>.json`。
@@ -66,7 +77,12 @@
 - [ ] 任一時間軸頁「套用版主的版本」：出現「已存進我的筆記」。
 - [ ] 手機看固定團示範、揪團示範。
 
+## 排進 launch6
+
+- Discord 看板的「極」名稱（33a51cf 的 `api/worker.js`）：Worker 部署後才會變。
+- 第 4 批：帳號同步配裝、短連結（D1 migration 020、隱私文字給站主看）。
+
 ## 已知、沒在這次處理
 
-- 帳號選單面板背景是 72% 不透明、沒有模糊，打開時後面的首頁大字會透出來，手機上比較明顯。正式站現在就是這樣（不是這次造成的），另案處理。
+- （ui-ux 正在 `work/userchip-polish-20261220` 修，做完併進 launch5）帳號選單面板背景是 72% 不透明、沒有模糊，打開時後面的首頁大字會透出來，手機上比較明顯。正式站現在就是這樣（不是這次造成的），另案處理。
 - 沒登入選單裡「開始設定」是文字中的連結，高 17px，不到 44px。正式站也一樣。
