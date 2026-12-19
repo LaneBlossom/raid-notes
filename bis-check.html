@@ -746,6 +746,19 @@ html:not([data-skin]) :is(.gn,.gn-drawer){--gn-bg:#121212;--fg:#e8eef7;--muted:#
  .gear-search-pair .gear-hover{grid-row:1;max-height:220px}
  .gear-search-pair .gear-choices{height:210px}
 }
+/* The side panel is about 420–480px beside the slot list on a desktop: lay the search out by the panel's own width,
+   not the window's. Under 560px the results and the item's details go one above the other (details first, as on a
+   phone); result rows grow with a name on two lines instead of keeping one height. */
+#gearSide{container:gearside/inline-size}
+.gear-search-pair .gear-choices{grid-auto-rows:max-content}
+.gearcheck .gear-filters .gear-filter-label{display:block;font-size:.79rem;font-weight:650}
+@container gearside (max-width:559px){
+ .gear-search-pair{grid-template-columns:minmax(0,1fr)}
+ .gear-search-pair .gear-hover{grid-row:1;max-height:220px}
+ .gear-search-pair .gear-choices{height:210px}
+ .gearcheck .gear-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .gearcheck .gear-filters .gear-name-filter{grid-column:1/-1}
+}
 </style><style id="bis-gcd-try">
 .gearcheck .gcd-adjust{margin:4px 0 6px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--chip)}
 .gearcheck .gcd-adjust .gcd-fit{margin:0;padding:0;gap:4px 9px}
@@ -854,6 +867,8 @@ html:has(#gearPhotoDialog[open]){overflow:hidden}
 </style><style id="bis-upgrade-shortcuts">
 .gearcheck .equip-slot-wrap.has-upgrade>.equip-slot{padding-inline-end:27px}
 .gearcheck .equip-slot-wrap .slot-upgrade-link{position:absolute;inset-inline-end:3px;top:50%;transform:translateY(-50%);margin:0;padding:0;width:23px;min-width:23px;height:25px;min-height:25px;border:0;background:var(--gap-bg);color:var(--gap-text);border-radius:5px;font-weight:800;line-height:1}
+.gearcheck .equip-slot-wrap .slot-upgrade-link.opt{background:var(--chip);color:var(--gear-link)}
+.slot-state.opt,.gear-state-opt{color:var(--gear-link)}
 .gearcheck .gear-state-link{margin:0;padding:0 3px;min-height:0;border:0;background:transparent;color:var(--gear-link);font:inherit;font-weight:750;text-decoration:underline;text-underline-offset:2px}
 .gearcheck :is(.slot-upgrade-link,.gear-state-link):hover{outline:1px solid currentColor}
 .gearcheck :is(.slot-upgrade-link,.gear-state-link):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
@@ -2951,8 +2966,8 @@ function routeCountHTML(swap=0){
  const marks=routeSlotMarks();
  if(!marks)return routeMarksPending()?'':swap?'<span class="stat-gap" id="routeCount">△ 可優化 '+swap+'</span>':'';
  const all=[...marks.values()],need=all.filter(m=>!m.optional).length,opt=all.length-need;
- const text=need?'配法要改 '+need+' 處'+(opt?'・選做 '+opt:''):opt?'可選做 '+opt+' 處':'';
- return text?'<span class="stat-gap" id="routeCount">△ '+text+'</span>':'';
+ if(need)return '<span class="stat-gap" id="routeCount">△ 配法要改 '+need+' 處'+(opt?'・可再提高 '+opt:'')+'</span>';
+ return opt?'<span class="stat-optional" id="routeCount">＋ 可再提高 '+opt+' 處</span>':'';
 }
 // The route finishes after the page is drawn: update the slot marks and count in place, keeping focus.
 let routeMarksDrawn='';
@@ -2974,8 +2989,10 @@ function refreshRouteMarks(){
 function routeSlotMarks(){
  const b=routeCache;
  if(!b||swapTrial||gcdTrial||b.key!==routeKey()||!b.main.reached)return null;
- const marks=new Map();
- b.main.steps.forEach((s,i)=>{if(!marks.has(s.k))marks.set(s.k,{n:i+1,optional:!!s.optional,title:s.title});});
+ // Already at the target GCD: the route only finds more 單擊傷害 at the same speed, so every step is optional
+ // (可再提高), never a 配法要改 for the speed.
+ const marks=new Map(),met=b.main.start?.gcd===b.main.target;
+ b.main.steps.forEach((s,i)=>{if(!marks.has(s.k))marks.set(s.k,{n:i+1,optional:met||!!s.optional,title:s.title});});
  return marks;
 }
 function routeMarksPending(){return !swapTrial&&!gcdTrial&&gearTotals().afterN===slotOrder.length&&!(routeCache&&routeCache.key===routeKey());}
@@ -2988,11 +3005,12 @@ function slotVerdict(k,row,{calc,ref,choices}={}){
  if(keptGear(row))return {kind:'good',label:'已鎖定',mark:'',hint:'已暫停換裝建議；可隨時解鎖。'};
  if(!target)return {kind:'attn',label:'待核對',mark:'?',hint:'這個部位沒有可用的參考數值。'};
  const marks=routeSlotMarks(),mark=marks?.get(k);
- if(mark)return {kind:'attn',label:mark.optional?'選做':'路線 '+mark.n,mark:'△',route:true,hint:mark.optional?mark.title+'；只加單擊傷害，不影響 GCD。':mark.title+'；配到目標速度要改這格。'};
+ if(mark)return mark.optional?{kind:'opt',label:'可再提高',mark:'＋',route:true,hint:mark.title+'；只加單擊傷害，不影響 GCD。'}:
+  {kind:'attn',label:'路線 '+mark.n,mark:'△',route:true,hint:mark.title+'；配到目標速度要改這格。'};
  if(!marks&&!routeMarksPending()&&(choices||gearOptionsBySlot[k]||[]).length&&!equalGearStats(r.synced,target))return {kind:'attn',label:'可優化',mark:'△'};
  if(savageDestination(k))return {kind:'attn',label:'畢業裝待取得',mark:'△',hint:'查看畢業目標及取得方式；不代表適合立即單換。'};
  if(equalGearStats(r.synced,target))return {kind:'good',label:'符合參考',mark:'✓'};
- if(marks)return {kind:'good',label:'不用換',mark:'✓',hint:'配到目標速度的路線不用改這格。'};
+ if(marks)return {kind:'good',label:'不用換',mark:'✓',hint:'目前的路線不用改這格。'};
  return {kind:'deferred',label:'暫不建議換',mark:'',hint:'屬性與參考不同，但未找到同 GCD 且傷害估算更高的換法。'};
 }
 
@@ -3021,6 +3039,7 @@ function relicChangeText(a,b){
 }
 function slotStatusSymbol(mark){
  if(mark==='△')return '<svg class="slot-symbol triangle" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 2.5 14 13H2Z" stroke-linejoin="round"/></svg>';
+ if(mark==='＋')return '<svg class="slot-symbol" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 3.5v9M3.5 8h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
  if(mark==='✓'||mark==='×')return '<svg class="slot-symbol" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="'+(mark==='✓'?'m3 8 3.2 3.2L13 4.8':'m4.5 4.5 7 7m0-7-7 7')+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
  return esc(mark);
 }
@@ -3057,8 +3076,8 @@ function summarySlot(k){
  const meldEdits=slotMeldChanges(k,row),meldPreview=meldEdits.length>0;
  const trialBadge=edit||meldPreview?'<span class="slot-trial-tag">'+(meldPreview?'試算 '+meldEdits.length+' 孔':editText)+'</span>':'';
  const meldNote='';
- const canJump=mark==='△'&&!swapTrial&&!gcdTrial&&!meldPreview,beads=gearMeldBeads(k,row);
- const upgradeButton=canJump?(verdict.route?'<button type="button" class="slot-upgrade-link" data-gcd-route aria-haspopup="dialog" aria-label="'+esc(k+'：'+verdict.label+'，看配速路線')+'" title="'+esc(verdict.hint)+'">'+slotStatusSymbol('△')+'</button>':'<button type="button" class="slot-upgrade-link" data-open-upgrades="'+esc(k)+'" aria-label="'+esc(k)+'換裝建議" title="看換裝建議">'+slotStatusSymbol('△')+'</button>'):'';
+ const canJump=(mark==='△'||mark==='＋'&&verdict.route)&&!swapTrial&&!gcdTrial&&!meldPreview,beads=gearMeldBeads(k,row);
+ const upgradeButton=canJump?(verdict.route?'<button type="button" class="slot-upgrade-link'+(mark==='＋'?' opt':'')+'" data-gcd-route aria-haspopup="dialog" aria-label="'+esc(k+'：'+verdict.label+'，看'+(mark==='＋'?'同速度提高單擊的換法':'配速路線'))+'" title="'+esc(verdict.hint)+'">'+slotStatusSymbol(mark)+'</button>':'<button type="button" class="slot-upgrade-link" data-open-upgrades="'+esc(k)+'" aria-label="'+esc(k)+'換裝建議" title="看換裝建議">'+slotStatusSymbol('△')+'</button>'):'';
  return '<div class="equip-slot-wrap'+(canJump?' has-upgrade':'')+'"><button type="button" class="equip-slot '+verdict.kind+(edit||meldPreview?' equip-trial-change':'')+'" data-slot="'+k+'" data-equipped="'+esc(g?.id??'')+'" aria-pressed="'+(k===activeSlot)+'"'+beads.desc+(beads.tip?'':' title="'+esc(k+'：'+(g?g.n+'，':'')+status+(verdict.hint?'。'+verdict.hint:''))+'"')+'>'+
  '<span class="equip-icon">'+(gearIcon(g)||'<span aria-hidden="true">'+glyph[k]+'</span>')+'</span><span class="equip-label"><span class="gear-label-line"><b>'+k+'</b>'+trialBadge+(g&&!edit&&!meldPreview?(mark&&!canJump?'<span class="slot-state '+statusClass+'" aria-hidden="true">'+slotStatusSymbol(mark)+'</span>':keptGear(row)?'<span class="slot-state deferred" aria-hidden="true">'+gearLockIcon()+'</span>':'')+'<span class="visually-hidden">'+esc(status)+'</span>':'')+'</span>'+(g?'<span class="equip-item-line">'+gearSourceTag(g)+'<span class="equip-item-name" title="'+esc(g.n)+'">'+esc(g.n)+'</span></span>'+beads.row+meldNote:'')+'</span></button>'+beads.tip+upgradeButton+(g&&!keptGear(row)?'<button type="button" class="slot-remove" data-remove="'+k+'" title="移除'+esc(g.n)+'" aria-label="移除'+esc(k)+'的'+esc(g.n)+'">'+slotStatusSymbol('×')+'</button>':'')+'</div>';
 }
@@ -3363,6 +3382,7 @@ function redrawGcdRoute(focus=null){
  const fail=e=>{console.error(e);if(!stale()){body.removeAttribute('aria-busy');body.textContent='這次沒算出路線，裝備沒有更動。'}};
  const paint=()=>{
   body.removeAttribute('aria-busy');
+  drawer.querySelector('h2').textContent=routeCache.main.reached&&routeCache.main.start?.gcd===routeCache.main.target?'同速度提高單擊':'配到目標速度';
   body.innerHTML=gcdRoutePanel();
   (focus&&body.querySelector(focus)||body.querySelector('.route-box'))?.focus({preventScroll:false});
   if(routeCache.main.reached&&!routeCache.alts)routeRun(routeAltsGen(routeCache),stale).then(()=>{
@@ -3811,7 +3831,7 @@ function drawSide(){
  const root=document.querySelector('#gearSide'),trial=swapTrial,k=trial?.slot||activeSlot,record=trial?.before||plan.pieces[k],g=record?.gear;
  const ref=slotReference(k),r=g&&assess(g,record?.melds),held=keptGear(record),choices=trial?.choices||(g&&!held?(gearOptionsBySlot[k]||[]):[]);
  const verdict=slotVerdict(k,record,{calc:r,ref,choices});
- const status=verdict.mark==='△'&&!trial&&!gcdTrial?(verdict.route?'<button type="button" class="gear-state-link" data-gcd-route aria-haspopup="dialog" title="'+esc(verdict.hint)+'">'+esc(verdict.label)+'</button>':'<button type="button" class="gear-state-link" data-open-upgrades="'+esc(k)+'" title="看換裝建議">'+esc(verdict.label)+'</button>'):
+ const status=(verdict.mark==='△'||verdict.route)&&!trial&&!gcdTrial?(verdict.route?'<button type="button" class="gear-state-link" data-gcd-route aria-haspopup="dialog" title="'+esc(verdict.hint)+'">'+esc(verdict.label)+'</button>':'<button type="button" class="gear-state-link" data-open-upgrades="'+esc(k)+'" title="看換裝建議">'+esc(verdict.label)+'</button>'):
   '<span class="gear-state-'+verdict.kind+'" title="'+esc(verdict.hint||'')+'">'+esc(verdict.label)+'</span>';
  const next=!trial&&slotOrder.slice(slotOrder.indexOf(k)+1).concat(slotOrder.slice(0,slotOrder.indexOf(k))).find(s=>!slotGear(s));
  const gcdHere=!!gcdTrial?.path.some(x=>x.k===k);
@@ -3836,7 +3856,7 @@ function drawSide(){
     (distinct.length?'<ol>'+distinct.map(o=>optionHTML(o)).join('')+'</ol>':alternatives||routeTarget?'':'<p class="hint">沒有 GCD 維持 '+replacementTargetGcd().toFixed(2)+'、單擊又更高的單件。整套換法看「配到目標速度」。</p>')+
     moreGearChoicesHTML(more,o=>optionHTML(o,false,true))+'</section>';
  }else{
-  body=held?'<p class="hint">這格已鎖定，回「詳情」可解鎖。</p>':'<div class="gear-filters"><label class="gear-name-filter">裝備名稱或 ID<input id="gearQuery" type="search" autocomplete="off" placeholder="'+(k==='武器'?'例如：曼武、義武':'支援注音、簡繁、日文')+'"></label><div><span id="gearIlvlRange">裝等範圍</span><div class="gear-level-range" role="group" aria-labelledby="gearIlvlRange"><input id="gearIlvlMin" type="number" inputmode="numeric" min="1" max="765" placeholder="下限" aria-label="裝等下限"><span aria-hidden="true">–</span><input id="gearIlvlMax" type="number" inputmode="numeric" min="1" max="765" placeholder="上限" aria-label="裝等上限"></div></div><label>職業<span class="gear-job-select">'+gearJobIconHTML()+'<select id="gearJob"><option value="'+gearJob+'">'+jobName()+'</option></select></span></label></div>'+nativeSearchFilterHTML()+'<small id="gearSearchCount" class="gear-search-count" role="status" hidden></small><div class="gear-search-pair"><div id="gearChoices" class="gear-choices" role="region" aria-label="裝備搜尋結果"></div><div id="gearHover" class="gear-hover" aria-label="搜尋裝備詳情"></div></div>';
+  body=held?'<p class="hint">這格已鎖定，回「詳情」可解鎖。</p>':'<div class="gear-filters"><label class="gear-name-filter">裝備名稱或 ID<input id="gearQuery" type="search" autocomplete="off" placeholder="'+(k==='武器'?'例如：曼武、義武':'支援注音、簡繁、日文')+'"></label><div><span id="gearIlvlRange" class="gear-filter-label">裝等範圍</span><div class="gear-level-range" role="group" aria-labelledby="gearIlvlRange"><input id="gearIlvlMin" type="number" inputmode="numeric" min="1" max="765" placeholder="下限" aria-label="裝等下限"><span aria-hidden="true">–</span><input id="gearIlvlMax" type="number" inputmode="numeric" min="1" max="765" placeholder="上限" aria-label="裝等上限"></div></div><label>職業<span class="gear-job-select">'+gearJobIconHTML()+'<select id="gearJob"><option value="'+gearJob+'">'+jobName()+'</option></select></span></label></div>'+nativeSearchFilterHTML()+'<small id="gearSearchCount" class="gear-search-count" role="status" hidden></small><div class="gear-search-pair"><div id="gearChoices" class="gear-choices" role="region" aria-label="裝備搜尋結果"></div><div id="gearHover" class="gear-hover" aria-label="搜尋裝備詳情"></div></div>';
  }
  root.innerHTML='<div class="detail-heading"><h2>'+esc(k)+(g?'・裝備詳情':'・選裝備')+'</h2>'+(g&&next?'<button class="gear-next" type="button" data-next-gear="'+esc(next)+'">下一格・'+esc(next)+' →</button>':'')+'</div>'+
   gearSideTabsHTML(view,trial,g)+'<div class="gear-side-panel" id="gearSidePanel-'+view+'" role="tabpanel" aria-labelledby="gearTab-'+view+'">'+(view==='picks'?recommendationSettings():'')+body+'</div>';

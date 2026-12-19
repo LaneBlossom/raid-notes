@@ -242,8 +242,12 @@ body.mobile .sum .tog{padding-top:1px;padding-bottom:1px}
 body.mobile .sum thead th{padding-top:4px;padding-bottom:2px;font-size:12px;line-height:1.2}
 body.mobile .sum th,body.mobile .sum td{padding:3px 6px;font-size:13px}
 body.mobile .sum .key td{font-size:14px}
-body.mobile .sum.mini table{display:none}
-body.mobile .sum.mini .line{display:block}
+.ch .src .basetag{margin-right:6px}
+/* phones: the full summary scrolls with the page (#msum); the pinned area shows only its one line */
+.msum{display:none}
+body.mobile .msum{display:block;margin:8px 0}
+body.mobile .mtop .sum.mline{margin-bottom:6px}
+body.mobile .mtop .sum.mline .line{display:block;padding:6px 10px}
 .sw{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-bottom:6px}
 .sw:has(.swapm){grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr)}
 .sw button{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;text-align:left;padding:2px 10px;font-size:13px;line-height:1.3;min-width:0}
@@ -424,13 +428,6 @@ body:not(.mobile) .ch .nl .nm{min-width:0;white-space:nowrap;overflow:hidden;tex
 .hbtn .hic{display:none}
 @media (max-width:1199px){body:not(.mobile) .ch .hbtn .bl{display:none}body:not(.mobile) .ch .hbtn .hic{display:inline-block;vertical-align:-3px}body:not(.mobile) .ch .hbtn[data-menu],body:not(.mobile) .ch .hbtn[data-setmenu]{padding:0 8px}}
 /* 手機：固定在上方的比較摘要有自己的標題列，「縮成一行」放在這裡，和「展開暴擊…」分開 */
-.sumhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 6px 0 10px;min-height:30px;border-bottom:1px solid var(--line);font-size:12.5px;font-weight:700}
-.sumhead small{display:inline;font-weight:400;color:var(--muted2)}
-.sumhead>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.ch .src .basetag{margin-right:6px}
-.sumhead .lnk.sm{min-height:26px;padding:0 8px;white-space:nowrap;position:relative}
-.sumhead .lnk.sm::before{content:"";position:absolute;inset:-9px -4px}  /* 44px hit area */
-body.mobile .sum.mini .tog{display:none}
 /* Shared data file (bis-data-load.js): 讀取中 and 讀取失敗＋重試, in the page until the data is here. */
 .bis-load{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:15px;line-height:1.5}
 #bisCompare .cond:empty{display:none}  /* before the data is here */
@@ -454,6 +451,7 @@ body.mobile .sum.mini .tog{display:none}
   <div id="deskSum"></div>
   <div class="bar" id="bar"></div>
   <div id="desk"></div>
+  <div class="msum" id="msum"></div>
   <div class="mtop" id="mtop"></div>
   <div class="deckwrap"><div class="deck" id="deck" aria-label="左右兩套裝備，可左右滑動"><section class="pane" id="p0" aria-label="左邊"></section><section class="pane" id="p1" aria-label="右邊"></section></div></div>
  </div>
@@ -463,7 +461,7 @@ body.mobile .sum.mini .tog{display:none}
 <template id="rnBisRun">
 <script src="bis-ui.js?v=78e74159"></script>
 <script src="bis-core.js?v=8cd98167"></script>
-<script src="bis-compare.js?v=855a1fc9"></script>
+<script src="bis-compare.js?v=ec56eedc"></script>
 <script src="bis-shot-engine.js?v=54ab968e"></script>
 <script src="bis-compare-photo.js?v=242508cd"></script>
 </template>
