@@ -1,9 +1,9 @@
-// node tools/bis-calc/run.mjs [duty ...] [--jobs PLD,GNB] [--beam 120] [--per 24]
+// node tools/bis-calc/run.mjs [duty ...] [--jobs PLD,GNB] [--beam 120] [--per 24]（給 --jobs 時只重算這些職業，其他保留舊檔）
 // Writes tools/bis-calc/out/<duty>.json: per job, per common GCD tier, the graduation / progression / balanced sets
 // (engine.mjs) as site build records with tv, the TC patch of the data (dutyConfig.tc.patch).
 // Common tiers of a duty x job: the job's slowest GCD, the GCD every built-in set of the site reaches under the site's
 // model (and the GCD its name states, when that differs), and for tanks the tiers The Balance listed during global 7.3.
-import {writeFileSync,mkdirSync} from 'node:fs';
+import {writeFileSync,mkdirSync,existsSync,readFileSync} from 'node:fs';
 import {loadSite,search,balanced,toBuild,VERSIONS,ENGINE_VERSION,KEYS} from './engine.mjs';
 
 // The Balance, global 7.3 (2025-08-05 to 2025-12-15), Wayback snapshots: see the shared notes
@@ -47,6 +47,9 @@ for(const duty of duties){
  const result={tv,engine:ENGINE_VERSION,model:'bis-core 單擊期望指數（teaHitIndex），不含食物；同步與魔晶石照 bis-core assess',
   search:{beam,per,lambdas:LAMBDAS},duty,dutyName:core.duties[duty][0],syncItemLevel:core.duties[duty][2],
   versions:Object.fromEntries(Object.entries(VERSIONS).map(([k,v])=>[k,v.label])),jobs:{}};
+ // --jobs 只重算指定職業：其他職業保留舊檔的結果，順序照原本
+ const file=new URL('./out/'+duty+'.json',import.meta.url);
+ if(jobsArg&&existsSync(file))result.jobs=JSON.parse(readFileSync(file,'utf8')).jobs;
  for(const job of jobs){
   const t0=Date.now();
   const ctx=core.context({duty,job,meal:null});
