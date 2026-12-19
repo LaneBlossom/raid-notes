@@ -4,6 +4,10 @@
 //   setMetrics, no food), has the recorded score and GCD; it is made under the pinned TC patch (tv), uses only items
 //   obtainable on that patch, the progression set never needs the duty's own clear reward, and the balanced set is
 //   within 0.5% of graduation at no higher cost.
+// - Like for like with the site's built-in sets: at the same GCD, a built-in set made only of real pieces this patch
+//   allows scores no higher than our graduation set (progression, if it needs no clear reward). A gap means the search
+//   left out pieces the built-in set wears (it did: relic weapons and under-cap gear, engine 2).
+// - A relic piece reads back with its substat assignment: dropping it from the record changes the score.
 // - Rotation model: 60 s cooldowns do not drift at 2.50 / 2.45 / 2.40 and do at 2.46 / 2.42; the burst sizes follow
 //   the rules the potency table cites.
 import assert from 'node:assert/strict';
@@ -23,7 +27,7 @@ for(const duty of Object.keys(core.duties))for(const job of Object.keys(core.pro
 // 2. The written sets.
 const outDir=new URL('../../tools/bis-calc/out/',import.meta.url);
 const files=existsSync(outDir)?readdirSync(outDir).filter(f=>/^[a-z]+\.json$/.test(f)):[];
-let sets=0;
+let sets=0,compared=0,skipped=0,relics=0;
 for(const f of files){
  const out=JSON.parse(readFileSync(new URL(f,outDir),'utf8')),duty=out.duty;
  assert.equal(out.tv,tv,`${f} was made under TC ${tv}`);
@@ -49,6 +53,26 @@ for(const f of files){
    }
    assert.ok(t.balanced.score>=t.graduation.score*(1-VERSIONS.balanced.maxLoss)-1e-9,`${duty} ${job} ${t.gcd}: balanced within 0.5%`);
    assert.ok(t.balanced.cost<=t.graduation.cost,`${duty} ${job} ${t.gcd}: balanced costs no more`);
+   const relicRow=t.graduation.build.p.find(r=>r[3]!==null);
+   if(relicRow){
+    const bare={...t.graduation.build,p:t.graduation.build.p.map(r=>r===relicRow?[r[0],r[1],r[2],null,r[4]]:r)};
+    const plan=ctx.hydrateBuild(bare);
+    const m=plan&&ctx.setMetrics(ctx.gearTotals(plan.pieces).after,{meal:null});
+    assert.ok(!m||Math.abs(m.score-t.graduation.score)>1e-6,`${duty} ${job} ${t.gcd}: the relic assignment is part of the score`);
+    relics++;
+   }
+  }
+  const presets=ctx.getPresets()[job]||[];
+  for(const set of presets){
+   const pieces=ctx.slots.map(k=>set.slots?.[k]&&[k,ctx.presetPiece(k,set.slots[k])]).filter(Boolean);
+   const real=pieces.every(([,p])=>p?.g&&!p.g.simulated&&core.verifiedTwGear(p.g)&&core.tcAllowed(p.g));
+   if(!real){skipped++;continue}
+   const tot={};for(const [,p] of pieces)for(const [k,v] of Object.entries(p.values||{}))tot[k]=(tot[k]||0)+v;
+   const m=ctx.setMetrics(tot,{meal:null}),t=j.tiers.find(x=>x.gcd===m.gcd.toFixed(2)&&!x.unreachable);
+   if(!t){skipped++;continue}
+   const clear=pieces.some(([,p])=>ctx.requiresThisClear(p.g,duty)),ours=t[clear?'graduation':'progression'];
+   assert.ok(ours.score>=m.score-1e-6,`${duty} ${job} ${t.gcd}: built-in "${set.name}" ${m.score} beats our ${clear?'graduation':'progression'} ${ours.score}`);
+   compared++;
   }
  }
 }
@@ -64,4 +88,4 @@ assert.equal(potencyPerSecond(gnb,{gcd:2.45}).burstGcds,9,'GNB 2.45: 9 GCDs in N
 assert.equal(potencyPerSecond(gnb,{gcd:2.46}).burstGcds,8,'GNB 2.46: 8 GCDs in No Mercy');
 assert.equal(potencyPerSecond(pld,{gcd:2.5}).burstGcds,8,'PLD 2.50: 8 GCDs in Fight or Flight');
 assert.equal(potencyPerSecond(pld,{gcd:2.43}).burstGcds,9,'PLD 2.43: 9 GCDs in Fight or Flight');
-console.log(`bis-calc: estimate matches bis-core; ${files.length} output files, ${sets} sets read back; rotation rules ok`);
+console.log(`bis-calc: estimate matches bis-core; ${files.length} output files, ${sets} sets read back, ${relics} relic sets keep their substats; ${compared} built-in sets no better than ours at the same GCD (${skipped} not comparable: simulated or not-allowed pieces, or no such tier); rotation rules ok`);
