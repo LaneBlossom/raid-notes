@@ -349,6 +349,12 @@ const ls={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v)
 const B=root.BisBuilds?root.BisBuilds.create({core,model:M}):null;
 try{B?.migrate()}catch{}
 let shelf=null;
+// 我的配裝 跟著帳號同步（bis-sync.js）: the same list; the drawer gets a status at the top, a mark on sets that are not in the
+// account, 也存到這個帳號 and 複製短連結 (signed in). A sync round follows every change of the list (relink).
+const SY=B&&root.BisSync?root.BisSync.create({builds:B,core,...root.BisSync.page(),onChange:changed=>{
+ if(changed){relink();draw()}
+ const f=doc.activeElement;if(shelf?.isOpen()&&!(shelf.el.contains(f)&&f.matches('input,textarea')))shelf.redraw();else shelf?.refreshTab()}}):null;
+B?.watch(()=>{if(!SY?.busy())SY?.schedule()});   // a change made here (not the sync's own) starts a round
 let shotToShelf=null;  // {sd}: the drawer's 截圖匯入 started the screenshot reader for that side; keep what it reads   // the 我的配裝 drawer (rn-shelf.js), made at the end
 const newId=()=>root.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 let goal={t:'',msg:'',busy:false,closest:null},status='',refocus=null;
@@ -580,7 +586,7 @@ function summary(mob){
 
 // ---- heads: 換來源 ▾ (ways to get a set), 這套 ▾ (things to do with the set on that side), 清空這一邊 (trash icon)
 // One entry per job: changing a piece is done on the slot rows (click a slot), not from either menu.
-const LOCAL_ONLY='只存在這台裝置';
+const LOCAL_ONLY=()=>SY?.status().mode==='on'?'跟著帳號同步':'只存在這台裝置';   // signed in and moved: synced
 // Narrow desktop widths (under 1200) show only the icon; the name stays in aria-label and title.
 const IC_SRC='<svg class="bui-ic hic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 2v7.5M5 6.6 8 9.6l3-3M2.5 10.5v2.6h11v-2.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const IC_SET='<svg class="bui-ic hic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="3.5" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="12.5" cy="8" r="1.4" fill="currentColor"/></svg>';
@@ -669,7 +675,7 @@ function modTag(sd){
 }
 // 我的配裝 of this job, every duty: the gear list is per job, so any of them can be compared here.
 function savedCount(){return B?B.list().filter(e=>e.build.j===job).length:0}
-const savedNote=()=>{const n=savedCount();return (n?n+' 套・'+core.profiles[job].name:'還沒有存過配裝')+'・'+LOCAL_ONLY};
+const savedNote=()=>{const n=savedCount();return (n?n+' 套・'+core.profiles[job].name:'還沒有存過配裝')+'・'+LOCAL_ONLY()};
 // The set last opened on bis-set.html (分享的配裝), until it is put on a side here: {build, at}.
 function seenSet(){
  const x=store.get('seen');if(!x?.build||x.used)return null;
@@ -699,7 +705,7 @@ function srcMenu(sd){
 function setMenuHTML(sd){
  const s=S[sd],items=[];
  if(B&&s.kind==='saved')items.push(['saveAs','另存一套',s.edited?'原本那套不動，改過的另外存一套':'這套已在「我的配裝」，可再另存一份']);
- else if(B)items.push(['saveAs','存成一套','存進「我的配裝」・'+LOCAL_ONLY]);
+ else if(B)items.push(['saveAs','存成一套','存進「我的配裝」・'+LOCAL_ONLY()]);
  items.push(['supply','魔晶石備料清單','這套要準備幾顆魔晶石，禁斷含失敗的量']);
  items.push(['copyLink','複製分享連結','打開只看這一套（分享的配裝）'],['copyCode','複製配裝碼','RN-BiS: 開頭，可以貼到別頁']);
  return '<div class="menu" role="menu" aria-label="'+SIDE_NAME[sd]+'邊這套">'+items.map(([a,t,note])=>'<button type="button" role="menuitem" data-setact="'+a+'" data-sd="'+sd+'">'+esc(t)+'<small>'+esc(note)+'</small></button>').join('')+'</div>';
@@ -1610,7 +1616,7 @@ root.BisCompareHost={version:1,mount:$('photoMount'),core,model:M,
 };
 // ---- 我的配裝 drawer (rn-shelf.js): every set kept in this browser, its unsaved edits first.
 // Opened from a side (換來源 ▸ 我的配裝): a set goes on that side. From the tab: on the empty side, or it asks in the row.
-const SH={all:false,q:'',more:null,ren:null,renErr:'',renVal:'',ask:null,imp:false,impMsg:'',dup:null,flash:null};
+const SH={all:false,q:'',more:null,ren:null,renErr:'',renVal:'',ask:null,imp:false,impMsg:'',dup:null,flash:null,later:false,moved:null,alsoMsg:'',links:null,closing:null};
 const shortDate=t=>{const d=new Date(t||0);return d.getMonth()+1+'/'+d.getDate()};
 const jobName=j=>core.profiles[j]?.name||j,dutyName=d=>core.duties[d]?.[0]||d;
 function shelfRows(){
@@ -1626,11 +1632,12 @@ function shelfRow(e){
  const id=esc(e.id),b=e.build,sides=onSide(e.id),tv=core.buildPatch(b),dr=B.draft(e.id),lab=B.srcLabel(e);
  const meta=[lab,b.p.length+' 件',SH.all||b.d!==duty?dutyName(b.d)+(SH.all?'・'+jobName(b.j):''):'',b.c?'目標 GCD '+esc(b.c):'',
   e.at?shortDate(e.at)+' 存':'',tv!==core.TC_PATCH?tv+' 時存的':'',dr?'● 有未儲存的改動':''].filter(Boolean).join('・');
+ const tag=SY?SY_TAG[SY.badge(e.id)]||'':'';
  const main=SH.ren===e.id?'<span class="bs-ren"><label class="sr" for="bsRen">新名稱</label><input id="bsRen" data-bren="'+id+'" value="'+esc(SH.renErr?SH.renVal:b.n)+'" maxlength="29" autocomplete="off" enterkeyhint="done"'+(SH.renErr?' aria-invalid="true" aria-describedby="bsRenErr"':'')+'>'+(SH.renErr?'<small class="nm-err" id="bsRenErr" role="alert">'+esc(SH.renErr)+'</small>':'<small>Enter 存、Esc 取消</small>')+'</span>':
-  '<button type="button" class="bs-main" data-bput="'+id+'"><b>'+esc(b.n)+(sides.length?'<span class="bs-on">'+sides.map(sd=>SIDE_NAME[sd]+'邊').join('、')+'正在看</span>':'')+'</b><small>'+esc(meta)+'</small></button>';
+  '<button type="button" class="bs-main" data-bput="'+id+'"><b>'+esc(b.n)+(sides.length?'<span class="bs-on">'+sides.map(sd=>SIDE_NAME[sd]+'邊').join('、')+'正在看</span>':'')+(tag?'<span class="bs-sy">'+tag+'</span>':'')+'</b><small>'+esc(meta)+'</small></button>';
  const more='<button type="button" class="bs-more" data-bmore="'+id+'" aria-haspopup="menu" aria-expanded="'+(SH.more===e.id)+'" aria-label="'+esc(b.n)+' 的更多動作"><span aria-hidden="true">⋯</span></button>';
  let under='';
- if(SH.more===e.id)under='<div class="bs-menu" role="menu" aria-label="'+esc(b.n)+'">'+[['ren','改名'],['dup','另存一份'],['link','複製分享連結'],['code','複製配裝碼'],['del','刪除']]
+ if(SH.more===e.id)under='<div class="bs-menu" role="menu" aria-label="'+esc(b.n)+'">'+[['ren','改名'],['dup','另存一份'],['link','複製分享連結'],...(SY?.signedIn()?[['slink','複製短連結']]:[]),['code','複製配裝碼'],...(SY?.badge(e.id)==='other'?[['also','也存到這個帳號']]:[]),['del','刪除']]
   .map(([a,t])=>'<button type="button" role="menuitem" data-bact="'+a+'" data-bid="'+id+'">'+t+'</button>').join('')+'</div>';
  if(SH.ask===e.id)under='<div class="bs-ask" role="group" aria-label="要取代哪一邊"><p>兩邊都有配裝了，要取代哪一邊？</p>'+
   '<button type="button" class="btn primary" data-bside="R" data-bid="'+id+'">取代右邊：'+esc(S.R?.name)+'</button><button type="button" class="btn" data-bside="L" data-bid="'+id+'">取代左邊：'+esc(S.L?.name)+'</button></div>';
@@ -1639,7 +1646,7 @@ function shelfRow(e){
 function drawShelf(body,sh){
  const o=sh.origin(),drafts=shelfDrafts(),rows=shelfRows(),all=B.list(),h=[];
  sh.setTitle(o?'我的配裝：放到'+SIDE_NAME[o]+'邊':'我的配裝');
- h.push('<p class="bs-where">存在這台瀏覽器。未儲存的改動只在這台。</p>');
+ syncBlock(h);
  const moved=B.migrated()?.n||0;
  if(moved&&!store.get('shelfIntro'))h.push('<div class="bs-note" role="note"><p>以前的「我的裝備」已經各存成一套（'+moved+' 套），名稱像「我的裝備（'+esc(dutyName(duty))+'・'+esc(jobName(job))+'）」，標「舊版搬來」。內容沒有刪任何東西，可以改名或刪掉不要的。改裝備不會自動存：改完按「存回這套」。</p><button type="button" class="btn sm" data-bintro>知道了</button></div>');
  if(all.length>B.MAX)h.push('<p class="bs-warn">超過 '+B.MAX+' 套：要再存新的，先刪掉幾套。</p>');
@@ -1670,7 +1677,77 @@ function drawShelf(body,sh){
    h.push('<h3 class="bs-sec">'+esc(dutyName(d))+(SH.all?'・'+esc(jobName(j)):'')+'</h3><ul class="bs-list">'+groups.get(k).map(shelfRow).join('')+'</ul>');
   }
  }
+ if(SY)h.push('<p class="bs-priv">登入後會跟著帳號同步（最多 '+B.MAX+' 套）；截圖和未儲存的改動只留在這台。<a href="google-privacy.html#bis">資料怎麼用</a></p>');
  body.innerHTML=h.join('');
+}
+// ---- the account: status, the first move, another account's sets, short links
+const SY_TAG={other:'另一個帳號的配裝',name:'名稱要先改才會同步',quota:'先存在這台（帳號已滿）',rate:'先存在這台（明天補上）',bad:'只存在這台',conflict:'同步衝突：這台的版本'};
+const SY_WHY={name:'名稱要先改',quota:'帳號已滿 '+(B?.MAX||80)+' 套',rate:'今天新增已達上限，明天自動補上',bad:'格式帳號不收'};
+function signedName(){try{const g=JSON.parse(localStorage.getItem('raid-notes-sched')||'null')?.me?.prof?.ign;return g?'「'+g+'」':''}catch{return ''}}
+function syncBlock(h){
+ const st=SY?SY.status():{mode:'none'};
+ if(st.mode==='none'){h.push('<p class="bs-where">存在這台瀏覽器。未儲存的改動只在這台。</p>');return}
+ if(st.mode==='out'){h.push('<p class="bs-where">存在這台瀏覽器。<a href="me.html#login">登入</a>後，換裝置也看得到。</p>');return}
+ if(st.mode==='local'){h.push('<p class="bs-where">存在這台瀏覽器（本機預覽沒有連到後端，不會同步）。</p>');return}
+ const who=signedName()||'這個帳號';
+ const links=' <button type="button" class="bs-lk" data-bsync="links" aria-expanded="'+!!SH.links+'">我的短連結</button>';
+ if(SH.moved){const m=SH.moved,sk=m.skipped||{},why=Object.entries(SY_WHY).filter(([k])=>sk[k]).map(([k,t])=>sk[k]+' 套'+t);
+  h.push('<div class="bs-note bs-sync" role="status"><p><b>已存到帳號'+esc(who)+'：'+m.added+' 套。</b>'+(m.dup?m.dup+' 套帳號裡已經有一樣的，沒有重複存。':'')+'</p>'+
+   (why.length?'<p>'+why.join('、')+'，這些先存在這台（列表裡有標示）。'+(sk.name?'改好名稱會自動存上去。':'')+'</p>':'')+
+   (m.conflict?'<p>同步衝突：兩套都留下了。這台改的那份另存成「…（這台的版本）」。</p>':'')+
+   '<button type="button" class="btn sm" data-bsync="ok">知道了</button></div>');
+ }
+ if(st.mode==='move'){
+  if(!st.n&&!st.others.length){h.push('<p class="bs-where">'+(st.msg?esc(st.msg):'正在讀取帳號'+esc(who)+'的配裝…')+'</p>');return}
+  if(st.n&&SH.later)h.push('<p class="bs-where">這台有 '+st.n+' 套配裝還沒存到帳號。<button type="button" class="bs-lk" data-bsync="show">存到帳號…</button></p>');
+  else if(st.n){
+   const ren=st.rename.map(id=>B.entry(id)).filter(Boolean);
+   h.push('<div class="bs-note bs-sync" role="region" aria-label="存到帳號"><p><b>要把這台的 '+st.n+' 套配裝存到帳號'+esc(who)+'嗎？</b>存了之後，換裝置登入也看得到，之後新增、修改都會自動同步。</p>'+
+    (ren.length?'<p>'+(ren.length===st.n?'這 '+ren.length+' 套的名稱含有網址或超過 32 字，要先改名才會存上去：':'其中 '+ren.length+' 套的名稱含有網址或超過 32 字，要先改名才會存上去（其他的照樣存）：')+'</p><ul class="bs-renlist">'+
+     ren.map(e=>'<li><span>'+esc(e.build.n)+'</span><button type="button" class="btn sm" data-bsync="ren" data-bid="'+esc(e.id)+'">改名</button></li>').join('')+'</ul>':'')+
+    '<button type="button" class="btn sm primary" data-bsync="move"'+(st.busy?' disabled':'')+'>'+(st.busy?'正在存…':'存到帳號')+'</button><button type="button" class="btn sm" data-bsync="later">先不要</button>'+
+    (st.msg&&!st.busy?'<p class="bs-msg" role="status">'+esc(st.msg)+'</p>':'')+'</div>');
+  }
+ }else{
+  const w=st.waiting||{},n=Object.values(w).reduce((a,v)=>a+v.length,0);
+  h.push('<p class="bs-where" role="status">'+(st.busy?'正在同步…':st.msg?esc(st.msg):'已同步到帳號'+esc(who)+'。')+(n?' <span class="bs-wait">'+n+' 套先存在這台'+(Object.keys(w).length===1?'（'+SY_WHY[Object.keys(w)[0]]+'）':'：'+Object.entries(w).map(([k,v])=>v.length+' 套'+SY_WHY[k]).join('、'))+'。</span>':'')+links+'</p>');
+  if(st.conflicts.length)h.push('<div class="bs-note" role="status"><p>同步衝突：兩套都留下了。另一台裝置也改了同一套，這台改的那份另存成「…（這台的版本）」，看過後可以刪掉不要的，或改個名字。</p></div>');
+  for(const t of st.notes)h.push('<p class="bs-where" role="status">'+esc(t)+'</p>');
+ }
+ if(st.others.length)h.push('<div class="bs-note"><p>這台還有 '+st.others.length+' 套是另一個帳號的配裝（列表裡有標示），不會同步到'+esc(who)+'。</p>'+
+  '<button type="button" class="btn sm" data-bsync="also"'+(st.busy?' disabled':'')+'>也存到這個帳號</button>'+(SH.alsoMsg?'<p class="bs-msg" role="status">'+esc(SH.alsoMsg)+'</p>':'')+'</div>');
+ else if(SH.alsoMsg)h.push('<p class="bs-where" role="status">'+esc(SH.alsoMsg)+'</p>');
+ if(SH.links)shortLinks(h);
+}
+function shortLinks(h){
+ const L=SH.links;
+ h.push('<div class="bs-imp bs-links" role="region" aria-label="我的短連結"><p class="bs-lh"><b>我的短連結</b><small>打開的人不用登入；關閉後會顯示「這則分享已關閉」。</small></p>');
+ if(L.loading)h.push('<p class="bs-msg">正在讀取…</p>');
+ else if(L.error)h.push('<p class="bs-msg" role="status">'+esc(L.error)+'</p>');
+ else if(!L.shares.length)h.push('<p class="bs-msg">還沒有短連結。在一套配裝的「⋯」選「複製短連結」就會產生。</p>');
+ else h.push('<ul class="bs-list">'+L.shares.map(x=>'<li class="bs-row"><div class="bs-line bs-link"><span class="bs-main"><b>'+esc(core.cleanName?core.cleanName(x.name||''):x.name)+'</b><small>'+esc(dutyName(x.duty))+'・'+esc(jobName(x.job))+'・'+shortDate(x.created)+' 產生・'+esc(x.url.replace(/^https?:\/\//,''))+'</small></span>'+
+  (SH.closing===x.id?'<span class="bs-acts"><button type="button" class="btn sm primary" data-bsync="lclose2" data-bid="'+esc(x.id)+'">確定關閉</button><button type="button" class="btn sm" data-bsync="lkeep">取消</button></span>':
+   '<span class="bs-acts"><button type="button" class="btn sm" data-bsync="lcopy" data-bid="'+esc(x.id)+'">複製</button><button type="button" class="btn sm" data-bsync="lclose" data-bid="'+esc(x.id)+'">關閉</button></span>')+'</div></li>').join('')+'</ul>');
+ if(L.msg)h.push('<p class="bs-msg" role="status">'+esc(L.msg)+'</p>');
+ h.push('</div>');
+}
+async function loadLinks(msg,focus){SH.links={loading:true};shelfDraw();const r=await SY.shares();SH.links=r.error?{error:r.error}:{shares:r.shares,msg};
+ shelfDraw(focus?'[data-bsync="lcopy"][data-bid="'+focus+'"]':'[data-bsync="links"]');if(focus)shelf.el.querySelector('[data-bsync="lcopy"][data-bid="'+focus+'"]')?.scrollIntoView({block:'nearest'})}
+function copyText(t,ok,fail){const no=fail||(()=>shelf.toast('這個瀏覽器不能自動複製，請手動複製：'+t));if(!navigator.clipboard)return no();navigator.clipboard.writeText(t).then(()=>shelf.toast(ok),no)}
+async function syncClick(x){
+ const a=x.dataset.bsync,id=x.dataset.bid;
+ if(a==='later'){SH.later=true;return shelfDraw('[data-bsync="show"]')}
+ if(a==='show'){SH.later=false;return shelfDraw('[data-bsync="move"]')}
+ if(a==='ok'){SH.moved=null;return shelfDraw('[data-ball="0"]')}
+ if(a==='ren'){SH.all=true;SH.ren=id;SH.renErr='';return shelfDraw('#bsRen')}
+ if(a==='move'){const r=await SY.move();if(r&&!r.error){SH.moved=r;SH.later=false}relink();draw();return shelfDraw('[data-bsync="ok"],[data-ball="0"]')}
+ if(a==='also'){const st=SY.status(),r=await SY.alsoSave(st.others);SH.alsoMsg=r?.error||(r?'已存到這個帳號：'+r.added+' 套'+(r.dup?'；'+r.dup+' 套帳號裡已經有一樣的':'')+(r.quota?'；'+r.quota+' 套因為帳號已滿沒有存':'')+'。':'');SY.schedule(300);return shelfDraw()}
+ if(a==='links'){if(SH.links){SH.links=null;return shelfDraw('[data-bsync="links"]')}return loadLinks()}
+ if(a==='lcopy'){const x2=SH.links?.shares?.find(s=>s.id===id);if(x2)copyText(x2.url,'已複製短連結');return}
+ if(a==='lclose'){SH.closing=id;return shelfDraw('[data-bsync="lclose2"]')}
+ if(a==='lkeep'){SH.closing=null;return shelfDraw('[data-bsync="links"]')}
+ if(a==='lclose2'){SH.closing=null;const r=await SY.closeShare(id);if(r.error){SH.links={...SH.links,msg:r.error};return shelfDraw()}
+  SH.links={shares:SH.links.shares.filter(s=>s.id!==id),msg:'已關閉。打開這個連結的人會看到「這則分享已關閉」。'};return shelfDraw('[data-bsync="links"]')}
 }
 function shelfFoot(el){
  el.innerHTML='<button type="button" class="btn" data-bimp aria-expanded="'+SH.imp+'">＋ 貼碼匯入</button>'+(photoLabel?'<button type="button" class="btn" data-bshot>＋ 截圖匯入</button>':'');
@@ -1701,6 +1778,7 @@ function shelfClick(e){
  const g=(sel)=>t.closest(sel);
  if(SH.more&&!g('.bs-menu,[data-bmore]')){SH.more=null;shelfDraw()}
  let x;
+ if(x=g('[data-bsync]')){syncClick(x);return}
  if(x=g('[data-bintro]')){store.set('shelfIntro',1);return shelfDraw('[data-ball="0"]')}
  if(x=g('[data-ball]')){SH.all=x.dataset.ball==='1';SH.ask=null;return shelfDraw('[data-ball="'+x.dataset.ball+'"]')}
  if(x=g('[data-bimpgo]'))return shelfImport(false);
@@ -1728,6 +1806,13 @@ function shelfClick(e){
   if(a==='link'||a==='code'){const t2=a==='link'?M.shareLink(e.build,root.location.href):core.pasteCode(e.build);
    navigator.clipboard?.writeText(t2).then(()=>shelf.toast(a==='link'?'已複製「'+e.build.n+'」的分享連結（連結不含名稱）':'已複製「'+e.build.n+'」的配裝碼'),()=>shelf.toast('這個瀏覽器不能自動複製，請手動複製：'+t2));
    return shelfDraw('[data-bmore="'+id+'"]')}
+  if(a==='slink'){
+   const raw=B.stored().find(r=>r.id===id);shelfDraw('[data-bmore="'+id+'"]');
+   SY.share(raw?raw.build:e.build).then(r=>{if(r.error)return shelf.toast(r.error);
+    copyText(r.url,'已複製「'+e.build.n+'」的短連結'+(r.existing?'（之前產生過，是同一條）':'')+'。打開的人會看到配裝名稱。',
+     ()=>loadLinks('短連結已經產生，按「複製」把它複製下來。',r.id));if(SH.links)loadLinks()});
+   return}
+  if(a==='also'){SY.alsoSave([id]).then(r=>{shelf.toast(r?.error||(r?.added?'已存到這個帳號：'+e.build.n:r?.dup?'帳號裡已經有一樣的配裝':'帳號已滿，沒有存'));SY.schedule(300);shelfDraw()});return shelfDraw('[data-bmore="'+id+'"]')}
   if(a==='del'){
    const tok=B.remove(id);if(!tok)return shelf.toast('這個瀏覽器目前無法刪除。');
    relink();draw();shelfDraw('.bs-main,[data-ball="0"]');
@@ -1761,6 +1846,12 @@ function makeShelf(){
 $('tcVer').innerHTML=UI.tcLine(core);
 const legacyHref=()=>{const a=$('legacyLink');if(a)a.href='bis-check-legacy.html?'+new URLSearchParams({duty,job})};
 makeShelf();
+if(SY){
+ SY.start();
+ addEventListener('pagehide',()=>SY.flush());
+ for(const ev of ['rn-user-changed','focus','online'])addEventListener(ev,()=>SY.start());
+ addEventListener('storage',e=>{if(e.key==='raid-notes-sched'){SH.moved=null;SH.later=false;SH.links=null;SH.alsoMsg='';SY.start();shelf?.redraw()}});
+}
 setMobile();restore();
 const FIRST=store.get('sets.'+duty+'.'+job)==null&&!S.L&&!S.R;
 legacyStart();if(FIRST&&!S.L&&!S.R&&!LEGACY)firstLook({target:!(TEAM&&askQ.get('teamGoal'))});  // the team's target goes on the right instead

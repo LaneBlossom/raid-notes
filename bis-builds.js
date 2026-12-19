@@ -52,7 +52,10 @@ function create({core,model,storage=root.localStorage,now=()=>Date.now(),newId}=
   let n=2;while(used(base+' #'+n))n++;
   return base+' #'+n;
  }
- const store=rows=>write(KEY.saved,rows);
+ // Every change of the list goes through here; watch(fn) hears it (bis-sync.js starts a round).
+ let onWrite=null;
+ const store=rows=>{const ok=write(KEY.saved,rows);if(ok)try{onWrite?.()}catch{}return ok};
+ const watch=fn=>{onWrite=fn};
  // Add a set: {entry} | {dup: the entry with the same content} | {error}. force: add it even when it is a duplicate.
  function add(build,{src=null,name,force=false}={}){
   if(!build||build.v!==1)return {error:'這不是配裝碼。'};
@@ -70,6 +73,7 @@ function create({core,model,storage=root.localStorage,now=()=>Date.now(),newId}=
   if(name!=null){const bad=urlName(name);if(bad)return bad}
   const old=rows[k],n=name!=null?freeName(old.build.d,old.build.j,name,i):old.build.n;
   const e={...old,build:{...build,n},rev:(old.rev||1)+1,at:now()};
+  delete e.conflict;
   if(old.src&&old.src.k!=='legacy')e.src={...old.src,edited:true};  // 「匯入後改過」
   rows[k]=e;
   return store(rows)?{entry:shown(e)}:{error:'這個瀏覽器目前無法儲存配裝。'};
@@ -93,6 +97,40 @@ function create({core,model,storage=root.localStorage,now=()=>Date.now(),newId}=
   }
   if(token.kind==='draft'){const dr=drafts();dr[token.key]=token.draft;return writeDrafts(dr)}
   return false;
+ }
+
+ // ---- account sync (bis-sync.js): the list as stored (names not hidden), and changes that come from the account.
+ const stored=()=>raw().filter(e=>e&&typeof e.id==='string'&&e.build?.v===1&&typeof e.build.n==='string');
+ // The account's version of a set: over this one (saved on another device) or a new one (made there). The local rev
+ // goes up, so an unsaved edit begun on the old content asks before 存回 (stale()). false: the list is full / not written.
+ function adopt(i,build,src){
+  const rows=raw(),k=rows.findIndex(e=>e?.id===i);
+  if(k>=0){const o=rows[k];rows[k]={...o,build,src:src??null,rev:(o.rev||1)+1,at:now()};delete rows[k].conflict}
+  else{if(list().length>=MAX)return false;rows.unshift({id:i,build,src:src??null,rev:1,at:now()})}
+  return store(rows);
+ }
+ // Deleted on another device: gone here too, with its unsaved edit.
+ function forget(i){
+  const rows=raw(),k=rows.findIndex(e=>e?.id===i);if(k<0)return false;
+  rows.splice(k,1);const dr=drafts();if(dr[i]){delete dr[i];writeDrafts(dr)}
+  return store(rows);
+ }
+ // The account has this set under another id (the same content): this device uses that id from now on.
+ function rekey(from,to){
+  const rows=raw(),k=rows.findIndex(e=>e?.id===from);if(k<0||rows.some(e=>e?.id===to))return false;
+  rows[k]={...rows[k],id:to};if(!store(rows))return false;
+  const dr=drafts();if(dr[from]){dr[to]={...dr[from],base:to};delete dr[from];writeDrafts(dr)}
+  const m=getMap(KEY.last);let ch=false;for(const p of Object.keys(m))if(m[p]===from){m[p]=to;ch=true}if(ch)write(KEY.last,m);
+  return true;
+ }
+ // Both changed: the account's version keeps the set, this device's goes on as a new set 「（這台的版本）」, marked
+ // conflict (shown as 同步衝突：兩套都留下了 until it is saved or renamed). {entry} | {error}.
+ const COPY='（這台的版本）';
+ function keepCopy(build,src){
+  const base=[...cleanName(build.n)].slice(0,(core.NAME_MAX||32)-COPY.length-3).join('').trim()||'配裝';
+  const r=add({...build},{name:base+COPY,src:src??null,force:true});
+  if(r.entry){const rows=raw(),k=rows.findIndex(e=>e?.id===r.entry.id);if(k>=0){rows[k]={...rows[k],conflict:true};store(rows)}}
+  return r;
  }
 
  // ---- unsaved edits
@@ -206,6 +244,7 @@ function create({core,model,storage=root.localStorage,now=()=>Date.now(),newId}=
  }
 
  return {VERSION,KEY,MAX,SRC,list,entry,forJob,srcLabel,fingerprint,freeName,add,update,rename,remove,undo,
+  stored,adopt,forget,rekey,keepCopy,watch,
   drafts,draft,draftKey,newKey,putDraft,dropDraft,markWarned,stale,saveDraft,
   last,setLast,gcdPref,setGcdPref,migrated,migrate,legacyChanges,resolveLegacy};
 }

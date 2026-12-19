@@ -7,7 +7,7 @@ import {runInNewContext} from 'node:vm';
 
 const PROD = 'https://raid-notes-api.laneblossom-dev.workers.dev';
 const FILES = ['sched/sched.html', 'pool/pool_main.html', 'userchip.py', 'mywk.py', 'notes_sync.js',
-  'rn-feedback.js', 'rn-note-share.js', 'rn-usage.js', 'rn-notebook.js'];
+  'rn-feedback.js', 'rn-note-share.js', 'rn-usage.js', 'rn-notebook.js', 'bis-sync.js'];
 // 正式 API 網址除了在判斷式裡，只能出現在「後端只接受正式站或本機」的來源比對裡。
 const ORIGIN_GUARDS = {'mywk.py': 1, 'pool/pool_main.html': 1};
 const MARK = '/*rn-api-root*/';

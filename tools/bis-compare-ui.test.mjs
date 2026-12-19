@@ -470,7 +470,11 @@ try {
       // delete in the drawer, then 復原
       document.querySelector('.rn-shelf-tab').click();await w(300);
       const id=L().find(e=>e.build.n==='朋友的白魔').id;
-      document.querySelector('[data-bmore="'+id+'"]').click();await w(30);document.querySelector('[data-bact=del][data-bid="'+id+'"]').click();await w(50);
+      // 第 4 批 (signed out): the drawer says where the sets are and how to sync, no short link in the menu
+      o.syncOut=[document.querySelector('.bs-where')?.innerText,document.querySelector('.bs-priv')?.innerText,document.querySelector('.bs-priv a')?.getAttribute('href')];
+      document.querySelector('[data-bmore="'+id+'"]').click();await w(30);
+      o.menuOut=[...document.querySelectorAll('.bs-menu [data-bact]')].map(b=>b.dataset.bact).join(',');
+      document.querySelector('[data-bact=del][data-bid="'+id+'"]').click();await w(50);
       o.del=[L().length,document.querySelector('.rn-shelf-toast').innerText.replace(/\\s+/g,' '),document.activeElement.textContent];
       document.activeElement.click();await w(50);o.undone=L().map(e=>e.build.n);
       document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await w(300);
@@ -485,6 +489,8 @@ try {
     assert.deepEqual(b.nameBox, [true, '朋友的白魔 #2', true], '第 3 批：命名框就地出現、名稱已填好並選取');
     assert.deepEqual(b.asNew, [3, '朋友的白魔 #2', 0], '第 3 批：Enter 另存一套，原本那套的暫存清掉');
     assert.deepEqual(b.back, [0, 2, true], '第 3 批：存回這套，暫存清掉、版本 +1');
+    assert.deepEqual(b.syncOut, ['存在這台瀏覽器。登入後，換裝置也看得到。', '登入後會跟著帳號同步（最多 80 套）；截圖和未儲存的改動只留在這台。資料怎麼用', 'google-privacy.html#bis'], '第 4 批：沒登入時抽屜說清楚存在哪、隱私說明連到那一段：' + JSON.stringify(b.syncOut));
+    assert.equal(b.menuOut, 'ren,dup,link,code,del', '第 4 批：沒登入時選單沒有「複製短連結」：' + b.menuOut);
     assert.equal(b.del[0], 2, '第 3 批：刪除直接刪');
     assert.match(b.del[1], /^已刪除「朋友的白魔」 復原$/, '第 3 批：刪除後就地提示：' + b.del[1]);
     assert.equal(b.del[2], '復原', '第 3 批：焦點在復原');
