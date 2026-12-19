@@ -6,6 +6,20 @@
 // 格式以前端 bis-builds.js／bis-core.js 的配裝碼 v:1 為準（共用筆記 bis-builds-format-for-arch.md）。
 
 export const BIS_LIMITS = { sets: 80, newPerDay: 40, rows: 300, shareActive: 80, sharePerDay: 30 };
+
+// 配裝名稱規則（前端 bis-builds.js 要用同一套；共同樣本在 api/tests/fixtures/bis-names.json）。
+// 名稱會出現在公開的短連結頁，所以不收網址。先去掉控制字元和頭尾空白，再數字數（一個中文字、一個英文字母都算 1）。
+export const BIS_NAME_MAX = 32;
+const TLD = 'com|net|org|edu|gov|tw|io|gg|cc|me|ly|co|app|dev|xyz|link|info|jp|cn|hk|kr|us|uk|top|site|shop|online|club|live|tv|to|so|be|in|ru|biz|pro|fun|vip|win|page|blog|store|tech|ai|ee|gl';
+const URLISH = [/https?:/, /:\/\//, /www\./, new RegExp('[a-z0-9][a-z0-9-]*\\.(?:' + TLD + ')(?![a-z])'), /\d{1,3}(?:\.\d{1,3}){3}/];
+export function nameProblem(raw) {
+  const name = typeof raw === 'string' ? raw.replace(/[\u0000-\u001f\u007f]/g, '').trim() : '';
+  if ([...name].length > BIS_NAME_MAX) return '配裝名稱最多 ' + BIS_NAME_MAX + ' 字';
+  // 全形字母、全形點、句點「。」、點前後的空白都先換成一般寫法再比，避免「discord ． gg」這種寫法鑽過去。
+  const flat = name.normalize('NFKC').toLowerCase().replace(/[。｡]/g, '.').replace(/\s*\.\s*/g, '.');
+  if (URLISH.some(re => re.test(flat))) return '配裝名稱不能包含網址';
+  return '';
+}
 const BUILD_MAX_BYTES = 4096;          // 一套配裝碼 JSON 的上限（實際約 0.5～1 KB）
 const BODY_MAX = 400 * 1024;           // import 最多 80 套 × 4 KB，再加一點餘裕
 const SRC_KINDS = new Set(['rn', 'share', 'shot', 'legacy', 'team']);
@@ -16,7 +30,7 @@ const FP = /^[0-9a-f]{16}$/;
 const BAD_KEY = k => k === '__proto__' || k === 'constructor' || k === 'prototype';
 const DAY = 86400000;
 const twDay = at => new Date(at + 8 * 3600000).toISOString().slice(0, 10);
-const text = (v, max) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max) : null;
+const text = (v, max) => typeof v === 'string' ? [...v.replace(/[\u0000-\u001f\u007f]/g, '').trim()].slice(0, max).join('') : null;   // 依字數切，不切壞 emoji
 const isPlain = v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
 const short = v => (typeof v === 'string' && v.length <= 24 && !/[\u0000-\u001f\u007f]/.test(v)) || (Number.isFinite(v) && Math.abs(v) <= 1e6);
 
@@ -34,6 +48,7 @@ export function cleanBuild(b, bad) {
   if (Object.keys(b).some(k => !BUILD_KEYS.has(k))) bad(400, '配裝碼內有不支援的欄位');
   if (typeof b.d !== 'string' || !/^[a-z0-9]{2,24}$/.test(b.d) || typeof b.j !== 'string' || !/^[A-Z]{3}$/.test(b.j)) bad(400, '配裝的副本或職業不正確');
   if (typeof b.n !== 'string') bad(400, '配裝名稱不正確');
+  const np = nameProblem(b.n); if (np) bad(400, np, 'bis_name');
   if (b.tv !== undefined && (typeof b.tv !== 'string' || !/^\d{1,2}\.\d{1,2}$/.test(b.tv))) bad(400, '配裝的版本不正確');
   for (const k of ['g', 'r', 'c']) if (b[k] !== undefined && (typeof b[k] !== 'string' || b[k].length > 40)) bad(400, '配裝欄位不正確');
   const p = b.p, slots = new Set();
@@ -49,7 +64,7 @@ export function cleanBuild(b, bad) {
     if (typeof opt !== 'string' || opt.length > 24) bad(400, '配裝的選項不正確');
     return [slot, item, [...melds], relic === null ? null : JSON.parse(JSON.stringify(relic)), opt];
   });
-  const out = { v: 1, ...(b.tv !== undefined ? { tv: b.tv } : {}), d: b.d, j: b.j, n: text(b.n, 48) || '配裝' };
+  const out = { v: 1, ...(b.tv !== undefined ? { tv: b.tv } : {}), d: b.d, j: b.j, n: text(b.n, BIS_NAME_MAX) || '配裝' };
   for (const k of ['g', 'r', 'c']) if (b[k] !== undefined) out[k] = b[k];
   out.p = rows;
   if (new TextEncoder().encode(JSON.stringify(out)).length > BUILD_MAX_BYTES) bad(413, '這套配裝太大');
@@ -86,10 +101,18 @@ async function sha16(s) {
   return [...new Uint8Array(h)].slice(0, 8).map(v => v.toString(16).padStart(2, '0')).join('');
 }
 
-// 管理員之後要做「關閉某則短連結」時用這個（站主還沒決定，所以沒有路由）。
+// 管理員處理檢舉（後台 usage-summary.js 的 /bis-share 用）。只接受 8 碼 id，或含 ?id 的短連結網址。
+export function shareIdFrom(text) {
+  const s = String(text ?? '').trim(), m = s.match(/(?:^|[?=/])([A-Za-z0-9]{8})$/);
+  return m && SHARE_ID.test(m[1]) ? m[1] : null;
+}
+export async function findBisShare(db, id) {
+  if (!SHARE_ID.test(String(id))) return null;
+  return await db.prepare("SELECT id,json_extract(build,'$.n') AS name,json_extract(build,'$.d') AS duty,json_extract(build,'$.j') AS job,created,revoked,closed_by FROM rn_bis_shares WHERE id=?").bind(id).first();
+}
 export async function revokeBisShare(db, id, at = Date.now()) {
   if (!SHARE_ID.test(String(id))) return false;
-  return !!(await db.prepare('UPDATE rn_bis_shares SET revoked=? WHERE id=? AND revoked IS NULL').bind(at, id).run()).meta.changes;
+  return !!(await db.prepare("UPDATE rn_bis_shares SET revoked=?,closed_by='admin' WHERE id=? AND revoked IS NULL").bind(at, id).run()).meta.changes;
 }
 
 export async function bisRoute(req, env, auth, bad) {
@@ -98,9 +121,10 @@ export async function bisRoute(req, env, auth, bad) {
   // ---- 短連結：打開不用登入
   const sh = p.match(/^\/api\/bis-shares\/([^/]+)$/);
   if (sh && m === 'GET') {
-    if (!SHARE_ID.test(sh[1])) bad(404, '連結不存在或已關閉');
-    const r = await db.prepare('SELECT id,build,created FROM rn_bis_shares WHERE id=? AND revoked IS NULL').bind(sh[1]).first();
+    if (!SHARE_ID.test(sh[1])) bad(404, '連結不存在或已關閉');   // 關閉超過 30 天、已被每日清理刪掉的也是 404
+    const r = await db.prepare('SELECT id,build,created,revoked FROM rn_bis_shares WHERE id=?').bind(sh[1]).first();
     if (!r) bad(404, '連結不存在或已關閉');
+    if (r.revoked !== null) bad(410, '這則分享已關閉', 'bis_share_closed');
     return { id: r.id, build: JSON.parse(r.build), created: r.created };
   }
 
@@ -127,7 +151,7 @@ export async function bisRoute(req, env, auth, bad) {
   }
   if (sh && m === 'DELETE') {
     if (!SHARE_ID.test(sh[1])) bad(404, '找不到這則連結');
-    const r = await db.prepare('UPDATE rn_bis_shares SET revoked=? WHERE id=? AND publisher=? AND revoked IS NULL').bind(at, sh[1], u.id).run();
+    const r = await db.prepare("UPDATE rn_bis_shares SET revoked=?,closed_by='owner' WHERE id=? AND publisher=? AND revoked IS NULL").bind(at, sh[1], u.id).run();
     if (!r.meta.changes) bad(404, '找不到這則連結');
     return { ok: true };
   }
@@ -152,7 +176,7 @@ export async function bisRoute(req, env, auth, bad) {
     for (const it of items) {
       const id = isPlain(it) && typeof it.id === 'string' && ID.test(it.id) ? it.id : null;
       if (!id) { skipped.push({ id: isPlain(it) && typeof it.id === 'string' ? it.id.slice(0, 64) : null, reason: 'bad' }); continue; }
-      let build; try { build = cleanBuild(it.build, (s, msg) => { throw { s, msg }; }); } catch (e) { if (e?.s) { skipped.push({ id, reason: 'bad' }); continue; } throw e; }
+      let build; try { build = cleanBuild(it.build, (s, msg, c) => { throw { s, msg, c }; }); } catch (e) { if (e?.s) { skipped.push({ id, reason: e.c === 'bis_name' ? 'name' : 'bad' }); continue; } throw e; }
       const fp = typeof it.fp === 'string' && FP.test(it.fp) ? it.fp : null;
       if (ids.has(id)) { skipped.push({ id, reason: 'exists' }); continue; }          // 另一台已經搬過，或已刪除：不覆蓋、不復活
       if (fp && fps.has(fp)) { skipped.push({ id, reason: 'dup', cloudId: fps.get(fp) }); continue; }

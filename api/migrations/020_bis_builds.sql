@@ -36,7 +36,8 @@ CREATE TABLE IF NOT EXISTS rn_bis_shares (
   build     TEXT NOT NULL,               -- 同上的 JSON，上限 4 KB
   fp        TEXT NOT NULL,               -- 同一人同內容重複產生時回傳舊的 id
   created   INTEGER NOT NULL,
-  revoked   INTEGER                      -- 關閉時間；關閉 30 天後由每日清理刪掉
+  revoked   INTEGER,                     -- 關閉時間；關閉 30 天後由每日清理刪掉
+  closed_by TEXT                         -- 誰關的：owner（分享的人）／admin（管理員處理檢舉）；打開連結時都只顯示「這則分享已關閉」
 );
 CREATE INDEX IF NOT EXISTS rn_bis_shares_publisher ON rn_bis_shares(publisher, revoked, created);
 CREATE INDEX IF NOT EXISTS rn_bis_shares_fp ON rn_bis_shares(publisher, fp);

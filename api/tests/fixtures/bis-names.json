@@ -1,0 +1,41 @@
+{
+  "_": "配裝名稱規則的共同樣本：後端 api/bis-builds.js 的 nameProblem() 和前端 bis-builds.js 都要用這份測，結果要一樣。改規則時兩邊一起改，並更新這份。",
+  "max": 32,
+  "ok": [
+    "朋友給的 7.2 畢業",
+    "M8S 白魔 2.45 速度",
+    "我的裝備（中重量級零式・白魔法師） #2",
+    "Ver.2 先拿手鐲",
+    "2.50 GCD／暴擊優先",
+    "絕伊甸 學者 i765",
+    "＊開荒用＊",
+    "一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二",
+    "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+    "this is fine",
+    "co-op 用",
+    "DH.CRT 優先"
+  ],
+  "long": [
+    "一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三",
+    "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+  ],
+  "url": [
+    "看 https://example.com",
+    "http:example",
+    "hxxp://x 也算 ://",
+    "www.example",
+    "discord.gg/abcd",
+    "加 DISCORD.GG/abcd",
+    "ｄｉｓｃｏｒｄ．ｇｇ／ａｂ",
+    "discord ． gg",
+    "discord 。gg/abc",
+    "bit.ly/xyz",
+    "lin.ee/abc",
+    "t.co/abc",
+    "example.com",
+    "example.com.tw 買",
+    "my-site.tw",
+    "192.168.0.1",
+    "團購 shop.xyz"
+  ]
+}

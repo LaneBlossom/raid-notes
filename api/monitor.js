@@ -29,6 +29,7 @@ export function outcomeOf(status, code) {
   if (status >= 500) return 'error';
   if (status < 400) return 'ok';
   if (code === 'notes_rate' || code === 'notes_quota' || code === 'bis_rate' || code === 'bis_quota' || code === 'bis_share_rate') return code;
+  if (code === 'bis_share_closed') return 'closed';
   if (status === 409) return 'conflict';
   if (status === 400 || status === 413) return 'bad';
   if (status === 401 || status === 403) return 'auth';

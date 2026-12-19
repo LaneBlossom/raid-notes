@@ -5,13 +5,14 @@ import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import worker from '../worker.js';
 import {routeKey,purge} from '../monitor.js';
-import {BIS_LIMITS,revokeBisShare} from '../bis-builds.js';
+import {BIS_LIMITS,BIS_NAME_MAX,nameProblem,revokeBisShare,shareIdFrom} from '../bis-builds.js';
+const names=JSON.parse(readFileSync(new URL('./fixtures/bis-names.json',import.meta.url),'utf8'));
 const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON');
 sql.exec(readFileSync(new URL('../schema.sql',import.meta.url),'utf8'));
 const op=(query,params)=>{const ps=()=>sql.prepare(query);
  return {first:async()=>ps().get(...params)??null,all:async()=>({results:ps().all(...params)}),run:async()=>({meta:{changes:Number(ps().run(...params).changes)}}),_run:()=>({meta:{changes:Number(ps().run(...params).changes)}})};};
 const DB={prepare(q){return {...op(q,[]),bind:(...params)=>op(q,params)}},async batch(ps){sql.exec('BEGIN');try{const res=ps.map(p=>p._run());sql.exec('COMMIT');return res;}catch(e){sql.exec('ROLLBACK');throw e}}};
-const env={DB};
+const env={DB,RN_ANALYTICS_SETUP:'only-for-automated-synthetic-tests'};
 let pending=[];const ctx={waitUntil(v){pending.push(v)}};
 const settle=async()=>{while(pending.length)await pending.shift();};
 async function call(M,path,who,data,status=200,raw){
@@ -53,8 +54,16 @@ let list=(await call('GET','/api/bis-builds',a)).items;
 assert.equal(list.length,1);assert.deepEqual(list[0].build,{...build('畢業套')});assert.equal(list[0].deleted,false);
 await call('PUT','/api/bis-builds/'+uuid(2),a,{base:0,build:build('來源亂填'),src:{k:'hack'}});
 assert.equal(rowOf(a.id,uuid(2)).src,null,'不認得的來源＝手動存的');
-await call('PUT','/api/bis-builds/'+uuid(3),a,{base:0,build:build('x'.repeat(80))});
-assert.equal(rowOf(a.id,uuid(3)).name.length,48);
+// 名稱規則：共同樣本（前端用同一份）。超過字數、含網址都擋下，代碼 bis_name，不偷偷截斷
+assert.equal(BIS_NAME_MAX,names.max);
+for(const n of names.ok)assert.equal(nameProblem(n),'',n);
+for(const n of names.long)assert.match(nameProblem(n),/最多 32 字/,n);
+for(const n of names.url)assert.match(nameProblem(n),/網址/,n);
+await call('PUT','/api/bis-builds/'+uuid(3),a,{base:0,build:build(names.ok[7])});
+assert.equal([...rowOf(a.id,uuid(3)).name].length,32,'32 字剛好可以');
+for(const n of [names.long[0],names.url[0],names.url[6]]){const v=await call('PUT','/api/bis-builds/'+uuid(7),a,{base:0,build:build(n)},400);assert.equal(v.code,'bis_name');}
+assert.equal(rowOf(a.id,uuid(7)),undefined);
+assert.equal((await call('POST','/api/bis-shares',a,{build:build('加 discord.gg/abc')},400)).code,'bis_name','短連結也擋');
 
 // ---- 格式驗證
 const reject=async(bd,status=400)=>{await call('PUT','/api/bis-builds/'+uuid(9),a,{base:0,build:bd},status);assert.equal(rowOf(a.id,uuid(9)),undefined,'被擋下的不寫入');};
@@ -143,6 +152,8 @@ const again=await call('POST','/api/bis-builds/import',d,{items});
 assert.deepEqual(again.added,[],'重試不會多寫');
 assert.deepEqual(again.skipped.filter(x=>x.reason==='exists').map(x=>x.id).sort(),[uuid(300),uuid(302),uuid(311),uuid(312)].sort());
 assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM rn_bis_quota_daily WHERE uid=?').get(d.id)?.n,1,'搬遷不算每日新增（只有前面手動加的那天）');
+const nm=await call('POST','/api/bis-builds/import',d,{items:[{id:uuid(315),build:build('看 bit.ly/a')},{id:uuid(316),build:build(names.long[1])}]});
+assert.deepEqual(nm.skipped.map(x=>x.reason),['name','name'],'名稱不合規則：前端請使用者改名後再搬');assert.deepEqual(nm.added,[]);
 await call('POST','/api/bis-builds/import',d,{items:Array.from({length:81},(_,i)=>({id:uuid(400+i),build:build()}))},400);
 // 搬到 80 套為止，其餘 quota
 const active=()=>sql.prepare('SELECT COUNT(*) AS n FROM rn_bis_builds WHERE uid=? AND build IS NOT NULL').get(d.id).n;
@@ -163,7 +174,10 @@ await call('GET','/api/bis-shares/'+s1.id+'x',null,undefined,404);
 assert.deepEqual((await call('GET','/api/bis-shares',e)).shares.map(x=>[x.id,x.name,x.duty,x.job]),[[s1.id,'分享這套','cruiser','WHM']]);
 await call('DELETE','/api/bis-shares/'+s1.id,a,undefined,404);                  // 別人關不掉
 await call('DELETE','/api/bis-shares/'+s1.id,e);
-await call('GET','/api/bis-shares/'+s1.id,null,undefined,404);
+let closed=await call('GET','/api/bis-shares/'+s1.id,null,undefined,410);
+assert.equal(closed.code,'bis_share_closed');assert.equal(closed.error,'這則分享已關閉');assert.equal(closed.build,undefined,'關閉後不回內容');
+assert.equal(sql.prepare('SELECT closed_by FROM rn_bis_shares WHERE id=?').get(s1.id).closed_by,'owner');
+await call('DELETE','/api/bis-shares/'+s1.id,e,undefined,404);
 const s2=await call('POST','/api/bis-shares',e,{build:build('分享這套')});
 assert.notEqual(s2.id,s1.id,'關掉後再分享是新的連結');
 // 每 24 小時 30 則（關掉的也算）
@@ -177,10 +191,26 @@ for(let i=open();i<BIS_LIMITS.shareActive;i++)pad.run('P'+String(i).padStart(7,'
 await call('POST','/api/bis-shares',e,{build:build('第 81 則',49001)},429);
 await call('DELETE','/api/bis-shares/P0000030',e);
 await call('POST','/api/bis-shares',e,{build:build('關掉一則後可以',49002)});
-// 管理員介面（還沒有路由）：關掉後打不開
-const s3=await call('POST','/api/bis-shares',a,{build:build('被檢舉的')});
-assert.equal(await revokeBisShare(DB,s3.id),true);assert.equal(await revokeBisShare(DB,s3.id),false);assert.equal(await revokeBisShare(DB,'../x'),false);
-await call('GET','/api/bis-shares/'+s3.id,null,undefined,404);
+// 後台：網站管理員用短連結網址或 8 碼查一則、關閉；其他人 403；不回分享者
+const s3=await call('POST','/api/bis-shares',b,{build:build('被檢舉的')});
+assert.equal(shareIdFrom('https://laneblossom.github.io/raid-notes/s/?'+s3.id),s3.id);assert.equal(shareIdFrom(' '+s3.id+' '),s3.id);
+assert.equal(shareIdFrom('https://x/s/?'+s3.id+'x'),null);assert.equal(shareIdFrom('../etc/passwd'),null);assert.equal(shareIdFrom(null),null);
+await call('POST','/api/usage-summary/bis-share',c,{link:s3.id},403);
+await call('POST','/api/usage-summary/bis-share/close',c,{link:s3.id},403);
+await call('POST','/api/usage-summary/activate',a,{code:env.RN_ANALYTICS_SETUP});
+let seen3=await call('POST','/api/usage-summary/bis-share',a,{link:'https://laneblossom.github.io/raid-notes/s/?'+s3.id});
+assert.deepEqual(seen3,{id:s3.id,name:'被檢舉的',duty:'cruiser',job:'WHM',created:seen3.created,closed:null,closedBy:null});
+assert.equal(JSON.stringify(seen3).includes(b.id),false,'不回分享者');
+await call('POST','/api/usage-summary/bis-share',a,{link:'不是連結'},400);
+await call('POST','/api/usage-summary/bis-share',a,{link:'Zz9Zz9Zz'},404);
+await call('POST','/api/usage-summary/bis-share/close',a,{link:'Zz9Zz9Zz'},404);
+const shut=await call('POST','/api/usage-summary/bis-share/close',a,{link:s3.id});
+assert.equal(shut.closedBy,'admin');assert.ok(shut.closed>0);
+const twice=await call('POST','/api/usage-summary/bis-share/close',a,{link:s3.id});assert.equal(twice.closed,shut.closed,'再關一次不改時間');
+assert.equal((await call('GET','/api/bis-shares/'+s3.id,null,undefined,410)).error,'這則分享已關閉');
+assert.equal((await call('GET','/api/bis-shares',b)).shares.some(x=>x.id===s3.id),false,'分享的人的清單也不再列出');
+const s4=await call('POST','/api/bis-shares',b,{build:build('被檢舉的')});assert.notEqual(s4.id,s3.id,'被關的那則不會被同內容重用');
+assert.equal(await revokeBisShare(DB,s4.id),true);assert.equal(await revokeBisShare(DB,s4.id),false);assert.equal(await revokeBisShare(DB,'../x'),false);
 
 // ---- 監控 A3：新路由的成功和各種失敗都有記，路徑裡沒有任何 id
 assert.ok(count('PUT bis-builds/:id','ok')>0);
@@ -192,7 +222,7 @@ assert.ok(count('POST bis-builds/import','ok')>=3);
 assert.ok(count('GET bis-builds','ok')>=3);
 assert.ok(count('GET bis-builds','auth')>=1);
 assert.equal(count('POST bis-shares','bis_share_rate'),2,'每日 30 則和同時 80 則各一次');
-assert.ok(count('GET bis-shares/:id','ok')>=1);assert.ok(count('GET bis-shares/:id','notfound')>=3);
+assert.ok(count('GET bis-shares/:id','ok')>=1);assert.equal(count('GET bis-shares/:id','closed'),2);assert.ok(count('GET bis-shares/:id','notfound')>=2);
 assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM rn_api_daily WHERE route LIKE '%bis%' AND route NOT IN ('GET bis-builds','PUT bis-builds/:id','POST bis-builds/import','POST bis-shares','GET bis-shares/:id')").get().n,0,'沒有追蹤的路由成功時不寫，也不會冒出帶 id 的路由');
 
 // ---- 每日清理：每一條都有「該刪」和「不該刪」的對照
