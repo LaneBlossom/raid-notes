@@ -10,7 +10,7 @@ export const BIS_LIMITS = { sets: 80, newPerDay: 40, rows: 300, shareActive: 80,
 // 配裝名稱規則（前端 bis-builds.js 要用同一套；共同樣本在 api/tests/fixtures/bis-names.json）。
 // 名稱會出現在公開的短連結頁，所以不收網址。先去掉控制字元和頭尾空白，再數字數（一個中文字、一個英文字母都算 1）。
 export const BIS_NAME_MAX = 32;
-const TLD = 'com|net|org|edu|gov|tw|io|gg|cc|me|ly|co|app|dev|xyz|link|info|jp|cn|hk|kr|us|uk|top|site|shop|online|club|live|tv|to|so|be|in|ru|biz|pro|fun|vip|win|page|blog|store|tech|ai|ee|gl';
+const TLD = 'com|net|org|edu|gov|tw|io|gg|cc|me|ly|co|app|dev|xyz|link|info|jp|cn|hk|kr|us|uk|top|site|shop|online|club|live|tv|to|so|be|in|ru|biz|pro|fun|vip|win|page|blog|store|tech|ai|ee|gl|sh|icu|bet|asia|tk|ml|ga|cf|gq';   // 和前端 bis-core.js nameHasUrl 同一份
 const URLISH = [/https?:/, /:\/\//, /www\./, new RegExp('[a-z0-9][a-z0-9-]*\\.(?:' + TLD + ')(?![a-z])'), /\d{1,3}(?:\.\d{1,3}){3}/];
 export function nameProblem(raw) {
   const name = typeof raw === 'string' ? raw.replace(/[\u0000-\u001f\u007f]/g, '').trim() : '';
