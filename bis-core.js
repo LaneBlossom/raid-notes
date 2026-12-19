@@ -49,7 +49,13 @@ function create(data){
  // v1 :1121
  const occultRaidBase=new Map(allGear.filter(isOccultCrescentArmor).map(g=>[g.id,{...g,v:{...g.v,d:occultBaseMain[g.slot]??g.v.d}}]));
  // v1 :1094
- const actualPieceFilter=g=>g.il<=765;
+ // TC (繁中服) patch the data is pinned to: dutyConfig.tc (patch, maxItemLevel, allowIds, denyIds, sources).
+ // An item counts as obtainable on the TC server only if its item level is within the patch's cap or it is listed in
+ // allowIds; denyIds always wins. Without dutyConfig.tc the cap is i765, the 7.3 cap the site was built with.
+ const TC=Object.assign({patch:'7.3',maxItemLevel:765,allowIds:[],denyIds:[]},dutyConfig.tc||{});
+ const tcAllowIds=new Set(TC.allowIds),tcDenyIds=new Set(TC.denyIds);
+ const tcAllowed=g=>!!g&&!tcDenyIds.has(g.id)&&(g.il<=TC.maxItemLevel||tcAllowIds.has(g.id));
+ const actualPieceFilter=tcAllowed;
  // v1 :1550
  // Keep the source indices stable for saved builds. An Eden clear reward is a distinct route, not a GCD duplicate.
  const isFruReward=g=>g?.id>=44721&&g.id<=44742;
@@ -169,7 +175,7 @@ function create(data){
   try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(code.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}catch{return null}
  }
  // v1 :2214
- function verifiedTwGear(g){return !!g&&!g.simulated&&!g.unverifiedTw&&/[\u3400-\u9fff]/.test(g.n)}
+ function verifiedTwGear(g){return !!g&&!g.simulated&&!g.unverifiedTw&&tcAllowed(g)&&/[\u3400-\u9fff]/.test(g.n)}
  // v1 :2581-2584
  function followsGraduationSockets(current,next,ref){
   return (next||[]).every((id,i)=>!id||id===((current||[])[i]||0)||(!current?.[i]&&id===ref?.melds?.[i]))&&
@@ -799,7 +805,7 @@ function create(data){
    const effort={market:0,tokens:1,poetics:1,dungeon:2,extreme:2,upgrade:3,oldraid:3,raid:4,relic:5,unknown:99};
    const ring=k==='左戒'?'右戒':k==='右戒'?'左戒':null;
    if(!meldOnly&&!ownGrad)for(const x of C){
-    if(x.id===g.id||x.il>765||x.slot!==g.slot||x.custom||!verifiedTwGear(x)||blockedAsUpgrade(x)||(ring&&meldData[x.id]?.[2]&&slotGear(ring)?.id===x.id))continue;
+    if(x.id===g.id||!tcAllowed(x)||x.slot!==g.slot||x.custom||!verifiedTwGear(x)||blockedAsUpgrade(x)||(ring&&meldData[x.id]?.[2]&&slotGear(ring)?.id===x.id))continue;
      if(tracked&&(!alongSavageRoute(tracked,x)||itemRoute(x).type==='upgrade'))continue;
      const sockets=tracked?.g.id===x.id?(tracked.melds||[]):[];
      const after=assess(x,sockets).synced;if(!after||!same((after.s||0)-(base.s||0)))continue;
@@ -958,7 +964,7 @@ function create(data){
    const pool=capped?C:[...new Set([...(gearOptionsBySlot[k]||[]).slice(0,8).map(o=>o.g),slotReference(k)?.gear,trackedSavageTarget(k)?.g].filter(Boolean))];
    const pace=new Map(),same=new Map(),baseSeen=new Map(),baseScore=base?setMetrics(base,{only:'score'}).score||0:0;
    for(const x of pool){
-    if(x.id===g.id||x.il>765||x.slot!==gearKind(k)||!verifiedTwGear(x)||requiresThisClear(x)||blockedAsUpgrade(x))continue;
+    if(x.id===g.id||!tcAllowed(x)||x.slot!==gearKind(k)||!verifiedTwGear(x)||requiresThisClear(x)||blockedAsUpgrade(x))continue;
     if(!capped&&x.il<g.il)continue;
     // Cheap checks first: under-cap gear with less main stat is skipped before its source and materia are looked up.
     if(capped&&!relicRules(x)&&!x.custom){
@@ -1035,7 +1041,7 @@ function create(data){
    const floor=start.score*(1-maxLoss),gcd=Math.round(start.gcd*100),kind=gearKind(k);
    const best=new Map();
    for(const x of C){
-    if(x.id===g.id||x.slot!==kind||x.il>765||x.custom||relicRules(x)||!verifiedTwGear(x)||requiresThisClear(x)||blockedAsUpgrade(x))continue;
+    if(x.id===g.id||x.slot!==kind||!tcAllowed(x)||x.custom||relicRules(x)||!verifiedTwGear(x)||requiresThisClear(x)||blockedAsUpgrade(x))continue;
     if(uniqueRingConflict(k,x,pieces))continue;
     const level=routeLevelOf(x);if(level===null||level>=own)continue;
     const plain=assess(x).synced;if(!plain)continue;
@@ -1069,7 +1075,7 @@ function create(data){
    const base=z.after,start=setMetrics(base);if(!start.score)return [];
    const floor=start.score*(1+ROUTE_TIE),gcd=Math.round(start.gcd*100),kind=gearKind(k),best=new Map();
    for(const x of C){
-    if(x.id===g.id||x.slot!==kind||x.il>765||x.custom||relicRules(x)||!verifiedTwGear(x)||blockedAsUpgrade(x))continue;
+    if(x.id===g.id||x.slot!==kind||!tcAllowed(x)||x.custom||relicRules(x)||!verifiedTwGear(x)||blockedAsUpgrade(x))continue;
     if(uniqueRingConflict(k,x,pieces))continue;
     const plain=assess(x).synced;if(!plain)continue;
     const sockets=x.il<=dutyCap()?meldData[x.id]?.[0]||0:0;
@@ -1676,7 +1682,7 @@ function create(data){
  return {VERSION,context,makePlayerReference,buildCode,readBuildCode,buildGoal,supportedDuty,supportedJob,duties:DUTIES,levelData,profiles,
   foodById,cruiserMeal,fmt,ratePct,routePct,routeSigned,pctSign,keptGear,gearKind,comparedGearStats,
   // Also used by bis-check.html directly.
-  gearFor,presetsFor,tankJob,mainLabel,magicJob,healerJob,occultRaidBase,actualPieceFilter,isFruReward,stoneStats,roman,tomeCost,equalGearStats,blankPlan,
+  gearFor,presetsFor,tankJob,mainLabel,magicJob,healerJob,occultRaidBase,actualPieceFilter,tcAllowed,tcInfo:TC,isFruReward,stoneStats,roman,tomeCost,equalGearStats,blankPlan,
   ROUTE_TIE,ROUTE_EASY,ALT_MAX_LOSS,ALT_PER_SLOT,routeLevelNames,routeDrain,mealStatKeys,mealSig,verifiedTwGear,followsGraduationSockets,routePick,routeSig};
 }
 root.BisCore={VERSION,create};
