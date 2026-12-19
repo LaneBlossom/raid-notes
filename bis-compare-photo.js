@@ -294,11 +294,11 @@ const CSS=`
 .bcp button,.bcp input{font:inherit;color:inherit}
 .bcp-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line,#8886);position:sticky;top:0;background:var(--panel,Canvas);z-index:2}
 .bcp-top h2{margin:0;font-size:18px}
-.bcp-x{min-width:40px;min-height:40px;border:1px solid var(--line,#8886);border-radius:8px;background:var(--chip,transparent);font-size:20px;cursor:pointer}
+.bcp-x{min-width:44px;min-height:44px;border:1px solid var(--line,#8886);border-radius:8px;background:var(--chip,transparent);font-size:20px;cursor:pointer}
 .bcp-body{padding:12px 16px 16px;display:grid;gap:10px}
 .bcp-guide p{margin:0 0 8px}
 .bcp-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.bcp-btn{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line,#8886);background:var(--chip,transparent);cursor:pointer;font-size:14px}
+.bcp-btn{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line,#8886);background:var(--chip,transparent);cursor:pointer;font-size:14px}
 .bcp-btn.primary{background:var(--solid-bg,var(--bcp-accent));color:var(--solid-fg,var(--bg,#fff))!important;border-color:transparent;font-weight:700}/* the host page's main-button colours; !important because the host sets every button's text colour by id */
 .bcp-btn:disabled{opacity:.55;cursor:not-allowed}
 .bcp-muted{color:var(--bcp-muted);font-size:13px}

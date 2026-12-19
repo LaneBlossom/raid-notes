@@ -138,7 +138,7 @@ function createModel(core,data){
  // Add a set to 我的配裝 under a free name: {list, entry} or {error}. Never replaces an entry.
  function addSaved(c,list,pieces,name,id){
   if(!c.slots.some(k=>pieces?.[k]?.gear))return {error:'這邊還沒有裝備，先放一件再另存。'};
-  if(list.length>=SAVED_MAX)return {error:'這個瀏覽器的配裝已達 '+SAVED_MAX+' 套，先到 BiS 健檢刪掉幾套。'};
+  if(list.length>=SAVED_MAX)return {error:'這個瀏覽器的配裝已達 '+SAVED_MAX+' 套，先到配裝健檢刪掉幾套。'};
   const build=toBuild(c,pieces,freeName(list,c.duty,c.job,name));
   if(!c.hydrateBuild(build))return {error:'這套有目前無法儲存的裝備或魔晶石。'};
   const entry={id,build};
@@ -499,11 +499,11 @@ function modTag(sd){
 // The two sources kept in this browser, with what each holds now.
 function mineNote(sd){
  const o=other(sd);if(S[o]?.kind==='mine')return {off:true,t:'已在'+SIDE_NAME[o]+'邊'};
- const n=Object.keys(readMine()).length;return {off:false,t:(n?n+' 件・':'')+'跟 BiS 健檢同一份・改了會存回・'+LOCAL_ONLY};
+ const n=Object.keys(readMine()).length;return {off:false,t:(n?n+' 件・':'')+'跟配裝健檢同一份・改了會存回・'+LOCAL_ONLY};
 }
 function savedCount(){return M.savedFor(M.savedList(ls.get(M.SAVED_KEY)),duty,job).length}
 const savedNote=()=>{const n=savedCount();return (n?'你另存的幾套（'+n+' 套）':'還沒有另存的配裝')+'・'+LOCAL_ONLY};
-// The set last opened on bis-set.html (配裝健檢), until it is put on a side here: {build, at}.
+// The set last opened on bis-set.html (分享的配裝), until it is put on a side here: {build, at}.
 function seenSet(){
  const x=store.get('seen');if(!x?.build||x.used)return null;
  if(!(Date.now()-(x.at||0)<864e5))return null;
@@ -514,7 +514,7 @@ function seenSet(){
 // The ways to get a set, the same list in the menu and on an empty side: [act, name, small text, disabled].
 function sources(sd){
  const o=other(sd),m=mineNote(sd),seen=seenSet(),n=(core.presetsFor(duty)[job]||[]).length,out=[];
- if(seen){const b=seen.build,elsewhere=b.d!==duty||b.j!==job;out.push(['seen','剛剛在配裝健檢看的：'+b.n,elsewhere?'會切到 '+core.duties[b.d][0]+'・'+core.profiles[b.j].name:'放到'+SIDE_NAME[sd]+'邊'])}
+ if(seen){const b=seen.build,elsewhere=b.d!==duty||b.j!==job;out.push(['seen','剛剛看的分享配裝：'+b.n,elsewhere?'會切到 '+core.duties[b.d][0]+'・'+core.profiles[b.j].name:'放到'+SIDE_NAME[sd]+'邊'])}
  out.push(['preset','BiS 推薦配裝',n?n+' 套・'+core.duties[duty][0]+'・'+core.profiles[job].name:'這個副本和職業還沒有']);
  if(S[sd]?.kind!=='mine')out.push(['mine','目前身上裝備',m.t,m.off]);
  out.push(['saved','已存的配裝',savedNote()],['paste','貼配裝碼','RN-BiS: 開頭的碼或分享連結']);
@@ -535,7 +535,7 @@ function setMenuHTML(sd){
   items.push(['saveAs','另存成一套配裝',s.edited?'保留原本那套，另外存一套':'這套已存在「已存的配裝」，可再另存一份']);
  }else if(s.kind!=='mine')items.push(['saveAs','另存成一套配裝','存進「已存的配裝」・'+LOCAL_ONLY]);
  else items.push(['saveAs','另存成一套配裝','把目前身上裝備另外存一份']);
- items.push(['copyLink','複製分享連結','打開是這套的配裝健檢'],['copyCode','複製配裝碼','RN-BiS: 開頭，可以貼到別頁']);
+ items.push(['copyLink','複製分享連結','打開只看這一套（分享的配裝）'],['copyCode','複製配裝碼','RN-BiS: 開頭，可以貼到別頁']);
  return '<div class="menu" role="menu" aria-label="'+SIDE_NAME[sd]+'邊這套">'+items.map(([a,t,note])=>'<button type="button" role="menuitem" data-setact="'+a+'" data-sd="'+sd+'">'+esc(t)+'<small>'+esc(note)+'</small></button>').join('')+'</div>';
 }
 const savedEntry=id=>M.savedList(ls.get(M.SAVED_KEY)).find(x=>x.id===id)||null;
@@ -545,7 +545,7 @@ function savedPanel(sd){
  if(!rows.length)return '<div class="panelbox" role="group" aria-label="'+SIDE_NAME[sd]+'邊：選一套已存的配裝">'+top+'<p class="muted">'+esc(core.duties[duty][0]+'・'+core.profiles[job].name)+' 還沒有另存的配裝。放好一套後，從那一邊的「這套 ▾」選「另存成一套配裝」。</p><p class="muted small">已存的配裝'+LOCAL_ONLY+'。</p></div>';
  return '<div class="panelbox" role="group" aria-label="'+SIDE_NAME[sd]+'邊：選一套已存的配裝">'+top+'<div class="plist">'+
   rows.map(e=>'<button type="button" data-saved="'+esc(e.id)+'" data-sd="'+sd+'"><span><b>'+esc(e.build.n)+'</b><small>'+e.build.p.length+' 件'+(e.build.c?'・目標 GCD '+esc(e.build.c):'')+'</small></span></button>').join('')+'</div>'+
-  '<p class="muted small">已存的配裝'+LOCAL_ONLY+'。改名、刪除請到 BiS 健檢；這裡改了不會蓋掉原本那套。</p></div>';
+  '<p class="muted small">已存的配裝'+LOCAL_ONLY+'。改名、刪除請到配裝健檢；這裡改了不會蓋掉原本那套。</p></div>';
 }
 // BiS 推薦配裝 (the built-in sets) with what tells them apart: GCD, where the weapon comes from, average item level,
 // and against the set next to it in GCD order the two stats that differ most (worked out, so nothing is guessed).
@@ -956,8 +956,8 @@ function doPaste(sd,switchTo,btn){
 function useMine(sd){
  const c=ctx(),p=readMine(),n=Object.keys(p).length;
  mineSig=M.pieceSig(c,p);mineFail=false;
- startSide(sd,{name:'目前身上裝備',kind:'mine',src:'跟 BiS 健檢同一份・改了會存回・'+LOCAL_ONLY,edited:0,pieces:p},
-  n?'已把「目前身上裝備」放到'+SIDE_NAME[sd]+'邊':'「目前身上裝備」還是空的：在'+SIDE_NAME[sd]+'邊挑裝備，會存回 BiS 健檢');
+ startSide(sd,{name:'目前身上裝備',kind:'mine',src:'跟配裝健檢同一份・改了會存回・'+LOCAL_ONLY,edited:0,pieces:p},
+  n?'已把「目前身上裝備」放到'+SIDE_NAME[sd]+'邊':'「目前身上裝備」還是空的：在'+SIDE_NAME[sd]+'邊挑裝備，會存回配裝健檢');
  if(!n){picker={sd,k:c.slots[0],q:''};sel=picker.k;refocus='#pickQ';draw()}
 }
 function useSaved(sd,id){
@@ -975,7 +975,7 @@ function saveAs(sd){
  if(r.error){status=r.error;draw();return}
  if(!ls.set(M.SAVED_KEY,JSON.stringify(r.list))){status='這個瀏覽器目前無法儲存配裝。';draw();return}
  Object.assign(s,{name:r.entry.build.n,kind:'saved',src:'已存的配裝・'+LOCAL_ONLY,savedId:r.entry.id,edited:0,base:null});
- status='已另存成一套配裝：'+r.entry.build.n+'（在「已存的配裝」，BiS 健檢也看得到）';refocus='[data-setmenu="'+sd+'"]';persist();draw();
+ status='已另存成一套配裝：'+r.entry.build.n+'（在「已存的配裝」，配裝健檢也看得到）';refocus='[data-setmenu="'+sd+'"]';persist();draw();
 }
 // 更新「名稱」: the set came from 已存的配裝 and was changed here; write it over that entry (same id and name).
 function updateSaved(sd){
@@ -985,7 +985,7 @@ function updateSaved(sd){
  const build=M.toBuild(ctx(),s.pieces,list[i].build.n);if(!ctx().hydrateBuild(build)){status='這套有目前無法儲存的裝備或魔晶石。';draw();return}
  const next=[...list];next[i]={...list[i],build};
  if(!ls.set(M.SAVED_KEY,JSON.stringify(next))){status='這個瀏覽器目前無法儲存配裝。';draw();return}
- s.edited=0;s.base=null;status='已更新「'+build.n+'」（BiS 健檢也看得到）';refocus='[data-setmenu="'+sd+'"]';persist();draw();
+ s.edited=0;s.base=null;status='已更新「'+build.n+'」（配裝健檢也看得到）';refocus='[data-setmenu="'+sd+'"]';persist();draw();
 }
 function usePreset(sd,i){
  const p=core.presetsFor(duty)[job]?.[i];if(!p)return;
@@ -1005,17 +1005,17 @@ function unclear(sd){
  if(cleared?.sd!==sd||S[sd])return;
  remember('已復原'+SIDE_NAME[sd]+'邊');S[sd]=cleared.side;cleared=null;refocus='[data-act=clear][data-sd="'+sd+'"]';changed('已復原'+SIDE_NAME[sd]+'邊的「'+S[sd].name+'」');
 }
-// 剛剛在配裝健檢看的: put that set on this side (switching duty / job first when it is for another one).
+// 剛剛看的分享配裝: put that set on this side (switching duty / job first when it is for another one).
 function useSeen(sd){
  const x=seenSet();if(!x)return;
  const b=x.build;if(b.d!==duty||b.j!==job)switchContext(b.d,b.j);
  const d=ctx().hydrateBuild(b);if(!d){status='這套裡有這一頁不認得的裝備或魔晶石，沒有帶入。';draw();return}
  store.set('seen',{...x,used:true});
- startSide(sd,{name:b.n,kind:'code',src:'從配裝健檢帶入',edited:0,pieces:d.pieces},'已把「'+b.n+'」放到'+SIDE_NAME[sd]+'邊');
+ startSide(sd,{name:b.n,kind:'code',src:'從分享的配裝帶入',edited:0,pieces:d.pieces},'已把「'+b.n+'」放到'+SIDE_NAME[sd]+'邊');
 }
 async function copyLink(sd){
  const link=M.shareLink(M.toBuild(ctx(),S[sd].pieces,S[sd].name),root.location.href);
- try{await navigator.clipboard.writeText(link);status='已複製'+SIDE_NAME[sd]+'邊的分享連結，打開是這套的配裝健檢。'}catch{status='這個瀏覽器不能自動複製，請手動複製：'+link}
+ try{await navigator.clipboard.writeText(link);status='已複製'+SIDE_NAME[sd]+'邊的分享連結，打開只看這一套。'}catch{status='這個瀏覽器不能自動複製，請手動複製：'+link}
  draw();
 }
 async function copyCode(sd){
@@ -1156,7 +1156,7 @@ function receive(){
  if(b.d!==duty||b.j!==job){duty=b.d;job=b.j;({pick:mealPick,on:foodOn}=readMeal(duty,job));C=null;restore();}
  const d=ctx().hydrateBuild(b);if(!d){status='帶過來的配裝裡有這一頁不認得的裝備或魔晶石，配裝比較沒有變動。';return}
  const sd=m[1];remember('已把「'+b.n+'」帶入'+SIDE_NAME[sd]+'邊');
- S[sd]={name:b.n,kind:'code',src:'從配裝健檢帶入',edited:0,pieces:d.pieces};side=sd==='L'?0:1;persist();
+ S[sd]={name:b.n,kind:'code',src:'從分享的配裝帶入',edited:0,pieces:d.pieces};side=sd==='L'?0:1;persist();
  const seen=store.get('seen');if(seen?.build&&core.buildCode(seen.build)===core.buildCode(b))store.set('seen',{...seen,used:true});
 }
 // Another tab (bis-check.html or this page) stored a new 我的裝備 for this duty + job: follow it here, with 復原.
