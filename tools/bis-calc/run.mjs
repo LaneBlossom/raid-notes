@@ -63,10 +63,14 @@ for(const duty of duties){
   const rows=[];
   for(const [gcd,why] of [...tiers].sort((a,b)=>b[0]-a[0])){
    const run=(version,lambda=0)=>search({core,data,duty,job,version,beam,per,lambda,tier:gcd}).rows;
-   const grad=run('graduation');
-   if(!grad.length){rows.push({gcd,why,unreachable:true});continue}
+   const first=run('graduation');
+   if(!first.length){rows.push({gcd,why,unreachable:true});continue}
+   // The beam keeps only part of each slot's partial sets, so it can miss the best set. The cost-weighted runs keep a
+   // different part and sometimes end higher (UCoB SGE 2.44: 8.0209 vs 8.0162). Graduation is the best of all runs.
+   const runs=[first,...LAMBDAS.map(l=>run('graduation',l))];
+   const grad=[runs.flat().reduce((a,b)=>b.score>a.score?b:a)];
    const prog=run('progression');
-   const bal=balanced({graduation:grad,runs:[grad,...LAMBDAS.map(l=>run('graduation',l))]});
+   const bal=balanced({graduation:grad,runs});
    const name=v=>`${core.duties[duty][0]}・${core.profiles[job].name}・${gcd}・${VERSIONS[v].label}`;
    const pack=(v,row)=>row&&{score:+row.score.toFixed(6),cost:row.cost,totals:row.totals,build:toBuild({ctx,duty,job,tv,name:name(v),row})};
    rows.push({gcd,why,graduation:pack('graduation',grad[0]),progression:pack('progression',prog[0]),balanced:pack('balanced',bal[0])});

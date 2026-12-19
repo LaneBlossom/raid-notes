@@ -3,7 +3,7 @@
 // - Every set in out/<duty>.json reads back through bis-core (hydrateBuild) and, recomputed by bis-core (gearTotals,
 //   setMetrics, no food), has the recorded score and GCD; it is made under the pinned TC patch (tv), uses only items
 //   obtainable on that patch, the progression set never needs the duty's own clear reward, and the balanced set is
-//   within 0.5% of graduation at no higher cost.
+//   within 0.5% of graduation at no higher cost, and never above it (graduation is the best set any run found).
 // - Like for like with the site's built-in sets: at the same GCD, a built-in set made only of real pieces this patch
 //   allows scores no higher than our graduation set (progression, if it needs no clear reward). A gap means the search
 //   left out pieces the built-in set wears (it did: relic weapons and under-cap gear, engine 2).
@@ -53,6 +53,7 @@ for(const f of files){
    }
    assert.ok(t.balanced.score>=t.graduation.score*(1-VERSIONS.balanced.maxLoss)-1e-9,`${duty} ${job} ${t.gcd}: balanced within 0.5%`);
    assert.ok(t.balanced.cost<=t.graduation.cost,`${duty} ${job} ${t.gcd}: balanced costs no more`);
+   assert.ok(t.balanced.score<=t.graduation.score+1e-9,`${duty} ${job} ${t.gcd}: balanced ${t.balanced.score} beats graduation ${t.graduation.score}; graduation must be the best set found`);
    const relicRow=t.graduation.build.p.find(r=>r[3]!==null);
    if(relicRow){
     const bare={...t.graduation.build,p:t.graduation.build.p.map(r=>r===relicRow?[r[0],r[1],r[2],null,r[4]]:r)};
