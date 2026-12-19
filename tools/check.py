@@ -442,7 +442,7 @@ def run_build(keep):
         for t in touch[:30]:
             print('  FAIL  ' + t)
         if not touch:
-            print('  PASS  手機 375 觸控大小與版面（tools/touch_targets.mjs）')
+            print('  PASS  觸控大小與版面、帳號選單不透明與文字對比（tools/touch_targets.mjs）')
         return not missing and not unbranded and not big and not noimg and not dup and not badver and not badasset and not core_bad and not keep_bad and not words and not touch
     except SystemExit as e:
         print('  FAIL  ' + str(e))

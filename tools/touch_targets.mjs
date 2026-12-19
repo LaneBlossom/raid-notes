@@ -84,7 +84,8 @@ try {
       const pts=[[cx,cy-21],[cx,cy+21]];if(r.width<44)pts.push([cx-21,cy],[cx+21,cy]);
       const miss=pts.filter(([x,y])=>{const h=document.elementFromPoint(x,y);if(h&&(h===e||e.contains(h)))return false;const t=h&&h.closest('a,button,select,input,summary,label'),b=t&&t.getBoundingClientRect();return !(t&&t!==e&&!e.contains(t)&&x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom)});
       const own=[[cx,r.top+2],[cx,r.bottom-2]].filter(([x,y])=>{const h=document.elementFromPoint(x,y);return !(h&&(h===e||e.contains(h)))});
-      if(own.length)out.push((e.textContent||'').trim().slice(0,16)+'（外觀 '+Math.round(r.width)+'×'+Math.round(r.height)+'，自己的邊緣被別的東西蓋住）');else if(miss.length)out.push((e.textContent||'').trim().slice(0,16)+'（外觀 '+Math.round(r.width)+'×'+Math.round(r.height)+'）')}
+      const pseudo=/^(none|normal)$/.test(getComputedStyle(e,'::after').content)?0:1;
+      if(!pseudo&&(Math.round(r.height)<44||Math.round(r.width)<44))out.push((e.textContent||'').trim().slice(0,16)+'（外觀 '+Math.round(r.width)+'×'+Math.round(r.height)+'，本身不到 44×44，也沒有放大範圍）');else if(own.length)out.push((e.textContent||'').trim().slice(0,16)+'（外觀 '+Math.round(r.width)+'×'+Math.round(r.height)+'，自己的邊緣被別的東西蓋住）');else if(miss.length)out.push((e.textContent||'').trim().slice(0,16)+'（外觀 '+Math.round(r.width)+'×'+Math.round(r.height)+'）')}
     return {n:els.length,bad:out}};1`;
   const hit = async (page, sel, what, limit) => {
     await evaluate(HIT);
@@ -105,6 +106,39 @@ try {
     if (!f) problems.push('首頁：找不到頁尾');
     else if (Math.min(...f) < 12) problems.push(`首頁：頁尾版權行貼到螢幕邊緣（左 ${Math.round(f[0])}px、右 ${Math.round(f[1])}px，至少要 12px）`);
   }
+  // 右上角帳號選單：375、1366 兩種寬度 × 三種佈景 × 深淺色。選單疊在頁面上，背景要夠不透明，後面的大字不能透出來：
+  // 每段文字和它的底色比對比，選單背景（與裡面各層底色）先疊在全黑、全白兩種「後面的頁面」上，兩種都要 ≥4.5。
+  // 沒登入、已登入（假帳號，只存在無頭瀏覽器裡）兩種選單都看；沒登入時「開始設定」「問題回報與建議」要點得到 44×44。
+  const MENU = `(()=>{const cv=document.createElement('canvas');cv.width=cv.height=1;const cx=cv.getContext('2d',{willReadFrequently:true});
+    const rgba=c=>{cx.clearRect(0,0,1,1);cx.fillStyle='#000';cx.fillStyle=c;cx.fillRect(0,0,1,1);const d=cx.getImageData(0,0,1,1).data;return [d[0],d[1],d[2],d[3]/255]};
+    const over=(top,base)=>{const a=top[3];return [0,1,2].map(i=>top[i]*a+base[i]*(1-a)).concat(1)};
+    const lum=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])};
+    const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+    const p=document.querySelector('.rnu.open .rnu-p');if(!p)return null;const pa=rgba(getComputedStyle(p).backgroundColor)[3];
+    const bad=[];let worst=99;
+    const txt=e=>e.matches('input,select')?(e.value||e.placeholder||e.tagName):[...e.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent.trim()).join('');
+    const els=[...p.querySelectorAll('*')].filter(e=>e.getClientRects().length&&(e.matches('input:not([type=hidden]),select')||[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))&&!e.closest('[hidden],[disabled]'));
+    for(const e of els){const chain=[];for(let x=e;x&&x!==p.parentElement;x=x.parentElement)chain.unshift(x);
+      for(const base of [[0,0,0,1],[255,255,255,1]]){let bg=base;for(const x of chain)bg=over(rgba(getComputedStyle(x).backgroundColor),bg);
+        const fg=over(rgba(getComputedStyle(e).color),bg),r=ratio(fg,bg);worst=Math.min(worst,r);
+        if(r<4.5)bad.push(txt(e).slice(0,12)+' '+r.toFixed(2))}}
+    return {alpha:pa,worst,bad:[...new Set(bad)].slice(0,4),n:els.length}})()`;
+  const SIGNED_IN = JSON.stringify({ me: { id: 'u-touch', code: 'TOUCHTEST234', prof: { ign: 'Touch Test', world: '', main: '騎士', alts: [] } }, users: {}, teams: {}, cur: null });
+  for (const width of [375, 1366]) for (const signed of [false, true]) for (const skin of ['future', 'crystal', 'pixel']) for (const theme of ['dark', 'light']) {
+    await send('Emulation.setDeviceMetricsOverride', { width, height: width < 600 ? 812 : 800, deviceScaleFactor: 1, mobile: width < 600 });
+    await send('Page.navigate', { url: origin + '/usage-privacy.html' }); await sleep(200);
+    await evaluate(`localStorage.clear();localStorage.setItem('raid-notes-skin','${skin}');localStorage.setItem('raid-notes-theme','${theme}');${signed ? `localStorage.setItem('raid-notes-sched',${JSON.stringify(SIGNED_IN)});` : ''}1`);
+    const tag = `帳號選單（${width}・${signed ? '已登入' : '沒登入'}・${skin}・${theme === 'dark' ? '深色' : '淺色'}）`;
+    if (!(await open('index.html', `!!document.querySelector('.rnu-b')&&document.documentElement.dataset.theme==='${theme}'`))) continue;
+    await evaluate(`document.querySelector('.rnu-b').click();1`);
+    if (!(await waitFor(signed ? `!!document.querySelector('.rnu.open .rnu-p input')` : `!!document.querySelector('.rnu.open .rnu-p .rnu-alt a')`, tag + (signed ? '打開後的個人資料欄' : '打開後的「開始設定」')))) continue;
+    const m = await evaluate(MENU);
+    if (m.alpha < 0.95) problems.push(`${tag}：選單背景不透明度只有 ${m.alpha.toFixed(2)}，後面的頁面會透出來（至少 0.95）`);
+    if (m.bad.length) problems.push(`${tag}：後面頁面透出來時文字對比不到 4.5（最差 ${m.worst.toFixed(2)}）：${m.bad.join('、')}`);
+    if (!signed) await hit(tag, '.rnu.open .rnu-p :is(.rnu-alt a,.rnu-gnote a,.rn-fb-launch)', '文字連結');
+  }
+  await evaluate(`localStorage.clear();1`);
+  await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 1, mobile: true });
   // 時間軸筆記：機制膠囊（外觀 28px，可點範圍 44）
   for (const p of ['tea.html', 'm8s.html']) {
     if (!(await open(p, `!!document.querySelector('.wrap .mech .figbtn')`))) continue;
@@ -137,4 +171,4 @@ try {
   await cleanup();
 }
 if (problems.length) { for (const p of problems) console.log('FAIL ' + p); process.exit(1); }
-console.log('PASS 手機 375：首頁搜尋結果與範例入口、時間軸機制膠囊、功能導覽按鈕都點得到 44×44；功能導覽主按鈕一個規格、次要連結一種樣式；揪團成員標籤不斷行；首頁頁尾有左右留白');
+console.log('PASS 帳號選單（375／1366、三種佈景、深淺色、沒登入／已登入）背景不透明、文字對比 ≥4.5、文字連結點得到 44×44；手機 375：首頁搜尋結果與範例入口、時間軸機制膠囊、功能導覽按鈕都點得到 44×44；功能導覽主按鈕一個規格、次要連結一種樣式；揪團成員標籤不斷行；首頁頁尾有左右留白');

@@ -112,6 +112,7 @@ html[data-skin="crystal"] .gn-mmi::before{content:"";position:absolute;inset:0 0
   html:root:is([data-home="b"],[data-skin="pixel"]){--gn-mobile:var(--bg)}
   html:root .gn{background:var(--gn-mobile);backdrop-filter:none}
   html:root .gn .gn-burger,html:root .gn .rnu-b,html:root .gn .rnu-p{background:var(--gn-mobile);color:var(--fg);border-color:color-mix(in srgb,var(--fg) 32%,var(--gn-mobile))}
+  html:root .gn .rnu-p{background:linear-gradient(var(--gn-mobile),var(--gn-mobile)),var(--bg,Canvas)}  /* 帳號選單疊在頁面上：--gn-mobile 可能半透明，墊一層不透明的頁面底色 */
   html:root .gn-drawer{background:var(--gn-mobile)}
   html:root .gn .gn-burger:focus-visible,html:root .gn .rnu-b:focus-visible{outline:2px solid var(--gn-a);outline-offset:2px}
 }
