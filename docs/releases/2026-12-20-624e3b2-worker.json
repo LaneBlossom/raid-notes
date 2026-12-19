@@ -1,0 +1,22 @@
+{
+  "kind": "worker-hotfix",
+  "date": "2026-12-20",
+  "approved_by": "站主本人在 arch session 回「核准部署 Worker」",
+  "source": "build-src@624e3b2",
+  "worker": {
+    "name": "raid-notes-api",
+    "previous_version": "7fd5031a-10be-4639-876d-461c8ea94fe5",
+    "previous_note": "2026-12-18 輸入 GOOGLE_CLIENT_SECRET 時產生；程式同 a96681d6（aa17dc9）。回退請回這一版，不要回 a96681d6（會沒有 Google 密鑰）",
+    "new_version": "1ba4d9e0-6a8a-48bb-8346-c4c49c642de4"
+  },
+  "d1": "沒有變更",
+  "site": "沒有變更",
+  "reason": "Cloudflare Workers 不接受 fetch 的 redirect:'error'（丟 TypeError），Google 綁定在 POST google/finish 出錯「伺服器出錯了」；Discord 綁定同樣的寫法。改成 redirect:'manual'，每處原本就檢查 response.ok。",
+  "checks": [
+    "本機 workerd：finish 帶假 code，修正前 500「伺服器出錯了」，修正後 502「Google 沒有完成登入，請再試一次」",
+    "正式站部署後同樣測一次：config enabled true；finish 502「Google 沒有完成登入，請再試一次」；users 16、rn_google_links 0、rn_google_states 0（暫存已清）",
+    "api/tests/worker-fetch-redirect.test.mjs（舊程式會紅）、google-auth.local.mjs、discord-link.local.mjs 通過",
+    "tools/check.py：只有 team-conf-version.local.mjs 失敗，build-src 未改的 eb0d41d 一樣失敗（和日期有關，另案）"
+  ],
+  "not_checked": ["Discord 綁定沒有在正式站實際操作"]
+}
