@@ -1,5 +1,9 @@
 # 2026-12-19 發布計畫：第二批之後的小更新（launch2c）
 
+> **2026-12-19 已上線（站主本人核准）**：main 26e1f5a → **2cd368e**（來源 build-src 224b250；build-src 從 4452bc2 快轉）。對 26e1f5a 乾跑只改 bis-check.html、bis-compare.html、bis-compare.js、build-info.json，加上 bis-set.html（只有 bis-compare.js 的版本號 855a1fc9→ec56eedc）；資料檔不變。正式站 post_release 7/7（`docs/releases/2026-12-19-224b250.json`）。
+> 正式站實點（`?qa=1`）：BiS 健檢絕伊甸騎士參考裝，手格搜尋 1366 深色（面板 422px）與 375 深色都是 156 件、列不重疊、標籤同字級、詳情在結果上方、點一件顯示詳情、375 沒有橫向捲動；身體換改良型綠咬鵑禦敵戰鎧後 1366 深色與 375 深色都沒有 ⚠／△／「目標速度」／「配法要改」，顯示「＋ 可再提高 1 處」，點 ＋ 打開「同速度提高單擊」（GCD 2.50（＝）、單擊 +0.65%）；配裝比較 375 淺色兩邊放 BiS 推薦配裝、實點展開面板值、取消只看差異捲到底，固定區 223px（畫面一半 406px），⇤ 和左右切換沒被蓋住；主控台沒有錯誤。截圖：共用筆記 `integration-launch2-20261220/shots/launch2c-live/`。
+> 沒驗：GCD 已達標 1366 淺色；配裝比較 1366。
+
 > **草稿，還沒上線**。整合分支 `work/integration-launch2c-20261219`，從 a670fce（launch2b e7ffb01 合入 build-src 4452bc2，回退點已填）開出，只在本機做。**取代 launch2b**：launch2b 不另外發，站主核准這一次就好。
 > **程式 HEAD：4c1ed41**（合入 `work/bis-check-search-fix-20261219` 的 a9f6c53、0e82bd6）。之後的 commit 只改這份計畫。push 時以分支最新的 commit 為準。
 > **前提**：第二批已上線（main 26e1f5a，build-src 1dea543）。
