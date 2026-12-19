@@ -180,6 +180,16 @@ const pieceIds=b=>b.p.map(r=>r[1]).join();
  for(const n of S.url)assert.equal(core.nameProblem(n),'配裝名稱不能包含網址','網址：'+n);
  for(const n of S.url){const c=core.cleanName(n);assert.equal(core.nameHasUrl(c),false,'遮掉後不再有網址：'+n+' → '+c);assert.match(c,/（網址已隱藏）/)}
  assert.equal(core.cleanName('加我 line.me/abc 便宜'),'加我 （網址已隱藏） 便宜');
+ // Same top-level domains as the worker: once api/bis-builds.js is in this tree (after the sync branch is merged), each of
+ // its domains is blocked here too and the lists are the same size. Before that, the shared samples above are the check.
+ {
+  let worker='';try{worker=readFileSync(new URL('api/bis-builds.js',root),'utf8')}catch{}
+  const m=/const TLD = '([a-z|]+)'/.exec(worker),mine=/const NAME_TLD='([a-z|]+)'/.exec(readFileSync(new URL('bis-core.js',root),'utf8'));
+  assert.ok(mine,'bis-core.js 的網域清單找不到');
+  if(m){const w=m[1].split('|'),f=mine[1].split('|');
+   for(const t of w)assert.equal(core.nameHasUrl('abc.'+t),true,'後端擋、前端沒擋：.'+t);
+   assert.deepEqual([...f].sort(),[...w].sort(),'前後端的網域清單要同一份')}
+ }
  const d=whm[0],c=core.context({duty:d,job:'WHM'}),st=new Mem(),B=make(st),b=model.toBuild(c,presetPieces(d,'WHM',0),'好配裝');
  assert.equal(B.add(b,{name:'看這裡 www.abc.com'}).error,'配裝名稱不能包含網址。','手打的名稱擋下');
  assert.equal(B.add({...b,n:'discord.gg/xyz'}).error,'配裝名稱不能包含網址。','匯入的配裝名稱擋下');

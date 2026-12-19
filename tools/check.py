@@ -15,6 +15,14 @@
 import argparse, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
+# A failing test's output can hold characters the Windows console code page (cp950) cannot print, such as emoji;
+# printing them must not stop the whole run before the summary.
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(errors='replace')
+    except (AttributeError, ValueError):
+        pass
+
 SRC = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SRC / 'tools'))
 sys.path.insert(0, str(SRC))

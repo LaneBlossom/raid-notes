@@ -572,6 +572,19 @@ try {
       o.n1=JSON.parse(localStorage.getItem('rn.bischeck.builds.v1')||'[]').length;return o})()`);
     assert.deepEqual([nm.box, nm.kept, nm.err, nm.invalid, nm.focus], [true, '加我 line.me/abc', '配裝名稱不能包含網址。', 'true', true], '名稱框：含網址就地提示、留著打的字：' + JSON.stringify(nm));
     assert.equal(nm.n1, nm.n0 + 1, '改掉網址後就存得進去');
+    // 貼碼匯入 with a name the worker would refuse: said in place, the pasted code stays in the box; 取消 empties it
+    const imp = await evaluate(`(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),h=window.BisCompareHost,o={};
+      const code='RN-BiS:'+h.core.buildCode({...h.model.toBuild(h.core.context({duty:'cruiser',job:'SCH'}),h.core.context({duty:'cruiser',job:'SCH',reference:{kind:'preset',index:0}}).referenceGearDraft({allowExample:false}).pieces,'x'),n:'一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三'});
+      if(!document.querySelector('.rn-shelf.is-open')){document.querySelector('.rn-shelf-tab').click();await w(400)}
+      for(let k=0;k<2&&!document.querySelector('#bsImp');k++){document.querySelector('.rn-shelf-foot [data-bimp]').click();await w(250)}
+      o.open=!!document.querySelector('#bsImp');if(!o.open){o.tab=!!document.querySelector('.rn-shelf-tab');o.foot=[...document.querySelectorAll('.rn-shelf-foot button')].map(b=>b.textContent+':'+b.getClientRects().length);o.dlg=[...document.querySelectorAll('dialog')].filter(d=>d.open).map(d=>d.className);o.shelf=document.querySelector('.rn-shelf')?.className;return o}
+      document.getElementById('bsImp').value=code;document.querySelector('[data-bimpgo]').click();await w(250);
+      o.msg=document.querySelector('.bs-msg')?.textContent;o.kept=document.getElementById('bsImp')?.value===code;
+      document.querySelector('.rn-shelf-foot [data-bimp]').click();await w(150);document.querySelector('.rn-shelf-foot [data-bimp]').click();await w(250);
+      o.emptied=document.getElementById('bsImp')?.value==='';return o})()`);
+    assert.equal(imp.msg, '配裝名稱最多 32 字：這段配裝碼的配裝名稱太長，所以沒有存進「我的配裝」。', '貼碼匯入：太長的名稱就地擋下：' + JSON.stringify(imp));
+    assert.ok(imp.kept, '貼碼匯入：擋下後貼的碼還在框裡');
+    assert.ok(imp.emptied, '貼碼匯入：取消後再打開是空的');
     await go5(base + 'bis-compare.html?duty=cruiser&job=WHM#put=L&rn-bis=' + await evaluate(`window.BisCompareHost.core.buildCode({...window.BisCompareHost.model.toBuild(window.BisCompareHost.core.context({duty:'cruiser',job:'WHM'}),window.BisCompareHost.core.context({duty:'cruiser',job:'WHM',reference:{kind:'preset',index:0}}).referenceGearDraft({allowExample:false}).pieces,'x'),n:'代練找我 discord.gg/xyz'})`));
     const hid = await evaluate(`({L:window.BisCompareHost.state().L?.name,page:document.body.innerText.includes('discord')})`);
     assert.deepEqual(hid, { L: '代練找我 （網址已隱藏）', page: false }, '連結帶來的名稱：網址藏起來、配裝照樣帶入：' + JSON.stringify(hid));
