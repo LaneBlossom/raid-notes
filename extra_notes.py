@@ -14,10 +14,10 @@ from gen_cb import trigger_tags, CIRC
 ROOT = Path(__file__).resolve().parent
 REV = '36b206c78a6615bbedfaa9e0b74be24e0d2a9175'
 CATALOG = {
-    'valigarmanda-ex': ('極 艷翼蛇鳥殲滅戰', '7.0 極神', 'trial/valigarmanda-ex'),
-    'zoraal-ja-ex': ('極 佐拉加殲滅戰', '7.0 極神', 'trial/zoraal-ja-ex'),
-    'queen-eternal-ex': ('極 永恆女王殲滅戰', '7.1 極神', 'trial/queen-eternal-ex'),
-    'zelenia-ex': ('極 澤蓮尼亞殲滅戰', '7.2 極神', 'trial/zelenia-ex'),
+    'valigarmanda-ex': ('極艷翼蛇鳥殲滅戰', '7.0 極神', 'trial/valigarmanda-ex'),
+    'zoraal-ja-ex': ('極佐拉加殲滅戰', '7.0 極神', 'trial/zoraal-ja-ex'),
+    'queen-eternal-ex': ('極永恆女王殲滅戰', '7.1 極神', 'trial/queen-eternal-ex'),
+    'zelenia-ex': ('極澤蓮尼亞殲滅戰', '7.2 極神', 'trial/zelenia-ex'),
     'necronx-blank': ('極永恆黑暗', '7.3 極神', 'trial/necron-ex'),
     'seiryu-un': ('幻 青龍征魂戰', '7.3 幻巧', 'trial/seiryu-un'),
     'cloud-of-darkness-chaotic': ('滅 黑暗之雲激鬥戰', '24 人・滅本', 'alliance/cloud_of_darkness_chaotic'),

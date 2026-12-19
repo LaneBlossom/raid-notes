@@ -37,7 +37,7 @@ assert.deepEqual((await call('GET','',b)).users[b.id].prof.got,{});
 await call('PUT',G+'/prefs',b,{st:null,ttl:null});
 assert.equal((await call('GET','',b)).groups[id].ttl[b.id],undefined);
 const day=n=>new Date(Date.now()+n*86400000+28800000).toISOString().slice(0,10);
-const session={date:day(1),from:1410,raid:'vali',label:'極 艷翼蛇鳥',lu:users.map((u,i)=>({uid:u.id,job:jobs[i]}))};
+const session={date:day(1),from:1410,raid:'vali',label:'極艷翼蛇鳥',lu:users.map((u,i)=>({uid:u.id,job:jobs[i]}))};
 await call('POST',G+'/sessions',b,session,403);
 await call('POST',G+'/sessions',a,{...session,lu:Array(8).fill(session.lu[0])},400);
 const {id:sid}=await call('POST',G+'/sessions',a,session), S=G+'/sessions/'+sid;

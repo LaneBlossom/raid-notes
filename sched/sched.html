@@ -1658,7 +1658,7 @@ function renderMyPools(data,state){
 }
 async function loadMyPools(force=false){
   if(!CLOUD){
-    let d;try{d=JSON.parse(localStorage.getItem('raid-notes-pool-demo12'))}catch{}
+    let d;try{d=JSON.parse(localStorage.getItem('raid-notes-pool-demo13'))}catch{}
     renderMyPools(d,'ready');return;
   }
   const key=db.me.code;

@@ -299,7 +299,7 @@ function create(data){
     26995:find('oldraid','伊甸覺醒零式','伊甸覺醒篇零式・耳部裝備箱','也可用第 1 頁覺醒的斷章 ×4 兌換'),
     27005:find('oldraid','伊甸覺醒零式','伊甸覺醒篇零式・腕部裝備箱','也可用第 1 頁覺醒的斷章 ×4 兌換'),
     25625:find('poetics','狩獵／詩學','水晶都・賽櫟／遊末邦・伊爾弗洛伊','狩獵任務的戰利品 ×55；也可用原件＋詩學 ×100 強化'),
-    45171:find('extreme','極永恆黑暗','極 永恆黑暗殲滅戰','武器箱，或九號解決方案・瓦赫賽帕兌換')
+    45171:find('extreme','極永恆黑暗','極永恆黑暗殲滅戰','武器箱，或九號解決方案・瓦赫賽帕兌換')
    };
    if(exact[g.id])return exact[g.id];
    const dungeon=verifiedDungeonGear.find(([prefix,il])=>g.il===il&&en.startsWith(prefix));
@@ -356,7 +356,7 @@ function create(data){
    if(/^Blade.s /.test(en)&&g.custom)return {type:'relic',short:'義武任務',name:'博茲雅・義軍武器最終階段',cost:'依目前任務進度；要完成義武任務和素材收集'};
    if(/manderv/i.test(en)&&g.custom)return {type:'relic',short:'曼武任務',name:'曼德維爾武器任務',cost:'依已完成的階段；請核對任務素材'};
    if(/^Phantom /.test(en))return {type:'relic',short:'幻影武器',name:'新月島・幻影武器任務',cost:'首把走任務；後續武器的強化道具可用天道神典石兌換'};
-   if(/^Ageless /.test(en)&&g.il===755)return {type:'extreme',short:'極永恆黑暗',name:'極 永恆黑暗殲滅戰 掉落／圖騰兌換',cost:'圖騰數量依武器部位'};
+   if(/^Ageless /.test(en)&&g.il===755)return {type:'extreme',short:'極永恆黑暗',name:'極永恆黑暗殲滅戰 掉落／圖騰兌換',cost:'圖騰數量依武器部位'};
    return {type:'unknown',short:'來源待核對',name:'取得方式待核對',cost:''};
   }
   // v1 :2132-2145
