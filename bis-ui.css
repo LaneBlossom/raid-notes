@@ -81,3 +81,8 @@ button.bui-has-tip{font:inherit;color:inherit;background:none;border:0;padding:0
    不用紅綠配。跟著 color-scheme 走，和 --rn-diff-* 一樣。 */
 :root{--rn-line-under:light-dark(#a06800,#f0b440);--rn-line-ok:light-dark(#13846f,#45cdb3);--rn-line-target:light-dark(#6c7889,#8d9aac);--rn-line-track:light-dark(#e6ebf1,#262f3b)}
 .bui-flipwrap .bui-ic{transform:scaleX(-1)}
+
+/* ── 繁中服版本：頁首標題下一行「繁中服 7.3・推薦配裝依繁中服目前版本計算」（BisUI.tcLine） ── */
+.bui-tcver{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin:2px 0 12px;font-size:14px;line-height:1.5;color:var(--muted2,var(--muted))}
+.bui-tcver a{font-weight:700;text-underline-offset:2px}
+.bui-tcver span::before{content:'・';margin-inline-end:2px}

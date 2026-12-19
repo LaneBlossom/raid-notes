@@ -2,7 +2,7 @@
 // 計算全用 bis-compare.js 的 BisCompareModel，數字和比較器一致；配裝碼維持 v:1，這頁不寫任何存檔。
 (function(root){
 'use strict';
-const VERSION='8';
+const VERSION='9';
 const doc=root.document,$=id=>doc.getElementById(id);
 if(!doc||!$('bisSet'))return;
 // Data: the shared file bis-data-load.js read (window.RNBisData), else a <script type="application/json"> block of that id.
@@ -22,8 +22,11 @@ let set=null;          // {build, pieces, code}
 let problem='',pasteRaw='',foodOn=true,foodPick='',status='';
 
 function sourceLabel(b){
- if(/^preset:/.test(b.g||''))return 'BiS 推薦配裝';
- return '分享的配裝碼';
+ // The TC patch the set was made under (tv; sets from before versions were kept read as 7.3), only when it is not the
+ // current one: the line under the title (BisUI.tcLine) already names that.
+ const tv=core.buildPatch(b)!==core.TC_PATCH?'・繁中服 '+core.buildPatch(b)+' 時存的':'';
+ if(/^preset:/.test(b.g||''))return 'BiS 推薦配裝'+tv;
+ return '分享的配裝碼'+tv;
 }
 function load(raw,fromPaste){
  status='';
@@ -82,7 +85,7 @@ function draw(){
  const page=$('bsPage'),keep=doc.activeElement?.id;
  if(!set){
   doc.title='分享的配裝｜BiS 配裝｜Raid Notes';
-  page.innerHTML='<div class="hd"><h1>分享的配裝</h1><p class="meta">貼上配裝碼或分享連結。</p></div>'+
+  page.innerHTML='<div class="hd"><h1>分享的配裝</h1><p class="meta">貼上配裝碼或分享連結。</p>'+UI.tcLine(core)+'</div>'+
    '<section class="card paste" aria-labelledby="hPaste"><h2 id="hPaste">貼上配裝碼</h2>'+(problem?'<p class="err" role="alert">'+esc(problem)+'</p>':'')+
    '<label class="muted" for="pasteBox">RN-BiS: 開頭的碼，或整段分享網址</label><textarea id="pasteBox" spellcheck="false">'+esc(pasteRaw)+'</textarea>'+
    '<div class="row"><button type="button" class="btn primary" data-act="go">看這套</button><a href="bis-compare.html">到配裝比較自己配</a></div></section>';
@@ -92,7 +95,7 @@ function draw(){
  const b=set.build,c=M.ctx(b.d,b.j,meal()),m=M.metrics(c,set.pieces,meal()),cap=c.dutyCap();
  doc.title=b.n+'｜分享的配裝｜BiS 配裝｜Raid Notes';
  page.innerHTML='<div class="hd"><p class="kicker">'+esc(core.profiles[b.j].name)+'・'+esc(core.duties[b.d][0])+'</p><h1>'+esc(b.n)+'</h1>'+
-  '<p class="meta">'+esc(sourceLabel(b))+(m.il?'・平均 i'+m.il:'')+(Number.isFinite(cap)?'・'+UI.ICON.duty.replace('class="bui-ic"','class="bui-ic bui-inline"')+'同步 i'+cap:'')+(m.n<c.slots.length?'・缺 '+(c.slots.length-m.n)+' 件':'')+'</p>'+
+  '<p class="meta">'+esc(sourceLabel(b))+(m.il?'・平均 i'+m.il:'')+(Number.isFinite(cap)?'・'+UI.ICON.duty.replace('class="bui-ic"','class="bui-ic bui-inline"')+'同步 i'+cap:'')+(m.n<c.slots.length?'・缺 '+(c.slots.length-m.n)+' 件':'')+'</p>'+UI.tcLine(core)+
   '<div class="acts"><button type="button" class="btn primary" data-put="L">帶入配裝比較左邊</button><button type="button" class="btn primary" data-put="R">帶入配裝比較右邊</button>'+
    '<button type="button" class="lnkb" data-act="link">複製分享連結</button></div>'+
   '<p class="acts-note">另一邊保留你原本的那套。</p>'+

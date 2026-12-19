@@ -20,7 +20,7 @@ import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync, mkdtempSync, rmSync } from 'node:fs';
 import { join, resolve, dirname, extname, sep } from 'node:path';
 import { tmpdir } from 'node:os';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 
@@ -42,7 +42,11 @@ const catalog = blocks[0].map(g => {
   }
   return rest;
 });
-const dataFile = Buffer.from(JSON.stringify({ v: 1, jobs: jobsTable, blocks: Object.fromEntries(BIS_DATA.map((id, i) => [id, i ? blocks[i] : catalog])) }));
+// 開荒配裝: the same block assemble.py adds (cruiser_prog.py).
+const PY = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+const progRun = spawnSync(PY, [join(ROOT, 'cruiser_prog.py')], { encoding: 'utf8' });
+if (progRun.status !== 0) throw new Error('cruiser_prog.py 失敗：' + progRun.stderr);
+const dataFile = Buffer.from(JSON.stringify({ v: 1, jobs: jobsTable, blocks: { ...Object.fromEntries(BIS_DATA.map((id, i) => [id, i ? blocks[i] : catalog])), rnCruiserProg: JSON.parse(progRun.stdout) } }));
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 const server = createServer((req, res) => {
   try {
@@ -341,6 +345,39 @@ try {
     assert.deepEqual([t.stored?.d, t.stored?.j, t.stored?.p?.length], ['cruiser', 'WAR', rows.length], '固定團：存回的是目前身上裝備');
     assert.ok(t.btn >= 44, '固定團：「存回固定團」要 44px 高');
   }
+  // 第 2 批 (1366): 繁中服 version line, 開荒配裝 in the preset list, 補上推薦魔晶石 with 復原, 魔晶石備料, socket counts.
+  {
+    const u = await evaluate(`(async()=>{
+      const w=ms=>new Promise(r=>setTimeout(r,ms)),h=window.BisCompareHost,core=h.core,o={};
+      o.ver=document.querySelector('.bui-tcver')?.textContent||'';
+      h.setContext('cruiser','WAR');await w(30);
+      if(h.state().L)document.querySelector('[data-act=clear][data-sd=L]')?.click();await w(30);
+      document.querySelector('[data-src=preset][data-sd=L]')?.click();await w(30);
+      o.prog=[...document.querySelectorAll('[data-prog][data-sd=L] b')].filter(b=>b.offsetParent).map(b=>b.textContent);
+      [...document.querySelectorAll('[data-prog][data-sd=L]')].find(b=>b.offsetParent)?.click();await w(30);
+      o.left=h.state().L?.name||'';
+      const bare={};for(const [k,r] of Object.entries(h.state().L.pieces))bare[k]={...r,melds:[]};
+      h.put('R',core.context({duty:'cruiser',job:'WAR',reference:{kind:'preset',index:0}}).referenceGearDraft({allowExample:false}).pieces,'b');
+      h.put('L',bare,'a');await w(30);
+      const line=document.querySelector('#heads .meldfill');o.line=line?.textContent||'';o.btnH=line?.querySelector('button')?.getBoundingClientRect().height||0;
+      line?.querySelector('button')?.click();await w(50);
+      o.after=document.querySelector('#heads .meldfill')?'still':'gone';o.focus=document.activeElement?.dataset?.act||'';
+      o.gcd=[h.state().L,h.state().R].map(s=>s&&h.model.metrics(h.core.context({duty:'cruiser',job:'WAR'}),s.pieces,null).gcd);
+      document.querySelector('[data-setmenu=R]')?.click();await w(30);document.querySelector('[data-setact=supply][data-sd=R]')?.click();await w(30);
+      const p=document.querySelector('.supply');o.table=p?.querySelector('table')?.innerText||'';o.pickClosed=!p?.querySelector('.spick')?.open;
+      document.querySelector('[data-act=closePanel]')?.click();await w(30);
+      return o;
+    })()`);
+    assert.match(u.ver, /^繁中服 7\.\d・?推薦配裝依繁中服目前版本計算$/, '版本行：' + u.ver);
+    assert.ok(u.prog.length >= 1 && u.prog.every(x => /^開荒・GCD \d\.\d\d/.test(x)) && new Set(u.prog).size === u.prog.length, '開荒配裝：選單裡有、名稱分得開：' + JSON.stringify(u.prog));
+    assert.match(u.left, /^開荒・GCD/, '開荒配裝：點了放到左邊');
+    assert.match(u.line, /^還有 \d+ 孔沒鑲補上推薦魔晶石$/, '補上推薦魔晶石：沒鑲的孔要提示：' + u.line);
+    assert.ok(u.btnH >= 44, '補上推薦魔晶石：按鈕 44px 高');
+    assert.deepEqual([u.after, u.focus], ['gone', 'undo'], '補上推薦魔晶石：補完提示消失，焦點到復原');
+    assert.equal(u.gcd[0], u.gcd[1], '補上推薦魔晶石：左邊補完 GCD 跟右邊一樣');
+    assert.match(u.table, /魔晶石\t孔數\t建議備料/, '魔晶石備料：答案表在上：' + u.table);
+    assert.ok(u.pickClosed, '魔晶石備料：選孔清單先收起來');
+  }
   // 照差異升級 (1366): the GCD group box, the single rows with where to get them, 全部相同, and collapsing that stays.
   {
     const u = await evaluate(`(()=>{
@@ -363,7 +400,7 @@ try {
     assert.match(u.same, /^\d+ 格都相同：已經是這套。$/, '照差異升級：兩邊一樣只寫一句');
   }
   assert.deepEqual(pageErrors, [], '頁面錯誤：' + pageErrors.join(' / '));
-  console.log('bis-compare-ui: ok (固定團 帶入／存回; 照差異升級; 375 and 1366: paste, 目標 GCD, picker, relic, food switch, clear/復原, copy-all in heads, 已改 N 件 against the set as it came in, 食物 on one line, pinned side actions, the slot sheet and a pinned area under half the window on phones, mirrored thin lines, diff and line contrast, no duplicate ids)');
+  console.log('bis-compare-ui: ok (固定團 帶入／存回; 照差異升級; 第 2 批 版本行／開荒／補魔晶石／備料; 375 and 1366: paste, 目標 GCD, picker, relic, food switch, clear/復原, copy-all in heads, 已改 N 件 against the set as it came in, 食物 on one line, pinned side actions, the slot sheet and a pinned area under half the window on phones, mirrored thin lines, diff and line contrast, no duplicate ids)');
 } catch (e) {
   console.error(e?.stack || e);
   process.exitCode = 1;
