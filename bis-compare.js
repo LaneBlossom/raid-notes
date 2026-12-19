@@ -1645,7 +1645,7 @@ function drawShelf(body,sh){
  if(all.length>B.MAX)h.push('<p class="bs-warn">超過 '+B.MAX+' 套：要再存新的，先刪掉幾套。</p>');
  for(const x of B.legacyChanges())h.push('<div class="bs-note" role="note"><p>舊版配裝健檢有新的改動，要更新「'+esc(x.name)+'」嗎？</p><button type="button" class="btn sm primary" data-blegacy="1" data-bkey="'+esc(x.key)+'">更新</button><button type="button" class="btn sm" data-blegacy="0" data-bkey="'+esc(x.key)+'">略過</button></div>');
  h.push('<div class="bs-filter" role="group" aria-label="顯示哪些"><button type="button" data-ball="0" aria-pressed="'+!SH.all+'">'+esc(jobName(job))+'</button><button type="button" data-ball="1" aria-pressed="'+SH.all+'">全部職業（'+all.length+'）</button></div>');
- if(SH.imp)h.push('<div class="bs-imp"><label for="bsImp">貼上配裝碼或分享連結</label><textarea id="bsImp" rows="3" placeholder="RN-BiS: 開頭的碼，或 bis-set.html 的連結"></textarea>'+
+ if(SH.imp)h.push('<div class="bs-imp"><label for="bsImp">貼上配裝碼或分享連結</label><textarea id="bsImp" rows="3" placeholder="RN-BiS: 開頭的碼，或 bis-set.html 的連結"'+(SH.impMsg?' aria-invalid="true"':'')+'>'+esc(SH.raw||'')+'</textarea>'+
   (SH.impMsg?'<p class="bs-msg" role="status">'+esc(SH.impMsg)+'</p>':'')+
   (SH.dup?'<p class="bs-msg" role="status">這套已經在「我的配裝」裡了：「'+esc(SH.dup.name)+'」（內容完全一樣）</p><button type="button" class="btn sm primary" data-bput="'+esc(SH.dup.id)+'">選這套</button><button type="button" class="btn sm" data-bimpforce>仍要另存一份</button>':'')+
   '<div class="bs-impbtn"><button type="button" class="btn primary" data-bimpgo>存進我的配裝</button><button type="button" class="btn" data-bimp>取消</button></div></div>');
@@ -1706,7 +1706,7 @@ function shelfClick(e){
  if(x=g('[data-bimpgo]'))return shelfImport(false);
  if(x=g('[data-bimpforce]'))return shelfImport(true);
  if(x=g('[data-bshot]')){const o=shelf.origin();const sd=o==='L'||o==='R'?o:!S.L?'L':!S.R?'R':'L';shotToShelf={sd};shelf.close();photoEvent('bis-compare:photo',{sd});return}
- if(x=g('[data-bimp]')){SH.imp=!SH.imp;SH.impMsg='';SH.dup=null;return shelfDraw(SH.imp?'#bsImp':'[data-bimp]')}
+ if(x=g('[data-bimp]')){SH.imp=!SH.imp;SH.impMsg='';if(!SH.imp)SH.raw='';SH.dup=null;return shelfDraw(SH.imp?'#bsImp':'[data-bimp]')}
  if(x=g('[data-blegacy]')){const r=B.resolveLegacy(x.dataset.bkey,x.dataset.blegacy==='1');relink();draw();shelfDraw('[data-ball="0"]');if(r?.error)shelf.toast(r.error);else if(x.dataset.blegacy==='1')shelf.toast('已更新「'+(r.entry?.build.n||'')+'」');return}
  if(x=g('[data-bside]'))return shelfPut(x.dataset.bid,x.dataset.bside);
  if(x=g('[data-bput]'))return shelfPut(x.dataset.bput);
