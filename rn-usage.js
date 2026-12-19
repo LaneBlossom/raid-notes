@@ -6,7 +6,7 @@ const path=location.pathname.split('/').pop()||'index.html',q=new URLSearchParam
 const qa=q.get('qa')==='1'||q.get('noStats')==='1';
 try{if(qa)sessionStorage.setItem('rn-usage-qa','1');if(sessionStorage.getItem('rn-usage-qa')==='1')return;}catch{}
 if(qa)return;
-const feature=/^index(?:-[bc])?\.html$/.test(path)?'home':path==='sched.html'?'team':path==='pool.html'?'pool':/^bis(?:-[a-z]+)?\.html$/.test(path)?'bis':path==='me.html'?'profile':path==='guides.html'||path==='m8s-tour.html'?'guides':path==='note-share.html'?'shared-notes':/\.html$/.test(path)?'timeline':null;
+const feature=/^index(?:-[bc])?\.html$/.test(path)?'home':path==='sched.html'?'team':path==='pool.html'?'pool':/^bis(?:-[a-z]+)*\.html$/.test(path)?'bis':path==='me.html'?'profile':path==='guides.html'||path==='m8s-tour.html'?'guides':path==='note-share.html'?'shared-notes':/\.html$/.test(path)?'timeline':null;
 if(!feature||q.has('demo')||q.has('gearDemo')||path==='admin-stats.html'||path==='usage-privacy.html'||path==='google-privacy.html'||navigator.globalPrivacyControl===true||navigator.doNotTrack==='1')return;
 if(!local&&location.origin!=='https://laneblossom.github.io')return;
 const root=/*rn-api-root*/(()=>{let o='';try{o=localStorage.getItem('raid-notes-api')||''}catch{}const h=location.hostname;return o.replace(/\/+$/,'')||(h===''||h==='localhost'||h.endsWith('.localhost')||h==='[::1]'||/^(127|10)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)?'':'https://raid-notes-api.laneblossom-dev.workers.dev')})();

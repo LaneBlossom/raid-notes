@@ -123,7 +123,7 @@ const slowBeats=slow.api().length;assert(slowBeats>=4&&slowBeats<=6,'15-minute h
 }
 {const b=boot({opt:true});b.deliver('error',{target:b.win,filename:'http://localhost/x.js',lineno:1});await b.advance();assert.deepEqual(b.requests,[]);}
 // 配裝比較、分享的配裝、參考配裝來源也算 BiS，不算時間軸筆記（launch3 之後誤算成 timeline）；時間軸頁照舊。
-for(const [page,feature] of [['bis-compare.html','bis'],['bis-set.html','bis'],['bis-sources.html','bis'],['bis-check.html','bis'],['m8s.html','timeline']]){
+for(const [page,feature] of [['bis-compare.html','bis'],['bis-set.html','bis'],['bis-sources.html','bis'],['bis-check.html','bis'],['bis-check-forward.html','bis'],['m8s.html','timeline']]){
  const b=boot({page});await b.advance();assert.equal(b.sent()[0]?.feature,feature,page);
 }
 console.log('Eligibility, exclusions, 5-minute heartbeat, hidden/close reports, hour boundary and both switches PASS');
