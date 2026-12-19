@@ -186,7 +186,7 @@ export function search({core,data,duty,job,version='graduation',beam=2000,per=40
  const best=new Map();
  for(const s of states){
   const totals=Object.fromEntries(KEYS.map((k,i)=>[k,s.vec[i]])),m=ctx.setMetrics(totals,{meal:null});
-  if(m.gcd<floor-1e-9||tier&&m.gcd.toFixed(2)!==tier)continue;
+  if(tier?m.gcd.toFixed(2)!==tier:m.gcd<floor-1e-9)continue;
   const g=m.gcd.toFixed(2),cur=best.get(g),r=Math.log(m.score)-lambda*s.cost;
   if(!cur||r>cur.r+1e-12||Math.abs(r-cur.r)<=1e-12&&s.cost<cur.cost)best.set(g,{r,gcd:g,score:m.score,cost:s.cost,totals,link:s.link});
  }
