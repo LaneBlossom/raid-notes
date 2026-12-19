@@ -757,7 +757,8 @@ function seed(){
     const lineup=g2.sess[0].lu;
     g2.sess=[
       {id:'out-next',date:iso(addD(today,2)),from:20*60,raid:'necron',lu:lineup,by:'u1',ok:['u1'],no:[],state:'lock'},
-      {id:'out-live',date:iso(today),from:20*60,raid:'zelenia',lu:lineup,by:'u1',ok:['u1','u2'],no:[],state:'lock',started:Date.now()},
+      /* 「開打中」的示範場次要真的在進行中：開始時間取現在往前最近的整點或半點（台灣時間），不寫死 20:00 */
+      (()=>{const t=TZ.nowTaipei(Date.now()),m=Math.floor(t.minutes/30)*30;return {id:'out-live',date:t.date,from:m,raid:'zelenia',lu:lineup,by:'u1',ok:['u1','u2'],no:[],state:'lock',started:Date.now()}})(),
       {id:'out-done',date:iso(addD(today,-2)),from:20*60,raid:'titania',lu:lineup,by:'u7',ok:['u1','u7'],no:[],state:'done',started:Date.now()-172800000},
       {id:'out-other',date:iso(addD(today,3)),from:20*60,raid:'rath',lu:lineup.map(x=>x.uid==='u1'?null:x),by:'u7',ok:['u7'],no:[],state:'lock'}
     ];
@@ -1128,8 +1129,14 @@ function suggestions(){
       const c=g.members.filter(u=>wants(u,r)&&freeAt(u,d,h,LEN));if(c.length<7)continue;
       const key=r+':'+c.join(',');let m=matchMemo.get(key);if(!m){m=match(c,r);matchMemo.set(key,m)}if(m.n<7)continue;const need=m.a.filter(x=>x&&st(x.uid,r)==='need').length;
       all.push({sc:m.n*100+need*10-m.s/10,d,h,r,m,c,need,duration:LEN})}}
-    all.sort((a,b)=>b.sc-a.sc);const picks=[];
-    for(const x of all){if(picks.length>=2)break;if(picks.some(p=>ov(x.h,x.h+LEN,p.h,p.h+LEN)))continue;picks.push(x)}
+    /* 同一副本、同一批人、同樣站位的連續 30 分鐘是同一場：併成一張卡，時長用這段連續時間（最多 POOL_DURATIONS 的上限） */
+    const lineKey=x=>x.r+'|'+x.m.a.map(v=>v?v.uid+':'+v.job:'-').join(',');
+    const runs=[];[...all].sort((a,b)=>a.r<b.r?-1:a.r>b.r?1:a.h-b.h).forEach(x=>{const last=runs[runs.length-1];
+      if(last&&lineKey(last)===lineKey(x)&&last.h+last.span===x.h){last.span+=LEN;last.sc=Math.max(last.sc,x.sc);return}
+      runs.push({...x,span:LEN})});
+    runs.forEach(x=>x.duration=Math.max(...POOL_DURATIONS.filter(n=>n<=x.span)));
+    runs.sort((a,b)=>b.sc-a.sc);const picks=[];
+    for(const x of runs){if(picks.length>=2)break;if(picks.some(p=>ov(x.h,x.h+x.duration,p.h,p.h+p.duration)))continue;picks.push(x)}
     picks.sort((a,b)=>a.h-b.h).forEach(x=>out.push(x))}
   return out}
 

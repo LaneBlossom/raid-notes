@@ -305,6 +305,21 @@ html[data-skin="future"] .sc .cf,html[data-skin="future"] .sc .srl{border-radius
 .sc .raidbar a:hover{background:var(--accent);color:#fff;border-color:transparent}
 .sc .sticky{position:sticky;top:calc(var(--gn-off,0px) + 4px);z-index:5;background:var(--bg,#151722);padding:6px 0}
 .sc .wkwrap{overflow-x:auto}.sc .wk{min-width:640px}
+/* 時段字和綠條分兩層：字在上、條在下緣，條照實際時間畫，不再一半壓在字上 */
+.sc .wk .cell{height:30px}.sc .wk .cell .on{top:auto;bottom:2px;height:5px}.sc .wk .cell .lb{inset:0 0 7px}
+.sc .wk .axis{padding:0 5px}
+/* 手機：一次看一天，用上面的七天按鈕切換，不用在表格裡橫向滑 */
+.sc .wkdays{display:none}
+@media (max-width:720px){
+ .sc .wkdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:0 0 8px}
+ .sc .wkdays button{min-width:0;min-height:44px;padding:4px 0;font-size:.7rem;letter-spacing:0;white-space:nowrap;overflow:hidden;line-height:1.2}
+ .sc .wkdays button small{display:block;color:inherit;opacity:.75;font-size:.6rem;letter-spacing:-.02em}
+ .sc .wkdays button.today:not([aria-pressed="true"]){color:var(--accent,#c9a227)}
+ .sc .wkwrap{overflow:visible}
+ .sc .wkwrap .wk{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);min-width:0;font-size:.78rem}
+ .sc .wkwrap .wk>[data-k]:not(.k-on){display:none}
+ .sc .wkwrap .wk .cell .lb{font-size:.74rem}
+}
 @media (max-width:720px){
  .sc .sticky{position:static}
  .sc .wk{grid-template-columns:154px repeat(7,minmax(52px,1fr));font-size:.7rem;min-width:560px}
@@ -544,6 +559,7 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
     </div>
     <div class="card">
       <h2><i class="ic ic-users"></i> 全團時間 <span class="rn-tz-badge" id="wkTZ"></span> <span class="hint" id="wkRange"></span></h2>
+      <div class="wkdays seg" id="wkDays" role="group" aria-label="選要看的那一天"></div>
       <div class="wkwrap"><div class="wk" id="wk"></div></div>
       <div class="legend"><span class="a">有空</span><span class="c">請假</span><span class="full-legend">全員到齊</span></div>
     </div>
@@ -1215,14 +1231,14 @@ $('#firstRun').addEventListener('click',e=>{
   if(b.dataset.firstRun==='time'){openWeekly();return}
   if(b.dataset.firstRun==='hide'){try{localStorage.setItem(firstRunKey(db.cur),'1')}catch(_){}renderFirstRun();if(view==='week')renderWeek();$('#tplCard > summary').focus({preventScroll:true});toast('已收起。之後一樣可以從「每週可玩時間」和加入碼旁的連結做這些事。',true)}
 });
-let listMode=PAGE!=='me'&&!/[#&]t=|fill|join=/.test(location.hash+location.search), view=PAGE==='me'?'me':'week', wkStart=resetWeek(twDate()), moCur=twDate(); moCur.setDate(1);
+let listMode=PAGE!=='me'&&!/[#&]t=|fill|join=/.test(location.hash+location.search), view=PAGE==='me'?'me':'week', wkStart=resetWeek(twDate()), wkSel=null, wkSelWeek='', moCur=twDate(); moCur.setDate(1);
 const today=TZ.nowTaipei().date;
 
 function renderTop(){
   {const t=team(),lead=t.leader===db.me.id,dep=(t.deps||[]).includes(db.me.id),ldr=t.members.find(m=>m.uid===t.leader);
    const r=raidOf(t.raid);
    const count=t.members.filter(m=>m.slot!=='SUB').length,support=t.members.length-count;
-   $('#teamHead').innerHTML=`<div class="tn-row"><h2 class="tn"><span class="tn-name">${esc(t.name)}</span>${lead?' <button type="button" class="tn-ed rn-hit" id="tnEd" title="改團名" aria-label="改團名"><i class="ic ic-pen" aria-hidden="true"></i></button>':''}</h2>${t.savage?`<span class="tn-raid"><strong>${esc(planText(t.savage))}</strong></span>`:r?`<span class="tn-raid" title="${esc(r.cat)}"><strong>${esc(r.name)}</strong></span>`:'<span class="tn-raid is-unset">尚未設定副本</span>'}</div>`
+   $('#teamHead').innerHTML=`<div class="tn-row"><h2 class="tn"><span class="tn-name">${esc(t.name)}</span>${lead?' <button type="button" class="tn-ed rn-hit" id="tnEd" title="改團名" aria-label="改團名"><i class="ic ic-pen" aria-hidden="true"></i></button>':''}</h2>${t.savage?`<span class="tn-raid"><strong>${esc(planText(t.savage))}</strong></span>`:r&&t.name.includes(r.name)?'':r?`<span class="tn-raid" title="${esc(r.cat)}"><strong>${esc(r.name)}</strong></span>`:'<span class="tn-raid is-unset">尚未設定副本</span>'}</div>`
     +`<div class="tn-sub"><span class="tn-code" title="新團員用這組加入碼加入">加入碼 <b>${esc(t.code)}</b><button type="button" class="tn-cp" data-cpcode="${esc(t.code)}" title="複製邀請連結" aria-label="複製邀請連結"><i class="ic ic-link" aria-hidden="true"></i></button></span>${lead?'<span class="leadtag"><i class="ic ic-crown"></i>你是團長</span>':dep?'<span class="leadtag dep"><i class="ic ic-crown"></i>你是副團長</span>':(ldr?`<span>團長：${esc(nameOf(ldr))}</span>`:'')}<span>${count}/${(t.comp||DEF_COMP).length} 人${support?'・支援 '+support:''}</span>${!lead&&myMem()?`<button type="button" class="rn-ui-button rn-ui-danger rn-hit tn-leave" data-leave="${esc(t.code)}" aria-expanded="${askIs('leave',t.code)}">退出這團</button>`+askRow('leave',t.code,leaveMsg(t),'確定退出'):''}</div>`}
   const r=raidOf(team().raid), m0=myMem(), rk=m0?sheetRole(m0.slot):'team';
   $('#raidBar').innerHTML=(r?.sheet?`<a href="${r.sheet}#${rk}"><i class="ic ic-sheet"></i> 小抄${m0?'（'+m0.slot+' 視角）':''}</a>`:r?'<span class="hint">目前沒有本站小抄</span>':'')
@@ -1274,8 +1290,11 @@ function renderWeek(){
         return `<div class="sr"><div class="sr-d">${dayT(TZ.parseDay(TZ.at(s.date,s.from).date))}</div><div class="sr-t">${TZ.at(s.date,s.from).clock} – ${TZ.at(s.date,s.to).date===TZ.at(s.date,s.from).date?TZ.at(s.date,s.to).clock:'週'+WD[wdi(TZ.parseDay(TZ.at(s.date,s.to).date))]+' '+TZ.at(s.date,s.to).clock}</div><div class="sr-n"><span class="pill ${full?'ok':'warn'}">${s.n}/${s.total}${full?' 全員':''}</span> <span class="pill" title="${s.to-s.from} 分鐘">${(s.to-s.from)/STEP} 飯</span>${s.miss.length?`<span class="miss">缺 ${s.miss.join('、')}</span>`:''}${sb?`<span class="subs">支援 ${sb}</span>`:''}</div><div class="sr-a">${lead?`<button type="button" class="pri" data-conf="${s.date}|${s.from}|${s.to}" aria-label="調整並確認 ${esc(TZ.range(s.date,s.from,s.to))}">調整並確認</button>`:''}</div></div>`}).join('')+'</div>';
   }
   $('#sug').innerHTML=h+(conf.length||rest.length?'':`<p class="rn-why">${esc(noSugWhy('這週剩下的時間裡'))}${noSugNext()}</p>`);
-  // 週表
-  let g='<div></div>'; for(let k=0;k<7;k++){const d=addD(wkStart,k);const cfk=t.conf.find(c=>c.date===iso(d)),warn=cfk&&!confEnded(cfk)&&confShort(cfk).warn;g+=`<div class="hd${iso(d)===today?' today':''}${cfk?' cfd':''}">週${WD[wdi(d)]}<small>${md(d)}</small>${cfk?`<span class="cfb${warn?' w':''}">${cfk.done?'已完成':confEnded(cfk)?'已過':warn?'缺人':'團練 '+dayClock(iso(d),cfk.from)}</span>`:''}</div>`}
+  // 週表（手機一次顯示 wkSel 那一天；預設今天，不在這週就第一天）
+  const todayK=Array.from({length:7},(_,k)=>iso(addD(wkStart,k))).indexOf(today);
+  if(wkSel==null||wkSelWeek!==iso(wkStart)){wkSel=todayK>=0?todayK:0;wkSelWeek=iso(wkStart)}
+  const on=k=>` data-k="${k}"`;
+  let g='<div></div>'; for(let k=0;k<7;k++){const d=addD(wkStart,k);const cfk=t.conf.find(c=>c.date===iso(d)),warn=cfk&&!confEnded(cfk)&&confShort(cfk).warn;g+=`<div${on(k)} class="hd${iso(d)===today?' today':''}${cfk?' cfd':''}">週${WD[wdi(d)]}<small>${md(d)}</small>${cfk?`<span class="cfb${warn?' w':''}">${cfk.done?'已完成':confEnded(cfk)?'已過':warn?'缺人':'團練 '+dayClock(iso(d),cfk.from)}</span>`:''}</div>`}
   const mem=[...t.members].sort((a,b)=>(isSub(a)-isSub(b))||SLOTS.indexOf(a.slot)-SLOTS.indexOf(b.slot));
   mem.forEach(m=>{
     const role=isSub(m)?'s':comp().includes(m.slot)?ROLE(m.slot):'x';
@@ -1285,23 +1304,32 @@ function renderWeek(){
     for(let k=0;k<7;k++){const dd=addD(wkStart,k),a=dayOf(m.uid,dd);
       const time=a.off?'請假':a.from==null?'沒填時間':isTwDay(a.from,a.to)?'整天':weekCellRange(iso(dd),a.from,a.to);
       const tip=esc(time+(me?'｜可點擊請假或改這天的時間':''));
-      const tg=me?`button type="button" data-day="${iso(dd)}" title="${tip}" aria-label="${esc('週'+WD[wdi(dd)]+' '+md(dd)+'：'+time+'｜點一下請假或改這天的時間')}"`:`div title="${tip}"`, ct=me?'button':'div', my=me?' mycell':'';
+      const tg=(me?`button type="button" data-day="${iso(dd)}" title="${tip}" aria-label="${esc('週'+WD[wdi(dd)]+' '+md(dd)+'：'+time+'｜點一下請假或改這天的時間')}"`:`div title="${tip}"`)+on(k), ct=me?'button':'div', my=me?' mycell':'';
 
       if(a.off) g+=`<${tg} class="cell off${my}"></${ct}>`;
       else if(a.from==null) g+=`<${tg} class="cell empty${my}"><span class="lb">${me?'＋':'—'}</span></${ct}>`;
       else g+=`<${tg} class="cell${a.custom?' cu':''}${my}"><span class="on" style="left:${(Math.max(a.from,RG[0])-RG[0])/RS*100}%;width:${(Math.min(a.to,RG[1])-Math.max(a.from,RG[0]))/RS*100}%"></span><span class="lb">${esc(time)}</span></${ct}>`;}
   });
   comp().filter(sl=>!mem.some(m=>m.slot===sl)).forEach(sl=>{
-    g+=`<div class="who"><span class="tag r-${ROLE(sl)}">${sl}</span><span class="nm hint">空位</span></div>`+'<div class="cell empty"><span class="lb">待加入</span></div>'.repeat(7)});
+    g+=`<div class="who"><span class="tag r-${ROLE(sl)}">${sl}</span><span class="nm hint">空位</span></div>`+Array.from({length:7},(_,k)=>`<div${on(k)} class="cell empty"><span class="lb">待加入</span></div>`).join('')});
   // 人數熱度列
   g+='<div class="who"><b>能到人數</b></div>';
   for(let k=0;k<7;k++){const d=addD(wkStart,k);let cells='';
     for(let t=RG[0];t<RG[1];t+=STEP){const i=t/STEP;const c=fill(d,t).n;
       const N=comp().length,p=c/N; cells+=`<i title="${dayClock(iso(d),i*STEP)} ${c}/${N}${c>=N?' 全員到齊':''}" style="background:${c>=N?'#efac38':`color-mix(in srgb,var(--ok) ${Math.round(p*70)}%,transparent)`}"></i>`}
-    g+=`<div class="cnt"><div class="cell"><div class="heat">${cells}</div></div></div>`}
+    g+=`<div${on(k)} class="cnt"><div class="cell"><div class="heat">${cells}</div></div></div>`}
   const hh=(k,m)=>dayClock(iso(addD(wkStart,k)),m).replace(':00','');
-  g+='<div></div>'+Array.from({length:7},(_,k)=>`<div class="axis"><span>${hh(k,RG[0])}</span><span>${hh(k,(RG[0]+RG[1])/2)}</span><span>${hh(k,RG[1])}</span></div>`).join('');
+  g+='<div></div>'+Array.from({length:7},(_,k)=>`<div${on(k)} class="axis"><span>${hh(k,RG[0])}</span><span>${hh(k,(RG[0]+RG[1])/2)}</span><span>${hh(k,RG[1])}</span></div>`).join('');
   $('#wk').innerHTML=g;
+  // 手機的七天按鈕：每天寫有填時間（沒請假）的人數，先看哪天人多再點進去
+  $('#wkDays').innerHTML=Array.from({length:7},(_,k)=>{const d=addD(wkStart,k),n=mem.filter(m=>{const a=dayOf(m.uid,d);return !a.off&&a.from!=null}).length;
+    return `<button type="button" data-wkday="${k}" class="${iso(d)===today?'today':''}" aria-pressed="false" aria-label="${esc('週'+WD[wdi(d)]+' '+md(d)+'，'+n+'/'+mem.length+' 人有空')}">週${WD[wdi(d)]}<small>${d.getDate()} 日</small><small>${n}/${mem.length}</small></button>`}).join('');
+  wkPick(wkSel);
+}
+function wkPick(k){
+  wkSel=k;
+  document.querySelectorAll('#wk [data-k]').forEach(e=>e.classList.toggle('k-on',+e.dataset.k===k));
+  document.querySelectorAll('#wkDays [data-wkday]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.wkday===k)));
 }
 
 function timeOpts(sel,v,from){let o='';for(let m=from||0;m<=SPAN;m+=STEP)o+=`<option value="${m}"${m===v?' selected':''}>${dayClock(dayKey,m)}</option>`;sel.innerHTML=o}
@@ -1699,6 +1727,7 @@ function profSaved(){save();$('#pSaved').textContent='✓ 已儲存';clearTimeou
 /* ===== 互動 ===== */
 document.addEventListener('click',e=>{
   const v=e.target.closest('[data-view]'); if(v){if(v.dataset.view==='loot'&&!teamHasLoot(team()))return;view=v.dataset.view;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b===v));$('#weekView').hidden=view!=='week';$('#monthView').hidden=view!=='month';$('#meView').hidden=view!=='me';render();return}
+  const wd=e.target.closest('[data-wkday]'); if(wd){wkPick(+wd.dataset.wkday);return}
   const w=e.target.closest('[data-wk]'); if(w){practiceDraft=null;wkStart=addD(wkStart,7*+w.dataset.wk);renderWeek();return}
   const mo=e.target.closest('[data-mo]'); if(mo){moCur.setMonth(moCur.getMonth()+ +mo.dataset.mo);renderMonth();return}
   const cf=e.target.closest('[data-conf]'); if(cf&&canConf(team())){const [date,f,t]=cf.dataset.conf.split('|');const c={date,from:+f,to:+t};

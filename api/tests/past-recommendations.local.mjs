@@ -34,11 +34,11 @@ at=Date.parse('2026-12-11T16:10:00Z');
 r=browser.suggest(tue,at);
 assert.equal(r.find(x=>x.date==='2026-12-11').from,1470,'after-midnight future time still valid');
 const pick=pool.slice(pool.indexOf('function suggestions(){'),pool.indexOf('/* ===== 畫面 ===== */'));
-const runPool=new Function('now','TZ','G','addD','iso','wants','freeAt','match','st', 'const Date={now};'+pick+';return suggestions;')(()=>at,{
+const runPool=new Function('now','TZ','G','addD','iso','wants','freeAt','match','st','POOL_DURATIONS', 'const Date={now};'+pick+';return suggestions;')(()=>at,{
   instant:(s,m)=>Date.parse(s+'T00:00:00+08:00')+m*60000,
   nowTaipei:ms=>({date:new Date(ms+28800000).toISOString().slice(0,10)}),
   parseDay:s=>new Date(s+'T00:00Z')
-},()=>({raids:['r'],members:slots,sess:[]}),(d,n)=>new Date(+d+86400000*n),getDay,()=>true,()=>true,()=>({n:8,s:0,a:slots.map(uid=>({uid}))}),()=> 'need');
+},()=>({raids:['r'],members:slots,sess:[]}),(d,n)=>new Date(+d+86400000*n),getDay,()=>true,()=>true,()=>({n:8,s:0,a:slots.map(uid=>({uid}))}),()=> 'need',[30,60,90,120]);
 assert.equal(getDay(runPool()[0].d),'2026-12-12','overnight refresh uses current date');
 at=start;
 assert.equal(runPool()[0].h,1230,'pickup recommendations start in future');
