@@ -5,7 +5,7 @@
 // Saves use the rn.biscmp.* prefix; build codes stay format v:1, the same as bis-check.html (which is not changed).
 (function(root){
 'use strict';
-const VERSION='14';
+const VERSION='16';
 
 // ---------------------------------------------------------------- model (no DOM)
 function createModel(core,data){
@@ -77,7 +77,7 @@ function createModel(core,data){
  const samePiece=(a,b)=>!a?.gear&&!b?.gear||!!(a?.gear&&b?.gear&&a.gear.id===b.gear.id&&JSON.stringify(a.gear.relicConfig||null)===JSON.stringify(b.gear.relicConfig||null)&&(a.melds||[]).map(Number).join()===(b.melds||[]).map(Number).join());
  // Build code v:1 (the shape bis-check.html writes; g 'author' with no reference key).
  function toBuild(c,pieces,name){
-  return {v:1,d:c.duty,j:c.job,n:String(name||'配裝').trim().slice(0,48)||'配裝',g:'author',r:'',c:'',p:c.slots.flatMap((k,i)=>{
+  return {v:1,tv:core.TC_PATCH,d:c.duty,j:c.job,n:String(name||'配裝').trim().slice(0,48)||'配裝',g:'author',r:'',c:'',p:c.slots.flatMap((k,i)=>{
    const r=pieces?.[k],g=r?.gear;if(!g)return [];
    return [[i,g.simulated?0:g.id,(r.melds||[]).map(Number),g.relicConfig?.order||g.relicConfig?.stats||null,r.choice||'']];
   })};
@@ -184,8 +184,10 @@ function createModel(core,data){
   return pick&&o.list.find(m=>String(m.id)===String(pick))||o.def;
  }
  // Links: the one-set page (what a share link opens) and the comparator with the set put on one side.
- const shareLink=(build,href)=>new URL('bis-set.html#rn-bis='+core.buildCode(build),href).href;
- const compareLink=(build,sd,href)=>new URL('bis-compare.html#put='+sd+'&rn-bis='+core.buildCode(build),href).href;
+ // Share links carry the short code without the name (bis-set.html#b=...), so they stay within 120 characters;
+ // the comparator link stays on this site's pages and keeps the name.
+ const shareLink=(build,href)=>new URL('bis-set.html#'+core.shareHash(build),href).href;
+ const compareLink=(build,sd,href)=>new URL('bis-compare.html#put='+sd+'&rn-bis='+(core.shortCode(build,{name:true})||core.buildCode(build)),href).href;
  const iconSrc=id=>{const p=n=>String(n).padStart(6,'0');return 'https://v2.xivapi.com/api/asset?path=ui/icon/'+p(Math.floor(id/1000)*1000)+'/'+p(id)+'.tex&format=png'};
  // Easier alternatives (更好拿的平替) for one slot of a complete set: bis-core easierAlternatives, easiest first.
  // Each one keeps the in-duty GCD and loses at most ALT_MAX_LOSS of single-hit damage. [] while the set is not complete.
@@ -203,6 +205,71 @@ function createModel(core,data){
   return c.slotPicks(k).map(o=>({g:o.g,melds:[...o.melds],gain:o.gain,gcd:o.gcd,source:o.route?.short||'',
    stones:o.melds.some(Boolean)?c.routeStoneText(o.g,[],o.melds).replace(/^換 /,'鑲 '):''}));
  }
+ // ---- 照差異升級: going from one side (from) to the other (to), slot by slot.
+ // The rules (docs: bis-v2-only-plan README §3), each one a test in api/tests/bis-upgrade-plan.test.mjs:
+ // 1. A slot differs when the gear or its materia differ; the two rings swapped count as the same.
+ // 2./3. The GCD group: slots that must be changed together for the GCD to reach the target's. A slot is in it when
+ //    changing every other differing slot but this one misses the target's GCD ("remove it and check again").
+ // 4. Already at the target's GCD: the group holds only slots whose single change moves the GCD away.
+ // 5. Every other slot on its own, with where to get the piece and its weekly limit.
+ // 6. 可再提高: at most 3 pieces outside the target that add single-hit damage at the same GCD, from slots where the
+ //    target piece is not a built-in set's piece.
+ // 7. Nothing differs: {same:true}.
+ // Single-hit and GCD only; nothing here is combined into a DPS figure.
+ const SAVAGE_FLOOR={武器:'M8S',盾牌:'M8S',頭:'M6S',身體:'M7S',手:'M6S',腿:'M7S',腳:'M6S',耳環:'M5S',項鍊:'M5S',手鐲:'M5S',左戒:'M5S',右戒:'M5S'};
+ const ARMOR_UP=k=>['武器','盾牌'].includes(k)?['M7S','疾雷強化藥']:['耳環','項鍊','手鐲','左戒','右戒'].includes(k)?['M6S','疾雷硬化藥']:['M7S','疾雷強化纖維'];
+ // Where to get it, and the weekly limit that decides how fast: {how, cost, week}.
+ function obtainText(c,k,g){
+  const r=c.itemRoute(g);
+  let week='';
+  // raid = this tier's savage gear (itemRoute), so the floor holds in any duty the piece is worn in.
+  if(r.type==='raid')week='每週首次通關 '+SAVAGE_FLOOR[k]+' 才有資格分配；也能存斷章兌換';
+  else if(r.type==='tokens')week='神典石每週最多 450';
+  else if(r.type==='upgrade'){const [floor,mat]=ARMOR_UP(k);week=mat+'：每週首次通關 '+floor+'，或用斷章換';}
+  return {how:r.short||'',name:r.name||'',cost:r.cost||'',week,type:r.type};
+ }
+ function upgradePlan(c,from,to,meal){
+  const ks=c.slots;from=from||{};to=to||{};
+  let tgt=to;
+  if(ks.includes('左戒')&&!samePiece(from.左戒,to.左戒)&&samePiece(from.左戒,to.右戒)&&samePiece(from.右戒,to.左戒))tgt={...to,左戒:to.右戒,右戒:to.左戒};
+  const diff=ks.filter(k=>!samePiece(from[k],tgt[k]));
+  if(!diff.length)return {same:true,n:ks.length};
+  const m=p=>metrics(c,wearable(c,p),meal);
+  const swap=list=>{const p=clonePieces(from);for(const k of list){if(tgt[k]?.gear)p[k]={gear:tgt[k].gear,choice:'',melds:[...(tgt[k].melds||[])].map(Number)};else delete p[k];}return p};
+  const cur=m(from),fin=m(tgt),ready=cur.full&&fin.full;
+  const one={};for(const k of diff)one[k]=m(swap([k]));
+  const pct=(a,b)=>a&&b?100*(b/a-1):null;
+  let group=[];
+  if(ready){
+   const need=diff.filter(k=>diff.length>1?m(swap(diff.filter(x=>x!==k))).gcd!==fin.gcd:one[k].gcd!==cur.gcd);
+   group=fin.gcd===cur.gcd?need.filter(k=>one[k].gcd!==cur.gcd):need;
+  }
+  let partial=null;
+  if(group.length>2){
+   const g2=[];for(let i=0;i<group.length;i++)for(let j=i+1;j<group.length;j++)g2.push(m(swap([group[i],group[j]])).gcd);
+   partial=[Math.min(...g2),Math.max(...g2)];
+  }
+  const row=k=>({k,from:from[k]||null,to:tgt[k]||null,gcd:one[k].gcd,gcdMoves:ready&&one[k].gcd!==cur.gcd,
+   hit:ready?pct(cur.score,one[k].score):null,get:tgt[k]?.gear?obtainText(c,k,tgt[k].gear):null});
+  const rows=diff.filter(k=>!group.includes(k)).map(row).sort((a,b)=>(b.hit??-1e9)-(a.hit??-1e9)||ks.indexOf(a.k)-ks.indexOf(b.k));
+  return {same:false,ready,n:ks.length,diff:diff.length,cur:{gcd:cur.gcd,score:cur.score},fin:{gcd:fin.gcd,score:fin.score},hit:ready?pct(cur.score,fin.score):null,
+   group:group.length?{keep:fin.gcd===cur.gcd,gcd:fin.gcd,rows:group.map(row),partial}:null,rows};
+ }
+ // 可再提高 for the target set: same GCD, more single-hit damage, one piece at a time; at most 3, best first.
+ function moreGains(c,to,meal,limit=3){
+  if(!full(c,to))return [];
+  const bis=new Set();
+  (core.presetsFor(c.duty)[c.job]||[]).forEach((p,i)=>{const d=core.context({duty:c.duty,job:c.job,reference:{kind:'preset',index:i}}).referenceGearDraft({allowExample:false});
+   for(const k of c.slots)if(d?.pieces?.[k]?.gear)bis.add(k+':'+d.pieces[k].gear.id);});
+  const out=[];
+  for(const k of c.slots){
+   if(bis.has(k+':'+to[k].gear.id))continue;
+   const best=(picks(c.duty,c.job,meal,to,k)||[])[0];
+   if(best&&best.gain>=0.01)out.push({k,...best,get:obtainText(c,k,best.g)});
+  }
+  return out.sort((a,b)=>b.gain-a.gain).slice(0,limit);
+ }
+ const hitText=x=>'單擊傷害 '+(x>=0?'+':'−')+Math.abs(x).toFixed(2)+'%';
  const gainText=o=>'單擊 +'+o.gain.toFixed(2)+'%';
  // Text of the rate, single-hit and speed numbers: the same strings as v1 (bis-check.html), built from the same
  // bis-core formatters. sign: 1 better / -1 worse / 0 same; text: the number without its sign (the page adds ▲▼ words).
@@ -220,7 +287,7 @@ function createModel(core,data){
  const shareText=(a,b)=>(a.score/b.score*100).toFixed(2)+'%';
  const altTip=()=>({h:'更好拿的平替',lines:[{t:'比這件好拿，換上後進本 GCD 不變'},{dir:'down',t:'單擊最多少',v:(core.ALT_MAX_LOSS*100).toFixed(1)+'%'}]});
  const lossText=o=>o.loss<.005?'單擊近乎相同':'單擊 −'+o.loss.toFixed(2)+'%';
- return {VERSION,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
+ return {VERSION,upgradePlan,moreGains,obtainText,hitText,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
 }
 root.BisCompareModel={VERSION,create:createModel};
 
@@ -898,7 +965,7 @@ function drawCond(){
 
 function draw(){
  const keep=doc.activeElement?.id;markBad();
- drawCond();
+ drawCond();drawTeam();drawUpPlan();
  $('heads').innerHTML=head('L')+'<div class="swapc">'+(S.L&&S.R?'<button type="button" class="lnk" data-act="swap" aria-label="左右兩套互換">⇄ 左右互換</button>':'')+'</div>'+head('R');
  $('deskSum').innerHTML=summary(false);
  drawDesk();drawMobile();
@@ -1014,12 +1081,12 @@ function useSeen(sd){
  startSide(sd,{name:b.n,kind:'code',src:'從分享的配裝帶入',edited:0,pieces:d.pieces},'已把「'+b.n+'」放到'+SIDE_NAME[sd]+'邊');
 }
 async function copyLink(sd){
- const link=M.shareLink(M.toBuild(ctx(),S[sd].pieces,S[sd].name),root.location.href);
- try{await navigator.clipboard.writeText(link);status='已複製'+SIDE_NAME[sd]+'邊的分享連結，打開只看這一套。'}catch{status='這個瀏覽器不能自動複製，請手動複製：'+link}
+ const b=M.toBuild(ctx(),S[sd].pieces,S[sd].name),link=M.shareLink(b,root.location.href);
+ try{await navigator.clipboard.writeText(link);status='已複製'+SIDE_NAME[sd]+'邊的分享連結，打開只看這一套。連結不含名稱；要連名稱一起給，請改用「複製配裝碼」。'}catch{status='這個瀏覽器不能自動複製，請手動複製：'+link}
  draw();
 }
 async function copyCode(sd){
- const code='RN-BiS:'+core.buildCode(M.toBuild(ctx(),S[sd].pieces,S[sd].name));
+ const code=core.pasteCode(M.toBuild(ctx(),S[sd].pieces,S[sd].name));
  try{await navigator.clipboard.writeText(code);status='已複製'+SIDE_NAME[sd]+'邊的配裝碼。'}catch{status='這個瀏覽器不能自動複製，請手動複製：'+code}
  draw();
 }
@@ -1147,6 +1214,89 @@ doc.addEventListener('keydown',e=>{
 });
 $('deck').addEventListener('scroll',()=>{const d=$('deck'),i=Math.round(d.scrollLeft/Math.max(1,d.clientWidth));if(steering!==null){if(Math.abs(d.scrollLeft-steering*d.clientWidth)<2)steering=null;return}if(i!==side){side=i;drawMobile()}},{passive:true});
 mq?.addEventListener?.('change',()=>{setMobile();draw()});
+// ---- 照差異升級 (M.upgradePlan): left = what you wear now, right = the target. Computed again only when either side
+// or the meal changes; 可再提高 (catalog search) only once the target is complete.
+let upOpen=true,upMoreOpen=false,upMemo={key:'',html:''};
+function upGear(r,sd){const x=r[sd];return x?.gear?esc(x.gear.n):'（空著）'}
+function upGet(r){
+ if(!r.get)return '';
+ const t=[r.get.how,r.get.week||r.get.cost].filter(Boolean).join('・');
+ return t?'<div class="upl-get">取得：'+esc(t)+'</div>':'';
+}
+function upRow(r,u,inGroup){
+ const sameGear=r.from?.gear&&r.to?.gear&&r.from.gear.id===r.to.gear.id;
+ const what=sameGear?esc(r.to.gear.n)+'：改魔晶石':upGear(r,'from')+' → '+upGear(r,'to');
+ const nums=u.ready?(inGroup?'只換這件：GCD '+r.gcd.toFixed(2):M.hitText(r.hit)+(r.gcdMoves?'・GCD '+r.gcd.toFixed(2):'')):'';
+ return '<li><span class="upl-k">'+esc(r.k)+'</span><span class="upl-g">'+what+(nums?' <span class="upl-n">'+esc(nums)+'</span>':'')+'</span>'+upGet(r)+'</li>';
+}
+function upPlanHTML(){
+ const c=ctx(),u=M.upgradePlan(c,S.L.pieces,S.R.pieces,meal());
+ if(u.same)return '<p class="upl-same">'+u.n+' 格都相同：已經是這套。</p>';
+ const g=u.group,gN=g?.rows.length||0;
+ const sum=u.diff+' 格不同'+(u.ready?'・全部換完 GCD '+u.fin.gcd.toFixed(2)+'・'+M.hitText(u.hit):'');
+ let body='';
+ if(g)body+='<div class="upl-group"><p><b>'+(gN>1?'這 '+gN+' 件要一起換':'這件要換')+'，GCD 才會'+(g.keep?'維持 ':'到 ')+g.gcd.toFixed(2)+'。</b></p><ul>'+
+  g.rows.map(r=>upRow(r,u,true)).join('')+'</ul>'+(g.partial?'<p class="upl-range">換了其中 2 件：GCD '+(g.partial[0]===g.partial[1]?g.partial[0].toFixed(2):g.partial[0].toFixed(2)+'～'+g.partial[1].toFixed(2))+'</p>':'')+'</div>';
+ if(u.rows.length)body+=(g?'<p class="upl-note">其他格不影響 GCD，可以照自己的進度一件一件換（傷害大的在前）：</p>':'')+'<ul>'+u.rows.map(r=>upRow(r,u,false)).join('')+'</ul>';
+ if(!u.ready)body+='<p class="upl-note">左右兩邊都選齊，才會算 GCD 和單擊傷害。</p>';
+ const more=u.ready?M.moreGains(c,S.R.pieces,meal()):[];
+ if(more.length)body+='<details class="upl-more"'+(upMoreOpen?' open':'')+'><summary>可再提高：右邊以外，同 GCD 單換能多一點傷害（'+more.length+' 件）</summary><ul>'+
+  more.map(x=>'<li><span class="upl-k">'+esc(x.k)+'</span><span class="upl-g">'+esc(x.g.n)+' <span class="upl-n">'+esc(M.hitText(x.gain))+'</span>'+(x.stones?' <small class="muted">'+esc(x.stones)+'</small>':'')+'</span>'+upGet(x)+'</li>').join('')+'</ul></details>';
+ return '<details'+(upOpen?' open':'')+'><summary><h2 id="hUp">照差異升級：左邊 → 右邊</h2><span class="upl-sum">'+esc(sum)+'</span></summary>'+body+'</details>';
+}
+function drawUpPlan(){
+ const el=$('upPlan');if(!el)return;
+ if(!S.L||!S.R||!Object.keys(S.L.pieces).length||!Object.keys(S.R.pieces).length){el.hidden=true;el.innerHTML='';upMemo.key='';return}
+ const c=ctx(),key=M.pieceSig(c,S.L.pieces)+'|'+M.pieceSig(c,S.R.pieces)+'|'+(meal()?.id||0)+'|'+(meal()?.name||'');
+ if(key!==upMemo.key)upMemo={key,html:upPlanHTML()};
+ el.innerHTML=upMemo.html;el.hidden=false;
+ const d=el.querySelector(':scope>details'),m=el.querySelector('.upl-more');
+ // The memo's html keeps the open state it was made with: put back what the user chose since.
+ if(d)d.open=upOpen;if(m)m.open=upMoreOpen;
+ // toggle fires after the next task, so a redraw right after a click would undo it: also note the state on the click.
+ d?.querySelector(':scope>summary')?.addEventListener('click',()=>{upOpen=!d.open});m?.querySelector(':scope>summary')?.addEventListener('click',()=>{upMoreOpen=!m.open});
+ d?.addEventListener('toggle',()=>{upOpen=d.open});m?.addEventListener('toggle',()=>{upMoreOpen=m.open});
+}
+// ---- 固定團: the team page (sched_loot.js「編輯我的實穿」) opens this page in a new tab with
+// ?duty=cruiser&job=<job>&teamGear=<team id>[&teamGoal=<the team's target rows>].
+// 目前身上裝備 goes on the left and the team's target on the right. 存回固定團 stores 目前身上裝備 in localStorage
+// under rn.bis.team-return:<team id>; the team page picks it up when its tab is shown again (or on the storage event)
+// and offers 同步 N 件到本團, which is what shares it with the team. bis-check.html's old flow (sessionStorage) still works.
+const TEAM=/^[a-zA-Z0-9_-]{1,64}$/.test(askQ.get('teamGear')||'')?askQ.get('teamGear'):'',TEAM_JOB=JOBS.includes(askJ)?askJ:'';
+const teamKey=()=>'rn.bis.team-return:'+TEAM;
+let teamMsg='',teamMsgSig='';  // the message after 存回, for the 目前身上裝備 it was about (gone once that changes)
+function teamStart(){
+ if(!TEAM||!TEAM_JOB)return;
+ if(duty!=='cruiser'||job!==TEAM_JOB){duty='cruiser';job=TEAM_JOB;({pick:mealPick,on:foodOn}=readMeal(duty,job));C=null;restore();}
+ if(!mineSide())useMine(S.R?.kind==='mine'?'R':'L');
+ let rows=null;try{rows=JSON.parse(askQ.get('teamGoal')||'null')}catch{}
+ if(!Array.isArray(rows)||!rows.length)return;
+ const c=ctx(),d=c.hydrateBuild({v:1,d:'cruiser',j:job,n:'固定團的畢業目標',g:'author',r:'',c:'',p:rows});if(!d)return;
+ const sd=other(mineSide()||'L');
+ if(S[sd]&&M.pieceSig(c,S[sd].pieces)===M.pieceSig(c,d.pieces))return;
+ startSide(sd,{name:'固定團的畢業目標',kind:'code',src:'固定團選的畢業目標',edited:0,pieces:d.pieces},'已把固定團的畢業目標放到'+SIDE_NAME[sd]+'邊');
+}
+function drawTeam(){
+ const el=$('teamBar');if(!el)return;
+ if(!TEAM||!TEAM_JOB){el.hidden=true;el.innerHTML='';return}
+ el.hidden=false;
+ const here=duty==='cruiser'&&job===TEAM_JOB,mine=here?readMine():{},n=Object.keys(mine).length;
+ if(teamMsg&&(!here||M.pieceSig(ctx(),mine)!==teamMsgSig))teamMsg='';
+ el.innerHTML='<p><b>從固定團打開</b>　'+(here?'改好「目前身上裝備」後按「存回固定團」，再回固定團的分頁按「同步到本團」，隊友才看得到。':
+   '固定團用的是 '+esc(core.duties.cruiser[0])+'・'+esc(core.profiles[TEAM_JOB].name)+'，切回去才能存回。')+'</p>'+
+  (here?'<button type="button" class="btn" data-act="teamSave">存回固定團'+(n?'（'+n+' 件）':'')+'</button>':'')+
+  (teamMsg?'<p class="teammsg" role="status">'+esc(teamMsg)+'</p>':'');
+}
+function teamSave(){
+ const p=readMine(),b=M.toBuild(ctx(),p,'團隊實穿');
+ if(!b.p.length||b.p.some(r=>r[1]<=0))teamMsg='「目前身上裝備」還沒有選好真實裝備，先選好再存回。';
+ else{
+  try{localStorage.setItem(teamKey(),JSON.stringify(b));teamMsg='已存回 '+b.p.length+' 件，可以關掉這個分頁。回到固定團的分頁，按「同步 '+b.p.length+' 件到本團」才會給隊友看。'}
+  catch{teamMsg='這個瀏覽器不讓暫存，沒有存回。'}
+ }
+ teamMsgSig=M.pieceSig(ctx(),p);drawTeam();$('teamBar')?.querySelector('[data-act=teamSave]')?.focus();
+}
+$('teamBar')?.addEventListener('click',e=>{if(e.target.closest('[data-act=teamSave]'))teamSave()});
 // A set sent from bis-set.html (#put=L|R&rn-bis=<code>) goes on that side; the other side keeps what the user had, and 復原 brings back the old one.
 function receive(){
  const m=/^#put=([LR])&rn-bis=([A-Za-z0-9_-]+)$/.exec(root.location?.hash||'');if(!m)return;
@@ -1210,6 +1360,6 @@ root.BisCompareHost={version:1,mount:$('photoMount'),core,model:M,
  },
  redraw:()=>draw()
 };
-setMobile();restore();receive();draw();
+setMobile();restore();teamStart();receive();draw();
 if(side)requestAnimationFrame(()=>{const d=$('deck');d.scrollLeft=d.clientWidth});
 })(typeof window!=='undefined'?window:globalThis);

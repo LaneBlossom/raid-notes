@@ -1,8 +1,8 @@
-// BiS 單套總覽：只看一套配裝，分享連結（bis-set.html#rn-bis=<碼>）打開的就是這頁。
+// BiS 單套總覽：只看一套配裝，分享連結（bis-set.html#b=<短碼>，舊連結 #rn-bis=<碼>）打開的就是這頁。
 // 計算全用 bis-compare.js 的 BisCompareModel，數字和比較器一致；配裝碼維持 v:1，這頁不寫任何存檔。
 (function(root){
 'use strict';
-const VERSION='7';
+const VERSION='8';
 const doc=root.document,$=id=>doc.getElementById(id);
 if(!doc||!$('bisSet'))return;
 // Data: the shared file bis-data-load.js read (window.RNBisData), else a <script type="application/json"> block of that id.
@@ -37,7 +37,7 @@ function load(raw,fromPaste){
  markSeen(b);
  const pick=comparatorMeal(b.d,b.j);foodOn=pick!=='none'&&cmpGet('foodOff.'+b.d+'.'+b.j)!==true;foodPick=pick==='none'?'':String(pick);
  // A pasted code becomes the page address, so reloading or copying the address keeps this set.
- if(fromPaste)root.history?.replaceState?.(null,'','#rn-bis='+code);
+ if(fromPaste)root.history?.replaceState?.(null,'','#'+core.shareHash(b,{name:true}));
 }
 const meal=()=>set&&foodOn?M.mealFor(set.build.d,set.build.j,foodPick):null;
 
@@ -140,7 +140,7 @@ doc.addEventListener('change',e=>{
  if(e.target.id==='foodPick'){foodPick=e.target.value;draw();return}
 });
 doc.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&e.target.id==='pasteBox'){e.preventDefault();doc.querySelector('[data-act=go]')?.click()}});
-function fromHash(){const h=root.location.hash||'';if(/^#rn-bis=/.test(h))load(h,false);else{set=null;problem=''}draw()}
+function fromHash(){const h=root.location.hash||'';if(/^#(?:rn-bis|b)=/.test(h))load(h,false);else{set=null;problem=''}draw()}
 root.addEventListener('hashchange',fromHash);
 fromHash();
 })(typeof window!=='undefined'?window:globalThis);

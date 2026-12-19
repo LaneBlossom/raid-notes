@@ -390,6 +390,32 @@ body:not(.mobile) .ch .nl .nm{min-width:0;white-space:nowrap;overflow:hidden;tex
 @media (max-width:1199px){body:not(.mobile) .ch .hbtn .bl{display:none}body:not(.mobile) .ch .hbtn .hic{display:inline-block;vertical-align:-3px}body:not(.mobile) .ch .hbtn[data-menu],body:not(.mobile) .ch .hbtn[data-setmenu]{padding:0 8px}}
 /* 手機：固定在上方的比較摘要有自己的標題列，「縮成一行」放在這裡，和「展開暴擊…」分開 */
 /* Shared data file (bis-data-load.js): 讀取中 and 讀取失敗＋重試, in the page until the data is here. */
+/* 照差異升級：左邊換到右邊要換哪些格；GCD 要一起換的那組用框包起來 */
+#upPlan{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:15px;line-height:1.5}
+#upPlan[hidden]{display:none}
+#upPlan>details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;list-style-position:outside}
+#upPlan h2{font-size:17px;margin:0}
+#upPlan .upl-sum{color:var(--muted2);font-size:14px}
+#upPlan .upl-same{margin:0;font-weight:700}
+#upPlan ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+#upPlan li{display:grid;grid-template-columns:4.5em 1fr;gap:2px 10px;padding:6px 0;border-top:1px solid var(--line)}
+#upPlan li:first-child{border-top:0}
+#upPlan .upl-k{font-weight:700}
+#upPlan .upl-g{min-width:0;overflow-wrap:anywhere}
+#upPlan .upl-n{font-variant-numeric:tabular-nums;white-space:nowrap}
+#upPlan .upl-get{grid-column:2;font-size:13.5px;color:var(--muted2)}
+#upPlan .upl-group{margin:8px 0;padding:8px 10px;border:2px solid var(--link,var(--accent));border-radius:8px}
+#upPlan .upl-group>p{margin:0 0 4px}
+#upPlan .upl-range{margin:6px 0 0;font-size:14px;color:var(--muted2)}
+#upPlan .upl-more{margin-top:8px}
+#upPlan .upl-more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+#upPlan .upl-note{margin:6px 0 0;font-size:14px;color:var(--muted2)}
+/* 從固定團打開：說明一行＋「存回固定團」，存好後的結果在下面一行 */
+#teamBar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-inline-start:4px solid var(--link,var(--accent));border-radius:8px;background:var(--panel);font-size:15px;line-height:1.5}
+#teamBar[hidden]{display:none}
+#teamBar p{margin:0;flex:1 1 320px}
+#teamBar .btn{min-height:44px;font-size:15px}
+#teamBar .teammsg{flex-basis:100%}
 .bis-load{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:15px;line-height:1.5}
 #bisCompare .cond:empty{display:none}  /* before the data is here */
 .bis-load[data-state=error]{border-color:light-dark(#b91c1c,#f87171);border-inline-start-width:4px}
@@ -406,9 +432,11 @@ body:not(.mobile) .ch .nl .nm{min-width:0;white-space:nowrap;overflow:hidden;tex
   <p class="bis-load" id="bisLoad" role="status" data-state="loading"><span class="bis-load-spin" aria-hidden="true"></span>讀取裝備資料中…</p>
   <p class="sr" id="cmpLive" aria-live="polite"></p>
   <div class="cond" id="cond" aria-label="比較條件"></div>
+  <div class="team" id="teamBar" hidden></div>
   <div id="photoMount"></div>
   <div class="grid4 heads" id="heads"></div>
   <div id="deskSum"></div>
+  <section id="upPlan" aria-labelledby="hUp" hidden></section>
   <div class="bar" id="bar"></div>
   <div id="desk"></div>
   <div class="msum" id="msum"></div>
@@ -420,8 +448,8 @@ body:not(.mobile) .ch .nl .nm{min-width:0;white-space:nowrap;overflow:hidden;tex
 <!-- The page's scripts run once bis-data-load.js has the equipment data (assemble.py fills in the data file name). -->
 <template id="rnBisRun">
 <script src="bis-ui.js?v=6"></script>
-<script src="bis-core.js?v=6"></script>
-<script src="bis-compare.js?v=14"></script>
+<script src="bis-core.js?v=7"></script>
+<script src="bis-compare.js?v=16"></script>
 <script src="bis-shot-engine.js?v=2"></script>
 <script src="bis-compare-photo.js?v=6"></script>
 </template>
