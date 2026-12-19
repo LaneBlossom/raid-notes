@@ -434,7 +434,7 @@ function switchContext(d,j){
 function firstLook({target=true}={}){
  if(store.get('sets.'+duty+'.'+job)!=null||S.L||S.R)return;
  const id=B?.last(duty,job);if(id)useSaved('L',id);
- const r=target&&presetSide(0);if(r)S.R=r;
+ const r=target&&firstTarget();if(r)S.R=r;
  hist=[];status='';if(S.L||S.R)persist();
 }
 function remember(msg){hist.push({L:M.cloneSide(S.L),R:M.cloneSide(S.R),msg});if(hist.length>50)hist.shift();}
@@ -683,7 +683,9 @@ function sources(sd){
  const o=other(sd),seen=seenSet(),n=(core.presetsFor(duty)[job]||[]).length,out=[];
  if(seen){const b=seen.build,elsewhere=b.d!==duty||b.j!==job;out.push(['seen','剛剛看的分享配裝：'+b.n,elsewhere?'會切到 '+core.duties[b.d][0]+'・'+core.profiles[b.j].name:'放到'+SIDE_NAME[sd]+'邊'])}
  const np=duty==='cruiser'?(PROG[job]||[]).length:0;
- out.push(['preset','BiS 推薦配裝',n||np?(n?n+' 套':'')+(np?(n?'＋':'')+'開荒 '+np+' 套':'')+'・'+core.duties[duty][0]+'・'+core.profiles[job].name:'這個副本和職業還沒有']);
+ const own=ownJob();
+ if(own)out.push(['preset','本站建議配裝',own.tiers.length+' 個 GCD 檔位・畢業／開荒／平衡・'+core.duties[duty][0]+'・'+core.profiles[job].name]);
+ else out.push(['preset','BiS 推薦配裝',n||np?(n?n+' 套':'')+(np?(n?'＋':'')+'開荒 '+np+' 套':'')+'・'+core.duties[duty][0]+'・'+core.profiles[job].name:'這個副本和職業還沒有']);
  if(B)out.push(['shelf','我的配裝',savedNote()]);
  out.push(['paste','貼配裝碼','RN-BiS: 開頭的碼或分享連結']);
  if(photoLabel)out.push(['photo','截圖辨識','在這台裝置上讀，不會傳出去']);
@@ -731,17 +733,67 @@ function useProg(sd,i){
  startSide(sd,{name:r.name,kind:'preset',src:'開荒配裝・繁中服 '+core.TC_PATCH,edited:0,pieces:M.clonePieces(r.pieces)},'已把「'+r.name+'」放到'+SIDE_NAME[sd]+'邊');
 }
 function presetList(sd){
+ const own=ownJob();if(own)return ownList(sd,own);
+ return tableList(sd);
+}
+function tableList(sd,inner){
  const rows=presetInfo();
  const top='<div class="pbh"><b>'+SIDE_NAME[sd]+'邊：選一套 BiS 推薦配裝</b><button type="button" class="lnk sm" data-act="closePanel">關閉</button></div>';
  const prog=progRows();
  const progHTML=prog.length?'<h4 class="psec">開荒配裝（還沒打完零式時的過渡目標）</h4><div class="plist">'+prog.map(r=>'<button type="button" class="preset" data-prog="'+r.i+'" data-sd="'+sd+'"><span><b>'+esc(r.name)+'</b>'+
   '<small class="pmeta">'+[r.m?.il?'平均 i'+r.m.il:'',r.tome.length&&!r.named?'神典石換：'+r.tome.join('、'):'','繁中服 '+core.TC_PATCH].filter(Boolean).map(esc).join('・')+'</small></span></button>').join('')+'</div>':'';
+ if(inner)return '<div class="plist">'+rows.map(r=>'<button type="button" class="preset" data-preset="'+r.i+'" data-sd="'+sd+'"><span><b>'+esc(r.p.name)+'</b>'+
+  '<small class="pmeta">'+[r.m?.gcd?'GCD '+r.m.gcd.toFixed(2):'',r.src].filter(Boolean).map(esc).join('・')+'</small></span></button>').join('')+'</div>';
  if(!rows.length)return '<div class="panelbox">'+top+(prog.length?progHTML:'<p class="muted">這個副本和職業還沒有 BiS 推薦配裝。</p>')+'</div>';
  return '<div class="panelbox" role="group" aria-label="'+SIDE_NAME[sd]+'邊：選一套 BiS 推薦配裝">'+top+'<div class="plist">'+
   rows.map(r=>'<button type="button" class="preset" data-preset="'+r.i+'" data-sd="'+sd+'"><span><b>'+esc(r.p.name)+'</b>'+
    '<small class="pmeta">'+[r.m?.gcd?'GCD '+r.m.gcd.toFixed(2):'',r.weapon?r.weapon+'武器':'',r.m?.il?'平均 i'+r.m.il:'',r.src].filter(Boolean).map(esc).join('・')+'</small>'+
    (r.vs?'<small>'+esc(r.vs)+'</small>':'')+'</span></button>').join('')+'</div>'+
   (rows.length>1?'<p class="muted small">各套照原表作者的配法；差別是和 GCD 相鄰那套比的面板值。</p>':'')+progHTML+'</div>';
+}
+// ---- 本站建議配裝 (prototype): sets the site worked out itself (tools/bis-calc, packed into bis-own.js by
+// tools/bis-own-pack.mjs). One row per GCD tier, 畢業 / 開荒 / 平衡 side by side; the original table stays under 對照.
+// A job whose numbers do not yet match the original table (own.ok false) keeps the table first and says why.
+const OWN_V={g:'畢業',p:'開荒',b:'平衡'};
+const OWN_WHY={'最慢檔位':'最慢檔位','本站預設配裝':'原表配裝的檔位','預設配裝名稱標示':'原表名稱寫的檔位','The Balance 7.3':'The Balance 7.3 列的檔位'};
+const ownJob=()=>{const o=root.RNBisOwn;return o&&o.tv===core.TC_PATCH&&o.duties?.[duty]?.jobs?.[job]?.tiers?.length?o.duties[duty].jobs[job]:null};
+const presetWord=()=>ownJob()?'本站建議配裝':' BiS 推薦配裝';
+function ownSide(ti,v){
+ const own=ownJob(),t=own?.tiers[ti];if(!t)return null;
+ const p=v==='p'?(t.p==='g'?t.g:t.p):v==='b'?t.b:t.g;if(!p)return null;
+ const name=core.profiles[job].name+' '+t.gcd+'・'+OWN_V[v]+'（本站建議）';
+ const d=ctx().hydrateBuild({v:1,tv:root.RNBisOwn.tv,d:duty,j:job,n:name,g:'author',c:t.gcd,p});
+ if(!d||!Object.keys(d.pieces).length)return null;
+ return {name,kind:'preset',own:ti+':'+v,src:'本站建議配裝・繁中服 '+root.RNBisOwn.tv+'・GCD '+t.gcd+'・'+OWN_V[v],edited:0,pieces:M.clonePieces(d.pieces)};
+}
+// The target a first visit gets: the site's 畢業 at the GCD of the original table's first set (the slowest tier when
+// that GCD has no row), or the original table's first set when this job has no 本站建議 yet or it does not match.
+function firstTarget(){
+ const own=ownJob();
+ if(own?.ok){const ti=Math.max(0,own.tiers.findIndex(t=>t.gcd===own.base));const r=ownSide(ti,'g');if(r)return r}
+ return presetSide(0);
+}
+function useOwn(sd,ti,v){
+ const r=ownSide(ti,v);if(!r){status='這套本站建議配裝讀不出來，先換別套。';draw();return}
+ presetMenu=null;startSide(sd,r,'已把「'+r.name+'」放到'+SIDE_NAME[sd]+'邊');
+}
+function ownList(sd,own){
+ const cur=S[sd]?.own,top='<div class="pbh"><b>'+SIDE_NAME[sd]+'邊：選一套本站建議配裝</b><button type="button" class="lnk sm" data-act="closePanel">關閉</button></div>';
+ const btn=(ti,v,small)=>'<button type="button" class="ov" data-own="'+ti+':'+v+'" data-sd="'+sd+'" aria-pressed="'+(cur===ti+':'+v)+'"><b>'+OWN_V[v]+'</b><small>'+esc(small)+'</small></button>';
+ const tiers=own.tiers.map((t,ti)=>{
+  const why=[...new Set(t.why.map(w=>OWN_WHY[w]||w))].join('・');
+  const prog=!t.p?'':t.p==='g'?'<span class="ov same"><b>開荒</b><small>和畢業相同</small></span>':btn(ti,'p',(Math.abs(t.ps)<0.005?'單擊相同':(t.ps<0?'−':'+')+Math.abs(t.ps).toFixed(2)+'%')+'・不用這副本的獎勵');
+  const bal=t.b?btn(ti,'b',(t.bs<0?'−':'+')+Math.abs(t.bs).toFixed(2)+'%・比較好拿'):'<span class="ov same"><b>平衡</b><small>和畢業相同</small></span>';
+  return '<div class="otier"><div class="otier-h"><b>GCD '+esc(t.gcd)+'</b>'+(why?'<small>'+esc(why)+'</small>':'')+'</div><div class="otier-v">'+btn(ti,'g','基準')+prog+bal+'</div></div>';
+ }).join('');
+ const lead='<p class="own-lead">照繁中服 '+esc(root.RNBisOwn.tv)+' 的裝備自己算。<b>畢業</b>：拿得到的都用上；<b>開荒</b>：不用這個副本的獎勵；<b>平衡</b>：和畢業差 0.5% 內、最好拿。百分比是和同一檔的畢業比單擊傷害。<a href="guides.html#bis-calc">怎麼算的</a></p>';
+ const gone=own.gone?.length?'<p class="muted small">GCD '+own.gone.map(esc).join('、')+'：這個副本同步後到不了，沒有列出。</p>':'';
+ const n=(core.presetsFor(duty)[job]||[]).length;
+ const ref=n?'<details class="own-ref"><summary>對照：原表 '+n+' 套</summary>'+tableList(sd,true)+'</details>':'';
+ if(!own.ok)return '<div class="panelbox" role="group" aria-label="'+SIDE_NAME[sd]+'邊：選一套配裝">'+top+
+  '<p class="msg">本站算的和原表還對不上（'+esc(own.why.join('；'))+'），先用原表。</p>'+tableList(sd,true)+
+  '<details class="own-ref"><summary>本站算的（核對中）</summary>'+lead+'<div class="otiers">'+tiers+'</div>'+gone+'</details></div>';
+ return '<div class="panelbox" role="group" aria-label="'+SIDE_NAME[sd]+'邊：選一套本站建議配裝">'+top+lead+'<div class="otiers">'+tiers+'</div>'+gone+ref+'</div>';
 }
 function pastePanel(sd){
  const p=paste;
@@ -1233,7 +1285,7 @@ function saveRow(sd){
 }
 // 跟 7.x 建議配裝比: this set on the left, the first BiS 推薦配裝 of this duty and job on the right.
 function vsPreset(sd){
- const s=M.cloneSide(S[sd]),r=presetSide(0);if(!s)return;
+ const s=M.cloneSide(S[sd]),r=firstTarget();if(!s)return;
  if(!r){status='這個副本和職業的建議配裝資料不完整。';draw();return}
  remember('已把「'+s.name+'」和 '+core.TC_PATCH+' 建議配裝並排');
  S.L=s;S.R=r;
@@ -1349,12 +1401,13 @@ doc.addEventListener('click',e=>{
    startSide(sd,{name:'手動選裝',kind:'manual',src:'手動選裝',edited:0,pieces:{}},'已開始手動選'+SIDE_NAME[sd]+'邊');
    picker={sd,k:ctx().slots[0],q:''};sel=picker.k;refocus='#pickQ';draw();return}
   if(a==='paste'){paste={sd,msg:''};presetMenu=null;savedMenu=null;refocus='#pasteBox';draw();return}
-  if(a==='preset'){presetMenu=sd;savedMenu=null;paste=null;refocus='[data-preset]';draw();return}
+  if(a==='preset'){presetMenu=sd;savedMenu=null;paste=null;refocus=ownJob()?'[data-own]':'[data-preset]';draw();return}
   if(a==='shelf'){presetMenu=null;paste=null;draw();shelf?.open(sd);return}
   if(a==='photo'){presetMenu=null;savedMenu=null;paste=null;draw();photoEvent('bis-compare:photo',{sd});return}
   if(a==='seen'){useSeen(sd);return}
   if(a==='copyOther'){const o=other(sd);startSide(sd,{...M.cloneSide(S[o]),name:S[o].name+'（複製）',kind:'manual',src:'複製'+SIDE_NAME[o]+'邊',edited:0,steps:undefined,base:null},'已把'+SIDE_NAME[o]+'邊複製到'+SIDE_NAME[sd]+'邊');return}
  }
+ const ow=t.closest('[data-own]');if(ow){const [ti,v]=ow.dataset.own.split(':');useOwn(ow.dataset.sd,+ti,v);return}
  const pr=t.closest('[data-preset]');if(pr){usePreset(pr.dataset.sd,+pr.dataset.preset);return}
  const pg=t.closest('[data-prog]');if(pg){useProg(pg.dataset.sd,+pg.dataset.prog);return}
  const al=t.closest('[data-alt]');if(al){useAlt(al.dataset.sd,al.dataset.k,+al.dataset.alt);return}
@@ -1536,7 +1589,7 @@ function legacyStart(){
     status='左邊是你在本團同步的實穿，右邊是換上 '+got.join('、')+' 之後。'}
    else status='試穿的裝備這一頁不認得，只帶入了實穿。';
   }
-  if(!S.R){const r=presetSide(0);if(r)S.R=r}
+  if(!S.R){const r=firstTarget();if(r)S.R=r}
  }
  if(hid)status=(status?status+' ':'')+HID_NOTE;
  hist=[];persist();
@@ -1554,7 +1607,7 @@ function receive(){
  const d=ctx().hydrateBuild(b);if(!d){status='帶過來的配裝裡有這一頁不認得的裝備或魔晶石，配裝比較沒有變動。';return}
  const hid=hideUrlName(b),sd=m[1];remember('已把「'+b.n+'」帶入'+SIDE_NAME[sd]+'邊');
  S[sd]={name:b.n,kind:'code',src:'從分享的配裝帶入',edited:0,pieces:d.pieces};side=sd==='L'?0:1;
- if(m[3]){const r=presetSide(0);if(r){S[other(sd)]=r;status='左邊是這套（'+core.buildPatch(b)+' 時存的），右邊是 '+core.TC_PATCH+' 的 BiS 推薦配裝'}}
+ if(m[3]){const r=firstTarget();if(r){S[other(sd)]=r;status='左邊是這套（'+core.buildPatch(b)+' 時存的），右邊是 '+core.TC_PATCH+' 的'+presetWord()}}
  if(hid)status=(status&&status!=='已把「'+b.n+'」帶入'+SIDE_NAME[sd]+'邊'?status+' ':'')+HID_NOTE;
  persist();
  const seen=store.get('seen');if(seen?.build&&core.buildCode(seen.build)===core.buildCode(b))store.set('seen',{...seen,used:true});

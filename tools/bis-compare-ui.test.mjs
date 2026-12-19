@@ -132,8 +132,9 @@ try {
       if(!b)throw new Error(sd+' 邊找不到「'+txt+'」');b.click();await W()};
     const show=async i=>{const s=vis('[data-side="'+i+'"]')[0];if(s){s.click();await W(400)}};
     const out={mobile:document.body.classList.contains('mobile')};
-    // Left: a built-in set; copy its build code.
-    await src('L','BiS 推薦配裝');vis('.panelbox .plist button')[0].click();await W(400);
+    // Left: a built-in set (本站建議配裝 for 絕亞, a table of GCD rows: the first row's 畢業); copy its build code.
+    await src('L','本站建議配裝');out.ownRows=vis('.panelbox .otier').length;out.ownRef=vis('.panelbox .own-ref summary')[0]?.textContent||'';
+    vis('.panelbox [data-own]')[0].click();await W(400);out.ownName=window.BisCompareHost.state().L?.name||'';
     let code='';const keepClip=navigator.clipboard;try{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{code=t}}})}catch(e){}
     await src('L','複製配裝碼');
     out.code=code.slice(0,7);
@@ -311,6 +312,8 @@ try {
     for (const [k, v] of Object.entries(r.lineContrast)) assert.ok(v >= 3, w + ': 細線 ' + k + ' 對底色只有 ' + v + ':1');
     assert.deepEqual(r.stMid, [], w + ': 面板值中間只寫「▼ 少 N」「▲ 多 N」「＝ 一樣」');
     for (const [k, v] of Object.entries(r.contrast)) assert.ok(v >= 4.5, w + ': 差異底色 ' + k + ' 上的文字對比只有 ' + v);
+    assert.ok(r.ownRows >= 1 && /^對照：原表 \d+ 套$/.test(r.ownRef), w + ': 本站建議配裝 has GCD rows and the original table under 對照');
+    assert.match(r.ownName, /^騎士 2\.50・畢業（本站建議）$/, w + ': the first row\'s 畢業 goes on the left');
     assert.equal(r.pickQ, 1, w + ': 「全部」要有一個看得到的搜尋框');
     assert.ok(r.focusOnScreen, w + ': 焦點要在看得到的元件上');
     assert.deepEqual(r.dups, {}, w + ': 有重複的 id：' + JSON.stringify(r.dups));

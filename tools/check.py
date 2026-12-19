@@ -53,7 +53,7 @@ def browser_found():
 TEST_TIMEOUT = 180
 BUILD_TIMEOUT = 600
 # 組裝後一定要有的檔案；少了代表組裝流程漏步驟。
-EXPECTED = ['index.html', 'm8s.html', 'sched.html', 'pool.html', 'bis-check.html', 'bis-check-legacy.html', 'bis-core.js', 'bis-ui.js', 'bis-ui.css', 'note-share.html', 'build-info.json', 'rn-config.json', 'rn-topbar.css', 'rn-theme.css', 'rn-theme-button.css', 'bis-compare.html', 'bis-compare.js', 'bis-set.html', 'bis-set.js', 'bis-shot-engine.js', 'bis-compare-photo.js', 'bis-data-load.js', 'bis-builds.js', 'rn-shelf.js', 'rn-shelf.css']
+EXPECTED = ['bis-own.js', 'index.html', 'm8s.html', 'sched.html', 'pool.html', 'bis-check.html', 'bis-check-legacy.html', 'bis-core.js', 'bis-ui.js', 'bis-ui.css', 'note-share.html', 'build-info.json', 'rn-config.json', 'rn-topbar.css', 'rn-theme.css', 'rn-theme-button.css', 'bis-compare.html', 'bis-compare.js', 'bis-set.html', 'bis-set.js', 'bis-shot-engine.js', 'bis-compare-photo.js', 'bis-data-load.js', 'bis-builds.js', 'rn-shelf.js', 'rn-shelf.css']
 
 
 def collect():
@@ -243,7 +243,7 @@ def bis_core_problems(out):
         probs.append('bis-check-legacy.html 要有 noindex')
     # 現行版和 v2 試用版兩頁：每頁要各載入一次（帶 ?v=）自己需要的程式和樣式；?v= 等不等於內容 hash 由 asset_version.problems 擋。
     for pname, names in (('bis-check-legacy.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css')),
-                         ('bis-compare.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css', 'bis-shot-engine.js', 'bis-compare-photo.js', 'bis-compare.js', 'bis-builds.js', 'rn-shelf.js', 'rn-shelf.css')),
+                         ('bis-compare.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css', 'bis-shot-engine.js', 'bis-compare-photo.js', 'bis-compare.js', 'bis-builds.js', 'bis-own.js', 'rn-shelf.js', 'rn-shelf.css')),
                          ('bis-set.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css', 'bis-compare.js', 'bis-set.js', 'bis-builds.js'))):
         f = out / pname
         if not f.is_file():
