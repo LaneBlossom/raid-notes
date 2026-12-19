@@ -4,9 +4,12 @@
 //   setMetrics, no food), has the recorded score and GCD; it is made under the pinned TC patch (tv), uses only items
 //   obtainable on that patch, the progression set never needs the duty's own clear reward, and the balanced set is
 //   within 0.5% of graduation at no higher cost.
+// - Rotation model: 60 s cooldowns do not drift at 2.50 / 2.45 / 2.40 and do at 2.46 / 2.42; the burst sizes follow
+//   the rules the potency table cites.
 import assert from 'node:assert/strict';
 import {readdirSync,readFileSync,existsSync} from 'node:fs';
 import {loadSite,nativeScorer,checkScorer,VERSIONS} from '../../tools/bis-calc/engine.mjs';
+import {loadPotency,jobSpec,potencyPerSecond,drift} from '../../tools/bis-calc/rotation.mjs';
 
 const {core}=loadSite();
 const tv=core.tcInfo.patch;
@@ -50,4 +53,15 @@ for(const f of files){
  }
 }
 
-console.log(`bis-calc: estimate matches bis-core; ${files.length} output files, ${sets} sets read back`);
+// 3. Rotation model.
+for(const g of [2.5,2.45,2.4])assert.ok(drift(g)<.05,`${g} does not drift`);
+for(const g of [2.46,2.42])assert.ok(drift(g)>.2,`${g} drifts`);
+const table=loadPotency(tv);
+assert.equal(table.tv,tv,'potency table is for the pinned patch');
+const gnb=jobSpec(table,'GNB'),pld=jobSpec(table,'PLD');
+assert.equal(potencyPerSecond(gnb,{gcd:2.5}).burstGcds,8,'GNB 2.50: 8 GCDs in No Mercy');
+assert.equal(potencyPerSecond(gnb,{gcd:2.45}).burstGcds,9,'GNB 2.45: 9 GCDs in No Mercy (late weave)');
+assert.equal(potencyPerSecond(gnb,{gcd:2.46}).burstGcds,8,'GNB 2.46: 8 GCDs in No Mercy');
+assert.equal(potencyPerSecond(pld,{gcd:2.5}).burstGcds,8,'PLD 2.50: 8 GCDs in Fight or Flight');
+assert.equal(potencyPerSecond(pld,{gcd:2.43}).burstGcds,9,'PLD 2.43: 9 GCDs in Fight or Flight');
+console.log(`bis-calc: estimate matches bis-core; ${files.length} output files, ${sets} sets read back; rotation rules ok`);

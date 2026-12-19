@@ -1,0 +1,334 @@
+{
+ "tv": "7.3",
+ "duty": "fru",
+ "job": "GNB",
+ "model": {
+  "hit": "bis-core 單擊期望指數（不含食物）",
+  "rotation": "tools/bis-calc/rotation.mjs 120 秒循環模型；不含團輔、停手、轉場、延遲",
+  "potency": "tools/bis-potency/7.3.json"
+ },
+ "versions": {
+  "graduation": {
+   "best": "2.45",
+   "rows": [
+    {
+     "gcd": "2.50",
+     "hit": 50.915992,
+     "speed": 0,
+     "spdMult": 1,
+     "potencyPerSecond": 343.7333,
+     "burstGcds": 8,
+     "drift": 0,
+     "hitVsSlowest": 0,
+     "rotationVsSlowest": 0,
+     "damageVsSlowest": 0
+    },
+    {
+     "gcd": "2.49",
+     "hit": 50.782035,
+     "speed": 24,
+     "spdMult": 1.001,
+     "potencyPerSecond": 342.3008,
+     "burstGcds": 8,
+     "drift": 1.005,
+     "hitVsSlowest": -0.263,
+     "rotationVsSlowest": -0.417,
+     "damageVsSlowest": -0.679
+    },
+    {
+     "gcd": "2.48",
+     "hit": 50.660255,
+     "speed": 108,
+     "spdMult": 1.005,
+     "potencyPerSecond": 343.7511,
+     "burstGcds": 8,
+     "drift": 0.76,
+     "hitVsSlowest": -0.502,
+     "rotationVsSlowest": 0.005,
+     "damageVsSlowest": -0.497
+    },
+    {
+     "gcd": "2.47",
+     "hit": 50.400899,
+     "speed": 201,
+     "spdMult": 1.009,
+     "potencyPerSecond": 345.2121,
+     "burstGcds": 8,
+     "drift": 0.515,
+     "hitVsSlowest": -1.012,
+     "rotationVsSlowest": 0.43,
+     "damageVsSlowest": -0.586
+    },
+    {
+     "gcd": "2.46",
+     "hit": 50.23951,
+     "speed": 295,
+     "spdMult": 1.013,
+     "potencyPerSecond": 346.684,
+     "burstGcds": 8,
+     "drift": 0.27,
+     "hitVsSlowest": -1.329,
+     "rotationVsSlowest": 0.858,
+     "damageVsSlowest": -0.482
+    },
+    {
+     "gcd": "2.45",
+     "hit": 50.215845,
+     "speed": 379,
+     "spdMult": 1.017,
+     "potencyPerSecond": 349.6997,
+     "burstGcds": 9,
+     "drift": 0.025,
+     "hitVsSlowest": -1.375,
+     "rotationVsSlowest": 1.736,
+     "damageVsSlowest": 0.337
+    },
+    {
+     "gcd": "2.44",
+     "hit": 49.962427,
+     "speed": 457,
+     "spdMult": 1.021,
+     "potencyPerSecond": 348.4772,
+     "burstGcds": 9,
+     "drift": 1,
+     "hitVsSlowest": -1.873,
+     "rotationVsSlowest": 1.38,
+     "damageVsSlowest": -0.519
+    },
+    {
+     "gcd": "2.43",
+     "hit": 49.829964,
+     "speed": 541,
+     "spdMult": 1.025,
+     "potencyPerSecond": 349.9763,
+     "burstGcds": 9,
+     "drift": 0.75,
+     "hitVsSlowest": -2.133,
+     "rotationVsSlowest": 1.816,
+     "damageVsSlowest": -0.355
+    },
+    {
+     "gcd": "2.42",
+     "hit": 49.577082,
+     "speed": 631,
+     "spdMult": 1.029,
+     "potencyPerSecond": 351.4869,
+     "burstGcds": 9,
+     "drift": 0.5,
+     "hitVsSlowest": -2.63,
+     "rotationVsSlowest": 2.256,
+     "damageVsSlowest": -0.433
+    },
+    {
+     "gcd": "2.41",
+     "hit": 49.446258,
+     "speed": 706,
+     "spdMult": 1.033,
+     "potencyPerSecond": 353.0089,
+     "burstGcds": 9,
+     "drift": 0.25,
+     "hitVsSlowest": -2.887,
+     "rotationVsSlowest": 2.698,
+     "damageVsSlowest": -0.266
+    },
+    {
+     "gcd": "2.40",
+     "hit": 49.193356,
+     "speed": 796,
+     "spdMult": 1.037,
+     "potencyPerSecond": 354.5427,
+     "burstGcds": 9,
+     "drift": 0,
+     "hitVsSlowest": -3.383,
+     "rotationVsSlowest": 3.145,
+     "damageVsSlowest": -0.345
+    },
+    {
+     "gcd": "2.39",
+     "hit": 49.039232,
+     "speed": 890,
+     "spdMult": 1.041,
+     "potencyPerSecond": 353.4103,
+     "burstGcds": 9,
+     "drift": 0.945,
+     "hitVsSlowest": -3.686,
+     "rotationVsSlowest": 2.815,
+     "damageVsSlowest": -0.975
+    },
+    {
+     "gcd": "2.38",
+     "hit": 48.812013,
+     "speed": 976,
+     "spdMult": 1.045,
+     "potencyPerSecond": 354.9552,
+     "burstGcds": 9,
+     "drift": 0.69,
+     "hitVsSlowest": -4.132,
+     "rotationVsSlowest": 3.265,
+     "damageVsSlowest": -1.002
+    }
+   ]
+  },
+  "progression": {
+   "best": "2.45",
+   "rows": [
+    {
+     "gcd": "2.50",
+     "hit": 50.782035,
+     "speed": 0,
+     "spdMult": 1,
+     "potencyPerSecond": 343.7333,
+     "burstGcds": 8,
+     "drift": 0,
+     "hitVsSlowest": 0,
+     "rotationVsSlowest": 0,
+     "damageVsSlowest": 0
+    },
+    {
+     "gcd": "2.49",
+     "hit": 50.660255,
+     "speed": 24,
+     "spdMult": 1.001,
+     "potencyPerSecond": 342.3008,
+     "burstGcds": 8,
+     "drift": 1.005,
+     "hitVsSlowest": -0.24,
+     "rotationVsSlowest": -0.417,
+     "damageVsSlowest": -0.656
+    },
+    {
+     "gcd": "2.48",
+     "hit": 50.526298,
+     "speed": 108,
+     "spdMult": 1.005,
+     "potencyPerSecond": 343.7511,
+     "burstGcds": 8,
+     "drift": 0.76,
+     "hitVsSlowest": -0.504,
+     "rotationVsSlowest": 0.005,
+     "damageVsSlowest": -0.498
+    },
+    {
+     "gcd": "2.47",
+     "hit": 50.270561,
+     "speed": 198,
+     "spdMult": 1.009,
+     "potencyPerSecond": 345.2121,
+     "burstGcds": 8,
+     "drift": 0.515,
+     "hitVsSlowest": -1.007,
+     "rotationVsSlowest": 0.43,
+     "damageVsSlowest": -0.581
+    },
+    {
+     "gcd": "2.46",
+     "hit": 50.108678,
+     "speed": 295,
+     "spdMult": 1.013,
+     "potencyPerSecond": 346.684,
+     "burstGcds": 8,
+     "drift": 0.27,
+     "hitVsSlowest": -1.326,
+     "rotationVsSlowest": 0.858,
+     "damageVsSlowest": -0.479
+    },
+    {
+     "gcd": "2.45",
+     "hit": 50.094889,
+     "speed": 379,
+     "spdMult": 1.017,
+     "potencyPerSecond": 349.6997,
+     "burstGcds": 9,
+     "drift": 0.025,
+     "hitVsSlowest": -1.353,
+     "rotationVsSlowest": 1.736,
+     "damageVsSlowest": 0.359
+    },
+    {
+     "gcd": "2.44",
+     "hit": 49.829964,
+     "speed": 457,
+     "spdMult": 1.021,
+     "potencyPerSecond": 348.4772,
+     "burstGcds": 9,
+     "drift": 1,
+     "hitVsSlowest": -1.875,
+     "rotationVsSlowest": 1.38,
+     "damageVsSlowest": -0.521
+    },
+    {
+     "gcd": "2.43",
+     "hit": 49.709544,
+     "speed": 541,
+     "spdMult": 1.025,
+     "potencyPerSecond": 349.9763,
+     "burstGcds": 9,
+     "drift": 0.75,
+     "hitVsSlowest": -2.112,
+     "rotationVsSlowest": 1.816,
+     "damageVsSlowest": -0.334
+    },
+    {
+     "gcd": "2.42",
+     "hit": 49.446258,
+     "speed": 622,
+     "spdMult": 1.029,
+     "potencyPerSecond": 351.4869,
+     "burstGcds": 9,
+     "drift": 0.5,
+     "hitVsSlowest": -2.63,
+     "rotationVsSlowest": 2.256,
+     "damageVsSlowest": -0.434
+    },
+    {
+     "gcd": "2.41",
+     "hit": 49.321569,
+     "speed": 706,
+     "spdMult": 1.033,
+     "potencyPerSecond": 353.0089,
+     "burstGcds": 9,
+     "drift": 0.25,
+     "hitVsSlowest": -2.876,
+     "rotationVsSlowest": 2.698,
+     "damageVsSlowest": -0.255
+    },
+    {
+     "gcd": "2.40",
+     "hit": 49.065161,
+     "speed": 808,
+     "spdMult": 1.037,
+     "potencyPerSecond": 354.5427,
+     "burstGcds": 9,
+     "drift": 0,
+     "hitVsSlowest": -3.381,
+     "rotationVsSlowest": 3.145,
+     "damageVsSlowest": -0.343
+    },
+    {
+     "gcd": "2.39",
+     "hit": 48.934416,
+     "speed": 880,
+     "spdMult": 1.041,
+     "potencyPerSecond": 353.4103,
+     "burstGcds": 9,
+     "drift": 0.945,
+     "hitVsSlowest": -3.638,
+     "rotationVsSlowest": 2.815,
+     "damageVsSlowest": -0.925
+    },
+    {
+     "gcd": "2.38",
+     "hit": 48.686683,
+     "speed": 973,
+     "spdMult": 1.045,
+     "potencyPerSecond": 354.9552,
+     "burstGcds": 9,
+     "drift": 0.69,
+     "hitVsSlowest": -4.126,
+     "rotationVsSlowest": 3.265,
+     "damageVsSlowest": -0.996
+    }
+   ]
+  }
+ }
+}
