@@ -83,13 +83,13 @@ function createModel(core,data){
   })};
  }
  // A code whose set name has a web address is not taken in (站主 2026-12-19: no adverts or phishing in set names).
- const URL_CODE_MSG='名稱不能包含網址：這段配裝碼的配裝名稱含有網址，所以沒有帶入。';
+ const codeNameMsg=(m,done)=>m+(m===core.NAME_URL_MSG?'：這段配裝碼的配裝名稱含有網址':'：這段配裝碼的配裝名稱太長')+'，所以沒有'+done+'。';
  // A pasted code: {build, pieces} when it fits this duty and job, {other:{d,j}} when it is for another one, {error} otherwise.
  function readCode(c,raw){
   const b=core.readBuildCode(raw);
   if(!b)return {error:/RN-Note|rn-note/i.test(String(raw))?'這是筆記碼，不是配裝碼。':'讀不出這段配裝碼，請確認整段都有貼上。'};
   if(b.v!==1||!core.supportedDuty(b.d)||!core.supportedJob(b.j))return {error:'這段配裝碼的格式比這一頁新，請重新整理後再試。'};
-  if(core.nameHasUrl?.(b.n))return {error:URL_CODE_MSG};
+  {const m=core.nameProblem?.(b.n);if(m)return {error:codeNameMsg(m,'帶入')}}
   if(b.d!==c.duty||b.j!==c.job)return {other:{d:b.d,j:b.j},build:b};
   const draft=c.hydrateBuild(b);
   return draft?{build:b,pieces:draft.pieces}:{error:'這段配裝碼裡有這一頁不認得的裝備或魔晶石。'};
@@ -133,7 +133,7 @@ function createModel(core,data){
  const savedFor=(list,duty,job)=>list.filter(e=>e.build.d===duty&&e.build.j===job&&typeof e.build.n==='string');
  // A name not used yet by this duty + job ('名稱', '名稱 #2', ...), as v1 names a second save.
  function freeName(list,duty,job,name){
-  const base=String(name||'配裝').trim().slice(0,44)||'配裝',used=n=>savedFor(list,duty,job).some(e=>e.build.n===n);
+  const base=[...String(name||'配裝').trim()].slice(0,(core.NAME_MAX||32)-3).join('').trim()||'配裝',used=n=>savedFor(list,duty,job).some(e=>e.build.n===n);
   if(!used(base))return base;
   let n=2;while(used(base+' #'+n))n++;
   return base+' #'+n;
@@ -290,7 +290,7 @@ function createModel(core,data){
  const shareText=(a,b)=>(a.score/b.score*100).toFixed(2)+'%';
  const altTip=()=>({h:'更好拿的平替',lines:[{t:'比這件好拿，換上後進本 GCD 不變'},{dir:'down',t:'單擊最多少',v:(core.ALT_MAX_LOSS*100).toFixed(1)+'%'}]});
  const lossText=o=>o.loss<.005?'單擊近乎相同':'單擊 −'+o.loss.toFixed(2)+'%';
- return {VERSION,upgradePlan,moreGains,obtainText,hitText,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
+ return {VERSION,codeNameMsg,upgradePlan,moreGains,obtainText,hitText,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
 }
 root.BisCompareModel={VERSION,create:createModel};
 
@@ -1183,7 +1183,7 @@ function commitName(sd,value){
  const name=String(value||'').trim()||naming.value,c=ctx(),build=M.toBuild(c,s.pieces,name);
  if(!c.hydrateBuild(build)){status='這套有目前無法儲存的裝備或魔晶石。';draw();return}
  const r=B.add(build,{name,src:s.kind==='saved'?(B.entry(s.savedId)?.src||null):srcOf(s),force:true});
- if(r.error){if(core.nameHasUrl?.(name)){naming={...naming,value:String(value||''),err:r.error};refocus='[data-name-input="'+sd+'"]'}else status=r.error;draw();return}
+ if(r.error){if(core.nameProblem?.(name)){naming={...naming,value:String(value||''),err:r.error};refocus='[data-name-input="'+sd+'"]'}else status=r.error;draw();return}
  // The edit (if any) went into the new set; the old one stays as it was.
  if(s.kind==='saved'&&s.savedId)B.dropDraft(s.savedId);
  naming=null;
@@ -1218,7 +1218,7 @@ function saveAct(a,sd){
 function saveRow(sd){
  const s=S[sd];if(!s||!B)return '';
  const btn=(a,t,cls='')=>'<button type="button" class="btn sm'+(cls?' '+cls:'')+'" data-act="'+a+'" data-sd="'+sd+'">'+t+'</button>';
- if(naming?.sd===sd)return '<span class="saverow naming"><label for="nm'+sd+idSfx+'">名稱</label><input id="nm'+sd+idSfx+'" data-name-input="'+sd+'" value="'+esc(naming.value)+'" maxlength="44" autocomplete="off" enterkeyhint="done"'+(naming.err?' aria-invalid="true" aria-describedby="nmErr'+sd+idSfx+'"':'')+'>'+
+ if(naming?.sd===sd)return '<span class="saverow naming"><label for="nm'+sd+idSfx+'">名稱</label><input id="nm'+sd+idSfx+'" data-name-input="'+sd+'" value="'+esc(naming.value)+'" maxlength="29" autocomplete="off" enterkeyhint="done"'+(naming.err?' aria-invalid="true" aria-describedby="nmErr'+sd+idSfx+'"':'')+'>'+
   btn('nameGo','存','primary')+btn('nameNo','取消')+(naming.err?'<small class="nm-err" id="nmErr'+sd+idSfx+'" role="alert">'+esc(naming.err)+'</small>':'<small class="muted">Enter 存、Esc 取消</small>')+'</span>';
  if(conflict?.sd===sd)return '<span class="saverow ask" role="alert">這套在別的分頁改過了。'+btn('overwrite','仍要蓋過')+btn('saveAsk','另存一套')+'</span>';
  const e=s.kind==='saved'&&s.savedId?B.entry(s.savedId):null;
@@ -1626,7 +1626,7 @@ function shelfRow(e){
  const id=esc(e.id),b=e.build,sides=onSide(e.id),tv=core.buildPatch(b),dr=B.draft(e.id),lab=B.srcLabel(e);
  const meta=[lab,b.p.length+' 件',SH.all||b.d!==duty?dutyName(b.d)+(SH.all?'・'+jobName(b.j):''):'',b.c?'目標 GCD '+esc(b.c):'',
   e.at?shortDate(e.at)+' 存':'',tv!==core.TC_PATCH?tv+' 時存的':'',dr?'● 有未儲存的改動':''].filter(Boolean).join('・');
- const main=SH.ren===e.id?'<span class="bs-ren"><label class="sr" for="bsRen">新名稱</label><input id="bsRen" data-bren="'+id+'" value="'+esc(SH.renErr?SH.renVal:b.n)+'" maxlength="44" autocomplete="off" enterkeyhint="done"'+(SH.renErr?' aria-invalid="true" aria-describedby="bsRenErr"':'')+'>'+(SH.renErr?'<small class="nm-err" id="bsRenErr" role="alert">'+esc(SH.renErr)+'</small>':'<small>Enter 存、Esc 取消</small>')+'</span>':
+ const main=SH.ren===e.id?'<span class="bs-ren"><label class="sr" for="bsRen">新名稱</label><input id="bsRen" data-bren="'+id+'" value="'+esc(SH.renErr?SH.renVal:b.n)+'" maxlength="29" autocomplete="off" enterkeyhint="done"'+(SH.renErr?' aria-invalid="true" aria-describedby="bsRenErr"':'')+'>'+(SH.renErr?'<small class="nm-err" id="bsRenErr" role="alert">'+esc(SH.renErr)+'</small>':'<small>Enter 存、Esc 取消</small>')+'</span>':
   '<button type="button" class="bs-main" data-bput="'+id+'"><b>'+esc(b.n)+(sides.length?'<span class="bs-on">'+sides.map(sd=>SIDE_NAME[sd]+'邊').join('、')+'正在看</span>':'')+'</b><small>'+esc(meta)+'</small></button>';
  const more='<button type="button" class="bs-more" data-bmore="'+id+'" aria-haspopup="menu" aria-expanded="'+(SH.more===e.id)+'" aria-label="'+esc(b.n)+' 的更多動作"><span aria-hidden="true">⋯</span></button>';
  let under='';
@@ -1681,7 +1681,7 @@ function shelfImport(force){
  if(!b){SH.impMsg=/RN-Note|rn-note/i.test(raw)?'這是筆記碼，不是配裝碼。':'讀不出這段配裝碼，請確認整段都有貼上。';return shelfDraw('#bsImp')}
  if(b.v!==1||!core.supportedDuty(b.d)||!core.supportedJob(b.j)){SH.impMsg='這段配裝碼的格式比這一頁新，請重新整理後再試。';return shelfDraw('#bsImp')}
  if(!core.context({duty:b.d,job:b.j}).hydrateBuild(b)){SH.impMsg='這套裡有這一頁不認得的裝備或魔晶石。';return shelfDraw('#bsImp')}
- if(core.nameHasUrl?.(b.n)){SH.impMsg='名稱不能包含網址：這段配裝碼的配裝名稱含有網址，所以沒有存進「我的配裝」。';return shelfDraw('#bsImp')}
+ {const m=core.nameProblem?.(b.n);if(m){SH.impMsg=M.codeNameMsg(m,'存進「我的配裝」');return shelfDraw('#bsImp')}}
  const r=B.add(b,{src:{k:'share'},force:!!force});
  if(r.dup){SH.dup={id:r.dup.id,name:r.dup.build.n};SH.impMsg='';return shelfDraw('[data-bput="'+r.dup.id+'"]')}
  if(r.error){SH.impMsg=r.error;return shelfDraw('#bsImp')}
@@ -1724,7 +1724,7 @@ function shelfClick(e){
   const id=x.dataset.bid,e=B.entry(id);SH.more=null;if(!e)return shelfDraw();
   const a=x.dataset.bact;
   if(a==='ren'){SH.ren=id;return shelfDraw('#bsRen')}
-  if(a==='dup'){const r=B.add(e.build,{src:e.src,force:true,name:e.build.n});if(r.error)return shelf.toast(r.error);SH.ren=r.entry.id;SH.flash=r.entry.id;return shelfDraw('#bsRen')}
+  if(a==='dup'){const r=B.add(e.build,{src:e.src,force:true,name:B.freeName(e.build.d,e.build.j,e.build.n)});if(r.error)return shelf.toast(r.error);SH.ren=r.entry.id;SH.flash=r.entry.id;return shelfDraw('#bsRen')}
   if(a==='link'||a==='code'){const t2=a==='link'?M.shareLink(e.build,root.location.href):core.pasteCode(e.build);
    navigator.clipboard?.writeText(t2).then(()=>shelf.toast(a==='link'?'已複製「'+e.build.n+'」的分享連結（連結不含名稱）':'已複製「'+e.build.n+'」的配裝碼'),()=>shelf.toast('這個瀏覽器不能自動複製，請手動複製：'+t2));
    return shelfDraw('[data-bmore="'+id+'"]')}
@@ -1738,7 +1738,7 @@ function shelfClick(e){
 function shelfKey(e){
  const t=e.target;
  if(t.matches?.('[data-bren]')){
-  if(e.key==='Enter'){e.preventDefault();const r=B.rename(t.dataset.bren,t.value);if(r.error&&core.nameHasUrl?.(t.value)){SH.renErr=r.error;SH.renVal=t.value;return shelfDraw('#bsRen')}SH.ren=null;SH.renErr='';if(r.error)shelf.toast(r.error);relink();draw();shelfDraw('[data-bput="'+t.dataset.bren+'"]')}
+  if(e.key==='Enter'){e.preventDefault();const r=B.rename(t.dataset.bren,t.value);if(r.error&&core.nameProblem?.(t.value)){SH.renErr=r.error;SH.renVal=t.value;return shelfDraw('#bsRen')}SH.ren=null;SH.renErr='';if(r.error)shelf.toast(r.error);relink();draw();shelfDraw('[data-bput="'+t.dataset.bren+'"]')}
   if(e.key==='Escape'){e.preventDefault();e.stopPropagation();const id=t.dataset.bren;SH.ren=null;SH.renErr='';shelfDraw('[data-bput="'+id+'"]')}
   return}
  if(e.key==='Escape'&&(SH.more||SH.ask)){e.preventDefault();e.stopPropagation();const f=SH.more?'[data-bmore="'+SH.more+'"]':'[data-bput="'+SH.ask+'"]';SH.more=null;SH.ask=null;shelfDraw(f)}

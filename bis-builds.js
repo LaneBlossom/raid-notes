@@ -33,10 +33,11 @@ function create({core,model,storage=root.localStorage,now=()=>Date.now(),newId}=
   const x=read(KEY.saved,[]);
   return Array.isArray(x)?x.filter(e=>e&&typeof e.id==='string'&&e.build?.v===1&&typeof e.build.n==='string').map(shown):[];
  }
- // Names: a name with a web address is refused when typed or imported (urlName); one kept from before is not changed,
+ // Names: a name over 32 characters or with a web address is refused when typed or imported (urlName); one kept from before is not changed,
  // only shown with the address hidden (list() and entry() give that copy; raw() has what is stored).
- const cleanName=core.cleanName||(n=>n),hasUrl=core.nameHasUrl||(()=>false);
- const urlName=n=>hasUrl(n)?{error:(core.NAME_URL_MSG||'名稱不能包含網址')+'。'}:null;
+ // The rule is the worker's (bis-core.js nameProblem): a set it would refuse is not added here either.
+ const cleanName=core.cleanName||(n=>n),problem=core.nameProblem||(()=>'');
+ const urlName=n=>{const m=problem(n);return m?{error:m+'。',name:m}:null};
  const shown=e=>{const n=cleanName(e.build.n);return n===e.build.n?e:{...e,build:{...e.build,n}}};
  // Everything stored, also what list() leaves out (written back untouched).
  const raw=()=>{const x=read(KEY.saved,[]);return Array.isArray(x)?x:[]};
@@ -46,7 +47,7 @@ function create({core,model,storage=root.localStorage,now=()=>Date.now(),newId}=
  // Same content: duty, job, the pieces as stored and the target GCD; the name does not count.
  const fingerprint=b=>JSON.stringify([b.d,b.j,(b.p||[]).map(r=>[r[0],r[1],(r[2]||[]).map(Number),r[3]||null,r[4]||'']).sort((a,b)=>a[0]-b[0]),b.c||'']);
  function freeName(d,j,name,except){
-  const base=String(name||'配裝').trim().slice(0,44)||'配裝',used=n=>forJob(d,j).some(e=>e.id!==except&&e.build.n===n);
+  const base=[...String(name||'配裝').trim()].slice(0,(core.NAME_MAX||32)-3).join('').trim()||'配裝',used=n=>forJob(d,j).some(e=>e.id!==except&&e.build.n===n);
   if(!used(base))return base;
   let n=2;while(used(base+' #'+n))n++;
   return base+' #'+n;

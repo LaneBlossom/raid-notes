@@ -570,7 +570,7 @@ try {
       o.n0=JSON.parse(localStorage.getItem('rn.bischeck.builds.v1')||'[]').length;
       i.value='乾淨的名字';i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await w(200);
       o.n1=JSON.parse(localStorage.getItem('rn.bischeck.builds.v1')||'[]').length;return o})()`);
-    assert.deepEqual([nm.box, nm.kept, nm.err, nm.invalid, nm.focus], [true, '加我 line.me/abc', '名稱不能包含網址。', 'true', true], '名稱框：含網址就地提示、留著打的字：' + JSON.stringify(nm));
+    assert.deepEqual([nm.box, nm.kept, nm.err, nm.invalid, nm.focus], [true, '加我 line.me/abc', '配裝名稱不能包含網址。', 'true', true], '名稱框：含網址就地提示、留著打的字：' + JSON.stringify(nm));
     assert.equal(nm.n1, nm.n0 + 1, '改掉網址後就存得進去');
     await go5(base + 'bis-compare.html?duty=cruiser&job=WHM#put=L&rn-bis=' + await evaluate(`window.BisCompareHost.core.buildCode({...window.BisCompareHost.model.toBuild(window.BisCompareHost.core.context({duty:'cruiser',job:'WHM'}),window.BisCompareHost.core.context({duty:'cruiser',job:'WHM',reference:{kind:'preset',index:0}}).referenceGearDraft({allowExample:false}).pieces,'x'),n:'代練找我 discord.gg/xyz'})`));
     const hid = await evaluate(`({L:window.BisCompareHost.state().L?.name,page:document.body.innerText.includes('discord')})`);

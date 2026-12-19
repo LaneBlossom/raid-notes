@@ -170,21 +170,23 @@ const pieceIds=b=>b.p.map(r=>r[1]).join();
  const v1=JSON.parse(st.getItem('rn.bischeck.builds.v1')).filter(e=>e&&typeof e.id==='string'&&e.build?.v===1);
  assert.equal(v1.length,2);
 }
-// 配裝名稱（站主 2026-12-19）：最多 48 字、不能含網址。手打和匯入擋下（「名稱不能包含網址」）；已存的舊名稱不刪，
-// list()／entry() 顯示時把網址藏起來，raw 照舊。
+// 配裝名稱（站主 2026-12-19）：規則以後端 api/bis-builds.js nameProblem 為準（32 字、不能含網址）；兩邊用同一份樣本
+// api/tests/fixtures/bis-names.json 測。手打和匯入擋下；已存的舊名稱不刪，list()／entry() 顯示時把網址藏起來。
 {
- for(const n of ['2.31 畢業配裝','中重量級零式・白魔法師・2026-12-19','i765 光武 v2.0','GCD2.50 / 2.45','Ver.Final','SCH 開荒 #2','中重量級零式・學者（分享）'])
-  assert.equal(core.nameHasUrl(n),false,'不是網址：'+n);
- for(const n of ['加我 line.me/abc','ｗｗｗ．ｅｘａｍｐｌｅ．ｃｏｍ','https://x.y/z 便宜代練','代練 abc 。 com','discord.gg/xyz','1.2.3.4','好用 example.Com 喔','bit.ly/abc'])
-  assert.equal(core.nameHasUrl(n),true,'是網址：'+n);
+ const S=JSON.parse(readFileSync(new URL('api/tests/fixtures/bis-names.json',root),'utf8'));
+ assert.equal(core.NAME_MAX,S.max,'上限和後端樣本一致');
+ for(const n of S.ok)assert.equal(core.nameProblem(n),'','可以用：'+n);
+ for(const n of S.long)assert.equal(core.nameProblem(n),'配裝名稱最多 32 字','太長：'+n);
+ for(const n of S.url)assert.equal(core.nameProblem(n),'配裝名稱不能包含網址','網址：'+n);
+ for(const n of S.url){const c=core.cleanName(n);assert.equal(core.nameHasUrl(c),false,'遮掉後不再有網址：'+n+' → '+c);assert.match(c,/（網址已隱藏）/)}
  assert.equal(core.cleanName('加我 line.me/abc 便宜'),'加我 （網址已隱藏） 便宜');
- assert.equal(core.cleanName('a'.repeat(60)).length,core.NAME_MAX);
- assert.equal(core.NAME_MAX,48,'和後端 api/bis-builds.js 的 48 字一致');
  const d=whm[0],c=core.context({duty:d,job:'WHM'}),st=new Mem(),B=make(st),b=model.toBuild(c,presetPieces(d,'WHM',0),'好配裝');
- assert.equal(B.add(b,{name:'看這裡 www.abc.com'}).error,'名稱不能包含網址。','手打的名稱擋下');
- assert.equal(B.add({...b,n:'discord.gg/xyz'}).error,'名稱不能包含網址。','匯入的配裝名稱擋下');
+ assert.equal(B.add(b,{name:'看這裡 www.abc.com'}).error,'配裝名稱不能包含網址。','手打的名稱擋下');
+ assert.equal(B.add({...b,n:'discord.gg/xyz'}).error,'配裝名稱不能包含網址。','匯入的配裝名稱擋下');
+ assert.equal(B.add({...b,n:S.long[0]}).error,'配裝名稱最多 32 字。','太長的擋下，不偷偷截斷');
+ assert.ok([...B.freeName(d,'WHM',S.long[0])].length<=29,'自動取的名稱留 3 字給「 #2」');
  const e=B.add(b).entry;assert.ok(e);
- assert.equal(B.rename(e.id,'改成 https://x.y').error,'名稱不能包含網址。','改名擋下');
+ assert.equal(B.rename(e.id,'改成 https://x.y').error,'配裝名稱不能包含網址。','改名擋下');
  assert.equal(B.entry(e.id).build.n,'好配裝','擋下的改名不動原名');
  // an old name kept before the rule: stored as is, shown with the address hidden, kept when saving over the set
  const rows=JSON.parse(st.getItem('rn.bischeck.builds.v1'));rows[0].build.n='舊的 line.me/abc';st.setItem('rn.bischeck.builds.v1',JSON.stringify(rows));
@@ -193,8 +195,8 @@ const pieceIds=b=>b.p.map(r=>r[1]).join();
  B.update(e.id,model.toBuild(c,presetPieces(d,'WHM',1),'x'));
  assert.equal(JSON.parse(st.getItem('rn.bischeck.builds.v1'))[0].build.n,'舊的 line.me/abc','存回不改存著的原名（不刪）');
  assert.equal(B.update(e.id,b).entry.build.n,'舊的 （網址已隱藏）','存回後回傳的是顯示用的名稱');
- // the shared rule refuses a code with such a name in 配裝比較's paste too
- const code=core.buildCode({...b,n:'看 abc.com'});
- assert.match(model.readCode(c,'RN-BiS:'+code).error,/^名稱不能包含網址/);
+ // the same rule refuses such a code in 配裝比較's paste
+ assert.match(model.readCode(c,'RN-BiS:'+core.buildCode({...b,n:'看 abc.com'})).error,/^配裝名稱不能包含網址：/);
+ assert.match(model.readCode(c,'RN-BiS:'+core.buildCode({...b,n:S.long[0]})).error,/^配裝名稱最多 32 字：/);
 }
 console.log('bis-builds: ok ('+[d1,d2,d3].join('、')+' 白魔)');

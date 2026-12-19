@@ -40,12 +40,11 @@ function load(raw,fromPaste){
  if(b.v!==1||!core.supportedDuty(b.d)||!core.supportedJob(b.j)){problem='這段配裝碼的格式比這一頁新，請重新整理後再試。';set=null;return}
  const d=core.context({duty:b.d,job:b.j}).hydrateBuild(b);
  if(!d){problem='這段配裝碼裡有這一頁不認得的裝備或魔晶石。';set=null;return}
- // A set name with a web address (站主 2026-12-19): refused when pasted; from a link the set still opens, the address hidden.
+ // A set name over 32 characters or with a web address (站主 2026-12-19, the worker's rule): refused when pasted; from a
+ // link the set still opens, an address hidden.
  let hid=false;
- if(core.nameHasUrl?.(b.n)){
-  if(fromPaste){problem='名稱不能包含網址：這段配裝碼的配裝名稱含有網址，所以沒有打開。';set=null;return}
-  b.n=core.cleanName(b.n);hid=true;
- }
+ {const np=core.nameProblem?.(b.n);if(np&&fromPaste){problem=M.codeNameMsg(np,'打開');set=null;return}}
+ if(core.nameHasUrl?.(b.n)){b.n=core.cleanName(b.n);hid=true}
  const code=core.buildCode(b);
  set={build:b,pieces:d.pieces,code};problem='';pasteRaw='';naming=null;dup=null;savedId=null;
  markSeen(b);
@@ -140,7 +139,7 @@ function drawAlts(){
 // 存進我的配裝: the name box opens in place with the set's name; Enter saves. The same content already kept: say which one.
 function saveRow(b){
  if(!B)return '';
- if(naming)return '<div class="saverow naming"><label for="bsName">名稱</label><input id="bsName" value="'+esc(naming)+'" maxlength="44" autocomplete="off" enterkeyhint="done"'+(nameErr?' aria-invalid="true" aria-describedby="bsNameErr"':'')+'>'+
+ if(naming)return '<div class="saverow naming"><label for="bsName">名稱</label><input id="bsName" value="'+esc(naming)+'" maxlength="29" autocomplete="off" enterkeyhint="done"'+(nameErr?' aria-invalid="true" aria-describedby="bsNameErr"':'')+'>'+
   '<button type="button" class="btn primary sm" data-act="saveGo">存</button><button type="button" class="btn sm" data-act="saveNo">取消</button>'+(nameErr?'<small class="nm-err" id="bsNameErr" role="alert">'+esc(nameErr)+'</small>':'<small class="muted">Enter 存、Esc 取消</small>')+'</div>';
  if(dup)return '<div class="saverow"><span>這套已經在「我的配裝」裡了：「'+esc(dup.name)+'」（內容完全一樣）</span><button type="button" class="btn sm" data-act="saveForce">仍要另存一份</button></div>';
  if(savedId&&B.entry(savedId))return '<div class="saverow"><span>已存進「我的配裝」：「'+esc(B.entry(savedId).build.n)+'」。在配裝比較右邊的「我的配裝」書籤找得到。</span></div>';
@@ -149,7 +148,7 @@ function saveRow(b){
 function saveIt(force){
  const b=set.build,name=String($('bsName')?.value||naming||b.n).trim()||b.n;
  const r=B.add({...b,n:name},{name,src:{k:/^preset:/.test(b.g||'')?'rn':'share',from:root.location.pathname.split('/').pop()},force});
- if(r.error&&core.nameHasUrl?.(name)){naming=name;nameErr=r.error;draw();const i=$('bsName');i?.focus();return}
+ if(r.error&&core.nameProblem?.(name)){naming=name;nameErr=r.error;draw();const i=$('bsName');i?.focus();return}
  naming=null;nameErr='';
  if(r.dup){dup={id:r.dup.id,name:r.dup.build.n};draw();doc.querySelector('[data-act=saveForce]')?.focus();return}
  if(r.error){status=r.error;draw();return}
