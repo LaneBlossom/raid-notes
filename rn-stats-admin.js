@@ -125,7 +125,7 @@ function flowUI(info){
  return f;
 }
 // A1～A3、A7：上線後先看的四張卡。資料只有次數和位置，沒有帳號或內容。
-const outcomeNames={ok:'成功',conflict:'版本衝突',notes_rate:'撞每日上限',notes_quota:'撞總數上限',bad:'格式錯誤',auth:'沒登入／無權限',notfound:'找不到',rate:'太頻繁',error:'伺服器錯誤',other:'其他'};
+const outcomeNames={ok:'成功',conflict:'版本衝突',notes_rate:'撞每日上限',notes_quota:'撞總數上限',bis_rate:'撞每日上限',bis_quota:'撞總數上限',bis_share_rate:'撞短連結上限',bad:'格式錯誤',auth:'沒登入／無權限',notfound:'找不到',rate:'太頻繁',error:'伺服器錯誤',other:'其他'};
 const routeNames={'PUT personal-notes/:id':'筆記同步（上傳）','GET personal-notes/:id':'筆記同步（下載）','POST note-shares':'發布分享連結','GET note-shares/:id':'打開分享連結','POST note-shares/:id/save':'收藏分享筆記'};
 const pct=(a,b)=>b?Math.round(1000*a/b)/10+'%':'—';
 const avg=(x,d)=>d?(Math.round(10*x/d)/10).toLocaleString('zh-TW'):'0';
