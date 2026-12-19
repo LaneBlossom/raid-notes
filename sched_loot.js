@@ -776,7 +776,10 @@ const teamHasBis=t=>!!t&&(bisScope(t)==='m5'||!!BIS_RAID_REFERENCE[bisScope(t)]?
   Object.values(BIS_RAID_REFERENCE[bisScope(t)]||{}).some(x=>!!x?.href));
 const bisCoveredJobs=sources=>Object.keys(sources||{}).filter(j=>!!sources[j]?.href);
 const BIS_NIN_SOURCE='https://www.thebalanceffxiv.com/jobs/melee/ninja/best-in-slot/';
-const BIS_TW_PATCH='<a href="https://www.ffxiv.com.tw/web/news/list.aspx?category=2">繁中服目前版本：7.3</a>'.replace('/news/list.aspx','/news/news_list.aspx');
+// 繁中服 version: assemble.py writes it here from the BiS data (bis-check.html dutyConfig.tc.patch, the value bis-core reads
+// as TC_PATCH), so this page and the BiS pages show one number; the patch notes page of that version, as on the BiS pages.
+const BIS_TC_PATCH='7.3';
+const BIS_TW_PATCH='<a href="https://www.ffxiv.com.tw/web/special/dawntrail/patch_'+BIS_TC_PATCH.replace('.','_')+'/" target="_blank" rel="noopener noreferrer">繁中服目前版本：'+BIS_TC_PATCH+'</a>';
 const BIS_TEA_SYNC_RULE='https://www.thebalanceffxiv.com/jobs/melee/dragoon/best-in-slot/#tea-bis';
 const bisSourceLink=(url,label)=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(label)+' ↗</a>';
 function renderBisSynced(scope,job,source){
@@ -947,7 +950,7 @@ function renderBisPage(){
   };
   const first=1+bisView.weekPage*8,last=Math.min(99,first+7);
   bisPanel.innerHTML=tabs+'<h1>BiS 配裝</h1>'+
-    '<p class="hint bis-patch"><a href="https://www.ffxiv.com.tw/web/news/news_list.aspx?category=2">繁中服目前版本：7.3</a> ・ <strong>配裝適用：中重量級零式（M5～M8）</strong><br>本頁沿用該層 7.2 的零式／神典石配裝；不適用於 M9～M12。</p>'+
+    '<p class="hint bis-patch">'+BIS_TW_PATCH+' ・ <strong>配裝適用：中重量級零式（M5～M8）</strong><br>本頁沿用該層 7.2 的零式／神典石配裝；不適用於 M9～M12。</p>'+
     '<div class="bis-layout"><section class="bis-card"><h2>職業配裝</h2><div class="bis-controls">'+
     '<label>職業 <select id="bisJob">'+jobOptions+'</select></label><label>階段 <select id="bisPhase">'+
     lootOption('end','畢業 BiS',bisView.phase)+lootOption('prog','開荒過渡',bisView.phase)+'</select></label>'+

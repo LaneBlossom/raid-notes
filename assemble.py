@@ -270,8 +270,17 @@ def with_week_editor(html):
     return html.replace('</head>','<style>'+css+'</style><script>'+js+'</script></head>',1)
 
 
+def tc_patch():
+    # 繁中服版本：和 bis-core 的 TC_PATCH 同一個來源（bis-check.html #dutyConfig 的 tc.patch），沒有就是 7.3。
+    import json
+    m=re.search(r'<script (?:type="application/json" id="dutyConfig"|id="dutyConfig" type="application/json")>(.*?)</script>',Path(W+'bis-check.html').read_text(encoding='utf8'),re.S)
+    p=((json.loads(m.group(1)) if m else {}).get('tc') or {}).get('patch')
+    return p if isinstance(p,str) and re.fullmatch(r'7\.\d',p) else '7.3'
+
 def with_loot(html):
     js=Path(W+'sched_loot.js').read_text(encoding='utf8')
+    assert js.count("const BIS_TC_PATCH='7.3';")==1
+    js=js.replace("const BIS_TC_PATCH='7.3';","const BIS_TC_PATCH='"+tc_patch()+"';",1)
     js=Path(W+'sched_bis_details.js').read_text(encoding='utf8')+'\n'+js
     css=Path(W+'sched_loot.css').read_text(encoding='utf8')
     assert html.count('/*RNLOOT*/')==1
