@@ -390,6 +390,12 @@ body:not(.mobile) .ch .nl .nm{min-width:0;white-space:nowrap;overflow:hidden;tex
 @media (max-width:1199px){body:not(.mobile) .ch .hbtn .bl{display:none}body:not(.mobile) .ch .hbtn .hic{display:inline-block;vertical-align:-3px}body:not(.mobile) .ch .hbtn[data-menu],body:not(.mobile) .ch .hbtn[data-setmenu]{padding:0 8px}}
 /* 手機：固定在上方的比較摘要有自己的標題列，「縮成一行」放在這裡，和「展開暴擊…」分開 */
 /* Shared data file (bis-data-load.js): 讀取中 and 讀取失敗＋重試, in the page until the data is here. */
+/* 從固定團打開：說明一行＋「存回固定團」，存好後的結果在下面一行 */
+#teamBar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-inline-start:4px solid var(--link,var(--accent));border-radius:8px;background:var(--panel);font-size:15px;line-height:1.5}
+#teamBar[hidden]{display:none}
+#teamBar p{margin:0;flex:1 1 320px}
+#teamBar .btn{min-height:44px;font-size:15px}
+#teamBar .teammsg{flex-basis:100%}
 .bis-load{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:15px;line-height:1.5}
 #bisCompare .cond:empty{display:none}  /* before the data is here */
 .bis-load[data-state=error]{border-color:light-dark(#b91c1c,#f87171);border-inline-start-width:4px}
@@ -406,6 +412,7 @@ body:not(.mobile) .ch .nl .nm{min-width:0;white-space:nowrap;overflow:hidden;tex
   <p class="bis-load" id="bisLoad" role="status" data-state="loading"><span class="bis-load-spin" aria-hidden="true"></span>讀取裝備資料中…</p>
   <p class="sr" id="cmpLive" aria-live="polite"></p>
   <div class="cond" id="cond" aria-label="比較條件"></div>
+  <div class="team" id="teamBar" hidden></div>
   <div id="photoMount"></div>
   <div class="grid4 heads" id="heads"></div>
   <div id="deskSum"></div>

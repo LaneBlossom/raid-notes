@@ -900,7 +900,7 @@ function drawCond(){
 
 function draw(){
  const keep=doc.activeElement?.id;markBad();
- drawCond();
+ drawCond();drawTeam();
  $('heads').innerHTML=head('L')+'<div class="swapc">'+(S.L&&S.R?'<button type="button" class="lnk" data-act="swap" aria-label="左右兩套互換">⇄ 左右互換</button>':'')+'</div>'+head('R');
  $('deskSum').innerHTML=summary(false);
  drawDesk();drawMobile();
@@ -1149,6 +1149,46 @@ doc.addEventListener('keydown',e=>{
 });
 $('deck').addEventListener('scroll',()=>{const d=$('deck'),i=Math.round(d.scrollLeft/Math.max(1,d.clientWidth));if(steering!==null){if(Math.abs(d.scrollLeft-steering*d.clientWidth)<2)steering=null;return}if(i!==side){side=i;drawMobile()}},{passive:true});
 mq?.addEventListener?.('change',()=>{setMobile();draw()});
+// ---- 固定團: the team page (sched_loot.js「編輯我的實穿」) opens this page in a new tab with
+// ?duty=cruiser&job=<job>&teamGear=<team id>[&teamGoal=<the team's target rows>].
+// 目前身上裝備 goes on the left and the team's target on the right. 存回固定團 stores 目前身上裝備 in localStorage
+// under rn.bis.team-return:<team id>; the team page picks it up when its tab is shown again (or on the storage event)
+// and offers 同步 N 件到本團, which is what shares it with the team. bis-check.html's old flow (sessionStorage) still works.
+const TEAM=/^[a-zA-Z0-9_-]{1,64}$/.test(askQ.get('teamGear')||'')?askQ.get('teamGear'):'',TEAM_JOB=JOBS.includes(askJ)?askJ:'';
+const teamKey=()=>'rn.bis.team-return:'+TEAM;
+let teamMsg='',teamMsgSig='';  // the message after 存回, for the 目前身上裝備 it was about (gone once that changes)
+function teamStart(){
+ if(!TEAM||!TEAM_JOB)return;
+ if(duty!=='cruiser'||job!==TEAM_JOB){duty='cruiser';job=TEAM_JOB;({pick:mealPick,on:foodOn}=readMeal(duty,job));C=null;restore();}
+ if(!mineSide())useMine(S.R?.kind==='mine'?'R':'L');
+ let rows=null;try{rows=JSON.parse(askQ.get('teamGoal')||'null')}catch{}
+ if(!Array.isArray(rows)||!rows.length)return;
+ const c=ctx(),d=c.hydrateBuild({v:1,d:'cruiser',j:job,n:'固定團的畢業目標',g:'author',r:'',c:'',p:rows});if(!d)return;
+ const sd=other(mineSide()||'L');
+ if(S[sd]&&M.pieceSig(c,S[sd].pieces)===M.pieceSig(c,d.pieces))return;
+ startSide(sd,{name:'固定團的畢業目標',kind:'code',src:'固定團選的畢業目標',edited:0,pieces:d.pieces},'已把固定團的畢業目標放到'+SIDE_NAME[sd]+'邊');
+}
+function drawTeam(){
+ const el=$('teamBar');if(!el)return;
+ if(!TEAM||!TEAM_JOB){el.hidden=true;el.innerHTML='';return}
+ el.hidden=false;
+ const here=duty==='cruiser'&&job===TEAM_JOB,mine=here?readMine():{},n=Object.keys(mine).length;
+ if(teamMsg&&(!here||M.pieceSig(ctx(),mine)!==teamMsgSig))teamMsg='';
+ el.innerHTML='<p><b>從固定團打開</b>　'+(here?'改好「目前身上裝備」後按「存回固定團」，再回固定團的分頁按「同步到本團」，隊友才看得到。':
+   '固定團用的是 '+esc(core.duties.cruiser[0])+'・'+esc(core.profiles[TEAM_JOB].name)+'，切回去才能存回。')+'</p>'+
+  (here?'<button type="button" class="btn" data-act="teamSave">存回固定團'+(n?'（'+n+' 件）':'')+'</button>':'')+
+  (teamMsg?'<p class="teammsg" role="status">'+esc(teamMsg)+'</p>':'');
+}
+function teamSave(){
+ const p=readMine(),b=M.toBuild(ctx(),p,'團隊實穿');
+ if(!b.p.length||b.p.some(r=>r[1]<=0))teamMsg='「目前身上裝備」還沒有選好真實裝備，先選好再存回。';
+ else{
+  try{localStorage.setItem(teamKey(),JSON.stringify(b));teamMsg='已存回 '+b.p.length+' 件，可以關掉這個分頁。回到固定團的分頁，按「同步 '+b.p.length+' 件到本團」才會給隊友看。'}
+  catch{teamMsg='這個瀏覽器不讓暫存，沒有存回。'}
+ }
+ teamMsgSig=M.pieceSig(ctx(),p);drawTeam();$('teamBar')?.querySelector('[data-act=teamSave]')?.focus();
+}
+$('teamBar')?.addEventListener('click',e=>{if(e.target.closest('[data-act=teamSave]'))teamSave()});
 // A set sent from bis-set.html (#put=L|R&rn-bis=<code>) goes on that side; the other side keeps what the user had, and 復原 brings back the old one.
 function receive(){
  const m=/^#put=([LR])&rn-bis=([A-Za-z0-9_-]+)$/.exec(root.location?.hash||'');if(!m)return;
@@ -1212,6 +1252,6 @@ root.BisCompareHost={version:1,mount:$('photoMount'),core,model:M,
  },
  redraw:()=>draw()
 };
-setMobile();restore();receive();draw();
+setMobile();restore();teamStart();receive();draw();
 if(side)requestAnimationFrame(()=>{const d=$('deck');d.scrollLeft=d.clientWidth});
 })(typeof window!=='undefined'?window:globalThis);

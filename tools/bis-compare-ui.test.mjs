@@ -311,8 +311,38 @@ try {
     assert.ok(r.dotsSr > 0, w + ': 要看得到魔晶石（圓點的讀屏文字，或比較時的文字標籤）');
     assert.ok(r.layoutW <= w && r.docW <= w, w + ': 頁面比螢幕寬（innerWidth ' + r.layoutW + '、內容 ' + r.docW + '）');
   }
+  // 固定團 (1366): the team page opens this page with ?teamGear=&teamGoal=. 目前身上裝備 goes on the left and the team's
+  // target on the right; 存回固定團 refuses an empty set, then stores 目前身上裝備 under rn.bis.team-return:<id>.
+  {
+    const rows = await evaluate(`(()=>{const h=window.BisCompareHost,c=h.core.context({duty:'cruiser',job:'WAR',reference:{kind:'preset',index:0}}),d=c.referenceGearDraft({allowExample:false});return h.model.toBuild(c,d.pieces,'x').p})()`);
+    await evaluate('localStorage.clear();sessionStorage.clear();true');
+    const teamUrl = `http://127.0.0.1:${port}/bis-compare.html?` + new URLSearchParams({ duty: 'cruiser', job: 'WAR', teamGear: 't-ui', teamGoal: JSON.stringify(rows) });
+    const loaded = new Promise(r => on('Page.loadEventFired', r));
+    await send('Page.navigate', { url: teamUrl });
+    await Promise.race([loaded, sleep(30000)]);
+    let ready = false;
+    for (let i = 0; i < 300 && !ready; i++) { await sleep(100); try { ready = await evaluate('!!window.BisCompareHost&&!document.getElementById("bisLoad")&&!!document.querySelector("#teamBar [data-act=teamSave]")'); } catch {} }
+    assert.ok(ready, '固定團：頁面沒有載入');
+    const t = await evaluate(`(()=>{
+      const s=window.BisCompareHost.state(),bar=document.getElementById('teamBar'),save=()=>bar.querySelector('[data-act=teamSave]').click();
+      const o={hidden:bar.hidden,L:s.L?.kind,R:s.R?.name,Rn:Object.keys(s.R?.pieces||{}).length};
+      save();o.empty=bar.querySelector('.teammsg')?.textContent||'';o.stored0=localStorage.getItem('rn.bis.team-return:t-ui');
+      [...document.querySelectorAll('button')].find(b=>b.getClientRects().length&&b.getAttribute('aria-label')==='把這套全部套到左邊').click();
+      o.cleared=!bar.querySelector('.teammsg');
+      save();o.msg=bar.querySelector('.teammsg')?.textContent||'';o.stored=JSON.parse(localStorage.getItem('rn.bis.team-return:t-ui')||'null');
+      o.btn=bar.querySelector('[data-act=teamSave]').getBoundingClientRect().height;
+      return o;
+    })()`);
+    assert.deepEqual([t.hidden, t.L, t.R, t.Rn], [false, 'mine', '固定團的畢業目標', rows.length], '固定團：左邊目前身上裝備、右邊固定團的畢業目標：' + JSON.stringify(t));
+    assert.match(t.empty, /還沒有選好真實裝備/, '固定團：空的不能存回');
+    assert.equal(t.stored0, null, '固定團：空的不寫入');
+    assert.ok(t.cleared, '固定團：裝備改了，舊的提示要拿掉');
+    assert.match(t.msg, /^已存回 \d+ 件，可以關掉這個分頁/, '固定團：存回後的提示');
+    assert.deepEqual([t.stored?.d, t.stored?.j, t.stored?.p?.length], ['cruiser', 'WAR', rows.length], '固定團：存回的是目前身上裝備');
+    assert.ok(t.btn >= 44, '固定團：「存回固定團」要 44px 高');
+  }
   assert.deepEqual(pageErrors, [], '頁面錯誤：' + pageErrors.join(' / '));
-  console.log('bis-compare-ui: ok (375 and 1366: paste, 目標 GCD, picker, relic, food switch, clear/復原, copy-all in heads, 已改 N 件 against the set as it came in, 食物 on one line, pinned side actions, the slot sheet and a pinned area under half the window on phones, mirrored thin lines, diff and line contrast, no duplicate ids)');
+  console.log('bis-compare-ui: ok (固定團 帶入／存回; 375 and 1366: paste, 目標 GCD, picker, relic, food switch, clear/復原, copy-all in heads, 已改 N 件 against the set as it came in, 食物 on one line, pinned side actions, the slot sheet and a pinned area under half the window on phones, mirrored thin lines, diff and line contrast, no duplicate ids)');
 } catch (e) {
   console.error(e?.stack || e);
   process.exitCode = 1;
