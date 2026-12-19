@@ -1,8 +1,9 @@
 // BiS 單套總覽：只看一套配裝，分享連結（bis-set.html#b=<短碼>，舊連結 #rn-bis=<碼>）打開的就是這頁。
-// 計算全用 bis-compare.js 的 BisCompareModel，數字和比較器一致；配裝碼維持 v:1，這頁不寫任何存檔。
+// 計算全用 bis-compare.js 的 BisCompareModel，數字和比較器一致；配裝碼維持 v:1。
+// 這頁唯一會寫的存檔是「存進我的配裝」（bis-builds.js，按了才寫）。
 (function(root){
 'use strict';
-const VERSION='9';
+const VERSION='10';
 const doc=root.document,$=id=>doc.getElementById(id);
 if(!doc||!$('bisSet'))return;
 // Data: the shared file bis-data-load.js read (window.RNBisData), else a <script type="application/json"> block of that id.
@@ -12,6 +13,10 @@ const data={catalog:block('catalog'),dutyConfig:block('dutyConfig'),meldData:blo
 const UI=root.BisUI,core=root.BisCore.create(data),M=root.BisCompareModel.create(core,data),iconIds=block('rnIconIds')||{};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const num=x=>core.fmt(x),g2=x=>x==null?'—':x.toFixed(2);
+// 我的配裝 (bis-builds.js): the old 我的裝備 is moved into it the first time any BiS page of this version opens.
+const B=root.BisBuilds?root.BisBuilds.create({core,model:M}):null;
+try{B?.migrate()}catch{}
+let naming=null,dup=null;   // the name box of 存進我的配裝 (filled in already; Enter saves), and a same-content set found
 // The comparator's food choice for this duty + job ('' default, 'none', or a food id). Read only: this page saves nothing.
 const cmpGet=k=>{try{return JSON.parse(localStorage.getItem('rn.biscmp.'+k)||'null')}catch{return null}};
 const comparatorMeal=(d,j)=>cmpGet('meal.'+d+'.'+j)||'';
@@ -19,7 +24,7 @@ const comparatorMeal=(d,j)=>cmpGet('meal.'+d+'.'+j)||'';
 function markSeen(b){try{localStorage.setItem('rn.biscmp.seen',JSON.stringify({build:b,at:Date.now(),used:false}))}catch{}}
 
 let set=null;          // {build, pieces, code}
-let problem='',pasteRaw='',foodOn=true,foodPick='',status='';
+let problem='',pasteRaw='',foodOn=true,foodPick='',status='',savedId=null;
 
 function sourceLabel(b){
  // The TC patch the set was made under (tv; sets from before versions were kept read as 7.3), only when it is not the
@@ -36,7 +41,7 @@ function load(raw,fromPaste){
  const d=core.context({duty:b.d,job:b.j}).hydrateBuild(b);
  if(!d){problem='這段配裝碼裡有這一頁不認得的裝備或魔晶石。';set=null;return}
  const code=core.buildCode(b);
- set={build:b,pieces:d.pieces,code};problem='';pasteRaw='';
+ set={build:b,pieces:d.pieces,code};problem='';pasteRaw='';naming=null;dup=null;savedId=null;
  markSeen(b);
  const pick=comparatorMeal(b.d,b.j);foodOn=pick!=='none'&&cmpGet('foodOff.'+b.d+'.'+b.j)!==true;foodPick=pick==='none'?'':String(pick);
  // A pasted code becomes the page address, so reloading or copying the address keeps this set.
@@ -98,7 +103,7 @@ function draw(){
   '<p class="meta">'+esc(sourceLabel(b))+(m.il?'・平均 i'+m.il:'')+(Number.isFinite(cap)?'・'+UI.ICON.duty.replace('class="bui-ic"','class="bui-ic bui-inline"')+'同步 i'+cap:'')+(m.n<c.slots.length?'・缺 '+(c.slots.length-m.n)+' 件':'')+'</p>'+UI.tcLine(core)+
   '<div class="acts"><button type="button" class="btn primary" data-put="L">帶入配裝比較左邊</button><button type="button" class="btn primary" data-put="R">帶入配裝比較右邊</button>'+
    '<button type="button" class="lnkb" data-act="link">複製分享連結</button></div>'+
-  '<p class="acts-note">另一邊保留你原本的那套。</p>'+
+  '<p class="acts-note">另一邊保留你原本的那套。</p>'+saveRow(b)+tvRow(b)+
   (status?'<p class="status" role="status">'+esc(status)+'</p>':'')+'</div>'+
   '<div class="grid"><section class="card gear" aria-labelledby="hGear"><h2 id="hGear">裝備與魔晶石</h2><ol class="gl">'+c.slots.map(k=>gearRow(c,k)).join('')+'</ol></section>'+
   statsCard(c,m)+'</div>'+
@@ -125,6 +130,28 @@ function drawAlts(){
  },30);
 }
 
+// 存進我的配裝: the name box opens in place with the set's name; Enter saves. The same content already kept: say which one.
+function saveRow(b){
+ if(!B)return '';
+ if(naming)return '<div class="saverow naming"><label for="bsName">名稱</label><input id="bsName" value="'+esc(naming)+'" maxlength="44" autocomplete="off" enterkeyhint="done">'+
+  '<button type="button" class="btn primary sm" data-act="saveGo">存</button><button type="button" class="btn sm" data-act="saveNo">取消</button><small class="muted">Enter 存、Esc 取消</small></div>';
+ if(dup)return '<div class="saverow"><span>這套已經在「我的配裝」裡了：「'+esc(dup.name)+'」（內容完全一樣）</span><button type="button" class="btn sm" data-act="saveForce">仍要另存一份</button></div>';
+ if(savedId&&B.entry(savedId))return '<div class="saverow"><span>已存進「我的配裝」：「'+esc(B.entry(savedId).build.n)+'」。在配裝比較右邊的「我的配裝」書籤找得到。</span></div>';
+ return '<div class="saverow"><button type="button" class="btn sm" data-act="save">存進我的配裝</button><small class="muted">存在這台瀏覽器，之後在配裝比較叫得出來</small></div>';
+}
+function saveIt(force){
+ const b=set.build,name=String($('bsName')?.value||naming||b.n).trim()||b.n;
+ const r=B.add({...b,n:name},{name,src:{k:/^preset:/.test(b.g||'')?'rn':'share',from:root.location.pathname.split('/').pop()},force});
+ naming=null;
+ if(r.dup){dup={id:r.dup.id,name:r.dup.build.n};draw();doc.querySelector('[data-act=saveForce]')?.focus();return}
+ if(r.error){status=r.error;draw();return}
+ dup=null;savedId=r.entry.id;draw();doc.querySelector('.saverow')?.setAttribute('role','status');
+}
+// C: a set saved under an older 繁中服 version, next to the current BiS 推薦配裝 in 配裝比較.
+function tvRow(b){
+ const tv=core.buildPatch(b);if(tv===core.TC_PATCH||!(core.presetsFor(b.d)[b.j]||[]).length)return '';
+ return '<div class="saverow tvline"><span>這套是 '+esc(tv)+' 時存的，目前是 '+esc(core.TC_PATCH)+'。</span><a class="btn sm" href="'+esc(M.compareLink(b,'L',root.location.href)+'&vs=preset')+'">跟 '+esc(core.TC_PATCH)+' 建議配裝比</a></div>';
+}
 async function copyLink(){
  const link=M.shareLink(set.build,root.location.href);
  try{await navigator.clipboard.writeText(link);status='已複製分享連結。'}catch{status='這個瀏覽器不能自動複製，請手動複製：'+link}
@@ -137,12 +164,24 @@ doc.addEventListener('click',e=>{
  const a=t.closest('[data-act]')?.dataset.act;
  if(a==='go'){pasteRaw=$('pasteBox')?.value||'';load(pasteRaw,true);draw();if(set)doc.querySelector('[data-put]')?.focus();return}
  if(a==='link'&&set){copyLink();return}
+ if(a==='save'&&set&&B){
+  // the same content already kept (the name does not count): say which one first, no name box
+  const f=B.fingerprint(set.build),same=B.list().find(e=>e.build.d===set.build.d&&e.build.j===set.build.j&&B.fingerprint(e.build)===f);
+  if(same){dup={id:same.id,name:same.build.n};draw();doc.querySelector('[data-act=saveForce]')?.focus();return}
+  naming=B.freeName(set.build.d,set.build.j,set.build.n);dup=null;draw();const i=$('bsName');i?.focus();i?.select();return}
+ if(a==='saveForce'&&set&&B&&dup&&!naming){naming=B.freeName(set.build.d,set.build.j,set.build.n);draw();const i=$('bsName');i?.focus();i?.select();return}
+ if(a==='saveGo'&&set&&B){saveIt(!!dup);return}
+ if(a==='saveForce'&&set&&B){saveIt(true);return}
+ if(a==='saveNo'){naming=null;draw();doc.querySelector('[data-act=save]')?.focus();return}
  if(a==='food'&&set){foodOn=!foodOn;draw();doc.querySelector('[data-act=food]')?.focus();return}
 });
 doc.addEventListener('change',e=>{
  if(e.target.id==='foodPick'){foodPick=e.target.value;draw();return}
 });
-doc.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&e.target.id==='pasteBox'){e.preventDefault();doc.querySelector('[data-act=go]')?.click()}});
+doc.addEventListener('input',e=>{if(e.target.id==='bsName')naming=e.target.value});
+doc.addEventListener('keydown',e=>{
+ if(e.target.id==='bsName'&&(e.key==='Enter'||e.key==='Escape')){e.preventDefault();if(e.key==='Enter')saveIt(!!dup);else{naming=null;draw();doc.querySelector('[data-act=save]')?.focus()}return}
+ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&e.target.id==='pasteBox'){e.preventDefault();doc.querySelector('[data-act=go]')?.click()}});
 function fromHash(){const h=root.location.hash||'';if(/^#(?:rn-bis|b)=/.test(h))load(h,false);else{set=null;problem=''}draw()}
 root.addEventListener('hashchange',fromHash);
 fromHash();

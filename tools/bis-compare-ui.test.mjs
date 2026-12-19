@@ -315,8 +315,9 @@ try {
     assert.ok(r.dotsSr > 0, w + ': 要看得到魔晶石（圓點的讀屏文字，或比較時的文字標籤）');
     assert.ok(r.layoutW <= w && r.docW <= w, w + ': 頁面比螢幕寬（innerWidth ' + r.layoutW + '、內容 ' + r.docW + '）');
   }
-  // 固定團 (1366): the team page opens this page with ?teamGear=&teamGoal=. 目前身上裝備 goes on the left and the team's
-  // target on the right; 存回固定團 refuses an empty set, then stores 目前身上裝備 under rn.bis.team-return:<id>.
+  // 固定團 (1366): the team page opens this page with ?teamGear=&teamGoal=. The member's own set goes on the left (the
+  // set looked at last from 我的配裝; nothing saved: an empty side to fill in) and the team's target on the right;
+  // 存回固定團 refuses an empty set, then stores the left set under rn.bis.team-return:<id>.
   {
     const rows = await evaluate(`(()=>{const h=window.BisCompareHost,c=h.core.context({duty:'cruiser',job:'WAR',reference:{kind:'preset',index:0}}),d=c.referenceGearDraft({allowExample:false});return h.model.toBuild(c,d.pieces,'x').p})()`);
     await evaluate('localStorage.clear();sessionStorage.clear();true');
@@ -337,12 +338,12 @@ try {
       o.btn=bar.querySelector('[data-act=teamSave]').getBoundingClientRect().height;
       return o;
     })()`);
-    assert.deepEqual([t.hidden, t.L, t.R, t.Rn], [false, 'mine', '固定團的畢業目標', rows.length], '固定團：左邊目前身上裝備、右邊固定團的畢業目標：' + JSON.stringify(t));
+    assert.deepEqual([t.hidden, t.L, t.R, t.Rn], [false, 'manual', '固定團的畢業目標', rows.length], '固定團：左邊是空的自己那套、右邊固定團的畢業目標：' + JSON.stringify(t));
     assert.match(t.empty, /還沒有選好真實裝備/, '固定團：空的不能存回');
     assert.equal(t.stored0, null, '固定團：空的不寫入');
     assert.ok(t.cleared, '固定團：裝備改了，舊的提示要拿掉');
     assert.match(t.msg, /^已存回 \d+ 件，可以關掉這個分頁/, '固定團：存回後的提示');
-    assert.deepEqual([t.stored?.d, t.stored?.j, t.stored?.p?.length], ['cruiser', 'WAR', rows.length], '固定團：存回的是目前身上裝備');
+    assert.deepEqual([t.stored?.d, t.stored?.j, t.stored?.p?.length], ['cruiser', 'WAR', rows.length], '固定團：存回的是左邊那套');
     assert.ok(t.btn >= 44, '固定團：「存回固定團」要 44px 高');
   }
   // 第 2 批 (1366): 繁中服 version line, 開荒配裝 in the preset list, 補上推薦魔晶石 with 復原, 魔晶石備料, socket counts.
@@ -399,8 +400,96 @@ try {
     assert.ok(u.closed, '照差異升級：收起來之後改裝備，不該自己打開');
     assert.match(u.same, /^\d+ 格都相同：已經是這套。$/, '照差異升級：兩邊一樣只寫一句');
   }
+  // 第 3 批 (1366): 我的配裝 drawer and unsaved edits. The old 我的裝備 is moved into the list on the first visit (named
+  // 我的裝備（副本・職業）, labelled 舊版搬來, its GCD kept as the duty's target) and shown on the left; 換來源 ▸ 我的配裝 opens
+  // the drawer for that side; a code imported there is kept and goes on that side; a change is kept as 未儲存 across a
+  // reload and 存回這套 clears it; delete has 復原; 另存一套 opens a name box (Enter saves); an in-site link asks once.
+  {
+    const go3 = async url => {
+      const loaded = new Promise(r => on('Page.loadEventFired', r));
+      await send('Page.navigate', { url }); await Promise.race([loaded, sleep(30000)]);
+      let ok = false; for (let i = 0; i < 300 && !ok; i++) { await sleep(100); try { ok = await evaluate('!!window.BisCompareHost&&!document.getElementById("bisLoad")&&!!document.querySelector(".rn-shelf-tab")'); } catch {} }
+      assert.ok(ok, '第 3 批：頁面沒有載入');
+    };
+    const url3 = `http://127.0.0.1:${port}/bis-compare.html?duty=cruiser&job=WHM`;
+    await evaluate(`(()=>{localStorage.clear();const h=window.BisCompareHost,c=h.core.context({duty:'cruiser',job:'WHM',reference:{kind:'preset',index:0}}),p=c.referenceGearDraft({allowExample:false}).pieces,o={};
+      for(const [k,r] of Object.entries(p))if(r&&r.gear)o[k]={gear:r.gear,choice:'',melds:r.melds||[]};
+      localStorage.setItem('rn.bischeck.cruiser.whm.v1',JSON.stringify({pieces:o,panel:{},prices:{},gcd:'2.45'}));return true})()`);
+    await go3(url3);
+    const a = await evaluate(`(async()=>{
+      const w=ms=>new Promise(r=>setTimeout(r,ms)),h=window.BisCompareHost,o={},vis=s=>[...document.querySelectorAll(s)].find(x=>x.getClientRects().length);
+      const L=()=>JSON.parse(localStorage.getItem('rn.bischeck.builds.v1')||'[]');
+      o.moved=L().map(e=>[e.build.n,e.src&&e.src.k]);o.gcd=JSON.parse(localStorage.getItem('rn.bischeck.gcd.v1')||'{}')['cruiser|WHM'];
+      o.left=h.state().L?.name;o.tab=document.querySelector('.rn-shelf-tab').getAttribute('aria-label');
+      vis('[data-src=shelf][data-sd=R]').click();await w(300);
+      const sh=document.querySelector('.rn-shelf');o.title=sh.querySelector('h2').textContent;o.focusIn=sh.contains(document.activeElement);
+      // import a code: kept in the list (分享連結), then put on the side the drawer was opened for
+      const c1=h.core.context({duty:'cruiser',job:'WHM',reference:{kind:'preset',index:1}}),code=h.core.pasteCode(h.model.toBuild(c1,c1.referenceGearDraft({allowExample:false}).pieces,'朋友的白魔'));
+      sh.querySelector('.rn-shelf-foot [data-bimp]').click();await w(50);sh.querySelector('#bsImp').value=code;sh.querySelector('[data-bimpgo]').click();await w(80);
+      o.imported=L().map(e=>e.build.n);o.importFocus=document.activeElement.dataset.bput||'';
+      document.activeElement.click();await w(400);
+      o.right=h.state().R?.name;o.closed=!sh.classList.contains('is-open');
+      // a change on the right: 未儲存, kept as 暫存
+      const k=h.state().ctx.slots.find(k=>h.state().L.pieces[k]&&h.state().R.pieces[k]&&h.state().L.pieces[k].gear.id!==h.state().R.pieces[k].gear.id);
+      h.setPiece('R',k,h.state().L.pieces[k]);await w(50);
+      o.mod=vis('#heads .mod.draft')?.textContent||'';o.badge=document.querySelector('.rn-shelf-badge').textContent;
+      o.drafts=Object.keys(JSON.parse(localStorage.getItem('rn.bischeck.drafts.v1')||'{"items":{}}').items).length;
+      return o;
+    })()`);
+    assert.deepEqual(a.moved, [['我的裝備（中重量級零式・白魔法師）', 'legacy']], '第 3 批：舊的我的裝備搬成一套：' + JSON.stringify(a.moved));
+    assert.equal(a.gcd, '2.45', '第 3 批：目標 GCD 存成副本×職業的偏好');
+    assert.equal(a.left, '我的裝備（中重量級零式・白魔法師）', '第 3 批：第一次打開，左邊是上次看的那套');
+    assert.match(a.tab, /^我的配裝，1 套$/, '第 3 批：書籤寫出幾套：' + a.tab);
+    assert.deepEqual([a.title, a.focusIn], ['我的配裝：放到右邊', true], '第 3 批：從右邊打開抽屜，標題寫要放哪邊，焦點在抽屜裡');
+    assert.deepEqual(a.imported, ['朋友的白魔', '我的裝備（中重量級零式・白魔法師）'], '第 3 批：匯入的存進清單');
+    assert.ok(a.importFocus, '第 3 批：匯入後焦點在新的那套');
+    assert.deepEqual([a.right, a.closed], ['朋友的白魔', true], '第 3 批：點一套放到右邊，抽屜關上');
+    assert.match(a.mod, /^● 未儲存・改了 1 件/, '第 3 批：改過的那邊標「未儲存」：' + a.mod);
+    assert.deepEqual([a.badge, a.drafts], ['未存', 1], '第 3 批：書籤標「未存」，改動暫存一份');
+    await go3(url3);
+    const b = await evaluate(`(async()=>{
+      const w=ms=>new Promise(r=>setTimeout(r,ms)),h=window.BisCompareHost,o={},vis=s=>[...document.querySelectorAll(s)].find(x=>x.getClientRects().length);
+      const L=()=>JSON.parse(localStorage.getItem('rn.bischeck.builds.v1')||'[]'),D=()=>Object.keys(JSON.parse(localStorage.getItem('rn.bischeck.drafts.v1')||'{"items":{}}').items).length;
+      o.kept=vis('#heads .mod.draft')?.textContent||'';o.btnH=vis('[data-act=saveBack][data-sd=R]')?.getBoundingClientRect().height||0;
+      // an in-site link asks once, in place; 留在這頁 stays
+      const link=document.createElement('a');link.href='bis-sources.html';link.textContent='配裝來源說明';document.querySelector('.bc-page').append(link);  // the top bar is added at build time
+      link.click();await w(50);o.card=document.querySelector('.rn-leave')?.innerText.replace(/\\s+/g,' ')||'';o.cardFocus=document.activeElement.textContent;
+      [...document.querySelectorAll('.rn-leave button')].find(b=>b.textContent==='留在這頁').click();await w(30);o.stayed=location.pathname.endsWith('bis-compare.html')&&!document.querySelector('.rn-leave');
+      // 另存一套: the name box opens in place, filled in and selected; Enter saves
+      vis('[data-act=saveAsk][data-sd=R]').click();await w(50);
+      const nb=document.activeElement;o.nameBox=[nb.matches('[data-name-input]'),nb.value,nb.selectionStart===0&&nb.selectionEnd===nb.value.length];
+      nb.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await w(50);
+      o.asNew=[L().length,h.state().R.name,D()];
+      // change it again and 存回這套
+      const k=h.state().ctx.slots.find(k=>h.state().R.pieces[k]);h.setPiece('R',k,null);await w(30);
+      vis('[data-act=saveBack][data-sd=R]').click();await w(50);
+      o.back=[D(),L().find(e=>e.build.n===h.state().R.name)?.rev,!vis('#heads .mod.draft')];
+      // delete in the drawer, then 復原
+      document.querySelector('.rn-shelf-tab').click();await w(300);
+      const id=L().find(e=>e.build.n==='朋友的白魔').id;
+      document.querySelector('[data-bmore="'+id+'"]').click();await w(30);document.querySelector('[data-bact=del][data-bid="'+id+'"]').click();await w(50);
+      o.del=[L().length,document.querySelector('.rn-shelf-toast').innerText.replace(/\\s+/g,' '),document.activeElement.textContent];
+      document.activeElement.click();await w(50);o.undone=L().map(e=>e.build.n);
+      document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await w(300);
+      o.escClosed=!document.querySelector('.rn-shelf').classList.contains('is-open');
+      return o;
+    })()`);
+    assert.match(b.kept, /^● 未儲存・改了 1 件/, '第 3 批：重新整理後改動還在');
+    assert.ok(b.btnH >= 40, '第 3 批：「存回這套」至少 40px 高');
+    assert.match(b.card, /還有 1 件改動沒存。 改動會留在這台瀏覽器，回來還在。 存回再走 先走，改動留著 留在這頁/, '第 3 批：站內連結離開時原地提醒：' + b.card);
+    assert.equal(b.cardFocus, '存回再走', '第 3 批：提醒卡焦點在主要按鈕');
+    assert.ok(b.stayed, '第 3 批：「留在這頁」不離開');
+    assert.deepEqual(b.nameBox, [true, '朋友的白魔 #2', true], '第 3 批：命名框就地出現、名稱已填好並選取');
+    assert.deepEqual(b.asNew, [3, '朋友的白魔 #2', 0], '第 3 批：Enter 另存一套，原本那套的暫存清掉');
+    assert.deepEqual(b.back, [0, 2, true], '第 3 批：存回這套，暫存清掉、版本 +1');
+    assert.equal(b.del[0], 2, '第 3 批：刪除直接刪');
+    assert.match(b.del[1], /^已刪除「朋友的白魔」 復原$/, '第 3 批：刪除後就地提示：' + b.del[1]);
+    assert.equal(b.del[2], '復原', '第 3 批：焦點在復原');
+    assert.equal(b.undone.length, 3, '第 3 批：復原救回來');
+    assert.ok(b.escClosed, '第 3 批：Esc 關掉抽屜');
+  }
   assert.deepEqual(pageErrors, [], '頁面錯誤：' + pageErrors.join(' / '));
-  console.log('bis-compare-ui: ok (固定團 帶入／存回; 照差異升級; 第 2 批 版本行／開荒／補魔晶石／備料; 375 and 1366: paste, 目標 GCD, picker, relic, food switch, clear/復原, copy-all in heads, 已改 N 件 against the set as it came in, 食物 on one line, pinned side actions, the slot sheet and a pinned area under half the window on phones, mirrored thin lines, diff and line contrast, no duplicate ids)');
+  console.log('bis-compare-ui: ok (固定團 帶入／存回; 照差異升級; 第 3 批 我的配裝／暫存／命名框／離開提醒; 第 2 批 版本行／開荒／補魔晶石／備料; 375 and 1366: paste, 目標 GCD, picker, relic, food switch, clear/復原, copy-all in heads, 已改 N 件 against the set as it came in, 食物 on one line, pinned side actions, the slot sheet and a pinned area under half the window on phones, mirrored thin lines, diff and line contrast, no duplicate ids)');
 } catch (e) {
   console.error(e?.stack || e);
   process.exitCode = 1;

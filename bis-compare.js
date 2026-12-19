@@ -5,7 +5,7 @@
 // Saves use the rn.biscmp.* prefix; build codes stay format v:1, the same as bis-check.html (which is not changed).
 (function(root){
 'use strict';
-const VERSION='18';
+const VERSION='19';
 
 // ---------------------------------------------------------------- model (no DOM)
 function createModel(core,data){
@@ -340,10 +340,12 @@ let paste=null;       // {sd, msg, raw, build, other}
 let presetMenu=null;  // 'L' | 'R'
 let savedMenu=null;   // 'L' | 'R': the 我的配裝 list open for one side
 let supply=null;      // {sd, off:Set('slot|socket')}: 魔晶石備料 open for one side; off = sockets not ticked
-// 我的裝備 (kind 'mine') is v1's stored plan; mineSig is what that entry held when this page last read or wrote it,
-// so a redraw never writes back what another tab just stored, and an unchanged set is not written again.
-let mineSig=null,mineFail=false;
 const ls={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}}};
+// 我的配裝 (bis-builds.js): one list for the BiS pages and its unsaved edits (暫存). The old 我的裝備 (one per duty and job)
+// is moved into it once, here or on another BiS page, before anything else reads it.
+const B=root.BisBuilds?root.BisBuilds.create({core,model:M}):null;
+try{B?.migrate()}catch{}
+let shelf=null;   // the 我的配裝 drawer (rn-shelf.js), made at the end
 const newId=()=>root.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 let goal={t:'',msg:'',busy:false,closest:null},status='',refocus=null;
 const isMobile=()=>doc.body.classList.contains('mobile');
@@ -374,18 +376,9 @@ function settle(){
 }
 function persist(){
  const c=ctx(),out={};settle();
- for(const sd of ['L','R']){const s=S[sd];out[sd]=s?{name:s.name,kind:s.kind,src:s.src,edited:s.edited||0,steps:s.steps||null,build:M.toBuild(c,s.pieces,s.name),base:M.toBuild(c,s.base,s.name)}:null;}
+ for(const sd of ['L','R']){const s=S[sd];out[sd]=s?{name:s.name,kind:s.kind,src:s.src,savedId:s.savedId,linked:s.linked||0,edited:s.edited||0,steps:s.steps||null,build:M.toBuild(c,s.pieces,s.name),base:M.toBuild(c,s.base,s.name)}:null;}
  store.set('sets.'+duty+'.'+job,out);store.set('last',{d:duty,j:job});store.set('meal.'+duty+'.'+job,mealPick);store.set('foodOff.'+duty+'.'+job,!foodOn);
- syncMine();
-}
-const mineSide=()=>S.L?.kind==='mine'?'L':S.R?.kind==='mine'?'R':null;
-const readMine=()=>M.readMine(ctx(),ls.get(M.mineKey(duty,job)))||{};
-// 我的裝備 changed here (a piece, 全部套用, 復原): store it where bis-check.html keeps it.
-function syncMine(){
- const sd=mineSide();if(!sd)return;
- const sig=M.pieceSig(ctx(),S[sd].pieces);if(sig===mineSig)return;
- const key=M.mineKey(duty,job);
- mineFail=!ls.set(key,M.writeMine(ls.get(key),S[sd].pieces));if(!mineFail)mineSig=sig;
+ syncDrafts();
 }
 function restore(){
  const c=ctx(),got=store.get('sets.'+duty+'.'+job)||{};
@@ -394,18 +387,42 @@ function restore(){
   // An empty manual set has no pieces; hydrateBuild needs at least one, so keep it as an empty set.
   const d=x.build.p?.length?c.hydrateBuild(x.build):{pieces:{}};if(!d)continue;
   const b=x.base?.p?.length?c.hydrateBuild(x.base):x.base?{pieces:{}}:null;
-  S[sd]={name:x.name||x.build.n,kind:x.kind||'manual',src:x.src||'',edited:x.edited||0,steps:Array.isArray(x.steps)?x.steps:undefined,pieces:d.pieces,base:b?b.pieces:null};
+  S[sd]={name:x.name||x.build.n,kind:x.kind||'manual',src:x.src||'',savedId:x.savedId,linked:x.linked||0,edited:x.edited||0,steps:Array.isArray(x.steps)?x.steps:undefined,pieces:d.pieces,base:b?b.pieces:null};
  }
- // 我的裝備 is read again: bis-check.html or another tab may have changed it since.
- const sd=mineSide();mineSig=null;mineFail=false;
- // Changed in bis-check.html since: that is the set as it comes in now, not an edit made here.
- if(sd){if(S[other(sd)]?.kind==='mine')S[other(sd)]=null;const was=M.pieceSig(c,S[sd].pieces);S[sd].pieces=readMine();mineSig=M.pieceSig(c,S[sd].pieces);if(mineSig!==was)S[sd].base=null;}
+ for(const sd of ['L','R'])if(S[sd])S[sd]=linkSaved(S[sd]);
+}
+// A side from 我的配裝 (or the old 目前身上裝備, now a set of its own): what was saved is its base, and its unsaved
+// edit, kept for every BiS page, is what it shows. A set deleted meanwhile stays on the side as it is, no longer linked.
+function linkSaved(s){
+ const c=ctx();
+ if(s.kind==='mine'){const m=B?.migrated()?.from?.[M.mineKey(duty,job)],e=m&&B.entry(m.id);s=e?{...s,kind:'saved',savedId:e.id,name:e.build.n}:{...s,kind:'manual',src:'手動選裝'}}
+ if(s.kind!=='saved')return s;
+ const e=B?.entry(s.savedId);
+ if(!e)return {...s,kind:'code',src:'這套已從「我的配裝」刪掉',deletedId:s.savedId,savedId:undefined};
+ const base=e.build.p?.length?c.hydrateBuild(e.build):{pieces:{}},d=B.draft(e.id),dr=d?.build?.p?.length?c.hydrateBuild(d.build):null;
+ if(!base)return s;
+ // A side stored before 暫存 existed (no linked mark) keeps the edits it had; they become its 暫存 at the next save.
+ return {...s,linked:1,name:e.build.n,src:savedSrc(e),base:M.clonePieces(base.pieces),pieces:dr?dr.pieces:!s.linked?s.pieces:M.clonePieces(base.pieces)};
+}
+// The drawer (or another tab) saved, dropped or deleted something: the sides follow, and that is stored.
+function relink(){for(const sd of ['L','R'])if(S[sd])S[sd]=linkSaved({...S[sd],linked:1});persist()}
+const savedSrc=e=>'我的配裝'+(B?.srcLabel(e)?'・'+B.srcLabel(e):'')+(e.src?.edited?'・匯入後改過':'');
+const changedSlots=s=>ctx().slots.filter(k=>!M.samePiece(s.base?.[k],s.pieces?.[k]));
+// Edits of a 我的配裝 side are kept as its 暫存 (rn.bischeck.drafts.v1) at once; none left: the 暫存 goes.
+function syncDrafts(){
+ if(!B)return;const c=ctx();
+ for(const sd of ['L','R']){const s=S[sd];if(s?.kind!=='saved'||!s.savedId||!B.entry(s.savedId))continue;
+  const d=B.draft(s.savedId);
+  if(s.edited){const build=M.toBuild(c,s.pieces,s.name);if(!d||core.buildCode(d.build)!==core.buildCode(build))B.putDraft(s.savedId,{build,changed:changedSlots(s)})}
+  else if(d)B.dropDraft(s.savedId);
+ }
+ shelf?.refreshTab();
 }
 let photoLabel='';  // set by bis-compare-photo.js through BisCompareHost.enablePhoto(): adds that source to both sides
 function photoEvent(type,detail){$('photoMount')?.dispatchEvent(new CustomEvent(type,{bubbles:true,detail}))}
 function switchContext(d,j){
  persist();duty=d;job=j;({pick:mealPick,on:foodOn}=readMeal(d,j));C=null;hist=[];sel=null;OPEN=null;picker=null;paste=null;presetMenu=null;savedMenu=null;supply=null;goal={t:'',msg:'',busy:false,closest:null};status='';genRun++;
- restore();store.set('last',{d,j});
+ naming=null;conflict=null;restore();store.set('last',{d,j});shelf?.refreshTab();
  photoEvent('bis-compare:context',{duty:d,job:j});
 }
 function remember(msg){hist.push({L:M.cloneSide(S.L),R:M.cloneSide(S.R),msg});if(hist.length>50)hist.shift();}
@@ -626,21 +643,19 @@ function head(sd){
  if(!s)return '<div class="ch"><span class="hname"><span class="side">'+label+'</span><span class="nm muted">還空著</span>'+clearedLine(sd)+'</span>'+headTools(sd)+'</div>';
  const m=mx(s);
  return '<div class="ch"><span class="hname"><span class="nl"><span class="side">'+label+'</span><span class="nm" title="'+esc(s.name)+'">'+esc(s.name)+'</span></span>'+modTag(sd)+
-  '<span class="src">'+tag+esc(s.src)+(m?.il?'・平均 i'+m.il+(Number.isFinite(c.dutyCap())?'（同步後）':''):'')+(lack(sd)?'・'+lack(sd):'')+'</span>'+meldLine(sd)+appliedLine(sd)+'</span>'+headTools(sd)+'</div>';
+  '<span class="src">'+tag+esc(s.src)+(m?.il?'・平均 i'+m.il+(Number.isFinite(c.dutyCap())?'（同步後）':''):'')+(lack(sd)?'・'+lack(sd):'')+'</span>'+meldLine(sd)+appliedLine(sd)+'</span>'+headTools(sd)+saveRow(sd)+'</div>';
 }
-// 已改 N 件, and whether that is kept: 目前身上裝備 is stored back at once; any other set needs 另存 (in 這套 ▾).
+// 未儲存 (a 我的配裝 side changed here: kept as its 暫存, not yet saved) or 已改 N 件 on any other set. Always in words,
+// not only the amber colour.
 function modTag(sd){
- const s=S[sd];if(!s)return '';
- if(s.kind==='mine')return s.edited?'<span class="mod'+(mineFail?'':' kept')+'">已改 '+s.edited+' 件・'+(mineFail?'沒存成功，這個瀏覽器不讓存':'已存回「目前身上裝備」')+'</span>':'';
- return s.edited?'<span class="mod">已改 '+s.edited+' 件・要從「這套 ▾」另存才會保留</span>':'';
+ const s=S[sd];if(!s||!s.edited)return '';
+ const ks=changedSlots(s),names=ks.slice(0,3).join('、')+(ks.length>3?' 等':'');
+ if(s.kind==='saved')return '<span class="mod draft"><b>● 未儲存</b>・改了 '+s.edited+' 件（'+esc(names)+'）<small>已暫存在這台瀏覽器，重新整理也還在</small></span>';
+ return '<span class="mod">已改 '+s.edited+' 件（'+esc(names)+'）</span>';
 }
-// The two sources kept in this browser, with what each holds now.
-function mineNote(sd){
- const o=other(sd);if(S[o]?.kind==='mine')return {off:true,t:'已在'+SIDE_NAME[o]+'邊'};
- const n=Object.keys(readMine()).length;return {off:false,t:(n?n+' 件・':'')+'跟配裝健檢同一份・改了會存回・'+LOCAL_ONLY};
-}
-function savedCount(){return M.savedFor(M.savedList(ls.get(M.SAVED_KEY)),duty,job).length}
-const savedNote=()=>{const n=savedCount();return (n?'你另存的幾套（'+n+' 套）':'還沒有另存的配裝')+'・'+LOCAL_ONLY};
+// 我的配裝 of this job, every duty: the gear list is per job, so any of them can be compared here.
+function savedCount(){return B?B.list().filter(e=>e.build.j===job).length:0}
+const savedNote=()=>{const n=savedCount();return (n?n+' 套・'+core.profiles[job].name:'還沒有存過配裝')+'・'+LOCAL_ONLY};
 // The set last opened on bis-set.html (分享的配裝), until it is put on a side here: {build, at}.
 function seenSet(){
  const x=store.get('seen');if(!x?.build||x.used)return null;
@@ -651,12 +666,12 @@ function seenSet(){
 }
 // The ways to get a set, the same list in the menu and on an empty side: [act, name, small text, disabled].
 function sources(sd){
- const o=other(sd),m=mineNote(sd),seen=seenSet(),n=(core.presetsFor(duty)[job]||[]).length,out=[];
+ const o=other(sd),seen=seenSet(),n=(core.presetsFor(duty)[job]||[]).length,out=[];
  if(seen){const b=seen.build,elsewhere=b.d!==duty||b.j!==job;out.push(['seen','剛剛看的分享配裝：'+b.n,elsewhere?'會切到 '+core.duties[b.d][0]+'・'+core.profiles[b.j].name:'放到'+SIDE_NAME[sd]+'邊'])}
  const np=duty==='cruiser'?(PROG[job]||[]).length:0;
  out.push(['preset','BiS 推薦配裝',n||np?(n?n+' 套':'')+(np?(n?'＋':'')+'開荒 '+np+' 套':'')+'・'+core.duties[duty][0]+'・'+core.profiles[job].name:'這個副本和職業還沒有']);
- if(S[sd]?.kind!=='mine')out.push(['mine','目前身上裝備',m.t,m.off]);
- out.push(['saved','已存的配裝',savedNote()],['paste','貼配裝碼','RN-BiS: 開頭的碼或分享連結']);
+ if(B)out.push(['shelf','我的配裝',savedNote()]);
+ out.push(['paste','貼配裝碼','RN-BiS: 開頭的碼或分享連結']);
  if(photoLabel)out.push(['photo','截圖辨識','在這台裝置上讀，不會傳出去']);
  if(!S[sd])out.push(['manual','手動選裝','從空白開始，一格一格選']);
  if(S[o])out.push(['copyOther','複製'+SIDE_NAME[o]+'邊那套','放過來再自己改']);
@@ -669,23 +684,11 @@ function srcMenu(sd){
 // 這套 ▾: save, share. A set that came from 已存的配裝 and was changed here can update that entry or be saved as a new one.
 function setMenuHTML(sd){
  const s=S[sd],items=[];
- if(s.kind==='saved'&&s.savedId&&savedEntry(s.savedId)){
-  if(s.edited)items.push(['update','更新「'+savedEntry(s.savedId).build.n+'」','改了 '+s.edited+' 件，蓋掉已存的那套']);
-  items.push(['saveAs','另存成一套配裝',s.edited?'保留原本那套，另外存一套':'這套已存在「已存的配裝」，可再另存一份']);
- }else if(s.kind!=='mine')items.push(['saveAs','另存成一套配裝','存進「已存的配裝」・'+LOCAL_ONLY]);
- else items.push(['saveAs','另存成一套配裝','把目前身上裝備另外存一份']);
+ if(B&&s.kind==='saved')items.push(['saveAs','另存一套',s.edited?'原本那套不動，改過的另外存一套':'這套已在「我的配裝」，可再另存一份']);
+ else if(B)items.push(['saveAs','存成一套','存進「我的配裝」・'+LOCAL_ONLY]);
  items.push(['supply','魔晶石備料清單','這套要準備幾顆魔晶石，禁斷含失敗的量']);
  items.push(['copyLink','複製分享連結','打開只看這一套（分享的配裝）'],['copyCode','複製配裝碼','RN-BiS: 開頭，可以貼到別頁']);
  return '<div class="menu" role="menu" aria-label="'+SIDE_NAME[sd]+'邊這套">'+items.map(([a,t,note])=>'<button type="button" role="menuitem" data-setact="'+a+'" data-sd="'+sd+'">'+esc(t)+'<small>'+esc(note)+'</small></button>').join('')+'</div>';
-}
-const savedEntry=id=>M.savedList(ls.get(M.SAVED_KEY)).find(x=>x.id===id)||null;
-function savedPanel(sd){
- const rows=M.savedFor(M.savedList(ls.get(M.SAVED_KEY)),duty,job);
- const top='<div class="pbh"><b>'+SIDE_NAME[sd]+'邊：選一套已存的配裝</b><button type="button" class="lnk sm" data-act="closePanel">關閉</button></div>';
- if(!rows.length)return '<div class="panelbox" role="group" aria-label="'+SIDE_NAME[sd]+'邊：選一套已存的配裝">'+top+'<p class="muted">'+esc(core.duties[duty][0]+'・'+core.profiles[job].name)+' 還沒有另存的配裝。放好一套後，從那一邊的「這套 ▾」選「另存成一套配裝」。</p><p class="muted small">已存的配裝'+LOCAL_ONLY+'。</p></div>';
- return '<div class="panelbox" role="group" aria-label="'+SIDE_NAME[sd]+'邊：選一套已存的配裝">'+top+'<div class="plist">'+
-  rows.map(e=>'<button type="button" data-saved="'+esc(e.id)+'" data-sd="'+sd+'"><span><b>'+esc(e.build.n)+'</b><small>'+e.build.p.length+' 件'+(e.build.c?'・目標 GCD '+esc(e.build.c):'')+'</small></span></button>').join('')+'</div>'+
-  '<p class="muted small">已存的配裝'+LOCAL_ONLY+'。改名、刪除請到配裝健檢；這裡改了不會蓋掉原本那套。</p></div>';
 }
 // BiS 推薦配裝 (the built-in sets) with what tells them apart: GCD, where the weapon comes from, average item level,
 // and against the set next to it in GCD order the two stats that differ most (worked out, so nothing is guessed).
@@ -734,7 +737,7 @@ function pastePanel(sd){
   (p.other?'<button type="button" class="btn" data-act="pasteSwitch" data-sd="'+sd+'">切到 '+esc(core.duties[p.other.d][0])+'・'+esc(core.profiles[p.other.j].name)+' 再帶入</button>':'')+'</div>'+
   (p.msg?'<p class="msg" role="status">'+esc(p.msg)+'</p>':'')+'</div>';
 }
-function sidePanel(sd){return presetMenu===sd?presetList(sd):savedMenu===sd?savedPanel(sd):paste?.sd===sd?pastePanel(sd):supply?.sd===sd&&S[sd]?supplyPanel(sd):''}
+function sidePanel(sd){return presetMenu===sd?presetList(sd):paste?.sd===sd?pastePanel(sd):supply?.sd===sd&&S[sd]?supplyPanel(sd):''}
 
 // ---- detail of one slot for one side, with the gear list and materia
 function detailSide(sd,k,on){
@@ -977,7 +980,7 @@ function pane(sd,i){
  // each, and they stay reachable however far the list is scrolled.
  if(!s)return '<div class="paneh"><span class="who">'+nm+'邊（'+(i+1)+'／2）<br><b>還空著</b></span></div>'+emptyCol(sd);
  const ds=both?diffs().length:0;
- return '<div class="paneh"><span class="who">'+nm+'邊（'+(i+1)+'／2）'+modTag(sd)+'<b class="pnm">'+esc(s.name)+'</b><span class="src">'+esc(s.src)+'</span>'+meldLine(sd)+'</span></div>'+sidePanel(sd)+
+ return '<div class="paneh"><span class="who">'+nm+'邊（'+(i+1)+'／2）'+modTag(sd)+'<b class="pnm">'+esc(s.name)+'</b><span class="src">'+esc(s.src)+'</span>'+meldLine(sd)+saveRow(sd)+'</span></div>'+sidePanel(sd)+
   (both?rowsSummary(ds,c.slots.length).replace('左邊換成右邊那件的影響','換成'+SIDE_NAME[o]+'邊那件的影響'):'')+
   '<div class="list">'+(both?order():c.slots).map(k=>{const kind=both?diffKind(k):'',d=!!kind;if(both&&only&&!d&&sel!==k)return '';const n=stepNo(k);
    const oth=both&&d?S[o].pieces[k]:null,og=oth?.gear;
@@ -989,11 +992,13 @@ function pane(sd,i){
 // the pinned summary). Swiping to the other side redraws this row for that side.
 function mtools(){const sd=side===0?'L':'R',t=S[sd]?headTools(sd):'',msg=appliedLine('L')+appliedLine('R')+clearedLine('L')+clearedLine('R');  // either side: they name it, and 復原 must not vanish
  return t||msg?'<div class="mtools" role="group" aria-label="'+SIDE_NAME[sd]+'邊這套的動作"><span class="mlab">'+SIDE_NAME[sd]+'邊</span>'+t+msg+'</div>':''}
+// Phones: 未儲存 on the pinned 左／右 switch too, so it shows however far the page is scrolled.
+function unsaved(sd){const s=S[sd];return s?.kind==='saved'&&s.edited?'<span class="unsv">● 未儲存</span>':''}
 function drawMobile(){
  const c=ctx(),both=S.L&&S.R,ds=diffs(),nm=sd=>S[sd]?esc(S[sd].name):'還空著・選來源或設目標';
  $('msum').innerHTML=summary(true);
- $('mtop').innerHTML=summary('line')+'<div class="sw" role="group" aria-label="切換看哪一邊"><button type="button" data-side="0" aria-label="看左邊：'+nm('L')+(side===0?'（目前在看）':'')+'" aria-pressed="'+(side===0)+'"><b>左</b><span>'+nm('L')+'</span></button>'+
-  (both?'<button type="button" class="swapm" data-act="swap" aria-label="左右兩套互換">⇄</button>':'')+'<button type="button" data-side="1" aria-label="看右邊：'+nm('R')+(side===1?'（目前在看）':'')+'" aria-pressed="'+(side===1)+'"><b>右'+(cmp()?'<span class="basetag">目標</span>':'')+'</b><span>'+nm('R')+'</span></button></div>'+
+ $('mtop').innerHTML=summary('line')+'<div class="sw" role="group" aria-label="切換看哪一邊"><button type="button" data-side="0" aria-label="看左邊：'+nm('L')+(side===0?'（目前在看）':'')+(unsaved('L')?'，未儲存':'')+'" aria-pressed="'+(side===0)+'"><b>左'+unsaved('L')+'</b><span>'+nm('L')+'</span></button>'+
+  (both?'<button type="button" class="swapm" data-act="swap" aria-label="左右兩套互換">⇄</button>':'')+'<button type="button" data-side="1" aria-label="看右邊：'+nm('R')+(side===1?'（目前在看）':'')+(unsaved('R')?'，未儲存':'')+'" aria-pressed="'+(side===1)+'"><b>右'+(cmp()?'<span class="basetag">目標</span>':'')+unsaved('R')+'</b><span>'+nm('R')+'</span></button></div>'+
   '<div class="swmeta"><span class="pips" aria-hidden="true"><i class="'+(side===0?'on':'')+'"></i><i class="'+(side===1?'on':'')+'"></i></span><span>'+(both?ds.length+'／'+c.slots.length+' 件不同・左右滑動切換':'左右滑動也能切換')+'</span>'+
   (undoable()?'<button type="button" class="undobig" data-act="undo" aria-label="復原：'+esc(hist.at(-1).msg)+'">↶ 復原</button>':'')+'</div>'+mtools()+(statusLine()?'<div class="mstatus">'+statusLine()+'</div>':'');
  idSfx='M';
@@ -1060,10 +1065,12 @@ function draw(){
  else if(refocus){const rf=refocus==='#pickQ'||refocus==='#pasteBox'?'#'+liveId(refocus.slice(1)):refocus;
   const el=onScreen(rf)||(refocus==='#pickQ'?onScreen('.picker [data-pview][aria-pressed=true]'):null)||(refocus.startsWith('[data-copy')?doc.querySelector(isMobile()?'.undobig':'#bar [data-act=undo]'):null);focusVisible(el);}
  refocus=null;UI.refresh();
+ // The name box opens with the name filled in and selected: typing replaces it, Enter keeps it.
+ const nb=doc.activeElement;if(nb?.matches?.('[data-name-input]')&&!nb.dataset.sel){nb.dataset.sel='1';nb.select()}
 }
 
 // ---- actions
-function startSide(sd,s,msg){remember(msg);S[sd]=s;if(cleared?.sd===sd)cleared=null;goal={t:'',msg:'',busy:false,closest:null};presetMenu=null;savedMenu=null;paste=null;picker=null;changed(msg);}
+function startSide(sd,s,msg){remember(msg);S[sd]=s;if(cleared?.sd===sd)cleared=null;if(naming?.sd===sd)naming=null;if(conflict?.sd===sd)conflict=null;goal={t:'',msg:'',busy:false,closest:null};presetMenu=null;savedMenu=null;paste=null;picker=null;changed(msg);}
 function copyOne(k,to){
  const from=other(to),r=M.copyPiece(ctx(),S[from].pieces,S[to].pieces,k);
  if(r.error){status=r.error;draw();return}
@@ -1106,39 +1113,115 @@ function doPaste(sd,switchTo,btn){
  if(r.other){paste={sd,raw,build:r.build,other:r.other,msg:'這段配裝碼是 '+core.duties[r.other.d][0]+'・'+core.profiles[r.other.j].name+' 的，現在比的是 '+core.duties[duty][0]+'・'+core.profiles[job].name+'。'};draw();return}
  startSide(sd,{name:r.build.n,kind:'code',src:'配裝碼',edited:0,pieces:r.pieces},'已用配裝碼帶入'+SIDE_NAME[sd]+'邊');
 }
-function useMine(sd){
- const c=ctx(),p=readMine(),n=Object.keys(p).length;
- mineSig=M.pieceSig(c,p);mineFail=false;
- startSide(sd,{name:'目前身上裝備',kind:'mine',src:'跟配裝健檢同一份・改了會存回・'+LOCAL_ONLY,edited:0,pieces:p},
-  n?'已把「目前身上裝備」放到'+SIDE_NAME[sd]+'邊':'「目前身上裝備」還是空的：在'+SIDE_NAME[sd]+'邊挑裝備，會存回配裝健檢');
- if(!n){picker={sd,k:c.slots[0],q:''};sel=picker.k;refocus='#pickQ';draw()}
+// A set from 我的配裝 on one side: its unsaved edit, if it has one, comes with it (still marked 未儲存).
+function useSaved(sd,id,msg){
+ const e=B?.entry(id);
+ if(!e){status='找不到這套，可能剛在另一個分頁刪掉了。';draw();return false}
+ const c=ctx(),d=e.build.p?.length?c.hydrateBuild(e.build):{pieces:{}};
+ if(!d){status='這套裡有這一頁不認得的裝備或魔晶石，沒有帶入。';draw();return false}
+ const s=linkSaved({name:e.build.n,kind:'saved',src:'',savedId:e.id,edited:0,pieces:M.clonePieces(d.pieces)});
+ startSide(sd,s,msg||'已把「'+e.build.n+'」放到'+SIDE_NAME[sd]+'邊'+(B.draft(e.id)?'（含還沒存的改動）':''));
+ B.setLast(duty,job,e.id);return true;
 }
-function useSaved(sd,id){
- const e=M.savedList(ls.get(M.SAVED_KEY)).find(x=>x.id===id);
- if(!e){status='找不到這套，可能剛在另一個分頁刪掉了。';savedMenu=null;draw();return}
- const d=ctx().hydrateBuild(e.build);
- if(!d){status='這套裡有這一頁不認得的裝備或魔晶石，沒有帶入。';draw();return}
- savedMenu=null;
- startSide(sd,{name:e.build.n,kind:'saved',src:'已存的配裝・'+LOCAL_ONLY,savedId:e.id,edited:0,pieces:d.pieces},'已把「'+e.build.n+'」放到'+SIDE_NAME[sd]+'邊');
+// Put a set from the drawer. Opened from a side: that side. From the tab: the empty side, or ask in its row which one to
+// replace when both have a set. Another duty or job: switch to it first (the gear list is per job). Replacing a side
+// loses nothing: its unsaved edit stays in 未儲存的改動, and 復原 brings the side back.
+function putEntry(id,sd){
+ const e=B?.entry(id);if(!e)return {error:'找不到這套。'};
+ if(e.build.d!==duty||e.build.j!==job){switchContext(e.build.d,e.build.j);status='已切到 '+core.duties[duty][0]+'・'+core.profiles[job].name}
+ if(!sd){if(!S.L)sd='L';else if(!S.R)sd='R';else return {ask:true}}
+ const was=S[sd]?.kind==='saved'&&S[sd].edited&&S[sd].savedId!==id?S[sd].name:'';
+ if(!useSaved(sd,id))return {error:status};
+ if(was){status='已把「'+e.build.n+'」放到'+SIDE_NAME[sd]+'邊。「'+was+'」的改動留在「未儲存的改動」';draw()}
+ side=sd==='L'?0:1;return {sd};
 }
-// 另存成一套配裝: a new entry in 已存的配裝 (never replaces one). The side then shows that entry, unchanged.
+const todayName=()=>{const d=new Date();return core.duties[duty][0]+'・'+core.profiles[job].name+'・'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const GENERIC=new Set(['手動選裝','截圖辨識','目前身上裝備']);
+// Where a set came from, kept on it for good.
+function srcOf(s){
+ if(s.kind==='gen')return {k:'rn'};
+ if(s.kind==='photo')return {k:'shot'};
+ if(s.name==='固定團的畢業目標')return {k:'team'};
+ if(s.kind==='code')return {k:'share'};
+ return null;
+}
+let naming=null;    // {sd, mode:'new'|'asNew', value}: the name box, in place on that side, filled in already
+let conflict=null;  // {sd}: 存回 found the set changed in another tab since this edit began
+// 存成一套 / 另存一套: the name box opens right there with a name filled in; Enter saves.
 function saveAs(sd){
- const s=S[sd];if(!s)return;
- const list=M.savedList(ls.get(M.SAVED_KEY)),r=M.addSaved(ctx(),list,s.pieces,s.name,newId());
- if(r.error){status=r.error;draw();return}
- if(!ls.set(M.SAVED_KEY,JSON.stringify(r.list))){status='這個瀏覽器目前無法儲存配裝。';draw();return}
- Object.assign(s,{name:r.entry.build.n,kind:'saved',src:'已存的配裝・'+LOCAL_ONLY,savedId:r.entry.id,edited:0,base:null});
- status='已另存成一套配裝：'+r.entry.build.n+'（在「已存的配裝」，配裝健檢也看得到）';refocus='[data-setmenu="'+sd+'"]';persist();draw();
+ const s=S[sd];if(!s||!B)return;
+ if(!ctx().slots.some(k=>s.pieces[k]?.gear)){status='這邊還沒有裝備，先放一件再存。';draw();return}
+ const mode=s.kind==='saved'?'asNew':'new',base=s.kind==='saved'?s.name:GENERIC.has(s.name)?todayName():s.name;
+ naming={sd,mode,value:B.freeName(duty,job,base)};conflict=null;refocus='[data-name-input="'+sd+'"]';draw();
 }
-// 更新「名稱」: the set came from 已存的配裝 and was changed here; write it over that entry (same id and name).
-function updateSaved(sd){
- const s=S[sd];if(!s?.savedId)return;
- const list=M.savedList(ls.get(M.SAVED_KEY)),i=list.findIndex(x=>x.id===s.savedId);
- if(i<0){status='找不到原本那套，可能剛在另一個分頁刪掉了；可以改用「另存成一套配裝」。';draw();return}
- const build=M.toBuild(ctx(),s.pieces,list[i].build.n);if(!ctx().hydrateBuild(build)){status='這套有目前無法儲存的裝備或魔晶石。';draw();return}
- const next=[...list];next[i]={...list[i],build};
- if(!ls.set(M.SAVED_KEY,JSON.stringify(next))){status='這個瀏覽器目前無法儲存配裝。';draw();return}
- s.edited=0;s.base=null;status='已更新「'+build.n+'」（配裝健檢也看得到）';refocus='[data-setmenu="'+sd+'"]';persist();draw();
+function commitName(sd,value){
+ const s=S[sd];if(!s||!naming||naming.sd!==sd)return;
+ const name=String(value||'').trim()||naming.value,c=ctx(),build=M.toBuild(c,s.pieces,name);
+ if(!c.hydrateBuild(build)){status='這套有目前無法儲存的裝備或魔晶石。';draw();return}
+ const r=B.add(build,{name,src:s.kind==='saved'?(B.entry(s.savedId)?.src||null):srcOf(s),force:true});
+ if(r.error){status=r.error;draw();return}
+ // The edit (if any) went into the new set; the old one stays as it was.
+ if(s.kind==='saved'&&s.savedId)B.dropDraft(s.savedId);
+ naming=null;
+ S[sd]=linkSaved({...s,kind:'saved',savedId:r.entry.id,edited:0,base:null,steps:s.steps});
+ B.setLast(duty,job,r.entry.id);
+ status='已存進「我的配裝」：'+r.entry.build.n;refocus='[data-setmenu="'+sd+'"]';persist();draw();shelf?.refreshTab();
+}
+// 存回這套 / 另存一套 / 捨棄改動, and their answers, on the side's own row.
+function saveAct(a,sd){
+ const s=S[sd];if(!s)return;
+ if(a==='nameGo'){commitName(sd,onScreen('[data-name-input="'+sd+'"]')?.value);return}
+ if(a==='nameNo'){naming=null;refocus='[data-act=saveNew][data-sd="'+sd+'"],[data-act=saveAsk][data-sd="'+sd+'"],[data-setmenu="'+sd+'"]';draw();return}
+ if(a==='saveNew'||a==='saveAsk'){saveAs(sd);return}
+ if(a==='vsPreset'){vsPreset(sd);return}
+ if(s.kind!=='saved'||!s.savedId)return;
+ const e=B.entry(s.savedId);if(!e){status='找不到原本那套，可能剛在另一個分頁刪掉了；可以改按「另存一套」。';draw();return}
+ if(a==='saveBack'||a==='overwrite'){
+  if(a==='saveBack'&&B.stale(s.savedId)){conflict={sd};naming=null;refocus='[data-act=overwrite][data-sd="'+sd+'"]';draw();return}
+  const build=M.toBuild(ctx(),s.pieces,e.build.n);if(!ctx().hydrateBuild(build)){status='這套有目前無法儲存的裝備或魔晶石。';draw();return}
+  const r=B.update(s.savedId,build);if(r.error){status=r.error;draw();return}
+  B.dropDraft(s.savedId);conflict=null;
+  S[sd]=linkSaved({...s,edited:0,base:null});
+  status='已存回「'+e.build.n+'」';refocus='[data-setmenu="'+sd+'"]';persist();draw();return;
+ }
+ if(a==='dropEdits'){
+  remember('已捨棄「'+e.build.n+'」的改動');
+  B.dropDraft(s.savedId);S[sd]={...s,pieces:M.clonePieces(s.base||{}),edited:0,steps:undefined};conflict=null;naming=null;
+  refocus='#bar [data-act=undo],.undobig';changed(hist.at(-1).msg);
+ }
+}
+// The row under a side's name: what can be done with its edits (or with a set not saved yet), and the name box.
+function saveRow(sd){
+ const s=S[sd];if(!s||!B)return '';
+ const btn=(a,t,cls='')=>'<button type="button" class="btn sm'+(cls?' '+cls:'')+'" data-act="'+a+'" data-sd="'+sd+'">'+t+'</button>';
+ if(naming?.sd===sd)return '<span class="saverow naming"><label for="nm'+sd+idSfx+'">名稱</label><input id="nm'+sd+idSfx+'" data-name-input="'+sd+'" value="'+esc(naming.value)+'" maxlength="44" autocomplete="off" enterkeyhint="done">'+
+  btn('nameGo','存','primary')+btn('nameNo','取消')+'<small class="muted">Enter 存、Esc 取消</small></span>';
+ if(conflict?.sd===sd)return '<span class="saverow ask" role="alert">這套在別的分頁改過了。'+btn('overwrite','仍要蓋過')+btn('saveAsk','另存一套')+'</span>';
+ const e=s.kind==='saved'&&s.savedId?B.entry(s.savedId):null;
+ let out='';
+ if(e&&s.edited)out='<span class="saverow">'+btn('saveBack','存回這套','primary')+btn('saveAsk','另存一套')+btn('dropEdits','捨棄改動')+'</span>';
+ else if(!e&&s.kind!=='preset'&&ctx().slots.some(k=>s.pieces[k]?.gear))out='<span class="saverow">'+btn('saveNew','存成一套','primary')+'<small class="muted">存進「我的配裝」，之後在任何 BiS 頁都叫得出來</small></span>';
+ else if(!e&&s.kind==='preset'&&s.edited)out='<span class="saverow">'+btn('saveNew','存成一套')+'<small class="muted">改過的推薦配裝，存起來才會留在「我的配裝」</small></span>';
+ // C: a set saved under an older 繁中服 version.
+ const tv=e?core.buildPatch(e.build):null;
+ if(tv&&tv!==core.TC_PATCH)out+='<span class="saverow tvline">這套是 '+esc(tv)+' 時存的，目前是 '+esc(core.TC_PATCH)+'。'+((core.presetsFor(duty)[job]||[]).length?btn('vsPreset','跟 '+esc(core.TC_PATCH)+' 建議配裝比'):'')+'</span>';
+ return out;
+}
+// 跟 7.x 建議配裝比: this set on the left, the first BiS 推薦配裝 of this duty and job on the right.
+function vsPreset(sd){
+ const s=M.cloneSide(S[sd]),r=presetSide(0);if(!s)return;
+ if(!r){status='這個副本和職業的建議配裝資料不完整。';draw();return}
+ remember('已把「'+s.name+'」和 '+core.TC_PATCH+' 建議配裝並排');
+ S.L=s;S.R=r;
+ presetMenu=null;picker=null;side=0;changed(hist.at(-1).msg);
+}
+// BiS 推薦配裝 number i as a side, or null when its data is not complete.
+function presetSide(i){
+ const p=core.presetsFor(duty)[job]?.[i];if(!p)return null;
+ const c=core.context({duty,job,meal:meal(),reference:{kind:'preset',index:i}}),d=c.referenceGearDraft({allowExample:true});
+ if(!d||!Object.keys(d.pieces).length)return null;
+ const info=presetInfo().find(r=>r.i===i);
+ return {name:p.name,kind:'preset',src:info?presetLine(info):'BiS 推薦配裝・繁中服 '+core.TC_PATCH,edited:0,pieces:M.clonePieces(d.pieces)};
 }
 function usePreset(sd,i){
  const p=core.presetsFor(duty)[job]?.[i];if(!p)return;
@@ -1151,7 +1234,7 @@ function usePreset(sd,i){
 function clearSide(sd){
  if(!S[sd])return;
  cleared={sd,side:M.cloneSide(S[sd]),name:S[sd].name};
- remember('已清空'+SIDE_NAME[sd]+'邊');S[sd]=null;sel=null;picker=null;menu=null;setMenu=null;
+ remember('已清空'+SIDE_NAME[sd]+'邊');S[sd]=null;if(naming?.sd===sd)naming=null;if(conflict?.sd===sd)conflict=null;sel=null;picker=null;menu=null;setMenu=null;
  refocus='[data-act=unclear][data-sd="'+sd+'"]';changed(hist.at(-1).msg);
 }
 function unclear(sd){
@@ -1223,7 +1306,7 @@ doc.addEventListener('change',e=>{
  if(a==='meal'){mealPick=t.value;C=null;persist();refocus='[data-act=meal]';draw()}
  if(t.matches?.('.goalt'))goal.t=t.value;
 });
-doc.addEventListener('input',e=>{if(e.target.matches?.('.pickq')&&picker){picker.q=e.target.value;draw();return}if(e.target.matches('[data-relic-s]'))relicTyped(e.target)});
+doc.addEventListener('input',e=>{if(e.target.matches?.('[data-name-input]')&&naming){naming.value=e.target.value;return}if(e.target.matches?.('.pickq')&&picker){picker.q=e.target.value;draw();return}if(e.target.matches('[data-relic-s]'))relicTyped(e.target)});
 doc.addEventListener('click',e=>{
  const t=e.target;if(!t.closest('#bisCompare'))return;
  const mb=t.closest('[data-menu]');if(mb){menu=menu===mb.dataset.menu?null:mb.dataset.menu;setMenu=null;draw();if(menu)onScreen('.menu button')?.focus();return}
@@ -1234,7 +1317,7 @@ doc.addEventListener('click',e=>{
  if(sall&&supply){supply.off=new Set(sall.dataset.supplyall==='1'?[]:supplyRows(supply.sd).map(r=>r.k+'|'+r.i));refocus='[data-supplyall="'+sall.dataset.supplyall+'"]';draw();return}
  const sa=t.closest('[data-setact]');
  if(sa){const sd=sa.dataset.sd,a=sa.dataset.setact;setMenu=null;
-  if(a==='saveAs')saveAs(sd);if(a==='update')updateSaved(sd);if(a==='copyLink')copyLink(sd);if(a==='copyCode')copyCode(sd);if(a==='supply')supplyOpen(sd);return}
+  if(a==='saveAs')saveAs(sd);if(a==='copyLink')copyLink(sd);if(a==='copyCode')copyCode(sd);if(a==='supply')supplyOpen(sd);return}
  const src=t.closest('[data-src]');
  if(src){const sd=src.dataset.sd,a=src.dataset.src;menu=null;
   if(a==='manual'){
@@ -1243,15 +1326,13 @@ doc.addEventListener('click',e=>{
    picker={sd,k:ctx().slots[0],q:''};sel=picker.k;refocus='#pickQ';draw();return}
   if(a==='paste'){paste={sd,msg:''};presetMenu=null;savedMenu=null;refocus='#pasteBox';draw();return}
   if(a==='preset'){presetMenu=sd;savedMenu=null;paste=null;refocus='[data-preset]';draw();return}
-  if(a==='saved'){savedMenu=sd;presetMenu=null;paste=null;refocus='[data-saved],[data-sd="'+sd+'"][data-act=closePanel]';draw();return}
-  if(a==='mine'){useMine(sd);return}
+  if(a==='shelf'){presetMenu=null;paste=null;draw();shelf?.open(sd);return}
   if(a==='photo'){presetMenu=null;savedMenu=null;paste=null;draw();photoEvent('bis-compare:photo',{sd});return}
   if(a==='seen'){useSeen(sd);return}
   if(a==='copyOther'){const o=other(sd);startSide(sd,{...M.cloneSide(S[o]),name:S[o].name+'（複製）',kind:'manual',src:'複製'+SIDE_NAME[o]+'邊',edited:0,steps:undefined,base:null},'已把'+SIDE_NAME[o]+'邊複製到'+SIDE_NAME[sd]+'邊');return}
  }
  const pr=t.closest('[data-preset]');if(pr){usePreset(pr.dataset.sd,+pr.dataset.preset);return}
  const pg=t.closest('[data-prog]');if(pg){useProg(pg.dataset.sd,+pg.dataset.prog);return}
- const sv=t.closest('[data-saved]');if(sv){useSaved(sv.dataset.sd,sv.dataset.saved);return}
  const al=t.closest('[data-alt]');if(al){useAlt(al.dataset.sd,al.dataset.k,+al.dataset.alt);return}
  const ra=t.closest('[data-relic-apply]');if(ra){applyRelic(ra.dataset.sd,ra.dataset.k);return}
  const rc=t.closest('[data-rec]');if(rc){useRec(rc.dataset.sd,rc.dataset.k,+rc.dataset.rec);return}
@@ -1278,6 +1359,7 @@ doc.addEventListener('click',e=>{
   if(a==='pasteSwitch')doPaste(b.dataset.sd,true,b);
   if(a==='closePanel'){paste=null;presetMenu=null;savedMenu=null;supply=null;draw()}
   if(a==='fillMelds'){fillMelds(b.dataset.sd);return}
+  if(['saveBack','saveNew','saveAsk','dropEdits','overwrite','nameGo','nameNo','vsPreset'].includes(a)){saveAct(a,b.dataset.sd);return}
   if(a==='close'){sel=null;picker=null;draw()}
   if(a==='sclose'){OPEN=null;draw()}
   if(a==='sprev'||a==='snext'){const ks=M.statKeys(ctx());OPEN=ks[(ks.indexOf(OPEN)+(a==='snext'?1:-1)+ks.length)%ks.length];refocus='[data-act='+a+']';draw()}
@@ -1294,6 +1376,10 @@ doc.addEventListener('click',e=>{
  // State only, drawn after this click is handled: drawing now would replace the button just tapped (e.g. 貼配裝碼)
  // before its own handler runs.
  if(OPEN)OPEN=null;else{sel=null;picker=null}setTimeout(draw,0);
+},true);
+doc.addEventListener('keydown',e=>{
+ const nb=e.target.closest?.('[data-name-input]');
+ if(nb&&(e.key==='Enter'||e.key==='Escape')){e.preventDefault();e.stopPropagation();saveAct(e.key==='Enter'?'nameGo':'nameNo',nb.dataset.nameInput);return}
 },true);
 doc.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return;
@@ -1356,15 +1442,19 @@ function drawUpPlan(){
 // and offers 同步 N 件到本團, which is what shares it with the team. bis-check.html's old flow (sessionStorage) still works.
 const TEAM=/^[a-zA-Z0-9_-]{1,64}$/.test(askQ.get('teamGear')||'')?askQ.get('teamGear'):'',TEAM_JOB=JOBS.includes(askJ)?askJ:'';
 const teamKey=()=>'rn.bis.team-return:'+TEAM;
-let teamMsg='',teamMsgSig='';  // the message after 存回, for the 目前身上裝備 it was about (gone once that changes)
+// The side with the member's own set: the one the team's target is not on (left when neither is).
+const teamSide=()=>S.L?.name==='固定團的畢業目標'?'R':'L';
+let teamMsg='',teamMsgSig='';  // the message after 存回, for the set it was about (gone once that changes)
 function teamStart(){
  if(!TEAM||!TEAM_JOB)return;
  if(duty!=='cruiser'||job!==TEAM_JOB){duty='cruiser';job=TEAM_JOB;({pick:mealPick,on:foodOn}=readMeal(duty,job));C=null;restore();}
- if(!mineSide())useMine(S.R?.kind==='mine'?'R':'L');
+ const ts=teamSide();
+ // The member's own set: the one looked at last from 我的配裝; nothing saved yet: an empty side to fill in, one slot at a time.
+ if(!S[ts]){const id=B?.last('cruiser',job)||B?.forJob('cruiser',job)[0]?.id;if(!id||!useSaved(ts,id)){S[ts]={name:'我現在穿的',kind:'manual',src:'手動選裝・改好可以「存成一套」',edited:0,pieces:{}};persist()}}
  let rows=null;try{rows=JSON.parse(askQ.get('teamGoal')||'null')}catch{}
  if(!Array.isArray(rows)||!rows.length)return;
  const c=ctx(),d=c.hydrateBuild({v:1,d:'cruiser',j:job,n:'固定團的畢業目標',g:'author',r:'',c:'',p:rows});if(!d)return;
- const sd=other(mineSide()||'L');
+ const sd=other(ts);
  if(S[sd]&&M.pieceSig(c,S[sd].pieces)===M.pieceSig(c,d.pieces))return;
  startSide(sd,{name:'固定團的畢業目標',kind:'code',src:'固定團選的畢業目標',edited:0,pieces:d.pieces},'已把固定團的畢業目標放到'+SIDE_NAME[sd]+'邊');
 }
@@ -1372,16 +1462,16 @@ function drawTeam(){
  const el=$('teamBar');if(!el)return;
  if(!TEAM||!TEAM_JOB){el.hidden=true;el.innerHTML='';return}
  el.hidden=false;
- const here=duty==='cruiser'&&job===TEAM_JOB,mine=here?readMine():{},n=Object.keys(mine).length;
+ const here=duty==='cruiser'&&job===TEAM_JOB,ts=teamSide(),mine=here?S[ts]?.pieces||{}:{},n=Object.keys(mine).length;
  if(teamMsg&&(!here||M.pieceSig(ctx(),mine)!==teamMsgSig))teamMsg='';
- el.innerHTML='<p><b>從固定團打開</b>　'+(here?'改好「目前身上裝備」後按「存回固定團」，再回固定團的分頁按「同步到本團」，隊友才看得到。':
+ el.innerHTML='<p><b>從固定團打開</b>　'+(here?'把你現在穿的那套放在'+SIDE_NAME[ts]+'邊（從「我的配裝」選，或一格一格選），改好後按「存回固定團」，再回固定團的分頁按「同步到本團」，隊友才看得到。':
    '固定團用的是 '+esc(core.duties.cruiser[0])+'・'+esc(core.profiles[TEAM_JOB].name)+'，切回去才能存回。')+'</p>'+
   (here?'<button type="button" class="btn" data-act="teamSave">存回固定團'+(n?'（'+n+' 件）':'')+'</button>':'')+
   (teamMsg?'<p class="teammsg" role="status">'+esc(teamMsg)+'</p>':'');
 }
 function teamSave(){
- const p=readMine(),b=M.toBuild(ctx(),p,'團隊實穿');
- if(!b.p.length||b.p.some(r=>r[1]<=0))teamMsg='「目前身上裝備」還沒有選好真實裝備，先選好再存回。';
+ const ts=teamSide(),p=S[ts]?.pieces||{},b=M.toBuild(ctx(),p,'團隊實穿');
+ if(!b.p.length||b.p.some(r=>r[1]<=0))teamMsg=SIDE_NAME[ts]+'邊還沒有選好真實裝備，先選好再存回。';
  else{
   try{localStorage.setItem(teamKey(),JSON.stringify(b));teamMsg='已存回 '+b.p.length+' 件，可以關掉這個分頁。回到固定團的分頁，按「同步 '+b.p.length+' 件到本團」才會給隊友看。'}
   catch{teamMsg='這個瀏覽器不讓暫存，沒有存回。'}
@@ -1390,31 +1480,25 @@ function teamSave(){
 }
 $('teamBar')?.addEventListener('click',e=>{if(e.target.closest('[data-act=teamSave]'))teamSave()});
 // A set sent from bis-set.html (#put=L|R&rn-bis=<code>) goes on that side; the other side keeps what the user had, and 復原 brings back the old one.
+// &vs=preset (跟 7.x 建議配裝比, for a set saved under an older 繁中服 version): the current BiS 推薦配裝 goes on the other side.
 function receive(){
- const m=/^#put=([LR])&rn-bis=([A-Za-z0-9_-]+)$/.exec(root.location?.hash||'');if(!m)return;
+ const m=/^#put=([LR])&rn-bis=([A-Za-z0-9_-]+)(&vs=preset)?$/.exec(root.location?.hash||'');if(!m)return;
  root.history?.replaceState?.(null,'',root.location.pathname+root.location.search);
  const b=core.readBuildCode(m[2]);
  if(!b||b.v!==1||!core.supportedDuty(b.d)||!core.supportedJob(b.j)){status='帶過來的配裝碼讀不出來，配裝比較沒有變動。';return}
  if(b.d!==duty||b.j!==job){duty=b.d;job=b.j;({pick:mealPick,on:foodOn}=readMeal(duty,job));C=null;restore();}
  const d=ctx().hydrateBuild(b);if(!d){status='帶過來的配裝裡有這一頁不認得的裝備或魔晶石，配裝比較沒有變動。';return}
  const sd=m[1];remember('已把「'+b.n+'」帶入'+SIDE_NAME[sd]+'邊');
- S[sd]={name:b.n,kind:'code',src:'從分享的配裝帶入',edited:0,pieces:d.pieces};side=sd==='L'?0:1;persist();
+ S[sd]={name:b.n,kind:'code',src:'從分享的配裝帶入',edited:0,pieces:d.pieces};side=sd==='L'?0:1;
+ if(m[3]){const r=presetSide(0);if(r){S[other(sd)]=r;status='左邊是這套（'+core.buildPatch(b)+' 時存的），右邊是 '+core.TC_PATCH+' 的 BiS 推薦配裝'}}
+ persist();
  const seen=store.get('seen');if(seen?.build&&core.buildCode(seen.build)===core.buildCode(b))store.set('seen',{...seen,used:true});
 }
-// Another tab (bis-check.html or this page) stored a new 我的裝備 for this duty + job: follow it here, with 復原.
-// 復原 stores the older set back, so the other tab follows in turn. A new or deleted 我的配裝 only redraws the list.
+// Another tab changed 我的配裝 or its unsaved edits: the drawer and the sides follow (a side keeps what is on it when its
+// set is deleted there).
 function otherTab(e){
- if(e.key===M.SAVED_KEY||e.key===null){if(savedMenu||!S.L||!S.R||menu)draw();if(e.key===M.SAVED_KEY)return}
- if(e.key!==null&&e.key!==M.mineKey(duty,job))return;
- const sd=mineSide();if(!sd){if(e.key!==null)draw();return}
- const c=ctx(),p=e.key===null?{}:M.readMine(c,e.newValue)||{},sig=M.pieceSig(c,p);
- if(sig===mineSig)return;
- const ch=M.describeChange(c,S[sd].pieces,p);
- const msg=SIDE_NAME[sd]+'邊「目前身上裝備」已在另一個分頁'+(Object.keys(p).length?'更新（'+ch.text+'）':'清空')+'，這裡已跟著更新';
- remember(msg);mineSig=sig;mineFail=false;S[sd]={...S[sd],pieces:p,steps:undefined};
- if(picker?.sd===sd)picker=null;
- status=msg;persist();draw();
- const live=$('cmpLive');if(live)live.textContent=msg+'，可以復原。';
+ if(!B||e.key!==null&&e.key!==B.KEY.saved&&e.key!==B.KEY.drafts)return;
+ relink();draw();shelf?.redraw();
 }
 root.addEventListener?.('storage',otherTab);
 // ---- 截圖辨識 lives in its own file (bis-compare-photo.js). It draws inside #photoMount, which this page never redraws,
@@ -1452,7 +1536,158 @@ root.BisCompareHost={version:1,mount:$('photoMount'),core,model:M,
  },
  redraw:()=>draw()
 };
+// ---- 我的配裝 drawer (rn-shelf.js): every set kept in this browser, its unsaved edits first.
+// Opened from a side (換來源 ▸ 我的配裝): a set goes on that side. From the tab: on the empty side, or it asks in the row.
+const SH={all:false,q:'',more:null,ren:null,ask:null,imp:false,impMsg:'',dup:null,flash:null};
+const shortDate=t=>{const d=new Date(t||0);return d.getMonth()+1+'/'+d.getDate()};
+const jobName=j=>core.profiles[j]?.name||j,dutyName=d=>core.duties[d]?.[0]||d;
+function shelfRows(){
+ const L=B.list().filter(e=>core.supportedDuty(e.build.d)&&core.supportedJob(e.build.j));
+ const mine=SH.all?L:L.filter(e=>e.build.j===job),q=SH.q.trim().toLowerCase();
+ return q?mine.filter(e=>(e.build.n+' '+dutyName(e.build.d)+' '+jobName(e.build.j)).toLowerCase().includes(q)):mine;
+}
+function shelfDrafts(){
+ return Object.entries(B.drafts()).flatMap(([k,d])=>{const e=d.base&&B.entry(d.base);if(!e||!SH.all&&e.build.j!==job)return [];return [{k,d,e}]});
+}
+const onSide=id=>['L','R'].filter(sd=>S[sd]?.kind==='saved'&&S[sd].savedId===id);
+function shelfRow(e){
+ const id=esc(e.id),b=e.build,sides=onSide(e.id),tv=core.buildPatch(b),dr=B.draft(e.id),lab=B.srcLabel(e);
+ const meta=[lab,b.p.length+' 件',SH.all||b.d!==duty?dutyName(b.d)+(SH.all?'・'+jobName(b.j):''):'',b.c?'目標 GCD '+esc(b.c):'',
+  e.at?shortDate(e.at)+' 存':'',tv!==core.TC_PATCH?tv+' 時存的':'',dr?'● 有未儲存的改動':''].filter(Boolean).join('・');
+ const main=SH.ren===e.id?'<span class="bs-ren"><label class="sr" for="bsRen">新名稱</label><input id="bsRen" data-bren="'+id+'" value="'+esc(b.n)+'" maxlength="44" autocomplete="off" enterkeyhint="done"><small>Enter 存、Esc 取消</small></span>':
+  '<button type="button" class="bs-main" data-bput="'+id+'"><b>'+esc(b.n)+(sides.length?'<span class="bs-on">'+sides.map(sd=>SIDE_NAME[sd]+'邊').join('、')+'正在看</span>':'')+'</b><small>'+esc(meta)+'</small></button>';
+ const more='<button type="button" class="bs-more" data-bmore="'+id+'" aria-haspopup="menu" aria-expanded="'+(SH.more===e.id)+'" aria-label="'+esc(b.n)+' 的更多動作"><span aria-hidden="true">⋯</span></button>';
+ let under='';
+ if(SH.more===e.id)under='<div class="bs-menu" role="menu" aria-label="'+esc(b.n)+'">'+[['ren','改名'],['dup','另存一份'],['link','複製分享連結'],['code','複製配裝碼'],['del','刪除']]
+  .map(([a,t])=>'<button type="button" role="menuitem" data-bact="'+a+'" data-bid="'+id+'">'+t+'</button>').join('')+'</div>';
+ if(SH.ask===e.id)under='<div class="bs-ask" role="group" aria-label="要取代哪一邊"><p>兩邊都有配裝了，要取代哪一邊？</p>'+
+  '<button type="button" class="btn primary" data-bside="R" data-bid="'+id+'">取代右邊：'+esc(S.R?.name)+'</button><button type="button" class="btn" data-bside="L" data-bid="'+id+'">取代左邊：'+esc(S.L?.name)+'</button></div>';
+ return '<li class="bs-row'+(SH.flash===e.id?' is-new':'')+'"><div class="bs-line">'+main+(SH.ren===e.id?'':more)+'</div>'+under+'</li>';
+}
+function drawShelf(body,sh){
+ const o=sh.origin(),drafts=shelfDrafts(),rows=shelfRows(),all=B.list(),h=[];
+ sh.setTitle(o?'我的配裝：放到'+SIDE_NAME[o]+'邊':'我的配裝');
+ h.push('<p class="bs-where">存在這台瀏覽器。未儲存的改動只在這台。</p>');
+ const moved=B.migrated()?.n||0;
+ if(moved&&!store.get('shelfIntro'))h.push('<div class="bs-note" role="note"><p>以前的「我的裝備」已經各存成一套（'+moved+' 套），名稱像「我的裝備（'+esc(dutyName(duty))+'・'+esc(jobName(job))+'）」，標「舊版搬來」。內容沒有刪任何東西，可以改名或刪掉不要的。</p><button type="button" class="btn sm" data-bintro>知道了</button></div>');
+ if(all.length>B.MAX)h.push('<p class="bs-warn">超過 '+B.MAX+' 套：要再存新的，先刪掉幾套。</p>');
+ for(const x of B.legacyChanges())h.push('<div class="bs-note" role="note"><p>舊版配裝健檢有新的改動，要更新「'+esc(x.name)+'」嗎？</p><button type="button" class="btn sm primary" data-blegacy="1" data-bkey="'+esc(x.key)+'">更新</button><button type="button" class="btn sm" data-blegacy="0" data-bkey="'+esc(x.key)+'">略過</button></div>');
+ h.push('<div class="bs-filter" role="group" aria-label="顯示哪些"><button type="button" data-ball="0" aria-pressed="'+!SH.all+'">'+esc(jobName(job))+'</button><button type="button" data-ball="1" aria-pressed="'+SH.all+'">全部職業（'+all.length+'）</button></div>');
+ if(SH.imp)h.push('<div class="bs-imp"><label for="bsImp">貼上配裝碼或分享連結</label><textarea id="bsImp" rows="3" placeholder="RN-BiS: 開頭的碼，或 bis-set.html 的連結"></textarea>'+
+  (SH.impMsg?'<p class="bs-msg" role="status">'+esc(SH.impMsg)+'</p>':'')+
+  (SH.dup?'<p class="bs-msg" role="status">這套已經在「我的配裝」裡了：「'+esc(SH.dup.name)+'」（內容完全一樣）</p><button type="button" class="btn sm primary" data-bput="'+esc(SH.dup.id)+'">選這套</button><button type="button" class="btn sm" data-bimpforce>仍要另存一份</button>':'')+
+  '<div class="bs-impbtn"><button type="button" class="btn primary" data-bimpgo>存進我的配裝</button><button type="button" class="btn" data-bimp>取消</button></div></div>');
+ if(drafts.length){
+  h.push('<h3 class="bs-sec draft">未儲存的改動（'+drafts.length+'）</h3><ul class="bs-list">');
+  for(const {k,d,e} of drafts){const n=d.changed?.length||0;
+   h.push('<li class="bs-row draft"><div class="bs-line"><button type="button" class="bs-main" data-bput="'+esc(e.id)+'"><b>'+esc(e.build.n)+'<span class="bs-un">● 未儲存</span></b><small>改了 '+n+' 件'+(n?'（'+esc(d.changed.slice(0,3).join('、'))+(n>3?' 等':'')+'）':'')+'・'+shortDate(d.at)+(SH.all?'・'+esc(jobName(e.build.j)):'')+'</small></button></div>'+
+    '<div class="bs-acts"><button type="button" class="btn sm primary" data-bdraft="back" data-bkey="'+esc(k)+'">存回這套</button><button type="button" class="btn sm" data-bdraft="new" data-bkey="'+esc(k)+'">另存一套</button><button type="button" class="btn sm" data-bdraft="drop" data-bkey="'+esc(k)+'">捨棄改動</button></div></li>');}
+  h.push('</ul>');
+ }
+ const total=SH.all?all.length:savedCount();
+ if(total>8)h.push('<input type="search" class="bs-q" id="bsQ" aria-label="搜尋配裝名稱或副本" placeholder="搜尋名稱或副本" value="'+esc(SH.q)+'">');
+ if(!rows.length){
+  h.push(SH.q?'<p class="bs-empty">找不到「'+esc(SH.q)+'」</p>':'<p class="bs-empty">'+(SH.all?'還沒有存過配裝。':esc(jobName(job))+' 還沒有存過配裝。')+'在比較頁放好一套後按「存成一套」，或用下面的「＋ 匯入配裝」。</p>');
+ }else{
+  // grouped by duty (this duty first); with 全部職業, by job then duty
+  const key=e=>(SH.all?e.build.j+'|':'')+e.build.d,groups=new Map();
+  for(const e of rows){const k=key(e);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(e)}
+  const rank=k=>{const [j,d]=SH.all?k.split('|'):[job,k];return (j===job?0:1e4+jobRank(j)*100)+(d===duty?0:1+DUTY_KEYS.indexOf(d))};
+  for(const k of [...groups.keys()].sort((a,b)=>rank(a)-rank(b))){
+   const [j,d]=SH.all?k.split('|'):[job,k];
+   h.push('<h3 class="bs-sec">'+esc(dutyName(d))+(SH.all?'・'+esc(jobName(j)):'')+'</h3><ul class="bs-list">'+groups.get(k).map(shelfRow).join('')+'</ul>');
+  }
+ }
+ body.innerHTML=h.join('');
+}
+function shelfFoot(el){
+ el.innerHTML='<button type="button" class="btn" data-bimp aria-expanded="'+SH.imp+'">＋ 匯入配裝</button>';
+}
+function shelfImport(force){
+ const raw=shelf.el.querySelector('#bsImp')?.value||SH.raw||'';SH.raw=raw;SH.dup=null;
+ const b=core.readBuildCode(raw);
+ if(!b){SH.impMsg=/RN-Note|rn-note/i.test(raw)?'這是筆記碼，不是配裝碼。':'讀不出這段配裝碼，請確認整段都有貼上。';return shelfDraw('#bsImp')}
+ if(b.v!==1||!core.supportedDuty(b.d)||!core.supportedJob(b.j)){SH.impMsg='這段配裝碼的格式比這一頁新，請重新整理後再試。';return shelfDraw('#bsImp')}
+ if(!core.context({duty:b.d,job:b.j}).hydrateBuild(b)){SH.impMsg='這套裡有這一頁不認得的裝備或魔晶石。';return shelfDraw('#bsImp')}
+ const r=B.add(b,{src:{k:'share'},force:!!force});
+ if(r.dup){SH.dup={id:r.dup.id,name:r.dup.build.n};SH.impMsg='';return shelfDraw('[data-bput="'+r.dup.id+'"]')}
+ if(r.error){SH.impMsg=r.error;return shelfDraw('#bsImp')}
+ SH.imp=false;SH.impMsg='';SH.raw='';SH.flash=r.entry.id;if(r.entry.build.j!==job)SH.all=true;
+ shelfDraw('[data-bput="'+r.entry.id+'"]');shelf.toast('已存進「我的配裝」：'+r.entry.build.n+'，點它就能放到比較頁');
+}
+function shelfDraw(focus){shelf.redraw();if(focus)(shelf.el.querySelector(focus)||shelf.el.querySelector('.rn-shelf-close'))?.focus({preventScroll:false})}
+function shelfPut(id,sd){
+ SH.ask=null;SH.more=null;const r=putEntry(id,sd||shelf.origin());
+ if(r.ask){SH.ask=id;return shelfDraw('[data-bside="R"]')}
+ if(r.error){SH.impMsg='';return shelfDraw()}
+ shelf.close();
+}
+// One click handler for the drawer (it is outside #bisCompare).
+function shelfClick(e){
+ const t=e.target;
+ const g=(sel)=>t.closest(sel);
+ if(SH.more&&!g('.bs-menu,[data-bmore]')){SH.more=null;shelfDraw()}
+ let x;
+ if(x=g('[data-bintro]')){store.set('shelfIntro',1);return shelfDraw('[data-ball="0"]')}
+ if(x=g('[data-ball]')){SH.all=x.dataset.ball==='1';SH.ask=null;return shelfDraw('[data-ball="'+x.dataset.ball+'"]')}
+ if(x=g('[data-bimpgo]'))return shelfImport(false);
+ if(x=g('[data-bimpforce]'))return shelfImport(true);
+ if(x=g('[data-bimp]')){SH.imp=!SH.imp;SH.impMsg='';SH.dup=null;return shelfDraw(SH.imp?'#bsImp':'[data-bimp]')}
+ if(x=g('[data-blegacy]')){const r=B.resolveLegacy(x.dataset.bkey,x.dataset.blegacy==='1');relink();draw();shelfDraw('[data-ball="0"]');if(r?.error)shelf.toast(r.error);else if(x.dataset.blegacy==='1')shelf.toast('已更新「'+(r.entry?.build.n||'')+'」');return}
+ if(x=g('[data-bside]'))return shelfPut(x.dataset.bid,x.dataset.bside);
+ if(x=g('[data-bput]'))return shelfPut(x.dataset.bput);
+ if(x=g('[data-bmore]')){SH.more=SH.more===x.dataset.bmore?null:x.dataset.bmore;SH.ask=null;return shelfDraw(SH.more?'[data-bact="ren"][data-bid="'+SH.more+'"]':'[data-bmore="'+x.dataset.bmore+'"]')}
+ if(x=g('[data-bdraft]')){
+  const k=x.dataset.bkey,d=B.draft(k),e=d&&B.entry(d.base);if(!e)return shelfDraw();
+  if(x.dataset.bdraft==='back'){
+   if(B.stale(k)){shelf.toast('「'+e.build.n+'」在別的分頁改過了，先打開它再決定要不要蓋過。');return}
+   const r=B.saveDraft(k);if(r.error)return shelf.toast(r.error);relink();draw();shelfDraw('[data-bput="'+k+'"]');shelf.toast('已存回「'+r.entry.build.n+'」');return}
+  if(x.dataset.bdraft==='new'){const r=B.saveDraft(k,{asNew:true});if(r.error)return shelf.toast(r.error);relink();draw();SH.ren=r.entry.id;SH.flash=r.entry.id;return shelfDraw('#bsRen')}
+  if(x.dataset.bdraft==='drop'){const tok=B.dropDraft(k);relink();draw();shelfDraw('[data-bput="'+e.id+'"]');
+   shelf.toast('已捨棄「'+e.build.n+'」的改動',()=>{B.undo(tok);relink();draw()});return}
+ }
+ if(x=g('[data-bact]')){
+  const id=x.dataset.bid,e=B.entry(id);SH.more=null;if(!e)return shelfDraw();
+  const a=x.dataset.bact;
+  if(a==='ren'){SH.ren=id;return shelfDraw('#bsRen')}
+  if(a==='dup'){const r=B.add(e.build,{src:e.src,force:true,name:e.build.n});if(r.error)return shelf.toast(r.error);SH.ren=r.entry.id;SH.flash=r.entry.id;return shelfDraw('#bsRen')}
+  if(a==='link'||a==='code'){const t2=a==='link'?M.shareLink(e.build,root.location.href):core.pasteCode(e.build);
+   navigator.clipboard?.writeText(t2).then(()=>shelf.toast(a==='link'?'已複製「'+e.build.n+'」的分享連結（連結不含名稱）':'已複製「'+e.build.n+'」的配裝碼'),()=>shelf.toast('這個瀏覽器不能自動複製，請手動複製：'+t2));
+   return shelfDraw('[data-bmore="'+id+'"]')}
+  if(a==='del'){
+   const tok=B.remove(id);if(!tok)return shelf.toast('這個瀏覽器目前無法刪除。');
+   relink();draw();shelfDraw('.bs-main,[data-ball="0"]');
+   const back=shelf.toast('已刪除「'+e.build.n+'」'+(tok.draft?'（連同還沒存的改動）':''),()=>{B.undo(tok);for(const sd of ['L','R'])if(S[sd]?.deletedId===id)S[sd]={...S[sd],kind:'saved',savedId:id,deletedId:undefined};relink();draw()});
+   back?.focus();return}
+ }
+}
+function shelfKey(e){
+ const t=e.target;
+ if(t.matches?.('[data-bren]')){
+  if(e.key==='Enter'){e.preventDefault();const r=B.rename(t.dataset.bren,t.value);SH.ren=null;if(r.error)shelf.toast(r.error);relink();draw();shelfDraw('[data-bput="'+t.dataset.bren+'"]')}
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();const id=t.dataset.bren;SH.ren=null;shelfDraw('[data-bput="'+id+'"]')}
+  return}
+ if(e.key==='Escape'&&(SH.more||SH.ask)){e.preventDefault();e.stopPropagation();const f=SH.more?'[data-bmore="'+SH.more+'"]':'[data-bput="'+SH.ask+'"]';SH.more=null;SH.ask=null;shelfDraw(f)}
+}
+function makeShelf(){
+ if(!B||!root.RNShelf)return;
+ shelf=root.RNShelf.create({id:'rnBuildsShelf',title:'我的配裝',count:()=>savedCount(),
+  badge:()=>{const n=Object.values(B.drafts()).filter(d=>d.base&&B.entry(d.base)).length;return n?(isMobile()?'未存 '+n:'未存'):''},
+  draw:(body,sh)=>drawShelf(body,sh),foot:el=>shelfFoot(el)});
+ shelf.el.addEventListener('click',shelfClick);
+ shelf.el.addEventListener('keydown',shelfKey,true);
+ shelf.el.addEventListener('input',e=>{if(e.target.id==='bsQ'){SH.q=e.target.value;const at=e.target.selectionStart;shelf.redraw();const q=shelf.el.querySelector('#bsQ');q?.focus();q?.setSelectionRange(at,at)}});
+ // Blur on the rename box keeps the name typed (as Enter does): the name box never loses what was typed.
+ shelf.el.addEventListener('focusout',e=>{const t=e.target;if(t.matches?.('[data-bren]')&&SH.ren===t.dataset.bren&&shelf.el.contains(e.relatedTarget)&&!e.relatedTarget.matches('.rn-shelf-close')){const r=B.rename(t.dataset.bren,t.value);SH.ren=null;if(!r.error){relink();draw()}setTimeout(()=>shelf.redraw(),0)}});
+ root.RNShelf.guardLinks({
+  pending:()=>Object.entries(B.drafts()).flatMap(([k,d])=>{const e=!d.warned&&d.base&&B.entry(d.base);return e?[{key:k,name:e.build.n,n:d.changed?.length||1,saveable:!B.stale(k)}]:[]}),
+  save:k=>{const r=B.saveDraft(k);return !!r.entry},
+  done:keys=>keys.forEach(k=>B.markWarned(k))});
+}
 $('tcVer').innerHTML=UI.tcLine(core);
-setMobile();restore();teamStart();receive();draw();
+makeShelf();
+setMobile();restore();
+if(B&&!S.L&&!S.R&&store.get('sets.'+duty+'.'+job)==null){const id=B.last(duty,job);if(id){useSaved('L',id);hist=[];status=''}}
+teamStart();receive();draw();
 if(side)requestAnimationFrame(()=>{const d=$('deck');d.scrollLeft=d.clientWidth});
 })(typeof window!=='undefined'?window:globalThis);
