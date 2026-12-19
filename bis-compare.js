@@ -388,7 +388,7 @@ function settle(){
 }
 function persist(){
  const c=ctx(),out={};settle();
- for(const sd of ['L','R']){const s=S[sd];out[sd]=s?{name:s.name,kind:s.kind,src:s.src,savedId:s.savedId,linked:s.linked||0,edited:s.edited||0,steps:s.steps||null,build:M.toBuild(c,s.pieces,s.name),base:M.toBuild(c,s.base,s.name)}:null;}
+ for(const sd of ['L','R']){const s=S[sd];out[sd]=s?{name:s.name,kind:s.kind,src:s.src,savedId:s.savedId,linked:s.linked||0,edited:s.edited||0,steps:s.steps||null,own:s.own||null,build:M.toBuild(c,s.pieces,s.name),base:M.toBuild(c,s.base,s.name)}:null;}
  store.set('sets.'+duty+'.'+job,out);store.set('last',{d:duty,j:job});store.set('meal.'+duty+'.'+job,mealPick);store.set('foodOff.'+duty+'.'+job,!foodOn);
  syncDrafts();
 }
@@ -399,7 +399,7 @@ function restore(){
   // An empty manual set has no pieces; hydrateBuild needs at least one, so keep it as an empty set.
   const d=x.build.p?.length?c.hydrateBuild(x.build):{pieces:{}};if(!d)continue;
   const b=x.base?.p?.length?c.hydrateBuild(x.base):x.base?{pieces:{}}:null;
-  S[sd]={name:x.name||x.build.n,kind:x.kind||'manual',src:x.src||'',savedId:x.savedId,linked:x.linked||0,edited:x.edited||0,steps:Array.isArray(x.steps)?x.steps:undefined,pieces:d.pieces,base:b?b.pieces:null};
+  S[sd]={name:x.name||x.build.n,kind:x.kind||'manual',src:x.src||'',savedId:x.savedId,linked:x.linked||0,edited:x.edited||0,steps:Array.isArray(x.steps)?x.steps:undefined,own:typeof x.own==='string'?x.own:undefined,pieces:d.pieces,base:b?b.pieces:null};
  }
  for(const sd of ['L','R'])if(S[sd])S[sd]=linkSaved(S[sd]);
 }
@@ -433,7 +433,7 @@ function syncDrafts(){
 let photoLabel='';  // set by bis-compare-photo.js through BisCompareHost.enablePhoto(): adds that source to both sides
 function photoEvent(type,detail){$('photoMount')?.dispatchEvent(new CustomEvent(type,{bubbles:true,detail}))}
 function switchContext(d,j){
- persist();duty=d;job=j;({pick:mealPick,on:foodOn}=readMeal(d,j));C=null;hist=[];sel=null;OPEN=null;picker=null;paste=null;presetMenu=null;savedMenu=null;supply=null;goal={t:'',msg:'',busy:false,closest:null};status='';genRun++;
+ persist();duty=d;job=j;ownFetch();({pick:mealPick,on:foodOn}=readMeal(d,j));C=null;hist=[];sel=null;OPEN=null;picker=null;paste=null;presetMenu=null;savedMenu=null;supply=null;goal={t:'',msg:'',busy:false,closest:null};status='';genRun++;
  naming=null;conflict=null;shotToShelf=null;restore();firstLook();store.set('last',{d,j});shelf?.refreshTab();legacyHref?.();
  photoEvent('bis-compare:context',{duty:d,job:j});
 }
@@ -763,8 +763,11 @@ function tableList(sd,inner){
 // tools/bis-own-pack.mjs). One row per GCD tier, 畢業 / 開荒 / 平衡 side by side; the original table stays under 對照.
 // A job whose numbers do not yet match the original table (own.ok false) keeps the table first and says why.
 const OWN_V={g:'畢業',p:'開荒',b:'平衡'};
+const TABLE_TIER=t=>t.why.some(w=>w==='本站預設配裝'||w==='預設配裝名稱標示');
 const OWN_WHY={'最慢檔位':'最慢檔位','本站預設配裝':'原表配裝的檔位','預設配裝名稱標示':'原表名稱寫的檔位','The Balance 7.3':'The Balance 7.3 列的檔位'};
 const ownJob=()=>{const o=root.RNBisOwn;return o&&o.tv===core.TC_PATCH&&o.duties?.[duty]?.jobs?.[job]?.tiers?.length?o.duties[duty].jobs[job]:null};
+// A duty with a file not read yet (another duty picked here): read it, then draw again so 本站建議配裝 shows.
+function ownFetch(){const o=root.RNBisOwn,d=duty;if(o&&o.has?.[d]&&!o.duties[d]&&!o.failed[d])o.load(d).then(x=>{if(x&&duty===d)draw()})}
 const presetWord=()=>ownJob()?'本站建議配裝':' BiS 推薦配裝';
 function ownSide(ti,v){
  const own=ownJob(),t=own?.tiers[ti];if(!t)return null;
@@ -776,7 +779,16 @@ function ownSide(ti,v){
 }
 // The target a first visit gets: the site's 畢業 at the GCD of the original table's first set (the slowest tier when
 // that GCD has no row), or the original table's first set when this job has no 本站建議 yet or it does not match.
+// The duty's file not read yet (bis-own.js started it with the page): no target for now; once it is in, the right side
+// gets it, unless something was put there meanwhile or the duty or job changed.
+let ownPending='';
+const ownLoading=()=>{const o=root.RNBisOwn;return !!(o&&o.tv===core.TC_PATCH&&o.has?.[duty]&&!o.duties[duty]&&!o.failed[duty])};
 function firstTarget(){
+ if(ownLoading()){
+  const key=duty+'|'+job;ownPending=key;
+  root.RNBisOwn.load(duty).then(()=>{if(ownPending!==key||duty+'|'+job!==key)return;ownPending='';if(S.R)return;const r=firstTarget();if(r){S.R=r;persist();draw()}});
+  return null;
+ }
  const own=ownJob();
  if(own?.ok){const ti=Math.max(0,own.tiers.findIndex(t=>t.gcd===own.base));const r=ownSide(ti,'g');if(r)return r}
  return presetSide(0);
@@ -785,15 +797,32 @@ function useOwn(sd,ti,v){
  const r=ownSide(ti,v);if(!r){status='這套本站建議配裝讀不出來，先換別套。';draw();return}
  presetMenu=null;startSide(sd,r,'已把「'+r.name+'」放到'+SIDE_NAME[sd]+'邊');
 }
+// This slot still holds the piece of the 本站建議 set the side came from (S[sd].own: 'row:version').
+const ownMemo=new Map();
+function ownPieceOf(sd,k,id){
+ const s=S[sd];if(!s?.own||id==null||!ownJob())return false;
+ const key=duty+'|'+job+'|'+s.own;if(!ownMemo.has(key)){const [ti,v]=s.own.split(':');ownMemo.set(key,ownSide(+ti,v))}
+ return ownMemo.get(key)?.pieces?.[k]?.gear?.id===id;
+}
 function ownList(sd,own){
  const cur=S[sd]?.own,top='<div class="pbh"><b>'+SIDE_NAME[sd]+'邊：選一套本站建議配裝</b><button type="button" class="lnk sm" data-act="closePanel">關閉</button></div>';
- const btn=(ti,v,small)=>'<button type="button" class="ov" data-own="'+ti+':'+v+'" data-sd="'+sd+'" aria-pressed="'+(cur===ti+':'+v)+'"><b>'+OWN_V[v]+'</b><small>'+esc(small)+'</small></button>';
- const tiers=own.tiers.map((t,ti)=>{
+ // Each version: its name, how far from 畢業, one line on getting it. A version that is the 畢業 set itself is text, not
+ // a second button for the same set.
+ const cell=(name,diff,note)=>'<b class="ov-n">'+name+'</b><span class="ov-d">'+esc(diff)+'</span><small class="ov-t">'+esc(note)+'</small>';
+ const btn=(ti,v,diff,note)=>'<button type="button" class="ov" data-own="'+ti+':'+v+'" data-sd="'+sd+'" aria-pressed="'+(cur===ti+':'+v)+'">'+cell(OWN_V[v],diff,note)+'</button>';
+ const same=(v,note)=>'<span class="ov same">'+cell(OWN_V[v],'和畢業相同',note)+'</span>';
+ const pctTxt=x=>Math.abs(x)<0.005?'單擊相同':(x<0?'−':'+')+Math.abs(x).toFixed(2)+'%';
+ const rows=own.tiers.map((t,ti)=>{
   const why=[...new Set(t.why.map(w=>OWN_WHY[w]||w))].join('・');
-  const prog=!t.p?'':t.p==='g'?'<span class="ov same"><b>開荒</b><small>和畢業相同</small></span>':btn(ti,'p',(Math.abs(t.ps)<0.005?'單擊相同':(t.ps<0?'−':'+')+Math.abs(t.ps).toFixed(2)+'%')+'・不用這副本的獎勵');
-  const bal=t.b?btn(ti,'b',(t.bs<0?'−':'+')+Math.abs(t.bs).toFixed(2)+'%・比較好拿'):'<span class="ov same"><b>平衡</b><small>和畢業相同</small></span>';
-  return '<div class="otier"><div class="otier-h"><b>GCD '+esc(t.gcd)+'</b>'+(why?'<small>'+esc(why)+'</small>':'')+'</div><div class="otier-v">'+btn(ti,'g','基準')+prog+bal+'</div></div>';
- }).join('');
+  const prog=!t.p?'':t.p==='g'?same('p','這副本的獎勵用不到'):btn(ti,'p',pctTxt(t.ps),'不用這副本的獎勵');
+  const bal=t.b?btn(ti,'b',pctTxt(t.bs),'比較好拿'):same('b','畢業就是最好拿的');
+  return '<div class="otier"><p class="otier-h"><b>GCD '+esc(t.gcd)+'</b>'+(why?'<small>・'+esc(why)+'</small>':'')+'</p><div class="otier-v">'+btn(ti,'g','基準','拿得到的都用上')+prog+bal+'</div></div>';
+ });
+ // The original table's tiers open; the rest (slowest tier, The Balance's) under 其他 GCD 檔位, open when the set on
+ // this side is one of them. A job whose table tiers are not marked shows them all.
+ const main=own.tiers.map((t,ti)=>TABLE_TIER(t)?ti:-1).filter(i=>i>=0),show=main.length?main:own.tiers.map((t,ti)=>ti);
+ const rest=own.tiers.map((t,ti)=>ti).filter(ti=>!show.includes(ti)),curTi=cur?+cur.split(':')[0]:-1;
+ const tiers=show.map(ti=>rows[ti]).join('')+(rest.length?'<details class="own-more"'+(rest.includes(curTi)?' open':'')+'><summary>其他 GCD 檔位（'+rest.length+'）</summary><div class="otiers">'+rest.map(ti=>rows[ti]).join('')+'</div></details>':'');
  const lead='<p class="own-lead">照繁中服 '+esc(root.RNBisOwn.tv)+' 的裝備自己算。<b>畢業</b>：拿得到的都用上；<b>開荒</b>：不用這個副本的獎勵；<b>平衡</b>：和畢業差 0.5% 內、最好拿。百分比是和同一檔的畢業比單擊傷害。<a href="guides.html#bis-calc">怎麼算的</a></p>';
  const gone=own.gone?.length?'<p class="muted small">GCD '+own.gone.map(esc).join('、')+'：這個副本同步後到不了，沒有列出。</p>':'';
  const n=(core.presetsFor(duty)[job]||[]).length;
@@ -945,7 +974,8 @@ function pickerHTML(sd,k){
   const gcd=mx(S[sd])?.gcd;
   return head+'<div class="plist">'+(!recs?'<p class="muted small">整套 '+c.slots.length+' 格都有裝備後，才排得出推薦（要保持整套的 GCD）。先用「全部」選。</p>':
    !recs.length?'<p class="muted small">沒有 GCD 維持'+(gcd?' '+gcd.toFixed(2):'')+'、單擊又更高的單件。這件已經是這格最好的選擇；要換速度請用「配到目標速度」。</p>':
-   (M.presetPiece(c,k,cur)?'<p class="muted small pick-src">這件是推薦配裝原表的選擇。下面是本站只算單擊傷害、GCD 維持'+(gcd?' '+gcd.toFixed(2):'')+' 時更高的單件；原表可能另有考量，差距小的照原表穿就好。</p>':
+   (ownPieceOf(sd,k,cur)?'<p class="muted small pick-src">這件是本站建議配裝的選擇。'+(meal()?'建議配裝是不含食物算的；套用食物後，下面這些在 GCD 維持'+(gcd?' '+gcd.toFixed(2):'')+' 時單擊略高。':'下面這些單換後 GCD 維持'+(gcd?' '+gcd.toFixed(2):'')+'、單擊略高，是本站計算沒有選到的。')+'差距小的照建議配裝穿就好。</p>':
+    M.presetPiece(c,k,cur)?'<p class="muted small pick-src">這件是推薦配裝原表的選擇。下面是本站只算單擊傷害、GCD 維持'+(gcd?' '+gcd.toFixed(2):'')+' 時更高的單件；原表可能另有考量，差距小的照原表穿就好。</p>':
     '<p class="muted small">GCD 維持'+(gcd?' '+gcd.toFixed(2):'')+'、單擊更高的單件，好的在前；換上會一起鑲好魔晶石。</p>')+
    recs.map(o=>'<button type="button" data-rec="'+o.g.id+'" data-sd="'+sd+'" data-k="'+esc(k)+'">'+icon(o.g)+'<span><b>'+esc(o.g.n)+'</b><small>i'+o.g.il+(o.g.il>c.dutyCap()?' → 同步 i'+c.dutyCap():'')+(o.source?'・'+esc(o.source):'')+'</small>'+
     '<small><span class="up">▲ '+esc(M.gainText(o))+'</span>'+(o.stones?'・'+esc(o.stones):'')+'</small></span></button>').join(''))+'</div></div>';

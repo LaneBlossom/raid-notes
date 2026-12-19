@@ -134,6 +134,14 @@ try {
     const out={mobile:document.body.classList.contains('mobile')};
     // Left: a built-in set (本站建議配裝 for 絕亞, a table of GCD rows: the first row's 畢業); copy its build code.
     await src('L','本站建議配裝');out.ownRows=vis('.panelbox .otier').length;out.ownRef=vis('.panelbox .own-ref summary')[0]?.textContent||'';
+    // 畢業／開荒／平衡 cells: nothing sticks out of its cell, and no text is cut into lines of a character or two.
+    out.ovCells=vis('.panelbox .ov').length;
+    out.ovBad=vis('.panelbox .ov').flatMap(b=>{const r=b.getBoundingClientRect(),bad=[];
+      for(const c of b.children){const cr=c.getBoundingClientRect(),cs=getComputedStyle(c);
+        if(cr.right>r.right+1||cr.left<r.left-1||c.scrollWidth>c.clientWidth+1)bad.push('sticks out: '+c.textContent);
+        const lh=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.4,lines=Math.max(1,Math.round(cr.height/lh)),n=[...c.textContent].length;
+        if(lines>1&&n/lines<4)bad.push(lines+' lines for '+n+' characters: '+c.textContent)}
+      return bad});
     vis('.panelbox [data-own]')[0].click();await W(400);out.ownName=window.BisCompareHost.state().L?.name||'';
     let code='';const keepClip=navigator.clipboard;try{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{code=t}}})}catch(e){}
     await src('L','複製配裝碼');
@@ -312,6 +320,8 @@ try {
     for (const [k, v] of Object.entries(r.lineContrast)) assert.ok(v >= 3, w + ': 細線 ' + k + ' 對底色只有 ' + v + ':1');
     assert.deepEqual(r.stMid, [], w + ': 面板值中間只寫「▼ 少 N」「▲ 多 N」「＝ 一樣」');
     for (const [k, v] of Object.entries(r.contrast)) assert.ok(v >= 4.5, w + ': 差異底色 ' + k + ' 上的文字對比只有 ' + v);
+    assert.ok(r.ovCells >= 3, w + ': 畢業／開荒／平衡 cells drawn');
+    assert.deepEqual(r.ovBad, [], w + ': 本站建議配裝 cells: text fits, no character-per-line columns');
     assert.ok(r.ownRows >= 1 && /^對照：原表 \d+ 套$/.test(r.ownRef), w + ': 本站建議配裝 has GCD rows and the original table under 對照');
     assert.match(r.ownName, /^騎士 2\.50・畢業（本站建議）$/, w + ': the first row\'s 畢業 goes on the left');
     assert.equal(r.pickQ, 1, w + ': 「全部」要有一個看得到的搜尋框');

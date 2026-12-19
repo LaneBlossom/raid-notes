@@ -1,8 +1,9 @@
-// 本站建議配裝 (bis-own.js, packed by tools/bis-own-pack.mjs): every set the page can offer is read back the way
+// 本站建議配裝 (bis-own.js and bis-own/<duty>.<hash>.json, packed by tools/bis-own-pack.mjs): every set the page can offer is read back the way
 // bis-compare.js reads it (hydrateBuild), fills every slot, and sits at the GCD of its row (no meal, as it was worked out);
 // 畢業 is the best of the three in its row; a job is "ok" only when nothing in why says otherwise.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync, readdirSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {runInNewContext} from 'node:vm';
 
 const root=new URL('../../',import.meta.url);
@@ -12,11 +13,22 @@ for(const m of html.matchAll(/<script (?:type="application\/json" id="([A-Za-z]+
 const parse=id=>JSON.parse(raw[id]);
 const sandbox={TextEncoder,TextDecoder,btoa,atob,Intl,URL};
 sandbox.window=sandbox;
+sandbox.location={search:''};sandbox.localStorage={getItem:()=>null};
 for(const f of ['bis-core.js','bis-compare.js','bis-own.js'])runInNewContext(readFileSync(new URL(f,root),'utf8'),sandbox,{filename:f});
 const data={catalog:parse('catalog'),dutyConfig:parse('dutyConfig'),meldData:parse('meldData'),stones:parse('stones'),teaPresets:parse('teaPresets'),
  extraDutyPresets:parse('extraDutyPresets'),marketAlternatives:parse('rnMarketAlternatives'),recipeResults:parse('rnRecipeResults'),foods:parse('rnFoods')};
 const core=sandbox.BisCore.create(data),M=sandbox.BisCompareModel.create(core,data);
 const own=sandbox.RNBisOwn;
+// bis-own.js lists one file per duty (read by the page when that duty is open); every listed file is there, named by
+// its content's hash, and nothing else is in bis-own/.
+const files=readdirSync(new URL('bis-own/',root)).filter(f=>f.endsWith('.json')).sort();
+assert.deepEqual(files,Object.values(own.has).sort(),'bis-own/ holds exactly the files bis-own.js lists');
+for(const [d,f] of Object.entries(own.has)){
+ const body=readFileSync(new URL('bis-own/'+f,root),'utf8');
+ assert.equal(f,d+'.'+createHash('sha256').update(body).digest('hex').slice(0,10)+'.json',f+': named by its content');
+ own.duties[d]=JSON.parse(body);
+}
+assert.ok(Object.keys(own.has).length>=3,'duties with 本站建議配裝: '+Object.keys(own.has));
 
 assert.equal(own.tv,core.TC_PATCH,'bis-own.js is for the 繁中服 version the page shows');
 let sets=0,jobs=0;
