@@ -187,7 +187,7 @@ function create(data){
  // TC (繁中服) patches a set was made under: append-only. A set without tv was made before sets carried one; it reads
  // as TC_FIRST_PATCH, the patch the site's sets were computed for when versions were added (2026-12-19).
  const TC_PATCHES=['7.0','7.1','7.2','7.3','7.4','7.5','7.6','7.7','7.8','7.9'],TC_FIRST_PATCH='7.3';
- const TC_PATCH=[data.tcPatch,data.twPatch].find(p=>TC_PATCHES.includes(p))||TC_FIRST_PATCH;  // the patch the built-in sets are for
+ const TC_PATCH=[data.tcPatch,dutyConfig.tc?.patch].find(p=>TC_PATCHES.includes(p))||TC_FIRST_PATCH;  // the patch the built-in sets are for
  // The TC patch notes page for a 7.x patch (dawntrail).
  const tcPatchURL=p=>'https://www.ffxiv.com.tw/web/special/dawntrail/patch_'+String(p).replace('.','_')+'/';
  const buildPatch=b=>TC_PATCHES.includes(b?.tv)?b.tv:TC_FIRST_PATCH;
