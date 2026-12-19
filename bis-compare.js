@@ -259,14 +259,22 @@ function createModel(core,data){
    group:group.length?{keep:fin.gcd===cur.gcd,gcd:fin.gcd,rows:group.map(row),partial}:null,rows};
  }
  // 可再提高 for the target set: same GCD, more single-hit damage, one piece at a time; at most 3, best first.
- function moreGains(c,to,meal,limit=3){
-  if(!full(c,to))return [];
+ // Slot:gear ids worn by any built-in set of this duty and job (推薦配裝). A built-in set's own piece is never offered
+ // an "even better" single swap as if the set were wrong (moreGains skips it; the picker says where the two differ).
+ const presetMemo=new Map();
+ function presetPieces(c){
+  const key=c.duty+'|'+c.job;if(presetMemo.has(key))return presetMemo.get(key);
   const bis=new Set();
   (core.presetsFor(c.duty)[c.job]||[]).forEach((p,i)=>{const d=core.context({duty:c.duty,job:c.job,reference:{kind:'preset',index:i}}).referenceGearDraft({allowExample:false});
    for(const k of c.slots)if(d?.pieces?.[k]?.gear)bis.add(k+':'+d.pieces[k].gear.id);});
+  presetMemo.set(key,bis);return bis;
+ }
+ const presetPiece=(c,k,id)=>id!=null&&presetPieces(c).has(k+':'+id);
+ function moreGains(c,to,meal,limit=3){
+  if(!full(c,to))return [];
   const out=[];
   for(const k of c.slots){
-   if(bis.has(k+':'+to[k].gear.id))continue;
+   if(presetPiece(c,k,to[k].gear.id))continue;
    const best=(picks(c.duty,c.job,meal,to,k)||[])[0];
    if(best&&best.gain>=0.01)out.push({k,...best,get:obtainText(c,k,best.g)});
   }
@@ -290,7 +298,7 @@ function createModel(core,data){
  const shareText=(a,b)=>(a.score/b.score*100).toFixed(2)+'%';
  const altTip=()=>({h:'更好拿的平替',lines:[{t:'比這件好拿，換上後進本 GCD 不變'},{dir:'down',t:'單擊最多少',v:(core.ALT_MAX_LOSS*100).toFixed(1)+'%'}]});
  const lossText=o=>o.loss<.005?'單擊近乎相同':'單擊 −'+o.loss.toFixed(2)+'%';
- return {VERSION,codeNameMsg,upgradePlan,moreGains,obtainText,hitText,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
+ return {VERSION,codeNameMsg,upgradePlan,moreGains,presetPiece,obtainText,hitText,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
 }
 root.BisCompareModel={VERSION,create:createModel};
 
@@ -937,7 +945,8 @@ function pickerHTML(sd,k){
   const gcd=mx(S[sd])?.gcd;
   return head+'<div class="plist">'+(!recs?'<p class="muted small">整套 '+c.slots.length+' 格都有裝備後，才排得出推薦（要保持整套的 GCD）。先用「全部」選。</p>':
    !recs.length?'<p class="muted small">沒有 GCD 維持'+(gcd?' '+gcd.toFixed(2):'')+'、單擊又更高的單件。這件已經是這格最好的選擇；要換速度請用「配到目標速度」。</p>':
-   '<p class="muted small">GCD 維持'+(gcd?' '+gcd.toFixed(2):'')+'、單擊更高的單件，好的在前；換上會一起鑲好魔晶石。</p>'+
+   (M.presetPiece(c,k,cur)?'<p class="muted small pick-src">這件是推薦配裝原表的選擇。下面是本站只算單擊傷害、GCD 維持'+(gcd?' '+gcd.toFixed(2):'')+' 時更高的單件；原表可能另有考量，差距小的照原表穿就好。</p>':
+    '<p class="muted small">GCD 維持'+(gcd?' '+gcd.toFixed(2):'')+'、單擊更高的單件，好的在前；換上會一起鑲好魔晶石。</p>')+
    recs.map(o=>'<button type="button" data-rec="'+o.g.id+'" data-sd="'+sd+'" data-k="'+esc(k)+'">'+icon(o.g)+'<span><b>'+esc(o.g.n)+'</b><small>i'+o.g.il+(o.g.il>c.dutyCap()?' → 同步 i'+c.dutyCap():'')+(o.source?'・'+esc(o.source):'')+'</small>'+
     '<small><span class="up">▲ '+esc(M.gainText(o))+'</span>'+(o.stones?'・'+esc(o.stones):'')+'</small></span></button>').join(''))+'</div></div>';
  }

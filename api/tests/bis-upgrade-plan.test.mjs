@@ -25,7 +25,7 @@ const data={catalog:parse('catalog'),dutyConfig:parse('dutyConfig'),meldData:par
 const core=sandbox.BisCore.create(data),M=sandbox.BisCompareModel.create(core,data);
 
 const swapAll=(from,to,list)=>{const p=M.clonePieces(from);for(const k of list)p[k]={gear:to[k].gear,choice:'',melds:[...(to[k].melds||[])].map(Number)};return p};
-let pairs=0,groups=0,keeps=0,partials=0,more=0,rows=0;
+let presetChecked=0,pairs=0,groups=0,keeps=0,partials=0,more=0,rows=0;
 for(const duty of Object.keys(core.duties))for(const job of Object.keys(core.profiles)){
  const presets=core.presetsFor(duty)[job]||[];
  const meal=M.mealFor(duty,job,''),c=M.ctx(duty,job,meal);
@@ -36,6 +36,13 @@ for(const duty of Object.keys(core.duties))for(const job of Object.keys(core.pro
  if(c.slots.includes('左戒')&&!M.samePiece(sets[0].左戒,sets[0].右戒)){
   const crossed={...sets[0],左戒:sets[0].右戒,右戒:sets[0].左戒};
   assert.equal(M.upgradePlan(c,sets[0],crossed,meal).same,true,duty+' '+job+': rings swapped are the same');
+ }
+ // C-2 (first-visit walk): a built-in set as the target is never told it can do better. 可再提高 is empty, and every
+ // piece of it is known as a 推薦配裝 piece, so the picker shows where the site's single-hit ranking differs.
+ for(const [i,set] of sets.entries()){
+  assert.deepEqual([...M.moreGains(c,set,meal)],[],duty+' '+job+' set '+i+': no 可再提高 for a built-in set');
+  for(const k of c.slots)assert.ok(M.presetPiece(c,k,set[k].gear.id),duty+' '+job+' set '+i+' '+k+': a 推薦配裝 piece');
+  presetChecked++;
  }
  let here=0;
  for(let a=0;a<sets.length;a++)for(let b=0;b<sets.length;b++){
@@ -81,5 +88,6 @@ for(const duty of Object.keys(core.duties))for(const job of Object.keys(core.pro
 }
 assert.match(M.hitText(0.456),/^單擊傷害 \+0\.46%$/);
 assert.match(M.hitText(-1.2),/^單擊傷害 −1\.20%$/);
+assert.ok(presetChecked>=100,'built-in sets checked: '+presetChecked);
 assert.ok(pairs>=100&&groups>0&&keeps>0&&more>0,'cases: '+JSON.stringify({pairs,groups,keeps,more}));
 console.log('bis-upgrade-plan: ok ('+pairs+' set pairs, '+groups+' GCD groups ('+keeps+' keep the GCD, '+partials+' with a range), '+rows+' single rows, '+more+' 可再提高)');
