@@ -4,7 +4,7 @@
 // - A share address (bis-set.html#b=<code>) as the pages write it is at most 120 characters; #rn-bis= and RN-BiS: read it too.
 // - The name travels only when asked for; without it the reader gives a readable default name.
 // - Old format-1 codes (base64 JSON, as old links carry) still read exactly as before.
-// - Relic allocations (order and points) travel too.
+// - Relic allocations (order and points) and the TC patch (tv) travel too.
 // - Broken or cut short codes read as null instead of throwing; a set without a short form (shared reference,
 //   unknown materia) gives null so the page falls back to the format-1 code.
 import assert from 'node:assert/strict';
@@ -49,6 +49,7 @@ for(const duty of Object.keys(core.duties))for(const job of Object.keys(core.pro
    same([back.d,back.j,back.c],[v.d,v.j,v.c||''],where+': duty, job and target GCD');
    same(back.p,[...v.p].sort((x,y)=>x[0]-y[0]),where+': pieces and materia');
    assert.equal(core.buildGoal(back),core.buildGoal(v),where+': same goal');
+   assert.equal(back.tv,v.tv||'7.3',where+': the TC patch travels');
    assert.equal(back.n,core.duties[duty][0]+'・'+core.profiles[job].name+'（分享）',where+': default name when none is sent');
    assert.equal(piecesSig(c.hydrateBuild(back)?.pieces),piecesSig(c.hydrateBuild(v)?.pieces),where+': hydrates to the same gear');
    // The address the pages write (toBuild: no source set, no target GCD, no name) stays within 120 characters;
@@ -74,6 +75,11 @@ const os=core.shortCode(ob);
 assert.ok(os&&(SITE+'bis-set.html#b='+os).length<=120,'owner set: short address '+(SITE+'bis-set.html#b='+os).length);
 same(core.readBuildCode(os).p,ob.p,'owner set reads back');
 
+// TC patch: a set records the patch it was made under; a set without one reads as 7.3 (before versions were kept).
+assert.equal(core.TC_PATCH,'7.3','the built-in sets are for TC 7.3');
+assert.equal(core.buildPatch({}),'7.3');
+for(const tv of ['7.3','7.4','7.9'])assert.equal(core.readBuildCode(core.shortCode({...ob,tv}))?.tv,tv,'patch '+tv+' travels');
+assert.equal(core.readBuildCode(core.shortCode(ob))?.tv,'7.3','an old set reads as 7.3');
 // Broken input never throws.
 for(const bad of ['2','2A','2AAAA','2____','2'+'A'.repeat(400),'2%%%','RN-BiS:2','#rn-bis=2Zz'])assert.doesNotThrow(()=>core.readBuildCode(bad),bad);
 for(const bad of ['2','2A','2AAAA','2____'])assert.equal(core.readBuildCode(bad),null,bad+' reads as nothing');

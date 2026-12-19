@@ -174,8 +174,8 @@ function create(data){
  // which a format-1 code (base64 of '{"v":1') never does, so readBuildCode tells them apart and old links keep working.
  // buildCode (format 1) is unchanged: saved sets, comparisons and the frozen parity hashes still use it.
  // The tables below are append-only: an index once written must mean the same duty / job / materia forever.
- // Layout (bits, most significant first): duty 4, job 5, goal 2 (+5 for a built-in set index), target GCD 1 (+7),
- // name 1 (+8 byte count + UTF-8), slot count 4, all-present 1 (else one bit per slot), wide ids 1, choices 1,
+ // Layout (bits, most significant first): TC patch 4 (index in TC_PATCHES; 15 = 8 more bits), duty 4, job 5, goal 2 (+5 for a built-in set index), target GCD 1 (+7),
+ // name 1 (+8 byte count + UTF-8), every slot of the job 1 (else slot count 4 + one bit per slot), wide ids 1, choices 1,
  // top grade 4, all-top 1, relics 1, then per piece: item id as a step from the previous piece's id (first piece: from 0):
  // 2-bit class, then sign 1 + 6 / 10 / 13 bits, or class 3 = the id itself in 16 bits (20 if wide); choice 2 (if any), materia: 1 bit (any?) then count-1 in 3 bits, each materia
  // stat 3, and unless all materia are the top grade (else the header adds a second grade 4): 1 bit (top?), then
@@ -184,6 +184,12 @@ function create(data){
  // (mode 0: three stats, 3 bits each) or points (mode 1: for each of the job's relic stats in order, 1 bit (has points) + value 8; the stats object
  // must list exactly those stats in that order, as relicConfig makes it).
  // A set with a shared reference (base) has no short form: shortCode returns null and the caller uses buildCode.
+ // TC (繁中服) patches a set was made under: append-only. A set without tv was made before sets carried one; it reads
+ // as TC_FIRST_PATCH, the patch the site's sets were computed for when versions were added (2026-12-19).
+ const TC_PATCHES=['7.0','7.1','7.2','7.3','7.4','7.5','7.6','7.7','7.8','7.9'],TC_FIRST_PATCH='7.3';
+ const TC_PATCH=TC_PATCHES.includes(data.tcPatch)?data.tcPatch:TC_FIRST_PATCH;  // the patch the built-in sets are for
+ const buildPatch=b=>TC_PATCHES.includes(b?.tv)?b.tv:TC_FIRST_PATCH;
+ const jobSlotCount=j=>j==='PLD'?12:11;
  const SHORT_MARK='2',SHORT_DUTIES=['ucob','uwu','tea','dsr','top','fru','cruiser'];
  const SHORT_JOBS=['PLD','WAR','DRK','GNB','WHM','SCH','AST','SGE','MNK','DRG','NIN','SAM','RPR','VPR','BRD','MCH','DNC','BLM','SMN','RDM','PCT'];
  const SHORT_STATS=['','n','p','h','c','t','s','sm'],SHORT_CHOICES=['','keep','skip'];
@@ -219,11 +225,12 @@ function create(data){
   const nameBytes=name&&typeof b.n==='string'&&b.n.trim()&&b.n.trim()!==shortDefaultName(b.d,b.j)?new TextEncoder().encode(b.n.trim().slice(0,48)):null;
   if(nameBytes&&nameBytes.length>255)return null;
   const c=b.c?Math.round(+b.c*100)-175:-1;if(b.c&&!(c>=0&&c<128))return null;
+  const tv=TC_PATCHES.indexOf(buildPatch(b));if(tv<15)put(tv,4);else{put(15,4);put(tv-15,8);}
   put(d,4);put(j,5);put(goal,2);if(goal>=2)put(index,5);
   put(c>=0?1:0,1);if(c>=0)put(c,7);
   put(nameBytes?1:0,1);if(nameBytes){put(nameBytes.length,8);for(const x of nameBytes)put(x,8);}
-  put(count,4);const full=rows.length===count;put(full?1:0,1);
-  if(!full)for(let i=0;i<count;i++)put(rows.some(r=>r[0]===i)?1:0,1);
+  const full=rows.length===jobSlotCount(b.j)&&count===rows.length;put(full?1:0,1);
+  if(!full){put(count,4);for(let i=0;i<count;i++)put(rows.some(r=>r[0]===i)?1:0,1);}
   const relics=rows.some(r=>r[3]!==null);
   put(wide?1:0,1);put(choices?1:0,1);put(top,4);put(allTop?1:0,1);if(!allTop)put(second,4);put(relics?1:0,1);
   let prevId=0;
@@ -247,7 +254,7 @@ function create(data){
   const out=SHORT_MARK+b64url(bytes);
   // Only hand out a code that reads back to the same set (same goal, pieces and materia).
   const back=readShortCode(out);
-  const same=back&&back.d===b.d&&back.j===b.j&&back.c===(b.c||'')&&buildGoal(back)===buildGoal(b)&&
+  const same=back&&back.tv===buildPatch(b)&&back.d===b.d&&back.j===b.j&&back.c===(b.c||'')&&buildGoal(back)===buildGoal(b)&&
    JSON.stringify(back.p)===JSON.stringify(rows.map(r=>[r[0],r[1],r[2].map(Number),r[3],r[4]]));
   return same?out:null;
  }
@@ -256,6 +263,7 @@ function create(data){
   let pos=0;const total=bytes.length*8;
   const get=n=>{if(pos+n>total)throw new RangeError('short code ends early');let v=0;for(let i=0;i<n;i++,pos++)v=v*2+((bytes[pos>>3]>>(7-(pos&7)))&1);return v;};
   try{
+   let tvi=get(4);if(tvi===15)tvi+=get(8);const tv=TC_PATCHES[tvi];if(!tv)return null;
    const d=SHORT_DUTIES[get(4)],j=SHORT_JOBS[get(5)];if(!d||!j||!DUTIES[d]||!profiles[j])return null;
    const goal=get(2),index=goal>=2?get(5):0;
    let g='author',r='';
@@ -266,7 +274,7 @@ function create(data){
    let n='';
    if(get(1)){const len=get(8),nb=new Uint8Array(len);for(let i=0;i<len;i++)nb[i]=get(8);n=new TextDecoder('utf-8',{fatal:true}).decode(nb).trim().slice(0,48);}
    if(!n)n=shortDefaultName(d,j);
-   const count=get(4),full=get(1),present=[];for(let i=0;i<count;i++)present.push(full?1:get(1));
+   const full=get(1),count=full?jobSlotCount(j):get(4),present=[];for(let i=0;i<count;i++)present.push(full?1:get(1));
    const wide=get(1),choices=get(1),top=get(4),allTop=get(1),second=allTop?0:get(4),relics=get(1),p=[];let prevId=0;
    for(let i=0;i<count;i++){
     if(!present[i])continue;
@@ -289,7 +297,7 @@ function create(data){
     }
     p.push([i,id,m,q,choice]);
    }
-   return p.length?{v:1,d,j,n,g,r,c,p}:null;
+   return p.length?{v:1,d,j,n,g,r,c,p,tv}:null;
   }catch{return null}
  }
  // v1 :2214
@@ -1797,7 +1805,7 @@ function create(data){
   }
   return {record,plan:p,values};
  }
- return {VERSION,context,makePlayerReference,buildCode,readBuildCode,shortCode,shareHash,pasteCode,buildGoal,supportedDuty,supportedJob,duties:DUTIES,levelData,profiles,
+ return {VERSION,context,makePlayerReference,buildCode,readBuildCode,shortCode,TC_PATCH,TC_PATCHES,buildPatch,shareHash,pasteCode,buildGoal,supportedDuty,supportedJob,duties:DUTIES,levelData,profiles,
   foodById,cruiserMeal,fmt,ratePct,routePct,routeSigned,pctSign,keptGear,gearKind,comparedGearStats,
   // Also used by bis-check.html directly.
   gearFor,presetsFor,tankJob,mainLabel,magicJob,healerJob,occultRaidBase,actualPieceFilter,isFruReward,stoneStats,roman,tomeCost,equalGearStats,blankPlan,

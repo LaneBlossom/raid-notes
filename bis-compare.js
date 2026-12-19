@@ -77,7 +77,7 @@ function createModel(core,data){
  const samePiece=(a,b)=>!a?.gear&&!b?.gear||!!(a?.gear&&b?.gear&&a.gear.id===b.gear.id&&JSON.stringify(a.gear.relicConfig||null)===JSON.stringify(b.gear.relicConfig||null)&&(a.melds||[]).map(Number).join()===(b.melds||[]).map(Number).join());
  // Build code v:1 (the shape bis-check.html writes; g 'author' with no reference key).
  function toBuild(c,pieces,name){
-  return {v:1,d:c.duty,j:c.job,n:String(name||'配裝').trim().slice(0,48)||'配裝',g:'author',r:'',c:'',p:c.slots.flatMap((k,i)=>{
+  return {v:1,tv:core.TC_PATCH,d:c.duty,j:c.job,n:String(name||'配裝').trim().slice(0,48)||'配裝',g:'author',r:'',c:'',p:c.slots.flatMap((k,i)=>{
    const r=pieces?.[k],g=r?.gear;if(!g)return [];
    return [[i,g.simulated?0:g.id,(r.melds||[]).map(Number),g.relicConfig?.order||g.relicConfig?.stats||null,r.choice||'']];
   })};

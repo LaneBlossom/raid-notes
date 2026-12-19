@@ -5396,7 +5396,7 @@ function buildRefKey(job,mode){
 function buildGoal(...a){return core.buildGoal(...a)}
 
 function buildForCurrent(name,caseGoal=goalMode){
- return {v:1,d:dutyKey,j:gearJob,n:name,g:caseGoal,r:buildRefKey(gearJob,caseGoal),...(caseGoal==='shared'?{base:playerReference()?.record}:{}),c:gcdOverride||'',p:slotOrder.flatMap((k,i)=>{
+ return {v:1,tv:core.TC_PATCH,d:dutyKey,j:gearJob,n:name,g:caseGoal,r:buildRefKey(gearJob,caseGoal),...(caseGoal==='shared'?{base:playerReference()?.record}:{}),c:gcdOverride||'',p:slotOrder.flatMap((k,i)=>{
   const r=plan.pieces[k],g=r?.gear;if(!g)return [];
   const q=g.relicConfig?.order||g.relicConfig?.stats||null;
   return [[i,g.simulated?0:g.id,(r.melds||[]).map(Number),q,r.choice||'']];
