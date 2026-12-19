@@ -696,12 +696,13 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
         <h3 class="lw-h">用 Google</h3>
         <p class="hint">換裝置時按一下就回來，不用記同步碼。只拿 Google 帳號的編號，不拿 Email、名字或頭像，也不用交出 Google 密碼。<a href="google-privacy.html">資料怎麼使用</a></p>
         <div class="row">
-          <button type="button" class="pri" id="gLogin" hidden>用 Google 登入</button>
-          <button type="button" class="pri" id="gLink" hidden>綁定 Google 帳號</button>
+          <button type="button" class="rn-gbtn" id="gLogin" hidden><span>使用 Google 帳戶登入</span></button>
+          <button type="button" class="rn-gbtn" id="gLink" hidden><span>綁定 Google 帳號</span></button>
           <button type="button" id="gMakeCode" hidden>產生同步碼</button>
           <button type="button" id="gUnlink" hidden>解除 Google 綁定</button>
           <button type="button" id="gSignout" hidden>登出這台裝置</button>
         </div>
+        <p class="hint" id="gServer" hidden>Google 畫面會顯示 <b>laneblossom-dev.workers.dev</b>，那是本站的伺服器。</p>
         <p class="hint" id="gLoginHint" hidden>第一次用的 Google 帳號，會先問你要不要建立新帳號。已經有同步碼的話，請先用同步碼登入，再按「綁定 Google 帳號」，資料才不會分成兩份。</p>
         <p class="hint" id="gOnlyHint" hidden>這個帳號目前只用 Google 登入。想多一個不靠 Google 的登入方式，可以產生同步碼。</p>
         <p class="hint" role="status" id="gStatus"></p>

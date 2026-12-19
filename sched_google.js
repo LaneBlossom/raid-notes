@@ -20,7 +20,7 @@ if(CLOUD&&PAGE==='me'){
       if(saved)try{const s=await api('GET',path+'status');linked=s.linked;googleOnly=!!s.googleOnly}catch(e){if(e.status===401)valid=false;else{msg.textContent='暫時讀不到綁定狀態，請重新整理。';return}}
       if(saved!==db.me.code)return;
       show('gLogin',!valid);show('gLoginHint',!valid);show('gLink',valid&&!browserGoogle&&!linked);show('gUnlink',valid&&!browserGoogle&&linked);
-      show('gSignout',browserGoogle);show('gMakeCode',valid&&googleOnly);show('gOnlyHint',valid&&googleOnly);
+      show('gServer',!valid||(!browserGoogle&&!linked));show('gSignout',browserGoogle);show('gMakeCode',valid&&googleOnly);show('gOnlyHint',valid&&googleOnly);
       msg.textContent=valid&&browserGoogle?'這台是用 Google 登入。':linked?'已綁定 Google 帳號。':'';
     }
     // Make this browser use a Google session for account `id` and load its synced data.
@@ -64,7 +64,7 @@ if(CLOUD&&PAGE==='me'){
           const u=db.me.id&&db.users?.[db.me.id];
           const r=await api('POST',path+'create',{ticket,prof:db.me.prof||{},avail:u?{weekly:u.weekly,ov:u.ov}:{}},true);
           await adopt(r.bearer,r.id);createDlg.close();await refresh();
-          msg.textContent='已用 Google 建立帳號並登入。之後換裝置，按「用 Google 登入」就會回到這裡。';
+          msg.textContent='已用 Google 建立帳號並登入。之後換裝置，按「使用 Google 帳戶登入」就會回到這裡。';
         }catch(e){$('#gCreateErr').textContent=e.message||'沒有建立成功，請重試。'}
         finally{setBusy(false)}
       };
@@ -152,6 +152,7 @@ if(CLOUD&&PAGE==='me'){
 
     try{if(!(await api('GET',path+'config',undefined,true)).enabled)return}catch{return}
     $('#googleLoginBox').hidden=false;
+    for(const id of ['gLogin','gLink'])if(window.RN_GLOGO)$('#'+id).insertAdjacentHTML('afterbegin',window.RN_GLOGO);  // 官方 G 標誌（userchip.py），兩處同一份
     $('#loginWays').classList.add('two');
     $('#gLogin').onclick=()=>start('login');
     $('#gLink').onclick=()=>start('link');
@@ -185,6 +186,7 @@ if(CLOUD&&PAGE==='me'){
     };
     $('#restoreBtn').addEventListener('click',()=>setTimeout(()=>{if(!active)refresh()},1200));
     await refresh();
+    if(location.hash==='#googleLoginBox')requestAnimationFrame(()=>$('#googleLoginBox').scrollIntoView({block:'center'}));  // 從帳號選單「綁定 Google 登入」進來：等按鈕都出現再捲
     if(!back)return;
     let saved;
     try{saved=JSON.parse(sessionStorage.getItem(key)||'null');sessionStorage.removeItem(key)}catch{}
