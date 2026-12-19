@@ -3,6 +3,8 @@
     "全站職業與分組名稱表（唯一來源）。改這裡之後跑 python tools/build_names.py 產生 rn-names.js；check.py 會檢查兩者一致。",
     "職業名稱：奪魂者已由站主確認，其餘依 BiS 繁中 7.3 資料。",
     "name＝畫面上顯示的名稱；short＝兩字簡稱；stored＝Worker／D1 與舊筆記存的值（揪團、固定團、個人資料的主職與副職都存這個字串），不能改，改了舊資料就讀不到；aliases＝舊譯名與截圖辨識常見誤字，讀取時一律認得。",
+    "copy 是各頁共用的說明句：頁面寫 <!--rn-copy:鍵名-->，組裝時（rn_ui.with_names）換成這裡的文字，沒換到的組裝會失敗；copy_pages 列出每一句一定要出現的頁面（check.py 檢查）。account_when＝首頁「第一次來？」、揪團、固定團三處講要不要先建帳號的同一句（C-5）。",
+    "terms 是用詞統一表（rn-names.js 也會帶到，頁面程式用不到）：use 是畫面上該用的叫法，avoid 是同一個東西不該再出現的別名；check.py 組裝後檢查所有頁面都沒有 avoid 的字；title_in 列的頁面，<title> 和 <h1> 都要有 use。",
     "tiers.cruiser 是零式 M5S～M8S 的分組名稱。站主 12/18 暫定用「中重量級」（和輕重量級、重量級成一套），台服官方寫法待遊戲內確認，所以 confirmed 仍是 false：label 是畫面上用的字，改成 alternatives 裡的另一個即可全站替換（組裝時把頁面上的「中重量級」換成 label）。BiS 的裝備名稱（例如「次重量級精準耳墜」）是遊戲物品名，不在替換範圍。"
   ],
   "version": 1,
@@ -31,5 +33,13 @@
   ],
   "tiers": {
     "cruiser": {"label": "中重量級", "alternatives": ["中重量級", "次重量級"], "confirmed": false, "note": "站主 12/18 暫定，待遊戲內確認"}
-  }
+  },
+  "copy": {
+    "account_when": "建立固定團或揪團群組時，再填遊戲 ID 和主職（個人設定，約 1 分鐘）；拿到邀請連結可以直接加入。"
+  },
+  "copy_pages": {"account_when": ["index.html", "pool.html", "sched.html"]},
+  "terms": [
+    {"use": "職責", "avoid": ["看誰的"], "where": "時間軸筆記的職責選單：頁首和捲動後黏在頂端的精簡列"},
+    {"use": "M8S 範例筆記", "avoid": ["看完成的範例（M8S）", "跟著 M8S 練一次"], "title_in": ["m8s-tour.html"], "where": "M8S 範例的入口（首頁、功能導覽）和範例頁的 <title>、<h1>"}
+  ]
 }

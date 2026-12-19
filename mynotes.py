@@ -139,7 +139,7 @@ body.rn-np-open a.rns-rail.rn-ui-button.rn-tab{z-index:63;transform:translate(ca
  .rn-np-row{min-height:52px}.rn-np-close{width:44px;height:44px}.rn-np-search{min-height:44px}
 }
 /* 手機篩選列（C3）：原本整排篩選固定在頂端（232px，加頂欄約占 37% 畫面）。
-   手機改成跟著頁面捲走；捲過以後頂端只留一條 44px 精簡列：「看誰的」選單＋「其他篩選」（捲回篩選處）。桌機不變。 */
+   手機改成跟著頁面捲走；捲過以後頂端只留一條 44px 精簡列：「職責」選單＋「其他篩選」（捲回篩選處）。桌機不變。 */
 .rn-ctl-mini{display:none}
 @media(max-width:650px){
  html:not([data-home]) .controls{position:static}
@@ -454,11 +454,11 @@ function versionBadge(){
   if(v==='author'&&!g((window.RN_NK||p.k)+'mt')){try{localStorage.setItem((window.RN_NK||p.k)+'mt',String(Date.now()));dispatchEvent(new Event('rn-notes-changed'))}catch(e){}}
   vers.hidden=!v;if(v)a.textContent=v==='author'?'從版主的版本開始':'空白自己寫';
 }
-// 手機篩選精簡列（C3）：篩選列捲出畫面後出現；「看誰的」和原本的選單同步，「其他篩選」捲回篩選列
+// 手機篩選精簡列（C3）：篩選列捲出畫面後出現；「職責」（和頁首同名）和原本的選單同步，「其他篩選」捲回篩選列
 function mobileControls(){
   var c=document.querySelector('.controls'),sel=document.getElementById('role-sel');
   if(!c||!sel||c.dataset.rnMini||typeof IntersectionObserver!=='function')return;c.dataset.rnMini='1';
-  var bar=mk('div','rn-ctl-mini'),lb=mk('label',null,'看誰的'),ms=mk('select'),go=mk('button',null,'其他篩選');
+  var bar=mk('div','rn-ctl-mini'),lb=mk('label',null,'職責'),ms=mk('select'),go=mk('button',null,'其他篩選');
   ms.id='rn-ctl-mini-role';lb.htmlFor=ms.id;go.type='button';bar.setAttribute('role','group');bar.setAttribute('aria-label','目前的篩選');
   function copy(){ms.replaceChildren();[].forEach.call(sel.options,function(o){var n=new Option(o.textContent,o.value);ms.append(n)});ms.value=sel.value}
   copy();bar.append(lb,ms,go);document.body.append(bar);

@@ -163,7 +163,7 @@ main.pl{--pl-line:color-mix(in srgb,var(--line) 55%,var(--fg) 25%);--tk:#2563eb;
 .pl .ttls button{display:inline-flex;align-items:center;gap:5px;font-size:.76rem;padding:3px 9px;border-radius:999px}
 .pl .ttls button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);font-weight:800}
 .pl .ttnext{font-size:.7rem;color:var(--muted);margin-top:6px}
-.pl .want{font-size:.66rem;font-weight:700;margin-left:2px}.pl .want.need{color:#e11d48}.pl .want.help{color:var(--muted)}
+.pl .want{font-size:.66rem;font-weight:700;margin-left:2px;white-space:nowrap}.pl .want.need{color:#e11d48}.pl .want.help{color:var(--muted)}
 .pl .crown{color:#d97706;font-size:.7rem;font-weight:800;margin-left:3px}
 /* 時間條（跟團練共用） */
 .pl dialog.wide{max-width:820px}
@@ -485,7 +485,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
   <div class="glh"><h2>我的揪團群組</h2><span class="sp"></span><button type="button" id="glJoin"><i class="ic ic-link"></i> 用加入碼加入</button><button type="button" class="pri" id="glMake"><i class="ic ic-plus"></i> 建立新群組</button></div>
   <div id="poolFirst" class="card pool-first" hidden><h3>還沒有揪團群組</h3>
     <ol class="rn-first-steps"><li>建立群組，把邀請連結貼到 Discord 或 LINE 群。</li><li>朋友開連結加入，各自填能打的時段。</li><li>要打的時候開一場，這裡會列出誰能來、哪個時段湊得滿。</li></ol>
-    <p id="poolNeedProfile" class="pool-need" hidden tabindex="-1">建立群組前，要先到個人設定填<b>遊戲 ID</b> 和<b>主職</b>（大約 1 分鐘）。有邀請連結或加入碼的話，不用先填也能直接加入。</p>
+    <p id="poolNeedProfile" class="pool-need" hidden tabindex="-1"><!--rn-copy:account_when--></p>
     <div class="rn-first-acts"><a class="btnlink pri" id="poolNeedGo" hidden href="me.html?back=pool">去填個人設定（填完會回到這裡）</a><a class="btnlink" href="pool.html?demo#g=g1">先看示範群組（假資料）</a></div></div>
   <div class="glg" id="glGrid"></div>
 </section>
