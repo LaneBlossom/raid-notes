@@ -18,6 +18,7 @@
 | 4 | `work/sched-tab-rename-20261219`（e08e4d4） | 固定團分頁「BiS 配裝」改名「**本團配裝**」（ui-ux），避免和頂欄「BiS 配裝」選單同名。 |
 | 5 | `work/bis-calc-engine-20261219` **只到 e1a4304** | group-qa：BiS 資料固定在繁中服版本（`dutyConfig.tc`：7.3、上限 i765、allowIds／denyIds），四處 `i765` 改成一條規則。該分支 e1a4304 之後的 commit **沒有合**。 |
 | 6 | 本分支 984407c | 配裝比較選裝備的清單拿掉自己多寫的 `g.il<=765`，只用 #5 的規則（`verifiedTwGear` 已含 `tcAllowed`）。目前資料沒有超過 i765 的裝備，結果不變。 |
+| 7 | arch 1bc6397（在 03c626d 之上） | **使用統計歸類**：`rn-usage.js` 只認得 bis-check.html、bis.html，launch3 之後配裝比較、分享的配裝、參考配裝來源都被算進「時間軸筆記」。改成 `bis*.html` 都算 BiS（含配裝比較上的截圖匯入流程），加測試。**每一頁都載入 rn-usage.js，所以每頁的 `rn-usage.js?v=` 版本號都會變**：乾跑會比下面列的多出全部頁面，這是預期的。 |
 
 合併順序：eb0d41d ← fill1（43d31d0）← fill2（ab650ed）← fill3（a51d2f0）← e08e4d4（4641b78）← e1a4304（3f6898f）← 984407c。
 
