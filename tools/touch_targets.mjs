@@ -107,6 +107,19 @@ try {
     return r.n;
   };
 
+  // 下拉選單：自己畫箭頭（appearance:none＋背景圖）的 select，選到的文字不能壓到右邊的箭頭；框也不能被 clip-path 切掉一角
+  const SELECTS = `window.__sel=()=>{const cx=document.createElement('canvas').getContext('2d');const out=[];
+    for(const s of document.querySelectorAll('select')){if(!s.getClientRects().length)continue;const c=getComputedStyle(s),o=s.options[s.selectedIndex],t=o?o.text.trim():'';
+      const name=(s.getAttribute('aria-label')||s.closest('label')?.textContent.trim()||s.id||'select').slice(0,14);
+      if(c.clipPath!=='none'){out.push(name+'：框被切掉一角（clip-path）');continue}
+      if(c.appearance!=='none'||!/gradient|url\\(/.test(c.backgroundImage))continue;
+      const r=s.getBoundingClientRect(),bl=parseFloat(c.borderLeftWidth),br=parseFloat(c.borderRightWidth),pl=parseFloat(c.paddingLeft),pr=parseFloat(c.paddingRight);
+      cx.font=[c.fontStyle,c.fontWeight,c.fontSize,c.fontFamily].join(' ');
+      const textRight=Math.min(r.left+bl+pl+cx.measureText(t).width,r.right-br-pr),arrowLeft=r.right-br-19;
+      if(textRight>arrowLeft-2)out.push(name+'「'+t+'」文字壓到箭頭（右邊只留 '+Math.round(pr)+'px）')}
+    return [...new Set(out)]};1`;
+  const selects = async page => { await evaluate(SELECTS); for (const b of await evaluate('__sel()')) problems.push(`${page}：下拉選單${b}`); };
+
   // 首頁：搜尋結果、範例入口
   if (await open('index.html', `!!document.querySelector('#home-note-search input')`)) {
     await evaluate(`(()=>{const i=document.querySelector('#home-note-search input');i.value='TEA';i.dispatchEvent(new Event('input',{bubbles:true}));return 1})()`);
@@ -156,6 +169,9 @@ try {
     if (!signed) await hit(tag, '.rnu.open .rnu-p :is(.rnu-alt a,.rnu-gnote a,.rn-fb-launch)', '文字連結');
   }
   await evaluate(`localStorage.clear();1`);
+  // 選單迴圈最後停在 1366；後面都是手機檢查，要切回 375（2026-12-20 前這裡漏了，後面的檢查其實在 1366 跑）
+  const phone = async () => { await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 1, mobile: true }); await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); };
+  await phone();
   await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 1, mobile: true });
   // 時間軸筆記：機制膠囊（外觀 28px，可點範圍 44）
   for (const p of ['tea.html', 'm8s.html']) {
@@ -177,10 +193,74 @@ try {
     if (spec.cta.length !== 1) problems.push('功能導覽：主按鈕有 ' + spec.cta.length + ' 種規格（字級 字重 內距 框線 圓角 高）：' + spec.cta.join('／'));
     if (spec.link.length > 1) problems.push('功能導覽：次要連結有 ' + spec.link.length + ' 種樣式：' + spec.link.join('／'));
   }
+  // 每週時段（個人設定）：編輯中的那天，那一列的時間條就是拉桿，不能再多一條；手機、桌機都拖得動，鍵盤也能調；跨午夜正確；其他天只顯示
+  for (const width of [375, 1366]) {
+    const pg = `每週時段（${width}）`, ED = '#personalWeeklyEditor';
+    await send('Emulation.setDeviceMetricsOverride', { width, height: width < 600 ? 812 : 900, deviceScaleFactor: 1, mobile: width < 600 });
+    await send('Emulation.setTouchEmulationEnabled', { enabled: width < 600, maxTouchPoints: 5 });   // 1366 當一般滑鼠桌機
+    if (!(await open('me.html?demo', `!!document.querySelector('[data-my-settings="weekly"]')`))) continue;
+    await evaluate(`document.querySelector('[data-my-settings="weekly"]').click();1`);
+    if (!(await waitFor(`!!document.querySelector('${ED} [data-av-day="1"]')`, pg + '的週二'))) continue;
+    await evaluate(`document.querySelector('${ED} [data-av-day="1"]').click();1`);
+    if (!(await waitFor(`!!document.querySelector('${ED} [data-av-row="1"] [data-av-from]')`, pg + '週二的編輯'))) continue;
+    // 先設成 20:00～隔日 01:00（站主回報的例子）
+    await evaluate(`(()=>{const r=document.querySelector('${ED} [data-av-row="1"]'),f=r.querySelector('[data-av-from]');f.value='1200';f.dispatchEvent(new Event('change',{bubbles:true}));const t=r.querySelector('[data-av-to]');t.value='1500';t.dispatchEvent(new Event('change',{bubbles:true}));return 1})()`);
+    const bars = await evaluate(`(()=>{const ed=document.querySelector('${ED}'),v=e=>e.getClientRects().length&&getComputedStyle(e).display!=='none'&&e.getBoundingClientRect().width>0;
+      const row=ed.querySelector('[data-av-day="1"]').closest('li');return {inRow:[...row.querySelectorAll('.rn-av-mini,.rn-av-range')].filter(v).length,all:[...ed.querySelectorAll('.rn-av-range')].filter(v).length,
+        others:[...ed.querySelectorAll('[data-av-day]:not([data-av-day="1"])')].filter(b=>b.querySelector('input')).length}})()`);
+    if (bars.inRow !== 1 || bars.all !== 1) problems.push(`${pg}：編輯週二時看得到 ${bars.all} 條拉桿、週二那一列有 ${bars.inRow} 條時間條（應該都是 1：直接在那一列上拖）`);
+    if (bars.others) problems.push(`${pg}：其他天的時間條也能調（應該只顯示）`);
+    await selects(pg);
+    if (bars.all !== 1) continue;
+    await hit(pg, `${ED} [data-av-row="1"] [data-av-hit]`, '時間條把手');
+    const st = () => evaluate(`(()=>{const r=document.querySelector('${ED} [data-av-row="1"]'),q=s=>r.querySelector(s),rg=q('.rn-av-range').getBoundingClientRect(),h=q('[data-av-hit="to"]').getBoundingClientRect(),f=q('[data-av-hit="from"]').getBoundingClientRect();
+      return {from:+q('[data-av-from]').value,to:+q('[data-av-to]').value,toText:q('[data-av-to]').selectedOptions[0]?.text,y:rg.top+rg.height/2,tx:h.left+h.width/2,fx:f.left+f.width/2,right:rg.right,
+        thu:document.querySelector('${ED} [data-av-day="3"]').textContent}})()`);
+    const drag = async (x0, y, x1, check) => {
+      if (width < 600) {
+        await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y }] });
+        for (let i = 1; i <= 6; i++) await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + (x1 - x0) * i / 6, y }] });
+        if (check) await check();
+        await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      } else {
+        await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: x0, y, button: 'left', clickCount: 1, buttons: 1 });
+        for (let i = 1; i <= 6; i++) await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x0 + (x1 - x0) * i / 6, y, button: 'left', buttons: 1 });
+        if (check) await check();
+        await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x1, y, button: 'left', clickCount: 1, buttons: 0 });
+      }
+    };
+    await evaluate(`document.querySelector('${ED} [data-av-row="1"]').scrollIntoView({block:'center'});1`);
+    const a = await st();
+    if (a.from !== 1200 || a.to !== 1500 || !/隔日/.test(a.toText || '')) problems.push(`${pg}：20:00～隔日 01:00 顯示不對（開始 ${a.from}、結束 ${a.to}「${a.toText}」）`);
+    await drag(a.tx, a.y, a.right + 30);     // 結束把手拖到最右邊：隔日 04:00
+    const b = await st();
+    if (b.to !== 1680 || !/隔日\s*04:00/.test(b.toText || '') || b.from !== 1200) problems.push(`${pg}：把結束把手拖到最右邊，結果是開始 ${b.from}、結束 ${b.to}「${b.toText}」（應該是 20:00～隔日 04:00）`);
+    await drag(b.fx, b.y, b.fx - (b.tx - b.fx) / 4);   // 開始把手往左拖：提早
+    const c = await st();
+    if (!(c.from < 1200 && c.from % 30 === 0 && c.to === 1680)) problems.push(`${pg}：把開始把手往左拖，開始時間沒有提早（開始 ${c.from}、結束 ${c.to}）`);
+    // 鍵盤：Tab 到結束把手，按 ← 一次提早 30 分
+    await evaluate(`document.querySelector('${ED} [data-av-row="1"] [data-av-handle="to"]').focus();1`);
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowLeft', code: 'ArrowLeft', windowsVirtualKeyCode: 37 });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowLeft', code: 'ArrowLeft', windowsVirtualKeyCode: 37 });
+    const d = await st();
+    if (d.to !== 1650) problems.push(`${pg}：鍵盤在結束把手按 ← 後結束是 ${d.to}（應該是隔日 03:30＝1650）`);
+    // 其他天的時間條只顯示：在週四那列上拖（還沒放開時看），週四和週二都不變（放開算點一下，會改成編輯週四，那是原本的行為）
+    const mini = `document.querySelector('${ED} [data-av-day="3"] .rn-av-mini').innerHTML`;
+    const th = await evaluate(`(()=>{const m=document.querySelector('${ED} [data-av-day="3"] .rn-av-mini');m.scrollIntoView({block:'center'});const r=m.getBoundingClientRect();return [r.left+r.width*.3,r.left+r.width*.8,r.top+r.height/2]})()`);
+    const thuBefore = await evaluate(mini), dd = await st();
+    await drag(th[0], th[2], th[1], async () => {
+      const now = await evaluate(mini), e = await st();
+      if (now !== thuBefore || e.from !== dd.from || e.to !== dd.to) problems.push(`${pg}：在週四的時間條上拖，時段跟著變了（週四 ${now === thuBefore ? '沒變' : '變了'}、週二 ${e.from}～${e.to}）`);
+    });
+  }
+  await phone();
+  if (await open('sched.html?demo', `!!document.querySelector('.sc')`)) await selects('固定團示範');
+
   // 揪團示範：成員卡上的「想刷」「想幫打」等標籤不拆成兩行（S-4）
   if (await open('pool.html?demo#g=g1', `document.querySelectorAll('.pl .want').length>0`)) {
     const broken = await evaluate(`[...document.querySelectorAll('.pl .want,.pl .mtg')].filter(e=>e.getClientRects().length>1).map(e=>e.textContent.trim())`);
     if (broken.length) problems.push(`揪團示範：${broken.length} 個成員標籤斷成兩行（例如「${broken[0]}」）`);
+    await selects('揪團示範');
   }
 } catch (e) {
   problems.push('執行失敗：' + (e.stack || e.message));
