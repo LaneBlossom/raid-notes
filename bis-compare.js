@@ -74,6 +74,9 @@ function createModel(core,data){
   if(c.uniqueRingConflict(k,row.gear,next))return {error:'這枚戒指是唯一裝備，不能兩手各戴一枚'};
   return {pieces:next};
  }
+ // 等效: different pieces (or materia) whose stats after sync and caps are exactly the same, as the set's totals count them
+ // (bis-core assess().synced: capped at the duty's item level, materia that overflow the cap cut off). One point apart is 不同.
+ const equivPiece=(c,a,b)=>{if(!a?.gear||!b?.gear||samePiece(a,b))return false;const x=c.assess(a.gear,a.melds||[]).synced,y=c.assess(b.gear,b.melds||[]).synced;return core.equalGearStats(x,y)};
  const samePiece=(a,b)=>!a?.gear&&!b?.gear||!!(a?.gear&&b?.gear&&a.gear.id===b.gear.id&&JSON.stringify(a.gear.relicConfig||null)===JSON.stringify(b.gear.relicConfig||null)&&(a.melds||[]).map(Number).join()===(b.melds||[]).map(Number).join());
  // Build code v:1 (the shape bis-check.html writes; g 'author' with no reference key).
  function toBuild(c,pieces,name){
@@ -194,11 +197,12 @@ function createModel(core,data){
  const iconSrc=id=>{const p=n=>String(n).padStart(6,'0');return 'https://v2.xivapi.com/api/asset?path=ui/icon/'+p(Math.floor(id/1000)*1000)+'/'+p(id)+'.tex&format=png'};
  // Easier alternatives (更好拿的平替) for one slot of a complete set: bis-core easierAlternatives, easiest first.
  // Each one keeps the in-duty GCD and loses at most ALT_MAX_LOSS of single-hit damage. [] while the set is not complete.
- function alternatives(duty,job,meal,pieces,k){
+ // eq: the same stats after sync as the piece it replaces. limit: how many (bis-core's default ALT_PER_SLOT).
+ function alternatives(duty,job,meal,pieces,k,limit){
   const c=core.context({duty,job,meal,pieces,reference:{kind:'author'}});
   if(!full(c,pieces))return [];
-  return c.easierAlternatives(k).map(o=>({g:o.g,melds:[...o.melds],level:o.level,levelName:core.routeLevelNames[o.level],
-   source:o.route?.short||'',loss:Math.max(0,-o.gain),gcd:o.gcdAfter,stones:c.routeStoneText(o.g,[],o.melds).replace(/^換 /,'鑲 ')}));
+  return c.easierAlternatives(k,limit?{limit}:{}).map(o=>({g:o.g,melds:[...o.melds],level:o.level,levelName:core.routeLevelNames[o.level],
+   source:o.route?.short||'',loss:Math.max(0,-o.gain),gcd:o.gcdAfter,eq:core.equalGearStats(o.sync,o.prior),stones:c.routeStoneText(o.g,[],o.melds).replace(/^換 /,'鑲 ')}));
  }
  // Recommended pieces for the picker's 推薦 list: bis-core slotPicks (keeps the in-duty GCD, more single-hit damage,
  // best first, with the materia to put in). null while the set is not complete (nothing to keep the GCD of).
@@ -235,7 +239,8 @@ function createModel(core,data){
   const ks=c.slots;from=from||{};to=to||{};
   let tgt=to;
   if(ks.includes('左戒')&&!samePiece(from.左戒,to.左戒)&&samePiece(from.左戒,to.右戒)&&samePiece(from.右戒,to.左戒))tgt={...to,左戒:to.右戒,右戒:to.左戒};
-  const diff=ks.filter(k=>!samePiece(from[k],tgt[k]));
+  // 等效 slots (same stats after sync) are already done: nothing to change there.
+  const diff=ks.filter(k=>!samePiece(from[k],tgt[k])&&!equivPiece(c,from[k],tgt[k]));
   if(!diff.length)return {same:true,n:ks.length};
   const m=p=>metrics(c,wearable(c,p),meal);
   const swap=list=>{const p=clonePieces(from);for(const k of list){if(tgt[k]?.gear)p[k]={gear:tgt[k].gear,choice:'',melds:[...(tgt[k].melds||[])].map(Number)};else delete p[k];}return p};
@@ -310,7 +315,7 @@ function createModel(core,data){
   return {k:'ext',host,title:p.sourceSet||(t?t[1]:p.name),url};
  }
  const lossText=o=>o.loss<.005?'單擊近乎相同':'單擊 −'+o.loss.toFixed(2)+'%';
- return {VERSION,presetSrc,codeNameMsg,upgradePlan,moreGains,presetPiece,obtainText,hitText,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
+ return {VERSION,presetSrc,equivPiece,codeNameMsg,upgradePlan,moreGains,presetPiece,obtainText,hitText,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
 }
 root.BisCompareModel={VERSION,create:createModel};
 
@@ -488,7 +493,10 @@ function lack(sd,m){
 const cmp=()=>{const a=S.L&&mx(S.L),b=S.R&&mx(S.R);return !!(a&&b&&a.full&&b.full)};
 const g2=x=>x==null?'—':x.toFixed(2);
 const num=x=>core.fmt(x);
-function diffs(){if(!S.L||!S.R)return [];return ctx().slots.filter(k=>!M.samePiece(S.L.pieces[k],S.R.pieces[k]))}
+// Slots not the same piece on both sides (for 全部套用), and the ones still different: not the same and not 等效.
+function anyDiffs(){if(!S.L||!S.R)return [];return ctx().slots.filter(k=>!M.samePiece(S.L.pieces[k],S.R.pieces[k]))}
+function diffs(){if(!S.L||!S.R)return [];return ctx().slots.filter(k=>isDiff(diffKind(k)))}
+const isDiff=kind=>!!kind&&kind!=='eq';
 
 // ---- gear item
 function icon(g){
@@ -621,7 +629,7 @@ function menuBtn(sd){return '<button type="button" class="hbtn" aria-haspopup="m
 function setBtn(sd){return '<button type="button" class="hbtn" aria-haspopup="menu" aria-expanded="'+(setMenu===sd)+'" data-setmenu="'+sd+'" aria-label="這套" title="這套：另存、複製連結或配裝碼">'+IC_SET+'<span class="bl">這套</span> <span aria-hidden="true">▾</span></button>'+(setMenu===sd?setMenuHTML(sd):'')}
 function trashBtn(sd){return '<button type="button" class="hbtn trash" data-act="clear" data-sd="'+sd+'" aria-label="清空這一邊" title="清空這一邊">'+UI.TRASH+'</button>'}
 // 把這套全部套到右邊／左邊: WinMerge's 'copy all' sits on the side it copies from, pointing at the other side.
-function allBtn(sd){const to=other(sd),lab='把這套全部套到'+SIDE_NAME[to]+'邊',none=!diffs().length;
+function allBtn(sd){const to=other(sd),lab='把這套全部套到'+SIDE_NAME[to]+'邊',none=!anyDiffs().length;
  return '<button type="button" class="hbtn allto'+(sd==='R'?' bui-flipwrap':'')+'" data-act="all'+to+'" data-sd="'+sd+'" aria-label="'+lab+(none?'（兩邊已經一樣）':'')+'" title="'+lab+(none?'（兩邊已經一樣）':'')+'"'+(none?' disabled':'')+'>'+UI.TO_SIDE+'</button>'}
 function headTools(sd){return '<span class="htools">'+(S[sd]?menuBtn(sd)+setBtn(sd)+(S.L&&S.R?allBtn(sd):'')+trashBtn(sd):'')+'</span>'}
 // Right after 把這套全部套到…, the side it came from says so in place, with 復原 (the bar does not repeat it).
@@ -907,10 +915,12 @@ function detailSide(sd,k,on){
   const r=c.assess(g,row.melds||[]),raw=c.meldedValues(g,row.melds||[]),keys=['d','w','c','t','h','s','n'].filter(x=>raw[x]||r.synced?.[x]);
   const syncd=g.il>c.dutyCap();
   h+='<div class="dl"><table>'+keys.map(x=>'<tr><td>'+esc(c.labels[x])+'</td><td>'+(syncd&&r.synced&&r.synced[x]!==raw[x]?num(raw[x]||0)+' → '+num(r.synced[x]||0):num(raw[x]||0))+'</td></tr>').join('')+'</table>'+meldEditor(sd,k,row)+
-   relicEditor(sd,k,row)+'<div class="mel">來源：'+esc(c.itemRoute(g).short||'—')+'</div></div>'+altsHTML(sd,k);
+   relicEditor(sd,k,row)+'<div class="mel">來源：'+esc(c.itemRoute(g).short||'—')+'</div></div>'+(sd==='R'?'':S.R?'':altsHTML(sd,k));
  }else if(g?.simulated)h+='<p class="mel">這格是屬性參考，不是可取得的裝備。</p>';
- h+='<div class="acts1"><button type="button" class="lnk" data-act="pick" data-sd="'+sd+'" data-k="'+k+'" aria-expanded="'+!!open+'">'+(g?'換這件':'選一件')+'</button></div>';
+ // The right side is the target: no recommendations there; its piece can still be set by hand (改目標這件).
+ h+='<div class="acts1"><button type="button" class="lnk" data-act="pick" data-sd="'+sd+'" data-k="'+k+'" aria-expanded="'+!!open+'">'+(sd==='R'&&S.L?(g?'改目標這件':'選目標這件'):g?'換這件':'選一件')+'</button></div>';
  if(open)h+=pickerHTML(sd,k);
+ if(sd==='L'&&S.R&&!isMobile())h+=findAltHTML(k);  // phones: under both sides, full width
  return h+'</div>';
 }
 // 更好拿的平替 for this side's piece: computed when the slot is opened, kept until the set or the context changes.
@@ -936,6 +946,45 @@ function altsHTML(sd,k){
   '<div class="altm"><span class="bui-lvl" data-level="'+o.level+'">'+esc(o.levelName)+'</span>'+(o.source?' <span class="muted">'+esc(o.source)+'</span>':'')+
   ' <span class="'+(o.loss<.005?'muted':'down')+'">'+(o.loss<.005?'':'▼ ')+esc(M.lossText(o))+'</span>'+(o.stones?'<br><small class="muted">'+esc(o.stones)+'</small>':'')+'</div>'+
   '<button type="button" class="lnk" data-alt="'+o.g.id+'" data-sd="'+sd+'" data-k="'+esc(k)+'" aria-label="把'+SIDE_NAME[sd]+'邊的'+esc(k)+'換成 '+esc(o.g.n)+'">換上</button></li>').join('')+'</ul></div>';
+}
+// 找平替 (left side, against the right side's target): pieces easier to get than the target's that keep its GCD and lose
+// at most ALT_MAX_LOSS of single-hit damage (bis-core easierAlternatives on the target set), plus the target's own piece.
+// 等效 (same stats after sync) first, then the easier source, then the smaller gap.
+const tgtCache=new Map();
+function targetAlts(k){
+ const r=S.R,c=ctx();if(!r?.pieces[k]?.gear)return null;
+ if(Object.keys(badOf('R')).length||!M.full(c,r.pieces))return null;
+ const key=[duty,job,meal()?.id||'none',k,JSON.stringify(M.toBuild(c,r.pieces,'').p)].join('|');
+ if(!tgtCache.has(key)){if(tgtCache.size>200)tgtCache.clear();
+  tgtCache.set(key,M.alternatives(duty,job,meal(),r.pieces,k,6).sort((a,b)=>(b.eq-a.eq)||a.level-b.level||a.loss-b.loss));}
+ return tgtCache.get(key);
+}
+function findAltHTML(k){
+ const c=ctx(),t=S.R.pieces[k],tg=t?.gear,cur=S.L.pieces[k];
+ const head='<div class="talts" id="talt'+idSfx+'" tabindex="-1" role="group" aria-label="左邊'+esc(k)+'：找平替"><div class="alth"><b>找平替</b> <small class="muted">和右邊目標比；換上後頁首的「還差目標」會跟著變</small></div>';
+ if(!tg)return head+'<p class="muted small">右邊目標這格還沒選。</p></div>';
+ const list=targetAlts(k);
+ const wear=g=>cur?.gear?.id===g.id;
+ const how=(g,melds)=>{const r=c.itemRoute(g),st=c.routeStoneText(g,[],melds||[]).replace(/^換 /,'鑲 ');return '<span class="how">'+esc(r.short||'—')+'</span>'+(st?' <small class="muted">'+esc(st)+'</small>':'')};
+ const btn=(g,attr,lab)=>wear(g)?'<span class="muted small">左邊現在穿這件</span>':'<button type="button" class="lnk" '+attr+' aria-label="'+lab+'">換上</button>';
+ const row=(g,gap,cls,tag,act,lab,melds)=>'<li><div class="altn"><b>'+esc(g.n)+'</b> <small>i'+g.il+(g.il>c.dutyCap()?' → 同步 i'+c.dutyCap():'')+'</small>'+tag+'</div>'+
+  '<div class="altm">'+how(g,melds)+' <span class="'+cls+'">'+gap+'</span></div>'+btn(g,act,lab)+'</li>';
+ let h=head+'<ul>'+row(tg,'＝ 目標這件','same','','data-copy="'+esc(k)+'" data-to="L"','把右邊的'+esc(k)+'套用到左邊',t.melds);
+ if(list===null)h+='</ul><p class="muted small">右邊目標每一格都選好、算得出屬性（光武要有配點）後，才排得出平替。</p>';
+ else{
+  h+=list.map(o=>row(o.g,o.eq?'和目標等效':'單擊 −'+o.loss.toFixed(2)+'%・GCD 不變',o.eq?'eqt':'down',o.eq?' <span class="dtag eq">等效</span>':' <span class="bui-lvl" data-level="'+o.level+'">'+esc(o.levelName)+'</span>',
+   'data-talt="'+o.g.id+'" data-k="'+esc(k)+'"','把左邊的'+esc(k)+'換成 '+esc(o.g.n),o.melds)).join('')+'</ul>';
+  if(!list.length)h+='<p class="muted small">沒有比目標這件更好拿、又保持 GCD 的單件。</p>';
+ }
+ return h+'</div>';
+}
+function useTargetAlt(k,id){
+ const o=(targetAlts(k)||[]).find(x=>x.g.id===id);if(!o||!S.L)return;
+ const next=M.clonePieces(S.L.pieces);next[k]={gear:o.g,choice:'',melds:[...o.melds]};
+ const clash=ctx().uniqueRingConflict(k,o.g,next);if(clash){status='這枚戒指是唯一裝備，'+clash+'已經戴了同一枚。';draw();return}
+ remember('已把左邊的'+k+'換成 '+o.g.n+'（平替）');
+ S.L.pieces=next;picker=null;refocus='#talt'+idSfx;
+ changed(hist.at(-1).msg);
 }
 function useAlt(sd,k,id){
  const o=altsFor(sd,k).find(x=>x.g.id===id);if(!o||!S[sd])return;
@@ -1018,10 +1067,11 @@ function candidates(k,q){
   .sort((a,b)=>b.il-a.il||a.id-b.id);
 }
 function pickerHTML(sd,k){
- const c=ctx(),cur=S[sd].pieces[k]?.gear?.id,recs=picksFor(sd,k);
+ const target=sd==='R'&&!!S.L,c=ctx(),cur=S[sd].pieces[k]?.gear?.id,recs=target?null:picksFor(sd,k);
  // 推薦 first when the set is complete (the list then has something to keep); 全部 = every item, searchable.
- const view=picker.view||(recs?'picks':'all');
- const tabs='<div class="ptabs" role="group" aria-label="清單">'+[['picks','推薦'],['all','全部']].map(([v,t])=>
+ // The target side (right, with a left set to compare) has no 推薦: recommendations are made on the left, against it.
+ const view=target?'all':picker.view||(recs?'picks':'all');
+ const tabs=target?'':'<div class="ptabs" role="group" aria-label="清單">'+[['picks','推薦'],['all','全部']].map(([v,t])=>
   '<button type="button" data-pview="'+v+'" aria-pressed="'+(view===v)+'">'+t+'</button>').join('')+'</div>';
  const head='<div class="picker" role="group" aria-label="'+SIDE_NAME[sd]+'邊'+k+'：選裝備">'+tabs;
  if(view==='picks'){
@@ -1078,6 +1128,8 @@ const STONE_SHORT=k=>({c:'暴擊',h:'直擊',t:'信念',s:'速度',n:'堅韌',p:
 function diffKind(k){
  if(!S.L||!S.R)return '';const a=S.L.pieces[k],b=S.R.pieces[k];
  if(M.samePiece(a,b))return '';
+ // 等效: names (or materia) differ, stats after sync are the same — this slot already meets the target.
+ if(!BAD.get(a)&&!BAD.get(b)&&M.equivPiece(ctx(),a,b))return 'eq';
  if(a?.gear&&b?.gear&&a.gear.id===b.gear.id&&JSON.stringify(a.gear.relicConfig||null)===JSON.stringify(b.gear.relicConfig||null))return 'meld';
  return 'gear';
 }
@@ -1103,9 +1155,14 @@ function meldDiffText(k){
  for(let i=0;i<n;i++)if((a[i]||0)!==(b[i]||0))out.push('第 '+(i+1)+' 顆：'+(a[i]?STONE_SHORT(data.stones[a[i]]?.[0]):'空')+' → '+(b[i]?STONE_SHORT(data.stones[b[i]]?.[0]):'空'));
  return out.join('、');
 }
+// The words of a 等效 slot: the tag, and why it counts as done.
+function eqWhy(k){const a=S.L?.pieces[k]?.gear,b=S.R?.pieces[k]?.gear;return a&&b&&a.id===b.id?'魔晶石不同、同步後屬性一樣':'名稱不同、屬性一樣'}
+const eqTag=k=>'<span class="dtag eq">等效</span><small class="eqw">'+eqWhy(k)+'</small>';
+function eqCount(){return S.L&&S.R?ctx().slots.filter(k=>diffKind(k)==='eq').length:0}
 function rowsSummary(ds,total){
- return '<div class="rsum"><span><b>'+total+' 格：'+ds+' 格不同、'+(total-ds)+' 格相同</b></span><label class="tg"><input type="checkbox" data-act="only" '+(only?'checked':'')+'> 只看差異</label>'+
-  (only&&total>ds?'<span class="hidn" role="status">已隱藏 '+(total-ds)+' 格相同 <button type="button" class="lnk sm" data-act="showAll">顯示全部</button></span>':'')+
+ const eq=eqCount(),done=total-ds;
+ return '<div class="rsum"><span><b>'+total+' 格：'+done+' 格已達目標'+(eq?'（含 '+eq+' 格等效）':'')+'、'+ds+' 格還不同</b></span><label class="tg"><input type="checkbox" data-act="only" '+(only?'checked':'')+'> 只看差異</label>'+
+  (only&&total>ds?'<span class="hidn" role="status">已隱藏 '+done+' 格'+(eq?'相同或等效':'相同')+' <button type="button" class="lnk sm" data-act="showAll">顯示全部</button></span>':'')+
   '<span class="rnote muted">中間寫的是：左邊換成右邊那件的影響</span></div>';
 }
 
@@ -1130,14 +1187,15 @@ function drawDesk(){
  let h=sidePanel('L')||sidePanel('R')?'<div class="grid4 panels"><div>'+sidePanel('L')+'</div><div></div><div>'+sidePanel('R')+'</div></div>':'';
  if(gen)h+='<p class="genmsg">'+(gen===S.R?'右':'左')+'邊換 '+gen.steps.length+' 處，照編號換。</p>';
  h+='<div class="rows cmp">'+rowsSummary(ds.length,c.slots.length)+order().map(k=>{
-  const kind=diffKind(k),d=!!kind;if(only&&!d&&sel!==k)return '';const n=stepNo(k),on=sel===k,lb=esc(k),hasL=!!S.L.pieces[k]?.gear,hasR=!!S.R.pieces[k]?.gear;
-  const tag=kind==='meld'?'<span class="dtag">魔晶石不同</span>':kind?'<span class="dtag">不同</span>':'';
-  const eff=!d?'<span class="same">＝ 相同</span>':!hasR?'<span class="muted">右邊這格還沒選</span>':effect(k,S.L,S.R);
+  const kind=diffKind(k),d=isDiff(kind),eq=kind==='eq';if(only&&!d&&sel!==k)return '';const n=stepNo(k),on=sel===k,lb=esc(k),hasL=!!S.L.pieces[k]?.gear,hasR=!!S.R.pieces[k]?.gear;
+  const tag=eq?eqTag(k):kind==='meld'?'<span class="dtag">魔晶石不同</span>':kind?'<span class="dtag">不同</span>':'';
+  const eff=eq?'<span class="eqt">＝ 等效</span>':!d?'<span class="same">＝ 相同</span>':!hasR?'<span class="muted">右邊這格還沒選</span>':effect(k,S.L,S.R);
   const why=kind==='meld'?'<div class="mdiff">同裝備・'+esc(meldDiffText(k))+'</div>':'';
   const btn=(to,ok,arrow,lab)=>ok?'<button type="button" class="ib" aria-label="'+lab+'" title="'+lab+'" data-copy="'+k+'" data-to="'+to+'">'+arrow+'</button>':'<span class="ib0"></span>';
-  return '<div class="r '+(d?'diff':'same')+'" data-sel="'+k+'" aria-current="'+on+'"><div class="grid4">'+cell('L',k,kind)+
+  return '<div class="r '+(d?'diff':eq?'eqv':'same')+'" data-sel="'+k+'" aria-current="'+on+'"><div class="grid4">'+cell('L',k,kind)+
    '<div class="mid"><div class="slot">'+(n?'<span class="step">'+n+'</span>':'')+'<b>'+lb+'</b>'+tag+'</div>'+
-   '<div class="eff">'+(d?btn('L',hasR,'←','把右邊的'+lb+'套用到左邊'):'')+'<span class="efft">'+eff+'</span>'+(d?btn('R',hasL,'→','這格不換：右邊（目標）的'+lb+'改用左邊這件'):'')+'</div>'+why+'</div>'+
+   '<div class="eff">'+(d?btn('L',hasR,'←','把右邊的'+lb+'套用到左邊'):'')+'<span class="efft">'+eff+'</span>'+(d?btn('R',hasL,'→','這格不換：右邊（目標）的'+lb+'改用左邊這件'):'')+'</div>'+why+
+   (hasR&&!on?'<button type="button" class="lnk sm find" data-find="'+lb+'" aria-label="左邊的'+lb+'：找平替">找平替</button>':'')+'</div>'+
    cell('R',k,kind)+'</div>'+
    (on?'<div class="detail grid4">'+detailSide('L',k,false)+'<div class="slot c"><b>'+lb+'</b><br>詳細<br><button type="button" class="lnk sm" data-act="close">收起</button></div>'+detailSide('R',k,false)+'</div>':'')+'</div>'}).join('')+'</div>';
  $('desk').innerHTML=h;
@@ -1152,10 +1210,11 @@ function pane(sd,i){
  const ds=both?diffs().length:0;
  return '<div class="paneh"><span class="who">'+nm+'邊（'+(i+1)+'／2）'+modTag(sd)+'<b class="pnm">'+esc(s.name)+'</b><span class="src">'+fromTag(s)+esc(s.src)+'</span>'+meldLine(sd)+saveRow(sd)+'</span></div>'+sidePanel(sd)+
   (both?rowsSummary(ds,c.slots.length).replace('左邊換成右邊那件的影響','換成'+SIDE_NAME[o]+'邊那件的影響'):'')+
-  '<div class="list">'+(both?order():c.view).map(k=>{const kind=both?diffKind(k):'',d=!!kind;if(both&&only&&!d&&sel!==k)return '';const n=stepNo(k);
-   const oth=both&&d?S[o].pieces[k]:null,og=oth?.gear;
-   const otherLine=d?'<span class="oth">'+SIDE_NAME[o]+'邊：'+(og?(kind==='meld'?'同一件・'+esc(meldDiffText(k)):'<span class="hit">'+esc(og.n)+'</span>'):'還沒選')+'</span>':'';
-   return '<button type="button" class="sb '+(both?(d?'diff':'same'):'')+'" data-sel="'+k+'" aria-current="'+(sel===k)+'"><span class="slot">'+(n?'<span class="step">'+n+'</span>':'')+esc(k)+(d?'<span class="dtag">'+(kind==='meld'?'魔晶石不同':'不同')+'</span>':'')+'</span><span>'+
+  '<div class="list">'+(both?order():c.view).map(k=>{const kind=both?diffKind(k):'',d=isDiff(kind),eq=kind==='eq';if(both&&only&&!d&&sel!==k)return '';const n=stepNo(k);
+   const oth=both&&(d||eq)?S[o].pieces[k]:null,og=oth?.gear;
+   const otherLine=d?'<span class="oth">'+SIDE_NAME[o]+'邊：'+(og?(kind==='meld'?'同一件・'+esc(meldDiffText(k)):'<span class="hit">'+esc(og.n)+'</span>'):'還沒選')+'</span>':
+    eq&&og?'<span class="oth">'+SIDE_NAME[o]+'邊：'+esc(og.n)+'</span>':'';
+   return '<button type="button" class="sb '+(both?(d?'diff':eq?'eqv':'same'):'')+'" data-sel="'+k+'" aria-current="'+(sel===k)+'"><span class="slot">'+(n?'<span class="step">'+n+'</span>':'')+esc(k)+(d?'<span class="dtag">'+(kind==='meld'?'魔晶石不同':'不同')+'</span>':eq?eqTag(k):'')+'</span><span>'+
     (both?cell(sd,k,kind).replace('<div class="it mir','<div class="it').replace(/^<div/,'<span').replace(/<\/div>$/,'</span>'):item(s.pieces[k],'','span'))+otherLine+(d?'<span class="ef">換'+SIDE_NAME[o]+'邊的：'+effect(k,s,S[o])+'</span>':'')+'</span></button>'}).join('')+'</div>';
 }
 // Phones: the actions of the side being looked at, pinned under the 左／右 switcher (the pane heads scroll away under
@@ -1185,11 +1244,11 @@ function drawMobileInner(c,both){
   sh.innerHTML='<div class="sh"><b>'+M.statName(c,OPEN)+'<small>左右組成・在看'+(side===0?'左':'右')+'邊</small></b><button type="button" data-act="sprev" aria-label="上一個屬性">↑</button><button type="button" data-act="snext" aria-label="下一個屬性">↓</button><button type="button" class="shx" data-act="sclose" aria-label="關閉組成">關閉 ✕</button></div><div class="two"><div class="'+(side===0?'on':'')+'"><div class="lab">左</div>'+breakdown(A,OPEN)+'</div><div class="'+(side===1?'on':'')+'"><div class="lab">右'+(cmp()?'（目標）':'')+'</div>'+breakdown(B,OPEN)+'</div></div><p class="keynote">'+keyNote()+'</p>';
   $('bcPage').classList.add('sheet-open');
  }else if(sel&&(S.L||S.R)){
-  const n=stepNo(sel),d=both&&!M.samePiece(S.L.pieces[sel],S.R.pieces[sel]);
+  const n=stepNo(sel),d=both&&isDiff(diffKind(sel));
   sh.hidden=false;
   sh.innerHTML='<div class="sh"><b>'+(n?'<span class="step">'+n+'</span>':'')+esc(sel)+'<small>左右對照・在看'+(side===0?'左':'右')+'邊</small></b><button type="button" data-act="prev" aria-label="上一件">↑</button><button type="button" data-act="next" aria-label="下一件">↓</button><button type="button" class="shx" data-act="close" aria-label="關閉對照">關閉 ✕</button></div>'+
-      (both?(d?'<div class="eff">左換成右邊的：'+effect(sel,S.L,S.R)+'</div><div class="acts">'+(S.R.pieces[sel]?.gear?'<button type="button" data-copy="'+sel+'" data-to="L">← 用右邊的</button>':'<span></span>')+(S.L.pieces[sel]?.gear?'<button type="button" data-copy="'+sel+'" data-to="R" aria-label="這格不換：右邊（目標）改用左邊這件">這格不換 →</button>':'')+'</div>':'<div class="eff same">兩邊相同</div>'):'')+
-   '<div class="two">'+detailSide('L',sel,side===0)+detailSide('R',sel,side===1)+'</div>';
+      (both?(d?'<div class="eff">左換成右邊的：'+effect(sel,S.L,S.R)+'</div><div class="acts">'+(S.R.pieces[sel]?.gear?'<button type="button" data-copy="'+sel+'" data-to="L">← 用右邊的</button>':'<span></span>')+(S.L.pieces[sel]?.gear?'<button type="button" data-copy="'+sel+'" data-to="R" aria-label="這格不換：右邊（目標）改用左邊這件">這格不換 →</button>':'')+'</div>':diffKind(sel)==='eq'?'<div class="eff eqt">等效：'+eqWhy(sel)+'</div>':'<div class="eff same">兩邊相同</div>'):'')+
+   '<div class="two">'+detailSide('L',sel,side===0)+detailSide('R',sel,side===1)+'</div>'+(both?findAltHTML(sel):'');
   $('bcPage').classList.add('sheet-open');
  }else{sh.hidden=true;$('bcPage').classList.remove('sheet-open')}
  // A slot just opened: its row stays in sight between the pinned top and the sheet (the sheet says the slot and side too).
@@ -1248,7 +1307,7 @@ function copyOne(k,to){
  S[to].pieces=r.pieces;refocus='[data-copy="'+k+'"][data-to="'+to+'"]';changed(hist.at(-1).msg);
 }
 function copyAll(to){
- const from=other(to),ds=diffs();if(!ds.length)return;
+ const from=other(to),ds=anyDiffs();if(!ds.length)return;
  remember('已把'+SIDE_NAME[from]+'邊全部套用到'+SIDE_NAME[to]+'邊');
  S[to].pieces=M.clonePieces(S[from].pieces);changed(hist.at(-1).msg);return true;
 }
@@ -1506,6 +1565,8 @@ doc.addEventListener('click',e=>{
  const pr=t.closest('[data-preset]');if(pr){usePreset(pr.dataset.sd,+pr.dataset.preset);return}
  const pg=t.closest('[data-prog]');if(pg){useProg(pg.dataset.sd,+pg.dataset.prog);return}
  const al=t.closest('[data-alt]');if(al){useAlt(al.dataset.sd,al.dataset.k,+al.dataset.alt);return}
+ const ta=t.closest('[data-talt]');if(ta){useTargetAlt(ta.dataset.k,+ta.dataset.talt);return}
+ const fa=t.closest('[data-find]');if(fa){sel=fa.dataset.find;picker=null;refocus='#talt'+idSfx;draw();return}
  const ra=t.closest('[data-relic-apply]');if(ra){applyRelic(ra.dataset.sd,ra.dataset.k);return}
  const rc=t.closest('[data-rec]');if(rc){useRec(rc.dataset.sd,rc.dataset.k,+rc.dataset.rec);return}
  const pv=t.closest('[data-pview]');if(pv&&picker){picker.view=pv.dataset.pview;refocus='[data-pview="'+picker.view+'"]';draw();return}
@@ -1536,7 +1597,7 @@ doc.addEventListener('click',e=>{
   if(a==='close'){sel=null;picker=null;draw()}
   if(a==='sclose'){OPEN=null;draw()}
   if(a==='sprev'||a==='snext'){const ks=M.statKeys(ctx());OPEN=ks[(ks.indexOf(OPEN)+(a==='snext'?1:-1)+ks.length)%ks.length];refocus='[data-act='+a+']';draw()}
-  if(a==='prev'||a==='next'){const both=S.L&&S.R,ks=order().filter(x=>!both||!only||!M.samePiece(S.L.pieces[x],S.R.pieces[x])||x===sel);const i=ks.indexOf(sel)+(a==='next'?1:-1);sel=ks[(i+ks.length)%ks.length];picker=null;refocus='[data-act='+a+']';draw()}
+  if(a==='prev'||a==='next'){const both=S.L&&S.R,ks=order().filter(x=>!both||!only||isDiff(diffKind(x))||x===sel);const i=ks.indexOf(sel)+(a==='next'?1:-1);sel=ks[(i+ks.length)%ks.length];picker=null;refocus='[data-act='+a+']';draw()}
   return}
  const s=t.closest('[data-sel]');
  if(s&&!t.closest('.detail,.picker,select,label')){OPEN=isMobile()?null:OPEN;const k=s.dataset.sel;sel=sel===k&&!isMobile()?null:k;if(!sel||picker?.k!==sel)picker=null;draw()}
@@ -1582,7 +1643,7 @@ function upRow(r,u,inGroup){
 }
 function upPlanHTML(){
  const c=ctx(),u=M.upgradePlan(c,S.L.pieces,S.R.pieces,meal());
- if(u.same)return '<p class="upl-same">'+u.n+' 格都相同：已經是這套。</p>';
+ if(u.same)return '<p class="upl-same">'+u.n+' 格都已達目標（相同或等效）：不用再換。</p>';
  const g=u.group,gN=g?.rows.length||0;
  const sum=u.diff+' 格不同'+(u.ready?'・全部換完 GCD '+u.fin.gcd.toFixed(2)+'・'+M.hitText(u.hit):'');
  let body='';

@@ -38,6 +38,7 @@ NEEDS_BROWSER = {
     'tools/bis-check-search-ui.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
     'tools/bis-check-met-ui.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
     'tools/bis-sources-ui.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
+    'tools/bis-compare-equiv.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
 }
 # 和 tools/bis-compare-ui.test.mjs 找瀏覽器的順序一致。
 BROWSER_PATHS = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',

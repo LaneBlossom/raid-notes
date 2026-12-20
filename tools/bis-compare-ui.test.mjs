@@ -416,7 +416,7 @@ try {
     assert.ok(u.hit && !u.dps, '照差異升級：寫「單擊傷害 ±x%」，不寫 DPS');
     assert.ok(u.sumH >= 44, '照差異升級：收合列要 44px 高');
     assert.ok(u.closed, '照差異升級：收起來之後改裝備，不該自己打開');
-    assert.match(u.same, /^\d+ 格都相同：已經是這套。$/, '照差異升級：兩邊一樣只寫一句');
+    assert.match(u.same, /^\d+ 格都已達目標（相同或等效）：不用再換。$/, '照差異升級：兩邊一樣只寫一句');
   }
   // 第 3 批 (1366): 我的配裝 drawer and unsaved edits. The old 我的裝備 is moved into the list on the first visit (named
   // 我的裝備（副本・職業）, labelled 舊版搬來, its GCD kept as the duty's target) and shown on the left; 換來源 ▸ 我的配裝 opens
