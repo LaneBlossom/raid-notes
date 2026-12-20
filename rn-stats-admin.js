@@ -298,6 +298,11 @@ function directory(){
  d.addEventListener('close',()=>{if(testChanged){testChanged=false;setTimeout(load,0);}exact=false;rev++;query.value='';results.replaceChildren();nav.replaceChildren();msg.textContent='';opener?.focus({preventScroll:true});opener=null;});
  return {element:d,navigate};
 }
+// 配裝的副本代碼 → 名稱：和 bis-check.html 的 dutyConfig 同一套（tools/admin-bis-share-ui.test.mjs 逐項對照）。
+// 零式分組名稱和職業名稱從全站名稱表讀（rn-names.js）；不認得的代碼原樣顯示。
+const BIS_DUTY={ucob:'絕巴哈',uwu:'絕神兵',tea:'絕亞歷山大',dsr:'絕龍詩',top:'絕歐米茄',fru:'絕伊甸',cruiser:'中重量級零式'};
+const bisDuty=d=>d==='cruiser'&&window.RNNames?.tier?.('cruiser')?RNNames.tier('cruiser')+'零式':BIS_DUTY[d]||d||'—';
+const bisJob=j=>j?(window.RNNames?RNNames.label(j):j):'—';
 // 配裝短連結的檢舉處理：貼連結 → 看名稱和狀態 → 確認後關閉（不能重新打開）。不顯示是誰分享的。
 function shareModeration(){
  const s=e('section'),form=e('form'),label=e('label','短連結'),input=e('input'),go=e('button','查詢'),msg=e('p'),out=e('div');
@@ -308,7 +313,7 @@ function shareModeration(){
  const when=t=>new Date(t).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
  const show=r=>{
   out.replaceChildren();
-  const rows=[['名稱',r.name||'（沒有名稱）'],['副本・職業',(r.duty||'—')+'・'+(r.job||'—')],['建立',when(r.created)],
+  const rows=[['名稱',r.name||'（沒有名稱）'],['副本・職業',bisDuty(r.duty)+'・'+bisJob(r.job)],['建立',when(r.created)],
    ['狀態',r.closed?'已關閉（'+(r.closedBy==='admin'?'管理員':'分享的人')+'，'+when(r.closed)+'）':'開著']];
   const dl=e('dl');dl.className='bis-share-facts';for(const [k,v] of rows)dl.append(e('dt',k),e('dd',v));out.append(dl);
   if(r.closed)return;

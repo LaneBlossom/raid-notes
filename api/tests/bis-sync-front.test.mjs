@@ -219,6 +219,82 @@ d1.who=B2;
  assert.ok(e1.S.status().notes.some(n=>n.includes('沒辦法另存這台的版本')),JSON.stringify(e1.S.status().notes));
 }
 
+// ======== 6c. the account is full (80): a new set is tried once (409), then not again until the account has room
+// (a delete here, a delete seen from another device, or a day later). Every 409 is a red line in the console.
+// How it happens (release plan launch6 item 4): this device deletes one, another device adds one (80 again), and this
+// device saves a new set before it has the other device's (its own list is full too, so that one cannot come down).
+const del=async(dev,id)=>{dev.B.remove(id);await dev.S.run();tick(11000);await dev.S.run()};   // seen missing, then sent after 10 s
+const fullWithWaiting=async(name,base)=>{const uid=await register(name),g=device(null),rows=[];
+ for(let i=0;i<80;i++){const b=JSON.parse(JSON.stringify(sample));b.p=b.p.slice(0,1+(i%b.p.length));rows.push({id:'0f1e2d3c-'+String(base+i).padStart(4,'0')+'-4abc-8def-0123456789ab',build:{...b,n:name+'第'+i+'套',c:'2.'+String(i).padStart(2,'0')},src:null,rev:1,at:clock})}
+ g.st.setItem(g.B.KEY.saved,JSON.stringify(rows));g.who=uid;assert.equal((await g.S.move()).added,80);
+ await del(g,rows[0].id);
+ const g2=device(uid);await g2.S.start();g2.B.add(other(),{name:name+'另一台補的',force:true});await g2.S.run();
+ const extra=g.B.add(other(),{name:name+'新的一套',force:true}).entry;assert.ok(extra,'this device has room for one');
+ calls=[];await g.S.run();
+ return {uid,g,g2,rows,extra};
+};
+const puts=()=>calls.filter(c=>c.startsWith('PUT ')).length;
+{const {uid,g,g2,rows,extra}=await fullWithWaiting('滿了一號',8000);
+ assert.equal(puts(),1,'the new set is tried once: '+calls.join(' | '));
+ same(g.S.status().waiting.quota,[extra.id]);
+ calls=[];for(let i=0;i<3;i++){tick(60000);await g.S.run()}
+ assert.equal(puts(),0,'still full: no request for it, so no 409 in the console: '+calls.join(' | '));
+ assert.equal(g.S.badge(extra.id),'quota','the row still says 先存在這台（帳號已滿）');
+ // a delete from another device frees a place: the next round sees it and sends the waiting set
+ await del(g2,rows[1].id);
+ calls=[];await g.S.run();
+ assert.ok(!g.S.status().waiting.quota,'sent once there is room: '+JSON.stringify(g.S.status().waiting)+' '+calls.join(' | '));
+ assert.equal(sql.prepare('SELECT build IS NOT NULL AS here FROM rn_bis_builds WHERE uid=? AND id=?').get(uid.id,extra.id)?.here,1,'the new set is in the account');
+ // full again: a day later it is tried once more even without a delete seen (the account may have changed unseen)
+ const more=g.B.add(other(),{name:'又一套',force:true}).entry;calls=[];await g.S.run();
+ assert.equal(puts(),1,'full again: '+calls.join(' | '));same(g.S.status().waiting.quota,[more.id]);
+ calls=[];await g.S.run();assert.equal(puts(),0,'and not tried again');
+ tick(86400000);calls=[];await g.S.run();assert.equal(puts(),1,'one try a day later: '+calls.join(' | '));
+ calls=[];await g.S.run();assert.equal(puts(),0,'still full that day: not again');
+ // a delete made here makes room: the waiting set goes
+ await del(g,rows[2].id);await g.S.run();
+ assert.ok(!g.S.status().waiting.quota,'a delete here makes room: '+JSON.stringify(g.S.status().waiting));
+ assert.equal(sql.prepare('SELECT build IS NOT NULL AS here FROM rn_bis_builds WHERE uid=? AND id=?').get(uid.id,more.id)?.here,1);
+}
+
+// ======== 6d. a set account A could not send (full) is on this browser when account B signs in for the first time:
+// the card counts it with this browser's sets, and says where it comes from (st.from), not as saved signed out.
+{const {g,extra}=await fullWithWaiting('滿了二號',8200),B6=await register('第二帳號');
+ same(g.S.status().waiting.quota,[extra.id]);
+ const A6=g.who;g.who=B6;
+ const st=g.S.status();
+ assert.equal(st.mode,'move');assert.equal(st.n,1);
+ same(st.from,{quota:1},'the card knows it was account A\'s, not saved signed out');
+ const r=await g.S.move();assert.equal(r.added,1);
+ g.who=A6;
+ assert.ok(!g.S.status().waiting.quota,'back on A, before a round: not shown as A\'s 「先存在這台（帳號已滿）」');
+ await g.S.run();
+ assert.equal(JSON.parse(g.st.getItem(g.S.KEY))[A6.id].waiting[extra.id],undefined,'A\'s record no longer waits for it');
+ assert.ok(!g.S.status().waiting.quota,'back on A: it is B\'s now, not 「先存在這台（帳號已滿）」 '+JSON.stringify(g.S.status().waiting));
+ assert.equal(g.S.badge(extra.id),'other');
+}
+
+// ======== 6e. 40 new sets a day (429 bis_rate): tried once, then not again that day (Taiwan day, as the worker counts);
+// the first round of the next day sends them.
+{const uid=await register('今天滿了'),g=device(uid);await g.S.start();
+ const rows=JSON.parse(g.st.getItem(g.B.KEY.saved)||'[]');
+ for(let i=0;i<42;i++){const b=JSON.parse(JSON.stringify(sample));b.p=b.p.slice(0,1+(i%b.p.length));rows.push({id:'0f1e2d3c-'+String(8400+i).padStart(4,'0')+'-4abc-8def-0123456789ab',build:{...b,n:'一天第'+i+'套',c:'2.'+String(i).padStart(2,'0')},src:null,rev:1,at:clock})}
+ g.st.setItem(g.B.KEY.saved,JSON.stringify(rows));
+ const twMs=(clock+8*3600000)%86400000;tick(86400000-twMs+3600000);   // 01:00 Taiwan time, so the day does not turn by itself
+ calls=[];await g.S.run();
+ assert.equal(puts(),41,'40 go up, the 41st is answered 429 once: '+puts());
+ assert.equal(g.S.status().waiting.rate?.length,2,JSON.stringify(g.S.status().waiting));
+ calls=[];for(let i=0;i<3;i++){tick(3600000);await g.S.run()}
+ assert.equal(puts(),0,'the same day: no request, no 429 in the console: '+calls.join(' | '));
+ assert.equal(g.S.badge(rows[41].id),'rate','the row says 先存在這台（明天補上）');
+ tick(19*3600000);calls=[];await g.S.run();                     // 23:00 Taiwan time: still the same day
+ assert.equal(puts(),0,'23:00 is still today');
+ tick(2*3600000);sql.prepare('DELETE FROM rn_bis_quota_daily WHERE uid=?').run(uid.id);   // 01:00 the next day (the worker's count is by its own clock)
+ calls=[];await g.S.run();
+ assert.equal(puts(),2,'the next day: both go: '+calls.join(' | '));
+ assert.ok(!g.S.status().waiting.rate,JSON.stringify(g.S.status().waiting));
+}
+
 // ======== 7. offline: nothing lost, the status says so
 {offline=true;d2.B.add(other(),{name:'離線存的'});const r=await d2.S.run();offline=false;
  assert.equal(r,null);assert.match(d2.S.status().msg,/連不上伺服器.*這台的配裝都還在/);
@@ -244,4 +320,4 @@ d1.who=B2;
  const none=await sandbox.BisSync.openShare('Zz9Zz9Zz',{apiRoot:()=>API,fetch:F});assert.equal(none.error,'連結不存在或已關閉');
  assert.equal((await sandbox.BisSync.openShare('../x',{apiRoot:()=>API,fetch:F})).error,'連結不存在或已關閉');
 }
-console.log('bis-sync front: move (name/quota/dup), conflict table, deferred delete, lock, other account, offline, short links PASS');
+console.log('bis-sync front: move (name/quota/dup), conflict table, deferred delete, lock, other account, offline, short links, full account (no repeat 409), a set another account could not send, 40 a day (no repeat 429) PASS');
