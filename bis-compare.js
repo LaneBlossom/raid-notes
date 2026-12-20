@@ -812,10 +812,15 @@ function ownMealNote(sd,g){
  const om=ownMeal(),cur=meal(),same=String(om?.id??'')===String(cur?.id??''),v=(S[sd]?.own||'').split(':')[1];
  const food='建議配裝是'+(om?'含'+esc(om.name):'不含食物')+'算的';
  if(v==='b'||v==='p')return (v==='b'?'平衡選的是比較好拿的組合；下面這些單換後 GCD 維持'+g+'、單擊略高，通常比較難拿。':
-  '開荒不用這個副本的獎勵；下面這些單換後 GCD 維持'+g+'、單擊略高，有些要先通關才拿得到。')+(same?'':food+'，和目前的食物不同。');
+  progWords().note+'；下面這些單換後 GCD 維持'+g+'、單擊略高，'+progWords().later+'。')+(same?'':food+'，和目前的食物不同。');
  if(same)return '下面這些單換後 GCD 維持'+g+'、單擊略高，是本站計算沒有選到的。';
  return food+'；'+(!cur?'沒有套用食物時':om?'換成目前的食物後':'套用食物後')+'，下面這些在 GCD 維持'+g+' 時單擊略高。';
 }
+// What 開荒 leaves out, in words: an ultimate (synced) leaves out its own clear reward; a savage tier (no sync) leaves out
+// everything that needs the savage (its drops and exchanges, tome gear upgraded with its materials).
+const progWords=()=>core.duties[duty]?.[2]==null?
+ {lead:'還沒打零式也拿得到的裝備',cell:'還沒打零式也拿得到',same:'畢業也沒用到零式的裝備',note:'開荒只用還沒打零式也拿得到的裝備',later:'有些要打零式才拿得到'}:
+ {lead:'不用這個副本的獎勵',cell:'不用這副本的獎勵',same:'這副本的獎勵用不到',note:'開荒不用這個副本的獎勵',later:'有些要先通關才拿得到'};
 // This slot still holds the piece of the 本站建議 set the side came from (S[sd].own: 'row:version').
 const ownMemo=new Map();
 function ownPieceOf(sd,k,id){
@@ -833,7 +838,8 @@ function ownList(sd,own){
  const pctTxt=x=>Math.abs(x)<0.005?'單擊相同':(x<0?'−':'+')+Math.abs(x).toFixed(2)+'%';
  const rows=own.tiers.map((t,ti)=>{
   const why=[...new Set(t.why.map(w=>OWN_WHY[w]||w))].join('・');
-  const prog=!t.p?'':t.p==='g'?same('p','這副本的獎勵用不到'):btn(ti,'p',pctTxt(t.ps),'不用這副本的獎勵');
+  // No 開荒 for this tier (none worked out, or it used gear that needs the savage): say so, and where to look instead.
+  const prog=!t.p?'<span class="ov same">'+cell(OWN_V.p,'這檔沒有',progRows().length?'可看「對照」的開荒配裝':'這一檔還沒算出來')+'</span>':t.p==='g'?same('p',progWords().same):btn(ti,'p',pctTxt(t.ps),progWords().cell);
   const bal=t.b?btn(ti,'b',pctTxt(t.bs),'比較好拿'):same('b','畢業就是最好拿的');
   return '<div class="otier"><p class="otier-h"><b>GCD '+esc(t.gcd)+'</b>'+(why?'<small>・'+esc(why)+'</small>':'')+'</p><div class="otier-v">'+btn(ti,'g','基準','拿得到的都用上')+prog+bal+'</div></div>';
  });
@@ -842,8 +848,8 @@ function ownList(sd,own){
  const main=own.tiers.map((t,ti)=>TABLE_TIER(t)?ti:-1).filter(i=>i>=0),show=main.length?main:own.tiers.map((t,ti)=>ti);
  const rest=own.tiers.map((t,ti)=>ti).filter(ti=>!show.includes(ti)),curTi=cur?+cur.split(':')[0]:-1;
  const tiers=show.map(ti=>rows[ti]).join('')+(rest.length?'<details class="own-more"'+(rest.includes(curTi)?' open':'')+'><summary>其他 GCD 檔位（'+rest.length+'）</summary><div class="otiers">'+rest.map(ti=>rows[ti]).join('')+'</div></details>':'');
- const lead='<p class="own-lead">照繁中服 '+esc(root.RNBisOwn.tv)+' 的裝備自己算。<b>畢業</b>：拿得到的都用上；<b>開荒</b>：不用這個副本的獎勵；<b>平衡</b>：和畢業差 0.5% 內、最好拿。百分比是和同一檔的畢業比單擊傷害'+(ownMeal()?'，含'+esc(ownMeal().name)+'算':'')+'。<a href="guides.html#bis-calc">怎麼算的</a></p>';
- const gone=own.gone?.length?'<p class="muted small">GCD '+own.gone.map(esc).join('、')+'：這個副本同步後到不了，沒有列出。</p>':'';
+ const lead='<p class="own-lead">照繁中服 '+esc(root.RNBisOwn.tv)+' 的裝備自己算。<b>畢業</b>：拿得到的都用上；<b>開荒</b>：'+progWords().lead+'；<b>平衡</b>：和畢業差 0.5% 內、最好拿。百分比是和同一檔的畢業比單擊傷害'+(ownMeal()?'，含'+esc(ownMeal().name)+'算':'')+'。<a href="guides.html#bis-calc">怎麼算的</a></p>';
+ const gone=own.gone?.length?'<p class="muted small">GCD '+own.gone.map(esc).join('、')+(core.duties[duty]?.[2]==null?'：用目前拿得到的裝備配不出來，沒有列出。':'：這個副本同步後到不了，沒有列出。')+'</p>':'';
  // 對照: the original table, and the hand-made 開荒配裝 (savage) when the duty has them.
  const n=(core.presetsFor(duty)[job]||[]).length,np=progRows().length;
  const ref=n||np?'<details class="own-ref"><summary>對照：'+[n?'原表 '+n+' 套':'',np?'開荒配裝 '+np+' 套':''].filter(Boolean).join('、')+'</summary>'+tableList(sd,true)+'</details>':'';
