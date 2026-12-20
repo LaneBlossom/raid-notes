@@ -4,7 +4,7 @@
 > 整合分支 `work/integration-launch5-20261220`，從 launch4 的發布來源 **a631397**（`work/launch4-release-20261220`）開出。
 > **程式 HEAD：4f48126**（第二輪加入 dd94903＋e386db4、33a51cf；第三輪加入 userchip-polish e9d1d59）。launch5 內容到此完整。之後的 commit 只改這份計畫；push 時以分支最新的 commit 為準。
 > **只有網站**：沒有 D1 遷移，Worker 不用部署。`api/` 改了測試；`api/worker.js` 有一行（33a51cf，Discord 看板的「極」名稱），**要等 Worker 部署才生效，排進 launch6**，這次不部署 Worker。
-> **回退點：launch4 上線後的 main**（launch4 上線時填 commit）。launch4 還沒上之前不能上 launch5，因為 launch5 包含 launch4 全部內容。
+> **回退點：main 7fcc778**（launch4，2026-12-20 上線，來源 a631397）。build-src 已併到 31e1f73（launch4 上線紀錄）。launch4 還沒上之前不能上 launch5，因為 launch5 包含 launch4 全部內容。
 > **第 4 批（帳號同步配裝、短連結；bis-ocr 8fbde0b＋arch a3c6887）不在這次**：要套正式 D1 migration 020，隱私文字也要站主先看，另排 launch6。
 
 ## 範圍
