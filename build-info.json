@@ -2,19 +2,17 @@
   "format": 1,
   "source": {
     "repo": "LaneBlossom/raid-notes",
-    "commit": "d10bf0d8f09142cd144a2dbb5979953300cb1537",
-    "branch": "work/integration-launch5-20261220",
+    "commit": "4399ceaf91cf659b030c2b168883ea4eb8f7796e",
+    "branch": "work/integration-launch6-20261220",
     "dirty": false,
     "changed_files": 0
   },
   "release": true,
-  "built_at": "2026-12-20T04:41:47Z",
+  "built_at": "2026-12-20T16:34:57Z",
   "builder": "tools/build_site.py",
   "bis_data": {
     "current": "bis-data.ab81d904b853.json",
     "previous": "bis-data.ab81d904b853.json",
-    "deleted": [
-      "bis-data.2bb8023cf4ed.json"
-    ]
+    "deleted": []
   }
 }

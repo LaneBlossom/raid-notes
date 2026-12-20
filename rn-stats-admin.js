@@ -125,7 +125,7 @@ function flowUI(info){
  return f;
 }
 // A1～A3、A7：上線後先看的四張卡。資料只有次數和位置，沒有帳號或內容。
-const outcomeNames={ok:'成功',conflict:'版本衝突',notes_rate:'撞每日上限',notes_quota:'撞總數上限',bad:'格式錯誤',auth:'沒登入／無權限',notfound:'找不到',rate:'太頻繁',error:'伺服器錯誤',other:'其他'};
+const outcomeNames={ok:'成功',conflict:'版本衝突',notes_rate:'撞每日上限',notes_quota:'撞總數上限',bis_rate:'撞每日上限',bis_quota:'撞總數上限',bis_share_rate:'撞短連結上限',closed:'已關閉',bad:'格式錯誤',auth:'沒登入／無權限',notfound:'找不到',rate:'太頻繁',error:'伺服器錯誤',other:'其他'};
 const routeNames={'PUT personal-notes/:id':'筆記同步（上傳）','GET personal-notes/:id':'筆記同步（下載）','POST note-shares':'發布分享連結','GET note-shares/:id':'打開分享連結','POST note-shares/:id/save':'收藏分享筆記'};
 const pct=(a,b)=>b?Math.round(1000*a/b)/10+'%':'—';
 const avg=(x,d)=>d?(Math.round(10*x/d)/10).toLocaleString('zh-TW'):'0';
@@ -298,6 +298,38 @@ function directory(){
  d.addEventListener('close',()=>{if(testChanged){testChanged=false;setTimeout(load,0);}exact=false;rev++;query.value='';results.replaceChildren();nav.replaceChildren();msg.textContent='';opener?.focus({preventScroll:true});opener=null;});
  return {element:d,navigate};
 }
+// 配裝的副本代碼 → 名稱：和 bis-check.html 的 dutyConfig 同一套（tools/admin-bis-share-ui.test.mjs 逐項對照）。
+// 零式分組名稱和職業名稱從全站名稱表讀（rn-names.js）；不認得的代碼原樣顯示。
+const BIS_DUTY={ucob:'絕巴哈',uwu:'絕神兵',tea:'絕亞歷山大',dsr:'絕龍詩',top:'絕歐米茄',fru:'絕伊甸',cruiser:'中重量級零式'};
+const bisDuty=d=>d==='cruiser'&&window.RNNames?.tier?.('cruiser')?RNNames.tier('cruiser')+'零式':BIS_DUTY[d]||d||'—';
+const bisJob=j=>j?(window.RNNames?RNNames.label(j):j):'—';
+// 配裝短連結的檢舉處理：貼連結 → 看名稱和狀態 → 確認後關閉（不能重新打開）。不顯示是誰分享的。
+function shareModeration(){
+ const s=e('section'),form=e('form'),label=e('label','短連結'),input=e('input'),go=e('button','查詢'),msg=e('p'),out=e('div');
+ s.id='stats-bis-shares';s.className='bis-share-mod';
+ s.append(e('h2','配裝短連結檢舉'),e('p','貼上被檢舉的短連結或最後 8 碼，先看名稱再決定要不要關。關閉後，打開連結的人會看到「這則分享已關閉」，不能重新打開。'));
+ input.type='text';input.maxLength=200;input.autocomplete='off';input.spellcheck=false;input.placeholder='…/s/?Ab3dE9xQ';label.append(input);
+ go.type='submit';form.append(label,go);msg.setAttribute('role','status');s.append(form,msg,out);
+ const when=t=>new Date(t).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
+ const show=r=>{
+  out.replaceChildren();
+  const rows=[['名稱',r.name||'（沒有名稱）'],['副本・職業',bisDuty(r.duty)+'・'+bisJob(r.job)],['建立',when(r.created)],
+   ['狀態',r.closed?'已關閉（'+(r.closedBy==='admin'?'管理員':'分享的人')+'，'+when(r.closed)+'）':'開著']];
+  const dl=e('dl');dl.className='bis-share-facts';for(const [k,v] of rows)dl.append(e('dt',k),e('dd',v));out.append(dl);
+  if(r.closed)return;
+  const close=e('button','關閉這則分享');close.type='button';close.className='bis-share-close';out.append(close);
+  close.onclick=()=>{
+   const ask=e('p','確定關閉「'+(r.name||r.id)+'」？關閉後不能重新打開。'),yes=e('button','確定關閉'),no=e('button','取消'),box=e('div');
+   yes.type=no.type='button';yes.className='bis-share-close';box.className='bis-share-confirm';box.append(ask,yes,no);close.replaceWith(box);yes.focus();
+   no.onclick=()=>show(r);
+   yes.onclick=async()=>{yes.disabled=no.disabled=true;msg.textContent='關閉中…';
+    try{const x=await api('/bis-share/close',{link:r.id});msg.textContent='已關閉。';show(x);}catch(err){msg.textContent=err.message;show(r);}};
+  };
+ };
+ form.onsubmit=async ev=>{ev.preventDefault();go.disabled=true;msg.textContent='查詢中…';out.replaceChildren();
+  try{const r=await api('/bis-share',{link:input.value});msg.textContent='';show(r);}catch(err){msg.textContent=err.message;}finally{go.disabled=false;}};
+ return s;
+}
 async function load(){
  const root=$('#statsRoot'), status=$('#statsStatus');root.replaceChildren();
  if(!auth()){status.textContent='請先以網站管理員帳號登入。';const l=e('a','到個人設定登入');l.href='me.html#login';root.append(l);return;}
@@ -322,7 +354,7 @@ async function load(){
   a.append(cards,testList());
   const b=e('section'),moreMetrics=e('details');moreMetrics.className='stats-detail-block';moreMetrics.append(e('summary','各功能用量（近 14 天）'),e('p','前景秒數只計前景操作。每瀏覽器日平均把同一瀏覽器同一天的多次開啟合起來；使用不同裝置不會合併成同一玩家。'));
   moreMetrics.append(info.features.length?table(['功能','今天活躍瀏覽器','開啟','每次平均秒數','每瀏覽器日平均秒數','錯誤'],info.features.map(r=>[labels[r.feature]||r.feature,n(r.today_browsers),n(r.opens),n(Math.round(r.seconds/Math.max(1,r.opens))),n(Math.round(r.seconds/Math.max(1,r.browser_days))),n(r.errors)])):e('p','剛開始收集，還沒有使用紀錄。'));
-  b.append(moreMetrics,originsUI(info));const inbox=e('section');root.append(healthUI(),a,trendUI(info),b,flowUI(info),inbox,lookup.element);
+  b.append(moreMetrics,originsUI(info));const inbox=e('section');root.append(healthUI(),a,trendUI(info),b,flowUI(info),inbox,shareModeration(),lookup.element);
   if(window.RaidNotesFeedback?.mount)window.RaidNotesFeedback.mount(inbox,api);else inbox.append(e('h2','站內回報'),e('p','收件匣目前無法載入。'));
  }catch(error){status.textContent=error.message;}
 }

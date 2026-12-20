@@ -225,6 +225,17 @@ body:not(.mobile) .ch:has(>.saverow)>.hname{flex:1 1 0}
 .saverow small{font-size:12px}
 .saverow.naming label{font-weight:700}
 .nm-err{flex-basis:100%;color:var(--down-text);font-weight:700;font-size:13px}
+/* 我的配裝 跟著帳號同步（bis-sync.js，第 4 批）：抽屜上方的狀態、第一次存到帳號、短連結 */
+.bs-sy{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;font-size:11.5px;font-weight:600;vertical-align:1px;border:1px dashed var(--rn-diff-edge,#a86500);color:var(--fg)}
+.bs-lk{border:0;background:none;padding:2px 0;font:inherit;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer;min-height:32px}
+.bs-wait{color:var(--fg)}
+.bs-sync p:last-of-type{margin-bottom:8px}
+.bs-renlist{margin:0 0 10px;padding:0;list-style:none}
+.bs-renlist li{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:4px 0;border-top:1px solid var(--line)}
+.bs-renlist span{min-width:0;overflow-wrap:anywhere}
+.bs-links .bs-lh{margin:0 0 6px}.bs-links .bs-lh small{display:block;font-size:12.5px;color:var(--bui-muted)}
+.bs-link{flex-wrap:wrap;align-items:center}.bs-link .bs-main{cursor:default}.bs-link .bs-acts{padding:0 0 6px 10px}
+.bs-priv{margin:14px 4px 4px;font-size:12.5px;color:var(--bui-muted)}
 .nm-err::before{content:"⚠ "}
 .bs-ren .nm-err{display:block;margin-top:4px}
 .saverow.naming input{flex:1 1 180px;min-width:0;min-height:40px;font:inherit;font-size:14px;color:var(--text);background:var(--panel2);border:1px solid var(--focus);border-radius:6px;padding:0 8px}
@@ -536,9 +547,10 @@ body:not(.mobile) .ch .nl .nm{min-width:0;white-space:nowrap;overflow:hidden;tex
 <template id="rnBisRun">
 <script src="bis-ui.js?v=d53218f7"></script>
 <script src="bis-core.js?v=bf92863c"></script>
-<script src="bis-builds.js?v=45b699c9"></script>
+<script src="bis-builds.js?v=568edcde"></script>
+<script src="bis-sync.js?v=f3585302"></script>
 <script src="rn-shelf.js?v=8e832dd5"></script>
-<script src="bis-compare.js?v=6e0c9d43"></script>
+<script src="bis-compare.js?v=f6f75291"></script>
 <script src="bis-shot-engine.js?v=54ab968e"></script>
 <script src="bis-compare-photo.js?v=9cf31348"></script>
 </template>
