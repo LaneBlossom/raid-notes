@@ -183,7 +183,7 @@ function create({builds:B,core,session,apiRoot,storage=root.localStorage,fetch:F
   finally{busy=false;unlock();onChange(!!out.changed)}
  }
  async function sendDelete(a,r,id,m,out,opt){
-  try{await api(a,'PUT','/api/bis-builds/'+encodeURIComponent(id),{base:m.rev,build:null},opt);delete r.items[id];delete r.gone[id]}
+  try{await api(a,'PUT','/api/bis-builds/'+encodeURIComponent(id),{base:m.rev,build:null},opt);delete r.items[id];delete r.gone[id];if(r.full){r.full=0;out.freed=true}}   // room again: the round's end schedules the waiting set
   catch(err){
    if(err.code==='bis_conflict'){
     const cur=err.data?.current;delete r.gone[id];

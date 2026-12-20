@@ -35,6 +35,11 @@ const html=readFileSync(new URL('bis-check.html',root),'utf8'),raw={};
 for(const m of html.matchAll(/<script (?:type="application\/json" id="([A-Za-z]+)"|id="([A-Za-z]+)" type="application\/json")>([\s\S]*?)<\/script>/g))raw[m[1]||m[2]]=m[3];
 const parse=id=>JSON.parse(raw[id]);
 const sandbox={TextEncoder,TextDecoder,btoa,atob,Intl,URL,crypto:globalThis.crypto};
+// The page's timers (schedule(): the round after a delete's 10 seconds, the round when the account has room again) run on
+// the test clock: pass(dev, ms) lets that much time go by and fires what comes due, one round at a time.
+const timers=new Map();let tid=0;
+sandbox.setTimeout=(f,ms=0)=>{timers.set(++tid,{f,at:clock+ms});return tid};
+sandbox.clearTimeout=id=>{timers.delete(id)};
 sandbox.window=sandbox;
 for(const f of ['bis-core.js','bis-compare.js','bis-builds.js','bis-sync.js'])runInNewContext(readFileSync(new URL(f,root),'utf8'),sandbox,{filename:f});
 const data={catalog:parse('catalog'),dutyConfig:parse('dutyConfig'),meldData:parse('meldData'),stones:parse('stones'),teaPresets:parse('teaPresets'),
@@ -59,6 +64,15 @@ function preset(i=0,n='白魔 BiS'){
 const names=d=>d.B.list().map(e=>e.build.n).sort();
 const one=(d,n)=>d.B.list().find(e=>e.build.n===n);
 const tick=ms=>{clock+=ms};
+async function pass(dev,ms){
+ const end=clock+ms;
+ for(let n=0;n<20;n++){
+  const due=[...timers].filter(([,t])=>t.at<=end).sort((a,b)=>a[1].at-b[1].at)[0];if(!due)break;
+  timers.delete(due[0]);clock=Math.max(clock,due[1].at);due[1].f();
+  await new Promise(r=>setTimeout(r,10));for(let i=0;i<400&&dev.S.busy();i++)await new Promise(r=>setTimeout(r,5));
+ }
+ clock=Math.max(clock,end);
+}
 const same=(a,b,m)=>assert.equal(JSON.stringify(a),JSON.stringify(b),m);
 
 // a build that the worker accepts (checked once)
@@ -251,8 +265,11 @@ const puts=()=>calls.filter(c=>c.startsWith('PUT ')).length;
  calls=[];await g.S.run();assert.equal(puts(),0,'and not tried again');
  tick(86400000);calls=[];await g.S.run();assert.equal(puts(),1,'one try a day later: '+calls.join(' | '));
  calls=[];await g.S.run();assert.equal(puts(),0,'still full that day: not again');
- // a delete made here makes room: the waiting set goes
- await del(g,rows[2].id);await g.S.run();
+ // a delete made here makes room: the waiting set goes by itself, nothing else done (no reload, no other change).
+ // The page starts a round on the change (B.watch → schedule); here that round is run as the page would, then only time passes.
+ g.B.remove(rows[2].id);await g.S.run();
+ calls=[];await pass(g,12000);
+ assert.ok(calls.some(c=>c==='PUT /api/bis-builds/'+rows[2].id),'the delete went after its 10 seconds: '+calls.join(' | '));
  assert.ok(!g.S.status().waiting.quota,'a delete here makes room: '+JSON.stringify(g.S.status().waiting));
  assert.equal(sql.prepare('SELECT build IS NOT NULL AS here FROM rn_bis_builds WHERE uid=? AND id=?').get(uid.id,more.id)?.here,1);
 }
