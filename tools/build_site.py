@@ -50,7 +50,7 @@ _BIS_DATA_SRC = re.compile(r'<script src="bis-data-load\.js(?:\?v=[0-9A-Za-z]+)?
 def bis_data_in_use(out):
     """輸出資料夾裡 bis-compare.html／bis-set.html 正在讀的資料檔名（沒有就是 None）。"""
     names = set()
-    for page in ('bis-compare.html', 'bis-set.html'):
+    for page in ('bis-compare.html', 'bis-set.html', 'bis-sources.html'):
         f = out / page
         if f.is_file():
             names.update(_BIS_DATA_SRC.findall(f.read_text(encoding='utf-8', errors='replace')))
