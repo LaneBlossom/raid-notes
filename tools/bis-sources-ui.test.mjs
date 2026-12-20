@@ -183,7 +183,22 @@ try {
   checkCard('tea PLD', s.secs[0].card);
   assert.deepEqual(s.secs[0].card.rows.slice(0, 3).map(r => r.slot), ['武器', '盾牌', '頭'], 'paladin: shield right after the weapon');
 
-  // ---- 375: nothing sticks out; the three cells stack.
+  // ---- How each piece is had and how long it takes (bis-calc engine 4 → gk／gw…, in the order of the set's code):
+  // each slot shows its own kind, 光武 its quest, and the set its weeks. Data made up here, on the page's own tea file.
+  await evaluate(`(()=>{const o=RNBisOwn.duties.tea,t=o.jobs.PLD.tiers[0];
+    t.gk=t.g.map(r=>r[0]===0?['other']:['tome',100+r[0]]);t.gw=4;t.gu=1;
+    document.getElementById('libJob').dispatchEvent(new Event('change'));})()`);
+  await sleep(400);
+  s = await read();
+  const codeSlots = ['武器', '頭', '身體', '手', '腿', '腳', '盾牌', '耳環', '項鍊', '手鐲', '左戒', '右戒'];
+  for (const r of s.secs[0].card.rows) {
+    const i = codeSlots.indexOf(r.slot);
+    if (r.slot === '武器') assert.match(r.how, /任務|武器/, '光武 (other in the file): the page names its quest (' + r.how + ')');
+    else assert.equal(r.how, '詩學 ' + (100 + i) + ' 石', r.slot + ': its own kind, not a neighbour\'s (' + r.how + ')');
+  }
+  assert.equal(await evaluate(`document.querySelector('.set-wk')?.textContent`), '大約 4 週湊齊（詩學每週上限）；另有 1 格算不出時間', 'the set\'s weeks, and what is not counted');
+
+
   await go('bis-sources.html?duty=tea&job=SMN', 375, 812, true);
   s = await read();
   checkCard('375 tea SMN', (s.secs[0].card || s.secs[1]?.card));

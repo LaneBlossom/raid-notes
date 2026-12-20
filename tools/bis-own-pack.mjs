@@ -39,6 +39,9 @@ for (const d of duties) {
   if (out.tv && out.tv !== o.tv) throw new Error(d + ': tv ' + o.tv + ' is not ' + out.tv);
   out.tv = o.tv;
   const jobs = {};
+  // bis-calc acquire.kind -> the page's kinds: [kind, tomestones?]. 光武 stays 'other' here; the page tells it by its route.
+  const acq = a => a.kind === 'tomes' ? ['tome', Number(a.tomes) || 0] : a.kind === 'savage' || a.kind === 'ultimate' ? ['raid'] :
+    a.kind === 'craft' || a.kind === 'old' ? [a.kind] : ['other'];
   for (const [j, f] of Object.entries(o.jobs)) {
     const tiers = [], gone = [];
     for (const t of f.tiers || []) {
@@ -56,7 +59,12 @@ for (const d of duties) {
         const bad = savageGear(d, j, o.tv, t.gcd, p.build.p);
         if (bad.length) { noProg.push(d + ' ' + j + ' ' + t.gcd + ': ' + bad.length + ' 件要打零式（' + bad[0] + '…）'); pk = null; }
       }
+      // How each piece is had and how long the set takes (bis-calc engine 4: acquire／weeks), only when the file has them.
+      const kv = (k, x) => x && Array.isArray(x.acquire) && x.acquire.length === x.build.p.length ? {[k + 'k']: x.acquire.map(acq)} : {};
+      const wv = (k, x) => x && x.weeks && Number.isInteger(x.weeks.weeks) ? {[k + 'w']: x.weeks.weeks, ...(x.weeks.uncounted?.length ? {[k + 'u']: x.weeks.uncounted.length} : {})} : {};
+      const pv = pk && pk !== 'g' ? p : null, bv = b && !same(b, g) ? b : null;
       tiers.push({gcd: t.gcd, why: t.why || [], g: g.build.p, gs: g.score, gc: g.cost,
+        ...kv('g', g), ...wv('g', g), ...kv('p', pv), ...wv('p', pv), ...kv('b', bv), ...wv('b', bv),
         p: pk, ps: pk ? pct(p.score, g.score) : null,
         b: !b || same(b, g) ? null : b.build.p, bs: b && !same(b, g) ? pct(b.score, g.score) : null, bc: b ? b.cost : null});
     }

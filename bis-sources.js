@@ -36,12 +36,12 @@ function meldText(c,ids){
  for(const id of ids.filter(Boolean)){const n=c.gcdGemName(id).replace(/（.*?）$/,'');counts.set(n,(counts.get(n)||0)+1)}
  return [...counts].map(([n,k])=>n+(k>1?' ×'+k:'')).join('・');
 }
-// How a piece is had, in a few words. The 本站建議 file says it per piece when it can (gk/pk/bk: [kind, tomestones]);
-// otherwise the page's own route (bis-core itemRoute).
+// How a piece is had, in a few words. The 本站建議 file says it per piece when it can (gk/pk/bk: [kind, tomestones], in
+// the order of the set's code); otherwise, and for 光武 (kept as 'other' there), the page's own route (bis-core itemRoute).
 const KIND={craft:'生產／市場',old:'舊裝',raid:'副本掉落',relic:'武器任務',other:'其他'};
 function howText(c,g,k){
  if(k&&k[0]==='tome')return '詩學'+(k[1]?' '+k[1]+' 石':'');
- if(k&&KIND[k[0]])return KIND[k[0]];
+ if(k&&KIND[k[0]]&&k[0]!=='other')return KIND[k[0]];
  return c.itemRoute(g).short||'';
 }
 // One slot. df: differs from the set it is compared with (said in words, not only by the mark).
@@ -59,11 +59,11 @@ function gearRow(c,pieces,k,df,kind){
 function setCard(set){
  const d=dutySel.value,j=jobSel.value,c=M.ctx(d,j,set.meal),m=M.metrics(c,M.wearable(c,set.pieces),set.meal);
  const diff=set.vs?c.view.filter(k=>!M.samePiece(set.vs.pieces[k],set.pieces[k])):[];
- const slotKind=k=>set.kinds?set.kinds[c.slots.indexOf(k)]:null;
+ const slotKind=k=>set.kinds?.[k]||null;
  const meta=[m.gcd?'GCD '+m.gcd.toFixed(2):'',m.il?'平均 i'+m.il:'',set.gap||'',set.vs?(diff.length?'和'+set.vs.name+'不同 '+diff.length+' 格':'和'+set.vs.name+'相同'):''].filter(Boolean);
  const build=M.toBuild(c,set.pieces,set.long||set.name);
  return '<section class="set" aria-label="'+esc(set.name)+'"><div class="set-h"><h4 class="set-n">'+esc(set.name)+'</h4><p class="set-src">'+UI.srcTag(set.src)+'</p><p class="set-m">'+esc(meta.join('・'))+'</p>'+
-  (set.weeks?'<p class="set-wk">大約 '+set.weeks+' 週湊齊（詩學每週上限）</p>':'')+'</div>'+
+  (set.weeks!=null?'<p class="set-wk">'+(set.weeks?'大約 '+set.weeks+' 週湊齊（詩學每週上限）':'不用等詩學每週上限')+(set.uncounted?'；另有 '+set.uncounted+' 格算不出時間':'')+'</p>':'')+'</div>'+
   '<ol class="gl">'+c.view.map(k=>gearRow(c,set.pieces,k,diff.includes(k),slotKind(k))).join('')+'</ol>'+
   '<p class="set-go"><a class="btn" data-go href="'+esc(M.compareLink(build,'R',root.location.href)+'&from='+set.from)+'">在配裝比較打開這套</a><small class="muted">放在右邊，左邊保留你原本的</small></p></section>';
 }
@@ -83,14 +83,19 @@ function ownMeal(d,j,own){
 const PROG_LEAD='沒打零式也能湊齊';
 const pct=x=>Math.abs(x)<0.005?'單擊相同':(x<0?'−':'+')+Math.abs(x).toFixed(2)+'%';
 const pick={};  // duty|job -> 'own:ti:v' | 'ref:i': the cell whose set is shown
+// gk/pk/bk follow the set's code (one item per row of p); keyed here by slot name.
+function kindsBySlot(c,p,ks){
+ if(!Array.isArray(ks)||ks.length!==p.length)return null;
+ const o={};p.forEach((row,i)=>{const k=c.slots[row[0]];if(k&&Array.isArray(ks[i]))o[k]=ks[i]});return o;
+}
 function ownSet(d,j,own,ti,v){
  const t=own.tiers[ti];if(!t)return null;
  const p=v==='p'?(t.p==='g'?t.g:t.p):v==='b'?t.b:t.g;if(!p)return null;
- const meal=ownMeal(d,j,own),h=core.context({duty:d,job:j,meal}).hydrateBuild({v:1,tv:root.RNBisOwn.tv,d,j,n:'t',g:'author',c:t.gcd,p});
+ const meal=ownMeal(d,j,own),c0=core.context({duty:d,job:j,meal}),h=core.context({duty:d,job:j,meal}).hydrateBuild({v:1,tv:root.RNBisOwn.tv,d,j,n:'t',g:'author',c:t.gcd,p});
  if(!h||!Object.keys(h.pieces).length)return null;
  const kv=v==='p'&&t.p==='g'?'g':v,g=v==='g'?null:ownSet(d,j,own,ti,'g');
  return {name:'GCD '+t.gcd+'・'+OWN_V[v],long:jobName(j)+' '+t.gcd+'・'+OWN_V[v]+'（本站建議）',pieces:h.pieces,meal,src:{k:'rn',tv:root.RNBisOwn.tv},
-  vs:g?{name:'畢業',pieces:g.pieces}:null,gap:v==='p'?(t.p==='g'?'和畢業相同':pct(t.ps)):v==='b'?pct(t.bs):'',kinds:t[kv+'k']||null,weeks:t[kv+'w']||0,from:'own'};
+  vs:g?{name:'畢業',pieces:g.pieces}:null,gap:v==='p'?(t.p==='g'?'和畢業相同':pct(t.ps)):v==='b'?pct(t.bs):'',kinds:kindsBySlot(c0,p,t[kv+'k']),weeks:Number.isInteger(t[kv+'w'])?t[kv+'w']:null,uncounted:t[kv+'u']||0,from:'own'};
 }
 function ownSection(d,j,own,checking,key){
  const cur=pick[key];
