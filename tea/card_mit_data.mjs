@@ -1,7 +1,7 @@
 // 絕亞攻略頁「ST 一圖流」的減傷資料：從時間軸筆記的唯一來源產生，不另外手打。
 //   - P3、P4 每一列的預設安排：tea/data.js（列的 id 算法和 tea.html 相同：階段序號-時間，重複時間加 #2…）
 //   - 職業技能表：tea.html 的 JOBS、ROLE_SK、DEF_PARTY（只取一圖流比對技能名稱要用的欄位）
-//   - 技能圖示：img/tea/skills/<key>.png 有檔案才列進去，沒有的技能在頁面上用文字小方塊代替
+//   - 技能圖示：img/tea/skills/<key>.png 有檔案才列進去（40×40，從 XIVAPI 下載一次存進 repo），沒有的技能在頁面上只寫名稱
 // 用法：node tea/card_mit_data.mjs   → 寫 tea/card-mit-data.json（組裝時嵌進 tea-guide.html）
 // tools/tea-card-mit.test.mjs 會重算一次，和提交的 JSON 不同就失敗，避免改了 data.js 忘了重產。
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -18,6 +18,11 @@ export const ICON_KEYS = {
   '聖光幕簾': 'divine_veil', '武裝戍衛': 'passage_of_arms', '極致護衛': 'guardian', '壁壘': 'bulwark',
   '聖盾陣': 'holy_sheltron', '神聖領域': 'hallowed_ground', '鐵壁': 'rampart', '雪仇': 'reprisal',
   '退避': 'shirk', '挑釁': 'provoke',
+};
+// 圖示在遊戲資料裡的編號（XIVAPI Action 表的 Icon 欄；tea/fetch_skill_icons.mjs 用它下載一次存進 repo）
+export const ICON_IDS = {
+  divine_veil: 2508, passage_of_arms: 2515, guardian: 2524, bulwark: 167, holy_sheltron: 2950,
+  hallowed_ground: 2502, rampart: 801, reprisal: 806, shirk: 810, provoke: 803,
 };
 
 function grab(html, name) {                    // 取出 const NAME={...} 或 [...] 的字面值

@@ -1,6 +1,7 @@
 /* 絕亞攻略頁「ST 一圖流」：每張卡標出 ST 要按的技能＋打本用小卡（填滿畫面，不捲動）。
    資料只有一份：時間軸筆記（tea.html）的減傷安排。預設由 tea/card_mit_data.mjs 產生、組裝時嵌在
    #rn-card-mit-data；使用者在 tea.html 編輯過的列讀 localStorage「tea-custom」，在別的分頁改了會即時更新。
+   技能圖示在 img/tea/skills/（從 XIVAPI 下載後存進 repo，不在網頁上直接連 XIVAPI），每個圖示旁邊都寫技能名稱。
    一張卡涵蓋「自己的時間～下一張卡的時間之前」的時間軸列；ST 的安排裡只取職業技能表上有的技能名稱。
    ?card=p3 / ?card=p4：只顯示打本用小卡（電腦開成小視窗放副螢幕，手機開新分頁）。 */
 (function(){
@@ -22,13 +23,12 @@ function mitsFor(x,pi,from,to){const got=[],seen=new Set();
   for(const r of D.rows){if(r.pi!==pi)continue;const s=sec(r.t);if(s===null||s<from||s>=to)continue;
     for(const a of (x.c.rows[r.id]||r.def))if(a.s===SLOT)for(const k of skillsIn(a.k,x.sk))if(!seen.has(k.n)){seen.add(k.n);got.push(k)}}
   return got}
-const ABBR=n=>n.replace(/^(極致|神聖|聖光|武裝)/,'').slice(0,2);
+// 每個技能＝遊戲圖示＋技能名稱（沒有圖檔時只顯示名稱）。外框：團減＝綠、自己的技能＝藍
 function icons(list){const w=el('span','rn-cm-mit');w.setAttribute('role','img');
   w.setAttribute('aria-label','ST 要按：'+list.map(x=>x.n).join('、'));
-  for(const x of list){const tip=x.n+(x.ty==='team'?'（團減）':'');let i;
-    if(D.icons[x.n]){i=el('img','rn-cm-ic rn-cm-'+x.ty);i.src=D.icons[x.n];i.alt='';i.width=i.height=24;i.decoding='async'}
-    else{i=el('span','rn-cm-ic rn-cm-txt rn-cm-'+x.ty,ABBR(x.n))}
-    i.title=tip;w.append(i)}
+  for(const x of list){const k=el('span','rn-cm-k rn-cm-'+x.ty);k.title=x.n+(x.ty==='team'?'（團減）':'');
+    if(D.icons[x.n]){const i=el('img','rn-cm-ic');i.src=D.icons[x.n];i.alt='';i.width=i.height=40;i.decoding='async';k.append(i)}
+    k.append(el('span','rn-cm-kn',x.n));w.append(k)}
   return w}
 function decorate(root,pi,x){const arts=[...root.querySelectorAll('article.sp')];
   const ts=arts.map(a=>sec(a.querySelector('.st')?.textContent));
@@ -66,7 +66,7 @@ function openView(pi){cur=pi;document.documentElement.classList.add('rn-cm-card'
   const note=el('span','rn-cm-note'),pg=el('span','rn-cm-pg'),x=el('button','rn-cm-x','關閉');x.type='button';
   x.onclick=()=>{window.close();setTimeout(()=>{location.href='tea-guide.html#'+(cur===4?'p3':'p4')},150)};
   top.append(seg,sw(),note,pg,x);
-  const body=el('div','rn-cm-body'),foot=el('p','rn-cm-foot','FINAL FANTASY XIV © SQUARE ENIX');
+  const body=el('div','rn-cm-body'),foot=el('p','rn-cm-foot','FINAL FANTASY XIV © SQUARE ENIX'+(Object.keys(D.icons).length?'・技能圖示取自 XIVAPI':''));
   card.append(top,body,foot);document.body.append(card);build()}
 function cards(){const src=document.getElementById(BLOCK[cur]);
   return [...src.querySelectorAll('article.sp')].map(a=>{const c=a.cloneNode(true);
@@ -101,7 +101,9 @@ function show(cols){const fs=fitOne(pages[page].map(n=>n.cloneNode(true)),cols)?
   card.dataset.fs=fs.toFixed(1);card.dataset.pages=pages.length;card.dataset.cols=cols;
   card.dataset.over=String(b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1)}
 function go(d){const n=page+d;if(n<0||n>=pages.length)return;page=n;show(+card.dataset.cols)}
-let rz=0;addEventListener('resize',()=>{if(!card)return;cancelAnimationFrame(rz);rz=requestAnimationFrame(fit)});
+let rz=0;const refit=()=>{if(!card)return;cancelAnimationFrame(rz);rz=requestAnimationFrame(fit)};addEventListener('resize',refit);
+// 網頁字型載入後字寬會變：照新字型重算一次，不然最後一張卡會被擠到畫面外（手機最明顯）
+document.fonts?.ready.then(refit);document.fonts?.addEventListener?.('loadingdone',refit);
 addEventListener('keydown',e=>{if(!card||e.altKey||e.ctrlKey||e.metaKey||e.target.closest?.('input,textarea,select'))return;
   if(['ArrowRight','PageDown',' '].includes(e.key)&&pages.length>1){e.preventDefault();go(1)}
   else if(['ArrowLeft','PageUp'].includes(e.key)&&pages.length>1){e.preventDefault();go(-1)}});

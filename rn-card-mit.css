@@ -13,16 +13,15 @@
 @media (max-width:650px){.rn-cm-sw,.rn-cm-open{min-height:44px}}
 
 /* 卡片標題列右側：ST 要按的技能。關掉開關時整組不顯示，卡片和原本一樣 */
-.rn-cm-mit{display:none;margin-left:auto;gap:3px;align-items:center;flex-wrap:wrap}
+.rn-cm-mit{display:none;margin-left:auto;gap:3px 4px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
 html.rn-cm-on .rn-cm-mit{display:inline-flex}
 html.rn-cm-on .sp h4 .rn-cm-mit+.figbtn{margin-left:0}
-/* 圖示外框：團減＝綠、自己的技能＝藍（遊戲圖示和沒有圖時的文字方塊都一樣） */
-.rn-cm-ic{box-sizing:border-box;width:1.75em;height:1.75em;border-radius:.3em;border:2px solid #3b82f6;font-size:.8rem}
-.rn-cm-ic.rn-cm-team{border-color:#22c55e}
-img.rn-cm-ic{display:block;object-fit:cover;background:#000}
-.rn-cm-txt{display:inline-grid;place-items:center;width:auto;min-width:2.3em;padding:0 .2em;white-space:nowrap;font-weight:800;line-height:1;
-  letter-spacing:-.04em;color:#fff;background:#1e3a5f}
-.rn-cm-txt.rn-cm-team{background:#14532d}
+/* 一個技能＝遊戲圖示＋名稱。外框：團減＝綠、自己的技能＝藍；沒有圖檔時只有名稱，框一樣 */
+.rn-cm-k{display:inline-flex;align-items:center;gap:.25em;padding:1px .4em 1px 1px;border:1.5px solid #3b82f6;border-radius:.35em;
+  font-size:max(12px,.8rem);font-weight:700;line-height:1.2;white-space:nowrap;color:var(--fg);background:color-mix(in srgb,#3b82f6 12%,transparent)}
+.rn-cm-k.rn-cm-team{border-color:#22c55e;background:color-mix(in srgb,#22c55e 12%,transparent)}
+.rn-cm-k:not(:has(img)){padding-left:.4em}
+.rn-cm-ic{display:block;flex:none;width:1.55em;height:1.55em;border-radius:.2em}
 
 /* ---------- 打本用小卡（?card=p3 / p4）：一個畫面放完，不捲動 ---------- */
 html.rn-cm-card,html.rn-cm-card body{overflow:hidden;height:100%;margin:0}
@@ -48,7 +47,7 @@ html.rn-cm-card body>*:not(.rn-cm-view){display:none!important}
 .rn-cm-body .icl{display:flex!important;flex-wrap:wrap;gap:.2em .7em;font-size:.9em!important;margin:.2em 0!important}
 .rn-cm-body .icl span{display:inline-flex!important;align-items:center;gap:.2em;white-space:nowrap}
 .rn-cm-body img.ico{height:1.6em!important}
-.rn-cm-body .rn-cm-ic{font-size:.85em}
+.rn-cm-body .rn-cm-k{font-size:max(12px,.9em)}
 .rn-cm-body .p4-card-tip{display:inline;font-size:.85em}
 .rn-cm-body.rn-cm-compact .sp svg,.rn-cm-body.rn-cm-compact .sp img:not(.ico):not(.rn-cm-ic),.rn-cm-body.rn-cm-compact .sp figure{display:none!important}
 @media (max-width:650px){.rn-cm-top button{min-height:44px}}
