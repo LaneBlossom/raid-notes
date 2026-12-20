@@ -1,0 +1,16 @@
+{
+  "step": "launch6 step 2: Worker deploy",
+  "approved_by": "站主 typed 「核准第二步」 in the planning session",
+  "worker": "raid-notes-api",
+  "source_commit": "3dcf18f (work/integration-launch6-20261220)",
+  "deployed_utc": "2026-12-20T16:27:23Z",
+  "version_before": "1ba4d9e0-6a8a-48bb-8346-c4c49c642de4",
+  "version_after": "ea997be1-272d-4e4e-bbad-101520b9df0a",
+  "wrangler_toml_changed": false,
+  "new_secrets": false,
+  "probes_before": { "GET /api/bis-shares/xxxxxxxx": 401, "GET /api/bis-builds (no auth)": 401 },
+  "probes_after": { "GET /api/bis-shares/xxxxxxxx": "404 連結不存在或已關閉", "GET /api/bis-builds (no auth)": "401 同步碼不正確" },
+  "site_post_release": { "site": "launch5 main 97559ae", "summary": "7/7", "pages_without_errors": 54 },
+  "not_checked": "Discord board pool name spacing (shows on the next board update); signed-in sync (needs the site, step 3)",
+  "rollback": "wrangler rollback 1ba4d9e0-6a8a-48bb-8346-c4c49c642de4"
+}
