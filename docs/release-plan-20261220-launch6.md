@@ -1,6 +1,8 @@
 # 2026-12-20 發布計畫：我的配裝跟著帳號＋配裝短連結（第 4 批）＋Discord 看板名稱（launch6）
 
-> **只在本機整合，沒有 push、沒有動正式環境。** 正式環境分三步（D1 → Worker → 網站），**每一步都要站主本人在 planning 回「核准」才做**，轉述的不算。
+> **已上線（2026-12-21，站主逐步核准）**：D1 020（bookmark `000001f1-00000000-00005147-a4ecbde7f9ef4645b0f4796f39d6bc12`，紀錄 `docs/releases/2026-12-20-d1-020.json`）→ Worker ea997be1（回退 1ba4d9e0，紀錄 `2026-12-21-3dcf18f-worker.json`）→ 網站 main **cfb7bc9**、來源 build-src 4399cea（回退 main 97559ae；post_release 7/7，紀錄 `2026-12-21-4399cea.json`）。以下是上線前的整合紀錄。
+>
+> 原本：**只在本機整合，沒有 push、沒有動正式環境。** 正式環境分三步（D1 → Worker → 網站），**每一步都要站主本人在 planning 回「核准」才做**，轉述的不算。
 > 整合分支 `work/integration-launch6-20261220`，從 build-src **457a092**（launch5 上線紀錄；main 97559ae）開出。程式 HEAD：**762240d**（4aeea8d 合併 8fbde0b；b97cc80 合併 launch6-polish b7b6b4a；e4bb81c 合併 touch-flaky 6cf7a03；f1fc7c7 合併 launch6-polish de66704；762240d 隱私頁標題避開頂端導覽列），之後的 commit 只改這份計畫。
 > **回退點**：網站 main **97559ae**（launch5）；Worker **1ba4d9e0-6a8a-48bb-8346-c4c49c642de4**（624e3b2，目前正式）；D1 見第 1 步。
 
