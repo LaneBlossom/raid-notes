@@ -6,7 +6,7 @@
 const VERSION='2';
 function createShotEngine(host){
 const {document,gearJob,C,gearKind,slotOrder,gearGroups,meldData,iconIdsFor,localIcons,actualPieceFilter,uniqueRingConflict,
- itemLevelSlotWeight,profileBucket,urlArgs,showMarkers,photoStep,drawShotFrames,drawPhotoSide,refineShotFrames}=host;
+ itemLevelSlotWeight,profileBucket,urlArgs,showMarkers,photoStep,drawShotFrames,drawPhotoSide,photoSide}=host;
 const window=host.window||root;
 const shotState={anchors:[],img:null,templates:null,pad:null,ctx:null};
 const rightColumnOffsets=()=>gearJob==='PLD'?[0]:[0,1];
@@ -179,6 +179,17 @@ function recognizeCells(cells){
  if(urlArgs.has('ocrMask'))refineShotFrames();
  return {added,waiting,confirmed,unresolved};
 }
+function shotFindLayout(ctx){
+ const portrait=detectPortrait();
+ const regular=findGearWindow(ctx),full=regular||findGearWindow(ctx,null,true)||findSmallWindow(ctx);
+ if(portrait&&(!full||shotLayoutsAgree(portrait,full.a)||shotLayoutScore(portrait)<=shotLayoutScore(full.a)))return {layout:portrait};
+ return {full,regular:!!regular};
+}
+function shotLayoutsAgree(a,b){
+ const pitch=Math.hypot(b[2].x-b[1].x,b[2].y-b[1].y)/4;
+ return a.length===b.length&&a.every((p,i)=>Math.hypot(p.x-b[i].x,p.y-b[i].y)<=pitch*.35);
+}
+function shotLayoutScore(a){return layoutCells(a).reduce((sum,k)=>sum+Math.min(45,sampledOptions(k.slot,k.x,k.y,k.pitch).score??45),0)}
 function detectPortrait(){
  const p=shotState.ctx,w=p.canvas.width,h=p.canvas.height;
  if(h<160||w/h<.59||w/h>1.12)return null;
@@ -585,9 +596,129 @@ function readShotJob(ctx,a){
  const [top,next]=[...best].sort((a,b)=>a[1]-b[1]);
  return top&&top[1]<=.37&&next[1]-top[1]>=.095?top[0]:null;
 }
+let shotLoad=0;
+function remoteIconURL(id){
+ const label=n=>String(n).padStart(6,'0');
+ return 'https://v2.xivapi.com/api/asset?path=ui/icon/'+label(Math.floor(id/1000)*1000)+'/'+label(id)+'.tex&format=png';
+}
+const RN_SHOT_REFINE_SIZE=24;
+function shotPreciseWeight(x,y,n){
+ const a=(x+.5)/n,b=(y+.5)/n;
+ if(a>.78&&b<.61)return 0; // one '+' at top-right and one around the right middle
+ if(a<.22&&b>.78)return 0;
+ return 1;
+}
+function shotMaskedCorrelation(a,b,n){
+ let w=0,ax=0,bx=0,aa=0,bb=0,ab=0;
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const m=shotPreciseWeight(x,y,n),i=y*n+x;if(!m)continue;
+  const u=a[i],v=b[i];
+  w+=m;ax+=m*u;bx+=m*v;aa+=m*u*u;bb+=m*v*v;ab+=m*u*v;
+ }
+ const dv=(aa-ax*ax/w)*(bb-bx*bx/w);
+ return dv>1e-6?(ab-ax*bx/w)/Math.sqrt(dv):null;
+}
+function shotPrecisePixels(source,x,y,size,n=RN_SHOT_REFINE_SIZE){
+ const canvas=document.createElement('canvas');canvas.width=n;canvas.height=n;
+ const p=canvas.getContext('2d',{willReadFrequently:true});
+ p.fillStyle='#282828';p.fillRect(0,0,n,n);p.imageSmoothingQuality='high';
+ p.drawImage(source,x,y,size,size,0,0,n,n);
+ const px=p.getImageData(0,0,n,n).data,out=new Float32Array(n*n);
+ for(let i=0;i<out.length;i++)out[i]=.2126*px[i*4]+.7152*px[i*4+1]+.0722*px[i*4+2];
+ return out;
+}
+const shotRefineArtCache=new Map();
+const RN_SHOT_REFINE_FETCHES=12,shotRefineQueue=[];let shotRefineFetching=0;
+function shotRefineSchedule(slot,task){
+ return new Promise((resolve,reject)=>{shotRefineQueue.push({slot,task,resolve,reject});shotRefinePump();});
+}
+function shotRefinePump(){
+ while(shotRefineFetching<RN_SHOT_REFINE_FETCHES&&shotRefineQueue.length){
+  const rank=q=>q.slot===shotState.active?-1:q.slot?slotOrder.indexOf(q.slot):slotOrder.length;
+  let i=0;for(let j=1;j<shotRefineQueue.length;j++)if(rank(shotRefineQueue[j])<rank(shotRefineQueue[i]))i=j;
+  const q=shotRefineQueue.splice(i,1)[0];shotRefineFetching++;
+  q.task().then(q.resolve,q.reject).finally(()=>{shotRefineFetching--;shotRefinePump();});
+ }
+}
+async function shotRefineArt(id,retry=false,slot=null){
+ if(!shotRefineArtCache.has(id)){
+  const p=shotRefineSchedule(slot,async()=>{
+   const im=new Image();im.crossOrigin='anonymous';im.referrerPolicy='no-referrer';im.src=remoteIconURL(id);
+   await Promise.race([im.decode(),new Promise((_,reject)=>{const timer=setTimeout(()=>reject(new Error('icon timeout')),retry?8000:5000);im.addEventListener('load',()=>clearTimeout(timer),{once:true});im.addEventListener('error',()=>clearTimeout(timer),{once:true});})]);
+   const size=Math.min(im.naturalWidth,im.naturalHeight)*.82;
+   if(!size)return null;
+   return shotPrecisePixels(im,(im.naturalWidth-size)/2,(im.naturalHeight-size)/2,size);
+  }).catch(()=>null).then(v=>{if(!v)shotRefineArtCache.delete(id);return v});
+  shotRefineArtCache.set(id,p);
+ }
+ return shotRefineArtCache.get(id);
+}
+function shotRefineOrdering(options,scores,artKey=shotArtKey){
+ if(!scores||options.length<2)return options;
+ // If any shortlisted reference art is missing, keep the established order rather than
+ // silently promoting the icons we could fetch.
+ const best=c=>scores.get(artKey(c.item));
+ if(options.some(c=>!Number.isFinite(best(c))))return options;
+ return [...options].sort((a,b)=>best(b)-best(a));
+}
+const RN_SHOT_REFINE_POOL=40,RN_SHOT_REFINE_CLOSE=.02;
+function shotRefinePicks(groups,scores,shortlist,artKey=shotArtKey){
+ // Any icon the user would have seen without refinement must be scored, or keep the old list.
+ if(!scores||shortlist.some(c=>!Number.isFinite(scores.get(artKey(c.item)))))return null;
+ const scored=groups.map(group=>({group,ncc:scores.get(artKey(group[0].item))})).filter(x=>Number.isFinite(x.ncc)).sort((a,b)=>b.ncc-a.ncc);
+ if(scored.length<2)return null;
+ const picks=scored.slice(0,6).flatMap(({group,ncc})=>group.map(c=>({...c,score:Math.max(0,Math.min(100,ncc*100))})));
+ return {picks,close:scored[0].ncc-scored[1].ncc<RN_SHOT_REFINE_CLOSE};
+}
+async function refineShotPreview(f){
+ if(!urlArgs.has('ocrMask')||!f||f.clipped||f.id||shotState.manual||f.refining||f.refined)return;
+ const source=shotState.ctx?.canvas,refineJob=gearJob;
+ if(!source||f.pitch<18){f.refined=new Map();return}
+ const w=shotLevelWindow(f);
+ const eligible=shotIconOrder(f).filter(c=>shotLevelOK(c.item,w)&&shotEligibleTemplate(c.item,refineJob,f.slot)&&iconIdsFor(c.item));
+ const groups=shotCandidateGroups(eligible,shotArtKey,RN_SHOT_REFINE_POOL);
+ const shortlist=shotCandidateGroups(rankShotPicks(f)).slice(0,6).map(group=>group[0]).filter(c=>c.d!=null&&shotEligibleTemplate(c.item,refineJob,f.slot)&&iconIdsFor(c.item));
+ const raw=groups.map(group=>group[0]);
+ if(raw.length<2){f.refined=new Map();return}
+ f.refining=true;
+ const frames=shotState.frames,run=shotLoad,n=RN_SHOT_REFINE_SIZE,samples=[];
+ try{
+   const references=await Promise.all(raw.map(c=>shotRefineArt(iconIdsFor(c.item),false,f.slot)));
+   const missing=raw.map((c,i)=>references[i]?-1:i).filter(i=>i>=0);
+   await Promise.all(missing.map(async i=>{references[i]=await shotRefineArt(iconIdsFor(raw[i].item),true,f.slot)}));
+   if(frames!==shotState.frames||run!==shotLoad||refineJob!==gearJob||f.id)return;
+   const j=Math.max(1,f.pitch*.045);
+   for(const [dx,dy] of [[0,0],[-j,0],[j,0],[0,-j],[0,j]])for(const scale of [.72,.78,.84]){
+     const size=f.pitch*scale,x=f.x+dx-size/2,y=f.y+dy-size/2;
+     if(x<0||y<0||x+size>source.width||y+size>source.height)continue;
+     samples.push(shotPrecisePixels(source,x,y,size,n));
+   }
+   const scores=new Map();
+   for(let i=0;i<raw.length;i++){
+     const ref=references[i];if(!ref)continue;
+     const valid=samples.map(s=>shotMaskedCorrelation(s,ref,n)).filter(Number.isFinite);
+     if(valid.length)scores.set(shotArtKey(raw[i].item),Math.max(...valid));
+   }
+   f.refined=scores;
+   const result=shotRefinePicks(groups,scores,shortlist);
+   f.refinedPicks=result?.picks||null;f.refineClose=!!result?.close;
+ }catch{f.refined=new Map();}
+ finally{f.refining=false;}
+ if(frames===shotState.frames&&run===shotLoad&&shotState.active===f.slot&&!f.id){
+   // No re-render while the user is searching or has moved focus to a gear choice.
+   if(!photoSide.contains(document.activeElement)&&!photoSide.querySelector('.photo-manual-search[open]'))drawPhotoSide();
+ }
+}
+async function refineShotFrames(){
+ const frames=shotState.frames,run=shotLoad;
+ const order=[shotState.active,...slotOrder].filter((k,i,a)=>k&&a.indexOf(k)===i);
+ await Promise.all(order.map(k=>frames?.[k]&&frames===shotState.frames&&run===shotLoad?refineShotPreview(frames[k]):null));
+}
+function shotRefinePending(f){return !!(f.refining||!f.refined&&!f.id&&!shotState.manual)}
 return {shotState,sampleIcon,compareShot,loadShotTemplates,sampledOptions,layoutCells,recognizeCells,detectPortrait,gearCrop,
  findGearWindow,findSmallWindow,shotSlotCeiling,shotLevelWindow,shotLevelOK,shotIconOrder,shotCandidateGroups,rankShotPicks,shotPairedShield,
- shotAutoCheck,readShotLevel,readShotJob,pendingShotFrames,nextShotFrame,choosePhotoDraft,draftPhotoGear,draftRingConflict,SHOT_SCORE_AUTO};
+ shotAutoCheck,readShotLevel,readShotJob,pendingShotFrames,nextShotFrame,choosePhotoDraft,draftPhotoGear,draftRingConflict,SHOT_SCORE_AUTO,
+ refineShotFrames,refineShotPreview,shotRefinePending,shotFindLayout};
 }
 root.RNShotEngine={create:createShotEngine,VERSION};
 })(typeof window!=='undefined'?window:globalThis);

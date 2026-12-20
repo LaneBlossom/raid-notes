@@ -40,6 +40,8 @@ NEEDS_BROWSER = {
     'tools/notes-saved-state.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
     'tools/groups-demo-ui.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
     'tools/bis-sync-ui.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
+    # 朋友回報的兩張截圖只在本機（.ocr-runs/friend-20261221/，不進版控）；沒有圖時測試自己印 SKIP 結束。
+    'tools/bis-ocr-friend.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
 }
 # 和 tools/bis-compare-ui.test.mjs 找瀏覽器的順序一致。
 BROWSER_PATHS = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',

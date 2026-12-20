@@ -79,6 +79,11 @@ function create(data){
  // v1 :3255
  const comparedGearStats=['d','w','c','t','h','n','s','p'];
  // v1 :3256
+ // 搜尋用的字串（裝備名稱、配裝名稱的搜尋框都用它比）：全形轉半形（NFKC，也把相容字收成一般字）、小寫、去掉空白和
+ // 不可見字元；繁簡同一個字收成同一個字形（只收裝備名稱用到的字），所以打「信条」「信條」「 信 條 」都找得到「信條」。
+ const VARIANT_T='敵禦強癒詠準環褲長擊襲項墜頭護劍戰國亞鎧鐲舊傳爾槍導馬風龍軍騎羅蘭聖禮綠鍊飾軟淵鬥總復興繼業書鵑脛潛鋼銀寬憶鎖邊儀輪紅衛條級脈決靈員術間絕鋒歐雙學虛鑽鐮圓葉無獄維鐵剎選黃華園夾輕歷茲砲奧墮帶輝淨門贊煉韋霧館遊漢矽願聯恆襯闊涼筆獵豐異籠盤鈦緊極寶纏優雲銅鳶獅夢藍眾譜納鈀烏鏈鷲錳斷飛讀鉻複盜義裝隕簷隱辯鉍賽機俠殘蠻鱷驚滿統絹鏡艷織銃鉬蓮單髮嚴釘時惡奪醫針擺點終跡蒼煬釕獰創劃蹟鋁鋰鱗屬雞師驅細會緋貝鈷鎢齒彎錫經缽鑞獸錘須湧繭鋯絨陽飄櫚諾懶島畫嗶嘰勞綢絳衝備懼陣豎馭詩預襪鬚論紵賊圖鋸蓋監訓斬瑪誠設開說來獨綁堅賢記見壞頓團鬆岡腳於紋鳥燈麗靜繪錐悅後氈躍負榮頰譽壘寧顯獲騰殺當趕撫櫃傭療禍澤蘇頂淺實迴銳發觀鯨魯瘡燒轉歡艦顱傷對氣煥執罰畢規勝戀樹綱齊瓔鷹鵲魚薔傑輦倫驟絲蘊惻憫敗擔紗爭進積憤膽艱災樂離連燭編諫藝緞翹運遠壽動櫸彈貫齋渾額曉識鍛標摺緩領陸鴉懲盡亂語薩製達橢農遼嘯搖勁陰鮮兒剋懷庫偉參徹種釋塵萬辭凱視覺圍鎬狹朧審閃約縧絛绦剣竜',VARIANT_S='敌御强愈咏准环裤长击袭项坠头护剑战国亚铠镯旧传尔枪导马风龙军骑罗兰圣礼绿链饰软渊斗总复兴继业书鹃胫潜钢银宽忆锁边仪轮红卫条级脉决灵员术间绝锋欧双学虚钻镰圆叶无狱维铁刹选黄华园夹轻历兹炮奥堕带辉净门赞炼韦雾馆游汉硅愿联恒衬阔凉笔猎丰异笼盘钛紧极宝缠优云铜鸢狮梦蓝众谱纳钯乌链鹫锰断飞读铬复盗义装陨檐隐辩铋赛机侠残蛮鳄惊满统绢镜艳织铳钼莲单发严钉时恶夺医针摆点终迹苍炀钌狞创划迹铝锂鳞属鸡师驱细会绯贝钴钨齿弯锡经钵镴兽锤须涌茧锆绒阳飘榈诺懒岛画哔叽劳绸绛冲备惧阵竖驭诗预袜须论纻贼图锯盖监训斩玛诚设开说来独绑坚贤记见坏顿团松冈脚于纹鸟灯丽静绘锥悦后毡跃负荣颊誉垒宁显获腾杀当赶抚柜佣疗祸泽苏顶浅实回锐发观鲸鲁疮烧转欢舰颅伤对气焕执罚毕规胜恋树纲齐璎鹰鹊鱼蔷杰辇伦骤丝蕴恻悯败担纱争进积愤胆艰灾乐离连烛编谏艺缎翘运远寿动榉弹贯斋浑额晓识锻标折缓领陆鸦惩尽乱语萨制达椭农辽啸摇劲阴鲜儿克怀库伟参彻种释尘万辞凯视觉围镐狭胧审闪约条条条剑龙';
+ const VARIANT=new Map(Array.from(VARIANT_T,(c,i)=>[c,VARIANT_S[i]]));
+ function searchKey(s){return Array.from(String(s??'').normalize('NFKC').toLowerCase().replace(/[\s\u00ad\u200b-\u200f\u2028-\u202f\u2060-\u206f\ufeff]/g,''),c=>VARIANT.get(c)||c).join('')}
  function equalGearStats(a,b){return !!(a&&b&&comparedGearStats.every(k=>(a[k]||0)===(b[k]||0)))}
  // v1 :3257
  function keptGear(row){return row?.choice==='keep'||row?.choice==='skip'}
@@ -1933,7 +1938,7 @@ function create(data){
   }
   return {record,plan:p,values};
  }
- return {VERSION,NAME_MAX,NAME_URL_MSG,NAME_LONG_MSG,nameProblem,nameHasUrl,cleanName,context,makePlayerReference,buildCode,readBuildCode,shortCode,TC_PATCH,TC_PATCHES,buildPatch,tcPatchURL,meldSupply,meldSupplyList,shareHash,pasteCode,buildGoal,supportedDuty,supportedJob,duties:DUTIES,levelData,profiles,
+ return {VERSION,searchKey,NAME_MAX,NAME_URL_MSG,NAME_LONG_MSG,nameProblem,nameHasUrl,cleanName,context,makePlayerReference,buildCode,readBuildCode,shortCode,TC_PATCH,TC_PATCHES,buildPatch,tcPatchURL,meldSupply,meldSupplyList,shareHash,pasteCode,buildGoal,supportedDuty,supportedJob,duties:DUTIES,levelData,profiles,
   foodById,cruiserMeal,fmt,ratePct,routePct,routeSigned,pctSign,keptGear,gearKind,comparedGearStats,
   // Also used by bis-check.html directly.
   gearFor,presetsFor,tankJob,mainLabel,magicJob,healerJob,occultRaidBase,actualPieceFilter,tcAllowed,tcInfo:TC,isFruReward,stoneStats,roman,tomeCost,equalGearStats,blankPlan,
