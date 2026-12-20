@@ -9,6 +9,10 @@ export function routeKey(method, path) {
   if (path.startsWith('/cal/')) return method + ' cal/:id';
   if (!path.startsWith('/api/')) return method + ' other';
   const parts = path.slice(5).split('/').filter(Boolean).slice(0, 3);
+  // 配裝短連結的 id 是 8 碼英數，偶爾會剛好全是小寫字母：寫死成 :id，不靠下面的猜法（否則每則連結各成一條路由）。
+  // 我的配裝只有 import 是固定段落，其他都是 id。
+  if (parts[0] === 'bis-shares' && parts.length > 1) return method + ' bis-shares/:id';
+  if (parts[0] === 'bis-builds' && parts.length > 1) return method + ' bis-builds/' + (parts[1] === 'import' && parts.length === 2 ? 'import' : ':id');
   const out = parts.map((s, i) => i > 0 && (parts[0] === 'personal-notes' || !/^[a-z][a-z-]{0,23}$/.test(s)) ? ':id' : /^[a-z][a-z-]{0,23}$/.test(s) ? s : ':id');
   return method + ' ' + (out.join('/') || 'root');
 }
@@ -16,13 +20,16 @@ export function routeKey(method, path) {
 // 這幾條是 A3（同步與分享）：成功和各種失敗都記；其他路由只記伺服器錯誤。
 export const TRACKED = new Set([
   'PUT personal-notes/:id', 'GET personal-notes/:id',
-  'POST note-shares', 'GET note-shares/:id', 'POST note-shares/:id/save'
+  'POST note-shares', 'GET note-shares/:id', 'POST note-shares/:id/save',
+  // 我的配裝同步與配裝短連結（第 4 批，migration 020）
+  'GET bis-builds', 'PUT bis-builds/:id', 'POST bis-builds/import', 'POST bis-shares', 'GET bis-shares/:id'
 ]);
 
 export function outcomeOf(status, code) {
   if (status >= 500) return 'error';
   if (status < 400) return 'ok';
-  if (code === 'notes_rate' || code === 'notes_quota') return code;
+  if (code === 'notes_rate' || code === 'notes_quota' || code === 'bis_rate' || code === 'bis_quota' || code === 'bis_share_rate') return code;
+  if (code === 'bis_share_closed') return 'closed';
   if (status === 409) return 'conflict';
   if (status === 400 || status === 413) return 'bad';
   if (status === 401 || status === 403) return 'auth';
@@ -66,6 +73,11 @@ export async function purge(env, at = Date.now()) {
     ['api_daily', 'DELETE FROM rn_api_daily WHERE day<?', [day(90)]],
     ['client_errors', 'DELETE FROM rn_client_errors_daily WHERE day<?', [day(90)]],
     ['note_quota', 'DELETE FROM note_quota_daily WHERE day<?', [day(3)]],
+    // 我的配裝（020）：刪除紀錄只留 id 和時間，180 天後刪；每日新增計數 3 天；關閉的短連結 30 天後刪。
+    // 有內容的配裝、開著的短連結不自動刪（使用者自己的資料）；個人筆記的刪除紀錄照舊，不在這裡清。
+    ['bis_tomb', 'DELETE FROM rn_bis_builds WHERE build IS NULL AND updated<?', [at - 180 * DAY]],
+    ['bis_quota', 'DELETE FROM rn_bis_quota_daily WHERE day<?', [day(3)]],
+    ['bis_share_revoked', 'DELETE FROM rn_bis_shares WHERE revoked IS NOT NULL AND revoked<?', [at - 30 * DAY]],
     ['feedback_contact', "UPDATE rn_feedback SET contact=NULL WHERE contact IS NOT NULL AND status IN ('resolved','wontfix')", []],
     ['feedback_old', "DELETE FROM rn_feedback WHERE status IN ('resolved','wontfix') AND updated<?", [at - 365 * DAY]]
   ]) {

@@ -1,3 +1,4 @@
+import { shareIdFrom, findBisShare, revokeBisShare } from './bis-builds.js';
 const FEATURES=new Set(['home','timeline','team','pool','bis','guides','profile','shared-notes']);
 const origins=new Set(['https://laneblossom.github.io','http://localhost:8765','http://127.0.0.1:8765']);
 const key=/^[a-f0-9]{32}$/;
@@ -113,6 +114,16 @@ export async function analyticsRoute(req,env,auth,bad,authorizeUser){
    const {results}=await db.prepare(x.kind==='teams'?teams:players).bind(exact?1:0,q,q,size+1,x.page*size).all();
    const rows=results.slice(0,size).map(r=>x.kind==='teams'?{name:r.name,members:JSON.parse(r.roster)}:{ign:r.ign,world:r.world,teams:JSON.parse(r.memberships),registeredDay:day(r.created),recentHour:r.seen>r.created?hour(r.seen):null,test:Boolean(r.test)});
    return {rows,more:results.length>size};
+ }
+ // 配裝短連結（檢舉處理）：用短連結網址或 8 碼 id 查一則，看名稱、副本、職業、狀態，再決定要不要關。
+ // 只回這幾項，不回分享者是誰；id 放在 body，不進網址紀錄。
+ if((p==='/api/usage-summary/bis-share'||p==='/api/usage-summary/bis-share/close')&&m==='POST'){
+   if(owner?.uid!==u.id)bad(403,'只有網站管理員可以處理短連結');
+   const x=await payload(req,bad,1024),id=shareIdFrom(x?.link);
+   if(!id)bad(400,'請貼上配裝短連結，或連結最後的 8 碼');
+   if(p.endsWith('/close')&&!await revokeBisShare(db,id)){const r=await findBisShare(db,id);if(!r)bad(404,'找不到這則分享（可能已關閉超過 30 天被刪除）');}
+   const r=await findBisShare(db,id);if(!r)bad(404,'找不到這則分享（可能已關閉超過 30 天被刪除）');
+   return {id:r.id,name:r.name,duty:r.duty,job:r.job,created:r.created,closed:r.revoked,closedBy:r.closed_by};
  }
  if(p==='/api/usage-summary/feedback'&&m==='GET'){
    if(owner?.uid!==u.id)bad(403,'只有網站管理員可以看回報');

@@ -15,6 +15,9 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const num=x=>core.fmt(x),g2=x=>x==null?'—':x.toFixed(2);
 // 我的配裝 (bis-builds.js): the old 我的裝備 is moved into it the first time any BiS page of this version opens.
 const B=root.BisBuilds?root.BisBuilds.create({core,model:M}):null;
+// 我的配裝 跟著帳號同步 (bis-sync.js): a set saved here goes up as on 配裝比較 (whose drawer shows the status).
+const SY=B&&root.BisSync?root.BisSync.create({builds:B,core,...root.BisSync.page()}):null;
+if(SY){B.watch(()=>{if(!SY.busy())SY.schedule()});root.addEventListener('pagehide',()=>SY.flush());SY.start()}
 try{B?.migrate()}catch{}
 let naming=null,dup=null;   // the name box of 存進我的配裝 (filled in already; Enter saves), and a same-content set found
 // The comparator's food choice for this duty + job ('' default, 'none', or a food id). Read only: this page saves nothing.
@@ -191,5 +194,19 @@ doc.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&e.target.id==='pasteBox'){e.preventDefault();doc.querySelector('[data-act=go]')?.click()}});
 function fromHash(){const h=root.location.hash||'';if(/^#(?:rn-bis|b)=/.test(h))load(h,false);else{set=null;problem=''}draw()}
 root.addEventListener('hashchange',fromHash);
-fromHash();
+// A short link (s/?<id>, bis-sync.js) arrives as bis-set.html?s=<id>: the set is read from the server, then the page goes on
+// as with a share link (the address becomes #b=…, so reloading does not ask the server again).
+async function fromShort(id){
+ status='正在打開短連結…';set=null;problem='';draw();
+ const r=await root.BisSync.openShare(id,{apiRoot:root.BisSync.page().apiRoot});
+ const url=root.location.pathname;
+ if(r.build){load('#rn-bis='+core.buildCode(r.build),false);
+  if(!problem&&set)root.history?.replaceState?.(null,'',url+'#'+core.shareHash(set.build,{name:true}));draw();return}
+ status='';problem=r.closed?'這則分享已關閉。分享的人或網站管理員已經關掉這個連結；可以請對方重新分享，或貼上配裝碼。':
+  r.retry?r.error+'。重新整理再試一次。':'連結不存在或已關閉。請確認網址完整，或貼上配裝碼。';
+ draw();
+}
+const shortId=new URLSearchParams(root.location.search).get('s');
+if(shortId&&!/^#(?:rn-bis|b)=/.test(root.location.hash||'')&&root.BisSync)fromShort(shortId);
+else fromHash();
 })(typeof window!=='undefined'?window:globalThis);

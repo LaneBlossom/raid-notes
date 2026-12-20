@@ -345,8 +345,11 @@ for _page in ('bis-compare.html','bis-set.html'):
     _cmp=_cmp.replace('<head>','<head>'+TH,1).replace('</body>',TB+'</body>',1)
     Path(R+_page).write_text(gnav.bar(_cmp,_page),encoding='utf8')
 # bis-ui.css／bis-ui.js：BiS 頁共用的圖示、說明框和規格。
-for _js in ('bis-ui.css','bis-ui.js','bis-compare.js','bis-set.js','bis-shot-engine.js','bis-compare-photo.js','bis-data-load.js','bis-builds.js','rn-shelf.js','rn-shelf.css'):
+for _js in ('bis-ui.css','bis-ui.js','bis-compare.js','bis-set.js','bis-shot-engine.js','bis-compare-photo.js','bis-data-load.js','bis-builds.js','bis-sync.js','rn-shelf.js','rn-shelf.css'):
     Path(R+_js).write_bytes(Path(W+_js).read_bytes())
+# 配裝短連結 s/?<id>：只負責轉到 bis-set.html?s=<id>（第 4 批）
+Path(R+'s').mkdir(exist_ok=True)
+Path(R+'s/index.html').write_bytes(Path(W+'s/index.html').read_bytes())
 _sources=Path(W+'bis-sources.html').read_text(encoding='utf8').replace('<body>','<body><nav class="sitenav" hidden></nav>',1)
 _sources=_sources.replace('<head>','<head>'+TH,1).replace('</body>',TB+'</body>',1)
 Path(R+'bis-sources.html').write_text(gnav.bar(_sources,'bis-sources.html'),encoding='utf8')
