@@ -4,13 +4,15 @@
 // what this device knows of each account is kept apart, by account, so a second account on the same browser never takes
 // the first one's sets by itself:
 //   rn.bischeck.sync.v1   {<uid>: {bound, since, at, items:{<id>:{rev, fp, n}}, gone:{<id>:first seen missing},
-//                                  waiting:{<id>:'name'|'quota'|'rate'|'bad'}, full, more}}
+//                                  waiting:{<id>:'name'|'quota'|'rate'|'bad'}, full, rate, more}}
 //     bound: this browser's sets were moved to the account (the card's 存到帳號, or nothing to move); from then on new
 //            and changed sets go up by themselves. items: the sets of this account as last agreed (rev on the server,
 //            fp of the content, the name). A set in no account's items is this browser's own (free).
 //     full: when the account was last found full (80 sets). Until a set of the account is gone (deleted here, or a
 //            delete seen from another device), a new set is not sent: the account would only answer 409 again. A day
 //            later it is tried once more anyway (the account may have changed in a way this browser did not see).
+//     rate: the Taiwan day (2026-12-20) the account answered 429 bis_rate (40 new sets a day). That day a new set is not
+//            sent; the first round on a later day tries again (the worker counts days the same way, twDay).
 // Conflicts (another device changed the same set): both are kept, never asked. The account's version keeps the set and
 // this device's goes on as a new set named 「…（這台的版本）」 (bis-builds.js keepCopy). Only a name changed on the other
 // device: that name is taken. Deleted here but changed there: not deleted.
@@ -21,6 +23,7 @@
 const VERSION='1';
 const KEY='rn.bischeck.sync.v1',LOCK='rn.bischeck.sync.lock',GRACE=10000,LOCK_MS=20000,FULL_MS=86400000;
 const NET='連不上伺服器，請確認網路後再試';
+const twDay=at=>new Date(at+8*3600000).toISOString().slice(0,10);   // as api/bis-builds.js
 
 function create({builds:B,core,session,apiRoot,storage=root.localStorage,fetch:F=(...a)=>root.fetch(...a),now=()=>Date.now(),
  tab=Math.random().toString(36).slice(2),onChange=()=>{},pageBase=()=>root.location?.href||''}={}){
@@ -148,13 +151,14 @@ function create({builds:B,core,session,apiRoot,storage=root.localStorage,fetch:F
     const f=await fp(e.build);
     if(m&&m.fp===f&&m.n===e.build.n){delete r.waiting[e.id];continue}
     if(!m&&r.full&&now()-r.full<FULL_MS){r.waiting[e.id]='quota';continue}   // still full: not sent, no 409
+    if(!m&&r.rate===twDay(now())){r.waiting[e.id]='rate';continue}             // 40 new today already: tomorrow, no 429
     try{
      const x=await api(a,'PUT','/api/bis-builds/'+encodeURIComponent(e.id),{base:m?m.rev:0,build:e.build,src:e.src??null,fp:f});
      r.items[e.id]={rev:x.rev,fp:f,n:e.build.n};delete r.waiting[e.id];out.up++;
     }catch(err){
      if(err.code==='bis_conflict'){const cur=err.data?.current;if(cur)await applyRow(r,cur,out);else delete r.items[e.id]}
      else if(err.code==='bis_quota'){r.waiting[e.id]='quota';r.full=now()}
-     else if(err.code==='bis_rate')r.waiting[e.id]='rate';
+     else if(err.code==='bis_rate'){r.waiting[e.id]='rate';r.rate=twDay(now())}
      else if(err.code==='bis_name')r.waiting[e.id]='name';
      else if(err.status===400||err.status===413)r.waiting[e.id]='bad';
      else{out.failed++;if(err.status===0||err.status===401)throw err}

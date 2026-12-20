@@ -128,8 +128,10 @@ try {
     return r.result.value;
   };
   // Only this server is reachable.
+  const sent = [];
   on('Fetch.requestPaused', ({ requestId, request }) => {
     const u = new URL(request.url);
+    if (u.pathname.startsWith('/api/')) sent.push(request.method + ' ' + u.pathname);
     const ok = (u.hostname === '127.0.0.1' && u.port === String(port)) || u.protocol === 'data:' || u.protocol === 'blob:';
     send(ok ? 'Fetch.continueRequest' : 'Fetch.failRequest', ok ? { requestId } : { requestId, errorReason: 'BlockedByClient' }).catch(() => {});
   });
@@ -184,6 +186,27 @@ try {
       for(let i=0;i<50&&!document.querySelector('.rn-shelf .bs-sync');i++)await w(100);return document.querySelector('.rn-shelf .bs-sync p')?.innerText.replace(/\\s+/g,' ').trim()})()`);
   assert.equal(plain?.split('存了之後')[0], '要把這台的 2 套配裝存到帳號「第二帳號」嗎？', '沒有別的帳號留下的：照舊：' + plain);
 
+  // ======== 1b. 40 new sets today already (429 bis_rate earlier today): the drawer says tomorrow, and nothing is sent
+  await evaluate(`(()=>{localStorage.clear();localStorage.setItem('raid-notes-api',${JSON.stringify(origin)});
+      const h=window.BisCompareHost,c=h.core.context({duty:'cruiser',job:'WHM',reference:{kind:'preset',index:0}}),p=c.referenceGearDraft({allowExample:false}).pieces;
+      const a=window.BisBuilds.create({core:h.core,model:h.model}).add(h.model.toBuild(c,p,'今天第 41 套'),{force:true}).entry;
+      const today=new Date(Date.now()+8*3600000).toISOString().slice(0,10);
+      localStorage.setItem('rn.bischeck.sync.v1',JSON.stringify({${JSON.stringify(B.id)}:{bound:true,items:{},gone:{},waiting:{[a.id]:'rate'},rate:today}}));
+      localStorage.setItem('raid-notes-sched',JSON.stringify({me:{id:${JSON.stringify(B.id)},code:${JSON.stringify(B.code)},prof:{ign:'第二帳號'}},users:{},teams:{}}));
+      return true})()`);
+  sent.length = 0;
+  await reload(READY);
+  // the round on page load: wait until it has read the account, and a moment more for anything it would send after that
+  for (let i = 0; i < 100 && !sent.some(x => x.startsWith('GET /api/bis-builds')); i++) await sleep(100);
+  await sleep(1500);
+  const rate = await evaluate(`(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));document.querySelector('.rn-shelf-tab').click();
+      for(let i=0;i<50&&!/已同步/.test(document.querySelector('.rn-shelf .bs-where')?.innerText||'');i++)await w(100);
+      return {line:document.querySelector('.rn-shelf .bs-where')?.innerText.replace(/\\s+/g,' ').trim(),list:document.querySelector('.rn-shelf').innerText}})()`);
+  assert.match(rate.line || '', /1 套先存在這台（今天新增已達上限，明天自動補上）。/, '今天已達上限：狀態列要說明天補上：' + rate.line);
+  assert.ok(rate.list.includes('先存在這台（明天補上）'), '那一列標「先存在這台（明天補上）」');
+  assert.deepEqual(sent.filter(x => !x.startsWith('GET ')), [], '今天已達上限：不再送出（主控台不會有 429）：' + sent.join(' | '));
+  assert.ok(sent.some(x => x.startsWith('GET /api/bis-builds')), '同步照常跑（有讀帳號）：' + sent.join(' | '));
+
   // ======== 2. admin-stats.html 「配裝短連結檢舉」: 副本・職業 in names
   const admin = await register('網站管理測試');
   await call('POST', '/api/usage-summary/activate', admin, { code: env.RN_ANALYTICS_SETUP });
@@ -207,7 +230,7 @@ try {
   assert.deepEqual(Function('return ' + m[1])(), dutyNames, 'rn-stats-admin.js 的副本名稱要和 bis-check.html 的 dutyConfig 一樣（新增副本時兩邊一起改）');
 
   assert.deepEqual(pageErrors, [], '頁面錯誤：' + pageErrors.join(' / '));
-  console.log('bis-sync-ui: ok (first-login card says a set is another account\'s that could not be sent; admin short links show duty and job names)');
+  console.log('bis-sync-ui: ok (first-login card says a set is another account\'s that could not be sent; 40 a day: says tomorrow, sends nothing; admin short links show duty and job names)');
 } catch (e) {
   console.error(e?.stack || e);
   process.exitCode = 1;

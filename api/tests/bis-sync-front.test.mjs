@@ -274,6 +274,27 @@ const puts=()=>calls.filter(c=>c.startsWith('PUT ')).length;
  assert.equal(g.S.badge(extra.id),'other');
 }
 
+// ======== 6e. 40 new sets a day (429 bis_rate): tried once, then not again that day (Taiwan day, as the worker counts);
+// the first round of the next day sends them.
+{const uid=await register('今天滿了'),g=device(uid);await g.S.start();
+ const rows=JSON.parse(g.st.getItem(g.B.KEY.saved)||'[]');
+ for(let i=0;i<42;i++){const b=JSON.parse(JSON.stringify(sample));b.p=b.p.slice(0,1+(i%b.p.length));rows.push({id:'0f1e2d3c-'+String(8400+i).padStart(4,'0')+'-4abc-8def-0123456789ab',build:{...b,n:'一天第'+i+'套',c:'2.'+String(i).padStart(2,'0')},src:null,rev:1,at:clock})}
+ g.st.setItem(g.B.KEY.saved,JSON.stringify(rows));
+ const twMs=(clock+8*3600000)%86400000;tick(86400000-twMs+3600000);   // 01:00 Taiwan time, so the day does not turn by itself
+ calls=[];await g.S.run();
+ assert.equal(puts(),41,'40 go up, the 41st is answered 429 once: '+puts());
+ assert.equal(g.S.status().waiting.rate?.length,2,JSON.stringify(g.S.status().waiting));
+ calls=[];for(let i=0;i<3;i++){tick(3600000);await g.S.run()}
+ assert.equal(puts(),0,'the same day: no request, no 429 in the console: '+calls.join(' | '));
+ assert.equal(g.S.badge(rows[41].id),'rate','the row says 先存在這台（明天補上）');
+ tick(19*3600000);calls=[];await g.S.run();                     // 23:00 Taiwan time: still the same day
+ assert.equal(puts(),0,'23:00 is still today');
+ tick(2*3600000);sql.prepare('DELETE FROM rn_bis_quota_daily WHERE uid=?').run(uid.id);   // 01:00 the next day (the worker's count is by its own clock)
+ calls=[];await g.S.run();
+ assert.equal(puts(),2,'the next day: both go: '+calls.join(' | '));
+ assert.ok(!g.S.status().waiting.rate,JSON.stringify(g.S.status().waiting));
+}
+
 // ======== 7. offline: nothing lost, the status says so
 {offline=true;d2.B.add(other(),{name:'離線存的'});const r=await d2.S.run();offline=false;
  assert.equal(r,null);assert.match(d2.S.status().msg,/連不上伺服器.*這台的配裝都還在/);
@@ -299,4 +320,4 @@ const puts=()=>calls.filter(c=>c.startsWith('PUT ')).length;
  const none=await sandbox.BisSync.openShare('Zz9Zz9Zz',{apiRoot:()=>API,fetch:F});assert.equal(none.error,'連結不存在或已關閉');
  assert.equal((await sandbox.BisSync.openShare('../x',{apiRoot:()=>API,fetch:F})).error,'連結不存在或已關閉');
 }
-console.log('bis-sync front: move (name/quota/dup), conflict table, deferred delete, lock, other account, offline, short links, full account (no repeat 409), a set another account could not send PASS');
+console.log('bis-sync front: move (name/quota/dup), conflict table, deferred delete, lock, other account, offline, short links, full account (no repeat 409), a set another account could not send, 40 a day (no repeat 429) PASS');
