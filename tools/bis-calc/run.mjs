@@ -1,10 +1,15 @@
-// node tools/bis-calc/run.mjs [duty ...] [--jobs PLD,GNB] [--beam 120] [--per 24]（給 --jobs 時只重算這些職業，其他保留舊檔）
+// node tools/bis-calc/run.mjs [duty ...] [--jobs PLD,GNB] [--beam 120] [--per 24] [--out DIR]（給 --jobs 時只重算這些職業，其他保留舊檔）
+// 斷點續跑：每算完一個職業就存到 <out>/.partial/<duty>.json；中斷後下同一個指令，已算完的職業直接沿用。
+// 引擎、程式、頁面資料或搜尋參數有變，舊斷點就不用（會印一行說明）。整個副本寫完後刪掉斷點。
 // Writes tools/bis-calc/out/<duty>.json: per job, per common GCD tier, the graduation / progression / balanced sets
 // (engine.mjs) as site build records with tv, the TC patch of the data (dutyConfig.tc.patch).
 // Common tiers of a duty x job: the job's slowest GCD, the GCD every built-in set of the site reaches under the site's
 // model (and the GCD its name states, when that differs), and for tanks the tiers The Balance listed during global 7.3.
-import {writeFileSync,mkdirSync,existsSync,readFileSync} from 'node:fs';
-import {loadSite,search,balanced,toBuild,VERSIONS,ENGINE_VERSION,KEYS} from './engine.mjs';
+import {writeFileSync,mkdirSync,existsSync,readFileSync,renameSync,rmSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {loadSite,search,balanced,toBuild,pageMeal,VERSIONS,ENGINE_VERSION,KEYS} from './engine.mjs';
 
 // The Balance, global 7.3 (2025-08-05 to 2025-12-15), Wayback snapshots: see the shared notes
 // bis-calc-validation-20261219/04-坦克GCD依據-7.3時期.md for every URL.
@@ -19,13 +24,19 @@ const LAMBDAS=[.0005,.001,.002,.004];
 
 const args=process.argv.slice(2);
 const opt=(name,def)=>{const i=args.indexOf('--'+name);return i<0?def:args.splice(i,2)[1]};
-const jobsArg=opt('jobs',''),beam=+opt('beam',120),per=+opt('per',24);
+const jobsArg=opt('jobs',''),beam=+opt('beam',120),per=+opt('per',24),outArg=opt('out','');
+const outDir=outArg?pathToFileURL(resolve(outArg)+'/'):new URL('./out/',import.meta.url);
 const {core,data}=loadSite();
 const duties=args.length?args:Object.keys(core.duties);
 const tv=core.tcInfo.patch;
 const log=s=>process.stderr.write(s+'\n');
+// 斷點的身分：程式、頁面資料、搜尋參數任何一個變了，舊斷點就不能混進來
+const stamp=createHash('sha1').update(JSON.stringify({engine:ENGINE_VERSION,tv,beam,per,lambdas:LAMBDAS}));
+for(const f of ['./engine.mjs','./run.mjs','../../bis-core.js','../../bis-check.html'])stamp.update(readFileSync(new URL(f,import.meta.url)));
+const STAMP=stamp.digest('hex');
+const writeAtomic=(url,text)=>{const tmp=new URL(url.href+'.tmp');writeFileSync(tmp,text);renameSync(tmp,url)};
 
-function presetTiers(ctx,duty,job){
+function presetTiers(ctx,duty,job,meal){
  const sets=ctx.getPresets()[job]||[],out=[];
  sets.forEach((set,i)=>{
   const tot=Object.fromEntries(KEYS.map(k=>[k,0]));let ok=true;
@@ -35,8 +46,8 @@ function presetTiers(ctx,duty,job){
    for(const key of KEYS)tot[key]+=piece.values?.[key]||0;
   }
   if(!ok)return;
-  const gcd=ctx.setMetrics(tot,{meal:null}).gcd.toFixed(2),named=/(\d\.\d\d)/.exec(set.name||'')?.[1]||null;
-  out.push({gcd,named,name:set.name,key:set.key||null,score:ctx.setMetrics(tot,{meal:null}).score});
+  const m=ctx.setMetrics(tot,{meal}),gcd=m.gcd.toFixed(2),named=/(\d\.\d\d)/.exec(set.name||'')?.[1]||null;
+  out.push({gcd,named,name:set.name,key:set.key||null,score:m.score});
  });
  return out;
 }
@@ -44,17 +55,28 @@ function presetTiers(ctx,duty,job){
 for(const duty of duties){
  const ctx0=core.context({duty,job:'PLD',meal:null});
  const jobs=(jobsArg?jobsArg.split(','):Object.keys(core.profiles)).filter(j=>core.supportedJob(j));
- const result={tv,engine:ENGINE_VERSION,model:'bis-core 單擊期望指數（teaHitIndex），不含食物；同步與魔晶石照 bis-core assess',
+ const result={tv,engine:ENGINE_VERSION,model:'bis-core 單擊期望指數（teaHitIndex），含頁面預設食物（各職業的 meal）；同步與魔晶石照 bis-core assess',
   search:{beam,per,lambdas:LAMBDAS},duty,dutyName:core.duties[duty][0],syncItemLevel:core.duties[duty][2],
   versions:Object.fromEntries(Object.entries(VERSIONS).map(([k,v])=>[k,v.label])),jobs:{}};
  // --jobs 只重算指定職業：其他職業保留舊檔的結果，順序照原本
- const file=new URL('./out/'+duty+'.json',import.meta.url);
- if(jobsArg&&existsSync(file))result.jobs=JSON.parse(readFileSync(file,'utf8')).jobs;
+ mkdirSync(new URL('.partial/',outDir),{recursive:true});
+ const file=new URL(duty+'.json',outDir),partial=new URL('.partial/'+duty+'.json',outDir);
+ // （舊檔是別版引擎算的就不保留，免得同一個檔混了兩種算法）
+ if(jobsArg&&existsSync(file)){const old=JSON.parse(readFileSync(file,'utf8'));if(old.engine===ENGINE_VERSION)result.jobs=old.jobs;else log(`out/${duty}.json is engine ${old.engine}: only the jobs given are written`)}
+ let done={};
+ if(existsSync(partial)){
+  try{const p=JSON.parse(readFileSync(partial,'utf8'));
+   if(p.stamp===STAMP){done=p.jobs;log(`${duty}: resuming, ${Object.keys(done).length} jobs already done (${Object.keys(done).join(',')})`)}
+   else log(`${duty}: checkpoint is from other code, data or search settings: starting over`)}
+  catch(e){log(`${duty}: checkpoint unreadable (${e.message}): starting over`)}
+ }
  for(const job of jobs){
+  if(done[job]){result.jobs[job]=done[job];continue}
   const t0=Date.now();
-  const ctx=core.context({duty,job,meal:null});
-  const presets=presetTiers(ctx,duty,job);
-  const gcd0=ctx.setMetrics(Object.fromEntries(KEYS.map(k=>[k,0])),{meal:null}).gcd.toFixed(2);
+  const meal=pageMeal(core.context({duty,job,meal:null}));
+  const ctx=core.context({duty,job,meal});
+  const presets=presetTiers(ctx,duty,job,meal);
+  const gcd0=ctx.setMetrics(Object.fromEntries(KEYS.map(k=>[k,0])),{meal}).gcd.toFixed(2);
   const tiers=new Map();
   const add=(g,why)=>{if(!g||+g>+gcd0)return;if(!tiers.has(g))tiers.set(g,[]);if(!tiers.get(g).includes(why))tiers.get(g).push(why)};
   add(gcd0,'最慢檔位');
@@ -62,7 +84,7 @@ for(const duty of duties){
   for(const g of TIER_HINTS[job]?.tiers||[])add(g,'The Balance 7.3');
   const rows=[];
   for(const [gcd,why] of [...tiers].sort((a,b)=>b[0]-a[0])){
-   const run=(version,lambda=0)=>search({core,data,duty,job,version,beam,per,lambda,tier:gcd}).rows;
+   const run=(version,lambda=0)=>search({core,data,duty,job,version,beam,per,lambda,tier:gcd,meal}).rows;
    const first=run('graduation');
    if(!first.length){rows.push({gcd,why,unreachable:true});continue}
    // The beam keeps only part of each slot's partial sets, so it can miss the best set. The cost-weighted runs keep a
@@ -75,11 +97,13 @@ for(const duty of duties){
    const pack=(v,row)=>row&&{score:+row.score.toFixed(6),cost:row.cost,totals:row.totals,build:toBuild({ctx,duty,job,tv,name:name(v),row})};
    rows.push({gcd,why,graduation:pack('graduation',grad[0]),progression:pack('progression',prog[0]),balanced:pack('balanced',bal[0])});
   }
-  result.jobs[job]={name:core.profiles[job].name,slowestGcd:gcd0,hints:TIER_HINTS[job]?.source||null,
+  result.jobs[job]={name:core.profiles[job].name,meal:meal&&{id:meal.id,name:meal.name},slowestGcd:gcd0,hints:TIER_HINTS[job]?.source||null,
    presets:presets.map(p=>({key:p.key,name:p.name,gcd:p.gcd,named:p.named,score:+p.score.toFixed(6)})),tiers:rows};
+  done[job]=result.jobs[job];
+  writeAtomic(partial,JSON.stringify({stamp:STAMP,duty,jobs:done}));
   log(`${duty} ${job}: ${rows.length} tiers, ${((Date.now()-t0)/1000).toFixed(0)}s`);
  }
- const dir=new URL('./out/',import.meta.url);mkdirSync(dir,{recursive:true});
- writeFileSync(new URL(duty+'.json',dir),JSON.stringify(result,null,1)+'\n');
- log(`wrote out/${duty}.json`);
+ writeAtomic(file,JSON.stringify(result,null,1)+'\n');
+ rmSync(partial,{force:true});
+ log(`wrote ${outArg?file.pathname:'out/'+duty+'.json'}`);
 }

@@ -10,7 +10,7 @@
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
-export const ENGINE_VERSION='2';
+export const ENGINE_VERSION='3';
 export const KEYS=['d','w','c','t','h','n','s','p'];
 const SPEED=KEYS.indexOf('s');
 
@@ -48,7 +48,20 @@ export const UNDER_CAP=30;
 export function candidates(core,ctx,duty,{clearReward}){
  const cap=core.duties[duty][2]??core.tcInfo.maxItemLevel;
  const low=Math.min(cap,core.tcInfo.maxItemLevel)-(core.duties[duty][2]?UNDER_CAP:10);
- return ctx.catalog.filter(g=>core.verifiedTwGear(g)&&(!g.custom||ctx.relicRules(g))&&!g.simulated&&g.il>=low&&(clearReward||!ctx.requiresThisClear(g,duty)));
+ return ctx.catalog.filter(g=>core.verifiedTwGear(g)&&(!g.custom||ctx.relicRules(g))&&!g.simulated&&g.il>=low&&(clearReward||!needsThisClear(core,ctx,duty,g)));
+}
+// What the progression set may not use, because the duty has to be cleared first.
+// - An ultimate: its own weapon (bis-core requiresThisClear).
+// - A savage tier (decided 2026-12-20, the site owner may change it): anything that needs this tier's savage. That is
+//   the coffer drops and the gear bought with its books (bis-core itemRoute: a 'raid' route named after this duty), and
+//   tomestone gear upgraded with materials that come from it (an 'upgrade' route paid with its books, 斷章). Plain
+//   tomestone gear, crafted gear, the extreme weapon and other sources stay: what can be had before setting foot in
+//   savage, as the source sheet's 開荒配裝（零式過渡目標）.
+export function needsThisClear(core,ctx,duty,g){
+ if(ctx.requiresThisClear(g,duty))return true;
+ const name=core.duties[duty][0];if(!/零式/.test(name))return false;
+ const r=ctx.itemRoute(g);
+ return r.type==='raid'&&r.short===name||r.type==='upgrade'&&/斷章/.test(r.cost||'');
 }
 
 // The substat assignments of a relic weapon, as bis-core relicConfig inputs. Manderville ('order'): two stats get the
@@ -78,6 +91,14 @@ export function relicChoices(ctx,g){
  return out;
 }
 
+// The meal the page applies by default (bis-compare.js defaultMeal, shared by 配裝比較 and 套用): the first built-in
+// set's source meal for this job, else the duty default, swapped for the job's top meal with the same stat pair.
+// The sets are searched with it, so the page's own suggestions agree with them. bis-calc.test checks the page still
+// picks it this way.
+export function pageMeal(ctx){
+ const info=ctx.presetSourceMeal(0)||ctx.dutyDefaultMeal();
+ return info?(ctx.resolveDefaultMeal(info,{})||info).meal:null;
+}
 export const routeCost=(ctx,g)=>ctx.routeLevelOf(g)??UNKNOWN_ROUTE_LEVEL;
 
 // The single-hit estimate of bis-core makeScorer (no food), on a stat vector in KEYS order, without crossing into the
