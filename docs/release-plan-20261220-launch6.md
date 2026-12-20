@@ -1,7 +1,7 @@
 # 2026-12-20 發布計畫：我的配裝跟著帳號＋配裝短連結（第 4 批）＋Discord 看板名稱（launch6）
 
 > **只在本機整合，沒有 push、沒有動正式環境。** 正式環境分三步（D1 → Worker → 網站），**每一步都要站主本人在 planning 回「核准」才做**，轉述的不算。
-> 整合分支 `work/integration-launch6-20261220`，從 build-src **457a092**（launch5 上線紀錄；main 97559ae）開出。程式 HEAD：**e4bb81c**（4aeea8d 合併 8fbde0b；b97cc80 合併 launch6-polish b7b6b4a；e4bb81c 合併 touch-flaky 6cf7a03），之後的 commit 只改這份計畫。
+> 整合分支 `work/integration-launch6-20261220`，從 build-src **457a092**（launch5 上線紀錄；main 97559ae）開出。程式 HEAD：**f1fc7c7**（4aeea8d 合併 8fbde0b；b97cc80 合併 launch6-polish b7b6b4a；e4bb81c 合併 touch-flaky 6cf7a03；f1fc7c7 合併 launch6-polish de66704），之後的 commit 只改這份計畫。
 > **回退點**：網站 main **97559ae**（launch5）；Worker **1ba4d9e0-6a8a-48bb-8346-c4c49c642de4**（624e3b2，目前正式）；D1 見第 1 步。
 
 ## 範圍
@@ -10,7 +10,7 @@
 |---|---|---|
 | 1 | `work/bis-v2-fill4-front-20261220`（**8fbde0b**，含 a3c6887 合進的後端 6dcfd4e、3f1795f、1108047，以及 652f0b0、dd94903） | **我的配裝跟著帳號同步**（`bis-sync.js`：登入後同步、版本號衝突表、刪除延後 10 秒、一次一個分頁、每個帳號一份紀錄；第一次登入卡片；換帳號時另一個帳號的配裝要按「也存到這個帳號」）。**配裝短連結**（登入後「複製短連結」、`s/?<id>` → `bis-set.html?s=<id>`、關閉後 410「這則分享已關閉」、「我的短連結」可關閉）。**後台關閉**（`admin-stats.html`「配裝短連結檢舉」）。配裝名稱規則前後端同一套（32 字、不能含網址）。隱私說明 A（`google-privacy.html`）和 B（抽屜）。 |
 | 2 | 33a51cf 的 Worker 部分（**已在基底**，launch5 只上了網站） | Discord 看板的副本名「極」和名稱連寫（`api/worker.js` 的 `POOL_NAMES`）。這次部署 Worker 時一起生效，不用另外合。 |
-| 3 | `work/launch6-polish-20261220`（a910cfd、**b7b6b4a**，bis-ocr） | 第一次登入卡片照實說明來源（「這台有 1 套配裝是另一個帳號登入時沒存上去的（當時那個帳號…）」）；帳號滿了（409 `bis_quota`）不再重送，看到刪除或隔一天才再試；今天新增達上限（429 `bis_rate`）當天不再重送，台灣時間隔天再試一次；後台「配裝短連結檢舉」顯示中文副本和職業名稱。新測試 `tools/bis-sync-ui.test.mjs`。 |
+| 3 | `work/launch6-polish-20261220`（a910cfd、b7b6b4a、**de66704**，bis-ocr） | 第一次登入卡片照實說明來源（「這台有 1 套配裝是另一個帳號登入時沒存上去的（當時那個帳號…）」）；帳號滿了（409 `bis_quota`）不再重送，看到刪除或隔一天才再試；今天新增達上限（429 `bis_rate`）當天不再重送，台灣時間隔天再試一次；後台「配裝短連結檢舉」顯示中文副本和職業名稱。新測試 `tools/bis-sync-ui.test.mjs`。de66704：這台自己刪掉一套成功後也解除「已滿」，並排下一輪，先存在這台的那套不用重新載入就會送。 |
 | 4 | `work/touch-flaky-20261220`（**6cf7a03**） | `tools/touch_targets.mjs` 改成等頁面真的好了再量，修帳號選單檢查偶爾逾時。只改測試工具，不影響網站。 |
 
 **這次 Worker 部署會帶上的東西**（624e3b2 → 4aeea8d，`api/` 不含測試）：`bis-builds.js`（新）、`worker.js`（接上 `/api/bis-builds`、`/api/bis-shares` 路由＋看板名稱）、`usage-summary.js`（後台查／關短連結）、`monitor.js`（新路由的監控分類、每日清理三種資料）、`schema.sql`、`migrations/020_bis_builds.sql`。**不用新的 secret，`wrangler.toml` 沒改。**
@@ -62,7 +62,22 @@
 | 卡片照實說明 | D 帳號留下一套 429 沒送出的，換新帳號 E 登入 | — | 「這台有 1 套配裝是另一個帳號登入時沒存上去的（當時那個帳號當天新增已達上限）。要存到帳號『換帳號E』嗎？」 |
 | 後台中文名稱 | 後台查一則短連結 | — | 「副本・職業：中重量級零式・白魔法師」 |
 
-**交給 bis-ocr（不擋上線）**：這台自己刪掉一套之後，「先存在這台（帳號已滿）」那套不會馬上送，要等下一次同步（重新載入、再改一套、切回分頁）。原因：只有在 `pull` 看到刪除紀錄時才清掉 `full`（`bis-sync.js` 88 行）；`sendDelete` 成功時沒有清，所以那一輪結束時 `out.freed` 是 false，不會 `schedule(500)`（180 行的註解說 “the waiting set goes now”）。`bis-sync-front.test.mjs` 6c 是刪完後手動多跑一輪 `run()` 才通過，所以沒抓到。可能的修法：`sendDelete` 成功時也 `if(r.full){r.full=0;out.freed=true}`。使用者面：刪了一套後那列還會標「帳號已滿」，直到下次同步。
+**（已由 de66704 修好，第三輪看過）** 這台自己刪掉一套之後，「先存在這台（帳號已滿）」那套不會馬上送，要等下一次同步（重新載入、再改一套、切回分頁）。原因：只有在 `pull` 看到刪除紀錄時才清掉 `full`（`bis-sync.js` 88 行）；`sendDelete` 成功時沒有清，所以那一輪結束時 `out.freed` 是 false，不會 `schedule(500)`（180 行的註解說 “the waiting set goes now”）。`bis-sync-front.test.mjs` 6c 是刪完後手動多跑一輪 `run()` 才通過，所以沒抓到。可能的修法：`sendDelete` 成功時也 `if(r.full){r.full=0;out.freed=true}`。使用者面：刪了一套後那列還會標「帳號已滿」，直到下次同步。
+
+### 第三輪（f1fc7c7，併入 de66704 之後）
+
+- check.py：通過，51 項測試；`pool.local.mjs` 對本機 wrangler：PASS。post_release（本機組裝站）：7/7。組裝對 main 97559ae：新增 2、修改 10（同第二輪）。
+- **帳號已滿時在這台刪一套、不重新載入**（新帳號 F，雲端 80 套；這台刪一套→雲端 79，另一台補一套→80；這台存「F 等位子那套」，再刪「F滿 79」，之後不碰頁面）：
+
+| wrangler 紀錄（依序） | 意思 |
+|---|---|
+| `PUT …b101… 409` | 存新的那套，帳號已滿，送 1 次 |
+| `GET`、`GET` | 之後的同步沒有再送那套 |
+| `PUT …d49b… 200` | 刪除在 10 秒後送出 |
+| `GET`、`PUT …b101… 200` | 下一輪就把那套送上去 |
+
+  那一套總共 2 次 PUT（409 一次、200 一次），**沒有重新載入**。刪除後 25 秒內已經在雲端（80 套、有這一套）；刪除本身要先等 10 秒，所以實際約 10 秒多。抽屜上的「先存在這台（帳號已滿）」標示跟著消失。
+- **故意放錯**：在暫存的 worktree 把 de66704 那一行拿掉，跑 `api/tests/bis-sync-front.test.mjs` → 失敗在「a delete here makes room」；放回去就通過。測試抓得到這個缺口。
 
 ### 實際操作時看到、不擋上線的事（交給 bis-ocr 判斷）
 
