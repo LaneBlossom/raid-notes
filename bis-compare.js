@@ -1692,6 +1692,12 @@ function drawShelf(body,sh){
 // ---- the account: status, the first move, another account's sets, short links
 const SY_TAG={other:'另一個帳號的配裝',name:'名稱要先改才會同步',quota:'先存在這台（帳號已滿）',rate:'先存在這台（明天補上）',bad:'只存在這台',conflict:'同步衝突：這台的版本'};
 const SY_WHY={name:'名稱要先改',quota:'帳號已滿 '+(B?.MAX||80)+' 套',rate:'今天新增已達上限，明天自動補上',bad:'格式帳號不收'};
+// The first-login card: sets another account on this browser tried to send and could not (st.from), said as such.
+const SY_FROM={quota:'當時那個帳號已滿',rate:'當時那個帳號當天新增已達上限',name:'名稱要先改',bad:'格式帳號不收'};
+function fromOther(st){
+ const f=Object.entries(st.from||{}).filter(([w])=>SY_FROM[w]),k=f.reduce((a,[,c])=>a+c,0);if(!k)return null;
+ return {k,text:'是另一個帳號登入時沒存上去的（'+(f.length===1?SY_FROM[f[0][0]]:f.map(([w,c])=>c+' 套'+SY_FROM[w]).join('、'))+'）'};
+}
 function signedName(){try{const g=JSON.parse(localStorage.getItem('raid-notes-sched')||'null')?.me?.prof?.ign;return g?'「'+g+'」':''}catch{return ''}}
 function syncBlock(h){
  const st=SY?SY.status():{mode:'none'};
@@ -1711,7 +1717,9 @@ function syncBlock(h){
   if(st.n&&SH.later)h.push('<p class="bs-where">這台有 '+st.n+' 套配裝還沒存到帳號。<button type="button" class="bs-lk" data-bsync="show">存到帳號…</button></p>');
   else if(st.n){
    const ren=st.rename.map(id=>B.entry(id)).filter(Boolean);
-   h.push('<div class="bs-note bs-sync" role="region" aria-label="存到帳號"><p><b>要把這台的 '+st.n+' 套配裝存到帳號'+esc(who)+'嗎？</b>存了之後，換裝置登入也看得到，之後新增、修改都會自動同步。</p>'+
+   const fo=fromOther(st);
+   h.push('<div class="bs-note bs-sync" role="region" aria-label="存到帳號"><p><b>'+(fo&&fo.k===st.n?'這台有 '+st.n+' 套配裝'+fo.text+'。要存到帳號'+esc(who)+'嗎？':'要把這台的 '+st.n+' 套配裝存到帳號'+esc(who)+'嗎？')+'</b>'+
+    (fo&&fo.k<st.n?'其中 '+fo.k+' 套'+fo.text+'。':'')+'存了之後，換裝置登入也看得到，之後新增、修改都會自動同步。</p>'+
     (ren.length?'<p>'+(ren.length===st.n?'這 '+ren.length+' 套的名稱含有網址或超過 32 字，要先改名才會存上去：':'其中 '+ren.length+' 套的名稱含有網址或超過 32 字，要先改名才會存上去（其他的照樣存）：')+'</p><ul class="bs-renlist">'+
      ren.map(e=>'<li><span>'+esc(e.build.n)+'</span><button type="button" class="btn sm" data-bsync="ren" data-bid="'+esc(e.id)+'">改名</button></li>').join('')+'</ul>':'')+
     '<button type="button" class="btn sm primary" data-bsync="move"'+(st.busy?' disabled':'')+'>'+(st.busy?'正在存…':'存到帳號')+'</button><button type="button" class="btn sm" data-bsync="later">先不要</button>'+

@@ -4,10 +4,13 @@
 // what this device knows of each account is kept apart, by account, so a second account on the same browser never takes
 // the first one's sets by itself:
 //   rn.bischeck.sync.v1   {<uid>: {bound, since, at, items:{<id>:{rev, fp, n}}, gone:{<id>:first seen missing},
-//                                  waiting:{<id>:'name'|'quota'|'rate'|'bad'}, more}}
+//                                  waiting:{<id>:'name'|'quota'|'rate'|'bad'}, full, more}}
 //     bound: this browser's sets were moved to the account (the card's 存到帳號, or nothing to move); from then on new
 //            and changed sets go up by themselves. items: the sets of this account as last agreed (rev on the server,
 //            fp of the content, the name). A set in no account's items is this browser's own (free).
+//     full: when the account was last found full (80 sets). Until a set of the account is gone (deleted here, or a
+//            delete seen from another device), a new set is not sent: the account would only answer 409 again. A day
+//            later it is tried once more anyway (the account may have changed in a way this browser did not see).
 // Conflicts (another device changed the same set): both are kept, never asked. The account's version keeps the set and
 // this device's goes on as a new set named 「…（這台的版本）」 (bis-builds.js keepCopy). Only a name changed on the other
 // device: that name is taken. Deleted here but changed there: not deleted.
@@ -16,7 +19,7 @@
 (function(root){
 'use strict';
 const VERSION='1';
-const KEY='rn.bischeck.sync.v1',LOCK='rn.bischeck.sync.lock',GRACE=10000,LOCK_MS=20000;
+const KEY='rn.bischeck.sync.v1',LOCK='rn.bischeck.sync.lock',GRACE=10000,LOCK_MS=20000,FULL_MS=86400000;
 const NET='連不上伺服器，請確認網路後再試';
 
 function create({builds:B,core,session,apiRoot,storage=root.localStorage,fetch:F=(...a)=>root.fetch(...a),now=()=>Date.now(),
@@ -79,6 +82,7 @@ function create({builds:B,core,session,apiRoot,storage=root.localStorage,fetch:F
  async function applyRow(r,row,out){
   const local=B.stored().find(e=>e.id===row.id),m=r.items[row.id];
   if(row.deleted){
+   if(r.full){r.full=0;out.freed=true}                // the account has room again
    if(!m)return;
    delete r.items[row.id];delete r.gone[row.id];
    if(!local)return;
@@ -124,7 +128,7 @@ function create({builds:B,core,session,apiRoot,storage=root.localStorage,fetch:F
   for(const row of rows){await applyRow(r,row,out);if(row.updated>(r.since||0))r.since=row.updated}
   return rows;
  }
- const outcome=()=>({conflict:0,more:0,changed:false,note:[],up:0,failed:0});
+ const outcome=()=>({conflict:0,more:0,changed:false,note:[],up:0,failed:0,freed:false});
  // The sets of this browser that are no one's yet and can go up (name allowed).
  const freeSets=x=>{const a=acct();return B.stored().filter(e=>kindIn(x,a.id,e.id)==='free')};
 
@@ -138,17 +142,18 @@ function create({builds:B,core,session,apiRoot,storage=root.localStorage,fetch:F
    await pull(a,r,out,force);
    const x0=all();x0[a.id]=r;
    for(const e of B.stored()){
-    const k=kindIn(x0,a.id,e.id);if(k==='other')continue;
+    const k=kindIn(x0,a.id,e.id);if(k==='other'){delete r.waiting[e.id];continue}   // another account took it
     const m=r.items[e.id];delete r.gone[e.id];
     const p=problem(e.build.n);if(p){r.waiting[e.id]='name';continue}
     const f=await fp(e.build);
     if(m&&m.fp===f&&m.n===e.build.n){delete r.waiting[e.id];continue}
+    if(!m&&r.full&&now()-r.full<FULL_MS){r.waiting[e.id]='quota';continue}   // still full: not sent, no 409
     try{
      const x=await api(a,'PUT','/api/bis-builds/'+encodeURIComponent(e.id),{base:m?m.rev:0,build:e.build,src:e.src??null,fp:f});
      r.items[e.id]={rev:x.rev,fp:f,n:e.build.n};delete r.waiting[e.id];out.up++;
     }catch(err){
      if(err.code==='bis_conflict'){const cur=err.data?.current;if(cur)await applyRow(r,cur,out);else delete r.items[e.id]}
-     else if(err.code==='bis_quota')r.waiting[e.id]='quota';
+     else if(err.code==='bis_quota'){r.waiting[e.id]='quota';r.full=now()}
      else if(err.code==='bis_rate')r.waiting[e.id]='rate';
      else if(err.code==='bis_name')r.waiting[e.id]='name';
      else if(err.status===400||err.status===413)r.waiting[e.id]='bad';
@@ -168,6 +173,7 @@ function create({builds:B,core,session,apiRoot,storage=root.localStorage,fetch:F
    notes=out.note;
    say(out.failed?'有 '+out.failed+' 套這次沒有同步，下次會再試；這台的配裝都還在。':'');
    if(out.conflict||Object.keys(r.gone).length)schedule(GRACE+500);
+   else if(out.freed&&Object.values(r.waiting).includes('quota'))schedule(500);   // room again: the waiting set goes now
    return out;
   }catch(e){saveRec(a.id,r);say(e.status===401?'登入已失效，請重新登入；這台的配裝都還在。':(e.message||'暫時無法同步')+'；這台的配裝都還在。');return null}
   finally{busy=false;unlock();onChange(!!out.changed)}
@@ -212,7 +218,7 @@ function create({builds:B,core,session,apiRoot,storage=root.localStorage,fetch:F
     if(problem(e.build.n)){r.waiting[e.id]='name';res.skipped.name=(res.skipped.name||0)+1;continue}
     items.push({id:e.id,build:e.build,src:e.src??null,fp:await fp(e.build),at:e.at||undefined});
    }
-   const send=items.slice(0,B.MAX);for(const it of items.slice(B.MAX)){r.waiting[it.id]='quota';res.skipped.quota=(res.skipped.quota||0)+1}
+   const send=items.slice(0,B.MAX);for(const it of items.slice(B.MAX)){r.waiting[it.id]='quota';res.skipped.quota=(res.skipped.quota||0)+1;r.full=now()}
    if(send.length){
     const k=await api(a,'POST','/api/bis-builds/import',{items:send});
     const byId=new Map(send.map(it=>[it.id,it]));
@@ -222,6 +228,7 @@ function create({builds:B,core,session,apiRoot,storage=root.localStorage,fetch:F
      if(why==='dup'&&sk.cloudId){if(B.entry(sk.cloudId))B.forget(sk.id);else B.rekey(sk.id,sk.cloudId);res.dup++;continue}
      if(why==='exists'){res.skipped.exists=(res.skipped.exists||0)+1;continue}   // another device just moved it: the next round settles it
      r.waiting[sk.id]=why==='name'?'name':why==='quota'?'quota':'bad';res.skipped[r.waiting[sk.id]]=(res.skipped[r.waiting[sk.id]]||0)+1;
+     if(why==='quota')r.full=now();
     }
    }
    r.bound=true;r.at=now();if(res.skipped.exists)r.since=0;saveRec(a.id,r);last=out;notes=out.note;
@@ -243,7 +250,7 @@ function create({builds:B,core,session,apiRoot,storage=root.localStorage,fetch:F
    const k=await api(a,'POST','/api/bis-builds/import',{items});
    const byId=new Map(items.map(it=>[it.id,it]));let added=0,dup=0,quota=0;
    for(const ad of k.added||[]){const it=byId.get(ad.id);r.items[ad.id]={rev:ad.rev,fp:it.fp,n:it.build.n};added++}
-   for(const sk of k.skipped||[]){if(sk.reason==='dup')dup++;else if(sk.reason==='quota')quota++;else if(sk.reason==='exists')r.since=0}
+   for(const sk of k.skipped||[]){if(sk.reason==='dup')dup++;else if(sk.reason==='quota'){quota++;r.full=now()}else if(sk.reason==='exists')r.since=0}
    saveRec(a.id,r);
    return {added,dup,quota};
   }catch(e){return {error:e.message||'暫時無法存到帳號'}}
@@ -268,9 +275,12 @@ function create({builds:B,core,session,apiRoot,storage=root.localStorage,fetch:F
   const others=by('other').map(e=>e.id);
   if(!r.bound){
    const free=by('free');
-   return {mode:'move',busy,msg,n:free.length,rename:free.filter(e=>problem(e.build.n)).map(e=>e.id),others};
+   // from: of these, the ones another account on this browser tried to send and could not ({quota:1}): the card
+   // says where they come from (they were not saved signed out).
+   const from={};for(const e of free){const w=Object.entries(x).find(([u,o])=>u!==a.id&&o?.waiting?.[e.id])?.[1].waiting[e.id];if(w)from[w]=(from[w]||0)+1}
+   return {mode:'move',busy,msg,n:free.length,rename:free.filter(e=>problem(e.build.n)).map(e=>e.id),others,from};
   }
-  const waiting={};for(const [id,w] of Object.entries(r.waiting||{}))if(sets.some(e=>e.id===id))(waiting[w]||(waiting[w]=[])).push(id);
+  const waiting={};for(const [id,w] of Object.entries(r.waiting||{}))if(sets.some(e=>e.id===id)&&kindIn(x,a.id,id)!=='other')(waiting[w]||(waiting[w]=[])).push(id);
   return {mode:'on',busy,msg,at:r.at||0,waiting,others,notes,conflicts:sets.filter(e=>e.conflict&&kindIn(x,a.id,e.id)!=='other').map(e=>e.id),more:last?.more||0};
  }
  // Per set, for its row: 'other' | 'name' | 'quota' | 'rate' | 'bad' | 'conflict' | ''.
