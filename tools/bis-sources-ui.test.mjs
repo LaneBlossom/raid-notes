@@ -47,7 +47,7 @@ const server = createServer((req, res) => {
     const file = resolve(ROOT, '.' + p);
     if (!file.startsWith(ROOT + sep) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
     let body = readFileSync(file);
-    if (p === '/bis-compare.html' || p === '/bis-sources.html') body = Buffer.from(body.toString('utf8').replace('<!--BIS-DATA-->', 'bis-data.test.json'));
+    if (p === '/bis-compare.html' || p === '/bis-sources.html' || p === '/bis-set.html') body = Buffer.from(body.toString('utf8').replace('<!--BIS-DATA-->', 'bis-data.test.json'));
     res.writeHead(200, { 'content-type': MIME[extname(file).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store' });
     res.end(body);
   } catch { res.writeHead(500); res.end(); }
@@ -107,92 +107,152 @@ try {
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
     return r.result.value;
   };
-  const go = async (path, w, h, mobile) => {
+  const waitFor = async (expr, what, n = 300) => { for (let k = 0; k < n; k++) { await sleep(100); if (await evaluate(expr).catch(() => false)) return; } throw new Error('等不到：' + what); };
+  const go = async (path, w, h, mobile, ready) => {
     await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
     await send('Page.navigate', { url: `http://127.0.0.1:${port}/${path}` });
-    for (let i = 0; i < 300; i++) { await sleep(100); if (await evaluate(`!document.getElementById('bisLoad')&&!!document.querySelector('#libResult h2')&&!/讀取中/.test(document.getElementById('libResult').textContent)`).catch(() => false)) return; }
-    throw new Error(path + ' 沒有畫出配裝');
+    await waitFor(ready || `!document.getElementById('bisLoad')&&!!document.querySelector('#libResult h2')&&!/讀取中/.test(document.getElementById('libResult').textContent)`, path);
+    await sleep(300);
   };
-  // What the page shows, read from the screen.
-  const READ = `(()=>{const vis=e=>e.getClientRects().length>0;
-    const secs=[...document.querySelectorAll('#libResult .lib-sec')].map(s=>({h:s.querySelector('h3').textContent,
-      sets:[...s.querySelectorAll('.set')].map(d=>({name:d.querySelector('.set-n').textContent,meta:d.querySelector('.set-m').textContent,open:d.open,
-        rows:[...d.querySelectorAll('.gl li')].map(li=>({id:+li.dataset.id||0,slot:li.querySelector('.slot').firstChild.textContent,df:li.classList.contains('df'),dfText:li.querySelector('.df-t')?.textContent||'',
-          img:!!li.querySelector('img.ic'),name:li.querySelector('.n')?.textContent||'',sub:li.querySelector('.sub')?.textContent||'',top:Math.round(li.getBoundingClientRect().top)})),
-        go:d.querySelector('a[data-go]')?.getAttribute('href')||'',goText:d.querySelector('a[data-go]')?.textContent||''}))}));
-    return JSON.stringify({secs,sw:document.documentElement.scrollWidth,iw:innerWidth,tiers:[...document.querySelectorAll('[data-tier]')].map(b=>[b.textContent,b.getAttribute('aria-pressed')])})})()`;
+  const VIEW = ['武器', '盾牌', '頭', '身體', '手', '腿', '腳', '耳環', '項鍊', '手鐲', '左戒', '右戒'];
+  const inView = list => VIEW.filter(k => list.includes(k));
+  // What 配裝來源 shows, read from the screen.
+  const READ = `(()=>{const vis=e=>e&&e.getClientRects().length>0;
+    const card=s=>s&&{name:s.querySelector('.set-n').textContent,meta:s.querySelector('.set-m').textContent,src:s.querySelector('.set-src .bui-src')?.textContent||'',srcCls:s.querySelector('.set-src .bui-src')?.className||'',
+      rows:[...s.querySelectorAll('.gl li')].map(li=>({id:+li.dataset.id||0,slot:li.querySelector('.slot').firstChild.textContent,df:li.classList.contains('df'),dfText:li.querySelector('.df-t')?.textContent||'',
+        img:!!li.querySelector('img.ic'),name:li.querySelector('.n')?.textContent||'',how:li.querySelector('.how')?.textContent||'',sub:li.querySelector('.sub')?.textContent||''})),
+      go:s.querySelector('a[data-go]')?.getAttribute('href')||'',goText:s.querySelector('a[data-go]')?.textContent||''};
+    const secs=[...document.querySelectorAll('#libResult .lib-sec')].map(x=>({h:x.querySelector('h3').textContent,
+      tags:[...x.querySelectorAll(':scope>.lib-line .bui-src')].map(t=>({text:t.textContent,cls:t.className,link:t.nextElementSibling?.matches('a')?t.nextElementSibling.getAttribute('href'):''})),
+      tiers:[...x.querySelectorAll('.otier')].map(t=>({h:t.querySelector('.otier-h b').textContent,cells:[...t.querySelectorAll('.ov')].map(c=>[c.querySelector('.ov-n').textContent,c.tagName,c.getAttribute('aria-pressed')]),shown:vis(t)})),
+      refs:[...x.querySelectorAll('.refs .ov')].map(c=>[c.querySelector('.ov-n').textContent,c.querySelector('.ov-d').textContent,c.getAttribute('aria-pressed')]),
+      vnote:x.querySelector('.vnote')?.textContent||'',card:card(x.querySelector('.set'))}));
+    return JSON.stringify({secs,sw:document.documentElement.scrollWidth,iw:innerWidth})})()`;
   const read = async () => JSON.parse(await evaluate(READ));
-  const checkSets = (where, s, wide) => {
-    assert.ok(s.secs.length >= 1, where + ': at least one group of sets');
-    for (const sec of s.secs) {
-      assert.ok(sec.sets.length, where + ' ' + sec.h + ': sets listed');
-      const first = sec.sets[0];
-      sec.sets.forEach((set, i) => {
-        const w = where + ' ' + sec.h + ' ' + set.name;
-        assert.ok(set.rows.length >= 11, w + ': every slot listed (' + set.rows.length + ')');
-        assert.ok(/GCD \d\.\d\d/.test(set.meta), w + ': its GCD (' + set.meta + ')');
-        assert.equal(set.goText, '在配裝比較打開這套', w + ': has 在配裝比較打開這套');
-        assert.match(set.go, /bis-compare\.html#put=R&rn-bis=/, w + ': opens it on the right of 配裝比較');
-        for (const r of set.rows) assert.ok(r.name && /^i\d{3}/.test(r.sub), w + ' ' + r.slot + ': name and item level (' + r.name + ' / ' + r.sub + ')');
-        const nd = set.rows.filter(r => r.df).length;
-        if (i === 0) assert.equal(nd, 0, w + ': the first set marks nothing');
-        else {
-          const m = /不同 (\d+) 格/.exec(set.meta);
-          assert.equal(m ? +m[1] : 0, nd, w + ': 不同 N 格 in the head is the number of marked slots (' + set.meta + ')');
-          for (const r of set.rows) if (r.df) assert.equal(r.dfText, '不同', w + ' ' + r.slot + ': a marked slot says 不同 in words');
-        }
-        if (set.open && wide && i > 0 && i < 3 && first.open) assert.deepEqual(set.rows.map(r => r.top), first.rows.map(r => r.top), w + ': same slot on the same line as the first set');
-      });
-      if (wide) assert.equal(sec.sets.filter(x => x.open).length, Math.min(3, sec.sets.length), where + ' ' + sec.h + ': three sets open side by side');
-    }
-    if (!wide) assert.equal(s.secs.flatMap(x => x.sets).filter(x => x.open).length, 1, where + ': on a phone only the first set is open');
-    assert.ok(s.sw <= s.iw, where + ': nothing wider than the screen (' + s.sw + ' > ' + s.iw + ')');
-    assert.ok(s.secs.flatMap(x => x.sets).filter(x => x.open).flatMap(x => x.rows).some(r => /[XVI]+/.test(r.sub)), where + ': materia shown');
+  const click = sel => evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e)return false;e.click();return true})()`);
+  const checkCard = (w, c) => {
+    assert.ok(c, w + ': a set is shown in full');
+    assert.ok(c.rows.length >= 11, w + ': every slot listed (' + c.rows.length + ')');
+    assert.deepEqual(c.rows.map(r => r.slot), inView(c.rows.map(r => r.slot)), w + ': slots in the game\'s order (weapon, shield, armour, accessories)');
+    assert.ok(/GCD \d\.\d\d/.test(c.meta), w + ': its GCD (' + c.meta + ')');
+    assert.equal(c.goText, '在配裝比較打開這套', w + ': has 在配裝比較打開這套');
+    assert.match(c.go, /bis-compare\.html#put=R&rn-bis=[A-Za-z0-9_-]+&from=(own|preset\.\d+)$/, w + ': opens it on the right of 配裝比較, with its source');
+    for (const r of c.rows) assert.ok(r.name && r.how && /^i\d{3}/.test(r.sub), w + ' ' + r.slot + ': name, how it is had, item level (' + r.name + ' / ' + r.how + ' / ' + r.sub + ')');
+    const nd = c.rows.filter(r => r.df).length, m = /不同 (\d+) 格/.exec(c.meta);
+    assert.equal(m ? +m[1] : 0, nd, w + ': 不同 N 格 in the head is the number of marked slots (' + c.meta + ')');
+    for (const r of c.rows) if (r.df) assert.equal(r.dfText, '不同', w + ' ' + r.slot + ': a marked slot says 不同 in words');
   };
 
-  // 1366: 絕龍詩 白魔法師 (本站建議 with several GCD tiers, and the original table).
+  // ---- 配裝來源, 1366, 絕龍詩 白魔法師: 本站建議 (tiers × 畢業／開荒／平衡) first, the original table under 對照.
   await go('bis-sources.html?duty=dsr&job=WHM', 1366, 900, false);
   let s = await read();
-  assert.match(s.secs[0].h, /^本站建議（繁中服 7\.3）/, '本站建議 comes first');
-  assert.match(s.secs[1]?.h || '', /^對照：原作者的配裝/, 'the original table under 對照');
-  checkSets('1366 dsr WHM', s, true);
-  assert.equal(s.secs[0].sets[0].name.split('・')[1], '畢業', '本站建議 starts with 畢業');
-  assert.ok(s.tiers.length > 1 && s.tiers.filter(t => t[1] === 'true').length === 1, 'GCD tier buttons, one pressed');
-  // Another tier: its sets.
-  const other = s.tiers.find(t => t[1] === 'false')[0].replace(/預設$/, '');
-  await evaluate(`[...document.querySelectorAll('[data-tier]')].find(b=>b.textContent.startsWith(${JSON.stringify(other)})).click()`);
-  s = await read();
-  assert.ok(s.secs[0].sets.every(x => x.name.startsWith(other + '・')), 'the tier pressed shows its sets (' + other + ')');
-  assert.equal(s.tiers.find(t => t[0].startsWith(other))[1], 'true', 'the tier pressed is marked pressed');
-  // Another duty picked here: its own file is read and its sets shown.
-  await evaluate(`(()=>{const d=document.getElementById('libDuty');d.value='cruiser';d.dispatchEvent(new Event('change'));})()`);
-  for (let i = 0; i < 100; i++) { await sleep(100); if (await evaluate(`!/讀取中/.test(document.getElementById('libResult').textContent)`)) break; }
-  s = await read();
-  assert.match(s.secs[0].h, /^本站建議/, 'cruiser: 本站建議 read and shown');
-  checkSets('1366 cruiser WHM', s, true);
-  assert.match(await evaluate('location.search'), /duty=cruiser&job=WHM/, 'the address follows the pick');
+  assert.match(s.secs[0].h, /^本站建議/, '本站建議 comes first');
+  assert.match(s.secs[1]?.h || '', /^對照：外站原表/, 'the original table under 對照');
+  assert.equal(s.secs[0].tags[0]?.text, '本站計算繁中服 7.3', '本站建議 is tagged 本站計算・繁中服 7.3');
+  assert.equal(s.secs[0].tags[0]?.link, 'guides.html#bis-calc', '本站計算 links to 怎麼算的');
+  assert.ok(/\bown\b/.test(s.secs[0].tags[0].cls) && /\bext\b/.test(s.secs[1].tags[0].cls), 'the two kinds of tag look different (own／ext)');
+  assert.match(s.secs[1].tags[0].text, /^外站ふうcだよ・/, 'the table is tagged 外站・its site・its set name: ' + s.secs[1].tags[0].text);
+  assert.match(s.secs[1].tags[0].link, /^https:\/\/fuucdayo\.com\//, 'with the original table\'s link');
+  const shownTiers = s.secs[0].tiers.filter(t => t.shown);
+  assert.ok(shownTiers.length >= 1 && shownTiers.every(t => t.cells.length === 3 && t.cells.map(c => c[0]).join() === '畢業,開荒,平衡'), 'each tier one row: 畢業／開荒／平衡');
+  assert.equal(s.secs[0].tiers.flatMap(t => t.cells).filter(c => c[2] === 'true').length, 1, 'one cell picked');
+  assert.match(s.secs[0].card?.name || '', /・畢業$/, 'first look: 畢業 shown in full');
+  checkCard('dsr WHM 畢業', s.secs[0].card);
+  assert.match(s.secs[0].card.src, /^本站計算/, 'the set shown is tagged 本站計算');
+  assert.ok(!s.secs[1].card, 'the table\'s sets are cells until one is picked');
+  // 平衡 of the first tier: the cell picked, the set shown, slots that differ from 畢業 marked.
+  const bal = shownTiers[0].cells.findIndex(c => c[0] === '平衡' && c[1] === 'BUTTON');
+  if (bal >= 0) {
+    await click(`.otier .ov[data-pick$=":b"]`); s = await read();
+    assert.match(s.secs[0].card.name, /・平衡$/, '平衡 picked: shown in full');
+    checkCard('dsr WHM 平衡', s.secs[0].card);
+  }
+  // A set of the original table: shown under 對照, tagged 外站.
+  await click(`.refs .ov[data-pick="ref:1"]`); s = await read();
+  assert.ok(!s.secs[0].card && s.secs[1].card, 'one set shown at a time: the table\'s');
+  checkCard('dsr WHM table 2', s.secs[1].card);
+  assert.match(s.secs[1].card.src, /^外站ふうcだよ/, 'the table\'s set is tagged 外站');
+  assert.ok(s.sw <= s.iw, '1366: nothing wider than the screen');
 
-  // 375: only the first set open, nothing sticks out.
+  // ---- 絕亞 騎士: the table says 7.4; every piece checked in 繁中服 7.3, said so. Shield right after the weapon.
+  await go('bis-sources.html?duty=tea&job=PLD', 1366, 900, false);
+  s = await read();
+  const ref = s.secs.find(x => /外站原表/.test(x.h));
+  assert.match(ref.tags[0].text, /^外站XivGear・PLD 80 TEA BiS \(7\.4\)$/, '絕亞 騎士: 外站 XivGear and the table\'s name');
+  assert.match(ref.vnote, /^原表標 7\.4，已逐件核對在繁中服 7\.3 可用。$/, 'the 7.4 table: said to be checked for 7.3 (' + ref.vnote + ')');
+  checkCard('tea PLD', s.secs[0].card);
+  assert.deepEqual(s.secs[0].card.rows.slice(0, 3).map(r => r.slot), ['武器', '盾牌', '頭'], 'paladin: shield right after the weapon');
+
+  // ---- 375: nothing sticks out; the three cells stack.
   await go('bis-sources.html?duty=tea&job=SMN', 375, 812, true);
   s = await read();
-  checkSets('375 tea SMN', s, false);
-
-  // 在配裝比較打開這套: 配裝比較 opens with that set on the right.
-  await go('bis-sources.html?duty=dsr&job=WHM', 1366, 900, false);
+  checkCard('375 tea SMN', (s.secs[0].card || s.secs[1]?.card));
+  assert.ok(s.sw <= s.iw, '375: nothing wider than the screen (' + s.sw + ')');
+  const cut = await evaluate(`[...document.querySelectorAll('.ov-n')].filter(e=>e.getClientRects().length&&e.scrollWidth>e.clientWidth+1).map(e=>e.textContent)`);
+  assert.deepEqual(cut, [], '375: no set name cut off in its cell');
+  // Another duty picked here: its own file is read and its tiers shown.
+  await evaluate(`(()=>{const d=document.getElementById('libDuty');d.value='cruiser';d.dispatchEvent(new Event('change'));})()`);
+  await waitFor(`!/讀取中/.test(document.getElementById('libResult').textContent)&&!!document.querySelector('.otier')`, 'cruiser tiers');
   s = await read();
-  const pick = s.secs[1].sets[1];
-  await evaluate(`(()=>{const a=[...document.querySelectorAll('.lib-sec')][1].querySelectorAll('a[data-go]')[1];location.href=a.href})()`);
-  let got = null;
-  for (let i = 0; i < 300 && !got?.R; i++) {
-    await sleep(100);
-    got = await evaluate(`JSON.parse(localStorage.getItem('rn.biscmp.sets.dsr.WHM')||'null')`).catch(() => null);
-  }
-  assert.ok(got?.R, '配裝比較 has a set on the right');
+  assert.match(s.secs[0].h, /^本站建議/, 'cruiser: 本站建議 read and shown');
+  assert.match(await evaluate('location.search'), /duty=cruiser&job=SMN/, 'the address follows the pick');
+
+  // ---- 在配裝比較打開這套 (the table's set): 配裝比較 has it on the right, gear and source tag kept.
+  await go('bis-sources.html?duty=dsr&job=WHM', 1366, 900, false);
+  await click(`.refs .ov[data-pick="ref:1"]`); s = await read();
+  const pick = s.secs[1].card;
+  await evaluate(`location.href=document.querySelector('.set a[data-go]').href`);
+  await waitFor(`!!JSON.parse(localStorage.getItem('rn.biscmp.sets.dsr.WHM')||'null')?.R&&!!document.querySelector('#desk .r1, #desk .r')`, '配裝比較 with the set');
+  const got = await evaluate(`JSON.parse(localStorage.getItem('rn.biscmp.sets.dsr.WHM'))`);
   assert.equal(got.R.name, pick.name, 'the right side is the set picked, by name');
-  const ids = pick.rows.map(r => r.id), back = ids.map((id, i) => got.R.build.p.find(x => x[0] === i)?.[1] || 0);
-  assert.deepEqual(back, ids, 'the right side has the same gear in every slot');
-  assert.ok((await evaluate('document.body.innerText')).includes(pick.name), '配裝比較 shows the set by name');
-  console.log('bis-sources-ui: ok (1366 dsr/cruiser WHM, 375 tea SMN, opened in 配裝比較: ' + pick.name + ')');
+  assert.deepEqual([...got.R.build.p.map(x => x[1])].sort(), pick.rows.map(r => r.id).filter(Boolean).sort(), 'the right side has the same gear');
+  assert.equal(got.R.from?.k, 'ext', 'the right side keeps its source (外站)');
+  const headTag = await evaluate(`[...document.querySelectorAll('.bui-src')].filter(e=>e.getClientRects().length).map(e=>e.textContent).join('|')`);
+  assert.match(headTag, /外站ふうcだよ・/, '配裝比較 shows the source tag in the side\'s head: ' + headTag);
+  // Slots in 配裝比較 (one side only) follow the same order.
+  const deskOrder = await evaluate(`[...document.querySelectorAll('#desk [data-sel]')].map(e=>e.dataset.sel)`);
+  assert.ok(deskOrder.length >= 11, '配裝比較 lists the slots');
+  assert.deepEqual(deskOrder, inView(deskOrder), '配裝比較: slots in the game\'s order');
+
+  // ---- 配裝比較, two paladin sets: every slot shown (只看差異 off), in the game's order; 只看差異 says what it hides.
+  await go('bis-compare.html?duty=tea&job=PLD', 1366, 900, false, `!!window.BisCompareHost&&!document.getElementById('bisLoad')`);
+  // Two of the original table's sets (騎士 2.50・絕亞 BiS on the left, 曼武同步裝 on the right): they share most slots.
+  await evaluate(`(async()=>{const W=t=>new Promise(r=>setTimeout(r,t||300));const vis=s=>[...document.querySelectorAll(s)].filter(e=>e.getClientRects().length);
+    for(const [sd,i] of [['L',0],['R',1]]){let b=vis('[data-src="preset"][data-sd="'+sd+'"]')[0];if(!b){vis('[data-menu="'+sd+'"]')[0]?.click();await W();b=vis('.menu [data-src="preset"]')[0]}b?.click();await W();
+      document.querySelector('.panelbox [data-preset="'+i+'"]')?.click();await W()}})()`);
+  await waitFor(`document.querySelectorAll('#desk .r').length>0`, 'two sets side by side');
+  const cmp = async () => JSON.parse(await evaluate(`JSON.stringify({rows:[...document.querySelectorAll('#desk .r')].map(e=>e.dataset.sel),only:document.querySelector('input[data-act=only]')?.checked,hid:document.querySelector('.rsum .hidn')?.textContent||'',tags:[...document.querySelectorAll('#heads .bui-src, .ch .bui-src')].map(e=>e.className)})`));
+  let c = await cmp();
+  assert.equal(c.only, false, '只看差異 is off when a set comes in');
+  assert.equal(c.rows.length, 12, 'every slot shown (paladin: 12)');
+  assert.deepEqual(c.rows, VIEW, '配裝比較: weapon, shield, armour, accessories');
+  await evaluate(`(()=>{const b=document.querySelector('input[data-act=only]');b.click()})()`);
+  c = await cmp();
+  const same = 12 - c.rows.length;
+  assert.ok(same > 0, 'the two paladin sets share some slots (' + same + ')');
+  {
+    assert.equal(c.hid, '已隱藏 ' + same + ' 格相同 顯示全部', '只看差異 on: says how many it hides, with 顯示全部 (' + c.hid + ')');
+    await click('[data-act=showAll]'); c = await cmp();
+    assert.equal(c.rows.length, 12, '顯示全部 shows every slot again');
+    assert.equal(c.only, false, '顯示全部 turns 只看差異 off');
+  }
+  await evaluate(`document.querySelector('input[data-act=only]').click()`);
+  await go('bis-compare.html?duty=tea&job=PLD', 1366, 900, false, `!!window.BisCompareHost&&!document.getElementById('bisLoad')&&document.querySelectorAll('#desk .r').length>0`);
+  c = await cmp();
+  assert.equal(c.only, false, 'a reload starts with 只看差異 off');
+  assert.equal(c.rows.length, 12, 'a reload shows every slot');
+  // 375: the list on a phone, same order.
+  await go('bis-compare.html?duty=tea&job=PLD', 375, 812, true, `!!window.BisCompareHost&&!document.getElementById('bisLoad')&&document.querySelectorAll('#p0 .sb').length>0`);
+  const mob = await evaluate(`[...document.querySelectorAll('#p0 .sb')].map(e=>e.dataset.sel)`);
+  assert.deepEqual(mob, VIEW, '配裝比較 375: same order');
+
+  // ---- 分享的配裝 (bis-set.html): the same order; a built-in set carries its source tag.
+  const code = await evaluate(`(()=>{const x=JSON.parse(localStorage.getItem('rn.biscmp.sets.tea.PLD'));return x.L.build})()`);
+  const share = await evaluate(`(()=>{const core=BisCore.create(RNBisData?{catalog:RNBisData.catalog,dutyConfig:RNBisData.dutyConfig,meldData:RNBisData.meldData,stones:RNBisData.stones,teaPresets:RNBisData.teaPresets,extraDutyPresets:RNBisData.extraDutyPresets,marketAlternatives:RNBisData.rnMarketAlternatives,recipeResults:RNBisData.rnRecipeResults,foods:RNBisData.rnFoods}:{});return core.shareHash(${JSON.stringify(code)})})()`);
+  await go('bis-set.html#' + share, 1366, 900, false, `!document.getElementById('bisLoad')&&document.querySelectorAll('.gl li').length>0`);
+  const setOrder = await evaluate(`[...document.querySelectorAll('.gl .slot')].map(e=>e.textContent)`);
+  assert.deepEqual(setOrder, VIEW, '分享的配裝: same order');
+  console.log('bis-sources-ui: ok (配裝來源 dsr/tea/cruiser, 1366 and 375; 配裝比較 order, 只看差異, source tag; 分享的配裝 order)');
 } catch (e) {
   console.error('bis-sources-ui: FAIL', e?.stack || e);
   process.exitCode = 1;

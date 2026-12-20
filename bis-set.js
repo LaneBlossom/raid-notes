@@ -33,6 +33,12 @@ function sourceLabel(b){
  if(/^preset:/.test(b.g||''))return 'BiS 推薦配裝'+tv;
  return '分享的配裝碼'+tv;
 }
+// A built-in set (the code names it): the same source tag as 配裝比較 and 配裝來源 (外站, its table and link).
+function sourceHTML(b){
+ const r=b.r?(core.presetsFor(b.d)[b.j]||[]).findIndex(x=>x.key===b.r):-1,m=/^preset:(\d+)$/.exec(b.g||''),i=m?+m[1]:r;
+ const src=i>=0?M.presetSrc(b.d,b.j,i):null;
+ return src?UI.srcTag(src)+' '+esc(sourceLabel(b).replace(/^BiS 推薦配裝・?/,'')):esc(sourceLabel(b));
+}
 function load(raw,fromPaste){
  status='';
  const b=core.readBuildCode(raw);
@@ -106,12 +112,12 @@ function draw(){
  const b=set.build,c=M.ctx(b.d,b.j,meal()),m=M.metrics(c,set.pieces,meal()),cap=c.dutyCap();
  doc.title=b.n+'｜分享的配裝｜BiS 配裝｜Raid Notes';
  page.innerHTML='<div class="hd"><p class="kicker">'+esc(core.profiles[b.j].name)+'・'+esc(core.duties[b.d][0])+'</p><h1>'+esc(b.n)+'</h1>'+
-  '<p class="meta">'+esc(sourceLabel(b))+(m.il?'・平均 i'+m.il:'')+(Number.isFinite(cap)?'・'+UI.ICON.duty.replace('class="bui-ic"','class="bui-ic bui-inline"')+'同步 i'+cap:'')+(m.n<c.slots.length?'・缺 '+(c.slots.length-m.n)+' 件':'')+'</p>'+UI.tcLine(core)+
+  '<p class="meta">'+sourceHTML(b)+(m.il?'・平均 i'+m.il:'')+(Number.isFinite(cap)?'・'+UI.ICON.duty.replace('class="bui-ic"','class="bui-ic bui-inline"')+'同步 i'+cap:'')+(m.n<c.slots.length?'・缺 '+(c.slots.length-m.n)+' 件':'')+'</p>'+UI.tcLine(core)+
   '<div class="acts"><button type="button" class="btn primary" data-put="L">帶入配裝比較左邊</button><button type="button" class="btn primary" data-put="R">帶入配裝比較右邊</button>'+
    '<button type="button" class="lnkb" data-act="link">複製分享連結</button></div>'+
   '<p class="acts-note">另一邊保留你原本的那套。</p>'+saveRow(b)+tvRow(b)+
   (status?'<p class="status" role="status">'+esc(status)+'</p>':'')+'</div>'+
-  '<div class="grid"><section class="card gear" aria-labelledby="hGear"><h2 id="hGear">裝備與魔晶石</h2><ol class="gl">'+c.slots.map(k=>gearRow(c,k)).join('')+'</ol></section>'+
+  '<div class="grid"><section class="card gear" aria-labelledby="hGear"><h2 id="hGear">裝備與魔晶石</h2><ol class="gl">'+c.view.map(k=>gearRow(c,k)).join('')+'</ol></section>'+
   statsCard(c,m)+'</div>'+
   '<section class="card altc" id="altCard" aria-labelledby="hAlts" hidden></section>';
  if(keep)$(keep)?.focus();
@@ -125,7 +131,7 @@ function drawAlts(){
  setTimeout(()=>{
   if(ticket!==altTicket||!set)return;
   const b=set.build,mo=meal(),c=M.ctx(b.d,b.j,mo);if(!M.full(c,set.pieces))return;
-  const rows=c.slots.map(k=>[k,M.alternatives(b.d,b.j,mo,set.pieces,k)]).filter(([,l])=>l.length);
+  const rows=c.view.map(k=>[k,M.alternatives(b.d,b.j,mo,set.pieces,k)]).filter(([,l])=>l.length);
   if(ticket!==altTicket||!rows.length)return;
   const one=o=>'<b>'+esc(o.g.n)+'</b> <span class="bui-lvl" data-level="'+o.level+'">'+esc(o.levelName)+'</span> <span class="'+(o.loss<.005?'muted':'dn')+'">'+(o.loss<.005?'':'▼ ')+esc(M.lossText(o))+'</span>'+(o.stones?' <small class="muted">'+esc(o.stones)+'</small>':'');
   host.innerHTML='<h2 id="hAlts">'+UI.withTip('更好拿的平替',M.altTip(),{cls:'bui-num'})+'<small class="muted">'+rows.length+' 個部位</small></h2><ul class="al">'+
@@ -147,7 +153,9 @@ function saveRow(b){
 }
 function saveIt(force){
  const b=set.build,name=String($('bsName')?.value||naming||b.n).trim()||b.n;
- const r=B.add({...b,n:name},{name,src:{k:/^preset:/.test(b.g||'')?'rn':'share',from:root.location.pathname.split('/').pop()},force});
+ // A built-in set keeps its source tag (外站・table); anything else is a shared code.
+ const ps=(()=>{const r=b.r?(core.presetsFor(b.d)[b.j]||[]).findIndex(x=>x.key===b.r):-1,m=/^preset:(\d+)$/.exec(b.g||'');const i=m?+m[1]:r;return i>=0?M.presetSrc(b.d,b.j,i):null})();
+ const r=B.add({...b,n:name},{name,src:ps||{k:'share',from:root.location.pathname.split('/').pop()},force});
  if(r.error&&core.nameProblem?.(name)){naming=name;nameErr=r.error;draw();const i=$('bsName');i?.focus();return}
  naming=null;nameErr='';
  if(r.dup){dup={id:r.dup.id,name:r.dup.build.n};draw();doc.querySelector('[data-act=saveForce]')?.focus();return}

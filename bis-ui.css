@@ -132,3 +132,9 @@ button.bui-has-tip{font:inherit;color:inherit;background:none;border:0;padding:0
 .bs-impbtn{margin-top:8px}
 .bs-msg{margin:6px 0;font-size:13.5px}
 .bs-empty{margin:16px 6px;color:var(--bui-muted);font-size:14px}
+
+/* 來源標籤：本站計算（實線框）／外站（虛線框）。字不同、框線也不同，不只靠顏色。 */
+.bui-src{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:0 6px;max-width:100%;padding:1px 7px;border:1px solid var(--bui-duty);border-radius:6px;font-size:12.5px;line-height:1.5;color:var(--fg,CanvasText);overflow-wrap:anywhere;vertical-align:baseline}
+.bui-src>b{font-weight:800}
+.bui-src.ext{border-style:dashed;border-color:var(--bui-muted)}
+.bui-src-a{font-size:12.5px;white-space:nowrap}

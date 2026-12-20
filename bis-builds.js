@@ -18,7 +18,7 @@ const VERSION='1';
 const KEY={saved:'rn.bischeck.builds.v1',drafts:'rn.bischeck.drafts.v1',last:'rn.bischeck.last.v1',gcd:'rn.bischeck.gcd.v1',migrated:'rn.bischeck.migrated.v1'};
 const MAX=80;
 // Where a set came from, shown on it for good. null / missing: saved here by hand (no label).
-const SRC={rn:'Raid Notes 計算',share:'分享連結',shot:'截圖匯入',legacy:'舊版搬來',team:'固定團帶入'};
+const SRC={rn:'本站計算',ext:'外站原表',share:'分享連結',shot:'截圖匯入',legacy:'舊版搬來',team:'固定團帶入'};
 const OLD_MINE=/^rn\.bischeck\.([a-z0-9]+)\.([a-z]+)\.v1$/;
 
 function create({core,model,storage=root.localStorage,now=()=>Date.now(),newId}={}){
@@ -43,7 +43,8 @@ function create({core,model,storage=root.localStorage,now=()=>Date.now(),newId}=
  const raw=()=>{const x=read(KEY.saved,[]);return Array.isArray(x)?x:[]};
  const entry=i=>list().find(e=>e.id===i)||null;
  const forJob=(d,j)=>list().filter(e=>e.build.d===d&&e.build.j===j);
- const srcLabel=e=>SRC[e?.src?.k]||'';
+ // 外站原表 names the table (site・set name) as the source tag does on the BiS pages.
+ const srcLabel=e=>e?.src?.k==='ext'&&(e.src.host||e.src.title)?'外站・'+[e.src.host,e.src.title].filter(Boolean).join('・'):SRC[e?.src?.k]||'';
  // Same content: duty, job, the pieces as stored and the target GCD; the name does not count.
  const fingerprint=b=>JSON.stringify([b.d,b.j,(b.p||[]).map(r=>[r[0],r[1],(r[2]||[]).map(Number),r[3]||null,r[4]||'']).sort((a,b)=>a[0]-b[0]),b.c||'']);
  function freeName(d,j,name,except){

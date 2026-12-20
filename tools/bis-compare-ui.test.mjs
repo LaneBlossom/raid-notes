@@ -371,7 +371,7 @@ try {
       document.querySelector('[data-src=preset][data-sd=L]')?.click();await w(30);
       // With 本站建議配裝 the original table and 開荒配裝 sit under 對照 (closed): open it the way a person would.
       const ref=[...document.querySelectorAll('.own-ref > summary')].find(x=>x.offsetParent);o.ref=ref?.textContent||'';ref?.click();await w(30);
-      o.prog=[...document.querySelectorAll('[data-prog][data-sd=L] b')].filter(b=>b.offsetParent).map(b=>b.textContent);
+      o.prog=[...document.querySelectorAll('[data-prog][data-sd=L]>span>b')].filter(b=>b.offsetParent).map(b=>b.textContent);
       [...document.querySelectorAll('[data-prog][data-sd=L]')].find(b=>b.offsetParent)?.click();await w(30);
       o.left=h.state().L?.name||'';
       const bare={};for(const [k,r] of Object.entries(h.state().L.pieces))bare[k]={...r,melds:[]};

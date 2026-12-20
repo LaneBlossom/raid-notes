@@ -246,7 +246,7 @@ def bis_core_problems(out):
     for pname, names in (('bis-check-legacy.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css')),
                          ('bis-compare.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css', 'bis-shot-engine.js', 'bis-compare-photo.js', 'bis-compare.js', 'bis-builds.js', 'bis-own.js', 'rn-shelf.js', 'rn-shelf.css')),
                          ('bis-set.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css', 'bis-compare.js', 'bis-set.js', 'bis-builds.js')),
-                         ('bis-sources.html', ('bis-core.js', 'bis-compare.js', 'bis-sources.js', 'bis-own.js'))):
+                         ('bis-sources.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css', 'bis-compare.js', 'bis-sources.js', 'bis-own.js'))):
         f = out / pname
         if not f.is_file():
             probs.append('組裝輸出沒有 ' + pname)
