@@ -344,7 +344,8 @@ html[data-skin="future"] .sc .cf,html[data-skin="future"] .sc .srl{border-radius
 html[data-skin="pixel"] .sc .seg button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
 html[data-skin="future"] .sc .seg button[aria-pressed=true]{color:#001218}
 .sc select,.sc input[type=text]{border-radius:10px;border:1px solid color-mix(in srgb,var(--accent) 18%,var(--line));background-color:var(--surface,#fff)}
-.sc select{-webkit-appearance:none;appearance:none;padding-right:26px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 14px) 52%,calc(100% - 9px) 52%;background-size:5px 5px;background-repeat:no-repeat}
+/* 下拉箭頭是畫在右側的背景圖：右邊 26px 一定要留給它，元件自己寫 padding 簡寫時也不能蓋掉（2026-12-20 每週時段的「隔日 01:00」「選日期」文字壓到箭頭） */
+.sc select{-webkit-appearance:none;appearance:none;padding-right:26px!important;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 14px) 52%,calc(100% - 9px) 52%;background-size:5px 5px;background-repeat:no-repeat}
 .sc select:focus,.sc input:focus{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:1px}
 .sc input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px}
 .sc .sg,.sc .tp,.sc .dy{border-radius:12px;border-color:color-mix(in srgb,var(--line) 85%,transparent);background:color-mix(in srgb,var(--accent) 3%,var(--surface,#fff))}
@@ -360,7 +361,9 @@ html[data-skin="future"] .sc .card,html[data-skin="future"] .sc dialog,html[data
   clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 22%,transparent),inset 0 0 24px color-mix(in srgb,var(--accent) 8%,transparent)}
 html[data-skin="future"] .sc .card::before{left:0;right:auto;width:42%;top:0;height:2px;border-radius:0;box-shadow:0 0 10px var(--accent)}
 html[data-skin="future"] .sc .card h2,html[data-skin="future"] .sc dialog h3{font-family:Orbitron,"Noto Sans TC",sans-serif;letter-spacing:.08em}
-html[data-skin="future"] .sc button,html[data-skin="future"] .sc .seg,html[data-skin="future"] .sc select,html[data-skin="future"] .sc input[type=text]{border-radius:0;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))}
+/* 切角不套在 select：右上角正好是下拉箭頭的位置，切掉後框線斷掉，看起來像被裁掉一角 */
+html[data-skin="future"] .sc select{border-radius:0}
+html[data-skin="future"] .sc button,html[data-skin="future"] .sc .seg,html[data-skin="future"] .sc input[type=text]{border-radius:0;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))}
 html[data-skin="future"] .sc button:hover{box-shadow:0 0 12px color-mix(in srgb,var(--accent) 45%,transparent);border-color:var(--accent)}
 html[data-skin="future"] .sc button.pri,html[data-skin="future"] .sc button[aria-pressed=true]{color:#001218;box-shadow:0 0 14px color-mix(in srgb,var(--accent) 55%,transparent)}
 html[data-skin="future"] .sc .tp,html[data-skin="future"] .sc .dy{border-radius:0;border-color:color-mix(in srgb,var(--accent) 25%,transparent)}
