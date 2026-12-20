@@ -83,12 +83,16 @@ export const routeCost=(ctx,g)=>ctx.routeLevelOf(g)??UNKNOWN_ROUTE_LEVEL;
 // The single-hit estimate of bis-core makeScorer (no food), on a stat vector in KEYS order, without crossing into the
 // vm for every partial set. checkScorer compares it with ctx.routeScorer on random vectors before every search, so the
 // copy cannot drift from the site: a mismatch stops the run.
-export function nativeScorer(core,duty,job){
+// meal: a bis-core food object or null. Each of its lines adds min(cap, floor((stat + level base) * pct / 100)), as
+// bis-core mealDelta; checkScorer holds the copy to the site's scorer for the same meal.
+export function nativeScorer(core,duty,job,meal=null){
  const level=core.levelData[core.duties[duty][1]],{main,div}=level,p=core.profiles[job],tank=!!p.tank,guaranteed=p.hit==='guaranteed';
  const apK=tank?level.tank:level.other,apF=Math.floor(main*p.mod/100),wdF=main*p.mod/1000;
+ const lines=mealLines(meal,level);
  return v=>{
   const d=v[0],w=v[1];if(!w||!d)return 0;
-  const c=v[2],t=v[3],h=v[4],n=v[5];
+  let c=v[2],t=v[3],h=v[4],n=v[5];
+  if(lines.length){const a=[0,0,c,t,h,n];for(const [i,pct,cap,base] of lines)a[i]+=Math.min(cap,Math.floor((a[i]+base)*pct/100));c=a[2];t=a[3];h=a[4];n=a[5];}
   const ap=(100+Math.trunc(apK*(apF+d-main)/main))/100,wd=Math.floor(wdF+w)/100;
   const cMult=(1400+Math.floor(200*c/div))/1000,ten=tank?(1000+Math.floor(112*n/div))/1000:1;
   if(guaranteed)return ap*wd*ten*((1000+Math.floor(140*t/div))/1000+Math.floor(140*h/div)/1000)*cMult*1.25;
@@ -96,8 +100,15 @@ export function nativeScorer(core,duty,job){
   return ap*wd*((1000+Math.floor(140*t/div))/1000)*ten*(1+cRate*(cMult-1))*(1+.25*dRate);
  };
 }
-export function checkScorer(ctx,job,fast){
- const site=ctx.routeScorer(job,null),Z={};
+// The lines of a meal that change the single-hit estimate, as [vector index, pct, cap, level base] (crit, det, DH,
+// tenacity; skill / spell speed only moves the GCD and goes through setMetrics).
+const MEAL_KEYS={27:2,44:3,22:4,19:5};
+function mealLines(meal,level){
+ if(!meal)return [];
+ return (meal.stats||[]).filter(([id])=>MEAL_KEYS[id]!==undefined).map(([id,pct,cap])=>[MEAL_KEYS[id],pct,cap,id===44?level.main:level.sub]);
+}
+export function checkScorer(ctx,job,fast,meal=null){
+ const site=ctx.routeScorer(job,meal),Z={};
  let seed=12345;const rnd=n=>(seed=(seed*1103515245+12345)%2147483648)%n;
  for(let i=0;i<3000;i++){
   const v=[rnd(6000)+1,rnd(200)+1,rnd(4000),rnd(4000),rnd(3000),rnd(2000),rnd(2000),rnd(2000)];
@@ -159,12 +170,12 @@ function prune(list,weights,per){
 // Search one duty x job x version. One row per GCD from the job's slowest down to minGcd (default 0.12 faster).
 // lambda > 0 trades score for acquisition cost: rank = log(score) - lambda * cost (used for the balanced version).
 // tier: one GCD ('2.50'): only sets at exactly that GCD (a narrower, faster search, used to refine the common tiers).
-export function search({core,data,duty,job,version='graduation',beam=2000,per=40,lambda=0,minGcd=null,tier=null,log=()=>{}}){
+export function search({core,data,duty,job,version='graduation',beam=2000,per=40,lambda=0,minGcd=null,tier=null,meal=null,log=()=>{}}){
  const rules=VERSIONS[version];if(!rules)throw new Error('unknown version '+version);
- const ctx=core.context({duty,job,meal:null});
+ const ctx=core.context({duty,job,meal});
  const pool=candidates(core,ctx,duty,rules);
  const cap=core.duties[duty][2]??null;
- const score=nativeScorer(core,duty,job);checkScorer(ctx,job,score);
+ const score=nativeScorer(core,duty,job,meal);checkScorer(ctx,job,score,meal);
  const slots=ctx.slots.filter(k=>k!=='右戒');
  const kindOf=k=>k==='左戒'?'戒指':k;
  const raw=slots.map(k=>k==='左戒'?[]:pool.filter(g=>g.slot===kindOf(k)).flatMap(g=>itemOptions(ctx,data,g,cap)));
@@ -187,7 +198,7 @@ export function search({core,data,duty,job,version='graduation',beam=2000,per=40
   return prune(pairs,weights,per);
  });
  const zero=Object.fromEntries(KEYS.map(k=>[k,0]));
- const gcd0=ctx.setMetrics(zero,{meal:null}).gcd;
+ const gcd0=ctx.setMetrics(zero,{meal}).gcd;
  const floor=minGcd??Math.round((gcd0-.12)*100)/100;
  const range=tier?ctx.routeSpeedRange(+tier):null;
  if(tier&&!range)return {ctx,rows:[],gcd0};
@@ -226,7 +237,7 @@ export function search({core,data,duty,job,version='graduation',beam=2000,per=40
  const unroll=l=>{const r=[];while(l){r.unshift(...l.o.picks);l=l.prev}return r};
  const best=new Map();
  for(const s of states){
-  const totals=Object.fromEntries(KEYS.map((k,i)=>[k,s.vec[i]])),m=ctx.setMetrics(totals,{meal:null});
+  const totals=Object.fromEntries(KEYS.map((k,i)=>[k,s.vec[i]])),m=ctx.setMetrics(totals,{meal});
   if(tier?m.gcd.toFixed(2)!==tier:m.gcd<floor-1e-9)continue;
   const g=m.gcd.toFixed(2),cur=best.get(g),r=Math.log(m.score)-lambda*s.cost;
   if(!cur||r>cur.r+1e-12||Math.abs(r-cur.r)<=1e-12&&s.cost<cur.cost)best.set(g,{r,gcd:g,score:m.score,cost:s.cost,totals,link:s.link});
