@@ -8,7 +8,7 @@
 // bis-check.html loads it (tools/check.py fails while they differ), so no browser keeps a stale copy.
 (function(root){
 'use strict';
-const VERSION='6';
+const VERSION='8';
 
 function create(data){
  if(!data||!Array.isArray(data.catalog)||!data.dutyConfig||!data.meldData||!data.stones)throw new Error('BisCore.create: catalog, dutyConfig, meldData and stones are required');
@@ -49,7 +49,13 @@ function create(data){
  // v1 :1121
  const occultRaidBase=new Map(allGear.filter(isOccultCrescentArmor).map(g=>[g.id,{...g,v:{...g.v,d:occultBaseMain[g.slot]??g.v.d}}]));
  // v1 :1094
- const actualPieceFilter=g=>g.il<=765;
+ // TC (繁中服) patch the data is pinned to: dutyConfig.tc (patch, maxItemLevel, allowIds, denyIds, sources).
+ // An item counts as obtainable on the TC server only if its item level is within the patch's cap or it is listed in
+ // allowIds; denyIds always wins. Without dutyConfig.tc the cap is i765, the 7.3 cap the site was built with.
+ const TC=Object.assign({patch:'7.3',maxItemLevel:765,allowIds:[],denyIds:[]},dutyConfig.tc||{});
+ const tcAllowIds=new Set(TC.allowIds),tcDenyIds=new Set(TC.denyIds);
+ const tcAllowed=g=>!!g&&!tcDenyIds.has(g.id)&&(g.il<=TC.maxItemLevel||tcAllowIds.has(g.id));
+ const actualPieceFilter=tcAllowed;
  // v1 :1550
  // Keep the source indices stable for saved builds. An Eden clear reward is a distinct route, not a GCD duplicate.
  const isFruReward=g=>g?.id>=44721&&g.id<=44742;
@@ -164,12 +170,174 @@ function create(data){
  }
  // v1 :6183-6187
  function readBuildCode(raw){
-  const code=String(raw).trim().replace(/^.*#rn-bis=/,'').replace(/^RN-BiS:/,'');
+  const code=String(raw).trim().replace(/^.*#(?:rn-bis|b)=/,'').replace(/^RN-BiS:/,'');
   if(!/^[A-Za-z0-9_-]{1,5500}$/.test(code))return null;
+  if(code[0]===SHORT_MARK)return readShortCode(code);
   try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(code.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}catch{return null}
  }
+ // ---- Short build code (format 2, added 2026-12-19): the same {v:1,...} set in about 55 characters instead of ~650,
+ // so a share address (bis-set.html#b=<code>) fits in 120 characters. #rn-bis= and RN-BiS: carry it too; it starts with "2",
+ // which a format-1 code (base64 of '{"v":1') never does, so readBuildCode tells them apart and old links keep working.
+ // buildCode (format 1) is unchanged: saved sets, comparisons and the frozen parity hashes still use it.
+ // The tables below are append-only: an index once written must mean the same duty / job / materia forever.
+ // Layout (bits, most significant first): TC patch 4 (index in TC_PATCHES; 15 = 8 more bits), duty 4, job 5, goal 2 (+5 for a built-in set index), target GCD 1 (+7),
+ // name 1 (+8 byte count + UTF-8), every slot of the job 1 (else slot count 4 + one bit per slot), wide ids 1, choices 1,
+ // top grade 4, all-top 1, relics 1, then per piece: item id as a step from the previous piece's id (first piece: from 0):
+ // 2-bit class, then sign 1 + 6 / 10 / 13 bits, or class 3 = the id itself in 16 bits (20 if wide); choice 2 (if any), materia: 1 bit (any?) then count-1 in 3 bits, each materia
+ // stat 3, and unless all materia are the top grade (else the header adds a second grade 4): 1 bit (top?), then
+ // 1 bit (second?), then the grade in 4 bits only for a third grade;
+ // then, if the set has any relic allocation (relics 1 in the header), 1 bit per piece and, when set, either an order
+ // (mode 0: three stats, 3 bits each) or points (mode 1: for each of the job's relic stats in order, 1 bit (has points) + value 8; the stats object
+ // must list exactly those stats in that order, as relicConfig makes it).
+ // A set with a shared reference (base) has no short form: shortCode returns null and the caller uses buildCode.
+ // TC (繁中服) patches a set was made under: append-only. A set without tv was made before sets carried one; it reads
+ // as TC_FIRST_PATCH, the patch the site's sets were computed for when versions were added (2026-12-19).
+ const TC_PATCHES=['7.0','7.1','7.2','7.3','7.4','7.5','7.6','7.7','7.8','7.9'],TC_FIRST_PATCH='7.3';
+ const TC_PATCH=[data.tcPatch,dutyConfig.tc?.patch].find(p=>TC_PATCHES.includes(p))||TC_FIRST_PATCH;  // the patch the built-in sets are for
+ // The TC patch notes page for a 7.x patch (dawntrail).
+ const tcPatchURL=p=>'https://www.ffxiv.com.tw/web/special/dawntrail/patch_'+String(p).replace('.','_')+'/';
+ const buildPatch=b=>TC_PATCHES.includes(b?.tv)?b.tv:TC_FIRST_PATCH;
+ const jobSlotCount=j=>j==='PLD'?12:11;
+ const SHORT_MARK='2',SHORT_DUTIES=['ucob','uwu','tea','dsr','top','fru','cruiser'];
+ const SHORT_JOBS=['PLD','WAR','DRK','GNB','WHM','SCH','AST','SGE','MNK','DRG','NIN','SAM','RPR','VPR','BRD','MCH','DNC','BLM','SMN','RDM','PCT'];
+ const SHORT_STATS=['','n','p','h','c','t','s','sm'],SHORT_CHOICES=['','keep','skip'];
+ const stoneStat=z=>z[0]==='s'?(z[6]==='magic'?'sm':'s'):z[0];
+ const stoneByStat=new Map();
+ for(const [id,z] of Object.entries(stones))if(+id>0&&SHORT_STATS.includes(stoneStat(z)))stoneByStat.set(stoneStat(z)+':'+z[2],+id);
+ // A relic allocation the short form can carry: null, three stats in order, or points 0-255 over the job's relic stats.
+ const shortRelicAttrs=j=>tankJob(j)?['c','t','s','n','h']:['c','t','h','s'];
+ const shortRelicOk=(q,j)=>q===null||(Array.isArray(q)?q.length===3&&q.every(k=>SHORT_STATS.indexOf(k)>0):!!q&&typeof q==='object'&&Object.keys(q).join()===shortRelicAttrs(j).join()&&Object.values(q).every(v=>Number.isInteger(v)&&v>=0&&v<256));
+ // ---- Set names (站主 2026-12-19): at most NAME_MAX characters and no web address, so a shared set's name cannot carry an
+ // advert or a phishing link. The rule is the worker's (api/bis-builds.js nameProblem, work/bis-sync-backend-20261219
+ // 3f1795f + 1108047), copied here: the same steps, the same top-level domains, the same messages (400 code bis_name);
+ // shared samples: api/tests/fixtures/bis-names.json. Change both sides and the samples together.
+ // Control characters and outer spaces out, then count characters ([...name]: a Chinese character, a letter or an emoji
+ // is 1). Before looking for an address: NFKC, lower case, 。 and ｡ read as ., no spaces around a dot.
+ const NAME_MAX=32,NAME_URL_MSG='配裝名稱不能包含網址',NAME_LONG_MSG='配裝名稱最多 '+NAME_MAX+' 字',NAME_URL_HIDDEN='（網址已隱藏）';
+ const NAME_TLD='com|net|org|edu|gov|tw|io|gg|cc|me|ly|co|app|dev|xyz|link|info|jp|cn|hk|kr|us|uk|top|site|shop|online|club|live|tv|to|so|be|in|ru|biz|pro|fun|vip|win|page|blog|store|tech|ai|ee|gl|sh|icu|bet|asia|tk|ml|ga|cf|gq';
+ const NAME_URLISH=[/https?:/,/:\/\//,/www\./,new RegExp('[a-z0-9][a-z0-9-]*\\.(?:'+NAME_TLD+')(?![a-z])'),/\d{1,3}(?:\.\d{1,3}){3}/];
+ const nameTrim=raw=>typeof raw==='string'?raw.replace(/[\u0000-\u001f\u007f]/g,'').trim():'';
+ const nameFlat=name=>name.normalize('NFKC').toLowerCase().replace(/[。｡]/g,'.').replace(/\s*\.\s*/g,'.');
+ const nameHasUrl=raw=>{const f=nameFlat(nameTrim(raw));return NAME_URLISH.some(re=>re.test(f))};
+ // '' when the name may be kept, else the message to show (the worker's error text).
+ function nameProblem(raw){
+  const name=nameTrim(raw);
+  if([...name].length>NAME_MAX)return NAME_LONG_MSG;
+  return nameHasUrl(name)?NAME_URL_MSG:'';
+ }
+ // Showing a name kept before the rule (or brought by a link): each word with an address becomes （網址已隱藏）. For
+ // showing only: never send it as the name (the person renames it first; the worker would take it without them knowing).
+ function cleanName(raw,fallback='配裝'){
+  let t=nameTrim(raw);
+  if(nameHasUrl(t)){
+   const words=nameFlat(t).split(/(\s+)/);
+   t=words.map(w=>/\S/.test(w)&&NAME_URLISH.some(re=>re.test(w))?NAME_URL_HIDDEN:w).join('').replace(/（網址已隱藏）(?:\s*（網址已隱藏）)+/g,NAME_URL_HIDDEN).trim();
+  }
+  return t||fallback;
+ }
+ const shortDefaultName=(d,j)=>DUTIES[d][0]+'・'+profiles[j].name+'（分享）';
+ // The hash of a share address: b=<short code>, or rn-bis=<format-1 code> for a set without a short form.
+ function shareHash(b,{name=false}={}){const s=shortCode(b,{name});return s?'b='+s:'rn-bis='+buildCode(b)}
+ // A code to paste (RN-BiS:...): the short form with the name, else format 1.
+ function pasteCode(b){return 'RN-BiS:'+(shortCode(b,{name:true})||buildCode(b))}
+ const b64url=bytes=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+ function shortCode(b,{name=false}={}){
+  const d=SHORT_DUTIES.indexOf(b?.d),j=SHORT_JOBS.indexOf(b?.j);
+  if(!b||b.v!==1||d<0||j<0||b.base||!Array.isArray(b.p)||!b.p.length||b.p.length>15)return null;
+  const bits=[];const put=(v,n)=>{for(let i=n-1;i>=0;i--)bits.push(Math.floor(v/2**i)%2);};
+  let goal,index=0;
+  if(b.r===b.d+'-generic-v1'){goal=3;index=31;}
+  else if(b.r){index=presetsFor(b.d)[b.j]?.findIndex(x=>x.key===b.r)??-1;if(index<0||index>30)return null;goal=3;}
+  else if(b.g==='author'||b.g==='sync')goal=b.g==='author'?0:1;
+  else{const m=/^preset:([1-9]\d?)$/.exec(b.g||'');if(!m||+m[1]>31)return null;goal=2;index=+m[1];}
+  const rows=[...b.p].sort((x,y)=>x[0]-y[0]);
+  if(rows.some((r,i)=>!Array.isArray(r)||r.length!==5||!Number.isInteger(r[0])||r[0]<0||r[0]>14||(i&&rows[i-1][0]===r[0])||!shortRelicOk(r[3],b.j)||!SHORT_CHOICES.includes(r[4])||!Number.isSafeInteger(r[1])||r[1]<0||r[1]>=2**20||!Array.isArray(r[2])||r[2].length>7))return null;
+  const count=Math.max(...rows.map(r=>r[0]))+1;
+  const melds=rows.flatMap(r=>r[2].map(Number));
+  if(melds.some(id=>!Number.isSafeInteger(id)||id<0||(id!==0&&!stones[id])))return null;
+  const grades=melds.filter(Boolean).map(id=>stones[id][2]),top=grades.length?Math.max(...grades):12,allTop=grades.every(x=>x===top);
+  const lower=grades.filter(x=>x!==top),second=lower.length?[...new Set(lower)].sort((x,y)=>lower.filter(g=>g===y).length-lower.filter(g=>g===x).length||y-x)[0]:0,wide=rows.some(r=>r[1]>=2**16),choices=rows.some(r=>r[4]);
+  // The name travels only when asked for and when it is not the name the reader would make up anyway.
+  const nameBytes=name&&typeof b.n==='string'&&b.n.trim()&&b.n.trim()!==shortDefaultName(b.d,b.j)?new TextEncoder().encode(b.n.trim().slice(0,48)):null;
+  if(nameBytes&&nameBytes.length>255)return null;
+  const c=b.c?Math.round(+b.c*100)-175:-1;if(b.c&&!(c>=0&&c<128))return null;
+  const tv=TC_PATCHES.indexOf(buildPatch(b));if(tv<15)put(tv,4);else{put(15,4);put(tv-15,8);}
+  put(d,4);put(j,5);put(goal,2);if(goal>=2)put(index,5);
+  put(c>=0?1:0,1);if(c>=0)put(c,7);
+  put(nameBytes?1:0,1);if(nameBytes){put(nameBytes.length,8);for(const x of nameBytes)put(x,8);}
+  const full=rows.length===jobSlotCount(b.j)&&count===rows.length;put(full?1:0,1);
+  if(!full){put(count,4);for(let i=0;i<count;i++)put(rows.some(r=>r[0]===i)?1:0,1);}
+  const relics=rows.some(r=>r[3]!==null);
+  put(wide?1:0,1);put(choices?1:0,1);put(top,4);put(allTop?1:0,1);if(!allTop)put(second,4);put(relics?1:0,1);
+  let prevId=0;
+  for(const r of rows){
+   const step=r[1]-prevId,size=Math.abs(step),cls=size<64?0:size<1024?1:size<8192?2:3;prevId=r[1];
+   put(cls,2);if(cls<3){put(step<0?1:0,1);put(size,[6,10,13][cls]);}else put(r[1],wide?20:16);
+   if(choices)put(SHORT_CHOICES.indexOf(r[4]),2);
+   put(r[2].length?1:0,1);if(r[2].length)put(r[2].length-1,3);
+   for(const raw of r[2]){
+    const id=Number(raw),z=id?stones[id]:null,s=z?SHORT_STATS.indexOf(stoneStat(z)):0;if(s<0)return null;
+    put(s,3);if(z&&!allTop){put(z[2]===top?1:0,1);if(z[2]!==top){put(z[2]===second?1:0,1);if(z[2]!==second)put(z[2],4);}}
+   }
+   if(relics){
+    const q=r[3];put(q?1:0,1);
+    if(Array.isArray(q)){put(0,1);for(const k of q)put(SHORT_STATS.indexOf(k),3);}
+    else if(q){put(1,1);for(const v of Object.values(q)){put(v?1:0,1);if(v)put(v,8);}}
+   }
+  }
+  while(bits.length%8)bits.push(0);
+  const bytes=[];for(let i=0;i<bits.length;i+=8)bytes.push(bits.slice(i,i+8).reduce((a,x)=>a*2+x,0));
+  const out=SHORT_MARK+b64url(bytes);
+  // Only hand out a code that reads back to the same set (same goal, pieces and materia).
+  const back=readShortCode(out);
+  const same=back&&back.tv===buildPatch(b)&&back.d===b.d&&back.j===b.j&&back.c===(b.c||'')&&buildGoal(back)===buildGoal(b)&&
+   JSON.stringify(back.p)===JSON.stringify(rows.map(r=>[r[0],r[1],r[2].map(Number),r[3],r[4]]));
+  return same?out:null;
+ }
+ function readShortCode(code){
+  let bytes;try{bytes=Uint8Array.from(atob(code.slice(1).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));}catch{return null}
+  let pos=0;const total=bytes.length*8;
+  const get=n=>{if(pos+n>total)throw new RangeError('short code ends early');let v=0;for(let i=0;i<n;i++,pos++)v=v*2+((bytes[pos>>3]>>(7-(pos&7)))&1);return v;};
+  try{
+   let tvi=get(4);if(tvi===15)tvi+=get(8);const tv=TC_PATCHES[tvi];if(!tv)return null;
+   const d=SHORT_DUTIES[get(4)],j=SHORT_JOBS[get(5)];if(!d||!j||!DUTIES[d]||!profiles[j])return null;
+   const goal=get(2),index=goal>=2?get(5):0;
+   let g='author',r='';
+   if(goal===1)g='sync';
+   else if(goal===2)g='preset:'+index;
+   else if(goal===3){if(index===31)r=d+'-generic-v1';else{const p=presetsFor(d)[j]?.[index];if(!p)return null;r=p.key;}}
+   const c=get(1)?((get(7)+175)/100).toFixed(2):'';
+   let n='';
+   if(get(1)){const len=get(8),nb=new Uint8Array(len);for(let i=0;i<len;i++)nb[i]=get(8);n=new TextDecoder('utf-8',{fatal:true}).decode(nb).trim().slice(0,48);}
+   if(!n)n=shortDefaultName(d,j);
+   const full=get(1),count=full?jobSlotCount(j):get(4),present=[];for(let i=0;i<count;i++)present.push(full?1:get(1));
+   const wide=get(1),choices=get(1),top=get(4),allTop=get(1),second=allTop?0:get(4),relics=get(1),p=[];let prevId=0;
+   for(let i=0;i<count;i++){
+    if(!present[i])continue;
+    const cls=get(2);let id;
+    if(cls<3){const neg=get(1),size=get([6,10,13][cls]);id=prevId+(neg?-size:size);}else id=get(wide?20:16);
+    if(id<0)return null;prevId=id;
+    const choice=choices?SHORT_CHOICES[get(2)]:'';if(choice===undefined)return null;
+    const k=get(1)?get(3)+1:0,m=[];
+    for(let x=0;x<k;x++){
+     const s=SHORT_STATS[get(3)];
+     if(s===undefined)return null;
+     if(!s){m.push(0);continue;}
+     const gr=allTop||get(1)?top:get(1)?second:get(4);
+     const sid=stoneByStat.get(s+':'+gr);if(!sid)return null;m.push(sid);
+    }
+    let q=null;
+    if(relics&&get(1)){
+     if(!get(1)){q=[];for(let x=0;x<3;x++){const k=SHORT_STATS[get(3)];if(!k)return null;q.push(k);}}
+     else{q={};for(const k of shortRelicAttrs(j))q[k]=get(1)?get(8):0;}
+    }
+    p.push([i,id,m,q,choice]);
+   }
+   return p.length?{v:1,d,j,n,g,r,c,p,tv}:null;
+  }catch{return null}
+ }
  // v1 :2214
- function verifiedTwGear(g){return !!g&&!g.simulated&&!g.unverifiedTw&&/[\u3400-\u9fff]/.test(g.n)}
+ function verifiedTwGear(g){return !!g&&!g.simulated&&!g.unverifiedTw&&tcAllowed(g)&&/[\u3400-\u9fff]/.test(g.n)}
  // v1 :2581-2584
  function followsGraduationSockets(current,next,ref){
   return (next||[]).every((id,i)=>!id||id===((current||[])[i]||0)||(!current?.[i]&&id===ref?.melds?.[i]))&&
@@ -799,7 +967,7 @@ function create(data){
    const effort={market:0,tokens:1,poetics:1,dungeon:2,extreme:2,upgrade:3,oldraid:3,raid:4,relic:5,unknown:99};
    const ring=k==='左戒'?'右戒':k==='右戒'?'左戒':null;
    if(!meldOnly&&!ownGrad)for(const x of C){
-    if(x.id===g.id||x.il>765||x.slot!==g.slot||x.custom||!verifiedTwGear(x)||blockedAsUpgrade(x)||(ring&&meldData[x.id]?.[2]&&slotGear(ring)?.id===x.id))continue;
+    if(x.id===g.id||!tcAllowed(x)||x.slot!==g.slot||x.custom||!verifiedTwGear(x)||blockedAsUpgrade(x)||(ring&&meldData[x.id]?.[2]&&slotGear(ring)?.id===x.id))continue;
      if(tracked&&(!alongSavageRoute(tracked,x)||itemRoute(x).type==='upgrade'))continue;
      const sockets=tracked?.g.id===x.id?(tracked.melds||[]):[];
      const after=assess(x,sockets).synced;if(!after||!same((after.s||0)-(base.s||0)))continue;
@@ -958,7 +1126,7 @@ function create(data){
    const pool=capped?C:[...new Set([...(gearOptionsBySlot[k]||[]).slice(0,8).map(o=>o.g),slotReference(k)?.gear,trackedSavageTarget(k)?.g].filter(Boolean))];
    const pace=new Map(),same=new Map(),baseSeen=new Map(),baseScore=base?setMetrics(base,{only:'score'}).score||0:0;
    for(const x of pool){
-    if(x.id===g.id||x.il>765||x.slot!==gearKind(k)||!verifiedTwGear(x)||requiresThisClear(x)||blockedAsUpgrade(x))continue;
+    if(x.id===g.id||!tcAllowed(x)||x.slot!==gearKind(k)||!verifiedTwGear(x)||requiresThisClear(x)||blockedAsUpgrade(x))continue;
     if(!capped&&x.il<g.il)continue;
     // Cheap checks first: under-cap gear with less main stat is skipped before its source and materia are looked up.
     if(capped&&!relicRules(x)&&!x.custom){
@@ -1035,7 +1203,7 @@ function create(data){
    const floor=start.score*(1-maxLoss),gcd=Math.round(start.gcd*100),kind=gearKind(k);
    const best=new Map();
    for(const x of C){
-    if(x.id===g.id||x.slot!==kind||x.il>765||x.custom||relicRules(x)||!verifiedTwGear(x)||requiresThisClear(x)||blockedAsUpgrade(x))continue;
+    if(x.id===g.id||x.slot!==kind||!tcAllowed(x)||x.custom||relicRules(x)||!verifiedTwGear(x)||requiresThisClear(x)||blockedAsUpgrade(x))continue;
     if(uniqueRingConflict(k,x,pieces))continue;
     const level=routeLevelOf(x);if(level===null||level>=own)continue;
     const plain=assess(x).synced;if(!plain)continue;
@@ -1061,6 +1229,77 @@ function create(data){
   // Recommended pieces for one slot of a complete set (the picker's 推薦 list, v1's 推薦 tab): items that keep the
   // in-duty GCD and raise single-hit damage, each with the normal-socket materia that scores best. Overmelding is left
   // out (it costs materia the player may not have). The worn piece is not listed. Best gain first, at most `limit`.
+  // 補上推薦魔晶石 (v1 fillRecommendedMelds :1504, for a whole set given as pieces): fill the empty sockets that count,
+  // one at a time in slot order, each with the stone that keeps the GCD nearest target and then hits hardest.
+  //  target: the GCD to keep or reach (null: this set's own GCD, so speed is never added);
+  //  ref: {slot: melds} to prefer for the same piece (the other side's); includeOver: overmeld sockets too.
+  // Sockets of pieces above the duty's item level do not count after sync and are left empty. Pieces not changed.
+  function emptyMeldSockets(row,includeOver=false){
+   const g=row?.gear,m=g&&meldData[g.id];
+   if(!m?.[0]||g.custom||g.simulated||g.il>dutyCap()||keptGear(row))return [];
+   return Array.from({length:includeOver&&m[1]?5:m[0]},(_,i)=>i).filter(i=>!Number(row.melds?.[i]));
+  }
+  function fillMelds(pieces,{includeOver=false,target=null,meal=activeCruiserMeal(),ref={}}={}){
+   const next={...pieces},totals={...gearTotals(pieces).after},changes=[];
+   const goal=target??teaGcd(totals,meal),gap=v=>Math.abs(Math.round(v*100)-Math.round(goal*100));
+   for(const k of slotOrder){
+    const row=next[k],g=row?.gear,free=emptyMeldSockets(row,includeOver);if(!free.length)continue;
+    const config=meldData[g.id],melds=[...(row.melds||[])].map(Number),prefer=(ref[k]||[]).map(Number);
+    for(const i of free){
+     if(i>=config[0]&&Array.from({length:i},(_,j)=>melds[j]).some(id=>!id))break;  // overmeld only after every earlier socket
+     const before=assess(g,melds).synced,now=teaGcd(totals,meal),baseGap=gap(now),speedCanHelp=now>goal;
+     const options=[...new Set([...candidateStones(g,i),...(prefer[i]&&canMeld(g,i,prefer[i])?[prefer[i]]:[])])].flatMap(id=>{
+      const trial=[...melds];trial[i]=id;
+      const after=assess(g,trial).synced,stat=stones[id][0],effect=(after[stat]||0)-(before[stat]||0);
+      // Piety and tenacity only where the other side has them: the score counts tenacity for a tank, but at the point
+      // steps it can look better one socket at a time than it is for the whole set (no built-in tank set melds it).
+      if(effect<=0||(stat==='s'&&!speedCanHelp)||(stat==='p'||stat==='n')&&id!==prefer[i])return [];
+      const changed={...totals,[stat]:(totals[stat]||0)+effect},gcd=teaGcd(changed,meal);
+      if(gap(gcd)>baseGap||stat==='s'&&gcd<goal)return [];
+      return [{id,changed,dist:gap(gcd),score:teaHitIndex(changed,gearJob,meal)||0,road:stat==='s'?effect:0,preferred:id===prefer[i],cap:stones[id][1]-effect,effect}];
+     });
+     // Slower than the target: speed first (one stone seldom moves the GCD a step, so the step alone cannot tell).
+     options.sort((a,b)=>a.dist-b.dist||(speedCanHelp?b.road-a.road:0)||Number(b.preferred)-Number(a.preferred)||b.score-a.score||b.road-a.road||b.effect-a.effect||a.cap-b.cap||a.id-b.id);
+     const pick=options[0];if(!pick)continue;
+     while(melds.length<i)melds.push(0);melds[i]=pick.id;
+     Object.assign(totals,pick.changed);changes.push({k,i,id:pick.id});
+    }
+    next[k]={...row,melds};
+   }
+   // One socket at a time misses what only adds up (the greedy pass can pile up a stat whose steps fall badly): try every
+   // other stone in each filled socket and keep a change that hits harder without moving the GCD further from the target.
+   const scoreOf=t=>teaHitIndex(t,gearJob,meal)||0,sum=()=>{const t={...gearTotals(next).after};return t};
+   for(let pass=0;pass<4;pass++){
+    let better=false;
+    for(const ch of changes){
+     const row=next[ch.k],g=row.gear,base=sum(),baseGap=gap(teaGcd(base,meal)),baseScore=scoreOf(base);
+     let best=null;
+     for(const id of candidateStones(g,ch.i)){
+      if(id===ch.id||['p','n'].includes(stones[id][0]))continue;
+      const ms=[...row.melds];ms[ch.i]=id;
+      const t={...gearTotals({...next,[ch.k]:{...row,melds:ms}}).after},gc=teaGcd(t,meal),sc=scoreOf(t);
+      if(gap(gc)>baseGap||(stones[id][0]==='s'&&gc<goal&&teaGcd(base,meal)>=goal))continue;
+      if(sc>baseScore+1e-9&&(!best||sc>best.sc))best={id,ms,sc};
+     }
+     if(best){next[ch.k]={...row,melds:best.ms};ch.id=best.id;better=true}
+    }
+    if(!better)break;
+   }
+   return {pieces:next,changes};
+  }
+  // 魔晶石備料 (v1 supplySockets :1236): every socket of the set that counts, with its success chance p
+  // (1 safe; overmeld at the HQ rates for craftable pieces and grade V or up; null: no known rate).
+  function supplySockets(pieces=plan.pieces){
+   return slotOrder.flatMap(k=>{
+    const row=pieces[k],g=row?.gear,m=meldData[g?.id];
+    if(!m||g.il>dutyCap())return [];
+    return (row.melds||[]).flatMap((id,i)=>{
+     id=Number(id);if(!id||!canMeld(g,i,id))return [];
+     const over=i>=m[0],z=stones[id],p=over?(g.market&&z[2]>=5?[.17,.10,.07,.05][i-m[0]]:null):1;
+     return [{k,i,id,over,p}];
+    });
+   });
+  }
   function slotPicks(k,{pieces=plan.pieces,limit=8}={}){
    const row=pieces[k],g=row?.gear;
    if(!g||g.simulated)return [];
@@ -1069,7 +1308,7 @@ function create(data){
    const base=z.after,start=setMetrics(base);if(!start.score)return [];
    const floor=start.score*(1+ROUTE_TIE),gcd=Math.round(start.gcd*100),kind=gearKind(k),best=new Map();
    for(const x of C){
-    if(x.id===g.id||x.slot!==kind||x.il>765||x.custom||relicRules(x)||!verifiedTwGear(x)||blockedAsUpgrade(x))continue;
+    if(x.id===g.id||x.slot!==kind||!tcAllowed(x)||x.custom||relicRules(x)||!verifiedTwGear(x)||blockedAsUpgrade(x))continue;
     if(uniqueRingConflict(k,x,pieces))continue;
     const plain=assess(x).synced;if(!plain)continue;
     const sockets=x.il<=dutyCap()?meldData[x.id]?.[0]||0:0;
@@ -1653,11 +1892,32 @@ function create(data){
    teaGcd,townGcd,teaHitIndex,setMetrics,mealDelta,mealAdjusted,mealFill,mealGain,mealCounts,mealStatName,topMealsBySig,presetSourceMeal,dutyDefaultMeal,resolveDefaultMeal,
    subStatRates,statBase,statTierValue,statTierSteps,statRateText,statTierText,
    itemRoute,requiresThisClear,savageFinalWeapon,blockedAsUpgrade,syncRepresentative,referenceGearDraft,validReferenceGear,getPresets,presetPiece,sourcePiece,slotReference,selectedGoal,replacementTargetGcd,trackedSavageTarget,
-   fitGcdOptions,findGcdFit,easierAlternatives,slotPicks,routeLevelOf,routeScorer,routeSlotOptions,routeMeldStates,routeSpeedRange,routeSteps,routeSearch,finishRoute,routeStoneText,gcdGemName,
+   fitGcdOptions,findGcdFit,easierAlternatives,slotPicks,emptyMeldSockets,fillMelds,supplySockets,routeLevelOf,routeScorer,routeSlotOptions,routeMeldStates,routeSpeedRange,routeSteps,routeSearch,finishRoute,routeStoneText,gcdGemName,
    route:opts=>routeDrain(routeSearch(opts)),routeBundle:()=>routeDrain(routeBundleGen()),routeBundleGen,
    hydrateBuild,suggIlvl,routeDamageText,uniqueRingConflict,
    weaponCaps,dutyInfo,savageFinalWeapon,alongSavageRoute,slotGear,
   };
+ }
+ // 魔晶石備料 (v1 meldSupply :1223): for sockets using one stone with success chances ps, the average number used and
+ // how many to have so that the whole lot is enough with the given chance.
+ function meldSupply(ps,confidence=.90){
+  let known=0,dist=[1];
+  for(const p of ps){
+   if(p===1){known++;continue}
+   let mass=0;const next=new Float64Array(1201);
+   for(let i=1;i<next.length;i++){mass=(dist[i-1]||0)+(1-p)*mass;next[i]=p*mass}
+   dist=next;
+  }
+  let q=0,cdf=0;
+  for(;q<dist.length;q++){cdf+=dist[q];if(cdf+1e-12>=confidence)break}
+  return {mean:ps.reduce((s,p)=>s+1/p,0),count:known+q};
+ }
+ // Stones to have for the given sockets (supplySockets rows): [{id,mean,count,over}] by stone, and sockets without a rate.
+ function meldSupplyList(sockets){
+  const pools=new Map();let unknown=0;
+  for(const {id,p} of sockets){if(!p){unknown++;continue}if(!pools.has(id))pools.set(id,[]);pools.get(id).push(p)}
+  const groups=Math.max(1,[...pools.values()].filter(ps=>ps.some(p=>p<1)).length),confidence=1-.10/groups;
+  return {unknown,over:sockets.some(s=>s.p&&s.p<1),rows:[...pools.entries()].sort((a,b)=>b[0]-a[0]).map(([id,ps])=>({id,...meldSupply(ps,confidence),n:ps.length,over:ps.some(p=>p<1)}))};
  }
  // A shared build as a comparison set: its pieces and summed synced values (v1 makePlayerReference :6100).
  function makePlayerReference(b){
@@ -1673,10 +1933,10 @@ function create(data){
   }
   return {record,plan:p,values};
  }
- return {VERSION,context,makePlayerReference,buildCode,readBuildCode,buildGoal,supportedDuty,supportedJob,duties:DUTIES,levelData,profiles,
+ return {VERSION,NAME_MAX,NAME_URL_MSG,NAME_LONG_MSG,nameProblem,nameHasUrl,cleanName,context,makePlayerReference,buildCode,readBuildCode,shortCode,TC_PATCH,TC_PATCHES,buildPatch,tcPatchURL,meldSupply,meldSupplyList,shareHash,pasteCode,buildGoal,supportedDuty,supportedJob,duties:DUTIES,levelData,profiles,
   foodById,cruiserMeal,fmt,ratePct,routePct,routeSigned,pctSign,keptGear,gearKind,comparedGearStats,
   // Also used by bis-check.html directly.
-  gearFor,presetsFor,tankJob,mainLabel,magicJob,healerJob,occultRaidBase,actualPieceFilter,isFruReward,stoneStats,roman,tomeCost,equalGearStats,blankPlan,
+  gearFor,presetsFor,tankJob,mainLabel,magicJob,healerJob,occultRaidBase,actualPieceFilter,tcAllowed,tcInfo:TC,isFruReward,stoneStats,roman,tomeCost,equalGearStats,blankPlan,
   ROUTE_TIE,ROUTE_EASY,ALT_MAX_LOSS,ALT_PER_SLOT,routeLevelNames,routeDrain,mealStatKeys,mealSig,verifiedTwGear,followsGraduationSockets,routePick,routeSig};
 }
 root.BisCore={VERSION,create};

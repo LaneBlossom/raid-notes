@@ -2,7 +2,7 @@
 // 樣式在 bis-ui.css。bis-compare.html、bis-set.html 都載入這一份；之後 bis-check.html 也改用這一份。
 (function(root){
 'use strict';
-const VERSION='6';
+const VERSION='7';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 
 // ---- 兩種數值狀態：進本（副本同步後，主要）和城內（沒同步的角色面板，次要）。圖示一律配兩個字的標籤。
@@ -100,5 +100,11 @@ if(doc){
  root.addEventListener?.('scroll',()=>{if(host)place()},{passive:true,capture:true});
  root.addEventListener?.('resize',()=>{if(host)place()});
 }
-root.BisUI={VERSION,ICON,STATE,TRASH,TO_SIDE,foodSwitch,tag,gcd,tipHTML,withTip,inline,refresh,close,isOpen:()=>!!host};
+// The line under a BiS page's title: the TC patch the sets are for (one place: bis-core TC_PATCH) and that the
+// recommendations follow it. core: the page's BisCore instance.
+function tcLine(core){
+ const p=core.TC_PATCH;
+ return '<p class="bui-tcver"><a href="'+core.tcPatchURL(p)+'" target="_blank" rel="noopener noreferrer">繁中服 '+p+'</a><span>推薦配裝依繁中服目前版本計算</span></p>';
+}
+root.BisUI={VERSION,tcLine,ICON,STATE,TRASH,TO_SIDE,foodSwitch,tag,gcd,tipHTML,withTip,inline,refresh,close,isOpen:()=>!!host};
 })(typeof window!=='undefined'?window:globalThis);
