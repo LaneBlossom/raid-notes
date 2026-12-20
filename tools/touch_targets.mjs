@@ -69,14 +69,26 @@ try {
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
     return r.result.value;
   };
+  // 等明確的條件成立，不等固定時間：每 100ms 看一次，最多等 30 秒（電腦忙的時候也夠）。
+  // 等不到時把當下頁面狀態一起列出來，方便看是卡在哪一步。
+  const WAIT_MS = 30000;
   const waitFor = async (expr, what) => {
-    for (let i = 0; i < 100; i++) { if (await evaluate(expr).catch(() => false)) return true; await sleep(100); }
-    problems.push('等不到：' + what); return false;
+    for (const end = Date.now() + WAIT_MS; Date.now() < end;) { if (await evaluate(expr).catch(() => false)) return true; await sleep(100); }
+    const at = await evaluate(`[location.pathname,document.readyState,window.__rnLeaving?'導航前的舊頁':'新頁'].join('・')`).catch(() => '讀不到');
+    problems.push(`等不到：${what}（${WAIT_MS / 1000} 秒；當下 ${at}）`); return false;
   };
   await send('Page.enable'); await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 1, mobile: true });
   await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-  const open = async (path, ready) => { await send('Page.navigate', { url: origin + '/' + path }); await sleep(300); return waitFor(ready, path); };
+  // 換頁：先在舊頁做記號再導航，然後等「記號不見（已經換成新頁）、網址是預期的最終頁、載入完成、ready 成立」。
+  // 不能只等元素出現：佈景是 crystal／pixel 時 index.html 會在 <head> 轉到 index-c／index-b，
+  // 但轉走前瀏覽器仍會把 index.html 解析完，元素一樣會出現；在那頁點按鈕，轉過去後選單是關的（2026-12-20 負載下偶發逾時的原因）。
+  const open = async (path, ready = 'true', final = path) => {
+    await evaluate('window.__rnLeaving=1').catch(() => {});
+    await send('Page.navigate', { url: origin + '/' + path });
+    const want = '/' + final.split(/[?#]/)[0];
+    return waitFor(`!window.__rnLeaving&&location.pathname===${JSON.stringify(want)}&&document.readyState==='complete'&&(${ready})`, final);
+  };
 
   // 量可點範圍：元件捲到畫面中間，中心往上下（寬度不到 44 時也往左右）22px 的點還要點到它自己
   const HIT = `window.__hit=(sel,limit)=>{const out=[];const els=[...document.querySelectorAll(sel)].filter(e=>e.getClientRects().length).slice(0,limit||99);
@@ -124,14 +136,20 @@ try {
         if(r<4.5)bad.push(txt(e).slice(0,12)+' '+r.toFixed(2))}}
     return {alpha:pa,worst,bad:[...new Set(bad)].slice(0,4),n:els.length}})()`;
   const SIGNED_IN = JSON.stringify({ me: { id: 'u-touch', code: 'TOUCHTEST234', prof: { ign: 'Touch Test', world: '', main: '騎士', alts: [] } }, users: {}, teams: {}, cur: null });
+  // 選單連續 2 次打不開多半是同一個原因（例如點擊沒綁上），不再每個組合各等 30 秒
+  let menuStuck = 0;
   for (const width of [375, 1366]) for (const signed of [false, true]) for (const skin of ['future', 'crystal', 'pixel']) for (const theme of ['dark', 'light']) {
     await send('Emulation.setDeviceMetricsOverride', { width, height: width < 600 ? 812 : 800, deviceScaleFactor: 1, mobile: width < 600 });
-    await send('Page.navigate', { url: origin + '/usage-privacy.html' }); await sleep(200);
+    if (!(await open('usage-privacy.html'))) continue;
     await evaluate(`localStorage.clear();localStorage.setItem('raid-notes-skin','${skin}');localStorage.setItem('raid-notes-theme','${theme}');${signed ? `localStorage.setItem('raid-notes-sched',${JSON.stringify(SIGNED_IN)});` : ''}1`);
     const tag = `帳號選單（${width}・${signed ? '已登入' : '沒登入'}・${skin}・${theme === 'dark' ? '深色' : '淺色'}）`;
-    if (!(await open('index.html', `!!document.querySelector('.rnu-b')&&document.documentElement.dataset.theme==='${theme}'`))) continue;
+    // 就緒＝已經在這個佈景的首頁、選單按鈕已由程式畫好（畫按鈕和綁點擊是同一段同步程式，畫好就代表點得動）
+    const home = { future: 'index.html', crystal: 'index-c.html', pixel: 'index-b.html' }[skin];
+    if (menuStuck >= 2) { problems.push(`${tag}：略過（前面的選單連續打不開，先修那個）`); continue; }
+    if (!(await open('index.html', `document.documentElement.dataset.theme==='${theme}'&&document.querySelector('.rnu-b')?.childElementCount>0`, home))) continue;
     await evaluate(`document.querySelector('.rnu-b').click();1`);
-    if (!(await waitFor(signed ? `!!document.querySelector('.rnu.open .rnu-p input')` : `!!document.querySelector('.rnu.open .rnu-p .rnu-alt a')`, tag + (signed ? '打開後的個人資料欄' : '打開後的「開始設定」')))) continue;
+    if (!(await waitFor(signed ? `!!document.querySelector('.rnu.open .rnu-p input')` : `!!document.querySelector('.rnu.open .rnu-p .rnu-alt a')`, tag + (signed ? '打開後的個人資料欄' : '打開後的「開始設定」')))) { menuStuck++; continue; }
+    menuStuck = 0;
     const m = await evaluate(MENU);
     if (m.alpha < 0.95) problems.push(`${tag}：選單背景不透明度只有 ${m.alpha.toFixed(2)}，後面的頁面會透出來（至少 0.95）`);
     if (m.bad.length) problems.push(`${tag}：後面頁面透出來時文字對比不到 4.5（最差 ${m.worst.toFixed(2)}）：${m.bad.join('、')}`);
