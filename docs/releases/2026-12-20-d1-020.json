@@ -1,0 +1,19 @@
+{
+  "step": "launch6 step 1: production D1 migration 020",
+  "approved_by": "站主 typed 「核准第一步」 in the planning session, 2026-12-20",
+  "database": "raid-notes (remote)",
+  "file": "api/migrations/020_bis_builds.sql",
+  "file_sha1": "47f4cf5b18fb066db77e653bbed0040e4321b4b8",
+  "source_commit": "828d071",
+  "started_utc": "2026-12-20T14:37:10Z",
+  "time_travel_bookmark_before": "000001f1-00000000-00005147-a4ecbde7f9ef4645b0f4796f39d6bc12",
+  "before": { "rn_bis_objects": 0, "users": 16 },
+  "execute": { "changed_db": true, "rows_written": 12, "num_tables_after": 35 },
+  "after": {
+    "tables": ["rn_bis_builds", "rn_bis_quota_daily", "rn_bis_shares"],
+    "indexes": ["rn_bis_builds_uid_updated", "rn_bis_shares_fp", "rn_bis_shares_publisher"],
+    "row_counts": { "rn_bis_builds": 0, "rn_bis_quota_daily": 0, "rn_bis_shares": 0, "users": 16 },
+    "rn_bis_shares_fk": "publisher -> users(id) ON DELETE CASCADE"
+  },
+  "rollback": "Not needed (new tables, the live Worker does not read them). Last resort: wrangler d1 time-travel restore raid-notes --bookmark=<above>, which discards every later write; ask 站主 first."
+}
