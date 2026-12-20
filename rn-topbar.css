@@ -163,6 +163,7 @@ html[data-skin="crystal"] .gn-mmi::before{content:"";position:absolute;inset:0 0
   html:root:is([data-home="b"],[data-skin="pixel"]){--gn-mobile:var(--bg)}
   html:root .gn{background:var(--gn-mobile);backdrop-filter:none}
   html:root .gn .gn-burger,html:root .gn .rnu-b,html:root .gn .rnu-p{background:var(--gn-mobile);color:var(--fg);border-color:color-mix(in srgb,var(--fg) 32%,var(--gn-mobile))}
+  html:root .gn .rnu-p{background:linear-gradient(var(--gn-mobile),var(--gn-mobile)),var(--bg,Canvas)}  /* 帳號選單疊在頁面上：--gn-mobile 可能半透明，墊一層不透明的頁面底色 */
   html:root .gn-drawer{background:var(--gn-mobile)}
   html:root .gn .gn-burger:focus-visible,html:root .gn .rnu-b:focus-visible{outline:2px solid var(--gn-a);outline-offset:2px}
 }
@@ -205,17 +206,32 @@ html[data-skin="crystal"] .gn-mmi::before{content:"";position:absolute;inset:0 0
 .rnu-raid-label{display:inline-block;margin-inline-start:6px;padding:1px 5px;border-radius:5px;border:1px solid #22a05e;font-size:.68rem;vertical-align:2px;font-weight:700}
 .rnu[data-raid-state=paused] .rnu-raid-label{border-color:#ef4762}
 .rnu-status-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-.rnu-status-actions button{min-height:36px;border:1px solid var(--line);border-radius:6px;background:var(--surface,var(--panel));color:var(--fg);font:inherit;cursor:pointer}
+.rnu-status-actions button{min-height:36px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--fg);font:inherit;cursor:pointer}
 .rnu-status-actions button[aria-pressed=true]{border-color:var(--accent,#0891b2);box-shadow:inset 0 -2px var(--accent,#0891b2);font-weight:800}
 .rnu-nm{overflow:hidden;text-overflow:ellipsis;font-weight:700}
-.rnu-p{position:absolute;right:0;top:calc(100% + 8px);width:min(92vw,330px);background:var(--panel,var(--surface,var(--bg,#fff)));border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.25);padding:12px;display:none;z-index:80}
+/* 選單疊在頁面上：主題的 --panel 是半透明的，底下先墊一層不透明的頁面底色 --bg，後面的大字不會透出來，顏色和原本一樣（2026-12-20 launch5） */
+.rnu-p{position:absolute;right:0;top:calc(100% + 8px);width:min(92vw,330px);background:linear-gradient(var(--panel,var(--surface,var(--bg,#fff))),var(--panel,var(--surface,var(--bg,#fff)))),var(--bg,#fff);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.25);padding:12px;display:none;z-index:80}
 .rnu.open .rnu-p{display:block}
 .rnu-h{display:flex;gap:10px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .rnu-h .rnu-av{width:40px;height:40px;font-size:.85rem}
 .rnu-h>div{flex:1;min-width:0}.rnu-av-empty{background:color-mix(in srgb,var(--muted,#6b7280) 22%,var(--panel,var(--surface,var(--bg,#fff))));color:var(--fg)}.rnu-av-empty .ic{width:58%;height:58%}
 .rnu-start{display:flex;flex-wrap:wrap;gap:8px}
+/* :not(#_) 只為了蓋過 me.html 卡片裡按鈕的共用樣式。沒登入時的兩種登入方式：上下排、同樣大小（兩者地位相同）。Google 那顆照 Google 品牌規範：官方 G 標誌，淺色白底灰框、深色 #131314 底 */
+.rnu-ways{display:grid;gap:8px;margin-top:4px}
+.rnu-way{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:10px;min-height:40px;padding:0 12px;border-radius:4px;font:500 14px/20px Roboto,"Noto Sans TC",system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+.rnu-way.sync{border:1px solid var(--line);background:transparent;color:var(--fg)}.rnu-way.sync:hover{border-color:var(--accent,#3b6fd8)}
+html body .rn-gbtn:not(#_){box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:40px;padding:0 12px;border:1px solid #747775;border-radius:4px;background:#fff;color:#1f1f1f;font:500 14px/20px Roboto,"Noto Sans TC",system-ui,sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap}
+html body #googleLoginBox .rn-gbtn:not(#_){min-height:44px}html body .rn-gbtn:not(#_):hover{background:#f7f8f8;border-color:#747775}html body .rn-gbtn:not(#_):focus-visible{outline:2px solid #0b57d0;outline-offset:2px}
+html body .rn-gbtn:not(#_):disabled,html body .rn-gbtn:not(#_)[aria-busy=true]{opacity:.6;cursor:progress}
+html body .rn-gbtn:not(#_) svg,.rnu-glink svg{width:18px;height:18px;flex:none}
+html[data-theme="dark"] body .rn-gbtn:not(#_){background:#131314;color:#e3e3e3;border-color:#8e918f}html[data-theme="dark"] body .rn-gbtn:not(#_):hover{background:#1f1f20}
+@media (prefers-color-scheme:dark){html:not([data-theme]) body .rn-gbtn:not(#_){background:#131314;color:#e3e3e3;border-color:#8e918f}}
+.rnu-gnote{font-size:.75rem;color:var(--muted);margin:6px 0 0}.rnu-gnote b{font-weight:600;color:var(--fg);word-break:break-all}
+.rnu-gmsg{font-size:.78rem;margin:4px 0 0;color:var(--warn,#b42318)}.rnu-gmsg:empty{display:none}
+.rnu-alt{font-size:.78rem;color:var(--muted);margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line)}.rnu-alt a{color:var(--fg);font-weight:700;display:inline-block;padding:14px 4px;margin:-14px -4px}
+.rnu-glink{display:inline-flex!important;align-items:center;gap:5px}.rnu-glink svg{width:14px!important;height:14px!important}.rnu-glink[hidden]{display:none!important}
 /* rn-feedback.js 把「問題回報與建議」接在選單最底下：當成次要文字連結，不跟上面的按鈕搶 */
-.rnu-p>.rn-fb-launch{display:inline-flex;align-items:center;min-height:32px;margin-top:6px;padding:0;border:0;border-radius:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px;font-size:.8rem}
+.rnu-p>.rn-fb-launch{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;padding:0;border:0;border-radius:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px;font-size:.8rem}
 .rnu-p>.rn-fb-launch:hover{color:var(--fg)}
 .rnu-go{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;text-decoration:none;font-size:.78rem;font-weight:700;color:#fff;background:var(--accent,#3b6fd8);border-radius:999px;padding:6px 11px}.rnu-go:hover{filter:brightness(1.1)}
 .rnu-save{display:flex;gap:6px;justify-content:flex-end;margin:6px 0}.rnu-save[hidden],.rnu-saved[hidden]{display:none}.rnu-save button{all:unset;cursor:pointer;font-size:.8rem;padding:5px 12px;border-radius:999px;border:1px solid var(--line)}.rnu-save button[data-act=save]{background:var(--accent,#3b6fd8);color:#fff;border-color:transparent;font-weight:700}.rnu-saved{margin:4px 0;font-size:.78rem;color:#16a34a;text-align:right}
@@ -231,7 +247,7 @@ html[data-skin="crystal"] .gn-mmi::before{content:"";position:absolute;inset:0 0
 .rnu-l a,.rnu-a{font-size:.75rem;text-decoration:none;color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
 .rnu-l a:hover,.rnu-a:hover{background:var(--accent,#3b6fd8);color:#fff;border-color:transparent}
 .rnu-fl{display:grid;grid-template-columns:4.2em 1fr;align-items:center;gap:8px;font-size:.8rem;color:var(--muted);margin:5px 0}
-.rnu-fl input,.rnu-fl select{font:inherit;font-size:.85rem;color:var(--fg);background:var(--surface,var(--panel,#fff));border:1px solid var(--line);border-radius:8px;padding:5px 8px;min-width:0}
+.rnu-fl input,.rnu-fl select{font:inherit;font-size:.85rem;color:var(--fg);background:var(--bg,#fff);border:1px solid var(--line);border-radius:8px;padding:5px 8px;min-width:0}
 .rnu-more{display:block;text-align:right;font-size:.75rem;color:var(--accent,#3b6fd8);text-decoration:none;margin:2px 0 4px}
 .rnu-code{display:flex;align-items:center;gap:6px}
 .rnu-code code{flex:1;font-family:ui-monospace,monospace;font-size:1rem;letter-spacing:.12em;background:color-mix(in srgb,var(--fg) 6%,transparent);border-radius:8px;padding:5px 9px}
@@ -246,6 +262,7 @@ html.rn-sync-handheld .rnu-qr{display:none!important}
 .gn .rnu+.gn-burger{margin-left:0}
 .gn.gn-pad .rnu{margin-right:0}
 .rnu-fixed{position:fixed;top:12px;right:108px;z-index:61}
+@media (max-width:860px),(hover:none) and (pointer:coarse){.rnu-way,html body .rn-gbtn:not(#_){min-height:44px}.rnu-f:not(.rnu-f2)>.rnu-a{display:inline-flex;align-items:center;gap:4px;min-height:44px;box-sizing:border-box}}
 @media (max-width:860px){.gn .rnu{margin-right:4px}.rnu-nm{display:none}.rnu-b{padding:0 4px}.rnu-fixed{right:64px}
  .rnu-p{position:fixed;left:8px;right:8px;top:58px;width:auto;max-height:calc(100vh - 70px);overflow:auto}}
 html[data-skin="pixel"] .rnu-b,html[data-skin="pixel"] .rnu-p,html[data-skin="pixel"] .rnu-t,html[data-skin="pixel"] .rnu-av{border-radius:0!important}
@@ -367,7 +384,7 @@ body.rn-np-open a.rns-rail.rn-ui-button.rn-tab{z-index:63;transform:translate(ca
  .rn-np-row{min-height:52px}.rn-np-close{width:44px;height:44px}.rn-np-search{min-height:44px}
 }
 /* 手機篩選列（C3）：原本整排篩選固定在頂端（232px，加頂欄約占 37% 畫面）。
-   手機改成跟著頁面捲走；捲過以後頂端只留一條 44px 精簡列：「看誰的」選單＋「其他篩選」（捲回篩選處）。桌機不變。 */
+   手機改成跟著頁面捲走；捲過以後頂端只留一條 44px 精簡列：「職責」選單＋「其他篩選」（捲回篩選處）。桌機不變。 */
 .rn-ctl-mini{display:none}
 @media(max-width:650px){
  html:not([data-home]) .controls{position:static}
@@ -393,6 +410,10 @@ body.rn-np-open a.rns-rail.rn-ui-button.rn-tab{z-index:63;transform:translate(ca
 /* 筆記頁起步提示（取代「尚未編輯」那段說明） */
 .rn-start-hint{margin:0 0 10px;padding:8px 12px;border-left:3px solid var(--rn-focus,var(--accent));border-radius:0 8px 8px 0;background:var(--rn-action-tint,var(--panel));color:var(--rn-text,var(--fg));font-size:15px}
 .rn-start-hint[hidden]{display:none}
+/* 第一次來走查 C-1：筆記一直自動存進「我的筆記」，畫面要說出來。工具列放狀態；剛套用版主的版本時，在原地多一行和連結 */
+.rn-saved{align-self:center;font-size:.82rem;color:var(--muted);white-space:nowrap}.rn-saved b{color:#22c55e;font-weight:700}
+.rn-saved[hidden],body.rn-et-on .rn-saved{display:none}
+.rn-saved-now{margin:8px 0 0;font-size:.88rem}.rn-saved-now b{color:#22c55e}.rn-saved-now a{font-weight:700;color:var(--accent,var(--fg))}
 /* 頁首「打法：還沒填…」和「開始前先設定一下」「要從哪一版開始？」意思重疊：還在回答設定問題、打法又是空的時候先收起來，答完就回來（不支援 :has 的舊瀏覽器照舊顯示） */
 body:has(#setup:not(.mini) .opts) #strat:has(.sv.empty){display:none}
 body.rn-has-start-hint .blanknote,body.rn-setup-pending .blanknote{display:none}

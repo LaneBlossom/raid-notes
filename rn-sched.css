@@ -299,6 +299,21 @@ html[data-skin="future"] .sc .cf,html[data-skin="future"] .sc .srl{border-radius
 .sc .raidbar a:hover{background:var(--accent);color:#fff;border-color:transparent}
 .sc .sticky{position:sticky;top:calc(var(--gn-off,0px) + 4px);z-index:5;background:var(--bg,#151722);padding:6px 0}
 .sc .wkwrap{overflow-x:auto}.sc .wk{min-width:640px}
+/* 時段字和綠條分兩層：字在上、條在下緣，條照實際時間畫，不再一半壓在字上 */
+.sc .wk .cell{height:30px}.sc .wk .cell .on{top:auto;bottom:2px;height:5px}.sc .wk .cell .lb{inset:0 0 7px}
+.sc .wk .axis{padding:0 5px}
+/* 手機：一次看一天，用上面的七天按鈕切換，不用在表格裡橫向滑 */
+.sc .wkdays{display:none}
+@media (max-width:720px){
+ .sc .wkdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:0 0 8px}
+ .sc .wkdays button{min-width:0;min-height:44px;padding:4px 0;font-size:.7rem;letter-spacing:0;white-space:nowrap;overflow:hidden;line-height:1.2}
+ .sc .wkdays button small{display:block;color:inherit;opacity:.75;font-size:.6rem;letter-spacing:-.02em}
+ .sc .wkdays button.today:not([aria-pressed="true"]){color:var(--accent,#c9a227)}
+ .sc .wkwrap{overflow:visible}
+ .sc .wkwrap .wk{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);min-width:0;font-size:.78rem}
+ .sc .wkwrap .wk>[data-k]:not(.k-on){display:none}
+ .sc .wkwrap .wk .cell .lb{font-size:.74rem}
+}
 @media (max-width:720px){
  .sc .sticky{position:static}
  .sc .wk{grid-template-columns:154px repeat(7,minmax(52px,1fr));font-size:.7rem;min-width:560px}

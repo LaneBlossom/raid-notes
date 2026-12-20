@@ -2,3 +2,6 @@
 
 /* A2：歡迎框兩顆按鈕的點擊區至少 44px 高 */
 #rn-welcome .rng-links a,#rn-welcome-skip{min-height:44px;display:inline-flex;align-items:center}
+/* S-3（首次造訪走查 2026-12-20）：每段的主按鈕同一個規格，次要動作同一種文字連結；兩種都至少 44px 高好點 */
+.rng-page main .rng-cta{box-sizing:border-box;min-height:44px;font:650 1rem/1.4 system-ui}
+.rng-page main .rng-links a:not(.rng-cta){box-sizing:border-box;min-height:44px;display:inline-flex;align-items:center;font:650 1rem/1.4 system-ui}

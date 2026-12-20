@@ -259,14 +259,22 @@ function createModel(core,data){
    group:group.length?{keep:fin.gcd===cur.gcd,gcd:fin.gcd,rows:group.map(row),partial}:null,rows};
  }
  // 可再提高 for the target set: same GCD, more single-hit damage, one piece at a time; at most 3, best first.
- function moreGains(c,to,meal,limit=3){
-  if(!full(c,to))return [];
+ // Slot:gear ids worn by any built-in set of this duty and job (推薦配裝). A built-in set's own piece is never offered
+ // an "even better" single swap as if the set were wrong (moreGains skips it; the picker says where the two differ).
+ const presetMemo=new Map();
+ function presetPieces(c){
+  const key=c.duty+'|'+c.job;if(presetMemo.has(key))return presetMemo.get(key);
   const bis=new Set();
   (core.presetsFor(c.duty)[c.job]||[]).forEach((p,i)=>{const d=core.context({duty:c.duty,job:c.job,reference:{kind:'preset',index:i}}).referenceGearDraft({allowExample:false});
    for(const k of c.slots)if(d?.pieces?.[k]?.gear)bis.add(k+':'+d.pieces[k].gear.id);});
+  presetMemo.set(key,bis);return bis;
+ }
+ const presetPiece=(c,k,id)=>id!=null&&presetPieces(c).has(k+':'+id);
+ function moreGains(c,to,meal,limit=3){
+  if(!full(c,to))return [];
   const out=[];
   for(const k of c.slots){
-   if(bis.has(k+':'+to[k].gear.id))continue;
+   if(presetPiece(c,k,to[k].gear.id))continue;
    const best=(picks(c.duty,c.job,meal,to,k)||[])[0];
    if(best&&best.gain>=0.01)out.push({k,...best,get:obtainText(c,k,best.g)});
   }
@@ -290,7 +298,7 @@ function createModel(core,data){
  const shareText=(a,b)=>(a.score/b.score*100).toFixed(2)+'%';
  const altTip=()=>({h:'更好拿的平替',lines:[{t:'比這件好拿，換上後進本 GCD 不變'},{dir:'down',t:'單擊最多少',v:(core.ALT_MAX_LOSS*100).toFixed(1)+'%'}]});
  const lossText=o=>o.loss<.005?'單擊近乎相同':'單擊 −'+o.loss.toFixed(2)+'%';
- return {VERSION,codeNameMsg,upgradePlan,moreGains,obtainText,hitText,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
+ return {VERSION,codeNameMsg,upgradePlan,moreGains,presetPiece,obtainText,hitText,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
 }
 root.BisCompareModel={VERSION,create:createModel};
 
@@ -885,7 +893,8 @@ function pickerHTML(sd,k){
   const gcd=mx(S[sd])?.gcd;
   return head+'<div class="plist">'+(!recs?'<p class="muted small">整套 '+c.slots.length+' 格都有裝備後，才排得出推薦（要保持整套的 GCD）。先用「全部」選。</p>':
    !recs.length?'<p class="muted small">沒有 GCD 維持'+(gcd?' '+gcd.toFixed(2):'')+'、單擊又更高的單件。這件已經是這格最好的選擇；要換速度請用「配到目標速度」。</p>':
-   '<p class="muted small">GCD 維持'+(gcd?' '+gcd.toFixed(2):'')+'、單擊更高的單件，好的在前；換上會一起鑲好魔晶石。</p>'+
+   (M.presetPiece(c,k,cur)?'<p class="muted small pick-src">這件是推薦配裝原表的選擇。下面是本站只算單擊傷害、GCD 維持'+(gcd?' '+gcd.toFixed(2):'')+' 時更高的單件；原表可能另有考量，差距小的照原表穿就好。</p>':
+    '<p class="muted small">GCD 維持'+(gcd?' '+gcd.toFixed(2):'')+'、單擊更高的單件，好的在前；換上會一起鑲好魔晶石。</p>')+
    recs.map(o=>'<button type="button" data-rec="'+o.g.id+'" data-sd="'+sd+'" data-k="'+esc(k)+'">'+icon(o.g)+'<span><b>'+esc(o.g.n)+'</b><small>i'+o.g.il+(o.g.il>c.dutyCap()?' → 同步 i'+c.dutyCap():'')+(o.source?'・'+esc(o.source):'')+'</small>'+
     '<small><span class="up">▲ '+esc(M.gainText(o))+'</span>'+(o.stones?'・'+esc(o.stones):'')+'</small></span></button>').join(''))+'</div></div>';
  }
@@ -1645,7 +1654,7 @@ function drawShelf(body,sh){
  if(all.length>B.MAX)h.push('<p class="bs-warn">超過 '+B.MAX+' 套：要再存新的，先刪掉幾套。</p>');
  for(const x of B.legacyChanges())h.push('<div class="bs-note" role="note"><p>舊版配裝健檢有新的改動，要更新「'+esc(x.name)+'」嗎？</p><button type="button" class="btn sm primary" data-blegacy="1" data-bkey="'+esc(x.key)+'">更新</button><button type="button" class="btn sm" data-blegacy="0" data-bkey="'+esc(x.key)+'">略過</button></div>');
  h.push('<div class="bs-filter" role="group" aria-label="顯示哪些"><button type="button" data-ball="0" aria-pressed="'+!SH.all+'">'+esc(jobName(job))+'</button><button type="button" data-ball="1" aria-pressed="'+SH.all+'">全部職業（'+all.length+'）</button></div>');
- if(SH.imp)h.push('<div class="bs-imp"><label for="bsImp">貼上配裝碼或分享連結</label><textarea id="bsImp" rows="3" placeholder="RN-BiS: 開頭的碼，或 bis-set.html 的連結"></textarea>'+
+ if(SH.imp)h.push('<div class="bs-imp"><label for="bsImp">貼上配裝碼或分享連結</label><textarea id="bsImp" rows="3" placeholder="RN-BiS: 開頭的碼，或 bis-set.html 的連結"'+(SH.impMsg?' aria-invalid="true"':'')+'>'+esc(SH.raw||'')+'</textarea>'+
   (SH.impMsg?'<p class="bs-msg" role="status">'+esc(SH.impMsg)+'</p>':'')+
   (SH.dup?'<p class="bs-msg" role="status">這套已經在「我的配裝」裡了：「'+esc(SH.dup.name)+'」（內容完全一樣）</p><button type="button" class="btn sm primary" data-bput="'+esc(SH.dup.id)+'">選這套</button><button type="button" class="btn sm" data-bimpforce>仍要另存一份</button>':'')+
   '<div class="bs-impbtn"><button type="button" class="btn primary" data-bimpgo>存進我的配裝</button><button type="button" class="btn" data-bimp>取消</button></div></div>');
@@ -1706,7 +1715,7 @@ function shelfClick(e){
  if(x=g('[data-bimpgo]'))return shelfImport(false);
  if(x=g('[data-bimpforce]'))return shelfImport(true);
  if(x=g('[data-bshot]')){const o=shelf.origin();const sd=o==='L'||o==='R'?o:!S.L?'L':!S.R?'R':'L';shotToShelf={sd};shelf.close();photoEvent('bis-compare:photo',{sd});return}
- if(x=g('[data-bimp]')){SH.imp=!SH.imp;SH.impMsg='';SH.dup=null;return shelfDraw(SH.imp?'#bsImp':'[data-bimp]')}
+ if(x=g('[data-bimp]')){SH.imp=!SH.imp;SH.impMsg='';if(!SH.imp)SH.raw='';SH.dup=null;return shelfDraw(SH.imp?'#bsImp':'[data-bimp]')}
  if(x=g('[data-blegacy]')){const r=B.resolveLegacy(x.dataset.bkey,x.dataset.blegacy==='1');relink();draw();shelfDraw('[data-ball="0"]');if(r?.error)shelf.toast(r.error);else if(x.dataset.blegacy==='1')shelf.toast('已更新「'+(r.entry?.build.n||'')+'」');return}
  if(x=g('[data-bside]'))return shelfPut(x.dataset.bid,x.dataset.bside);
  if(x=g('[data-bput]'))return shelfPut(x.dataset.bput);
