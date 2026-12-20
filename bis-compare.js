@@ -751,7 +751,7 @@ function tableList(sd,inner){
  const progHTML=prog.length?'<h4 class="psec">開荒配裝（還沒打完零式時的過渡目標）</h4><div class="plist">'+prog.map(r=>'<button type="button" class="preset" data-prog="'+r.i+'" data-sd="'+sd+'"><span><b>'+esc(r.name)+'</b>'+
   '<small class="pmeta">'+[r.m?.il?'平均 i'+r.m.il:'',r.tome.length&&!r.named?'神典石換：'+r.tome.join('、'):'','繁中服 '+core.TC_PATCH].filter(Boolean).map(esc).join('・')+'</small></span></button>').join('')+'</div>':'';
  if(inner)return '<div class="plist">'+rows.map(r=>'<button type="button" class="preset" data-preset="'+r.i+'" data-sd="'+sd+'"><span><b>'+esc(r.p.name)+'</b>'+
-  '<small class="pmeta">'+[r.m?.gcd?'GCD '+r.m.gcd.toFixed(2):'',r.src].filter(Boolean).map(esc).join('・')+'</small></span></button>').join('')+'</div>';
+  '<small class="pmeta">'+[r.m?.gcd?'GCD '+r.m.gcd.toFixed(2):'',r.src].filter(Boolean).map(esc).join('・')+'</small></span></button>').join('')+'</div>'+progHTML;
  if(!rows.length)return '<div class="panelbox">'+top+(prog.length?progHTML:'<p class="muted">這個副本和職業還沒有 BiS 推薦配裝。</p>')+'</div>';
  return '<div class="panelbox" role="group" aria-label="'+SIDE_NAME[sd]+'邊：選一套 BiS 推薦配裝">'+top+'<div class="plist">'+
   rows.map(r=>'<button type="button" class="preset" data-preset="'+r.i+'" data-sd="'+sd+'"><span><b>'+esc(r.p.name)+'</b>'+
@@ -766,6 +766,13 @@ const OWN_V={g:'畢業',p:'開荒',b:'平衡'};
 const TABLE_TIER=t=>t.why.some(w=>w==='本站預設配裝'||w==='預設配裝名稱標示');
 const OWN_WHY={'最慢檔位':'最慢檔位','本站預設配裝':'原表配裝的檔位','預設配裝名稱標示':'原表名稱寫的檔位','The Balance 7.3':'The Balance 7.3 列的檔位'};
 const ownJob=()=>{const o=root.RNBisOwn;return o&&o.tv===core.TC_PATCH&&o.duties?.[duty]?.jobs?.[job]?.tiers?.length?o.duties[duty].jobs[job]:null};
+// The meal this job's 本站建議 was worked out with ({id,name} from the packed file; none: without food), named the
+// way the food menu names it when the page knows that meal.
+function ownMeal(){
+ const m=ownJob()?.meal;if(!m)return null;
+ const o=M.mealOptions(duty,job),known=[o.def,...o.list].find(x=>x&&String(x.id)===String(m.id));
+ return {id:m.id,name:known?M.foodName(known):m.name||'食物 '+m.id};
+}
 // A duty with a file not read yet (another duty picked here): read it, then draw again so 本站建議配裝 shows.
 function ownFetch(){const o=root.RNBisOwn,d=duty;if(o&&o.has?.[d]&&!o.duties[d]&&!o.failed[d])o.load(d).then(x=>{if(x&&duty===d)draw()})}
 const presetWord=()=>ownJob()?'本站建議配裝':' BiS 推薦配裝';
@@ -797,6 +804,18 @@ function useOwn(sd,ti,v){
  const r=ownSide(ti,v);if(!r){status='這套本站建議配裝讀不出來，先換別套。';draw();return}
  presetMenu=null;startSide(sd,r,'已把「'+r.name+'」放到'+SIDE_NAME[sd]+'邊');
 }
+// The 換這件 note under a 本站建議 piece: food is mentioned only when the page's meal is not the one the set was worked
+// out with (then the better single pieces may come from the food alone); with the same meal they are what the search missed.
+// 平衡 and 開荒 leave better pieces out on purpose (easier to get / not this duty's rewards), so under those the note says
+// that instead of calling them missed.
+function ownMealNote(sd,g){
+ const om=ownMeal(),cur=meal(),same=String(om?.id??'')===String(cur?.id??''),v=(S[sd]?.own||'').split(':')[1];
+ const food='建議配裝是'+(om?'含'+esc(om.name):'不含食物')+'算的';
+ if(v==='b'||v==='p')return (v==='b'?'平衡選的是比較好拿的組合；下面這些單換後 GCD 維持'+g+'、單擊略高，通常比較難拿。':
+  '開荒不用這個副本的獎勵；下面這些單換後 GCD 維持'+g+'、單擊略高，有些要先通關才拿得到。')+(same?'':food+'，和目前的食物不同。');
+ if(same)return '下面這些單換後 GCD 維持'+g+'、單擊略高，是本站計算沒有選到的。';
+ return food+'；'+(!cur?'沒有套用食物時':om?'換成目前的食物後':'套用食物後')+'，下面這些在 GCD 維持'+g+' 時單擊略高。';
+}
 // This slot still holds the piece of the 本站建議 set the side came from (S[sd].own: 'row:version').
 const ownMemo=new Map();
 function ownPieceOf(sd,k,id){
@@ -823,10 +842,11 @@ function ownList(sd,own){
  const main=own.tiers.map((t,ti)=>TABLE_TIER(t)?ti:-1).filter(i=>i>=0),show=main.length?main:own.tiers.map((t,ti)=>ti);
  const rest=own.tiers.map((t,ti)=>ti).filter(ti=>!show.includes(ti)),curTi=cur?+cur.split(':')[0]:-1;
  const tiers=show.map(ti=>rows[ti]).join('')+(rest.length?'<details class="own-more"'+(rest.includes(curTi)?' open':'')+'><summary>其他 GCD 檔位（'+rest.length+'）</summary><div class="otiers">'+rest.map(ti=>rows[ti]).join('')+'</div></details>':'');
- const lead='<p class="own-lead">照繁中服 '+esc(root.RNBisOwn.tv)+' 的裝備自己算。<b>畢業</b>：拿得到的都用上；<b>開荒</b>：不用這個副本的獎勵；<b>平衡</b>：和畢業差 0.5% 內、最好拿。百分比是和同一檔的畢業比單擊傷害。<a href="guides.html#bis-calc">怎麼算的</a></p>';
+ const lead='<p class="own-lead">照繁中服 '+esc(root.RNBisOwn.tv)+' 的裝備自己算。<b>畢業</b>：拿得到的都用上；<b>開荒</b>：不用這個副本的獎勵；<b>平衡</b>：和畢業差 0.5% 內、最好拿。百分比是和同一檔的畢業比單擊傷害'+(ownMeal()?'，含'+esc(ownMeal().name)+'算':'')+'。<a href="guides.html#bis-calc">怎麼算的</a></p>';
  const gone=own.gone?.length?'<p class="muted small">GCD '+own.gone.map(esc).join('、')+'：這個副本同步後到不了，沒有列出。</p>':'';
- const n=(core.presetsFor(duty)[job]||[]).length;
- const ref=n?'<details class="own-ref"><summary>對照：原表 '+n+' 套</summary>'+tableList(sd,true)+'</details>':'';
+ // 對照: the original table, and the hand-made 開荒配裝 (savage) when the duty has them.
+ const n=(core.presetsFor(duty)[job]||[]).length,np=progRows().length;
+ const ref=n||np?'<details class="own-ref"><summary>對照：'+[n?'原表 '+n+' 套':'',np?'開荒配裝 '+np+' 套':''].filter(Boolean).join('、')+'</summary>'+tableList(sd,true)+'</details>':'';
  if(!own.ok)return '<div class="panelbox" role="group" aria-label="'+SIDE_NAME[sd]+'邊：選一套配裝">'+top+
   '<p class="msg">本站算的和原表還對不上（'+esc(own.why.join('；'))+'），先用原表。</p>'+tableList(sd,true)+
   '<details class="own-ref"><summary>本站算的（核對中）</summary>'+lead+'<div class="otiers">'+tiers+'</div>'+gone+'</details></div>';
@@ -974,7 +994,7 @@ function pickerHTML(sd,k){
   const gcd=mx(S[sd])?.gcd;
   return head+'<div class="plist">'+(!recs?'<p class="muted small">整套 '+c.slots.length+' 格都有裝備後，才排得出推薦（要保持整套的 GCD）。先用「全部」選。</p>':
    !recs.length?'<p class="muted small">沒有 GCD 維持'+(gcd?' '+gcd.toFixed(2):'')+'、單擊又更高的單件。這件已經是這格最好的選擇；要換速度請用「配到目標速度」。</p>':
-   (ownPieceOf(sd,k,cur)?'<p class="muted small pick-src">這件是本站建議配裝的選擇。'+(meal()?'建議配裝是不含食物算的；套用食物後，下面這些在 GCD 維持'+(gcd?' '+gcd.toFixed(2):'')+' 時單擊略高。':'下面這些單換後 GCD 維持'+(gcd?' '+gcd.toFixed(2):'')+'、單擊略高，是本站計算沒有選到的。')+'差距小的照建議配裝穿就好。</p>':
+   (ownPieceOf(sd,k,cur)?'<p class="muted small pick-src">這件是本站建議配裝的選擇。'+ownMealNote(sd,gcd?' '+gcd.toFixed(2):'')+'差距小的照建議配裝穿就好。</p>':
     M.presetPiece(c,k,cur)?'<p class="muted small pick-src">這件是推薦配裝原表的選擇。下面是本站只算單擊傷害、GCD 維持'+(gcd?' '+gcd.toFixed(2):'')+' 時更高的單件；原表可能另有考量，差距小的照原表穿就好。</p>':
     '<p class="muted small">GCD 維持'+(gcd?' '+gcd.toFixed(2):'')+'、單擊更高的單件，好的在前；換上會一起鑲好魔晶石。</p>')+
    recs.map(o=>'<button type="button" data-rec="'+o.g.id+'" data-sd="'+sd+'" data-k="'+esc(k)+'">'+icon(o.g)+'<span><b>'+esc(o.g.n)+'</b><small>i'+o.g.il+(o.g.il>c.dutyCap()?' → 同步 i'+c.dutyCap():'')+(o.source?'・'+esc(o.source):'')+'</small>'+

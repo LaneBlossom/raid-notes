@@ -45,9 +45,12 @@ for (const d of duties) {
       if (!t) miss.push('原表「' + s.name + '」的 GCD ' + s.gcd + ' 本站沒有算出來');
       else if (t.gs < s.score * (1 - SLACK)) miss.push('GCD ' + s.gcd + ' 本站畢業比原表「' + s.name + '」低 ' + Math.abs(pct(t.gs, s.score)) + '%');
     }
-    jobs[j] = {ok: !miss.length && tiers.length > 0, why: miss, gone, tiers,
+    // The meal the search scored with (group-qa: per job, else one for the duty): a food id or {id, name}; none = without food.
+    const m = f.meal !== undefined ? f.meal : o.meal, meal = m == null ? null : typeof m === 'object' ? {id: m.id, name: m.name || null} : {id: m, name: null};
+    if (meal && meal.id == null) throw new Error(d + ' ' + j + ': meal without an id');
+    jobs[j] = {ok: !miss.length && tiers.length > 0, why: miss, gone, tiers, ...(meal ? {meal} : {}),
       base: (f.presets || [])[0]?.gcd || null};
-    report.push(d + ' ' + j + ': ' + tiers.length + ' tiers' + (gone.length ? ' (unreachable ' + gone.join(',') + ')' : '') + (miss.length ? ' NOT OK: ' + miss.join('; ') : ''));
+    report.push(d + ' ' + j + ': ' + tiers.length + ' tiers' + (meal ? ' with meal ' + meal.id : '') + (gone.length ? ' (unreachable ' + gone.join(',') + ')' : '') + (miss.length ? ' NOT OK: ' + miss.join('; ') : ''));
   }
   out.duties[d] = {name: o.dutyName, sync: o.syncItemLevel, jobs};
 }

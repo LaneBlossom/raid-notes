@@ -369,6 +369,8 @@ try {
       h.setContext('cruiser','WAR');await w(30);
       if(h.state().L)document.querySelector('[data-act=clear][data-sd=L]')?.click();await w(30);
       document.querySelector('[data-src=preset][data-sd=L]')?.click();await w(30);
+      // With 本站建議配裝 the original table and 開荒配裝 sit under 對照 (closed): open it the way a person would.
+      const ref=[...document.querySelectorAll('.own-ref > summary')].find(x=>x.offsetParent);o.ref=ref?.textContent||'';ref?.click();await w(30);
       o.prog=[...document.querySelectorAll('[data-prog][data-sd=L] b')].filter(b=>b.offsetParent).map(b=>b.textContent);
       [...document.querySelectorAll('[data-prog][data-sd=L]')].find(b=>b.offsetParent)?.click();await w(30);
       o.left=h.state().L?.name||'';
@@ -385,6 +387,7 @@ try {
       return o;
     })()`);
     assert.match(u.ver, /^繁中服 7\.\d・?推薦配裝依繁中服目前版本計算$/, '版本行：' + u.ver);
+    assert.match(u.ref, /開荒配裝 \d+ 套/, '開荒配裝：有本站建議配裝時，「對照」寫出開荒配裝幾套：' + JSON.stringify(u.ref));
     assert.ok(u.prog.length >= 1 && u.prog.every(x => /^開荒・GCD \d\.\d\d/.test(x)) && new Set(u.prog).size === u.prog.length, '開荒配裝：選單裡有、名稱分得開：' + JSON.stringify(u.prog));
     assert.match(u.left, /^開荒・GCD/, '開荒配裝：點了放到左邊');
     assert.match(u.line, /^還有 \d+ 孔沒鑲補上推薦魔晶石$/, '補上推薦魔晶石：沒鑲的孔要提示：' + u.line);
@@ -525,7 +528,7 @@ try {
         title:document.querySelector('.emptycol.lead h3')?.textContent,rest:[...document.querySelectorAll('.emptycol.lead .restsrcs button')].map(b=>b.dataset.src),
         legacy:document.getElementById('legacyLink')?.getAttribute('href')}})()`);
     assert.equal(f.L, null, '第 5 批：第一次來，左邊空著');
-    assert.match(f.R, /畢業配裝|BiS|GCD/, '第 5 批：第一次來，右邊放這個副本、職業的 BiS 推薦：' + f.R);
+    assert.match(f.R, /^學者 \d\.\d\d・畢業（本站建議）$/, '第 5 批：第一次來，右邊放這個副本、職業的本站建議畢業：' + f.R);
     assert.equal(f.title, '先放上你現在身上的裝備', '第 5 批：左邊引導匯入目前裝備');
     assert.deepEqual(f.lead, ['photo*', 'paste'], '第 5 批：主要按鈕是截圖，其次貼碼：' + JSON.stringify(f.lead));
     assert.ok(f.h.every(x => x >= 44), '第 5 批：匯入按鈕至少 44px 高');
