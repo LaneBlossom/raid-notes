@@ -149,6 +149,33 @@ try {
       if(h&&!(h===e||e.contains(h))&&h.closest('.figbtn,.sedit'))out.push((e.textContent||e.tagName).trim().slice(0,16)+' 被「'+h.closest('.figbtn,.sedit').textContent.trim().slice(0,10)+'」蓋住')}return out})()`);
     for (const x of stolen.slice(0, 5)) problems.push(`${p}：膠囊放大的可點範圍蓋掉別的按鈕：${x}`);
   }
+  // 我的配裝抽屜的「⋯」：改名、另存一份、複製分享連結、複製配裝碼、刪除排成一排圖示按鈕，每顆點得到 44×44（站主 2026-12-21）
+  const BUILD = JSON.stringify([{ id: 'touch1', build: { v: 1, n: '我的裝備（絕亞歷山大・騎士）', d: 'cruiser', j: 'PLD', p: [] }, src: null, rev: 1, at: 1 }]);
+  for (const width of [375, 1366]) {
+    const pg = `我的配裝「⋯」（${width}）`;
+    await send('Emulation.setDeviceMetricsOverride', { width, height: width < 600 ? 812 : 900, deviceScaleFactor: 1, mobile: width < 600 });
+    await send('Emulation.setTouchEmulationEnabled', { enabled: width < 600, maxTouchPoints: 5 });
+    if (!(await open('usage-privacy.html', `document.readyState==='complete'&&location.pathname==='/usage-privacy.html'`))) continue;
+    await evaluate(`localStorage.clear();localStorage.setItem('rn.bischeck.builds.v1',${JSON.stringify(BUILD)});1`);
+    if (!(await open('bis-compare.html', `document.readyState==='complete'&&!!document.querySelector('.rn-shelf-tab')`))) continue;
+    await evaluate(`document.querySelector('.rn-shelf-tab').click();1`);
+    if (!(await waitFor(`!!document.querySelector('[data-bmore="touch1"]')`, pg + '的那一套'))) continue;
+    await evaluate(`document.querySelector('[data-bmore="touch1"]').click();1`);
+    // 抽屜是滑進來的：等動畫跑完、選單在畫面裡再量，不等固定時間
+    if (!(await waitFor(`(()=>{const m=document.querySelector('.bs-menu');if(!m||m.closest('.rn-shelf').getAnimations({subtree:true}).some(a=>a.playState==='running'))return false;const r=m.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})()`, pg + '展開的動作'))) continue;
+    const m = await evaluate(`(()=>{const bs=[...document.querySelectorAll('.bs-menu button')].filter(b=>b.getClientRects().length);
+      return {n:bs.length,rows:new Set(bs.map(b=>Math.round(b.getBoundingClientRect().top))).size,
+        bare:bs.filter(b=>!b.getAttribute('aria-label')||!b.querySelector('svg')).map(b=>b.textContent.trim()||b.dataset.bact),last:bs.at(-1)?.dataset.bact}})()`);
+    if (m.n !== 5) problems.push(`${pg}：展開後有 ${m.n} 顆按鈕（應該是 5 顆）`);
+    if (m.rows !== 1) problems.push(`${pg}：五個動作排成 ${m.rows} 排（要排在同一排）`);
+    if (m.bare.length) problems.push(`${pg}：沒有圖示或 aria-label 的按鈕：${m.bare.join('、')}`);
+    if (m.last !== 'del') problems.push(`${pg}：刪除不在最右邊`);
+    await hit(pg, '.bs-menu button', '動作按鈕');
+    await evaluate(`localStorage.clear();1`);
+  }
+  await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 1, mobile: true });
+  await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+
   // 功能導覽：主按鈕一個規格、次要連結一種樣式
   if (await open('guides.html', `!!document.querySelector('main .rng-cta')`)) {
     await hit('功能導覽', 'main .rng-cta', '主按鈕');
@@ -171,4 +198,4 @@ try {
   await cleanup();
 }
 if (problems.length) { for (const p of problems) console.log('FAIL ' + p); process.exit(1); }
-console.log('PASS 帳號選單（375／1366、三種佈景、深淺色、沒登入／已登入）背景不透明、文字對比 ≥4.5、文字連結點得到 44×44；手機 375：首頁搜尋結果與範例入口、時間軸機制膠囊、功能導覽按鈕都點得到 44×44；功能導覽主按鈕一個規格、次要連結一種樣式；揪團成員標籤不斷行；首頁頁尾有左右留白');
+console.log('PASS 我的配裝「⋯」一排 44×44；帳號選單（375／1366、三種佈景、深淺色、沒登入／已登入）背景不透明、文字對比 ≥4.5、文字連結點得到 44×44；手機 375：首頁搜尋結果與範例入口、時間軸機制膠囊、功能導覽按鈕都點得到 44×44；功能導覽主按鈕一個規格、次要連結一種樣式；揪團成員標籤不斷行；首頁頁尾有左右留白');
