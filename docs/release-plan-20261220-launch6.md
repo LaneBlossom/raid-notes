@@ -1,7 +1,7 @@
 # 2026-12-20 發布計畫：我的配裝跟著帳號＋配裝短連結（第 4 批）＋Discord 看板名稱（launch6）
 
 > **只在本機整合，沒有 push、沒有動正式環境。** 正式環境分三步（D1 → Worker → 網站），**每一步都要站主本人在 planning 回「核准」才做**，轉述的不算。
-> 整合分支 `work/integration-launch6-20261220`，從 build-src **457a092**（launch5 上線紀錄；main 97559ae）開出。程式 HEAD：**f1fc7c7**（4aeea8d 合併 8fbde0b；b97cc80 合併 launch6-polish b7b6b4a；e4bb81c 合併 touch-flaky 6cf7a03；f1fc7c7 合併 launch6-polish de66704），之後的 commit 只改這份計畫。
+> 整合分支 `work/integration-launch6-20261220`，從 build-src **457a092**（launch5 上線紀錄；main 97559ae）開出。程式 HEAD：**762240d**（4aeea8d 合併 8fbde0b；b97cc80 合併 launch6-polish b7b6b4a；e4bb81c 合併 touch-flaky 6cf7a03；f1fc7c7 合併 launch6-polish de66704；762240d 隱私頁標題避開頂端導覽列），之後的 commit 只改這份計畫。
 > **回退點**：網站 main **97559ae**（launch5）；Worker **1ba4d9e0-6a8a-48bb-8346-c4c49c642de4**（624e3b2，目前正式）；D1 見第 1 步。
 
 ## 範圍
@@ -21,7 +21,7 @@
 
 **8fbde0b 已經做了，不是缺口。** 選單有「也存到這個帳號」（只在標「另一個帳號的配裝」的那套出現），抽屜上方卡片有整批的「也存到這個帳號」；換帳號登入時不會自動存。隱私說明 A 已寫進「在同一台瀏覽器換另一個帳號登入時，之前那個帳號的配裝不會自動存到新帳號；要你按『也存到這個帳號』才會存。」本機實際操作過（見下面第 7 項）。
 
-> 站主正在看隱私說明文字：如果有改，要在上線前改 `google-privacy.html` 和抽屜的說明 B，重組、重跑 check.py。
+> **站主 2026-12-20 回覆「照建議」**：寫出「每個帳號最多 80 套」，短連結維持匿名。草稿 A 段（`google-privacy.html`「網站保存什麼」加「我的配裝」，新增 `#bis`「我的配裝」、`#bis-share`「配裝短連結」兩段）和 B 段（抽屜底部一行加「資料怎麼用」連到 `#bis`）已經逐句在 8fbde0b 裡，和草稿一字不差，不用再改文字。
 
 ## 本機驗證（2026-12-20，planning）
 
@@ -79,6 +79,13 @@
   那一套總共 2 次 PUT（409 一次、200 一次），**沒有重新載入**。刪除後 25 秒內已經在雲端（80 套、有這一套）；刪除本身要先等 10 秒，所以實際約 10 秒多。抽屜上的「先存在這台（帳號已滿）」標示跟著消失。
 - **故意放錯**：在暫存的 worktree 把 de66704 那一行拿掉，跑 `api/tests/bis-sync-front.test.mjs` → 失敗在「a delete here makes room」；放回去就通過。測試抓得到這個缺口。
 
+### 第四輪（762240d，隱私說明定案）
+
+- **對照草稿**：A 段各句和 B 段那一行，用程式逐句比對網頁和 `bis-compare.js`，全部相同（「網站保存什麼」那句是把「個人筆記、我的配裝」寫進原句裡，意思一樣）。
+- **依據再核一次**（`api/bis-builds.js`、`api/monitor.js`、`migrations/020`）：80 套（`BIS_LIMITS.sets`，超過 409 `bis_quota`）；刪除時 `build,name,tv,src,fp` 設 NULL；墓碑 180 天、關閉的短連結 30 天由每日清理刪；三張表 `ON DELETE CASCADE`；短連結 `GET` 不驗身分、只回 `id,build,created`；名稱最多 32 字、不能含網址（`nameProblem`）；來源標籤只收 rn／share／shot／legacy／team。草稿表格裡「前端還沒做」那一列已經過時：8fbde0b 做了，第一輪實際操作過。
+- **本機打開看**：登入後抽屜底部顯示「登入後會跟著帳號同步（最多 80 套）；截圖和未儲存的改動只留在這台。資料怎麼用」，連結到 `google-privacy.html#bis`。點下去發現**「我的配裝」標題被頂端導覽列（sticky，65px）蓋住**；762240d 在這頁加 `h2[id]{scroll-margin-top:80px}`（和 `rn-guides.css` 等頁同樣做法），之後標題在導覽列下方（桌機 top 80、導覽列底 65；手機 375 寬 top 80、沒有橫向捲動）。
+- check.py：通過，51 項；`pool.local.mjs`：PASS；post_release（本機組裝站）：7/7；組裝對 main 97559ae：新增 2、修改 10。
+
 ### 實際操作時看到、不擋上線的事（交給 bis-ocr 判斷）
 
 - **（已由 a910cfd 修好，第二輪看過）** A 帳號沒上傳成功的配裝，換成 B 帳號登入時，第一次登入卡片把它算成「這台的 1 套」**：例如 A 登入時存的「第 81 套」因為 A 帳號已滿沒上傳，換 B 登入後卡片問「要把這台的 1 套配裝存到帳號『第二帳號』嗎？」。不是自動存（要按），但卡片沒說那套是在 A 登入時存的。和隱私說明「之前那個帳號的配裝不會自動存」不衝突，**但用詞可能讓人以為是沒登入時存的**。建議 bis-ocr 確認是不是該標成「另一個帳號的配裝」。
@@ -116,7 +123,7 @@
 ### 第 3 步：上線網站 — **需要站主核准**（第 2 步完成後才做）
 
 1. 確認 build-src、main 沒動（main 應該還是 97559ae）；有動就先合。
-2. `python tools/build_site.py <main> --release`，乾跑對 main：應該是新增 2、修改 10（如果站主改了隱私說明，會多幾個）。
+2. `python tools/build_site.py <main> --release`，乾跑對 main：應該是新增 2、修改 10。
 3. 推 build-src（快轉）→ 推 main → 等 `build-info.json` 換成來源 commit → 正式站 post_release。
 4. 寫紀錄 `docs/releases/2026-12-20-<sha>.json`。
 
