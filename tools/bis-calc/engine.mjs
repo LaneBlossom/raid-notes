@@ -10,7 +10,7 @@
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
-export const ENGINE_VERSION='3';
+export const ENGINE_VERSION='4';
 export const KEYS=['d','w','c','t','h','n','s','p'];
 const SPEED=KEYS.indexOf('s');
 
@@ -30,11 +30,14 @@ export function loadSite(root=new URL('../../',import.meta.url)){
 
 // The three versions a player picks from.
 // - graduation 畢業: everything obtainable on the pinned TC patch, the duty's own clear reward included.
-// - progression 開荒: the same without the duty's clear reward (a first clear cannot use it).
+// - progression 開荒 (decided 2026-12-20 by the site owner, who may change it): what a player has before setting foot in
+//   savage: no savage drop or book gear, no tomestone gear upgraded with savage materials, not the duty's own clear
+//   reward (needsThisClear). Among those, the set that is ready soonest: the fewest weeks of tomestones within maxLoss of
+//   the best such set at the same GCD (acquire / setWeeks).
 // - balanced 平衡: within maxLoss of graduation at the same GCD, at the lowest acquisition cost (sum of route levels).
 export const VERSIONS={
  graduation:{label:'畢業',clearReward:true},
- progression:{label:'開荒',clearReward:false},
+ progression:{label:'開荒',clearReward:false,maxLoss:.005},
  balanced:{label:'平衡',clearReward:true,maxLoss:.005},
 };
 // Route level of a piece (bis-core routeLevelNames: 1 easy … 5 savage / ultimate). An unknown source counts as the
@@ -44,25 +47,70 @@ export const UNKNOWN_ROUTE_LEVEL=5;
 // Pieces a set may use. Relic weapons whose substats the player assigns (custom) come in through relicChoices.
 // Under a sync cap, gear up to UNDER_CAP item levels below it still counts: it keeps its materia, which can beat the
 // synced stats of better gear (TEA i475: some built-in sets wear i450 / i460 pieces).
+// Without a sync cap the graduation pool starts 10 below the top item level; the progression pool starts UNDER_CAP below,
+// so crafted i740 and tomestone i750 gear (what a set without savage is made of) are in it.
 export const UNDER_CAP=30;
 export function candidates(core,ctx,duty,{clearReward}){
  const cap=core.duties[duty][2]??core.tcInfo.maxItemLevel;
- const low=Math.min(cap,core.tcInfo.maxItemLevel)-(core.duties[duty][2]?UNDER_CAP:10);
+ const low=Math.min(cap,core.tcInfo.maxItemLevel)-(core.duties[duty][2]||!clearReward?UNDER_CAP:10);
  return ctx.catalog.filter(g=>core.verifiedTwGear(g)&&(!g.custom||ctx.relicRules(g))&&!g.simulated&&g.il>=low&&(clearReward||!needsThisClear(core,ctx,duty,g)));
 }
-// What the progression set may not use, because the duty has to be cleared first.
-// - An ultimate: its own weapon (bis-core requiresThisClear).
-// - A savage tier (decided 2026-12-20, the site owner may change it): anything that needs this tier's savage. That is
-//   the coffer drops and the gear bought with its books (bis-core itemRoute: a 'raid' route named after this duty), and
-//   tomestone gear upgraded with materials that come from it (an 'upgrade' route paid with its books, 斷章). Plain
-//   tomestone gear, crafted gear, the extreme weapon and other sources stay: what can be had before setting foot in
-//   savage, as the source sheet's 開荒配裝（零式過渡目標）.
+// What the progression set may not use (decided 2026-12-20 by the site owner, who may change it): the duty's own clear
+// reward (bis-core requiresThisClear: an ultimate's weapon), and for a savage tier and an ultimate alike anything that
+// needs savage (acquire kind 'savage': coffer drops and book gear of any savage tier, tomestone gear upgraded with
+// savage materials). Plain tomestone gear, crafted gear, old gear and other sources stay, as the source sheet's
+// 開荒配裝（零式過渡目標）: what can be had before setting foot in savage.
 export function needsThisClear(core,ctx,duty,g){
- if(ctx.requiresThisClear(g,duty))return true;
- const name=core.duties[duty][0];if(!/零式/.test(name))return false;
- const r=ctx.itemRoute(g);
- return r.type==='raid'&&r.short===name||r.type==='upgrade'&&/斷章/.test(r.cost||'');
+ return !!ctx.requiresThisClear(g,duty)||acquire(core,ctx,g).kind==='savage';
 }
+
+// How a piece is had and how soon, for the page and for the progression version.
+// kind: craft 生產／市場 (today) · old 舊裝 (older content without a weekly limit: today) · tomes 詩學 N 石 (this tier's
+// tomestones, TOMES_PER_WEEK a week) · savage 零式 · ultimate 絕本獎勵 · other 其他 (this tier's other content, gated in
+// ways the data does not count: normal raid tokens, alliance raid upgrades, the extreme and relic weapons, field
+// tokens) · unknown 來源待核對. Only tomes are counted in weeks (craft and old take none); every other kind is listed as
+// not counted.
+// This tier starts CURRENT_TIER_BELOW item levels under the TC top item level (7.3: i765, so i740: crafted and normal
+// raid gear of the tier).
+export const CURRENT_TOMES=/(\d+)\s*(?:亞拉戈)?數理神典石/;
+export const TOMES_PER_WEEK=450;
+export const CURRENT_TIER_BELOW=25;
+// Old savage and ultimate gear bis-core has no route for yet (itemRoute 'unknown'), by English name: Pandæmonium
+// Anabaseios savage (i640), Alphascape savage (Omega, i400 / i405), and every ultimate weapon (Ultimate ...). Other
+// unknown series stay unknown: allowed in progression, not counted in weeks, listed as 來源待核對.
+export const UNROUTED_SAVAGE=/^(Anabaseios|Omega) /,UNROUTED_ULTIMATE=/^Ultimate /;
+export const ACQUIRE_LABELS={craft:'生產／市場',old:'舊裝',tomes:'詩學',savage:'零式',ultimate:'絕本獎勵',other:'其他',unknown:'來源待核對'};
+export function acquire(core,ctx,g){
+ const r=ctx.itemRoute(g),cost=r.cost||'',current=g.il>=core.tcInfo.maxItemLevel-CURRENT_TIER_BELOW;
+ const out=kind=>({kind,label:ACQUIRE_LABELS[kind]});
+ if(r.type==='market')return out('craft');
+ if(r.type==='raid'&&/零式/.test(r.short||'')||r.type==='oldraid'&&/零式/.test(r.short||'')||r.type==='upgrade'&&/斷章/.test(cost))return out('savage');
+ if(r.type==='ultimate')return out('ultimate');
+ if(r.type==='tokens'){
+  // 劍盾整組共 500: the sword and the shield of a paladin are bought together; each piece counts half.
+  const m=CURRENT_TOMES.exec(cost);
+  if(m){
+   const pair=/整組共/.test(cost),extra=cost.slice(m.index+m[0].length).replace(/^\s*[＋+]/,'').trim();
+   return {kind:'tomes',label:`詩學 ${+m[1]} 石`+(pair?'（劍盾整組）':'')+(extra?`＋${extra}`:''),tomes:pair?+m[1]/2:+m[1],...(extra?{extra}:{})};
+  }
+ }
+ if(r.type==='unknown')return out(UNROUTED_SAVAGE.test(g.en||'')?'savage':UNROUTED_ULTIMATE.test(g.en||'')?'ultimate':'unknown');
+ if(!current&&['dungeon','poetics','oldraid','tokens','upgrade','extreme'].includes(r.type))return out('old');
+ return out('other');
+}
+// The weeks of tomestones a set needs, from nothing: ceil(tomes / TOMES_PER_WEEK). uncounted: the slots whose time is
+// not in the estimate (savage, ultimate, other, unknown).
+export function setWeeks(core,ctx,pieces){
+ let tomes=0;const uncounted=[];
+ for(const p of pieces){
+  const g=ctx.catalog.find(x=>x.id===p.id),a=g?acquire(core,ctx,g):{kind:'unknown'};
+  if(a.kind==='tomes')tomes+=a.tomes;else if(a.kind!=='craft'&&a.kind!=='old')uncounted.push(p.slot);
+ }
+ return {weeks:Math.ceil(tomes/TOMES_PER_WEEK),tomes,uncounted};
+}
+// The search cost of a piece for the progression version, in weeks: tomes / TOMES_PER_WEEK, craft and old 0, any other
+// kind 1 (so the soonest set does not lean on a source whose time is not counted).
+export const weeksCost=(core,ctx,g)=>{const a=acquire(core,ctx,g);return a.kind==='tomes'?a.tomes/TOMES_PER_WEEK:a.kind==='craft'||a.kind==='old'?0:1};
 
 // The substat assignments of a relic weapon, as bis-core relicConfig inputs. Manderville ('order'): two stats get the
 // large value and one the small. Bozja ('points'): every stat up to max, total points shared. For every skill speed
@@ -145,9 +193,9 @@ function heapReplace(h,x){h[0]=x;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(
 
 // Every materia mix of one item, as {vec, cost, picks}.
 // An item above the duty's sync cap loses its materia, so it has one option.
-function itemOptions(ctx,data,g,cap=null){
+function itemOptions(ctx,data,g,cap=null,costOf=routeCost){
  if(g.custom){
-  const out=new Map(),c=routeCost(ctx,g);
+  const out=new Map(),c=costOf(ctx,g);
   for(const q of relicChoices(ctx,g)){
    const cfg=ctx.relicConfig(g,q);if(!cfg)continue;
    const v=ctx.assess(ctx.withRelic(g,cfg),[]).synced;if(!v)continue;
@@ -156,7 +204,7 @@ function itemOptions(ctx,data,g,cap=null){
   }
   return [...out.values()];
  }
- const a=data.meldData[g.id],n=cap!==null&&g.il>cap?0:a?(a[1]?5:a[0]):0,out=new Map(),c=routeCost(ctx,g);
+ const a=data.meldData[g.id],n=cap!==null&&g.il>cap?0:a?(a[1]?5:a[0]):0,out=new Map(),c=costOf(ctx,g);
  const rec=(i,melds)=>{
   if(i===n){
    const v=ctx.assess(g,melds).synced;if(!v)return;
@@ -191,16 +239,18 @@ function prune(list,weights,per){
 // Search one duty x job x version. One row per GCD from the job's slowest down to minGcd (default 0.12 faster).
 // lambda > 0 trades score for acquisition cost: rank = log(score) - lambda * cost (used for the balanced version).
 // tier: one GCD ('2.50'): only sets at exactly that GCD (a narrower, faster search, used to refine the common tiers).
-export function search({core,data,duty,job,version='graduation',beam=2000,per=40,lambda=0,minGcd=null,tier=null,meal=null,log=()=>{}}){
+// cost: 'route' (route levels, bis-core routeLevelOf) or 'weeks' (weeksCost, for the progression version).
+export function search({core,data,duty,job,version='graduation',beam=2000,per=40,lambda=0,minGcd=null,tier=null,meal=null,cost='route',log=()=>{}}){
  const rules=VERSIONS[version];if(!rules)throw new Error('unknown version '+version);
  const ctx=core.context({duty,job,meal});
  const pool=candidates(core,ctx,duty,rules);
  const cap=core.duties[duty][2]??null;
  const score=nativeScorer(core,duty,job,meal);checkScorer(ctx,job,score,meal);
  const slots=ctx.slots.filter(k=>k!=='右戒');
+ const costOf=cost==='weeks'?(c,g)=>weeksCost(core,c,g):routeCost;
  const kindOf=k=>k==='左戒'?'戒指':k;
- const raw=slots.map(k=>k==='左戒'?[]:pool.filter(g=>g.slot===kindOf(k)).flatMap(g=>itemOptions(ctx,data,g,cap)));
- const ringRaw=pool.filter(g=>g.slot==='戒指').map(g=>({g,o:itemOptions(ctx,data,g,cap)}));
+ const raw=slots.map(k=>k==='左戒'?[]:pool.filter(g=>g.slot===kindOf(k)).flatMap(g=>itemOptions(ctx,data,g,cap,costOf)));
+ const ringRaw=pool.filter(g=>g.slot==='戒指').map(g=>({g,o:itemOptions(ctx,data,g,cap,costOf)}));
  // Gradient weights at a typical full set (each slot's best by score, speed ignored).
  const bestOf=list=>list.reduce((b,o)=>!b||score(o.vec)>score(b.vec)?o:b,null);
  const ringBest=bestOf(ringRaw.flatMap(r=>r.o));
@@ -279,6 +329,7 @@ function placePieces(slots,picks){
 }
 
 // Balanced: for each GCD, the cheapest set within maxLoss of the graduation set, among the rows of several runs.
+// The progression version uses it too, with the best progression set as the top and costs in weeks.
 export function balanced({graduation,runs,maxLoss=VERSIONS.balanced.maxLoss}){
  return graduation.map(top=>{
   const pool=runs.flatMap(r=>r.filter(x=>x.gcd===top.gcd)).filter(x=>x.score>=top.score*(1-maxLoss));

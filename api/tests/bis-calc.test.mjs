@@ -2,18 +2,21 @@
 // - The search's own copy of the single-hit estimate equals bis-core's for every duty x job.
 // - Every set in out/<duty>.json reads back through bis-core (hydrateBuild) and, recomputed by bis-core (gearTotals,
 //   setMetrics, with the page's default meal for the job, written as its meal), has the recorded score and GCD; it is made under the pinned TC patch (tv), uses only items
-//   obtainable on that patch, the progression set never needs the duty's own clear reward (in savage: no drop or book
-//   gear of the tier, no tomestone gear upgraded with its materials), and the balanced set is
-//   within 0.5% of graduation at no higher cost, and never above it (graduation is the best set any run found).
+//   obtainable on that patch, the progression set never needs the duty's own clear reward nor savage (no savage drop or
+//   book gear of any tier, no tomestone gear upgraded with savage materials) and is within 0.5% of the best such set,
+//   and the balanced set is within 0.5% of graduation at no higher cost, and never above it (graduation is the best set
+//   any run found). Every piece says how it is had (acquire) and every set the weeks of tomestones it needs.
 // - Like for like with the site's built-in sets: at the same GCD, a built-in set made only of real pieces this patch
-//   allows scores no higher than our graduation set (progression, if it needs no clear reward). A gap means the search
+//   allows scores no higher than our graduation set (the best progression set, if it needs no clear reward nor savage). A gap means the search
 //   left out pieces the built-in set wears (it did: relic weapons and under-cap gear, engine 2).
 // - A relic piece reads back with its substat assignment: dropping it from the record changes the score.
 // - Rotation model: 60 s cooldowns do not drift at 2.50 / 2.45 / 2.40 and do at 2.46 / 2.42; the burst sizes follow
 //   the rules the potency table cites.
 import assert from 'node:assert/strict';
 import {readdirSync,readFileSync,existsSync} from 'node:fs';
-import {loadSite,nativeScorer,checkScorer,pageMeal,needsThisClear,VERSIONS,ENGINE_VERSION} from '../../tools/bis-calc/engine.mjs';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {loadSite,nativeScorer,checkScorer,pageMeal,needsThisClear,acquire,setWeeks,TOMES_PER_WEEK,VERSIONS,ENGINE_VERSION} from '../../tools/bis-calc/engine.mjs';
 import {loadPotency,jobSpec,potencyPerSecond,drift} from '../../tools/bis-calc/rotation.mjs';
 
 const {core}=loadSite();
@@ -34,22 +37,42 @@ for(const duty of Object.keys(core.duties))for(const job of Object.keys(core.pro
   'bis-compare.js defaultMeal changed: make tools/bis-calc pageMeal pick the same meal, then recompute');
 }
 
-// Savage progression (中重量級零式 開荒) is what can be had before savage: no coffer drop or book gear of this tier
-// (Babyface Champion), no tomestone gear upgraded with its materials (Augmented Historia). Checked by name here, apart
-// from the engine's needsThisClear, and the check must catch one of each put in on purpose.
-const savageOnly=(duty,g)=>duty==='cruiser'&&/^(Babyface Champion|Augmented Historia )/.test(g?.en||'');
+// Progression (開荒), savage tier and ultimate alike, is what can be had before savage: no coffer drop or book gear of
+// any savage tier (this one: Babyface Champion; older: Dark Horse Champion, Abyssos, Asphodelos, Eden...), no tomestone
+// gear upgraded with savage materials (Augmented Historia). Checked by name here, apart from the engine's
+// needsThisClear, and the check must catch one of each put in on purpose, in every duty.
+const SAVAGE_NAMES=/^(Babyface Champion|Augmented Historia |Dark Horse Champion|Abyssos |Asphodelos |Ascension |Anabaseios |Edengrace |Edenchoir |Edenmorn |Omega )/;
+const savageOnly=g=>SAVAGE_NAMES.test(g?.en||'');
+for(const duty of Object.keys(core.duties)){
+ const ctx=core.context({duty,job:'PLD',meal:null});
+ for(const re of [/^Babyface Champion/,/^Augmented Historia /,/^Dark Horse Champion/,/^Anabaseios /]){
+  const g=ctx.catalog.find(x=>re.test(x.en||'')&&core.verifiedTwGear(x));
+  assert.ok(g&&savageOnly(g)&&needsThisClear(core,ctx,duty,g),`${duty}: a ${re} piece counts as savage`);
+  assert.equal(acquire(core,ctx,g).kind,'savage',`${duty}: a ${re} piece is had from savage`);
+ }
+ const plain=ctx.catalog.find(x=>/^Historia /.test(x.en||'')&&x.il===750&&x.slot==='頭');
+ assert.ok(plain&&!needsThisClear(core,ctx,duty,plain),`${duty}: plain tomestone gear stays in progression`);
+ const a=acquire(core,ctx,plain);
+ assert.ok(a.kind==='tomes'&&a.tomes>0&&a.label.startsWith(`詩學 ${a.tomes} 石`),`${duty}: plain tomestone gear is had for tomestones (${a.label})`);
+ for(const sw of ctx.catalog.filter(x=>/^Historia (Sword|Hoplon)$/.test(x.en||''))){
+  const b=acquire(core,ctx,sw);
+  assert.ok(b.kind==='tomes'&&b.tomes===250&&/劍盾整組/.test(b.label),`${duty}: ${sw.en} is half of the 500 tomestones of the pair (${b.label})`);
+ }
+ const crafted=ctx.catalog.find(x=>/^Ceremonial /.test(x.en||'')&&x.il===740);
+ assert.equal(acquire(core,ctx,crafted).kind,'craft',`${duty}: crafted i740 gear is had on the market`);
+}
+// Weeks: tomestones / TOMES_PER_WEEK, rounded up; crafted pieces add nothing.
 {
  const ctx=core.context({duty:'cruiser',job:'PLD',meal:null});
- for(const re of [/^Babyface Champion/,/^Augmented Historia /]){
-  const g=ctx.catalog.find(x=>re.test(x.en||'')&&core.verifiedTwGear(x));
-  assert.ok(g&&savageOnly('cruiser',g)&&needsThisClear(core,ctx,'cruiser',g),`a ${re} piece counts as savage-only`);
- }
- const plain=ctx.catalog.find(x=>/^Historia /.test(x.en||'')&&x.il===750);
- assert.ok(plain&&!needsThisClear(core,ctx,'cruiser',plain),'plain tomestone gear stays in savage progression');
+ const tome=ctx.catalog.filter(x=>/^Historia /.test(x.en||'')&&x.il===750).map(g=>({g,a:acquire(core,ctx,g)})).find(x=>x.a.kind==='tomes'&&!x.a.extra);
+ const crafted=ctx.catalog.find(x=>/^Ceremonial /.test(x.en||'')&&x.il===740);
+ const w=setWeeks(core,ctx,[{slot:'a',id:tome.g.id},{slot:'b',id:tome.g.id},{slot:'c',id:crafted.id}]);
+ assert.deepEqual(w,{weeks:Math.ceil(2*tome.a.tomes/TOMES_PER_WEEK),tomes:2*tome.a.tomes,uncounted:[]},'weeks of a set');
 }
 
 // 2. The written sets.
-const outDir=new URL('../../tools/bis-calc/out/',import.meta.url);
+// BIS_CALC_OUT: another folder of out files (a trial run with run.mjs --out).
+const outDir=process.env.BIS_CALC_OUT?pathToFileURL(resolve(process.env.BIS_CALC_OUT)+'/'):new URL('../../tools/bis-calc/out/',import.meta.url);
 const files=existsSync(outDir)?readdirSync(outDir).filter(f=>/^[a-z]+\.json$/.test(f)):[];
 let sets=0,compared=0,skipped=0,relics=0;
 for(const f of files){
@@ -75,11 +98,16 @@ for(const f of files){
      assert.ok(core.tcAllowed(p.gear),`${where}: ${p.gear.n} is past TC ${tv}`);
      if(version==='progression'){
       assert.ok(!ctx.requiresThisClear(p.gear,duty),`${where}: ${p.gear.n} needs this duty cleared`);
-      assert.ok(!savageOnly(duty,p.gear),`${where}: ${p.gear.n} needs this savage tier`);
+      assert.ok(!savageOnly(p.gear),`${where}: ${p.gear.n} needs savage`);
      }
     }
+    // How each piece is had and the weeks, as the engine says now (the page shows them).
+    const pieces=s.build.p.map(([i,id])=>({slot:ctx.slots[i],id}));
+    assert.deepEqual(s.acquire,pieces.map(p=>({slot:p.slot,...acquire(core,ctx,ctx.catalog.find(x=>x.id===p.id))})),`${where}: acquire`);
+    assert.deepEqual(s.weeks,setWeeks(core,ctx,pieces),`${where}: weeks`);
     sets++;
    }
+   assert.ok(t.progression.score>=t.progression.best*(1-VERSIONS.progression.maxLoss)-1e-9&&t.progression.score<=t.progression.best+1e-9,`${duty} ${job} ${t.gcd}: progression within 0.5% of the best progression set`);
    assert.ok(t.balanced.score>=t.graduation.score*(1-VERSIONS.balanced.maxLoss)-1e-9,`${duty} ${job} ${t.gcd}: balanced within 0.5%`);
    assert.ok(t.balanced.cost<=t.graduation.cost,`${duty} ${job} ${t.gcd}: balanced costs no more`);
    assert.ok(t.balanced.score<=t.graduation.score+1e-9,`${duty} ${job} ${t.gcd}: balanced ${t.balanced.score} beats graduation ${t.graduation.score}; graduation must be the best set found`);
@@ -100,8 +128,8 @@ for(const f of files){
    const tot={};for(const [,p] of pieces)for(const [k,v] of Object.entries(p.values||{}))tot[k]=(tot[k]||0)+v;
    const m=ctx.setMetrics(tot,{meal}),t=j.tiers.find(x=>x.gcd===m.gcd.toFixed(2)&&!x.unreachable);
    if(!t){skipped++;continue}
-   const clear=pieces.some(([,p])=>needsThisClear(core,ctx,duty,p.g)),ours=t[clear?'graduation':'progression'];
-   assert.ok(ours.score>=m.score-1e-6,`${duty} ${job} ${t.gcd}: built-in "${set.name}" ${m.score} beats our ${clear?'graduation':'progression'} ${ours.score}`);
+   const clear=pieces.some(([,p])=>needsThisClear(core,ctx,duty,p.g)),ours=clear?t.graduation.score:t.progression.best;
+   assert.ok(ours>=m.score-1e-6,`${duty} ${job} ${t.gcd}: built-in "${set.name}" ${m.score} beats our ${clear?'graduation':'best progression'} ${ours}`);
    compared++;
   }
  }

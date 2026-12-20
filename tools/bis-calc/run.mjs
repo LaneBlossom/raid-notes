@@ -1,4 +1,6 @@
-// node tools/bis-calc/run.mjs [duty ...] [--jobs PLD,GNB] [--beam 120] [--per 24] [--out DIR]（給 --jobs 時只重算這些職業，其他保留舊檔）
+// node tools/bis-calc/run.mjs [duty ...] [--jobs PLD,GNB] [--beam 120] [--per 24] [--out DIR] [--progression-only]
+// （給 --jobs 時只重算這些職業，其他保留舊檔）
+// --progression-only：只重算開荒，畢業和平衡沿用舊檔（engine 3 起畢業、平衡的算法沒變）；舊檔沒有的職業整個算。
 // 斷點續跑：每算完一個職業就存到 <out>/.partial/<duty>.json；中斷後下同一個指令，已算完的職業直接沿用。
 // 引擎、程式、頁面資料或搜尋參數有變，舊斷點就不用（會印一行說明）。整個副本寫完後刪掉斷點。
 // Writes tools/bis-calc/out/<duty>.json: per job, per common GCD tier, the graduation / progression / balanced sets
@@ -9,7 +11,7 @@ import {writeFileSync,mkdirSync,existsSync,readFileSync,renameSync,rmSync} from 
 import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {loadSite,search,balanced,toBuild,pageMeal,VERSIONS,ENGINE_VERSION,KEYS} from './engine.mjs';
+import {loadSite,search,balanced,toBuild,pageMeal,acquire,setWeeks,VERSIONS,ENGINE_VERSION,KEYS} from './engine.mjs';
 
 // The Balance, global 7.3 (2025-08-05 to 2025-12-15), Wayback snapshots: see the shared notes
 // bis-calc-validation-20261219/04-坦克GCD依據-7.3時期.md for every URL.
@@ -23,6 +25,10 @@ const TIER_HINTS={
 const LAMBDAS=[.0005,.001,.002,.004];
 
 const args=process.argv.slice(2);
+const flag=name=>{const i=args.indexOf('--'+name);if(i<0)return false;args.splice(i,1);return true};
+const progressionOnly=flag('progression-only');
+// The engines whose graduation and balanced sets this engine would find the same way (--progression-only reuses them).
+const SAME_GRADUATION=['3',ENGINE_VERSION];
 const opt=(name,def)=>{const i=args.indexOf('--'+name);return i<0?def:args.splice(i,2)[1]};
 const jobsArg=opt('jobs',''),beam=+opt('beam',120),per=+opt('per',24),outArg=opt('out','');
 const outDir=outArg?pathToFileURL(resolve(outArg)+'/'):new URL('./out/',import.meta.url);
@@ -31,7 +37,7 @@ const duties=args.length?args:Object.keys(core.duties);
 const tv=core.tcInfo.patch;
 const log=s=>process.stderr.write(s+'\n');
 // 斷點的身分：程式、頁面資料、搜尋參數任何一個變了，舊斷點就不能混進來
-const stamp=createHash('sha1').update(JSON.stringify({engine:ENGINE_VERSION,tv,beam,per,lambdas:LAMBDAS}));
+const stamp=createHash('sha1').update(JSON.stringify({engine:ENGINE_VERSION,tv,beam,per,lambdas:LAMBDAS,progressionOnly}));
 for(const f of ['./engine.mjs','./run.mjs','../../bis-core.js','../../bis-check.html'])stamp.update(readFileSync(new URL(f,import.meta.url)));
 const STAMP=stamp.digest('hex');
 const writeAtomic=(url,text)=>{const tmp=new URL(url.href+'.tmp');writeFileSync(tmp,text);renameSync(tmp,url)};
@@ -55,14 +61,17 @@ function presetTiers(ctx,duty,job,meal){
 for(const duty of duties){
  const ctx0=core.context({duty,job:'PLD',meal:null});
  const jobs=(jobsArg?jobsArg.split(','):Object.keys(core.profiles)).filter(j=>core.supportedJob(j));
- const result={tv,engine:ENGINE_VERSION,model:'bis-core 單擊期望指數（teaHitIndex），含頁面預設食物（各職業的 meal）；同步與魔晶石照 bis-core assess',
+ const result={tv,engine:ENGINE_VERSION,model:'bis-core 單擊期望指數（teaHitIndex），含頁面預設食物（各職業的 meal）；同步與魔晶石照 bis-core assess；開荒＝不靠零式，在最佳的 0.5% 內選神典石週數最少的一套',
   search:{beam,per,lambdas:LAMBDAS},duty,dutyName:core.duties[duty][0],syncItemLevel:core.duties[duty][2],
   versions:Object.fromEntries(Object.entries(VERSIONS).map(([k,v])=>[k,v.label])),jobs:{}};
  // --jobs 只重算指定職業：其他職業保留舊檔的結果，順序照原本
  mkdirSync(new URL('.partial/',outDir),{recursive:true});
  const file=new URL(duty+'.json',outDir),partial=new URL('.partial/'+duty+'.json',outDir);
  // （舊檔是別版引擎算的就不保留，免得同一個檔混了兩種算法）
- if(jobsArg&&existsSync(file)){const old=JSON.parse(readFileSync(file,'utf8'));if(old.engine===ENGINE_VERSION)result.jobs=old.jobs;else log(`out/${duty}.json is engine ${old.engine}: only the jobs given are written`)}
+ const old=existsSync(file)?JSON.parse(readFileSync(file,'utf8')):null;
+ if(jobsArg&&old){if(old.engine===ENGINE_VERSION)result.jobs=old.jobs;else log(`out/${duty}.json is engine ${old.engine}: only the jobs given are written`)}
+ const reuse=progressionOnly&&old&&SAME_GRADUATION.includes(old.engine)&&old.tv===tv?old:null;
+ if(progressionOnly&&!reuse)log(`${duty}: no out file of engine ${SAME_GRADUATION.join('/')} to reuse: every version is searched`);
  let done={};
  if(existsSync(partial)){
   try{const p=JSON.parse(readFileSync(partial,'utf8'));
@@ -75,6 +84,35 @@ for(const duty of duties){
   const t0=Date.now();
   const meal=pageMeal(core.context({duty,job,meal:null}));
   const ctx=core.context({duty,job,meal});
+  const name=v=>`${core.duties[duty][0]}・${core.profiles[job].name}・${v.gcd}・${VERSIONS[v.version].label}`;
+  // A packed set, with how each piece is had and the weeks of tomestones the set needs (for the page).
+  const annotate=packed=>{
+   if(!packed)return packed;
+   const pieces=packed.build.p.map(([i,id])=>({slot:ctx.slots[i],id}));
+   packed.acquire=pieces.map(p=>({slot:p.slot,...acquire(core,ctx,ctx.catalog.find(x=>x.id===p.id))}));
+   packed.weeks=setWeeks(core,ctx,pieces);
+   return packed;
+  };
+  const pack=(version,gcd,row)=>row&&annotate({score:+row.score.toFixed(6),cost:row.cost,totals:row.totals,build:toBuild({ctx,duty,job,tv,name:name({gcd,version}),row})});
+  // Progression: the best set without savage, then the one within maxLoss of it that needs the fewest weeks.
+  const progression=gcd=>{
+   const runs=[0,...LAMBDAS].map(lambda=>search({core,data,duty,job,version:'progression',beam,per,lambda,tier:gcd,meal,cost:'weeks'}).rows);
+   const all=runs.flat();if(!all.length)return null;
+   const best=all.reduce((a,b)=>b.score>a.score?b:a);
+   const out=pack('progression',gcd,balanced({graduation:[best],runs,maxLoss:VERSIONS.progression.maxLoss})[0]);
+   out.best=+best.score.toFixed(6);
+   return out;
+  };
+  const kept=reuse?.jobs[job];
+  if(kept&&(kept.meal?.id??null)===(meal?.id??null)){
+   const rows=kept.tiers.map(t=>t.unreachable?t:{...t,graduation:annotate(t.graduation),progression:progression(t.gcd),balanced:annotate(t.balanced)});
+   result.jobs[job]={...kept,tiers:rows};
+   done[job]=result.jobs[job];
+   writeAtomic(partial,JSON.stringify({stamp:STAMP,duty,jobs:done}));
+   log(`${duty} ${job}: progression of ${rows.length} tiers, ${((Date.now()-t0)/1000).toFixed(0)}s`);
+   continue;
+  }
+  if(reuse)log(`${duty} ${job}: not in the old file with this meal: every version is searched`);
   const presets=presetTiers(ctx,duty,job,meal);
   const gcd0=ctx.setMetrics(Object.fromEntries(KEYS.map(k=>[k,0])),{meal}).gcd.toFixed(2);
   const tiers=new Map();
@@ -91,11 +129,8 @@ for(const duty of duties){
    // different part and sometimes end higher (UCoB SGE 2.44: 8.0209 vs 8.0162). Graduation is the best of all runs.
    const runs=[first,...LAMBDAS.map(l=>run('graduation',l))];
    const grad=[runs.flat().reduce((a,b)=>b.score>a.score?b:a)];
-   const prog=run('progression');
    const bal=balanced({graduation:grad,runs});
-   const name=v=>`${core.duties[duty][0]}・${core.profiles[job].name}・${gcd}・${VERSIONS[v].label}`;
-   const pack=(v,row)=>row&&{score:+row.score.toFixed(6),cost:row.cost,totals:row.totals,build:toBuild({ctx,duty,job,tv,name:name(v),row})};
-   rows.push({gcd,why,graduation:pack('graduation',grad[0]),progression:pack('progression',prog[0]),balanced:pack('balanced',bal[0])});
+   rows.push({gcd,why,graduation:pack('graduation',gcd,grad[0]),progression:progression(gcd),balanced:pack('balanced',gcd,bal[0])});
   }
   result.jobs[job]={name:core.profiles[job].name,meal:meal&&{id:meal.id,name:meal.name},slowestGcd:gcd0,hints:TIER_HINTS[job]?.source||null,
    presets:presets.map(p=>({key:p.key,name:p.name,gcd:p.gcd,named:p.named,score:+p.score.toFixed(6)})),tiers:rows};
