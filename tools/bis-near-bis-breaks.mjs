@@ -28,6 +28,8 @@ const BREAKS = [
   ['inreach', 'bis-compare.js', '&&!now[c.itemRoute(t[k].gear).type]&&', '&&', 'R9 剩下 lists only pieces out of reach now (a crafted one the plan passed over)'],
   ['notworse', 'bis-compare.js', 'mt({...p,[k]:t[k]}).score>e.score*(1+NEAR_MIN)).map(', 'true).map(', 'R9 剩下 lists only slots where the target piece is better'],
   ['leftnone', 'bis-compare.js', 'left:e.score>=b.score?[]:leftOf(out),', 'left:[],', 'R9 剩下 lists every slot that is better and out of reach'],
+  ['relicleft', 'bis-compare.js', '&&!sameRelic(p[k],t[k])&&', '&&', 'R10 剩下 never lists the relic you hold (only its points differ)'],
+  ['relicstep', 'bis-compare.js', 'relic=moved?.list.length?moved:null;', 'relic=null;', 'R10 a relic step says 調光武配點 and how the points move'],
   ['tidy', 'bis-core.js', ',...slotOrder.filter(k=>keptGear(pieces[k]))]);', ']);', 'R1 with tomestones (routeTidy re-melded kept slots)'],
 ];
 const pick = process.argv.slice(2);

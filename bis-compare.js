@@ -289,6 +289,11 @@ function createModel(core,data){
   }
   return pool;
  }
+ // Relic points moved between two allocations of one relic: [{k,d}] for each sub stat that changes, then its text.
+ function relicMoves(c,from,to){
+  const list=['c','h','t','s','n','p','d','w'].map(k=>({k,d:(to.v?.[k]||0)-(from.v?.[k]||0)})).filter(x=>x.d);
+  return {list,text:list.map(x=>(statName(c,x.k)||c.labels?.[x.k]||x.k)+' '+(x.d>0?'+':'−')+Math.abs(x.d)).join('／')};
+ }
  // sameOnly: just the quick answer (state 'same', 'ahead' or null), for the page to say it at once without the worker.
  function nearBis(duty,job,meal,cur,tgt,{mode='today',lock=true,rounds=NEAR_ROUNDS,sameOnly=false}={}){
   const c=ctx(duty,job,meal),now=NEAR_SRC[mode];
@@ -302,7 +307,9 @@ function createModel(core,data){
   // not from those sources either; what is in reach the search already weighed) and really better: put alone into the
   // set, it raises the single hit by more than NEAR_MIN. Not every slot that differs (a piece better than the target's,
   // a relic with other points, a crafted piece the plan passed over).
-  const leftOf=p=>{const e=mt(p);return c.slots.filter(k=>!samePiece(p[k],t[k])&&!equivPiece(c,p[k],t[k])&&!now[c.itemRoute(t[k].gear).type]&&
+  // The same relic with other points is not a piece to wait for: re-placing the points is a step (調光武配點), or nothing.
+  const sameRelic=(x,y)=>!!(x?.gear&&y?.gear&&x.gear.id===y.gear.id&&c.relicRules(x.gear));
+  const leftOf=p=>{const e=mt(p);return c.slots.filter(k=>!samePiece(p[k],t[k])&&!equivPiece(c,p[k],t[k])&&!sameRelic(p[k],t[k])&&!now[c.itemRoute(t[k].gear).type]&&
    mt({...p,[k]:t[k]}).score>e.score*(1+NEAR_MIN)).map(k=>({k,gear:t[k].gear,melds:[...(t[k].melds||[])],get:obtainText(c,k,t[k].gear)}))};
   const base={mode,now:pct(a),gcd:{now:a.gcd,target:b.gcd},locked};
   if(locked.length===c.slots.length)return {...base,state:'same',after:pct(a),left:[]};
@@ -339,7 +346,9 @@ function createModel(core,data){
   if(!changed.length||!(e.score>a.score*(1+NEAR_MIN)))return {...base,state:'best',after:pct(a),near,left:leftOf(cur)};
   const steps=changed.map(k=>{
    const swap=out[k].gear.id!==cur[k].gear.id,back=mt({...out,[k]:cur[k]}),g=out[k].gear;
-   return {k,swap,gear:g,melds:out[k].melds,from:cur[k],
+   // 調光武配點: the same relic with its points moved; what moves, as 暴擊 +6／堅韌 −14 (the stats before materia).
+   const moved=!swap&&sameRelic(cur[k],out[k])?relicMoves(c,cur[k].gear,g):null,relic=moved?.list.length?moved:null;
+   return {k,swap,gear:g,melds:out[k].melds,from:cur[k],relic,
     stones:rc.routeStoneText(g,swap?[]:(cur[k].melds||[]).map(Number),out[k].melds),
     get:swap?obtainText(c,k,g):null,
     // What this step alone is worth: the plan against the plan with this slot put back (not additive).
@@ -1801,8 +1810,9 @@ function nearStepGain(s,r){
 }
 function nearStep(s,r){
  const name=esc(s.gear.n),gain=nearStepGain(s,r);
- const what=s.swap?'換裝 '+name:name+'：重鑲';
- const sub=s.swap?esc([s.get?.how,s.get?.cost].filter(Boolean).join('・'))+(s.stones?'；'+esc(s.stones.replace(/^換 /,'鑲 ')):''):esc(s.stones||'改魔晶石');
+ const what=s.swap?'換裝 '+name:s.relic?name+'：調光武配點':name+'：重鑲';
+ const sub=s.swap?esc([s.get?.how,s.get?.cost].filter(Boolean).join('・'))+(s.stones?'；'+esc(s.stones.replace(/^換 /,'鑲 ')):''):
+  s.relic?esc(s.relic.text+(s.stones?'；'+s.stones:'')):esc(s.stones||'改魔晶石');
  return '<li><span class="nb-k">'+esc(s.k)+'</span><span class="nb-w"><b>'+what+'</b><br><small>'+nearChip(s.swap?s.get?.type:'market')+sub+'</small>'+(gain.why?'<br><small class="nb-gw">'+esc(gain.why)+'</small>':'')+'</span>'+
   gain.html+'</li>';
 }

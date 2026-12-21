@@ -69,9 +69,12 @@ const t0=Date.now();let runs=0,plans=0,nears=0,steps=0,aheads=0,lefts=0;
 // hit by more than 0.05%. None when the set already reaches the target.
 function leftRule(n,r,p,mode,c,meal,tgt){
  const mt=q=>c.setMetrics(c.gearTotals(q).after,{meal}),e=mt(p);
- const want=e.score>=mt(tgt).score?[]:c.slots.filter(k=>!M.samePiece(p[k],tgt[k])&&!M.equivPiece(c,p[k],tgt[k])&&!ALLOWED[mode][c.itemRoute(tgt[k].gear).type]&&
+ const sameRelic=k=>p[k].gear.id===tgt[k].gear.id&&!!c.relicRules(p[k].gear);
+ const want=e.score>=mt(tgt).score?[]:c.slots.filter(k=>!M.samePiece(p[k],tgt[k])&&!M.equivPiece(c,p[k],tgt[k])&&!sameRelic(k)&&!ALLOWED[mode][c.itemRoute(tgt[k].gear).type]&&
   mt({...p,[k]:tgt[k]}).score>e.score*(1+.0005));
  for(const x of r.left){
+  // R10 the same relic with other points is never a piece to wait for.
+  assert.ok(!sameRelic(x.k),n+': left '+x.k+' '+x.gear.n+' is the relic you have (only its points differ)');
   assert.ok(!ALLOWED[mode][c.itemRoute(x.gear).type],n+': left '+x.k+' '+x.gear.n+' is in reach '+mode+' ('+c.itemRoute(x.gear).type+')');
   assert.ok(want.includes(x.k),n+': left '+x.k+' '+x.gear.n+' is not better than what is there');
  }
@@ -132,6 +135,28 @@ for(const [duty,job] of CASES){
    if(mode==='weeks')assert.equal(r.weeks,Math.ceil(r.tomes/M.TOME_WEEK),n+': weeks from tomestones');
   }
  }
+}
+// R10 調光武配點 (tea SAM: every built-in set toward the strongest, both modes): a step that keeps the relic and moves its
+// points says so, with every sub stat that moves and by how much (the stats before materia); 剩下 never lists the relic you
+// hold. The sample must contain both: a relic step, and a slot where the target's points on your relic would score more.
+{
+ const I=imports('tea','SAM'),{c,meal,tgt}=I,mt=p=>c.setMetrics(c.gearTotals(p).after,{meal});
+ const all=(core.presetsFor('tea').SAM||[]).map((p,i)=>core.context({duty:'tea',job:'SAM',reference:{kind:'preset',index:i}}).referenceGearDraft({allowExample:false})?.pieces).filter(p=>p&&M.full(c,p));
+ let relicSteps=0,relicBetter=0;const NAME={c:'暴擊',h:'直擊',t:'信念',s:'技能速度',n:'堅韌'};
+ for(const [i,cur] of all.entries())for(const mode of ['today','weeks']){
+  const n='tea SAM set '+i+' '+mode,r=M.nearBis('tea','SAM',meal,cur,tgt,{mode});runs++;
+  if(r.state==='ahead'||r.state==='same')continue;
+  const p=r.pieces||cur;leftRule(n,r,p,mode,c,meal,tgt);
+  for(const k of c.slots)if(p[k].gear.id===tgt[k].gear.id&&c.relicRules(p[k].gear)&&!M.samePiece(p[k],tgt[k])&&mt({...p,[k]:tgt[k]}).score>mt(p).score*1.0005)relicBetter++;
+  for(const s of r.steps||[]){
+   const same=!s.swap&&s.from.gear.id===s.gear.id&&!!c.relicRules(s.gear);
+   const moves=['c','h','t','s','n','p','d','w'].map(k=>[k,(s.gear.v?.[k]||0)-(s.from.gear.v?.[k]||0)]).filter(x=>x[1]);
+   if(!same||!moves.length){assert.ok(!s.relic,n+': '+s.k+' is not a relic step');continue}
+   relicSteps++;
+   assert.equal(s.relic?.text,moves.map(([k,d])=>NAME[k]+' '+(d>0?'+':'−')+Math.abs(d)).join('／'),n+': '+s.k+' says how the points move');
+  }
+ }
+ assert.ok(relicSteps>=1&&relicBetter>=1,'tea SAM: the sample has relic steps ('+relicSteps+') and a relic better with the target points ('+relicBetter+')');
 }
 // A relic set toward a target at a GCD its relic cannot reach (dsr MNK: the best built-in set toward all crafted). route()
 // once got that GCD as text there and failed in the relic step, so the card showed an error.

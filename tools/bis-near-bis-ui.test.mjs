@@ -210,7 +210,7 @@ try {
       await evaluate(`(async()=>{${SETS}const s=sets('cruiser','WAR');h.setContext('cruiser','WAR');h.put('R',s.tgt,'目標');h.put('L',s.half,'我的');
         await until(()=>card().querySelector('[data-act=nearApply]'));scrollTo(0,0);return true})()`);
       await shoot('near-' + w + '-dark');
-      await evaluate(`(async()=>{${SETS}card().querySelector('[data-act=nearMode][data-mode=weeks]').click();await W(50);return true})()`);
+      await evaluate(`(async()=>{${SETS}const q=()=>card().querySelector('[data-act=nearMode][data-mode=weeks]');await until(q,30000);q().click();await W(50);return true})()`);
       await shoot('near-' + w + '-dark-weeks');
     }
   }
@@ -274,6 +274,22 @@ try {
     assert.ok(!l.left.some(t => /今天/.test(t)), w + ' 套用後：剩下不列今天拿得到的：' + JSON.stringify(l.left));
     assert.ok(!l.bad, w + ' 套用後：沒有怪數字：' + l.bad);
     await shoot('near-left-' + w);
+    // 4. The same relic with its points moved (tea SAM, a built-in set whose plan moves them): a step 調光武配點 with how
+    //    the points move, and 剩下 does not list that relic.
+    const rl = await evaluate(`(async()=>{${pre}const meal=M.mealFor('tea','SAM',''),c=M.ctx('tea','SAM',meal),s=sets('tea','SAM');
+      const all=(core.presetsFor('tea').SAM||[]).map((p,i)=>core.context({duty:'tea',job:'SAM',reference:{kind:'preset',index:i}}).referenceGearDraft({allowExample:false})?.pieces).filter(p=>p&&M.full(c,p));
+      const pick=all.find(p=>(M.nearBis('tea','SAM',meal,p,s.tgt,{mode:'today'}).steps||[]).some(x=>x.relic));
+      if(!pick)return {pick:false};
+      h.setContext('tea','SAM');h.put('R',s.tgt,'目標');h.put('L',pick,'有光武的一套');await settle();
+      card().querySelector('.nb-left')?.setAttribute('open','');scrollTo(0,0);
+      const rows=[...card().querySelectorAll('.nb-box:not(.nb-left) li')].map(e=>e.textContent);
+      return {pick:true,relic:rows.filter(t=>t.includes('：調光武配點')),weapon:pick['武器'].gear.n,left:[...card().querySelectorAll('.nb-left li')].map(e=>e.textContent),bad:bad()}})()`);
+    assert.ok(rl.pick, w + ' 調光武配點：樣本裡有這種方案');
+    assert.equal(rl.relic.length, 1, w + ' 調光武配點：要做的事裡有一列：' + JSON.stringify(rl));
+    assert.ok(/今天/.test(rl.relic[0]) && /(暴擊|直擊|信念|技能速度|堅韌) [+−]\d+(／(暴擊|直擊|信念|技能速度|堅韌) [+−]\d+)*/.test(rl.relic[0]), w + ' 調光武配點：寫出怎麼調、今天就能做：' + rl.relic[0]);
+    assert.ok(!rl.left.some(t => t.includes(rl.weapon)), w + ' 調光武配點：剩下不列你身上這把光武：' + JSON.stringify(rl.left));
+    assert.ok(!rl.bad, w + ' 調光武配點：沒有怪數字');
+    await shoot('near-relic-' + w);
   }
   // A slow answer (a phone loading the worker's scripts slowly, or a long search): 正在算… at once, the longer note only
   // after 3 s, gone with the result. A fresh page, so the worker starts here and its bis-compare.js comes 4.5 s late.
