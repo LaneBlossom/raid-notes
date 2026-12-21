@@ -36,7 +36,9 @@ def credit(f):
     items+='<li>'+nm.replace('技能名稱','<b>技能名稱</b>',1)+'</li>'
     if src:
         items+='<li><b>打法與圖片</b>：'+src+'著作權屬原作者，本站只作非商業引用；作者不希望被引用的話請到 <a href="https://github.com/LaneBlossom/raid-notes/issues">GitHub</a> 告知，會立刻移除。</li>'
-    items+='<li><b>遊戲素材</b>：技能名稱、狀態圖示和遊戲畫面 © SQUARE ENIX，依 FINAL FANTASY XIV 素材使用授權非商業使用，本站與 Square Enix 無關。</li>'
+    # ST 一圖流的技能圖示（img/tea/skills/，tea/card_mit_data.mjs 有列進去才算）：註明圖示從 XIVAPI 取得
+    sk='、技能圖示' if f=='tea-guide' and json.loads(Path(W+'tea/card-mit-data.json').read_text(encoding='utf8'))['icons'] else ''
+    items+='<li><b>遊戲素材</b>：技能名稱、狀態圖示'+sk+'和遊戲畫面 © SQUARE ENIX，依 FINAL FANTASY XIV 素材使用授權非商業使用，本站與 Square Enix 無關。'+('技能圖示取自 <a href="https://v2.xivapi.com/">XIVAPI</a>。' if sk else '')+'</li>'
     return ('<details class="sitecredit" style="margin:14px 0 0;font-size:11.5px;color:var(--muted)">'
             '<summary style="cursor:pointer;opacity:.85">FINAL FANTASY XIV © SQUARE ENIX CO., LTD. All Rights Reserved. 個人非商業筆記 · <u>資料來源與授權</u></summary>'
             '<ul style="margin:6px 0 0;padding-left:1.2em;line-height:1.7">'+items+'</ul></details>')
@@ -97,6 +99,9 @@ for f in ['m1s','m2s','m3s','m4s','m5s','m6s','m7s','m8s','m8s-blank','tea','tea
         s=s.replace(a,'非商業的隊伍攻略用途。</p>\n'+credit(f))
         s=open(W+'theme_head.html',encoding='utf8').read()+s
         i2=s.rindex('</body>'); s=s[:i2]+open(W+'theme_body.html',encoding='utf8').read()+s[i2:]
+        # ST 一圖流：每張卡標出 ST 要按的技能＋打本用小卡。資料由 tea/card_mit_data.mjs 從時間軸筆記產生（tea/card-mit-data.json）
+        _cm=Path(W+'tea/card-mit-data.json').read_text(encoding='utf8').strip().replace('</','<\\/')
+        i2=s.rindex('</body>'); s=s[:i2]+'<link rel="stylesheet" href="rn-card-mit.css"><script id="rn-card-mit-data" type="application/json">'+_cm+'</script><script src="rn-card-mit.js"></script>'+s[i2:]
     else:
         if f=='necronx-guide':
             s=open(W+'theme_head.html',encoding='utf8').read()+s
@@ -432,7 +437,7 @@ def _brand_pages():
 _brand_pages()
 
 # Raid Notes shared design assets and designated visual roles (not a deployment step).
-for asset in ('guides.html','rn-first-visit.js','rn-guides.css','rn-config.json'):
+for asset in ('guides.html','rn-first-visit.js','rn-guides.css','rn-config.json','rn-card-mit.js','rn-card-mit.css'):
     shutil.copy2(W+asset,R+asset)
 
 import rn_ui
