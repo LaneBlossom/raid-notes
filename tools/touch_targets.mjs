@@ -183,27 +183,59 @@ try {
       if(h&&!(h===e||e.contains(h))&&h.closest('.figbtn,.sedit'))out.push((e.textContent||e.tagName).trim().slice(0,16)+' 被「'+h.closest('.figbtn,.sedit').textContent.trim().slice(0,10)+'」蓋住')}return out})()`);
     for (const x of stolen.slice(0, 5)) problems.push(`${p}：膠囊放大的可點範圍蓋掉別的按鈕：${x}`);
   }
-  // 我的配裝抽屜的「⋯」：改名、另存一份、複製分享連結、複製配裝碼、刪除排成一排圖示按鈕，每顆點得到 44×44（站主 2026-12-21）
+  // 我的配裝抽屜的「⋯」：圖示按鈕，每顆點得到 44×44、不超出選單（站主 2026-12-21）。
+  // 沒登入 5 顆要一排；登入後多「複製短連結」（6 顆），看另一個帳號的配裝再多「也存到這個帳號」（7 顆）：
+  // 放不下時只能整組換行（「存／改名」一組、「複製＋刪除」一段），刪除在最右、不單獨落單。登入用假帳號，API 指到測試伺服器的 /api（回 503）。
   const BUILD = JSON.stringify([{ id: 'touch1', build: { v: 1, n: '我的裝備（絕亞歷山大・騎士）', d: 'cruiser', j: 'PLD', p: [] }, src: null, rev: 1, at: 1 }]);
-  for (const width of [375, 1366]) {
-    const pg = `我的配裝「⋯」（${width}）`;
+  const MENU_CASES = [
+    { tag: '沒登入', keys: 'ren,dup,link,code,del', setup: '' },
+    { tag: '已登入・自己的', keys: 'ren,dup,link,slink,code,del', setup: `localStorage.setItem('raid-notes-sched',${JSON.stringify(SIGNED_IN)});localStorage.setItem('raid-notes-api',location.origin+'/api');` },
+    { tag: '已登入・另一個帳號的', keys: 'ren,dup,also,link,slink,code,del', setup: `localStorage.setItem('raid-notes-sched',${JSON.stringify(SIGNED_IN)});localStorage.setItem('raid-notes-api',location.origin+'/api');localStorage.setItem('rn.bischeck.sync.v1',JSON.stringify({'u-touch-other':{items:{touch1:{rev:1}},gone:{},waiting:{}}}));` },
+  ];
+  for (const width of [375, 1024, 1366]) for (const c of MENU_CASES) {
+    const pg = `我的配裝「⋯」（${width}・${c.tag}）`;
     await send('Emulation.setDeviceMetricsOverride', { width, height: width < 600 ? 812 : 900, deviceScaleFactor: 1, mobile: width < 600 });
     await send('Emulation.setTouchEmulationEnabled', { enabled: width < 600, maxTouchPoints: 5 });
-    if (!(await open('usage-privacy.html', `document.readyState==='complete'&&location.pathname==='/usage-privacy.html'`))) continue;
-    await evaluate(`localStorage.clear();localStorage.setItem('rn.bischeck.builds.v1',${JSON.stringify(BUILD)});1`);
-    if (!(await open('bis-compare.html', `document.readyState==='complete'&&!!document.querySelector('.rn-shelf-tab')`))) continue;
+    if (!(await open(`usage-privacy.html?menu=${width}-${MENU_CASES.indexOf(c)}`, `document.readyState==='complete'&&location.pathname==='/usage-privacy.html'`))) continue;
+    await evaluate(`localStorage.clear();localStorage.setItem('rn.bischeck.builds.v1',${JSON.stringify(BUILD)});${c.setup}1`);
+    if (!(await open(`bis-compare.html?menu=${width}-${MENU_CASES.indexOf(c)}`, `document.readyState==='complete'&&!!document.querySelector('.rn-shelf-tab')`))) continue;
     await evaluate(`document.querySelector('.rn-shelf-tab').click();1`);
     if (!(await waitFor(`!!document.querySelector('[data-bmore="touch1"]')`, pg + '的那一套'))) continue;
     await evaluate(`document.querySelector('[data-bmore="touch1"]').click();1`);
     // 抽屜是滑進來的：等動畫跑完、選單在畫面裡再量，不等固定時間
     if (!(await waitFor(`(()=>{const m=document.querySelector('.bs-menu');if(!m||m.closest('.rn-shelf').getAnimations({subtree:true}).some(a=>a.playState==='running'))return false;const r=m.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})()`, pg + '展開的動作'))) continue;
-    const m = await evaluate(`(()=>{const bs=[...document.querySelectorAll('.bs-menu button')].filter(b=>b.getClientRects().length);
-      return {n:bs.length,rows:new Set(bs.map(b=>Math.round(b.getBoundingClientRect().top))).size,
-        bare:bs.filter(b=>!b.getAttribute('aria-label')||!b.querySelector('svg')).map(b=>b.textContent.trim()||b.dataset.bact),last:bs.at(-1)?.dataset.bact}})()`);
-    if (m.n !== 5) problems.push(`${pg}：展開後有 ${m.n} 顆按鈕（應該是 5 顆）`);
-    if (m.rows !== 1) problems.push(`${pg}：五個動作排成 ${m.rows} 排（要排在同一排）`);
+    const m = await evaluate(`(()=>{const menu=document.querySelector('.bs-menu'),cs=getComputedStyle(menu),mr=menu.getBoundingClientRect();
+      const L=mr.left+parseFloat(cs.borderLeftWidth)+parseFloat(cs.paddingLeft)-0.5,R=mr.right-parseFloat(cs.borderRightWidth)-parseFloat(cs.paddingRight)+0.5;
+      const bs=[...menu.querySelectorAll('button')].filter(b=>b.getClientRects().length),top=b=>Math.round(b.getBoundingClientRect().top);
+      const del=bs.find(b=>b.dataset.bact==='del'),dt=del&&top(del);
+      return {keys:bs.map(b=>b.dataset.bact).sort().join(),rows:new Set(bs.map(top)).size,
+        out:bs.filter(b=>{const r=b.getBoundingClientRect();return r.left<L||r.right>R}).map(b=>b.dataset.bact),
+        split:[...menu.querySelectorAll('.bs-grp,.bs-tail')].filter(g=>new Set([...g.querySelectorAll('button')].map(top)).size>1).map(g=>g.getAttribute('aria-label')||'複製＋刪除'),
+        bare:bs.filter(b=>!b.getAttribute('aria-label')||!b.querySelector('svg')).map(b=>b.textContent.trim()||b.dataset.bact),
+        delRight:!!del&&bs.every(b=>b===del||top(b)!==dt||b.getBoundingClientRect().right<del.getBoundingClientRect().left),
+        delAlone:!!del&&bs.filter(b=>top(b)===dt).length===1}})()`);
+    const want = c.keys.split(',');
+    if (m.keys !== [...want].sort().join()) problems.push(`${pg}：展開後的按鈕是 ${m.keys}（應該是 ${want.join('、')}）`);
+    if (want.length === 5 && m.rows !== 1) problems.push(`${pg}：五個動作排成 ${m.rows} 排（沒登入時要排在同一排）`);
+    if (m.rows > 2) problems.push(`${pg}：動作排成 ${m.rows} 排（最多兩排）`);
+    if (m.out.length) problems.push(`${pg}：按鈕超出選單、被切掉：${m.out.join('、')}`);
+    if (m.split.length) problems.push(`${pg}：同一組被拆到兩排：${m.split.join('、')}`);
     if (m.bare.length) problems.push(`${pg}：沒有圖示或 aria-label 的按鈕：${m.bare.join('、')}`);
-    if (m.last !== 'del') problems.push(`${pg}：刪除不在最右邊`);
+    if (!m.delRight) problems.push(`${pg}：刪除不在它那一排的最右邊`);
+    if (m.delAlone) problems.push(`${pg}：刪除單獨落在一排`);
+    // 字型（佈景）或抽屜寬度一變，換行點就會移：把選單寬度從 320 掃到 640，每個寬度都不能超出、拆組、刪除落單
+    if (width === 1366 && want.length > 5) {
+      const bad = await evaluate(`(()=>{const menu=document.querySelector('.bs-menu'),out=[],top=b=>Math.round(b.getBoundingClientRect().top);
+        for(let w=320;w<=640;w+=4){menu.style.width=w+'px';const cs=getComputedStyle(menu),mr=menu.getBoundingClientRect(),R=mr.right-parseFloat(cs.borderRightWidth)-parseFloat(cs.paddingRight)+0.5;
+          const bs=[...menu.querySelectorAll('button')],del=bs.find(b=>b.dataset.bact==='del'),dt=top(del),why=[];
+          if(bs.some(b=>b.getBoundingClientRect().right>R))why.push('超出');
+          if([...menu.querySelectorAll('.bs-grp,.bs-tail')].some(g=>new Set([...g.querySelectorAll('button')].map(top)).size>1))why.push('拆組');
+          if(bs.filter(b=>top(b)===dt).length===1)why.push('刪除落單');
+          if(new Set(bs.map(top)).size>2)why.push('超過兩排');
+          if(why.length)out.push(w+'px '+why.join('／'))}
+        menu.style.width='';return out})()`);
+      if (bad.length) problems.push(`${pg}：選單寬度改變時版面會壞：${bad.slice(0, 4).join('；')}${bad.length > 4 ? ` 等 ${bad.length} 個寬度` : ''}`);
+    }
     await hit(pg, '.bs-menu button', '動作按鈕');
     await evaluate(`localStorage.clear();1`);
   }
@@ -296,4 +328,4 @@ try {
   await cleanup();
 }
 if (problems.length) { for (const p of problems) console.log('FAIL ' + p); process.exit(1); }
-console.log('PASS 我的配裝「⋯」一排 44×44；帳號選單（375／1366、三種佈景、深淺色、沒登入／已登入）背景不透明、文字對比 ≥4.5、文字連結點得到 44×44；手機 375：首頁搜尋結果與範例入口、時間軸機制膠囊、功能導覽按鈕都點得到 44×44；功能導覽主按鈕一個規格、次要連結一種樣式；揪團成員標籤不斷行；首頁頁尾有左右留白');
+console.log('PASS 我的配裝「⋯」（375／1024／1366；沒登入 5 顆一排，登入後 6～7 顆整組換行、不超出）44×44；帳號選單（375／1366、三種佈景、深淺色、沒登入／已登入）背景不透明、文字對比 ≥4.5、文字連結點得到 44×44；手機 375：首頁搜尋結果與範例入口、時間軸機制膠囊、功能導覽按鈕都點得到 44×44；功能導覽主按鈕一個規格、次要連結一種樣式；揪團成員標籤不斷行；首頁頁尾有左右留白');
