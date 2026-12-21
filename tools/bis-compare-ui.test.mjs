@@ -132,8 +132,17 @@ try {
       if(!b)throw new Error(sd+' 邊找不到「'+txt+'」');b.click();await W()};
     const show=async i=>{const s=vis('[data-side="'+i+'"]')[0];if(s){s.click();await W(400)}};
     const out={mobile:document.body.classList.contains('mobile')};
-    // Left: a built-in set; copy its build code.
-    await src('L','BiS 推薦配裝');vis('.panelbox .plist button')[0].click();await W(400);
+    // Left: a built-in set (本站建議配裝 for 絕亞, a table of GCD rows: the first row's 畢業); copy its build code.
+    await src('L','本站建議配裝');out.ownRows=vis('.panelbox .otier').length;out.ownRef=vis('.panelbox .own-ref summary')[0]?.textContent||'';
+    // 畢業／開荒／平衡 cells: nothing sticks out of its cell, and no text is cut into lines of a character or two.
+    out.ovCells=vis('.panelbox .ov').length;
+    out.ovBad=vis('.panelbox .ov').flatMap(b=>{const r=b.getBoundingClientRect(),bad=[];
+      for(const c of b.children){const cr=c.getBoundingClientRect(),cs=getComputedStyle(c);
+        if(cr.right>r.right+1||cr.left<r.left-1||c.scrollWidth>c.clientWidth+1)bad.push('sticks out: '+c.textContent);
+        const lh=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.4,lines=Math.max(1,Math.round(cr.height/lh)),n=[...c.textContent].length;
+        if(lines>1&&n/lines<4)bad.push(lines+' lines for '+n+' characters: '+c.textContent)}
+      return bad});
+    vis('.panelbox [data-own]')[0].click();await W(400);out.ownName=window.BisCompareHost.state().L?.name||'';
     let code='';const keepClip=navigator.clipboard;try{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{code=t}}})}catch(e){}
     await src('L','複製配裝碼');
     out.code=code.slice(0,7);
@@ -311,6 +320,10 @@ try {
     for (const [k, v] of Object.entries(r.lineContrast)) assert.ok(v >= 3, w + ': 細線 ' + k + ' 對底色只有 ' + v + ':1');
     assert.deepEqual(r.stMid, [], w + ': 面板值中間只寫「▼ 少 N」「▲ 多 N」「＝ 一樣」');
     for (const [k, v] of Object.entries(r.contrast)) assert.ok(v >= 4.5, w + ': 差異底色 ' + k + ' 上的文字對比只有 ' + v);
+    assert.ok(r.ovCells >= 3, w + ': 畢業／開荒／平衡 cells drawn');
+    assert.deepEqual(r.ovBad, [], w + ': 本站建議配裝 cells: text fits, no character-per-line columns');
+    assert.ok(r.ownRows >= 1 && /^對照：原表 \d+ 套$/.test(r.ownRef), w + ': 本站建議配裝 has GCD rows and the original table under 對照');
+    assert.match(r.ownName, /^騎士 2\.50・畢業（本站建議）$/, w + ': the first row\'s 畢業 goes on the left');
     assert.equal(r.pickQ, 1, w + ': 「全部」要有一個看得到的搜尋框');
     assert.ok(r.focusOnScreen, w + ': 焦點要在看得到的元件上');
     assert.deepEqual(r.dups, {}, w + ': 有重複的 id：' + JSON.stringify(r.dups));
@@ -356,7 +369,9 @@ try {
       h.setContext('cruiser','WAR');await w(30);
       if(h.state().L)document.querySelector('[data-act=clear][data-sd=L]')?.click();await w(30);
       document.querySelector('[data-src=preset][data-sd=L]')?.click();await w(30);
-      o.prog=[...document.querySelectorAll('[data-prog][data-sd=L] b')].filter(b=>b.offsetParent).map(b=>b.textContent);
+      // With 本站建議配裝 the original table and 開荒配裝 sit under 對照 (closed): open it the way a person would.
+      const ref=[...document.querySelectorAll('.own-ref > summary')].find(x=>x.offsetParent);o.ref=ref?.textContent||'';ref?.click();await w(30);
+      o.prog=[...document.querySelectorAll('[data-prog][data-sd=L]>span>b')].filter(b=>b.offsetParent).map(b=>b.textContent);
       [...document.querySelectorAll('[data-prog][data-sd=L]')].find(b=>b.offsetParent)?.click();await w(30);
       o.left=h.state().L?.name||'';
       const bare={};for(const [k,r] of Object.entries(h.state().L.pieces))bare[k]={...r,melds:[]};
@@ -372,6 +387,7 @@ try {
       return o;
     })()`);
     assert.match(u.ver, /^繁中服 7\.\d・?推薦配裝依繁中服目前版本計算$/, '版本行：' + u.ver);
+    assert.match(u.ref, /開荒配裝 \d+ 套/, '開荒配裝：有本站建議配裝時，「對照」寫出開荒配裝幾套：' + JSON.stringify(u.ref));
     assert.ok(u.prog.length >= 1 && u.prog.every(x => /^開荒・GCD \d\.\d\d/.test(x)) && new Set(u.prog).size === u.prog.length, '開荒配裝：選單裡有、名稱分得開：' + JSON.stringify(u.prog));
     assert.match(u.left, /^開荒・GCD/, '開荒配裝：點了放到左邊');
     assert.match(u.line, /^還有 \d+ 孔沒鑲補上推薦魔晶石$/, '補上推薦魔晶石：沒鑲的孔要提示：' + u.line);
@@ -400,7 +416,7 @@ try {
     assert.ok(u.hit && !u.dps, '照差異升級：寫「單擊傷害 ±x%」，不寫 DPS');
     assert.ok(u.sumH >= 44, '照差異升級：收合列要 44px 高');
     assert.ok(u.closed, '照差異升級：收起來之後改裝備，不該自己打開');
-    assert.match(u.same, /^\d+ 格都相同：已經是這套。$/, '照差異升級：兩邊一樣只寫一句');
+    assert.match(u.same, /^\d+ 格都已達目標（相同或等效）：不用再換。$/, '照差異升級：兩邊一樣只寫一句');
   }
   // 第 3 批 (1366): 我的配裝 drawer and unsaved edits. The old 我的裝備 is moved into the list on the first visit (named
   // 我的裝備（副本・職業）, labelled 舊版搬來, its GCD kept as the duty's target) and shown on the left; 換來源 ▸ 我的配裝 opens
@@ -518,7 +534,7 @@ try {
         title:document.querySelector('.emptycol.lead h3')?.textContent,rest:[...document.querySelectorAll('.emptycol.lead .restsrcs button')].map(b=>b.dataset.src),
         legacy:document.getElementById('legacyLink')?.getAttribute('href')}})()`);
     assert.equal(f.L, null, '第 5 批：第一次來，左邊空著');
-    assert.match(f.R, /畢業配裝|BiS|GCD/, '第 5 批：第一次來，右邊放這個副本、職業的 BiS 推薦：' + f.R);
+    assert.match(f.R, /^學者 \d\.\d\d・畢業（本站建議）$/, '第 5 批：第一次來，右邊放這個副本、職業的本站建議畢業：' + f.R);
     assert.equal(f.title, '先放上你現在身上的裝備', '第 5 批：左邊引導匯入目前裝備');
     assert.deepEqual(f.lead, ['photo*', 'paste'], '第 5 批：主要按鈕是截圖，其次貼碼：' + JSON.stringify(f.lead));
     assert.ok(f.h.every(x => x >= 44), '第 5 批：匯入按鈕至少 44px 高');

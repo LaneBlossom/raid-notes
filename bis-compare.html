@@ -140,6 +140,12 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .alts{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);font-size:13px}.alts ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
 .alts li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}.alts .altm{grid-column:1}.alts li>button{grid-column:2;grid-row:1/span 2;min-height:44px}.alts small{font-size:12px}
 .alth{font-weight:700}
+/* 找平替（左邊，和右邊目標比） */
+.talts{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);font-size:13px}.talts ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
+.talts li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}.talts .altm{grid-column:1}.talts li>button,.talts li>span{grid-column:2;grid-row:1/span 2}.talts li>button{min-height:44px}.talts small{font-size:12px}
+.talts .how{display:inline-block;padding:0 6px;border:1px solid var(--line);border-radius:4px;font-size:12px}
+.talts:focus{outline:none}
+.mid .find{display:block;margin:2px auto 0;min-height:24px}
 .mrow{display:flex;flex-wrap:wrap;gap:4px 10px}
 .ms{display:flex;align-items:center;gap:4px;font-size:12px}
 .ms select{min-height:32px;font-size:12.5px;max-width:13em}
@@ -371,9 +377,17 @@ body:not(.mobile) :is(#heads,#deskSum,#bar,#desk){max-width:1180px;margin-left:a
 .heads.grid4{grid-template-columns:minmax(0,1fr) 112px minmax(0,1fr)}
 .rsum{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13.5px;background:var(--panel2)}
 .rsum .rnote{font-size:12.5px;margin-left:auto}
+.rsum .hidn{display:inline-flex;align-items:center;gap:6px;font-weight:600}
 .r{padding:4px 10px}
 .r.diff{background:var(--rn-diff-bg);box-shadow:inset 4px 0 0 var(--rn-diff-edge)}
 .r.diff[aria-current=true]{box-shadow:inset 4px 0 0 var(--rn-diff-edge),inset -3px 0 0 var(--accent)}
+/* 等效：已達目標（名稱不同、屬性一樣）：綠邊、淡底、「等效」字樣，不用琥珀 */
+.r.eqv,.sb.eqv{background:var(--rn-eq-bg);box-shadow:inset 4px 0 0 var(--rn-eq-edge)}
+.r.eqv[aria-current=true]{box-shadow:inset 4px 0 0 var(--rn-eq-edge),inset -3px 0 0 var(--accent)}
+.dtag.eq{border-color:var(--rn-eq-edge);background:transparent;color:var(--ok-text)}
+.eqw{display:block;font-size:12px;color:var(--muted2);font-weight:400}
+.mid .slot .eqw{display:inline;margin-left:6px}
+.eqt{color:var(--ok-text);font-weight:600}
 .it.mir{flex-direction:row-reverse;text-align:right}
 .it.mir .tx{display:flex;flex-direction:column;align-items:flex-end}
 .it .n{max-width:100%}
@@ -406,6 +420,25 @@ body:not(.mobile) :is(#heads,#deskSum,#bar,#desk){max-width:1180px;margin-left:a
 .pane .rsum .rnote{margin-left:0}
 /* BiS 推薦配裝清單 */
 .plist button.preset small{line-height:1.35}
+/* 本站建議配裝: per GCD tier a one-line title, then 畢業／開荒／平衡 as three cells side by side (name, gap to 畢業,
+   how to get it). Where the list is narrow (its own width, not the window: the side column can be narrow on a wide
+   screen) the three cells stack, one row each. */
+.own-lead{margin:0 0 10px;line-height:1.6}
+.otiers{display:grid;gap:4px;container-type:inline-size}
+.otier{padding:8px 0;border-top:1px solid var(--line)}
+.otier-h{margin:0 0 6px;line-height:1.5}.otier-h small{color:var(--muted)}
+.otier-v{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ov{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:inherit;font:inherit;text-align:left;overflow-wrap:anywhere}
+.ov-n,.ov-d{white-space:nowrap}.ov-d{font-variant-numeric:tabular-nums}.ov-t{color:var(--muted);line-height:1.35}
+button.ov{cursor:pointer}button.ov:hover{border-color:var(--link)}button.ov[aria-pressed=true]{border-color:var(--link);box-shadow:inset 0 0 0 1px var(--link)}
+.ov.same{border-style:dashed;background:transparent}
+@container (max-width:420px){
+ .otier-v{grid-template-columns:1fr}
+ .ov{flex-direction:row;align-items:baseline;flex-wrap:wrap;column-gap:10px}
+ .ov-n{min-width:2.5em}
+}
+.own-more{margin-top:4px}.own-more summary{cursor:pointer;padding:8px 0;min-height:32px;border-top:1px solid var(--line)}
+.own-ref{margin-top:12px}.own-ref summary{cursor:pointer;color:var(--muted);font-size:.92em}
 .plist .pmeta{color:var(--text)!important;font-size:12.5px!important}
 .emptycol>p.small{margin:0 0 4px}
 /* 鏡像細線（面板值和單擊傷害・GCD・出手速度）：數字下方一條 5px 細線，左邊從中線往左長、右邊往右長；
@@ -515,5 +548,6 @@ body:not(.mobile) .ch .nl .nm{min-width:0;white-space:nowrap;overflow:hidden;tex
 <script src="bis-shot-engine.js?v=2"></script>
 <script src="bis-compare-photo.js?v=6"></script>
 </template>
+<script src="bis-own.js?v=1"></script>
 <script src="bis-data-load.js?v=1" data-src="<!--BIS-DATA-->"></script>
 </body></html>

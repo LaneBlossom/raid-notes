@@ -63,6 +63,9 @@ button.bui-has-tip{font:inherit;color:inherit;background:none;border:0;padding:0
    用 light-dark()，跟著站台依主題設定的 color-scheme 走（和 --fg 同一個開關）；文字照用 --fg；淺色、深色和三種佈景下對比都在 4.5 以上（tools/bis-compare-ui.test.mjs 有算）。
    之後其他比較頁也用這兩個變數；要搬進 rn_ui.css 時名稱不變。 */
 :root{--rn-diff-bg:light-dark(#fff3cf,#3a2c08);--rn-diff-strong:light-dark(#ffdf85,#6a4a06);--rn-diff-edge:light-dark(#a86500,#ffc552)}
+/* --rn-eq-edge／--rn-eq-bg：「等效」的格子（名稱不同、同步後屬性一樣）＝已經達標：綠色邊線＋極淡底，不用琥珀（琥珀是還沒換好）。
+   文字一律寫「等效」，不只靠顏色。 */
+:root{--rn-eq-edge:light-dark(#1f7a4d,#6fd3a0);--rn-eq-bg:light-dark(#eef8f2,#12261b)}
 
 /* 套用食物開關（bis-ui.js foodSwitch）：軌道＋圓點，旁邊的字寫「開／關」，點擊區 44px */
 .bui-switch{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 10px 0 6px;border:1px solid transparent;border-radius:22px;background:none;color:inherit;font:inherit;font-size:13.5px;cursor:pointer}
@@ -137,3 +140,9 @@ button.bui-has-tip{font:inherit;color:inherit;background:none;border:0;padding:0
 .bs-impbtn{margin-top:8px}
 .bs-msg{margin:6px 0;font-size:13.5px}
 .bs-empty{margin:16px 6px;color:var(--bui-muted);font-size:14px}
+
+/* 來源標籤：本站計算（實線框）／外站（虛線框）。字不同、框線也不同，不只靠顏色。 */
+.bui-src{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:0 6px;max-width:100%;padding:1px 7px;border:1px solid var(--bui-duty);border-radius:6px;font-size:12.5px;line-height:1.5;color:var(--fg,CanvasText);overflow-wrap:anywhere;vertical-align:baseline}
+.bui-src>b{font-weight:800}
+.bui-src.ext{border-style:dashed;border-color:var(--bui-muted)}
+.bui-src-a{font-size:12.5px;white-space:nowrap}

@@ -144,7 +144,7 @@ function slotPanel(){
 }
 function stage(){
  const S=shot(),cv=S.ctx.canvas,W=cv.width,H=cv.height;
- const marks=slots().map(k=>{
+ const marks=(api.ctx().view||slots()).map(k=>{
   const f=frames()[k];if(!f)return '';
   const r=f.pitch*.425,ok=confirmed(k),on=S.active===k;
   return '<button type="button" class="bcp-frame'+(ok?' ok':'')+(on?' on':'')+'" data-ph-slot="'+esc(k)+'" aria-pressed="'+on+'" aria-label="'+esc(k+'：'+(ok?'已核對':'待確認'))+'" style="left:'+((f.x-r)/W*100)+'%;top:'+((f.y-r)/H*100)+'%;width:'+(2*r/W*100)+'%;height:'+(2*r/H*100)+'%"><span>'+(ok?'✓':'?')+'</span></button>';

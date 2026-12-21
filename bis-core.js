@@ -192,6 +192,9 @@ function create(data){
  // A set with a shared reference (base) has no short form: shortCode returns null and the caller uses buildCode.
  // TC (繁中服) patches a set was made under: append-only. A set without tv was made before sets carried one; it reads
  // as TC_FIRST_PATCH, the patch the site's sets were computed for when versions were added (2026-12-19).
+ // Slots as every page lists them, as the game's character screen does: weapon, then shield (paladins), then armour
+ // and accessories. Display only: set codes keep their own slot order (slotOrder in context()), so codes stay valid.
+ const SLOT_VIEW=['武器','盾牌','頭','身體','手','腿','腳','耳環','項鍊','手鐲','左戒','右戒'];
  const TC_PATCHES=['7.0','7.1','7.2','7.3','7.4','7.5','7.6','7.7','7.8','7.9'],TC_FIRST_PATCH='7.3';
  const TC_PATCH=[data.tcPatch,dutyConfig.tc?.patch].find(p=>TC_PATCHES.includes(p))||TC_FIRST_PATCH;  // the patch the built-in sets are for
  // The TC patch notes page for a 7.x patch (dawntrail).
@@ -414,7 +417,8 @@ function create(data){
   const routeExcluded=()=>routeExclusions;
   const selectedPreset=()=>goalMode.startsWith('preset:')?Number(goalMode.slice(7)):0;
   const labels={d:mainLabel(gearJob),c:'暴擊',h:'直擊',t:'信念',s:magicJob(gearJob)?'詠速':'技速',w:magicJob(gearJob)?'魔攻':'物攻',n:'堅韌',p:'信仰'};
-  const slotOrder=['武器','頭','身體','手','腿','腳',...(gearJob==='PLD'?['盾牌']:[]),'耳環','項鍊','手鐲','左戒','右戒'];
+  const slotOrder=['武器','頭','身體','手','腿','腳',...(gearJob==='PLD'?['盾牌']:[]),'耳環','項鍊','手鐲','左戒','右戒'];  // the order in set codes (index = slot); never reorder
+  const viewSlots=()=>SLOT_VIEW.filter(k=>slotOrder.includes(k));  // the order every page lists the slots in
   const jobSlots=()=>slotOrder.slice();
   const caps={};
   const cfg=dutyConfig;
@@ -1887,7 +1891,7 @@ function create(data){
    return {main,harder};
   }
   return {
-   duty:dutyKey,job:gearJob,slots:jobSlots(),labels:{...labels},caps:JSON.parse(JSON.stringify(caps)),catalog:C,dutyCap,roundedLevel,traitHaste,
+   duty:dutyKey,job:gearJob,slots:jobSlots(),view:viewSlots(),labels:{...labels},caps:JSON.parse(JSON.stringify(caps)),catalog:C,dutyCap,roundedLevel,traitHaste,
    assess,canMeld,meldInfo,meldedValues,candidateStones,gearTotals,relicKnown,relicAttrs,relicRules,relicConfig,withRelic,optimizeRelic,
    teaGcd,townGcd,teaHitIndex,setMetrics,mealDelta,mealAdjusted,mealFill,mealGain,mealCounts,mealStatName,topMealsBySig,presetSourceMeal,dutyDefaultMeal,resolveDefaultMeal,
    subStatRates,statBase,statTierValue,statTierSteps,statRateText,statTierText,
@@ -1936,7 +1940,7 @@ function create(data){
  return {VERSION,NAME_MAX,NAME_URL_MSG,NAME_LONG_MSG,nameProblem,nameHasUrl,cleanName,context,makePlayerReference,buildCode,readBuildCode,shortCode,TC_PATCH,TC_PATCHES,buildPatch,tcPatchURL,meldSupply,meldSupplyList,shareHash,pasteCode,buildGoal,supportedDuty,supportedJob,duties:DUTIES,levelData,profiles,
   foodById,cruiserMeal,fmt,ratePct,routePct,routeSigned,pctSign,keptGear,gearKind,comparedGearStats,
   // Also used by bis-check.html directly.
-  gearFor,presetsFor,tankJob,mainLabel,magicJob,healerJob,occultRaidBase,actualPieceFilter,tcAllowed,tcInfo:TC,isFruReward,stoneStats,roman,tomeCost,equalGearStats,blankPlan,
+  SLOT_VIEW,gearFor,presetsFor,tankJob,mainLabel,magicJob,healerJob,occultRaidBase,actualPieceFilter,tcAllowed,tcInfo:TC,isFruReward,stoneStats,roman,tomeCost,equalGearStats,blankPlan,
   ROUTE_TIE,ROUTE_EASY,ALT_MAX_LOSS,ALT_PER_SLOT,routeLevelNames,routeDrain,mealStatKeys,mealSig,verifiedTwGear,followsGraduationSockets,routePick,routeSig};
 }
 root.BisCore={VERSION,create};
