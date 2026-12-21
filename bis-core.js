@@ -1628,7 +1628,8 @@ function create(data){
   function routeTidy(pick,{pieces,options,flexSlots,range}){
    if(!pick?.steps?.length&&!pick?.pieces)return pick;
    const si=comparedGearStats.indexOf('s'),nk=comparedGearStats.length;
-   const fixed=new Set(flexSlots.filter(k=>relicRules(pieces[k]?.gear)||relicRules(pick.pieces[k]?.gear)));
+   // Kept slots (choice keep/skip) stay as they are, as in the search itself (routeSlotOptions offers them nothing).
+   const fixed=new Set([...flexSlots.filter(k=>relicRules(pieces[k]?.gear)||relicRules(pick.pieces[k]?.gear)),...slotOrder.filter(k=>keptGear(pieces[k]))]);
    const open=slotOrder.map((k,i)=>i).filter(i=>!fixed.has(slotOrder[i]));
    const same=(a,b)=>a.gear.id===b.gear.id&&(a.melds||[]).map(Number).join()===(b.melds||[]).map(Number).join();
    const cur=slotOrder.map(k=>{const row=pick.pieces[k];return {gear:row.gear,melds:[...(row.melds||[])],vec:routeVector(assess(row.gear,row.melds||[]).synced)};});

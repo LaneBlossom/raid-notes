@@ -263,6 +263,79 @@ function createModel(core,data){
   return {same:false,ready,n:ks.length,diff:diff.length,cur:{gcd:cur.gcd,score:cur.score},fin:{gcd:fin.gcd,score:fin.score},hit:ready?pct(cur.score,fin.score):null,
    group:group.length?{keep:fin.gcd===cur.gcd,gcd:fin.gcd,rows:group.map(row),partial}:null,rows};
  }
+ // ---- 下一步 (nearBis): from the left set (what you wear) toward the right one (the target), using only pieces you can
+ // get now. Plan and evidence: side-session notes oneclick-near-bis-20261221. Rules, each one checked in
+ // api/tests/bis-near-bis.test.mjs:
+ // R1 a slot the same as the target's or 等效 (same synced stats; rings crossed count as the same) is not touched;
+ // R2 pieces come only from NEAR_SRC[mode] ('today': crafted / market board; 'weeks': also tomestones, poetics, dungeons,
+ //    extremes). Never savage drops, savage-material upgrades (改良型), relic quests, old raids or ultimates;
+ // R3 the whole set is searched at once (bis-core route) at the target's GCD; when that GCD cannot be reached with these
+ //    pieces, the nearest one that can, said so (near);
+ // R4 every step is needed (putting it back loses single hit or moves the GCD);
+ // R5/R6 a plan only when it adds at least NEAR_MIN of single hit; otherwise state 'best' (nothing to do today);
+ // R7 run again on the result: nothing left. The search can land short of its best when it falls back to the nearest
+ //    GCD, so it runs again on its own result (at most NEAR_ROUNDS) and the steps are the merged change.
+ // Percentages: single hit against the target's (the page's 單擊傷害 figure, same meal).
+ const NEAR_SRC={today:{market:1},weeks:{market:1,tokens:1,poetics:1,dungeon:1,extreme:1}};
+ const NEAR_POOL=8,NEAR_ROUNDS=3,NEAR_MIN=.0005,TOME_WEEK=450;
+ // Candidate pieces per slot for duties without an item-level cap (the route search sees only these there; without
+ // them it can only re-meld): the NEAR_POOL highest item levels from the allowed sources.
+ function nearPool(c,now){
+  const pool={};
+  for(const k of c.slots){
+   const kind=core.gearKind(k);
+   pool[k]=c.catalog.filter(g=>g.slot===kind&&g.jobs?.includes(c.job)&&!g.custom&&!g.simulated&&core.tcAllowed(g)&&core.verifiedTwGear(g)&&now[c.itemRoute(g).type])
+    .sort((x,y)=>y.il-x.il||x.id-y.id).slice(0,NEAR_POOL).map(g=>({g}));
+  }
+  return pool;
+ }
+ // sameOnly: just the quick answer (state 'same' or null), for the page to say it at once without the worker.
+ function nearBis(duty,job,meal,cur,tgt,{mode='today',lock=true,rounds=NEAR_ROUNDS,sameOnly=false}={}){
+  const c=ctx(duty,job,meal),now=NEAR_SRC[mode];
+  if(!now||!full(c,cur)||!full(c,tgt)||Object.keys(unwearable(c,cur)).length||Object.keys(unwearable(c,tgt)).length)return {state:'incomplete',mode};
+  let t=tgt;
+  if(c.slots.includes('左戒')&&!samePiece(cur.左戒,tgt.左戒)&&samePiece(cur.左戒,tgt.右戒)&&samePiece(cur.右戒,tgt.左戒))t={...tgt,左戒:tgt.右戒,右戒:tgt.左戒};
+  const mt=p=>c.setMetrics(c.gearTotals(p).after,{meal});
+  const a=mt(cur),b=mt(t),pct=m=>b.score?100*m.score/b.score:null;
+  const locked=lock?c.slots.filter(k=>samePiece(cur[k],t[k])||equivPiece(c,cur[k],t[k])):[];
+  const leftOf=p=>c.slots.filter(k=>!samePiece(p[k],t[k])&&!equivPiece(c,p[k],t[k])).map(k=>({k,gear:t[k].gear,melds:[...(t[k].melds||[])],get:obtainText(c,k,t[k].gear)}));
+  const base={mode,now:pct(a),gcd:{now:a.gcd,target:b.gcd},locked};
+  if(locked.length===c.slots.length)return {...base,state:'same',after:pct(a),left:[]};
+  if(sameOnly)return null;
+  const rc=core.context({duty,job,meal,pool:nearPool(c,now)});
+  const keep=p=>{const q=clonePieces(p);for(const k of locked)q[k]={...q[k],choice:'keep'};return q};
+  const ok=o=>o.kind!=='swap'||!!now[rc.itemRoute(o.gear).type];
+  const search=(p,target)=>rc.route({pieces:p,target,levelOk:l=>l<4,optionFilter:ok,nearest:false});
+  const one=p=>{
+   let r=search(p,b.gcd.toFixed(2)),near=false;
+   if(!r?.reached&&Number.isFinite(r?.slowest)){
+    const edge=b.gcd>r.slowest?r.slowest:b.gcd<r.fastest?r.fastest:null;
+    if(edge!=null){r=search(p,edge.toFixed(2));near=true}
+   }
+   return r?.reached?{r,near}:null;
+  };
+  let p=keep(cur),near=false;
+  for(let i=0;i<rounds;i++){
+   const x=one(p);if(!x)break;
+   if(x.near)near=true;
+   if(!x.r.steps.length)break;
+   p=keep(x.r.pieces);
+  }
+  const out={};for(const k of c.slots)out[k]={gear:p[k].gear,choice:'',melds:[...(p[k].melds||[])].map(Number)};
+  const e=mt(out),changed=c.slots.filter(k=>!samePiece(out[k],cur[k]));
+  if(!changed.length||!(e.score>a.score*(1+NEAR_MIN)))return {...base,state:'best',after:pct(a),near,left:leftOf(cur)};
+  const steps=changed.map(k=>{
+   const swap=out[k].gear.id!==cur[k].gear.id,back=mt({...out,[k]:cur[k]}),g=out[k].gear;
+   return {k,swap,gear:g,melds:out[k].melds,from:cur[k],
+    stones:rc.routeStoneText(g,swap?[]:(cur[k].melds||[]).map(Number),out[k].melds),
+    get:swap?obtainText(c,k,g):null,
+    // What this step alone is worth: the plan against the plan with this slot put back (not additive).
+    alone:back.score?100*(e.score/back.score-1):0,gcdBack:back.gcd};
+  });
+  const tomes=steps.filter(s=>s.get?.type==='tokens').reduce((n,s)=>n+(+(String(s.get.cost||'').match(/^\d+/)||[0])[0]),0);
+  return {...base,state:'plan',after:pct(e),gcd:{...base.gcd,after:e.gcd},near,steps:steps.sort((x,y)=>y.alone-x.alone||c.slots.indexOf(x.k)-c.slots.indexOf(y.k)),
+   left:leftOf(out),pieces:out,tomes,weeks:tomes?Math.ceil(tomes/TOME_WEEK):0};
+ }
  // 可再提高 for the target set: same GCD, more single-hit damage, one piece at a time; at most 3, best first.
  // Slot:gear ids worn by any built-in set of this duty and job (推薦配裝). A built-in set's own piece is never offered
  // an "even better" single swap as if the set were wrong (moreGains skips it; the picker says where the two differ).
@@ -315,9 +388,21 @@ function createModel(core,data){
   return {k:'ext',host,title:p.sourceSet||(t?t[1]:p.name),url};
  }
  const lossText=o=>o.loss<.005?'單擊近乎相同':'單擊 −'+o.loss.toFixed(2)+'%';
- return {VERSION,presetSrc,equivPiece,codeNameMsg,upgradePlan,moreGains,presetPiece,obtainText,hitText,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
+ return {VERSION,presetSrc,equivPiece,codeNameMsg,upgradePlan,nearBis,NEAR_SRC,TOME_WEEK,moreGains,presetPiece,obtainText,hitText,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
 }
-root.BisCompareModel={VERSION,create:createModel};
+// 下一步 in a worker (bis-compare.js page part, nearWorker): build rows in, plain data out (gear as {id,n}; the plan as
+// build rows the page reads back with hydrateBuild).
+function runNear(core,M,m){
+ const meal=m.foodOn?M.mealFor(m.duty,m.job,m.mealPick):null,c=M.ctx(m.duty,m.job,meal);
+ const cur=c.hydrateBuild(m.cur)?.pieces,tgt=c.hydrateBuild(m.tgt)?.pieces;
+ if(!cur||!tgt)return {state:'incomplete',mode:m.mode};
+ const r=M.nearBis(m.duty,m.job,meal,cur,tgt,{mode:m.mode});
+ const g=x=>x?{id:x.id,n:x.n}:null;
+ const out={...r,steps:r.steps?.map(s=>({...s,gear:g(s.gear),from:undefined})),left:r.left?.map(x=>({...x,gear:g(x.gear)}))};
+ if(r.pieces){out.p=M.toBuild(c,r.pieces,'下一步').p;delete out.pieces}
+ return JSON.parse(JSON.stringify(out));
+}
+root.BisCompareModel={VERSION,create:createModel,runNear};
 
 // ---------------------------------------------------------------- page
 const doc=root.document;
@@ -656,6 +741,8 @@ function emptySockets(sd){
 // The line in the side's head: only while sockets are empty, with the one button that fills them.
 function meldLine(sd){
  const n=emptySockets(sd);if(!n||!S[sd])return '';
+ // The left side while 下一步 is on the page: its plan already says what to meld (for the target), so no second way.
+ if(sd==='L'&&nearOn())return '<span class="meldfill">還有 '+n+' 孔沒鑲（上面「下一步」的換法已經算進去）</span>';
  return '<span class="meldfill">還有 '+n+' 孔沒鑲<button type="button" class="lnk sm" data-act="fillMelds" data-sd="'+sd+'">補上推薦魔晶石</button></span>';
 }
 function fillMelds(sd){
@@ -1291,7 +1378,7 @@ function drawCond(){
 
 function draw(){
  const keep=doc.activeElement?.id;markBad();
- drawCond();drawTeam();drawUpPlan();
+ drawCond();drawTeam();drawNear();
  $('heads').innerHTML=head('L')+'<div class="swapc">'+(S.L&&S.R?'<button type="button" class="lnk" data-act="swap" aria-label="左右兩套互換">⇄ 左右互換</button>':'')+'</div>'+head('R');
  $('deskSum').innerHTML=summary(false);
  drawDesk();drawMobile();
@@ -1589,7 +1676,9 @@ doc.addEventListener('click',e=>{
   if(a==='showAll'){only=false;refocus='input[data-act=only]';draw()}
   if(a==='undo'){const h=hist.pop();if(h){S.L=h.L;S.R=h.R;status='已復原：'+h.msg;persist();draw()}}
   if(a==='swap'){remember('已把左右互換');[S.L,S.R]=[S.R,S.L];sel=null;changed(hist.at(-1).msg)}
-  if(a==='allR'||a==='allL'){const to=a.slice(3),from=other(to);if(copyAll(to)){applied={sd:from,n:hist.length};draw();focusVisible(onScreen('.cleared [data-act=undo]'))}}
+  if(a==='nearApply'){nearApply(b.dataset.mode);return}
+  if(a==='nearMode'){near.mode=b.dataset.mode==='weeks'?'weeks':'today';drawNear();return}
+ if(a==='allR'||a==='allL'){const to=a.slice(3),from=other(to);if(copyAll(to)){applied={sd:from,n:hist.length};draw();focusVisible(onScreen('.cleared [data-act=undo]'))}}
   if(a==='ext'){extOn=!extOn;refocus='[data-act=ext]';draw()}
   if(a==='parts'){partsOn=b.checked;draw()}
   if(a==='food'){foodOn=!foodOn;C=null;persist();refocus='[data-act=food]';draw()}
@@ -1635,49 +1724,144 @@ doc.addEventListener('keydown',e=>{
 });
 $('deck').addEventListener('scroll',()=>{const d=$('deck'),i=Math.round(d.scrollLeft/Math.max(1,d.clientWidth));if(steering!==null){if(Math.abs(d.scrollLeft-steering*d.clientWidth)<2)steering=null;return}if(i!==side){side=i;drawMobile()}},{passive:true});
 mq?.addEventListener?.('change',()=>{setMobile();draw()});
-// ---- 照差異升級 (M.upgradePlan): left = what you wear now, right = the target. Computed again only when either side
-// or the meal changes; 可再提高 (catalog search) only once the target is complete.
-let upOpen=true,upMoreOpen=false,upMemo={key:'',html:''};
-function upGear(r,sd){const x=r[sd];return x?.gear?esc(x.gear.n):'（空著）'}
-function upGet(r){
- if(!r.get)return '';
- const t=[r.get.how,r.get.week||r.get.cost].filter(Boolean).join('・');
- return t?'<div class="upl-get">取得：'+esc(t)+'</div>':'';
+// ---- 下一步 (M.nearBis): left = what you wear now, right = the target. The card on top says how far you are, what to
+// change with what you can get today (or by saving tomestones), and what is left after that; 照這套換 puts it on the
+// left as one undo step. The search takes up to seconds on a phone, so it runs in a worker (nearWorker); the current
+// figure is drawn at once, the plan when it is back. A result for sides that have changed since is dropped. Nothing
+// here moves the focus while it computes.
+const NEAR_CHIP={market:['今天','today'],tokens:['神典石','wk'],poetics:['詩學','wk'],dungeon:['副本','wk'],extreme:['極神','wk'],
+ raid:['零式','raid'],upgrade:['零式素材','raid'],relic:['光武','raid'],oldraid:['舊零式','raid'],ultimate:['絕本','raid']};
+const NEAR_MIN_ALT=.05;  // the tomestone plan is offered only when it adds at least this (points of single hit)
+const nearSelf=doc.currentScript?.src||'';
+let near={key:'',seq:0,res:{},err:'',mode:'today',leftOpen:null,moreOpen:false,done:null,cache:new Map()};  // cache: key → res (復原 brings a set back)
+let nearW=null,nearWBroken=false;
+function nearWorker(){
+ if(nearW||nearWBroken)return nearW;
+ const coreSrc=doc.querySelector('script[src*="bis-core.js"]')?.src,dataSrc=doc.querySelector('script[data-src]')?.dataset.src;
+ if(typeof Worker!=='function'||!coreSrc||!nearSelf||!dataSrc||!root.Blob||!root.URL?.createObjectURL){nearWBroken=true;return null}
+ // The worker loads the same two files the page did (same ?v=) and the same data file, so it is served from the cache.
+ const code="'use strict';let M=null,C=null,ready=null;"+
+  "function unpack(f){const t=f.jobs||[],b=f.blocks||{};for(const g of b.catalog||[])if(typeof g.jobs==='number')g.jobs=t[g.jobs];return b}"+
+  "function init(m){importScripts(m.core,m.self);ready=fetch(m.data).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(f=>{const b=unpack(f);"+
+  "const data={catalog:b.catalog,dutyConfig:b.dutyConfig,meldData:b.meldData,stones:b.stones,teaPresets:b.teaPresets,extraDutyPresets:b.extraDutyPresets,marketAlternatives:b.rnMarketAlternatives,recipeResults:b.rnRecipeResults,foods:b.rnFoods||{foods:{},later:{},presets:{}}};"+
+  "C=self.BisCore.create(data);M=self.BisCompareModel.create(C,data)})}"+
+  "self.onmessage=async e=>{const m=e.data;if(m.init){try{init(m)}catch(x){postMessage({id:0,error:String(x&&x.message||x)})}return}"+
+  "try{await ready;postMessage({id:m.id,mode:m.mode,res:self.BisCompareModel.runNear(C,M,m)})}catch(x){postMessage({id:m.id,mode:m.mode,error:String(x&&x.message||x)})}};";
+ try{
+  const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+  nearW=new Worker(url);URL.revokeObjectURL(url);
+  nearW.postMessage({init:1,core:coreSrc,self:nearSelf,data:new URL(dataSrc,location.href).href});
+  nearW.onmessage=e=>nearBack(e.data);
+  nearW.onerror=e=>{e.preventDefault?.();nearW=null;nearWBroken=true;nearBack({id:near.seq,error:'worker'})};
+ }catch{nearW=null;nearWBroken=true}
+ return nearW;
 }
-function upRow(r,u,inGroup){
- const sameGear=r.from?.gear&&r.to?.gear&&r.from.gear.id===r.to.gear.id;
- const what=sameGear?esc(r.to.gear.n)+'：改魔晶石':upGear(r,'from')+' → '+upGear(r,'to');
- const nums=u.ready?(inGroup?'只換這件：GCD '+r.gcd.toFixed(2):M.hitText(r.hit)+(r.gcdMoves?'・GCD '+r.gcd.toFixed(2):'')):'';
- return '<li><span class="upl-k">'+esc(r.k)+'</span><span class="upl-g">'+what+(nums?' <span class="upl-n">'+esc(nums)+'</span>':'')+'</span>'+upGet(r)+'</li>';
+function nearJob(mode){return {id:near.seq,mode,duty,job,mealPick,foodOn,cur:M.toBuild(ctx(),S.L.pieces,'左'),tgt:M.toBuild(ctx(),S.R.pieces,'右')}}
+function nearStart(){
+ near.seq++;near.res={};near.err='';
+ const hit=near.cache.get(near.key);if(hit){near.res={...hit};return}
+ const same=M.nearBis(duty,job,meal(),S.L.pieces,S.R.pieces,{sameOnly:true});if(same){near.res={today:same,weeks:same};return}
+ const w=nearWorker();
+ if(w){w.postMessage(nearJob('today'));w.postMessage(nearJob('weeks'));return}
+ // No worker (old browser, blocked): the same work after this frame, one mode at a time.
+ const seq=near.seq;
+ for(const [i,mode] of [[0,'today'],[1,'weeks']])setTimeout(()=>{if(seq!==near.seq)return;
+  try{nearBack({id:seq,mode,res:root.BisCompareModel.runNear(core,M,nearJob(mode))})}catch(x){nearBack({id:seq,mode,error:String(x?.message||x)})}},40+400*i);
 }
-function upPlanHTML(){
- const c=ctx(),u=M.upgradePlan(c,S.L.pieces,S.R.pieces,meal());
- if(u.same)return '<p class="upl-same">'+u.n+' 格都已達目標（相同或等效）：不用再換。</p>';
- const g=u.group,gN=g?.rows.length||0;
- const sum=u.diff+' 格不同'+(u.ready?'・全部換完 GCD '+u.fin.gcd.toFixed(2)+'・'+M.hitText(u.hit):'');
- let body='';
- if(g)body+='<div class="upl-group"><p><b>'+(gN>1?'這 '+gN+' 件要一起換':'這件要換')+'，GCD 才會'+(g.keep?'維持 ':'到 ')+g.gcd.toFixed(2)+'。</b></p><ul>'+
-  g.rows.map(r=>upRow(r,u,true)).join('')+'</ul>'+(g.partial?'<p class="upl-range">換了其中 2 件：GCD '+(g.partial[0]===g.partial[1]?g.partial[0].toFixed(2):g.partial[0].toFixed(2)+'～'+g.partial[1].toFixed(2))+'</p>':'')+'</div>';
- if(u.rows.length)body+=(g?'<p class="upl-note">其他格不影響 GCD，可以照自己的進度一件一件換（傷害大的在前）：</p>':'')+'<ul>'+u.rows.map(r=>upRow(r,u,false)).join('')+'</ul>';
- if(!u.ready)body+='<p class="upl-note">左右兩邊都選齊，才會算 GCD 和單擊傷害。</p>';
- body+='<p class="upl-note upl-keep">有一格不打算換（拿不到、想留著）？'+(isMobile()?'點開那一格，按「這格不換 →」':'在下面差異表那一列按 →')+'，目標就改用你身上這件，這格不再列出。</p>';
- const more=u.ready?M.moreGains(c,S.R.pieces,meal()):[];
- if(more.length)body+='<details class="upl-more"'+(upMoreOpen?' open':'')+'><summary>可再提高：右邊以外，同 GCD 單換能多一點傷害（'+more.length+' 件）</summary><ul>'+
-  more.map(x=>'<li><span class="upl-k">'+esc(x.k)+'</span><span class="upl-g">'+esc(x.g.n)+' <span class="upl-n">'+esc(M.hitText(x.gain))+'</span>'+(x.stones?' <small class="muted">'+esc(x.stones)+'</small>':'')+'</span>'+upGet(x)+'</li>').join('')+'</ul></details>';
- return '<details'+(upOpen?' open':'')+'><summary><h2 id="hUp">照差異升級：左邊 → 右邊</h2><span class="upl-sum">'+esc(sum)+'</span></summary>'+body+'</details>';
+function nearBack(m){
+ if(m.id!==near.seq)return;  // the sides changed since: a newer job is on its way
+ if(m.error){if(m.mode)near.res[m.mode]={state:'error'};else near.err=m.error;}
+ else{near.res[m.mode]=m.res;if(near.res.today&&near.res.weeks&&!near.err){near.cache.set(near.key,near.res);if(near.cache.size>8)near.cache.delete(near.cache.keys().next().value)}}
+ if(m.error&&!m.mode){near.res.today=near.res.today||{state:'error'};near.res.weeks=near.res.weeks||{state:'error'}}
+ drawNear(true);
 }
-function drawUpPlan(){
- const el=$('upPlan');if(!el)return;
- if(!S.L||!S.R||!Object.keys(S.L.pieces).length||!Object.keys(S.R.pieces).length){el.hidden=true;el.innerHTML='';upMemo.key='';return}
- const c=ctx(),key=M.pieceSig(c,S.L.pieces)+'|'+M.pieceSig(c,S.R.pieces)+'|'+(meal()?.id||0)+'|'+(meal()?.name||'');
- if(key!==upMemo.key)upMemo={key,html:upPlanHTML()};
- el.innerHTML=upMemo.html;el.hidden=false;
- const d=el.querySelector(':scope>details'),m=el.querySelector('.upl-more');
- // The memo's html keeps the open state it was made with: put back what the user chose since.
- if(d)d.open=upOpen;if(m)m.open=upMoreOpen;
- // toggle fires after the next task, so a redraw right after a click would undo it: also note the state on the click.
- d?.querySelector(':scope>summary')?.addEventListener('click',()=>{upOpen=!d.open});m?.querySelector(':scope>summary')?.addEventListener('click',()=>{upMoreOpen=!m.open});
- d?.addEventListener('toggle',()=>{upOpen=d.open});m?.addEventListener('toggle',()=>{upMoreOpen=m.open});
+const nearPct=v=>v==null?'—':v.toFixed(2)+'%';
+function nearChip(type){const x=NEAR_CHIP[type]||['其他',''];return '<span class="nb-chip '+x[1]+'">'+esc(x[0])+'</span>'}
+function nearStep(s){
+ const name=esc(s.gear.n);
+ const what=s.swap?'換裝 '+name:name+'：重鑲';
+ const sub=s.swap?esc([s.get?.how,s.get?.cost].filter(Boolean).join('・'))+(s.stones?'；'+esc(s.stones.replace(/^換 /,'鑲 ')):''):esc(s.stones||'改魔晶石');
+ return '<li><span class="nb-k">'+esc(s.k)+'</span><span class="nb-w"><b>'+what+'</b><br><small>'+nearChip(s.swap?s.get?.type:'market')+sub+'</small></span>'+
+  '<span class="nb-g">+'+s.alone.toFixed(2)+'%</span></li>';
+}
+function nearLeftRow(x){
+ const t=[x.get?.how,x.get?.week||x.get?.cost].filter(Boolean).join('・');
+ return '<li><span class="nb-k">'+esc(x.k)+'</span><span class="nb-w"><b>'+esc(x.gear.n)+'</b><br><small>'+nearChip(x.get?.type)+esc(t)+'</small></span></li>';
+}
+function nearMeter(now,after){
+ const lo=Math.max(0,Math.min(90,Math.floor(Math.min(now,after??now)/5)*5-5)),w=v=>Math.max(0,Math.min(100,(v-lo)/(100-lo)*100)).toFixed(1)+'%';
+ return '<div class="nb-meter" role="img" aria-label="'+esc('目前 '+nearPct(now)+(after!=null?'，照這套換後 '+nearPct(after):'')+'，目標 100%')+'">'+
+  (after!=null?'<i class="aft" style="width:'+w(after)+'"></i>':'')+'<i class="now" style="width:'+w(now)+'"></i></div><div class="nb-scale"><span>'+lo+'%</span><span>目標 100%</span></div>';
+}
+function nearSummary(r){
+ const sw=r.steps.filter(s=>s.swap).length,ml=r.steps.length-sw;
+ return [sw?'換 '+sw+' 件':'',ml?'重鑲 '+ml+' 件':''].filter(Boolean).join('＋');
+}
+function nearHTML(){
+ const c=ctx(),a=M.metrics(c,S.L.pieces,meal()),b=M.metrics(c,S.R.pieces,meal()),now=b.score?100*a.score/b.score:null;
+ const T=near.res.today,W=near.res.weeks;
+ const head=t=>'<h2 id="hNear">'+t+'</h2>';
+ const done=near.done&&undoable()&&hist.at(-1)===near.done.h?'<p class="nb-done" role="status">已照這套換 '+near.done.n+' 格（'+nearPct(near.done.from)+' → '+nearPct(near.done.to)+'）<button type="button" class="lnk sm" data-act="undo">復原</button></p>':'';
+ if(T?.state==='same')return head('已經和目標一樣')+done+'<p class="nb-why">'+T.locked.length+' 格都和目標相同或等效，不用再換。</p>';
+ if(near.err||T?.state==='error'&&(!W||W.state==='error'))return head('下一步')+done+'<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(now)+'</span><small>（目標 = 100%）</small></p>'+
+  '<p class="nb-why">這次算不出換法，可以照下面的逐格對照自己換。</p>';
+ if(!T)return head('下一步：今天就能做完的換法')+done+'<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(now)+'</span><small>（目標 = 100%）</small></p>'+nearMeter(now,null)+
+  '<p class="nb-why nb-busy" role="status"><span class="bis-load-spin" aria-hidden="true"></span>正在找今天能做的換法…</p>';
+ const weeksBetter=W?.state==='plan'&&(T.state!=='plan'||W.after>=T.after+NEAR_MIN_ALT);
+ const mode=near.mode==='weeks'&&weeksBetter?'weeks':'today',r=mode==='weeks'?W:T;
+ const gcdT=r.gcd.target.toFixed(2);
+ let h=head(mode==='weeks'?'下一步：存神典石的換法':'下一步：今天就能做完的換法')+done;
+ const lockTxt=r.locked.length?'和目標相同或等效的 '+r.locked.length+' 格不用動；':'';
+ const src=mode==='weeks'?'其他格子挑製作、市場、神典石、詩學、副本和極神能拿到的':'其他格子只挑今天就能做、能買的';
+ if(r.state==='plan'){
+  const gcdA=r.gcd.after.toFixed(2);
+  h+='<p class="nb-why">'+esc(lockTxt+src+'，整套一起算，'+(r.near?'GCD '+gcdT+' 用這些裝備到不了，改用最接近的 '+gcdA+'。':'GCD 維持 '+gcdT+'。'))+'</p>';
+  h+='<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(now)+'</span><span class="arr" aria-label="換完">→</span><span class="n after">'+nearPct(r.after)+'</span><small>（目標 = 100%，換完還差 '+nearPct(Math.max(0,100-r.after))+'）</small></p>'+nearMeter(now,r.after);
+  h+='<div class="nb-act"><button type="button" class="btn primary" data-act="nearApply" data-mode="'+mode+'">照這套換（'+r.steps.length+' 格）</button><small>套到左邊・可一步復原・GCD '+(r.near?gcdA:gcdT+' 不變')+'</small></div>';
+  h+='<div class="nb-cols"><div class="nb-box"><h3>要做的 '+r.steps.length+' 件事'+(r.tomes?' <small>約 '+r.tomes.toLocaleString()+' 神典石，每週上限 '+M.TOME_WEEK+'，約 '+r.weeks+' 週</small>':'')+'</h3><ul>'+r.steps.map(nearStep).join('')+'</ul>'+
+   '<p class="nb-note">每列的 +% 是只少做這一件會少掉多少，加起來不等於總提升。</p></div>';
+ }else{
+  h+='<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(now)+'</span><small>（目標 = 100%）</small></p>'+nearMeter(now,null);
+  h+='<p class="nb-why nb-best">'+(mode==='today'?'目前已經是今天能拿到的最好配置。':'目前已經是不打零式能拿到的最好配置。')+(r.near?esc('（GCD '+gcdT+' 用這些裝備到不了。）'):'')+'</p><div class="nb-cols">';
+ }
+ const L=r.left||[],gap=Math.max(0,100-(r.state==='plan'?r.after:now)),isOpen=near.leftOpen??!isMobile();
+ if(L.length)h+='<details class="nb-box nb-left"'+(isOpen?' open':'')+'><summary><h3>剩下 '+nearPct(gap)+' 差在這 '+L.length+' 格</h3> <small>'+(L.every(x=>NEAR_CHIP[x.get?.type]?.[1]==='raid')?'要打零式，今天換不到':'要等之後再換')+'</small></summary><ul>'+L.map(nearLeftRow).join('')+'</ul>'+
+  '<p class="nb-note">有一格不打算換（拿不到、想留著）？'+(isMobile()?'點開那一格，按「這格不換 →」':'在下面差異表那一列按 →')+'，目標就改用你身上這件。</p></details>';
+ h+='</div>';
+ if(weeksBetter&&mode==='today')h+='<div class="nb-alt"><span><b>願意存神典石：</b>'+esc(nearSummary(W))+' → <b>'+nearPct(W.after)+'</b>'+(W.tomes?'，約 '+W.tomes.toLocaleString()+' 神典石（每週上限 '+M.TOME_WEEK+'，約 '+W.weeks+' 週）':'')+'</span><button type="button" class="btn" data-act="nearMode" data-mode="weeks">改看這套</button></div>';
+ else if(mode==='weeks')h+='<div class="nb-alt"><span><b>只做今天能做完的：</b>'+(T.state==='plan'?esc(nearSummary(T))+' → <b>'+nearPct(T.after)+'</b>':'今天沒有能做的')+'</span><button type="button" class="btn" data-act="nearMode" data-mode="today">改看這套</button></div>';
+ else if(!W&&T.state)h+='<p class="nb-note nb-busy" role="status">正在算存神典石的換法…</p>';
+ const more=b.full?M.moreGains(c,S.R.pieces,meal()):[];
+ if(more.length)h+='<details class="nb-more"'+(near.moreOpen?' open':'')+'><summary>目標還能再提高：右邊以外，同 GCD 單換能多一點傷害（'+more.length+' 件）</summary><ul>'+
+  more.map(x=>'<li><span class="nb-k">'+esc(x.k)+'</span><span class="nb-w"><b>'+esc(x.g.n)+'</b> <span class="nb-g">'+esc(M.hitText(x.gain))+'</span>'+(x.stones?' <small>'+esc(x.stones)+'</small>':'')+'<br><small>'+esc([x.get?.how,x.get?.week||x.get?.cost].filter(Boolean).join('・'))+'</small></span></li>').join('')+'</ul></details>';
+ return h;
+}
+// 下一步 is shown when both sides are complete and wearable.
+function nearOn(){const c=ctx();return !!(S.L&&S.R&&M.full(c,S.L.pieces)&&M.full(c,S.R.pieces)&&!Object.keys(M.unwearable(c,S.L.pieces)).length&&!Object.keys(M.unwearable(c,S.R.pieces)).length)}
+function drawNear(fromWorker){
+ const el=$('nearPlan');if(!el)return;
+ const c=ctx();
+ if(!nearOn()){el.hidden=true;el.innerHTML='';near.key='';near.seq++;return}
+ const key=duty+'|'+job+'|'+M.pieceSig(c,S.L.pieces)+'|'+M.pieceSig(c,S.R.pieces)+'|'+(meal()?.id||0)+'|'+(meal()?.name||'');
+ if(key!==near.key){near.key=key;near.mode='today';nearStart()}
+ const drawn=key+'|'+near.mode+'|'+Object.keys(near.res).join()+'|'+isMobile()+'|'+hist.length;
+ if(!fromWorker&&el.dataset.drawn===drawn)return;
+ // A redraw keeps the focus where it was: the same control by its data-act, else nothing (it never takes the focus).
+ const f=doc.activeElement,fa=el.contains(f)?f.dataset.act||(f.tagName==='SUMMARY'?'sum:'+[...el.querySelectorAll('summary')].indexOf(f):''):'';
+ el.innerHTML=nearHTML();el.hidden=false;
+ el.dataset.drawn=drawn;
+ if(fa)(fa.startsWith('sum:')?el.querySelectorAll('summary')[+fa.slice(4)]:el.querySelector('[data-act="'+fa+'"]'))?.focus({preventScroll:true});
+ const l=el.querySelector('.nb-left'),m=el.querySelector('.nb-more');
+ l?.addEventListener('toggle',()=>{near.leftOpen=l.open});m?.addEventListener('toggle',()=>{near.moreOpen=m.open});
+}
+function nearApply(mode){
+ const r=near.res[mode];if(r?.state!=='plan'||!r.p)return;
+ const c=ctx(),d=c.hydrateBuild({v:1,tv:core.TC_PATCH,d:duty,j:job,n:'下一步',g:'author',r:'',c:'',p:r.p});if(!d)return;
+ remember('已照「下一步」換 '+r.steps.length+' 格');
+ const h=hist.at(-1);
+ const next=M.clonePieces(S.L.pieces);for(const k of c.slots)if(d.pieces[k])next[k]={...d.pieces[k],choice:next[k]?.choice||''};
+ S.L.pieces=next;near.done={h,n:r.steps.length,from:r.now,to:r.after};
+ refocus='#nearPlan [data-act=undo]';changed(h.msg);
 }
 // ---- 固定團: the team page (sched_loot.js「編輯我的實穿」) opens this page in a new tab with
 // ?duty=cruiser&job=<job>&teamGear=<team id>[&teamGoal=<the team's target rows>].
