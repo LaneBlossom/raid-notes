@@ -46,3 +46,11 @@
 2. commit（`Source: build-src@<SHA>`），build-src 快轉推送，再推 `HEAD:refs/heads/main`。
 3. 輪詢 build-info.json，正式站 post_release，紀錄放 `docs/releases/`。
 4. 回退：main 回到 **2e36f07**。
+
+## 上線紀錄（站主 2026-12-21 在規劃 session 打「核准」）
+
+- 重組對 main 2e36f07，乾跑是上面那 11 個檔（424 增、95 刪）。
+- main **6d19a81**（`Source: build-src@976da94`），build-src 8b3b184→976da94 快轉。
+- 推送後約 1 分鐘 build-info.json 換成 976da94；正式站 post_release **7/7**（`docs/releases/2026-12-21-976da94.json`）。
+- 正式站 bis-compare.js 含「調光武配點」「已經比目標高」「換完比目標高」的行數和本機組裝一樣（6）。
+- 回退：main 回到 **2e36f07**。
