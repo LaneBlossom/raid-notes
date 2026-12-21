@@ -42,13 +42,17 @@ const progRun = spawnSync(PY, [join(ROOT, 'cruiser_prog.py')], { encoding: 'utf8
 if (progRun.status !== 0) throw new Error('cruiser_prog.py 失敗：' + progRun.stderr);
 const dataFile = Buffer.from(JSON.stringify({ v: 1, jobs: jobsTable, blocks: { ...Object.fromEntries(BIS_DATA.map((id, i) => [id, i ? blocks[i] : catalog])), rnCruiserProg: JSON.parse(progRun.stdout) } }));
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
+let slowNext = false;
 const server = createServer((req, res) => {
   try {
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (p === '/bis-data.test.json') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(dataFile); return; }
+    // /__slow-next: the next bis-compare.js (the worker loading it, on a slow phone) answers after 4.5 s.
+    if (p === '/__slow-next') { slowNext = true; res.writeHead(204); res.end(); return; }
     const file = resolve(ROOT, '.' + p);
     if (!file.startsWith(ROOT + sep) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
     let body = readFileSync(file);
+    if (p === '/bis-compare.js' && slowNext) { slowNext = false; const b = body; setTimeout(() => { res.writeHead(200, { 'content-type': MIME['.js'], 'cache-control': 'no-store' }); res.end(b); }, 4500); return; }
     if (p === '/bis-compare.html') body = Buffer.from(body.toString('utf8').replace('<!--BIS-DATA-->', 'bis-data.test.json'));
     res.writeHead(200, { 'content-type': MIME[extname(file).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store' });
     res.end(body);
@@ -231,17 +235,19 @@ try {
   assert.equal(s2.shown, s2.want, '過時結果：畫面上的方案是現在這兩套的（不是換右邊之前的）');
   assert.deepEqual([s2.same, s2.sameBtn], ['已經和目標一樣', false], '兩邊一樣：一句話、沒有按鈕');
   assert.ok(s2.ult && !s2.ultErr, '絕本（絕亞 PLD）：有方案或已是最好，沒有錯誤：' + s2.ultText);
-  // A slow plan (every slot crafted: seconds even here): 正在算… at once, the longer note only after 3 s.
+  // A slow answer (a phone loading the worker's scripts slowly, or a long search): 正在算… at once, the longer note only
+  // after 3 s, gone with the result. A fresh page, so the worker starts here and its bis-compare.js comes 4.5 s late.
   {
-    const sl = await evaluate(`(async()=>{${SETS}const o={};const s=sets('cruiser','PLD'),c=s.c,p={};
-      for(const k of c.slots){const kind=core.gearKind(k);p[k]={gear:c.catalog.filter(g=>g.slot===kind&&g.jobs?.includes('PLD')&&core.tcAllowed(g)&&core.verifiedTwGear(g)&&c.itemRoute(g).type==='market'&&!c.uniqueRingConflict(k,g,p)).sort((x,y)=>y.il-x.il||x.id-y.id)[0],choice:'',melds:[]}}
-      h.setContext('cruiser','PLD');h.put('R',s.tgt,'目標');const t0=performance.now();h.put('L',c.fillMelds(p,{target:null}).pieces,'全製作');
+    await open(1366, 900, false);
+    await evaluate(`fetch('/__slow-next').then(()=>true)`);
+    const sl = await evaluate(`(async()=>{${SETS}const o={};const s=sets('cruiser','PLD');
+      h.setContext('cruiser','PLD');h.put('R',s.tgt,'目標');const t0=performance.now();h.put('L',s.half,'我的');
       const st=()=>({busy:/正在算今天能做完的換法/.test(card().textContent),note:/要算久一點/.test(card().textContent),t:Math.round(performance.now()-t0)});
       await W(1500);o.early=st();await until(()=>st().note||!st().busy,8000);o.late=st();
-      await until(()=>!card().querySelector('.nb-busy'),120000);o.done=st();o.btn=!!card().querySelector('[data-act=nearApply]');return o})()`);
-    assert.ok(sl.early.busy && !sl.early.note, '慢的方案：一開始只寫正在算…：' + JSON.stringify(sl));
-    if (sl.late.busy) assert.ok(sl.late.note && sl.late.t >= 3000, '慢的方案：超過 3 秒才多一句要算久一點：' + JSON.stringify(sl));
-    assert.ok(sl.btn && !sl.done.note, '慢的方案：算好後說明消失、有按鈕');
+      await until(()=>!card().querySelector('.nb-busy'),60000);o.done=st();o.btn=!!card().querySelector('[data-act=nearApply]');return o})()`);
+    assert.ok(sl.early.busy && !sl.early.note, '慢的時候：一開始只寫正在算…：' + JSON.stringify(sl));
+    assert.ok(sl.late.busy && sl.late.note && sl.late.t >= 3000, '慢的時候：超過 3 秒多一句要算久一點：' + JSON.stringify(sl));
+    assert.ok(sl.btn && !sl.done.note && sl.done.t >= 4500, '慢的時候：算好後說明消失、有按鈕：' + JSON.stringify(sl));
   }
   assert.deepEqual(pageErrors, [], '頁面錯誤：' + pageErrors.join(' / '));
   console.log('bis-near-bis-ui: ok (1366/375: 先出百分比、不搶焦點、照這套換 N 格、復原、套用後再算沒有更多、改看這套; 過時結果、兩邊一樣、絕亞)');
