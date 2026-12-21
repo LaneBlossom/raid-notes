@@ -121,5 +121,14 @@ function srcTag(src,{link=true}={}){
   (link&&src.url?' <a class="bui-src-a" href="'+SRC_ESC(src.url)+'" target="_blank" rel="noopener noreferrer">原表 ↗</a>':'');
  return '';
 }
+// Item icons come from another site (xivapi). One that fails to load (404, offline, blocked) becomes the same placeholder
+// a piece without an icon has: the first character of its slot (data-ph), decorative like the image (alt="" ↔ aria-hidden).
+// While it is still loading nothing changes. error does not bubble: caught on the way down. The pages draw icons only
+// after this file has run (it is first in their script list).
+root.document?.addEventListener('error',e=>{
+ const t=e.target;if(!t||t.tagName!=='IMG'||t.dataset.ph==null||!t.isConnected)return;
+ const s=root.document.createElement('span');s.className=t.className;s.setAttribute('aria-hidden','true');s.dataset.iconFailed='1';s.textContent=t.dataset.ph;
+ t.replaceWith(s);
+},true);
 root.BisUI={VERSION,srcTag,srcText,tcLine,ICON,STATE,TRASH,TO_SIDE,foodSwitch,tag,gcd,tipHTML,withTip,inline,refresh,close,isOpen:()=>!!host};
 })(typeof window!=='undefined'?window:globalThis);

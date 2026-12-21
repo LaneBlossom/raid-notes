@@ -520,25 +520,55 @@ body:not(.mobile) .ch .nl .nm{min-width:0;white-space:nowrap;overflow:hidden;tex
 /* 手機：固定在上方的比較摘要有自己的標題列，「縮成一行」放在這裡，和「展開暴擊…」分開 */
 /* Shared data file (bis-data-load.js): 讀取中 and 讀取失敗＋重試, in the page until the data is here. */
 /* 照差異升級：左邊換到右邊要換哪些格；GCD 要一起換的那組用框包起來 */
-#upPlan{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:15px;line-height:1.5}
-#upPlan[hidden]{display:none}
-#upPlan>details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;list-style-position:outside}
-#upPlan h2{font-size:17px;margin:0}
-#upPlan .upl-sum{color:var(--muted2);font-size:14px}
-#upPlan .upl-same{margin:0;font-weight:700}
-#upPlan ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
-#upPlan li{display:grid;grid-template-columns:4.5em 1fr;gap:2px 10px;padding:6px 0;border-top:1px solid var(--line)}
-#upPlan li:first-child{border-top:0}
-#upPlan .upl-k{font-weight:700}
-#upPlan .upl-g{min-width:0;overflow-wrap:anywhere}
-#upPlan .upl-n{font-variant-numeric:tabular-nums;white-space:nowrap}
-#upPlan .upl-get{grid-column:2;font-size:13.5px;color:var(--muted2)}
-#upPlan .upl-group{margin:8px 0;padding:8px 10px;border:2px solid var(--link,var(--accent));border-radius:8px}
-#upPlan .upl-group>p{margin:0 0 4px}
-#upPlan .upl-range{margin:6px 0 0;font-size:14px;color:var(--muted2)}
-#upPlan .upl-more{margin-top:8px}
-#upPlan .upl-more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
-#upPlan .upl-note{margin:6px 0 0;font-size:14px;color:var(--muted2)}
+/* 下一步 (bis-compare.js nearHTML): the card on top, after import. Colours: the page's own (--link, --ok-text, --down-text). */
+#nearPlan{margin:10px 0 12px;padding:14px 16px;border:2px solid var(--link);border-radius:12px;background:var(--panel);font-size:15px;line-height:1.55}
+#nearPlan[hidden]{display:none}
+#nearPlan h2{font-size:18px;margin:0 0 4px}
+#nearPlan h3{font-size:15px;margin:0;display:inline}
+#nearPlan small{font-size:13px;color:var(--muted2)}
+#nearPlan .nb-why{margin:0 0 8px;color:var(--muted2);font-size:14px}
+#nearPlan .nb-best{color:var(--text);font-weight:700;font-size:15px}
+#nearPlan .nb-busy{display:flex;align-items:center;gap:8px}
+#nearPlan .nb-big{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:4px 0 0;font-size:15px}
+#nearPlan .nb-big .n{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
+#nearPlan .nb-big .n.after{color:var(--ok-text)}
+#nearPlan .nb-big .arr{font-size:20px;color:var(--muted2)}
+#nearPlan .nb-meter{position:relative;height:12px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);margin:10px 0 2px;max-width:720px;overflow:hidden}
+#nearPlan .nb-meter i{position:absolute;inset:0 auto 0 0;border-radius:6px}
+#nearPlan .nb-meter .now{background:var(--muted2)}
+#nearPlan .nb-meter .aft{background:var(--ok-text);opacity:.45}
+#nearPlan .nb-scale{display:flex;justify-content:space-between;max-width:720px;font-size:12px;color:var(--muted2)}
+#nearPlan .nb-act{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 0 2px}
+#nearPlan .nb-act .btn{font-size:15px}
+#nearPlan .nb-done{margin:0 0 6px;font-weight:700;color:var(--ok-text)}
+#nearPlan .nb-done .lnk{min-height:44px;margin-left:8px;font-size:14px}
+#nearPlan .nb-cols{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin-top:12px;align-items:start}
+#nearPlan .nb-box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+#nearPlan .nb-cols>:only-child{grid-column:1/-1}
+#nearPlan .nb-left>summary{cursor:pointer;min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;list-style:none}
+#nearPlan .nb-left>summary::-webkit-details-marker{display:none}
+#nearPlan .nb-left>summary::after{content:'展開 ▾';margin-left:auto;font-size:13px;color:var(--link);white-space:nowrap}
+#nearPlan .nb-left[open]>summary::after{content:'收起 ▴'}
+#nearPlan ul{list-style:none;margin:6px 0 0;padding:0}
+#nearPlan li{display:grid;grid-template-columns:3.6em 1fr auto;gap:2px 10px;padding:7px 0;border-top:1px solid var(--line)}
+#nearPlan li:first-child{border-top:0}
+#nearPlan .nb-k{font-weight:700}
+#nearPlan .nb-w{min-width:0;overflow-wrap:anywhere}
+#nearPlan .nb-g{color:var(--ok-text);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* A step that holds the GCD: not a damage gain, so not in the gain colour. */
+#nearPlan .nb-g.nb-gcd{color:var(--text);font-weight:600}
+#nearPlan .nb-note{margin:6px 0 0;font-size:13px;color:var(--muted2)}
+#nearPlan .nb-chip{display:inline-block;font-size:12px;font-weight:700;line-height:1.5;padding:0 6px;margin-right:6px;border-radius:4px;border:1px solid currentColor;color:var(--muted2)}
+#nearPlan .nb-chip.today{color:var(--ok-text)}#nearPlan .nb-chip.wk{color:var(--link)}#nearPlan .nb-chip.raid{color:var(--down-text)}
+#nearPlan .nb-alt{margin-top:12px;padding:8px 12px;border-radius:8px;background:var(--panel2);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px}
+#nearPlan .nb-more{margin-top:10px}
+#nearPlan .nb-more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;color:var(--muted2)}
+body.mobile #nearPlan{padding:12px;margin-top:6px}
+body.mobile #nearPlan .nb-big .n{font-size:24px}
+body.mobile #nearPlan .nb-cols{grid-template-columns:1fr}
+body.mobile #nearPlan .nb-act .btn{width:100%}
+body.mobile #nearPlan li{grid-template-columns:3.2em 1fr}
+body.mobile #nearPlan li .nb-g{grid-column:2}
 /* 從固定團打開：說明一行＋「存回固定團」，存好後的結果在下面一行 */
 #teamBar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-inline-start:4px solid var(--link,var(--accent));border-radius:8px;background:var(--panel);font-size:15px;line-height:1.5}
 #teamBar[hidden]{display:none}
@@ -564,9 +594,9 @@ body:not(.mobile) .ch .nl .nm{min-width:0;white-space:nowrap;overflow:hidden;tex
   <div class="cond" id="cond" aria-label="比較條件"></div>
   <div class="team" id="teamBar" hidden></div>
   <div id="photoMount"></div>
+  <section id="nearPlan" aria-labelledby="hNear" hidden></section>
   <div class="grid4 heads" id="heads"></div>
   <div id="deskSum"></div>
-  <section id="upPlan" aria-labelledby="hUp" hidden></section>
   <div class="bar" id="bar"></div>
   <div id="desk"></div>
   <div class="msum" id="msum"></div>
@@ -578,14 +608,14 @@ body:not(.mobile) .ch .nl .nm{min-width:0;white-space:nowrap;overflow:hidden;tex
 </main>
 <!-- The page's scripts run once bis-data-load.js has the equipment data (assemble.py fills in the data file name). -->
 <template id="rnBisRun">
-<script src="bis-ui.js?v=ce08ce38"></script>
-<script src="bis-core.js?v=499adad0"></script>
+<script src="bis-ui.js?v=a1dbecee"></script>
+<script src="bis-core.js?v=96b68f24"></script>
 <script src="bis-builds.js?v=b538da89"></script>
 <script src="bis-sync.js?v=f3585302"></script>
 <script src="rn-shelf.js?v=8e832dd5"></script>
-<script src="bis-compare.js?v=7c2f2f1e"></script>
+<script src="bis-compare.js?v=6719d838"></script>
 <script src="bis-shot-engine.js?v=b3590ca8"></script>
-<script src="bis-compare-photo.js?v=fa916b0e"></script>
+<script src="bis-compare-photo.js?v=f4f521e8"></script>
 </template>
 <script src="bis-own.js?v=d95b44ab"></script>
 <script src="bis-data-load.js?v=6f4ed8f0" data-src="bis-data.ab81d904b853.json"></script>

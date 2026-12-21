@@ -28,7 +28,7 @@ jobSel.value=lib.jobs.includes(args.get('job'))?args.get('job'):'PLD';
 // ---- one set, full
 function icon(g){
  const id=iconIds[g?.id];
- return id?'<img class="ic" width="30" height="30" alt="" loading="lazy" referrerpolicy="no-referrer" src="'+esc(M.iconSrc(id))+'">':'<span class="ic" aria-hidden="true">'+esc((g?.slot||'裝').slice(0,1))+'</span>';
+ return id?'<img class="ic" width="30" height="30" alt="" loading="lazy" referrerpolicy="no-referrer" data-ph="'+esc((g?.slot||'裝').slice(0,1))+'" src="'+esc(M.iconSrc(id))+'">':'<span class="ic" aria-hidden="true">'+esc((g?.slot||'裝').slice(0,1))+'</span>';
 }
 // Materia as text, same stones grouped: 暴擊 XII ×2・直擊 XII (as bis-set.js shows them)
 function meldText(c,ids){
