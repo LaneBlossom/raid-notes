@@ -1052,6 +1052,54 @@ function create(data){
    // candidate with that signature, replaced by the first one with fewer changes. That is what keying the last
    // socket and then reducing by signature gives, without the tens of thousands of keys of a five-socket item.
    const fastLast=numeric&&optionsAt.every((_,i)=>i<m[0]||!Number(prev[i]||0));
+   // Numeric signatures: key every layer by (stat signature, all filled so far) instead of by the stones chosen. What a
+   // socket can add depends only on the stats so far (each stat's cap) and on whether the sockets before it are filled,
+   // and a capped sum does not depend on the order, so each (signature, filled) needs only its fewest changes: the same
+   // results (signature → fewest changes) with far fewer states (17^4 orderings of a five-socket item collapse to the
+   // few hundred sums they reach). (near-bis-speed)
+   if(numeric){
+    // A state is its last stone and the state before it (the materia list is read back only for the results), and a
+    // transition allocates only when it is kept. Among ways to one (signature, filled), keep the fewest changes, then the
+    // fewest stones (no stone that adds nothing, no overmeld that one stone in a normal socket covers), then the first in
+    // socket order with each socket's options in order (the stone on it now, empty, then the candidates): what is there
+    // now stays in the earliest sockets. What a socket can add depends only on (signature, filled), so the best prefix
+    // to a state is a prefix of the best result through it. rank orders the states of a layer as their materia lists.
+    let cur=[{up:null,id:0,len:0,changes:0,stones:0,full:true,vec:plain,sig:0,rank:0}];
+    for(let i=0;i<max;i++){
+     const old=Number(prev[i]||0),options=optionsAt[i],normal=i<m[0],next=new Map(),n=options.length;
+     // Per option: the stat it adds to (-1: none), its points and that stat's cap, read once per socket.
+     const at=new Int32Array(n),pts=new Float64Array(n),cap=new Float64Array(n),step=new Float64Array(n);
+     for(let oi=0;oi<n;oi++){const a=options[oi]?stoneAt(i,options[oi]):null;at[oi]=a?a[0]:-1;if(a){pts[oi]=a[1];cap[oi]=a[2];step[oi]=mult[a[0]];}}
+     for(const st of cur)for(let oi=0;oi<n;oi++){
+      const id=options[oi];
+      if(id&&!normal&&!st.full)continue;
+      const x=at[oi],add=x<0?0:Math.min(pts[oi],Math.max(0,cap[oi]-st.vec[x]));
+      const changes=st.changes+(id!==old?1:0),stones=st.stones+(id?1:0),full=st.full&&!!id,sig=add?st.sig+add*step[oi]:st.sig,key=sig*2+(full?1:0);
+      const ord=st.rank*n+oi,prior=next.get(key);
+      if(prior&&(changes>prior.changes||changes===prior.changes&&(stones>prior.stones||stones===prior.stones&&ord>prior.ord)))continue;
+      let vec=st.vec;if(add){vec=vec.slice();vec[x]+=add;}
+      next.set(key,{up:st,id,len:i+1,changes,stones,full,vec,sig,ord,rank:0});
+     }
+     // Insertion order is kept for the results' order; the ranks follow the materia lists.
+     cur=[...next.values()];
+     const byOrd=[...cur].sort((a,b)=>a.ord-b.ord);for(let r=0;r<byOrd.length;r++)byOrd[r].rank=r;
+    }
+    // Synced stats of a result: the bare item's plus what the materia added (meldedValues, the same sums and caps as
+    // the signature), checked against assess for the bare item so a mismatch falls back to assess.
+    const base=assess(g,[]).synced,baseVec=routeVector(base),fast=baseVec.every((v,x)=>v===plain[x]);
+    const out=new Map();
+    for(const st of cur){
+     const prior=out.get(st.sig);if(prior&&(st.changes>prior.changes||st.changes===prior.changes&&(st.stones>prior.stones||st.stones===prior.stones&&st.rank>prior.rank)))continue;
+     const melds=new Array(st.len);for(let s=st;s.up;s=s.up)melds[s.len-1]=s.id;
+     while(melds.length&&!melds.at(-1))melds.pop();
+     let stats;
+     // Keys in meldInfo's order: the item's own, then each stat as its first stone is met.
+     if(fast){stats={...base};for(let i=0;i<melds.length;i++){const a=melds[i]?stoneAt(i,melds[i]):null;if(a)stats[comparedGearStats[a[0]]]=st.vec[a[0]];}}
+     else stats=assess(g,melds).synced;
+     if(stats)out.set(st.sig,{melds,changes:st.changes,stats,stones:st.stones,rank:st.rank});
+    }
+    return [...out.values()].map(({melds,changes,stats})=>({melds,changes,stats}));
+   }
    let states=new Map([[0,{melds:[],changes:0,nk:0,adv:[],an:0,full:true,vec:plain,sig:0}]]);
    for(let i=0;i<max;i++){
     const old=Number(prev[i]||0),options=optionsAt[i],optCodes=codesAt[i];
@@ -1127,7 +1175,7 @@ function create(data){
    if(keptGear(row))return out;
    if(!excluded.has('meld:'+k)&&levelOk(1))for(const st of routeMeldStates(g,row.melds||[])){
     if(!st.changes)continue;
-    out.push({k,kind:'meld',gear:baseGear,melds:st.melds,vec:routeVector(assess(baseGear,st.melds).synced),changes:st.changes,level:1,relic:!!relic,key:'meld:'+k});
+    out.push({k,kind:'meld',gear:baseGear,melds:st.melds,vec:routeVector(baseGear===g?st.stats:assess(baseGear,st.melds).synced),changes:st.changes,level:1,relic:!!relic,key:'meld:'+k});
    }
    if(noSwap||(trackedSavageTarget(k)?.g.id===g.id))return out;
    const orig=assess(g,row.melds||[]).synced,ring=k==='左戒'?'右戒':k==='右戒'?'左戒':null,seen=new Map();
@@ -1154,9 +1202,10 @@ function create(data){
     const bsig=routeVector(plain).join(',')+'|'+(canMeldHere?meldData[gear.id].slice(0,3).join(','):'')+'|'+(slotReference(k)?.gear?.id===x.id?x.id:'');
     const seenBase=baseSeen.get(bsig);if(seenBase!==undefined&&seenBase<=level)continue;baseSeen.set(bsig,level);
     const ref=slotReference(k),refMelds=ref?.gear?.id===x.id?(ref.melds||[]):[];
-    const variants=canMeldHere?routeMeldStates(gear,[]).map(s=>({melds:s.melds,stones:s.melds.filter(Boolean).length})):[{melds:refMelds,stones:refMelds.filter(Boolean).length}];
+    const variants=canMeldHere?routeMeldStates(gear,[]).map(s=>({melds:s.melds,stones:s.melds.filter(Boolean).length,stats:s.stats})):[{melds:refMelds,stones:refMelds.filter(Boolean).length}];
     for(const v of variants){
-     const stats=assess(gear,v.melds).synced;if(!stats||(stats.w||0)<(orig.w||0)||(stats.d||0)<(orig.d||0)*(lowMain?ROUTE_MELD_MAIN:1))continue;
+     // A fill from routeMeldStates carries its synced stats (assess of the same gear and materia).
+     const stats=v.stats||assess(gear,v.melds).synced;if(!stats||(stats.w||0)<(orig.w||0)||(stats.d||0)<(orig.d||0)*(lowMain?ROUTE_MELD_MAIN:1))continue;
      if(lowMain){
       // Same speed as now: must already beat the current piece on its own. A speed change is kept only when it comes
       // from speed materia, toward the target, and per item only the smallest step with the best score (below), so
@@ -1631,7 +1680,10 @@ function create(data){
    // Kept slots (choice keep/skip) stay as they are, as in the search itself (routeSlotOptions offers them nothing).
    const fixed=new Set([...flexSlots.filter(k=>relicRules(pieces[k]?.gear)||relicRules(pick.pieces[k]?.gear)),...slotOrder.filter(k=>keptGear(pieces[k]))]);
    const open=slotOrder.map((k,i)=>i).filter(i=>!fixed.has(slotOrder[i]));
-   const same=(a,b)=>a.gear.id===b.gear.id&&(a.melds||[]).map(Number).join()===(b.melds||[]).map(Number).join();
+   // The materia part as text, remembered per candidate (the lists are scanned every round; the objects are the search's
+   // own, so nothing is added to them). (near-bis-speed)
+   const mks=new WeakMap(),mk=o=>{let t=mks.get(o);if(t===undefined){t=(o.melds||[]).map(Number).join();mks.set(o,t);}return t;};
+   const same=(a,b)=>a.gear.id===b.gear.id&&mk(a)===mk(b);
    const cur=slotOrder.map(k=>{const row=pick.pieces[k];return {gear:row.gear,melds:[...(row.melds||[])],vec:routeVector(assess(row.gear,row.melds||[]).synced)};});
    if(cur.some(o=>!o.vec))return pick;
    let sum=cur.reduce((v,o)=>routeAddVec(v,o.vec),comparedGearStats.map(()=>0));
@@ -1651,15 +1703,30 @@ function create(data){
    // has one fill per swapped-in item, so a just-picked piece could not be re-filled, e.g. a +1 speed stone).
    const fills=new Map();
    const fillsOf=g=>{
-    if(!fills.has(g)){const list=[];for(const st of routeMeldStates(g,[])){const s=assess(g,st.melds).synced;if(s)list.push({gear:g,melds:st.melds,vec:routeVector(s)});}fills.set(g,list);}
+    if(!fills.has(g)){const list=[];for(const st of routeMeldStates(g,[])){const s=st.stats;if(s)list.push({gear:g,melds:st.melds,vec:routeVector(s)});}fills.set(g,list);}
     return fills.get(g);
+   };
+   // Per slot and gear held: the search's list then every fill, without repeats of the same item and stats. A repeat
+   // scores exactly as the first one and every comparison below is strict, so dropping it changes nothing; it only
+   // stops a crafted piece's thousands of fills from being scored twice every round. (near-bis-speed)
+   const cands=new Map();
+   const candidatesOf=i=>{
+    const key=i+'|'+cur[i].gear.id;let list=cands.get(key);
+    if(!list){
+     list=[];const seen=new Set();
+     for(const src of [options[i],fillsOf(cur[i].gear)])for(const o of src){
+      const sig=o.gear.id+'|'+o.vec.join(',');if(seen.has(sig))continue;seen.add(sig);list.push(o);
+     }
+     cands.set(key,list);
+    }
+    return list;
    };
    for(let round=0;round<24;round++){
     let best=null;
     // One slot; on the way, per slot and speed change keep the option that scores best on its own.
     const by=open.map(i=>{
      const m=new Map();
-     for(const list of [options[i],fillsOf(cur[i].gear)])for(const o of list){
+     for(const o of candidatesOf(i)){
       if(same(o,cur[i])||!ringOk(i,o))continue;
       const v=diff(sum,cur[i].vec,o.vec),sc=score(v),d=o.vec[si]-cur[i].vec[si];
       if(inRange(v)&&sc>now*(1+1e-9)&&(!best||sc>best.sc))best={sc,moves:[[i,o]],v};

@@ -42,13 +42,17 @@ const progRun = spawnSync(PY, [join(ROOT, 'cruiser_prog.py')], { encoding: 'utf8
 if (progRun.status !== 0) throw new Error('cruiser_prog.py 失敗：' + progRun.stderr);
 const dataFile = Buffer.from(JSON.stringify({ v: 1, jobs: jobsTable, blocks: { ...Object.fromEntries(BIS_DATA.map((id, i) => [id, i ? blocks[i] : catalog])), rnCruiserProg: JSON.parse(progRun.stdout) } }));
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
+let slowNext = false;
 const server = createServer((req, res) => {
   try {
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (p === '/bis-data.test.json') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(dataFile); return; }
+    // /__slow-next: the next bis-compare.js (the worker loading it, on a slow phone) answers after 4.5 s.
+    if (p === '/__slow-next') { slowNext = true; res.writeHead(204); res.end(); return; }
     const file = resolve(ROOT, '.' + p);
     if (!file.startsWith(ROOT + sep) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
     let body = readFileSync(file);
+    if (p === '/bis-compare.js' && slowNext) { slowNext = false; const b = body; setTimeout(() => { res.writeHead(200, { 'content-type': MIME['.js'], 'cache-control': 'no-store' }); res.end(b); }, 4500); return; }
     if (p === '/bis-compare.html') body = Buffer.from(body.toString('utf8').replace('<!--BIS-DATA-->', 'bis-data.test.json'));
     res.writeHead(200, { 'content-type': MIME[extname(file).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store' });
     res.end(body);
@@ -206,7 +210,7 @@ try {
       await evaluate(`(async()=>{${SETS}const s=sets('cruiser','WAR');h.setContext('cruiser','WAR');h.put('R',s.tgt,'目標');h.put('L',s.half,'我的');
         await until(()=>card().querySelector('[data-act=nearApply]'));scrollTo(0,0);return true})()`);
       await shoot('near-' + w + '-dark');
-      await evaluate(`(async()=>{${SETS}card().querySelector('[data-act=nearMode][data-mode=weeks]').click();await W(50);return true})()`);
+      await evaluate(`(async()=>{${SETS}const q=()=>card().querySelector('[data-act=nearMode][data-mode=weeks]');await until(q,30000);q().click();await W(50);return true})()`);
       await shoot('near-' + w + '-dark-weeks');
     }
   }
@@ -231,17 +235,75 @@ try {
   assert.equal(s2.shown, s2.want, '過時結果：畫面上的方案是現在這兩套的（不是換右邊之前的）');
   assert.deepEqual([s2.same, s2.sameBtn], ['已經和目標一樣', false], '兩邊一樣：一句話、沒有按鈕');
   assert.ok(s2.ult && !s2.ultErr, '絕本（絕亞 PLD）：有方案或已是最好，沒有錯誤：' + s2.ultText);
-  // A slow plan (every slot crafted: seconds even here): 正在算… at once, the longer note only after 3 s.
+  // 結論卡: three states arch found on the preview (1366 and 375).
+  // 1. A set above the target (tea SAM, half crafted): its own state, one sentence, no gap, no list, no button.
+  // 2. A step that holds the GCD (tea SAM, the other set, with tomestones): 維持 GCD and how the GCD would move, never "+-".
+  // 3. After applying (tea PLD, the other set, with tomestones): 剩下 lists no piece better than or as good as yours, and
+  //    nothing you can get in this mode (the crafted 中庸禦敵項環 was listed).
+  // Nowhere "+-", "還差 0.00%" or "剩下 0.00%".
+  for (const [w, hh] of [[1366, 900], [375, 812]]) {
+    await open(w, hh, false);
+    const pre = `${SETS}const settle=()=>until(()=>card().querySelector('h2')&&!card().querySelector('.nb-busy'),60000);
+      const bad=()=>(card().textContent.match(/\\+-|還差 0\\.00%|剩下 0\\.00%/)||[''])[0];`;
+    const a = await evaluate(`(async()=>{${pre}const s=sets('tea','SAM');h.setContext('tea','SAM');h.put('R',s.tgt,'目標');h.put('L',s.half,'我的');await settle();scrollTo(0,0);
+      const st=h.state(),gl=M.metrics(st.ctx,st.L.pieces,st.meal).gcd.toFixed(2),gr=M.metrics(st.ctx,st.R.pieces,st.meal).gcd.toFixed(2);
+      return {gl,gr,h2:card().querySelector('h2').textContent,why:card().querySelector('.nb-why')?.textContent||'',btn:!!card().querySelector('[data-act=nearApply]'),left:!!card().querySelector('.nb-left'),bad:bad()}})()`);
+    assert.equal(a.h2, '已經比目標高', w + ' 已超過目標：標題');
+    assert.ok(/^你目前已經比目標高 \d+\.\d\d%，不用換。/.test(a.why), w + ' 已超過目標：一句說明：' + a.why);
+    // tea SAM half is above the target at a slower GCD: the card says the GCD differs (not only 不用換).
+    assert.notEqual(a.gl, a.gr, w + ' 已超過目標：這個樣本的 GCD 和目標不同');
+    assert.ok(a.why.includes('只是 GCD 不同：你是 ' + a.gl + '，目標 ' + a.gr), w + ' 已超過目標：說 GCD 不同：' + a.why);
+    assert.ok(!a.btn && !a.left && !a.bad, w + ' 已超過目標：沒有按鈕、沒有剩下清單、沒有怪數字：' + JSON.stringify(a));
+    await shoot('near-ahead-' + w);
+    const g = await evaluate(`(async()=>{${pre}const s=sets('tea','SAM');h.put('L',s.other,'另一套');await settle();
+      card().querySelector('[data-act=nearMode][data-mode=weeks]')?.click();await W(150);scrollTo(0,0);
+      return {rows:[...card().querySelectorAll('.nb-gcd')].map(e=>e.closest('li').textContent),note:card().querySelector('.nb-box .nb-note')?.textContent||'',bad:bad(),
+        gains:[...card().querySelectorAll('.nb-g')].map(e=>e.textContent)}})()`);
+    assert.ok(g.rows.length >= 1, w + ' 維持 GCD：有這種步驟：' + JSON.stringify(g));
+    for (const r of g.rows) assert.ok(/維持 GCD \d\.\d\d/.test(r) && /少做這件，GCD 會變成 \d\.\d\d（變[慢快]）/.test(r), w + ' 維持 GCD：說清楚 GCD 怎麼變：' + r);
+    assert.ok(/標「維持 GCD」的是為了守住 GCD/.test(g.note), w + ' 維持 GCD：下面有說明');
+    assert.ok(!g.bad && g.gains.every(t => /^\+\d+\.\d\d%$|^維持 GCD \d\.\d\d$|^不到 0\.01%$/.test(t)), w + ' 每列的數字格式：' + JSON.stringify(g.gains));
+    await shoot('near-gcd-' + w);
+    const l = await evaluate(`(async()=>{${pre}const s=sets('tea','PLD');h.setContext('tea','PLD');h.put('R',s.tgt,'目標');h.put('L',s.other,'另一套');await settle();
+      card().querySelector('[data-act=nearMode][data-mode=weeks]')?.click();await W(150);
+      const b=card().querySelector('[data-act=nearApply]');const applied=!!b;b?.focus();b?.click();await W(300);await settle();
+      card().querySelector('.nb-left')?.setAttribute('open','');scrollTo(0,0);
+      return {applied,h2:card().querySelector('h2').textContent,left:[...card().querySelectorAll('.nb-left li')].map(e=>e.textContent),bad:bad()}})()`);
+    assert.ok(l.applied, w + ' 套用後：有方案可以套用');
+    assert.ok(!l.left.some(t => /項鍊/.test(t)), w + ' 套用後：剩下不列比你差的中庸禦敵項環：' + JSON.stringify(l.left));
+    assert.ok(!l.left.some(t => /今天/.test(t)), w + ' 套用後：剩下不列今天拿得到的：' + JSON.stringify(l.left));
+    assert.ok(!l.bad, w + ' 套用後：沒有怪數字：' + l.bad);
+    await shoot('near-left-' + w);
+    // 4. The same relic with its points moved (tea SAM, a built-in set whose plan moves them): a step 調光武配點 with how
+    //    the points move, and 剩下 does not list that relic.
+    const rl = await evaluate(`(async()=>{${pre}const meal=M.mealFor('tea','SAM',''),c=M.ctx('tea','SAM',meal),s=sets('tea','SAM');
+      const all=(core.presetsFor('tea').SAM||[]).map((p,i)=>core.context({duty:'tea',job:'SAM',reference:{kind:'preset',index:i}}).referenceGearDraft({allowExample:false})?.pieces).filter(p=>p&&M.full(c,p));
+      const pick=all.find(p=>(M.nearBis('tea','SAM',meal,p,s.tgt,{mode:'today'}).steps||[]).some(x=>x.relic));
+      if(!pick)return {pick:false};
+      h.setContext('tea','SAM');h.put('R',s.tgt,'目標');h.put('L',pick,'有光武的一套');await settle();
+      card().querySelector('.nb-left')?.setAttribute('open','');scrollTo(0,0);
+      const rows=[...card().querySelectorAll('.nb-box:not(.nb-left) li')].map(e=>e.textContent);
+      return {pick:true,relic:rows.filter(t=>t.includes('：調光武配點')),weapon:pick['武器'].gear.n,left:[...card().querySelectorAll('.nb-left li')].map(e=>e.textContent),bad:bad()}})()`);
+    assert.ok(rl.pick, w + ' 調光武配點：樣本裡有這種方案');
+    assert.equal(rl.relic.length, 1, w + ' 調光武配點：要做的事裡有一列：' + JSON.stringify(rl));
+    assert.ok(/今天/.test(rl.relic[0]) && /(暴擊|直擊|信念|技能速度|堅韌) [+−]\d+(／(暴擊|直擊|信念|技能速度|堅韌) [+−]\d+)*/.test(rl.relic[0]), w + ' 調光武配點：寫出怎麼調、今天就能做：' + rl.relic[0]);
+    assert.ok(!rl.left.some(t => t.includes(rl.weapon)), w + ' 調光武配點：剩下不列你身上這把光武：' + JSON.stringify(rl.left));
+    assert.ok(!rl.bad, w + ' 調光武配點：沒有怪數字');
+    await shoot('near-relic-' + w);
+  }
+  // A slow answer (a phone loading the worker's scripts slowly, or a long search): 正在算… at once, the longer note only
+  // after 3 s, gone with the result. A fresh page, so the worker starts here and its bis-compare.js comes 4.5 s late.
   {
-    const sl = await evaluate(`(async()=>{${SETS}const o={};const s=sets('cruiser','PLD'),c=s.c,p={};
-      for(const k of c.slots){const kind=core.gearKind(k);p[k]={gear:c.catalog.filter(g=>g.slot===kind&&g.jobs?.includes('PLD')&&core.tcAllowed(g)&&core.verifiedTwGear(g)&&c.itemRoute(g).type==='market'&&!c.uniqueRingConflict(k,g,p)).sort((x,y)=>y.il-x.il||x.id-y.id)[0],choice:'',melds:[]}}
-      h.setContext('cruiser','PLD');h.put('R',s.tgt,'目標');const t0=performance.now();h.put('L',c.fillMelds(p,{target:null}).pieces,'全製作');
+    await open(1366, 900, false);
+    await evaluate(`fetch('/__slow-next').then(()=>true)`);
+    const sl = await evaluate(`(async()=>{${SETS}const o={};const s=sets('cruiser','PLD');
+      h.setContext('cruiser','PLD');h.put('R',s.tgt,'目標');const t0=performance.now();h.put('L',s.half,'我的');
       const st=()=>({busy:/正在算今天能做完的換法/.test(card().textContent),note:/要算久一點/.test(card().textContent),t:Math.round(performance.now()-t0)});
       await W(1500);o.early=st();await until(()=>st().note||!st().busy,8000);o.late=st();
-      await until(()=>!card().querySelector('.nb-busy'),120000);o.done=st();o.btn=!!card().querySelector('[data-act=nearApply]');return o})()`);
-    assert.ok(sl.early.busy && !sl.early.note, '慢的方案：一開始只寫正在算…：' + JSON.stringify(sl));
-    if (sl.late.busy) assert.ok(sl.late.note && sl.late.t >= 3000, '慢的方案：超過 3 秒才多一句要算久一點：' + JSON.stringify(sl));
-    assert.ok(sl.btn && !sl.done.note, '慢的方案：算好後說明消失、有按鈕');
+      await until(()=>!card().querySelector('.nb-busy'),60000);o.done=st();o.btn=!!card().querySelector('[data-act=nearApply]');return o})()`);
+    assert.ok(sl.early.busy && !sl.early.note, '慢的時候：一開始只寫正在算…：' + JSON.stringify(sl));
+    assert.ok(sl.late.busy && sl.late.note && sl.late.t >= 3000, '慢的時候：超過 3 秒多一句要算久一點：' + JSON.stringify(sl));
+    assert.ok(sl.btn && !sl.done.note && sl.done.t >= 4500, '慢的時候：算好後說明消失、有按鈕：' + JSON.stringify(sl));
   }
   assert.deepEqual(pageErrors, [], '頁面錯誤：' + pageErrors.join(' / '));
   console.log('bis-near-bis-ui: ok (1366/375: 先出百分比、不搶焦點、照這套換 N 格、復原、套用後再算沒有更多、改看這套; 過時結果、兩邊一樣、絕亞)');

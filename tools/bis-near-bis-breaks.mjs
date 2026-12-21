@@ -1,6 +1,6 @@
 // 下一步: each rule test catches its mistake. Puts one mistake at a time into copies of bis-core.js / bis-compare.js
 // (in a temp folder, next to a copy of bis-check.html), runs api/tests/bis-near-bis.test.mjs on the copy and expects it
-// to FAIL. Not part of check.py (about 10 minutes); run it after changing nearBis or the route search:
+// to FAIL. Not part of check.py (about a minute); run it after changing nearBis or the route search:
 //   node tools/bis-near-bis-breaks.mjs            all mistakes
 //   node tools/bis-near-bis-breaks.mjs lock tidy  some
 // 'tidy' (bis-core routeTidy re-melding kept slots) shows only with the tomestone pieces; the test runs both modes.
@@ -21,7 +21,15 @@ const BREAKS = [
   ['extra', 'bis-compare.js', 'const e=mt(out),changed=c.slots.filter(k=>!samePiece(out[k],cur[k]));',
     'const e=mt(out),changed=c.slots.filter(k=>!samePiece(out[k],cur[k]));{const x=c.slots.find(k=>!locked.includes(k)&&!changed.includes(k));if(x&&changed.length)changed.push(x)}', 'R4 every step needed'],
   ['nobutton', 'bis-compare.js', 'if(!changed.length||!(e.score>a.score*(1+NEAR_MIN)))', 'if(true||!(e.score>a.score*(1+NEAR_MIN)))', 'R5 a plan when there is a gain'],
-  ['once', 'bis-compare.js', '   if(!x.near)break;', '   break;', 'R7 run again: a plan at the nearest GCD needs a second round'],
+  ['text', 'bis-compare.js', 'target:Number(gcd),', 'target:gcd,', 'the GCD goes to route() as a number (a relic that cannot reach it)'],
+  ['relic', 'bis-compare.js', 'if(!x.near&&!c.slots.some(k=>rc.relicRules(p[k]?.gear)))break;', 'if(!x.near)break;', 'R7 run again: a set with a relic needs a second round'],
+  ['once', 'bis-compare.js', '   if(!x.near&&!c.slots.some(k=>rc.relicRules(p[k]?.gear)))break;', '   break;', 'R7 run again: a plan at the nearest GCD needs a second round'],
+  ['ahead', 'bis-compare.js', 'if(a.score>=b.score)return {...base,state:\'ahead\'', 'if(false)return {...base,state:\'ahead\'', 'R8 a set above the target is its own state'],
+  ['inreach', 'bis-compare.js', '&&!now[c.itemRoute(t[k].gear).type]&&', '&&', 'R9 剩下 lists only pieces out of reach now (a crafted one the plan passed over)'],
+  ['notworse', 'bis-compare.js', 'mt({...p,[k]:t[k]}).score>e.score*(1+NEAR_MIN)).map(', 'true).map(', 'R9 剩下 lists only slots where the target piece is better'],
+  ['leftnone', 'bis-compare.js', 'left:e.score>=b.score?[]:leftOf(out),', 'left:[],', 'R9 剩下 lists every slot that is better and out of reach'],
+  ['relicleft', 'bis-compare.js', '&&!sameRelic(p[k],t[k])&&', '&&', 'R10 剩下 never lists the relic you hold (only its points differ)'],
+  ['relicstep', 'bis-compare.js', 'relic=moved?.list.length?moved:null;', 'relic=null;', 'R10 a relic step says 調光武配點 and how the points move'],
   ['tidy', 'bis-core.js', ',...slotOrder.filter(k=>keptGear(pieces[k]))]);', ']);', 'R1 with tomestones (routeTidy re-melded kept slots)'],
 ];
 const pick = process.argv.slice(2);
