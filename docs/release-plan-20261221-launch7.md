@@ -22,6 +22,8 @@ bis-own 資料用 e765f9a 打包的版本（group-qa 引擎 4 重算後另外更
 - post_release（本機組裝站）：7/7。
 - 預覽站看過：配裝來源頁（絕亞・騎士，沒有失敗請求、沒有橫向捲動）、TEA 攻略 P3 ST 一圖流（技能圖示 22 張都載入）、個人設定每週時間（展開一天就是可拖的時間條）、配裝比較右邊預設是本站建議。截圖在共用筆記 `launch7-preview/`。
 
+- bis-ocr 確認 e765f9a、cb08d9c 都是分支最新，之後沒有新 commit；依它的要求另外跑：`extract-shot-engine.mjs --check`（一致）、`bis-search-key.test.mjs`（ok）、`bis-compare-equiv.test.mjs`（ok，1366／375）、`bis-ocr-friend.test.mjs --dir <ocr-friend-fix worktree>/.ocr-runs/friend-20261221`（**ok**：截切圖對上圖示、整窗的腿是信條禦敵馬褲、注音找得到信條）。另外沒有 `.ocr-runs/samples/crop-720.png`，舊樣本定位那一項略過。
+
 ## 擋上線
 
 - **「⋯」圖示排登入後超出抽屜**：帳號乙看帳號甲的配裝（7 顆）按鈕總寬 508px，選單內寬 357px，「存到帳號」和「刪除」被切掉，抽屜出現橫向捲軸。自己的配裝登入後 6 顆，約 406px，也超出。58bbad1 的 touch_targets 只測沒登入的 5 顆，所以沒抓到。已交給 ui-ux 決定設計（站主定過「一排」和「兩個複製加短字」），並請補登入後的測試。
@@ -29,7 +31,6 @@ bis-own 資料用 e765f9a 打包的版本（group-qa 引擎 4 重算後另外更
 ## 不擋上線、請相關 session 看
 
 - 配裝來源頁 絕亞・騎士 的盾「女王之堅毅」圖示是空的（bis-ocr）。
-- 還在等 bis-ocr 確認 bis-sources-full 用 e765f9a 是否最新。
 
 ## 上線（站主核准後）
 
