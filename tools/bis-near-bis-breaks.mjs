@@ -24,6 +24,10 @@ const BREAKS = [
   ['text', 'bis-compare.js', 'target:Number(gcd),', 'target:gcd,', 'the GCD goes to route() as a number (a relic that cannot reach it)'],
   ['relic', 'bis-compare.js', 'if(!x.near&&!c.slots.some(k=>rc.relicRules(p[k]?.gear)))break;', 'if(!x.near)break;', 'R7 run again: a set with a relic needs a second round'],
   ['once', 'bis-compare.js', '   if(!x.near&&!c.slots.some(k=>rc.relicRules(p[k]?.gear)))break;', '   break;', 'R7 run again: a plan at the nearest GCD needs a second round'],
+  ['ahead', 'bis-compare.js', 'if(a.score>=b.score)return {...base,state:\'ahead\'', 'if(false)return {...base,state:\'ahead\'', 'R8 a set above the target is its own state'],
+  ['inreach', 'bis-compare.js', '&&!now[c.itemRoute(t[k].gear).type]&&', '&&', 'R9 剩下 lists only pieces out of reach now (a crafted one the plan passed over)'],
+  ['notworse', 'bis-compare.js', 'mt({...p,[k]:t[k]}).score>e.score*(1+NEAR_MIN)).map(', 'true).map(', 'R9 剩下 lists only slots where the target piece is better'],
+  ['leftnone', 'bis-compare.js', 'left:e.score>=b.score?[]:leftOf(out),', 'left:[],', 'R9 剩下 lists every slot that is better and out of reach'],
   ['tidy', 'bis-core.js', ',...slotOrder.filter(k=>keptGear(pieces[k]))]);', ']);', 'R1 with tomestones (routeTidy re-melded kept slots)'],
 ];
 const pick = process.argv.slice(2);

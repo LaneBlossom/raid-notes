@@ -28,10 +28,11 @@ const data={catalog:parse('catalog'),dutyConfig:parse('dutyConfig'),meldData:par
  extraDutyPresets:parse('extraDutyPresets'),marketAlternatives:parse('rnMarketAlternatives'),recipeResults:parse('rnRecipeResults'),foods:parse('rnFoods')};
 const core=sandbox.BisCore.create(data),M=sandbox.BisCompareModel.create(core,data);
 
-// dsr MNK: built-in sets with a relic weapon (case D, and the check after the loop).
+// dsr MNK: built-in sets with a relic weapon (case D, and the check after the loop). tea SAM: B above the target (R8),
+// D with a step that holds the GCD.
 // DRG／BRD／NIN: targets at the slowest GCD, which crafted gear cannot reach (the nearest-GCD case).
 const CASES=process.env.NEAR_FULL?Object.keys(core.profiles).map(j=>['cruiser',j]):
- [['cruiser','PLD'],['cruiser','WHM'],['cruiser','DRG'],['cruiser','BRD'],['cruiser','BLM'],['tea','PLD'],['dsr','WHM'],['fru','NIN'],['top','SCH'],['dsr','MNK']];
+ [['cruiser','PLD'],['cruiser','WHM'],['cruiser','DRG'],['cruiser','BRD'],['cruiser','BLM'],['tea','PLD'],['dsr','WHM'],['fru','NIN'],['top','SCH'],['dsr','MNK'],['tea','SAM']];
 // The rule itself (written here, not read from the code under test): today = crafted / market board only; saving up adds
 // tomestones, poetics, dungeons and extremes. Never savage drops, 改良型, relic quests, old raids, ultimates.
 const ALLOWED={today:{market:1},weeks:{market:1,tokens:1,poetics:1,dungeon:1,extreme:1}};
@@ -62,7 +63,21 @@ function imports(duty,job){
  return {c,meal,tgt,cases:out,crafted};
 }
 
-const t0=Date.now();let runs=0,plans=0,nears=0,steps=0;
+const t0=Date.now();let runs=0,plans=0,nears=0,steps=0,aheads=0,lefts=0;
+// R9 剩下差在這幾格 (r.left, for the set p the card ends on): exactly the slots that differ from the target (not 等效)
+// whose target piece is out of reach in this mode (the search weighed the rest) and, put alone into p, raises the single
+// hit by more than 0.05%. None when the set already reaches the target.
+function leftRule(n,r,p,mode,c,meal,tgt){
+ const mt=q=>c.setMetrics(c.gearTotals(q).after,{meal}),e=mt(p);
+ const want=e.score>=mt(tgt).score?[]:c.slots.filter(k=>!M.samePiece(p[k],tgt[k])&&!M.equivPiece(c,p[k],tgt[k])&&!ALLOWED[mode][c.itemRoute(tgt[k].gear).type]&&
+  mt({...p,[k]:tgt[k]}).score>e.score*(1+.0005));
+ for(const x of r.left){
+  assert.ok(!ALLOWED[mode][c.itemRoute(x.gear).type],n+': left '+x.k+' '+x.gear.n+' is in reach '+mode+' ('+c.itemRoute(x.gear).type+')');
+  assert.ok(want.includes(x.k),n+': left '+x.k+' '+x.gear.n+' is not better than what is there');
+ }
+ for(const k of want)assert.ok(r.left.some(x=>x.k===k),n+': '+k+' '+tgt[k].gear.n+' is better and out of reach, so it is listed');
+ lefts+=r.left.length;
+}
 for(const [duty,job] of CASES){
  const I=imports(duty,job);assert.ok(I,duty+' '+job+': a built-in target');
  const {c,meal,tgt}=I,mt=p=>c.setMetrics(c.gearTotals(p).after,{meal});
@@ -73,15 +88,19 @@ for(const [duty,job] of CASES){
    const r=M.nearBis(duty,job,meal,cur,tgt,{mode});
    const allSame=c.slots.every(k=>M.samePiece(cur[k],tgt[k])||M.equivPiece(c,cur[k],tgt[k]));
    // sameOnly (the page's quick check, no search): the same answer as the full call.
-   assert.equal(M.nearBis(duty,job,meal,cur,tgt,{mode,sameOnly:true})?.state??null,r.state==='same'?'same':null,n+': sameOnly agrees');
+   assert.equal(M.nearBis(duty,job,meal,cur,tgt,{mode,sameOnly:true})?.state??null,['same','ahead'].includes(r.state)?r.state:null,n+': sameOnly agrees (same / ahead at once)');
    if(cs==='C'||allSame){assert.equal(r.state,'same',n+': already the target');continue}
-   assert.ok(['plan','best'].includes(r.state),n+': state '+r.state);
+   assert.ok(['plan','best','ahead'].includes(r.state),n+': state '+r.state);
+   // R8 already at or above the target's single hit: its own state, with nothing to do and nothing listed.
+   const above=mt(cur).score>=mt(tgt).score;
+   assert.equal(r.state==='ahead',above,n+': ahead exactly when the set scores at least the target (now '+r.now+')');
+   if(r.state==='ahead'){assert.ok(!r.steps&&!r.left.length&&r.now>=100,n+': ahead: no steps, nothing left');aheads++;continue}
+   leftRule(n,r,r.pieces||cur,mode,c,meal,tgt);
    // Savage (no item-level sync): A and B are crafted where the target is not, materia filled with no target in mind;
    // re-melding them for the target always helps, so there is always a plan (a card without its button is the mistake).
    // Ultimates sync the crafted pieces down and their materia stops counting: 已經是最好 is right there.
    if(duty==='cruiser')assert.equal(r.state,'plan',n+': crafted slots can always be re-melded for the target');
-   // Usually under 100, but a set can score above the target at another GCD (dsr MNK B): the card then reads over 100%.
-   assert.ok(r.now>0&&(r.now<=100.0001||cs==='B'&&duty!=='cruiser'),n+': now '+r.now);
+   assert.ok(r.now>0&&r.now<100,n+': now '+r.now);
    if(r.state==='best'){assert.ok(!r.steps,n+': no steps when there is nothing to do');continue}
    plans++;steps+=r.steps.length;if(r.near)nears++;
    // R6 / R5
@@ -106,6 +125,7 @@ for(const [duty,job] of CASES){
    // R7
    const again=M.nearBis(duty,job,meal,r.pieces,tgt,{mode});
    assert.ok(again.state!=='plan',n+': run again on the plan: '+(again.steps||[]).map(s=>s.k+(s.swap?' '+s.gear.n:' '+s.stones)).join('；'));
+   if(again.state==='best')leftRule(n+' (again)',again,r.pieces,mode,c,meal,tgt);
    // Shown figures: left = slots still not the target's, each with where to get it.
    for(const x of r.left)assert.ok(x.get&&x.gear,n+': '+x.k+' left with where to get it');
    assert.ok(r.left.every(x=>!M.samePiece(r.pieces[x.k],tgt[x.k])),n+': left lists only slots still different');
@@ -120,5 +140,5 @@ for(const mode of ['today','weeks']){
  try{r=M.nearBis('dsr','MNK',I.meal,I.tgt,I.crafted([]),{mode})}catch(e){assert.fail('dsr MNK built-in set toward all crafted '+mode+': '+e.message)}
  assert.ok(['plan','best'].includes(r.state),'dsr MNK built-in set toward all crafted '+mode+': state '+r.state);
 }
-assert.ok(plans>=8&&nears>=1,'the sample has plans ('+plans+') and a nearest-GCD case ('+nears+')');
-console.log('bis-near-bis: ok ('+runs+' runs, '+plans+' plans, '+nears+' at the nearest GCD, '+steps+' steps; '+((Date.now()-t0)/1000).toFixed(0)+' s)');
+assert.ok(plans>=8&&nears>=1&&aheads>=1&&lefts>=1,'the sample has plans ('+plans+'), a nearest-GCD case ('+nears+'), a set above the target ('+aheads+') and slots left ('+lefts+')');
+console.log('bis-near-bis: ok ('+runs+' runs, '+plans+' plans, '+nears+' at the nearest GCD, '+aheads+' above the target, '+steps+' steps, '+lefts+' left; '+((Date.now()-t0)/1000).toFixed(0)+' s)');

@@ -235,6 +235,46 @@ try {
   assert.equal(s2.shown, s2.want, '過時結果：畫面上的方案是現在這兩套的（不是換右邊之前的）');
   assert.deepEqual([s2.same, s2.sameBtn], ['已經和目標一樣', false], '兩邊一樣：一句話、沒有按鈕');
   assert.ok(s2.ult && !s2.ultErr, '絕本（絕亞 PLD）：有方案或已是最好，沒有錯誤：' + s2.ultText);
+  // 結論卡: three states arch found on the preview (1366 and 375).
+  // 1. A set above the target (tea SAM, half crafted): its own state, one sentence, no gap, no list, no button.
+  // 2. A step that holds the GCD (tea SAM, the other set, with tomestones): 維持 GCD and how the GCD would move, never "+-".
+  // 3. After applying (tea PLD, the other set, with tomestones): 剩下 lists no piece better than or as good as yours, and
+  //    nothing you can get in this mode (the crafted 中庸禦敵項環 was listed).
+  // Nowhere "+-", "還差 0.00%" or "剩下 0.00%".
+  for (const [w, hh] of [[1366, 900], [375, 812]]) {
+    await open(w, hh, false);
+    const pre = `${SETS}const settle=()=>until(()=>card().querySelector('h2')&&!card().querySelector('.nb-busy'),60000);
+      const bad=()=>(card().textContent.match(/\\+-|還差 0\\.00%|剩下 0\\.00%/)||[''])[0];`;
+    const a = await evaluate(`(async()=>{${pre}const s=sets('tea','SAM');h.setContext('tea','SAM');h.put('R',s.tgt,'目標');h.put('L',s.half,'我的');await settle();scrollTo(0,0);
+      const st=h.state(),gl=M.metrics(st.ctx,st.L.pieces,st.meal).gcd.toFixed(2),gr=M.metrics(st.ctx,st.R.pieces,st.meal).gcd.toFixed(2);
+      return {gl,gr,h2:card().querySelector('h2').textContent,why:card().querySelector('.nb-why')?.textContent||'',btn:!!card().querySelector('[data-act=nearApply]'),left:!!card().querySelector('.nb-left'),bad:bad()}})()`);
+    assert.equal(a.h2, '已經比目標高', w + ' 已超過目標：標題');
+    assert.ok(/^你目前已經比目標高 \d+\.\d\d%，不用換。/.test(a.why), w + ' 已超過目標：一句說明：' + a.why);
+    // tea SAM half is above the target at a slower GCD: the card says the GCD differs (not only 不用換).
+    assert.notEqual(a.gl, a.gr, w + ' 已超過目標：這個樣本的 GCD 和目標不同');
+    assert.ok(a.why.includes('只是 GCD 不同：你是 ' + a.gl + '，目標 ' + a.gr), w + ' 已超過目標：說 GCD 不同：' + a.why);
+    assert.ok(!a.btn && !a.left && !a.bad, w + ' 已超過目標：沒有按鈕、沒有剩下清單、沒有怪數字：' + JSON.stringify(a));
+    await shoot('near-ahead-' + w);
+    const g = await evaluate(`(async()=>{${pre}const s=sets('tea','SAM');h.put('L',s.other,'另一套');await settle();
+      card().querySelector('[data-act=nearMode][data-mode=weeks]')?.click();await W(150);scrollTo(0,0);
+      return {rows:[...card().querySelectorAll('.nb-gcd')].map(e=>e.closest('li').textContent),note:card().querySelector('.nb-box .nb-note')?.textContent||'',bad:bad(),
+        gains:[...card().querySelectorAll('.nb-g')].map(e=>e.textContent)}})()`);
+    assert.ok(g.rows.length >= 1, w + ' 維持 GCD：有這種步驟：' + JSON.stringify(g));
+    for (const r of g.rows) assert.ok(/維持 GCD \d\.\d\d/.test(r) && /少做這件，GCD 會變成 \d\.\d\d（變[慢快]）/.test(r), w + ' 維持 GCD：說清楚 GCD 怎麼變：' + r);
+    assert.ok(/標「維持 GCD」的是為了守住 GCD/.test(g.note), w + ' 維持 GCD：下面有說明');
+    assert.ok(!g.bad && g.gains.every(t => /^\+\d+\.\d\d%$|^維持 GCD \d\.\d\d$|^不到 0\.01%$/.test(t)), w + ' 每列的數字格式：' + JSON.stringify(g.gains));
+    await shoot('near-gcd-' + w);
+    const l = await evaluate(`(async()=>{${pre}const s=sets('tea','PLD');h.setContext('tea','PLD');h.put('R',s.tgt,'目標');h.put('L',s.other,'另一套');await settle();
+      card().querySelector('[data-act=nearMode][data-mode=weeks]')?.click();await W(150);
+      const b=card().querySelector('[data-act=nearApply]');const applied=!!b;b?.focus();b?.click();await W(300);await settle();
+      card().querySelector('.nb-left')?.setAttribute('open','');scrollTo(0,0);
+      return {applied,h2:card().querySelector('h2').textContent,left:[...card().querySelectorAll('.nb-left li')].map(e=>e.textContent),bad:bad()}})()`);
+    assert.ok(l.applied, w + ' 套用後：有方案可以套用');
+    assert.ok(!l.left.some(t => /項鍊/.test(t)), w + ' 套用後：剩下不列比你差的中庸禦敵項環：' + JSON.stringify(l.left));
+    assert.ok(!l.left.some(t => /今天/.test(t)), w + ' 套用後：剩下不列今天拿得到的：' + JSON.stringify(l.left));
+    assert.ok(!l.bad, w + ' 套用後：沒有怪數字：' + l.bad);
+    await shoot('near-left-' + w);
+  }
   // A slow answer (a phone loading the worker's scripts slowly, or a long search): 正在算… at once, the longer note only
   // after 3 s, gone with the result. A fresh page, so the worker starts here and its bis-compare.js comes 4.5 s late.
   {

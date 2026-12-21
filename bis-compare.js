@@ -289,7 +289,7 @@ function createModel(core,data){
   }
   return pool;
  }
- // sameOnly: just the quick answer (state 'same' or null), for the page to say it at once without the worker.
+ // sameOnly: just the quick answer (state 'same', 'ahead' or null), for the page to say it at once without the worker.
  function nearBis(duty,job,meal,cur,tgt,{mode='today',lock=true,rounds=NEAR_ROUNDS,sameOnly=false}={}){
   const c=ctx(duty,job,meal),now=NEAR_SRC[mode];
   if(!now||!full(c,cur)||!full(c,tgt)||Object.keys(unwearable(c,cur)).length||Object.keys(unwearable(c,tgt)).length)return {state:'incomplete',mode};
@@ -298,9 +298,16 @@ function createModel(core,data){
   const mt=p=>c.setMetrics(c.gearTotals(p).after,{meal});
   const a=mt(cur),b=mt(t),pct=m=>b.score?100*m.score/b.score:null;
   const locked=lock?c.slots.filter(k=>samePiece(cur[k],t[k])||equivPiece(c,cur[k],t[k])):[];
-  const leftOf=p=>c.slots.filter(k=>!samePiece(p[k],t[k])&&!equivPiece(c,p[k],t[k])).map(k=>({k,gear:t[k].gear,melds:[...(t[k].melds||[])],get:obtainText(c,k,t[k].gear)}));
+  // 剩下差在這幾格: only slots where the target's piece is out of reach now (today: not crafted or bought; with tomestones:
+  // not from those sources either; what is in reach the search already weighed) and really better: put alone into the
+  // set, it raises the single hit by more than NEAR_MIN. Not every slot that differs (a piece better than the target's,
+  // a relic with other points, a crafted piece the plan passed over).
+  const leftOf=p=>{const e=mt(p);return c.slots.filter(k=>!samePiece(p[k],t[k])&&!equivPiece(c,p[k],t[k])&&!now[c.itemRoute(t[k].gear).type]&&
+   mt({...p,[k]:t[k]}).score>e.score*(1+NEAR_MIN)).map(k=>({k,gear:t[k].gear,melds:[...(t[k].melds||[])],get:obtainText(c,k,t[k].gear)}))};
   const base={mode,now:pct(a),gcd:{now:a.gcd,target:b.gcd},locked};
   if(locked.length===c.slots.length)return {...base,state:'same',after:pct(a),left:[]};
+  // Already at or above the target's single hit (another GCD, synced gear): nothing to close, nothing to list.
+  if(a.score>=b.score)return {...base,state:'ahead',after:pct(a),left:[]};
   if(sameOnly)return null;
   const rc=core.context({duty,job,meal,pool:nearPool(c,now)});
   const keep=p=>{const q=clonePieces(p);for(const k of locked)q[k]={...q[k],choice:'keep'};return q};
@@ -340,7 +347,7 @@ function createModel(core,data){
   });
   const tomes=steps.filter(s=>s.get?.type==='tokens').reduce((n,s)=>n+(+(String(s.get.cost||'').match(/^\d+/)||[0])[0]),0);
   return {...base,state:'plan',after:pct(e),gcd:{...base.gcd,after:e.gcd},near,steps:steps.sort((x,y)=>y.alone-x.alone||c.slots.indexOf(x.k)-c.slots.indexOf(y.k)),
-   left:leftOf(out),pieces:out,tomes,weeks:tomes?Math.ceil(tomes/TOME_WEEK):0};
+   left:e.score>=b.score?[]:leftOf(out),pieces:out,tomes,weeks:tomes?Math.ceil(tomes/TOME_WEEK):0};
  }
  // 可再提高 for the target set: same GCD, more single-hit damage, one piece at a time; at most 3, best first.
  // Slot:gear ids worn by any built-in set of this duty and job (推薦配裝). A built-in set's own piece is never offered
@@ -1785,12 +1792,19 @@ function nearBack(m){
 }
 const nearPct=v=>v==null?'—':v.toFixed(2)+'%';
 function nearChip(type){const x=NEAR_CHIP[type]||['其他',''];return '<span class="nb-chip '+x[1]+'">'+esc(x[0])+'</span>'}
-function nearStep(s){
- const name=esc(s.gear.n);
+// The last column: what this step alone is worth. A step there to hold the GCD (without it the GCD moves, and the single
+// hit may even be a little higher) says so instead of a signed number.
+function nearStepGain(s,r){
+ const gA=r.gcd.after.toFixed(2),gB=Number.isFinite(s.gcdBack)?s.gcdBack.toFixed(2):gA;
+ if(gB!==gA&&!(s.alone>=.005))return {gcd:true,html:'<span class="nb-g nb-gcd">維持 GCD '+gA+'</span>',why:'少做這件，GCD 會變成 '+gB+'（變'+(+gB>+gA?'慢':'快')+'）'};
+ return {gcd:false,html:'<span class="nb-g">'+(s.alone>=.005?'+'+s.alone.toFixed(2)+'%':'不到 0.01%')+'</span>'};
+}
+function nearStep(s,r){
+ const name=esc(s.gear.n),gain=nearStepGain(s,r);
  const what=s.swap?'換裝 '+name:name+'：重鑲';
  const sub=s.swap?esc([s.get?.how,s.get?.cost].filter(Boolean).join('・'))+(s.stones?'；'+esc(s.stones.replace(/^換 /,'鑲 ')):''):esc(s.stones||'改魔晶石');
- return '<li><span class="nb-k">'+esc(s.k)+'</span><span class="nb-w"><b>'+what+'</b><br><small>'+nearChip(s.swap?s.get?.type:'market')+sub+'</small></span>'+
-  '<span class="nb-g">+'+s.alone.toFixed(2)+'%</span></li>';
+ return '<li><span class="nb-k">'+esc(s.k)+'</span><span class="nb-w"><b>'+what+'</b><br><small>'+nearChip(s.swap?s.get?.type:'market')+sub+'</small>'+(gain.why?'<br><small class="nb-gw">'+esc(gain.why)+'</small>':'')+'</span>'+
+  gain.html+'</li>';
 }
 function nearLeftRow(x){
  const t=[x.get?.how,x.get?.week||x.get?.cost].filter(Boolean).join('・');
@@ -1813,6 +1827,11 @@ function nearHTML(){
  if(T?.state==='same')return head('已經和目標一樣')+done+'<p class="nb-why">'+T.locked.length+' 格都和目標相同或等效，不用再換。</p>';
  if(near.err||T?.state==='error'&&(!W||W.state==='error'))return head('下一步')+done+'<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(now)+'</span><small>（目標 = 100%）</small></p>'+
   '<p class="nb-why">這次算不出換法，可以照下面的逐格對照自己換。</p>';
+ // Already at or above the target (another GCD, synced gear): one sentence, no gap, no list, nothing to apply.
+ if(T?.state==='ahead'){const up=now-100,gA=T.gcd.now.toFixed(2),gT=T.gcd.target.toFixed(2);return head('已經比目標高')+done+'<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(now)+'</span><small>（目標 = 100%）</small></p>'+
+  '<p class="nb-why nb-best">'+(up>=.005?'你目前已經比目標高 '+nearPct(up)+'，不用換。':'你目前和目標一樣高，不用換。')+
+  // Higher at another GCD is not the same set: say so, so 不用換 is not read as "the speed is right too".
+  (gA!==gT?'<br><small>只是 GCD 不同：你是 '+gA+'，目標 '+gT+'。要配到目標的速度，可以看下面的逐格對照。</small>':'')+'</p>';}
  if(!T)return head('下一步：今天就能做完的換法')+done+'<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(now)+'</span><small>（目標 = 100%）</small></p>'+nearMeter(now,null)+
   '<p class="nb-why nb-busy" role="status"><span class="bis-load-spin" aria-hidden="true"></span><span>正在算今天能做完的換法…'+
   (near.slow?'<br><small>和目標差比較多時要算久一點（手機上可能十幾秒），可以先看下面的逐格對照。</small>':'')+'</span></p>';
@@ -1825,10 +1844,10 @@ function nearHTML(){
  if(r.state==='plan'){
   const gcdA=r.gcd.after.toFixed(2);
   h+='<p class="nb-why">'+esc(lockTxt+src+'，整套一起算，'+(r.near?'GCD '+gcdT+' 用這些裝備到不了，改用最接近的 '+gcdA+'。':'GCD 維持 '+gcdT+'。'))+'</p>';
-  h+='<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(now)+'</span><span class="arr" aria-label="換完">→</span><span class="n after">'+nearPct(r.after)+'</span><small>（目標 = 100%，換完還差 '+nearPct(Math.max(0,100-r.after))+'）</small></p>'+nearMeter(now,r.after);
+  h+='<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(now)+'</span><span class="arr" aria-label="換完">→</span><span class="n after">'+nearPct(r.after)+'</span><small>（目標 = 100%，'+(r.after>=100?'換完比目標高 '+nearPct(r.after-100):'換完還差 '+nearPct(100-r.after))+'）</small></p>'+nearMeter(now,r.after);
   h+='<div class="nb-act"><button type="button" class="btn primary" data-act="nearApply" data-mode="'+mode+'">照這套換（'+r.steps.length+' 格）</button><small>套到左邊・可一步復原・GCD '+(r.near?gcdA:gcdT+' 不變')+'</small></div>';
-  h+='<div class="nb-cols"><div class="nb-box"><h3>要做的 '+r.steps.length+' 件事'+(r.tomes?' <small>約 '+r.tomes.toLocaleString()+' 神典石，每週上限 '+M.TOME_WEEK+'，約 '+r.weeks+' 週</small>':'')+'</h3><ul>'+r.steps.map(nearStep).join('')+'</ul>'+
-   '<p class="nb-note">每列的 +% 是只少做這一件會少掉多少，加起來不等於總提升。</p></div>';
+  h+='<div class="nb-cols"><div class="nb-box"><h3>要做的 '+r.steps.length+' 件事'+(r.tomes?' <small>約 '+r.tomes.toLocaleString()+' 神典石，每週上限 '+M.TOME_WEEK+'，約 '+r.weeks+' 週</small>':'')+'</h3><ul>'+r.steps.map(s=>nearStep(s,r)).join('')+'</ul>'+
+   '<p class="nb-note">每列的 +% 是只少做這一件會少掉多少，加起來不等於總提升。'+(r.steps.some(s=>nearStepGain(s,r).gcd)?'標「維持 GCD」的是為了守住 GCD '+esc(r.gcd.after.toFixed(2))+' 才做，少做這件 GCD 會跑掉。':'')+'</p></div>';
  }else{
   h+='<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(now)+'</span><small>（目標 = 100%）</small></p>'+nearMeter(now,null);
   h+='<p class="nb-why nb-best">'+(mode==='today'?'目前已經是今天能拿到的最好配置。':'目前已經是不打零式能拿到的最好配置。')+(r.near?esc('（GCD '+gcdT+' 用這些裝備到不了。）'):'')+'</p><div class="nb-cols">';
