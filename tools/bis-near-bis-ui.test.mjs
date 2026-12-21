@@ -1,0 +1,254 @@
+// 下一步 card (bis-compare.js nearHTML / nearWorker) in a real browser, at 1366 and 375:
+// - right after both sides are complete: the current figure at once and 正在找…, no button; the plan comes from the
+//   worker and does not move the focus;
+// - the plan: 照這套換（N 格）, N rows, a 44px button inside the card; 照這套換 changes exactly those N slots on the left
+//   as one undo step (已照這套換 N 格・復原, focus on 復原); after it, run again: nothing more today (R7);
+//   復原 puts the left side back as it was;
+// - 改看這套: the tomestone plan, and back;
+// - a result for sides that changed while it ran is not shown (the card matches the sides on screen);
+// - the same set on both sides: 已經和目標一樣, no button;
+// - phones: 剩下差在這幾格 starts collapsed, the button is full width, nothing wider than the screen;
+// - an ultimate (synced item level) gives a plan or 已經是… without an error.
+// SHOTS=<folder>: also saves light and dark screenshots of the card at both widths there.
+import { createServer } from 'node:http';
+import { readFileSync, existsSync, statSync, mkdtempSync, rmSync } from 'node:fs';
+import { join, resolve, dirname, extname, sep } from 'node:path';
+import { tmpdir } from 'node:os';
+import { spawn, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const BIS_DATA = ['catalog', 'meldData', 'stones', 'rnRecipeResults', 'teaPresets', 'dutyConfig', 'extraDutyPresets', 'rnFoods', 'rnIconIds', 'rnMarketAlternatives'];
+const checkSrc = readFileSync(join(ROOT, 'bis-check.html'), 'utf8');
+const blocks = BIS_DATA.map(id => {
+  const m = new RegExp('<script (?:type="application/json" id="' + id + '"|id="' + id + '" type="application/json")>([\\s\\S]*?)</script>').exec(checkSrc);
+  if (!m) throw new Error('bis-check.html 找不到 #' + id);
+  return JSON.parse(m[1]);
+});
+const jobsTable = [], jobsAt = new Map();
+const catalog = blocks[0].map(g => {
+  const { ja, ...rest } = g;
+  if (Array.isArray(rest.jobs)) {
+    const key = JSON.stringify(rest.jobs);
+    if (!jobsAt.has(key)) { jobsAt.set(key, jobsTable.length); jobsTable.push(rest.jobs); }
+    rest.jobs = jobsAt.get(key);
+  }
+  return rest;
+});
+// 開荒配裝: the same block assemble.py adds (cruiser_prog.py).
+const PY = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+const progRun = spawnSync(PY, [join(ROOT, 'cruiser_prog.py')], { encoding: 'utf8' });
+if (progRun.status !== 0) throw new Error('cruiser_prog.py 失敗：' + progRun.stderr);
+const dataFile = Buffer.from(JSON.stringify({ v: 1, jobs: jobsTable, blocks: { ...Object.fromEntries(BIS_DATA.map((id, i) => [id, i ? blocks[i] : catalog])), rnCruiserProg: JSON.parse(progRun.stdout) } }));
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
+const server = createServer((req, res) => {
+  try {
+    const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (p === '/bis-data.test.json') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(dataFile); return; }
+    const file = resolve(ROOT, '.' + p);
+    if (!file.startsWith(ROOT + sep) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
+    let body = readFileSync(file);
+    if (p === '/bis-compare.html') body = Buffer.from(body.toString('utf8').replace('<!--BIS-DATA-->', 'bis-data.test.json'));
+    res.writeHead(200, { 'content-type': MIME[extname(file).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store' });
+    res.end(body);
+  } catch { res.writeHead(500); res.end(); }
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const port = server.address().port;
+
+const chromePath = process.env.CHROME_PATH || ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+  '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(existsSync);
+if (!chromePath) { console.error('bis-near-bis-ui: 找不到 Chrome／Edge（可設 CHROME_PATH）'); server.close(); process.exit(1); }
+const profile = mkdtempSync(join(tmpdir(), 'rn-near-ui-'));
+const chrome = spawn(chromePath, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--no-first-run', '--no-default-browser-check',
+  '--disable-extensions', '--disable-sync', '--mute-audio', '--window-size=1400,1000', ...(process.platform === 'linux' ? ['--no-sandbox'] : []), 'about:blank'],
+  { stdio: 'ignore', windowsHide: true });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const chromeExited = new Promise(r => chrome.once('exit', r));
+let finished = false;
+const cleanup = async () => {
+  if (finished) return; finished = true;
+  try { chrome.kill(); } catch {}
+  server.close();
+  await Promise.race([chromeExited, sleep(5000)]);
+  try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {}
+};
+process.on('exit', () => { if (!finished) { try { chrome.kill(); } catch {} } });
+
+let ws;
+try {
+  let devPort = null;
+  for (let i = 0; i < 150 && !devPort; i++) { await sleep(100); try { devPort = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0].trim(); } catch {} }
+  if (!devPort) throw new Error('瀏覽器沒有啟動');
+  const target = (await (await fetch(`http://127.0.0.1:${devPort}/json/list`)).json()).find(t => t.type === 'page');
+  ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+  let seq = 0;
+  const pending = new Map(), listeners = new Map();
+  ws.onmessage = ev => {
+    const m = JSON.parse(typeof ev.data === 'string' ? ev.data : Buffer.from(ev.data).toString());
+    if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); }
+    else if (m.method) for (const fn of listeners.get(m.method) || []) fn(m.params);
+  };
+  const send = (method, params = {}) => new Promise((res, rej) => { const id = ++seq; pending.set(id, { res, rej }); ws.send(JSON.stringify({ id, method, params })); });
+  const on = (method, fn) => { if (!listeners.has(method)) listeners.set(method, []); listeners.get(method).push(fn); };
+  on('Fetch.requestPaused', ({ requestId, request }) => {
+    const u = new URL(request.url);
+    const ok = (u.hostname === '127.0.0.1' && u.port === String(port)) || u.protocol === 'data:' || u.protocol === 'blob:';
+    send(ok ? 'Fetch.continueRequest' : 'Fetch.failRequest', ok ? { requestId } : { requestId, errorReason: 'BlockedByClient' }).catch(() => {});
+  });
+  const pageErrors = [];
+  on('Runtime.exceptionThrown', p => pageErrors.push(p.exceptionDetails?.exception?.description || p.exceptionDetails?.text));
+  await send('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
+  await send('Page.enable');
+  await send('Runtime.enable');
+  const evaluate = async expression => {
+    const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, timeout: 120000 });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+    return r.result.value;
+  };
+
+  const base = `http://127.0.0.1:${port}/`;
+  const open = async (w, h, dark) => {
+    await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 768 });
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' }] });
+    await send('Page.navigate', { url: 'about:blank' }); await sleep(150);
+    const loaded = new Promise(r => on('Page.loadEventFired', r));
+    await send('Page.navigate', { url: base + 'bis-compare.html?duty=cruiser&job=WAR' }); await Promise.race([loaded, sleep(30000)]);
+    await evaluate('localStorage.clear();sessionStorage.clear();localStorage.setItem("rn.biscmp.sets.cruiser.WAR","{}");true');
+    await send('Page.reload', { ignoreCache: true });
+    let ready = false;
+    for (let i = 0; i < 300 && !ready; i++) { await sleep(100); try { ready = await evaluate('!!window.BisCompareHost&&!document.getElementById("bisLoad")'); } catch {} }
+    assert.ok(ready, w + ': 頁面沒有載入');
+  };
+  // In the page: sets for one duty and job. tgt = the strongest built-in set; half = tgt with every other slot crafted.
+  const SETS = `const h=window.BisCompareHost,core=h.core,M=h.model;
+    const sets=(duty,job)=>{const meal=M.mealFor(duty,job,''),c=M.ctx(duty,job,meal);
+      const all=(core.presetsFor(duty)[job]||[]).map((p,i)=>core.context({duty,job,reference:{kind:'preset',index:i}}).referenceGearDraft({allowExample:false})?.pieces).filter(p=>p&&M.full(c,p)&&!Object.keys(M.unwearable(c,p)).length);
+      const sc=p=>c.setMetrics(c.gearTotals(p).after,{meal}).score;all.sort((x,y)=>sc(y)-sc(x));
+      const tgt=all[0],p={};
+      c.slots.forEach((k,i)=>{if(i%2===0){p[k]=tgt[k];return}const kind=core.gearKind(k);
+        const g=c.catalog.filter(g=>g.slot===kind&&g.jobs?.includes(job)&&core.tcAllowed(g)&&core.verifiedTwGear(g)&&c.itemRoute(g).type==='market'&&!c.uniqueRingConflict(k,g,p)).sort((x,y)=>y.il-x.il||x.id-y.id)[0];
+        p[k]={gear:g,choice:'',melds:[]}});
+      return {c,tgt,other:all[1]||null,half:c.fillMelds(p,{target:null}).pieces}};
+    const sig=sd=>{const st=h.state();return M.pieceSig(st.ctx,st[sd].pieces)};
+    const W=ms=>new Promise(r=>setTimeout(r,ms));
+    const card=()=>document.getElementById('nearPlan');
+    const until=async(f,ms=60000)=>{const t=Date.now();while(Date.now()-t<ms){if(f())return true;await W(100)}return false};`;
+  const shots = process.env.SHOTS || '';
+  const shoot = async name => {
+    if (!shots) return;
+    const box = await evaluate(`(()=>{const r=document.getElementById('nearPlan').getBoundingClientRect();return {x:0,y:Math.max(0,r.top+scrollY-12),w:innerWidth,h:Math.min(r.height+24+260,4000)}})()`);
+    const { data } = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: box.x, y: box.y, width: box.w, height: box.h, scale: 1 } });
+    const { writeFileSync } = await import('node:fs');
+    writeFileSync(join(shots, name + '.png'), Buffer.from(data, 'base64'));
+  };
+
+  for (const [w, h] of [[1366, 900], [375, 812]]) {
+    await open(w, h, false);
+    const r = await evaluate(`(async()=>{${SETS}
+      const o={};const s=sets('cruiser','WAR');
+      h.setContext('cruiser','WAR');h.put('R',s.tgt,'目標');
+      // Focus somewhere else on the page: the card must not take it while (or after) it computes.
+      const fx=document.createElement('button');fx.id='focusProbe';fx.textContent='probe';document.querySelector('.bc-page').prepend(fx);fx.focus();
+      h.put('L',s.half,'我的');
+      o.busy=card().hidden===false&&/正在算今天能做完的換法/.test(card().textContent)&&!card().querySelector('[data-act=nearApply]');
+      o.nowAtOnce=/\\d+\\.\\d\\d%/.test(card().querySelector('.nb-big .n')?.textContent||'');
+      o.got=await until(()=>card().querySelector('[data-act=nearApply]'));
+      o.weeksDone=await until(()=>!card().querySelector('.nb-busy'));o.focusKept=document.activeElement===fx;fx.remove();
+      const b=card().querySelector('[data-act=nearApply]');
+      o.n=+(b.textContent.match(/（(\\d+) 格）/)||[])[1];o.rows=card().querySelectorAll('.nb-cols>.nb-box:first-child li').length;
+      const br=b.getBoundingClientRect(),cr=card().getBoundingClientRect();o.btnH=br.height;o.btnIn=br.left>=cr.left&&br.right<=cr.right;o.btnFull=br.width>=cr.width-40;
+      o.leftOpen=card().querySelector('.nb-left')?.open;o.wide=document.documentElement.scrollWidth<=innerWidth;
+      o.head=card().querySelector('h2').textContent;o.after=card().querySelector('.nb-big .n.after')?.textContent;
+      o.weeksAlt=!!card().querySelector('[data-act=nearMode][data-mode=weeks]');
+      // 照這套換: exactly N slots change, one undo step, 復原 has the focus
+      const before=M.clonePieces(h.state().L.pieces),s0=sig('L'),c=s.c;
+      b.click();await W(50);
+      const after=h.state().L.pieces;o.changed=c.slots.filter(k=>!M.samePiece(before[k],after[k])).length;
+      o.done=card().querySelector('.nb-done')?.textContent||'';o.undoFocus=document.activeElement?.dataset?.act==='undo'&&card().contains(document.activeElement);
+      // R7 in the page: run again on the result: nothing more today
+      o.settled=await until(()=>/目前已經是今天能拿到的最好配置/.test(card().textContent)||card().querySelector('[data-act=nearApply]'));
+      o.best=/目前已經是今天能拿到的最好配置/.test(card().textContent);o.again=card().querySelector('[data-act=nearApply]')?.textContent||'';
+      // 復原
+      card().querySelector('.nb-done [data-act=undo]').click();await W(50);
+      o.undone=sig('L')===s0;o.backPlan=await until(()=>card().querySelector('[data-act=nearApply]'),5000);
+      return o})()`);
+    assert.ok(r.busy && r.nowAtOnce, w + ': 先出目前百分比和「正在找…」，還沒有按鈕：' + JSON.stringify(r));
+    assert.ok(r.got, w + ': 方案算好會出現「照這套換」');
+    assert.ok(r.focusKept, w + ': 算的時候和算好後都不搶焦點');
+    assert.ok(r.n > 0 && r.n === r.rows, w + ': 按鈕的格數 = 要做的列數：' + r.n + '/' + r.rows);
+    assert.ok(r.btnH >= 44 && r.btnIn, w + ': 主按鈕 44px 高、在卡片裡');
+    assert.equal(r.head, '下一步：今天就能做完的換法', w + ': 預設給今天就能做完的那套');
+    assert.ok(r.weeksAlt, w + ': WAR 半套：「願意存神典石」放第二選項');
+    assert.equal(r.changed, r.n, w + ': 照這套換只動那 N 格');
+    assert.match(r.done, new RegExp('^已照這套換 ' + r.n + ' 格'), w + ': 套用後寫已照這套換 N 格');
+    assert.ok(r.undoFocus, w + ': 套用後焦點在「復原」');
+    assert.ok(r.settled && r.best && !r.again, w + ': 套用後再算，今天沒有更多可換（R7）：' + r.again);
+    assert.ok(r.undone && r.backPlan, w + ': 復原回到原本的左邊，方案又出現');
+    assert.ok(r.wide, w + ': 沒有比畫面寬的東西');
+    if (w < 768) { assert.equal(r.leftOpen, false, '375: 剩下差在這幾格預設收起'); assert.ok(r.btnFull, '375: 主按鈕滿版'); }
+    else assert.equal(r.leftOpen, true, '1366: 剩下差在這幾格預設展開');
+    await evaluate(`window.scrollTo(0,0);document.activeElement?.blur?.();true`);
+    await shoot('near-' + w + '-light');
+
+    // 改看這套 (tomestones) and back; screenshots dark
+    const m = await evaluate(`(async()=>{${SETS}const o={};
+      {const b=card().querySelector('[data-act=nearMode][data-mode=weeks]');b.focus();b.click()}await W(50);
+      o.head=card().querySelector('h2').textContent;o.btn=card().querySelector('[data-act=nearApply]')?.dataset.mode;o.tomes=/神典石/.test(card().querySelector('.nb-cols h3')?.textContent||'');
+      o.focus=document.activeElement?.dataset?.act==='nearMode';
+      card().querySelector('[data-act=nearMode][data-mode=today]').click();await W(50);o.back=card().querySelector('h2').textContent;return o})()`);
+    assert.deepEqual([m.head, m.btn, m.tomes, m.focus, m.back], ['下一步：存神典石的換法', 'weeks', true, true, '下一步：今天就能做完的換法'], w + ': 改看這套：' + JSON.stringify(m));
+    if (shots) {
+      await open(w, h, true);
+      await evaluate(`(async()=>{${SETS}const s=sets('cruiser','WAR');h.setContext('cruiser','WAR');h.put('R',s.tgt,'目標');h.put('L',s.half,'我的');
+        await until(()=>card().querySelector('[data-act=nearApply]'));scrollTo(0,0);return true})()`);
+      await shoot('near-' + w + '-dark');
+      await evaluate(`(async()=>{${SETS}card().querySelector('[data-act=nearMode][data-mode=weeks]').click();await W(50);return true})()`);
+      await shoot('near-' + w + '-dark-weeks');
+    }
+  }
+
+  // Stale results, the same set on both sides, an ultimate (1366)
+  await open(1366, 900, false);
+  const s2 = await evaluate(`(async()=>{${SETS}const o={};const s=sets('cruiser','WAR');
+    h.setContext('cruiser','WAR');h.put('R',s.tgt,'目標');h.put('L',s.half,'我的');
+    await W(30);h.put('R',s.other,'另一套');  // while the first job runs
+    o.got=await until(()=>card().querySelector('[data-act=nearApply]')||/目前已經是今天/.test(card().textContent));
+    const L=h.state().L.pieces,R=h.state().R.pieces,meal=M.mealFor('cruiser','WAR','');
+    const want=M.nearBis('cruiser','WAR',meal,L,R,{mode:'today'});
+    o.want=want.state==='plan'?want.after.toFixed(2)+'%':'best';o.shown=card().querySelector('.nb-big .n.after')?.textContent||(/目前已經是今天/.test(card().textContent)?'best':'');
+    h.put('L',M.clonePieces(R),'一樣');await W(50);
+    o.same=card().querySelector('h2')?.textContent;o.sameBtn=!!card().querySelector('[data-act=nearApply]');
+    // 絕本: 絕亞 PLD, the synced item level
+    const u=sets('tea','PLD');h.setContext('tea','PLD');h.put('R',u.tgt,'目標');h.put('L',u.half,'我的');
+    o.ult=await until(()=>card().querySelector('[data-act=nearApply]')||/目前已經是/.test(card().textContent)||/算不出/.test(card().textContent));
+    o.ultText=card().querySelector('h2')?.textContent+'｜'+(card().querySelector('.nb-big')?.textContent||'');o.ultErr=/算不出/.test(card().textContent);
+    return o})()`);
+  assert.ok(s2.got, '過時結果：算到一半換右邊，最後還是有結果');
+  assert.equal(s2.shown, s2.want, '過時結果：畫面上的方案是現在這兩套的（不是換右邊之前的）');
+  assert.deepEqual([s2.same, s2.sameBtn], ['已經和目標一樣', false], '兩邊一樣：一句話、沒有按鈕');
+  assert.ok(s2.ult && !s2.ultErr, '絕本（絕亞 PLD）：有方案或已是最好，沒有錯誤：' + s2.ultText);
+  // A slow plan (every slot crafted: seconds even here): 正在算… at once, the longer note only after 3 s.
+  {
+    const sl = await evaluate(`(async()=>{${SETS}const o={};const s=sets('cruiser','PLD'),c=s.c,p={};
+      for(const k of c.slots){const kind=core.gearKind(k);p[k]={gear:c.catalog.filter(g=>g.slot===kind&&g.jobs?.includes('PLD')&&core.tcAllowed(g)&&core.verifiedTwGear(g)&&c.itemRoute(g).type==='market'&&!c.uniqueRingConflict(k,g,p)).sort((x,y)=>y.il-x.il||x.id-y.id)[0],choice:'',melds:[]}}
+      h.setContext('cruiser','PLD');h.put('R',s.tgt,'目標');const t0=performance.now();h.put('L',c.fillMelds(p,{target:null}).pieces,'全製作');
+      const st=()=>({busy:/正在算今天能做完的換法/.test(card().textContent),note:/要算久一點/.test(card().textContent),t:Math.round(performance.now()-t0)});
+      await W(1500);o.early=st();await until(()=>st().note||!st().busy,8000);o.late=st();
+      await until(()=>!card().querySelector('.nb-busy'),120000);o.done=st();o.btn=!!card().querySelector('[data-act=nearApply]');return o})()`);
+    assert.ok(sl.early.busy && !sl.early.note, '慢的方案：一開始只寫正在算…：' + JSON.stringify(sl));
+    if (sl.late.busy) assert.ok(sl.late.note && sl.late.t >= 3000, '慢的方案：超過 3 秒才多一句要算久一點：' + JSON.stringify(sl));
+    assert.ok(sl.btn && !sl.done.note, '慢的方案：算好後說明消失、有按鈕');
+  }
+  assert.deepEqual(pageErrors, [], '頁面錯誤：' + pageErrors.join(' / '));
+  console.log('bis-near-bis-ui: ok (1366/375: 先出百分比、不搶焦點、照這套換 N 格、復原、套用後再算沒有更多、改看這套; 過時結果、兩邊一樣、絕亞)');
+} catch (e) {
+  console.error(e?.stack || e);
+  process.exitCode = 1;
+} finally {
+  try { ws?.close(); } catch {}
+  await cleanup();
+}

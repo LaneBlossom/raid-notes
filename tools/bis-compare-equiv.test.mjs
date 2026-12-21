@@ -153,9 +153,10 @@ try {
   assert.equal(d.tag, '不同', '不同 in words');
   assert.equal(v.sum, total + ' 格：' + (total - 1) + ' 格已達目標（含 2 格等效）、1 格還不同', 'the head: ' + v.sum);
   assert.ok(v.rows.every(r => r.find), 'every slot of the left can 找平替');
-  // 照差異升級 lists only what still differs: the 等效 slots are done.
-  const up = await evaluate(`document.getElementById('upPlan')?.innerText||''`);
-  assert.match(up, /1 格不同/, '照差異升級: 1 格不同, not counting 等效 (' + up.slice(0, 80) + ')');
+  // 下一步 lists only what still differs: the 等效 slots are done (neither a step nor left to get).
+  const up = await evaluate(`(async()=>{const el=document.getElementById('nearPlan'),t=Date.now();while(Date.now()-t<60000&&(el.hidden||el.querySelector('.nb-busy')))await new Promise(r=>setTimeout(r,100));
+    return [...el.querySelectorAll('.nb-cols .nb-k')].map(e=>e.textContent)})()`);
+  assert.ok(up.length >= 1 && up.every(k => k === plan.df[0][0]), '下一步: only ' + plan.df[0][0] + ', not the 等效 slots (' + up.join() + ')');
   // 只看差異: only the 不同 slot.
   await evaluate(`document.querySelector('input[data-act=only]').click()`); await sleep(200);
   v = await rows();
