@@ -102,7 +102,7 @@ function checkedAverage(){
 // ---- drawing
 function icon(g){
  const id=api.iconIds[g?.id];
- return id?'<img class="bcp-ic" width="32" height="32" alt="" loading="lazy" referrerpolicy="no-referrer" src="'+esc(api.M.iconSrc(id))+'">':'<span class="bcp-ic" aria-hidden="true">'+esc((g?.slot||'裝').slice(0,1))+'</span>';
+ return id?'<img class="bcp-ic" width="32" height="32" alt="" loading="lazy" referrerpolicy="no-referrer" data-ph="'+esc((g?.slot||'裝').slice(0,1))+'" src="'+esc(api.M.iconSrc(id))+'">':'<span class="bcp-ic" aria-hidden="true">'+esc((g?.slot||'裝').slice(0,1))+'</span>';
 }
 const meter=score=>score?'<span class="bcp-score" aria-hidden="true"><span class="bcp-meter"><span style="width:'+score+'%"></span></span>'+score+'</span>':'';
 function pick(g,c=null,k=''){

@@ -21,6 +21,7 @@ const BREAKS = [
   ['extra', 'bis-compare.js', 'const e=mt(out),changed=c.slots.filter(k=>!samePiece(out[k],cur[k]));',
     'const e=mt(out),changed=c.slots.filter(k=>!samePiece(out[k],cur[k]));{const x=c.slots.find(k=>!locked.includes(k)&&!changed.includes(k));if(x&&changed.length)changed.push(x)}', 'R4 every step needed'],
   ['nobutton', 'bis-compare.js', 'if(!changed.length||!(e.score>a.score*(1+NEAR_MIN)))', 'if(true||!(e.score>a.score*(1+NEAR_MIN)))', 'R5 a plan when there is a gain'],
+  ['once', 'bis-compare.js', '   if(!x.near)break;', '   break;', 'R7 run again: a plan at the nearest GCD needs a second round'],
   ['tidy', 'bis-core.js', ',...slotOrder.filter(k=>keptGear(pieces[k]))]);', ']);', 'R1 with tomestones (routeTidy re-melded kept slots)'],
 ];
 const pick = process.argv.slice(2);

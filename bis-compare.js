@@ -274,7 +274,7 @@ function createModel(core,data){
  // R4 every step is needed (putting it back loses single hit or moves the GCD);
  // R5/R6 a plan only when it adds at least NEAR_MIN of single hit; otherwise state 'best' (nothing to do today);
  // R7 run again on the result: nothing left. The search can land short of its best when it falls back to the nearest
- //    GCD, so it runs again on its own result (at most NEAR_ROUNDS) and the steps are the merged change.
+ //    GCD, so then it runs again on its own result (at most NEAR_ROUNDS) and the steps are the merged change.
  // Percentages: single hit against the target's (the page's 單擊傷害 figure, same meal).
  const NEAR_SRC={today:{market:1},weeks:{market:1,tokens:1,poetics:1,dungeon:1,extreme:1}};
  const NEAR_POOL=8,NEAR_ROUNDS=3,NEAR_MIN=.0005,TOME_WEEK=450;
@@ -320,6 +320,9 @@ function createModel(core,data){
    if(x.near)near=true;
    if(!x.r.steps.length)break;
    p=keep(x.r.pieces);
+   // Only a plan at the nearest GCD can land short of its best (tests: R7); at the target's GCD one round is the answer,
+   // and another round costs as much as the first (seconds for an all-crafted set).
+   if(!x.near)break;
   }
   const out={};for(const k of c.slots)out[k]={gear:p[k].gear,choice:'',melds:[...(p[k].melds||[])].map(Number)};
   const e=mt(out),changed=c.slots.filter(k=>!samePiece(out[k],cur[k]));
@@ -593,7 +596,7 @@ const isDiff=kind=>!!kind&&kind!=='eq';
 function icon(g){
  const id=iconIds[g?.id];
  if(!id)return '<span class="ic" aria-hidden="true">'+esc((g?.slot||'裝').slice(0,1))+'</span>';
- return '<img class="ic" width="30" height="30" alt="" loading="lazy" referrerpolicy="no-referrer" src="'+esc(M.iconSrc(id))+'">';
+ return '<img class="ic" width="30" height="30" alt="" loading="lazy" referrerpolicy="no-referrer" data-ph="'+esc((g?.slot||'裝').slice(0,1))+'" src="'+esc(M.iconSrc(id))+'">';
 }
 function dots(c,row){
  const g=row?.gear,ms=(row?.melds||[]).filter(Boolean);if(!g||!ms.length)return '';
@@ -1731,7 +1734,7 @@ mq?.addEventListener?.('change',()=>{setMobile();draw()});
 // here moves the focus while it computes.
 const NEAR_CHIP={market:['今天','today'],tokens:['神典石','wk'],poetics:['詩學','wk'],dungeon:['副本','wk'],extreme:['極神','wk'],
  raid:['零式','raid'],upgrade:['零式素材','raid'],relic:['光武','raid'],oldraid:['舊零式','raid'],ultimate:['絕本','raid']};
-const NEAR_MIN_ALT=.05;  // the tomestone plan is offered only when it adds at least this (points of single hit)
+const NEAR_MIN_ALT=.05,NEAR_SLOW_MS=3000;  // the tomestone plan is offered only when it adds at least this (points of single hit)
 const nearSelf=doc.currentScript?.src||'';
 let near={key:'',seq:0,res:{},err:'',mode:'today',leftOpen:null,moreOpen:false,done:null,cache:new Map()};  // cache: key → res (復原 brings a set back)
 let nearW=null,nearWBroken=false;
@@ -1758,7 +1761,9 @@ function nearWorker(){
 }
 function nearJob(mode){return {id:near.seq,mode,duty,job,mealPick,foodOn,cur:M.toBuild(ctx(),S.L.pieces,'左'),tgt:M.toBuild(ctx(),S.R.pieces,'右')}}
 function nearStart(){
- near.seq++;near.res={};near.err='';
+ near.seq++;near.res={};near.err='';near.slow=false;
+ // Still nothing after NEAR_SLOW_MS: say it takes longer (an all-crafted set: many seconds on a phone).
+ {const seq=near.seq;setTimeout(()=>{if(seq===near.seq&&!near.res.today){near.slow=true;drawNear(true)}},NEAR_SLOW_MS)}
  const hit=near.cache.get(near.key);if(hit){near.res={...hit};return}
  const same=M.nearBis(duty,job,meal(),S.L.pieces,S.R.pieces,{sameOnly:true});if(same){near.res={today:same,weeks:same};return}
  const w=nearWorker();
@@ -1806,7 +1811,8 @@ function nearHTML(){
  if(near.err||T?.state==='error'&&(!W||W.state==='error'))return head('下一步')+done+'<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(now)+'</span><small>（目標 = 100%）</small></p>'+
   '<p class="nb-why">這次算不出換法，可以照下面的逐格對照自己換。</p>';
  if(!T)return head('下一步：今天就能做完的換法')+done+'<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(now)+'</span><small>（目標 = 100%）</small></p>'+nearMeter(now,null)+
-  '<p class="nb-why nb-busy" role="status"><span class="bis-load-spin" aria-hidden="true"></span>正在找今天能做的換法…</p>';
+  '<p class="nb-why nb-busy" role="status"><span class="bis-load-spin" aria-hidden="true"></span><span>正在算今天能做完的換法…'+
+  (near.slow?'<br><small>和目標差比較多時要算久一點（手機上可能十幾秒），可以先看下面的逐格對照。</small>':'')+'</span></p>';
  const weeksBetter=W?.state==='plan'&&(T.state!=='plan'||W.after>=T.after+NEAR_MIN_ALT);
  const mode=near.mode==='weeks'&&weeksBetter?'weeks':'today',r=mode==='weeks'?W:T;
  const gcdT=r.gcd.target.toFixed(2);

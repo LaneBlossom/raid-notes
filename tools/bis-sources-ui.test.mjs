@@ -39,10 +39,15 @@ const PY = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'pyt
 const progRun = spawnSync(PY, [join(ROOT, 'cruiser_prog.py')], { encoding: 'utf8' });
 if (progRun.status !== 0) throw new Error('cruiser_prog.py 失敗：' + progRun.stderr);
 const dataFile = Buffer.from(JSON.stringify({ v: 1, jobs: jobsTable, blocks: { ...Object.fromEntries(BIS_DATA.map((id, i) => [id, i ? blocks[i] : catalog])), rnCruiserProg: JSON.parse(progRun.stdout) } }));
+// 1x1 PNG for the slow icon.
+const SLOW_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 const server = createServer((req, res) => {
   try {
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    // Icon failure test: one address is always 404, one answers after 2 s with a real picture (still loading meanwhile).
+    if (p === '/__icon-404.png') { res.writeHead(404); res.end(); return; }
+    if (p === '/__icon-slow.png') { setTimeout(() => { res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' }); res.end(SLOW_PNG); }, 2000); return; }
     if (p === '/bis-data.test.json') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(dataFile); return; }
     const file = resolve(ROOT, '.' + p);
     if (!file.startsWith(ROOT + sep) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
@@ -182,6 +187,23 @@ try {
   assert.match(ref.vnote, /^原表標 7\.4，已逐件核對在繁中服 7\.3 可用。$/, 'the 7.4 table: said to be checked for 7.3 (' + ref.vnote + ')');
   checkCard('tea PLD', s.secs[0].card);
   assert.deepEqual(s.secs[0].card.rows.slice(0, 3).map(r => r.slot), ['武器', '盾牌', '頭'], 'paladin: shield right after the weapon');
+  // An icon that fails (404) becomes the slot's first character, decorative like the image; one still loading stays as it
+  // is; and no icon is left as an empty box (this test blocks the icon site, so every real icon here fails too).
+  {
+    const ic = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),o={};
+      const li=k=>[...document.querySelectorAll('#libResult .set .gl li')].find(l=>l.querySelector('.slot')?.firstChild?.textContent===k);
+      const put=(k,src)=>{const s=document.createElement('img');s.className='ic';s.width=s.height=30;s.alt='';s.dataset.ph=k.slice(0,1);li(k).querySelector('.ic').replaceWith(s);s.src=src;return s};
+      put('盾牌','/__icon-404.png');const slow=put('頭','/__icon-slow.png');
+      await W(500);o.loading=li('頭').querySelector('.ic')===slow&&!slow.complete;
+      const f=li('盾牌').querySelector('.ic');o.fail={tag:f.tagName,text:f.textContent,hidden:f.getAttribute('aria-hidden'),failed:f.dataset.iconFailed};
+      await W(2200);o.loaded=li('頭').querySelector('.ic')===slow&&slow.complete&&slow.naturalWidth===1;
+      o.empty=[...document.querySelectorAll('#libResult .ic')].filter(e=>e.tagName==='IMG'?e.complete&&!e.naturalWidth:!e.textContent.trim()).length;
+      return o})()`);
+    assert.deepEqual(ic.fail, { tag: 'SPAN', text: '盾', hidden: 'true', failed: '1' }, '圖示 404：改顯示格子首字「盾」，和圖片一樣是裝飾（' + JSON.stringify(ic.fail) + '）');
+    assert.ok(ic.loading, '圖示載入中：維持原樣，不先換成首字');
+    assert.ok(ic.loaded, '慢的圖示：載到了就是圖');
+    assert.equal(ic.empty, 0, '沒有任何圖示是空方框');
+  }
 
   // ---- How each piece is had and how long it takes (bis-calc engine 4 → gk／gw…, in the order of the set's code):
   // each slot shows its own kind, 光武 its quest, and the set its weeks. Data made up here, on the page's own tea file.
