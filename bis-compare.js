@@ -1646,8 +1646,15 @@ function shelfRow(e){
   '<button type="button" class="bs-main" data-bput="'+id+'"><b>'+esc(b.n)+(sides.length?'<span class="bs-on">'+sides.map(sd=>SIDE_NAME[sd]+'邊').join('、')+'正在看</span>':'')+(tag?'<span class="bs-sy">'+tag+'</span>':'')+'</b><small>'+esc(meta)+'</small></button>';
  const more='<button type="button" class="bs-more" data-bmore="'+id+'" aria-haspopup="menu" aria-expanded="'+(SH.more===e.id)+'" aria-label="'+esc(b.n)+' 的更多動作"><span aria-hidden="true">⋯</span></button>';
  let under='';
- if(SH.more===e.id)under='<div class="bs-menu" role="menu" aria-label="'+esc(b.n)+'">'+[['ren','改名'],['dup','另存一份'],['link','複製分享連結'],...(SY?.signedIn()?[['slink','複製短連結']]:[]),['code','複製配裝碼'],...(SY?.badge(e.id)==='other'?[['also','也存到這個帳號']]:[]),['del','刪除']]
-  .map(([a,t])=>'<button type="button" role="menuitem" data-bact="'+a+'" data-bid="'+id+'">'+t+'</button>').join('')+'</div>';
+ if(SH.more===e.id)under='<div class="bs-menu" role="menu" aria-label="'+esc(b.n)+'">'+[  // 一排圖示按鈕：滑鼠移上或鍵盤 focus 顯示名稱（data-tip）；兩個「複製」加短字，一眼分得出來；刪除靠右、警示色（仍是 10 秒內可復原）
+  ['ren','改名','','<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'],
+  ['dup','另存一份','','<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>'],
+  ['link','複製分享連結','連結','<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'],
+  ...(SY?.signedIn()?[['slink','複製短連結','短連結','<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/><path d="M19 16v6M16 19h6"/>']]:[]),
+  ['code','複製配裝碼','配裝碼','<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>'],
+  ...(SY?.badge(e.id)==='other'?[['also','也存到這個帳號','存到帳號','<path d="M17.5 19H8a6 6 0 1 1 5.7-7.9A4.5 4.5 0 1 1 17.5 19Z"/><path d="M12 17v-5M9.5 14.5 12 12l2.5 2.5"/>']]:[]),
+  ['del','刪除（10 秒內可復原）','','<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>']]
+  .map(([a,t,short,svg])=>'<button type="button" role="menuitem" data-bact="'+a+'" data-bid="'+id+'" aria-label="'+t+'" data-tip="'+t+'"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+svg+'</svg>'+(short?'<span aria-hidden="true">'+short+'</span>':'')+'</button>').join('')+'</div>';
  if(SH.ask===e.id)under='<div class="bs-ask" role="group" aria-label="要取代哪一邊"><p>兩邊都有配裝了，要取代哪一邊？</p>'+
   '<button type="button" class="btn primary" data-bside="R" data-bid="'+id+'">取代右邊：'+esc(S.R?.name)+'</button><button type="button" class="btn" data-bside="L" data-bid="'+id+'">取代左邊：'+esc(S.L?.name)+'</button></div>';
  return '<li class="bs-row'+(SH.flash===e.id?' is-new':'')+'"><div class="bs-line">'+main+(SH.ren===e.id?'':more)+'</div>'+under+'</li>';

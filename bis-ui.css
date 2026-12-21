@@ -116,9 +116,14 @@ button.bui-has-tip{font:inherit;color:inherit;background:none;border:0;padding:0
 .bs-un{border:1px solid var(--rn-diff-edge,#a86500);color:var(--fg)}
 .bs-more{flex:none;width:44px;min-height:44px;border:0;border-radius:8px;background:transparent;font-size:18px;cursor:pointer}
 .bs-more[aria-expanded=true]{background:color-mix(in srgb,var(--fg) 10%,transparent)}
-.bs-menu{display:flex;flex-wrap:wrap;gap:6px;margin:2px 8px 8px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--chip,var(--panel))}
-.bs-menu button{min-height:40px;padding:0 12px;border-radius:7px;border:1px solid var(--line);background:var(--panel);font-size:14px;cursor:pointer}
-.bs-menu button[data-bact=del]{color:var(--bui-down)}
+/* 「⋯」展開的動作：一排圖示按鈕（站主 2026-12-21：能用符號就用符號、精簡成一排）。每顆至少 44×44；名稱在滑鼠移上或鍵盤 focus 時顯示 */
+.bs-menu{display:flex;flex-wrap:nowrap;align-items:center;gap:4px;margin:2px 8px 8px;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--chip,var(--panel))}
+.bs-menu button{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:44px;min-height:44px;padding:0 8px;border-radius:7px;border:1px solid transparent;background:transparent;color:var(--fg);font-size:13px;font-weight:600;cursor:pointer}
+.bs-menu button:hover,.bs-menu button:focus-visible{background:var(--panel);border-color:var(--line)}
+.bs-menu svg{width:20px;height:20px;flex:none}
+.bs-menu button[data-bact=del]{margin-left:auto;color:var(--bui-down);border-color:color-mix(in srgb,var(--bui-down) 45%,transparent)}
+.bs-menu button:is(:hover,:focus-visible)::before{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:5;padding:4px 8px;border-radius:6px;background:var(--fg);color:var(--bg,#fff);font-size:12.5px;font-weight:600;line-height:1.3;white-space:nowrap;pointer-events:none}
+.bs-menu button:first-child::before{left:0;transform:none}.bs-menu button[data-bact=del]::before{left:auto;right:0;transform:none}
 .bs-ask{margin:2px 8px 8px;padding:8px;border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;gap:6px}
 .bs-ask p{margin:0;font-size:14px}.bs-ask .btn{justify-content:flex-start;text-align:left}
 .bs-acts{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px}
