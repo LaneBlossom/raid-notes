@@ -1,6 +1,8 @@
 # launch7 整合計畫（2026-12-21）
 
-> **只在本機整合，沒有 push、沒有部署。** 上線要站主本人在規劃 session 打「核准」。
+> **已上線（2026-12-21，站主在規劃 session 打「核准」）**：main **2e36f07**、來源 build-src 83b8d2e；推送後約 60 秒生效；正式站 post_release 7/7，21 個新檔都回 200；紀錄 `docs/releases/2026-12-21-83b8d2e.json`。回退：main cfb7bc9。
+>
+> 原本：只在本機整合，沒有 push、沒有部署。
 > 整合分支 `work/integration-launch7-20261221`，基底 build-src **8b89402**（launch6 上線後）。
 
 ## 合了什麼
