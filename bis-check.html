@@ -4429,6 +4429,22 @@ function recognizeCells(cells){
  if(urlArgs.has('ocrMask'))refineShotFrames();
  return {added,waiting,confirmed,unresolved};
 }
+// Pick the gear layout for a screenshot. The fixed portrait presets assume a crop's margins sit where a tight portrait
+// crop puts them; a crop with other margins (2026-12-21 friend report, 365×483 around both gear columns) still passes
+// their template check one row off, while the window finders (anchored on the cyan average item level) can also land
+// wrong on a tight crop (crop-720). When the two disagree, keep the layout whose twelve cells look more like gear icons:
+// the same summed score detectPortrait ranks its presets by. Agreeing layouts keep the portrait result as before.
+function shotFindLayout(ctx){
+ const portrait=detectPortrait();
+ const regular=findGearWindow(ctx),full=regular||findGearWindow(ctx,null,true)||findSmallWindow(ctx);
+ if(portrait&&(!full||shotLayoutsAgree(portrait,full.a)||shotLayoutScore(portrait)<=shotLayoutScore(full.a)))return {layout:portrait};
+ return {full,regular:!!regular};
+}
+function shotLayoutsAgree(a,b){
+ const pitch=Math.hypot(b[2].x-b[1].x,b[2].y-b[1].y)/4;
+ return a.length===b.length&&a.every((p,i)=>Math.hypot(p.x-b[i].x,p.y-b[i].y)<=pitch*.35);
+}
+function shotLayoutScore(a){return layoutCells(a).reduce((sum,k)=>sum+Math.min(45,sampledOptions(k.slot,k.x,k.y,k.pitch).score??45),0)}
 function detectPortrait(){
  const p=shotState.ctx,w=p.canvas.width,h=p.canvas.height;
  if(h<160||w/h<.59||w/h>1.12)return null;
@@ -5345,9 +5361,9 @@ async function showScreenshot(file,trustJob=false){
   photoStep();drawShotFrames();drawPhotoSide();photoStatus('正在找兩欄裝備…');
   await new Promise(resolve=>setTimeout(resolve,20));
   if(run!==shotLoad)return;
-  let layout=detectPortrait();
+  const found=shotFindLayout(ctx);let layout=found.layout;
   if(!layout){
-   const regular=findGearWindow(ctx),full=regular||findGearWindow(ctx,null,true)||findSmallWindow(ctx);
+   const {regular,full}=found;
     shotState.reviewOnly=!regular&&!!full;
    if(full){
     const cropped=document.createElement('canvas');

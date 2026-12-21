@@ -20,9 +20,13 @@ export const NAMES = [
   'shotState', 'rightColumnOffsets', 'rightYFits', 'sampleIcon', 'iconDistance', 'SHOT_SCORE_AUTO', 'shotIndexPromise', 'shotIndex',
   'shortIconSignature', 'bitsIn', 'sketchDistance', 'shotArtKey', 'compareShot', 'loadShotTemplates', 'shotEligibleTemplate',
   'sampledOptions', 'layoutCells', 'photoDraftPieces', 'draftPhotoGear', 'draftRingConflict', 'choosePhotoDraft', 'shotCellVisible',
-  'recognizeCells', 'detectPortrait', 'gearCrop', 'cyanRuns', 'findGearWindow', 'findSmallWindow', 'pendingShotFrames', 'nextShotFrame',
+  'recognizeCells', 'shotFindLayout', 'shotLayoutsAgree', 'shotLayoutScore', 'detectPortrait', 'gearCrop', 'cyanRuns', 'findGearWindow', 'findSmallWindow', 'pendingShotFrames', 'nextShotFrame',
   'shotSlotCeiling', 'shotLevelWindow', 'shotLevelOK', 'combinedShotScore', 'shotIconOrder', 'shotCandidateGroups', 'rankShotPicks',
   'shotShieldBySword', 'shotPairedShield', 'shotAutoCheck', 'readShotLevel', 'readShotLevelCrop', 'shotJobGlyphs', 'readShotJob',
+  // 遮罩精比（ocrMask）：右側疊字（＋、染色記號）不算分，重排候選；只重排，不自動打勾。2026-12-21 起比較器預設開。
+  'shotLoad', 'remoteIconURL', 'RN_SHOT_REFINE_SIZE', 'shotPreciseWeight', 'shotMaskedCorrelation', 'shotPrecisePixels', 'shotRefineArtCache',
+  'RN_SHOT_REFINE_FETCHES', 'shotRefineSchedule', 'shotRefinePump', 'shotRefineArt', 'shotRefineOrdering', 'RN_SHOT_REFINE_POOL', 'shotRefinePicks',
+  'refineShotPreview', 'refineShotFrames', 'shotRefinePending',
 ];
 
 // 一個頂層定義：從「function 名稱(」或「const／let 名稱=」那一行開始，到下一個頂層（第 0 欄）的行之前；
@@ -57,12 +61,13 @@ export function build(html) {
 const VERSION='2';
 function createShotEngine(host){
 const {document,gearJob,C,gearKind,slotOrder,gearGroups,meldData,iconIdsFor,localIcons,actualPieceFilter,uniqueRingConflict,
- itemLevelSlotWeight,profileBucket,urlArgs,showMarkers,photoStep,drawShotFrames,drawPhotoSide,refineShotFrames}=host;
+ itemLevelSlotWeight,profileBucket,urlArgs,showMarkers,photoStep,drawShotFrames,drawPhotoSide,photoSide}=host;
 const window=host.window||root;
 ${parts.join('\n')}
 return {shotState,sampleIcon,compareShot,loadShotTemplates,sampledOptions,layoutCells,recognizeCells,detectPortrait,gearCrop,
  findGearWindow,findSmallWindow,shotSlotCeiling,shotLevelWindow,shotLevelOK,shotIconOrder,shotCandidateGroups,rankShotPicks,shotPairedShield,
- shotAutoCheck,readShotLevel,readShotJob,pendingShotFrames,nextShotFrame,choosePhotoDraft,draftPhotoGear,draftRingConflict,SHOT_SCORE_AUTO};
+ shotAutoCheck,readShotLevel,readShotJob,pendingShotFrames,nextShotFrame,choosePhotoDraft,draftPhotoGear,draftRingConflict,SHOT_SCORE_AUTO,
+ refineShotFrames,refineShotPreview,shotRefinePending,shotFindLayout};
 }
 root.RNShotEngine={create:createShotEngine,VERSION};
 })(typeof window!=='undefined'?window:globalThis);

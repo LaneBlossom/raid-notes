@@ -169,12 +169,11 @@ async function runV1(b64, type) {
   })()`);
 }
 async function runV2(b64, type) {
-  await go(`http://127.0.0.1:${port}/bis-compare.html`, "!!window.BisComparePhoto&&!!document.querySelector('[data-menu=L]')");
+  await go(`http://127.0.0.1:${port}/bis-compare.html`, "!!window.BisComparePhoto");
   await evaluate(`localStorage.setItem('rn.biscmp.last',JSON.stringify({d:'cruiser',j:${JSON.stringify(job)}}))`);
-  await go(`http://127.0.0.1:${port}/bis-compare.html`, "!!window.BisComparePhoto&&!!document.querySelector('[data-menu=L]')");
+  await go(`http://127.0.0.1:${port}/bis-compare.html`, "!!window.BisComparePhoto&&!!document.querySelector('[data-src=photo][data-sd=L]')");
   return evaluate(`(async()=>{
-    // 走使用者的路：換來源 ▾ → 上傳裝備截圖 → 選檔。
-    document.querySelector('[data-menu=L]').click();
+    // 走使用者的路：左邊空著時第一個就是「匯入目前身上裝備：截圖」→ 選檔。
     const item=document.querySelector('[data-src=photo][data-sd=L]');if(!item)return {error:'選單沒有「上傳裝備截圖」'};
     item.click();
     const input=document.querySelector('#bcpFile');if(!input)return {error:'沒有開出截圖面板'};

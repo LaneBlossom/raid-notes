@@ -1068,8 +1068,8 @@ function socketText(c,g){
  return '・'+m[0]+' 孔'+(m[1]?'・可禁斷':'');
 }
 function candidates(k,q){
- const c=ctx(),kind=core.gearKind(k),words=String(q||'').trim().toLowerCase();
- return c.catalog.filter(g=>g.slot===kind&&!g.custom&&core.verifiedTwGear(g)&&(!words||g.n.toLowerCase().includes(words)||String(g.il).includes(words)))
+ const c=ctx(),kind=core.gearKind(k),words=core.searchKey(q);
+ return c.catalog.filter(g=>g.slot===kind&&!g.custom&&core.verifiedTwGear(g)&&(!words||core.searchKey(g.n).includes(words)||String(g.il).includes(words)))
   .sort((a,b)=>b.il-a.il||a.id-b.id);
 }
 function pickerHTML(sd,k){
@@ -1542,7 +1542,10 @@ doc.addEventListener('change',e=>{
  if(a==='meal'){mealPick=t.value;C=null;persist();refocus='[data-act=meal]';draw()}
  if(t.matches?.('.goalt'))goal.t=t.value;
 });
-doc.addEventListener('input',e=>{if(e.target.matches?.('[data-name-input]')&&naming){naming.value=e.target.value;return}if(e.target.matches?.('.pickq')&&picker){picker.q=e.target.value;draw();return}if(e.target.matches('[data-relic-s]'))relicTyped(e.target)});
+// 注音／倉頡: a search box is not redrawn while a word is being composed (that would drop the word); it is read when the
+// composition ends.
+doc.addEventListener('compositionend',e=>{if(e.target.matches?.('.pickq')&&picker){picker.q=e.target.value;draw()}});
+doc.addEventListener('input',e=>{if(e.target.matches?.('[data-name-input]')&&naming){naming.value=e.target.value;return}if(e.target.matches?.('.pickq')&&picker){if(e.isComposing)return;picker.q=e.target.value;draw();return}if(e.target.matches('[data-relic-s]'))relicTyped(e.target)});
 doc.addEventListener('click',e=>{
  const t=e.target;if(!t.closest('#bisCompare'))return;
  const mb=t.closest('[data-menu]');if(mb){menu=menu===mb.dataset.menu?null:mb.dataset.menu;setMenu=null;draw();if(menu)onScreen('.menu button')?.focus();return}
@@ -1833,8 +1836,8 @@ const shortDate=t=>{const d=new Date(t||0);return d.getMonth()+1+'/'+d.getDate()
 const jobName=j=>core.profiles[j]?.name||j,dutyName=d=>core.duties[d]?.[0]||d;
 function shelfRows(){
  const L=B.list().filter(e=>core.supportedDuty(e.build.d)&&core.supportedJob(e.build.j));
- const mine=SH.all?L:L.filter(e=>e.build.j===job),q=SH.q.trim().toLowerCase();
- return q?mine.filter(e=>(e.build.n+' '+dutyName(e.build.d)+' '+jobName(e.build.j)).toLowerCase().includes(q)):mine;
+ const mine=SH.all?L:L.filter(e=>e.build.j===job),q=core.searchKey(SH.q);
+ return q?mine.filter(e=>core.searchKey(e.build.n+dutyName(e.build.d)+jobName(e.build.j)).includes(q)):mine;
 }
 function shelfDrafts(){
  return Object.entries(B.drafts()).flatMap(([k,d])=>{const e=d.base&&B.entry(d.base);if(!e||!SH.all&&e.build.j!==job)return [];return [{k,d,e}]});
@@ -2062,7 +2065,8 @@ function makeShelf(){
   draw:(body,sh)=>drawShelf(body,sh),foot:el=>shelfFoot(el)});
  shelf.el.addEventListener('click',shelfClick);
  shelf.el.addEventListener('keydown',shelfKey,true);
- shelf.el.addEventListener('input',e=>{if(e.target.id==='bsQ'){SH.q=e.target.value;const at=e.target.selectionStart;shelf.redraw();const q=shelf.el.querySelector('#bsQ');q?.focus();q?.setSelectionRange(at,at)}});
+ shelf.el.addEventListener('compositionend',e=>{if(e.target.id==='bsQ')e.target.dispatchEvent(new Event('input',{bubbles:true}))});
+ shelf.el.addEventListener('input',e=>{if(e.target.id==='bsQ'&&!e.isComposing){SH.q=e.target.value;const at=e.target.selectionStart;shelf.redraw();const q=shelf.el.querySelector('#bsQ');q?.focus();q?.setSelectionRange(at,at)}});
  // Blur on the rename box keeps the name typed (as Enter does): the name box never loses what was typed.
  shelf.el.addEventListener('focusout',e=>{const t=e.target;if(t.matches?.('[data-bren]')&&SH.ren===t.dataset.bren&&shelf.el.contains(e.relatedTarget)&&!e.relatedTarget.matches('.rn-shelf-close')){const r=B.rename(t.dataset.bren,t.value);SH.ren=null;SH.renErr='';if(!r.error){relink();draw()}else shelf.toast(r.error+'名稱沒有改。');setTimeout(()=>shelf.redraw(),0)}});
  root.RNShelf.guardLinks({
