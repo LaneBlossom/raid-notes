@@ -106,8 +106,15 @@ await call('PUT','/api/bis-builds/'+uuid(1),a,{base:0,build:null},400);
 await call('PUT','/api/bis-builds/'+uuid(1),a,{base:2,build:null},409);       // 舊版本不能刪
 await call('PUT','/api/bis-builds/'+uuid(1),a,{base:3,build:null});
 r=rowOf(a.id,uuid(1));assert.equal(r.build,null);assert.equal(r.name,null);assert.equal(r.src,null);assert.equal(r.fp,null);assert.equal(r.tv,null);assert.equal(r.rev,4);
+// since 是 updated>=since（同一毫秒的寫入不能漏，重複的前端看 rev 略過）。上面 uuid(2) 的最後一次寫入可能和 before
+// 落在同一毫秒，那時它也會回來；所以不寫死「只有刪除那一筆」，而是照規則比：回傳的就是資料庫裡 updated>=before 的那些列。
 const since=(await call('GET','/api/bis-builds?since='+before,a)).items;
-assert.deepEqual(since.map(x=>[x.id,x.deleted,x.build]),[[uuid(1),true,null]]);
+const t1=since.find(x=>x.id===uuid(1));assert.ok(t1,'刪除紀錄拿得到');assert.equal(t1.deleted,true);assert.equal(t1.build,null);
+assert.deepEqual(since.map(x=>x.id).sort(),sql.prepare('SELECT id FROM rn_bis_builds WHERE uid=? AND updated>=?').all(a.id,before).map(x=>x.id).sort(),'回傳的正好是 updated>=since 的列');
+assert.ok(since.every(x=>rowOf(a.id,x.id).updated>=before),'沒有更早的列');
+// 邊界固定測一次：updated 剛好等於 since 的那列一定要回來（改成 > 會漏掉同一毫秒的寫入）
+sql.prepare('UPDATE rn_bis_builds SET updated=? WHERE uid=? AND id=?').run(before,a.id,uuid(2));
+assert.ok((await call('GET','/api/bis-builds?since='+before,a)).items.some(x=>x.id===uuid(2)),'同一毫秒的寫入不漏');
 // 寫回刪掉的那套（base＝刪除紀錄的版本）
 await call('PUT','/api/bis-builds/'+uuid(1),a,{base:4,build:build('救回來')});
 assert.equal(rowOf(a.id,uuid(1)).name,'救回來');
