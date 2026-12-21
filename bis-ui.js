@@ -106,5 +106,20 @@ function tcLine(core){
  const p=core.TC_PATCH;
  return '<p class="bui-tcver"><a href="'+core.tcPatchURL(p)+'" target="_blank" rel="noopener noreferrer">繁中服 '+p+'</a><span>推薦配裝依繁中服目前版本計算</span></p>';
 }
-root.BisUI={VERSION,tcLine,ICON,STATE,TRASH,TO_SIDE,foodSwitch,tag,gcd,tipHTML,withTip,inline,refresh,close,isOpen:()=>!!host};
+// Where a set comes from, the same tag on every BiS page (配裝來源, 配裝比較, 分享的配裝, 我的配裝): the word and the
+// border tell the two apart (not colour alone). src: {k:'rn', tv} worked out by this site; {k:'ext', host, title, url}
+// an original table elsewhere. link: false inside a button (no link in a link); the link goes next to it there.
+const SRC_ESC=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+function srcText(src){
+ if(src?.k==='rn')return '本站計算・繁中服 '+(src.tv||'');
+ if(src?.k==='ext')return [src.host,src.title].filter(Boolean).join('・');
+ return '';
+}
+function srcTag(src,{link=true}={}){
+ if(src?.k==='rn')return '<span class="bui-src own"><b>本站計算</b><span>繁中服 '+SRC_ESC(src.tv||'')+'</span></span>'+(link?' <a class="bui-src-a" href="guides.html#bis-calc">怎麼算的</a>':'');
+ if(src?.k==='ext')return '<span class="bui-src ext"><b>外站</b><span>'+SRC_ESC([src.host,src.title].filter(Boolean).join('・'))+'</span></span>'+
+  (link&&src.url?' <a class="bui-src-a" href="'+SRC_ESC(src.url)+'" target="_blank" rel="noopener noreferrer">原表 ↗</a>':'');
+ return '';
+}
+root.BisUI={VERSION,srcTag,srcText,tcLine,ICON,STATE,TRASH,TO_SIDE,foodSwitch,tag,gcd,tipHTML,withTip,inline,refresh,close,isOpen:()=>!!host};
 })(typeof window!=='undefined'?window:globalThis);

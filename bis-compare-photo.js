@@ -30,8 +30,13 @@ function engineFor(job){
   document:doc,window:root,gearJob:job,C:core.gearFor(job),gearKind:core.gearKind,slotOrder,
   gearGroups:[LEFT,slotOrder.filter(k=>!LEFT.includes(k))],meldData:api.meldData,iconIdsFor:g=>api.iconIds[g?.id],localIcons:{},
   actualPieceFilter:core.actualPieceFilter,uniqueRingConflict:(k,g,pieces)=>c.uniqueRingConflict(k,g,pieces),
-  itemLevelSlotWeight:k=>k==='武器'&&!slotOrder.includes('盾牌')?2:1,profileBucket:()=>job,urlArgs:new URLSearchParams(),
-  showMarkers:noop,photoStep:noop,drawShotFrames:noop,drawPhotoSide:noop,refineShotFrames:noop});
+  itemLevelSlotWeight:k=>k==='武器'&&!slotOrder.includes('盾牌')?2:1,profileBucket:()=>job,
+  // 遮罩精比 on (2026-12-21): icons with overlays on their right side (the dark double ＋ on a friend's 信條 legs) fall to
+  // ~#10 in the coarse 8x8 pass; the masked pass leaves the overlay out and re-picks the six shown. It only re-orders:
+  // nothing is checked automatically because of it. The panel is redrawn when the open slot's pass ends, unless a
+  // control in it has focus (typing in the search box, or a keyboard user on a candidate).
+  urlArgs:new URLSearchParams('ocrMask=1'),photoSide:{contains:el=>!!el&&!!dlg?.contains(el)&&!!el.matches?.('input,button,select,summary,a'),querySelector:()=>null},
+  showMarkers:noop,photoStep:noop,drawShotFrames:noop,drawPhotoSide:()=>{if(dlg?.open&&st?.eng)render()}});
 }
 function fresh(){const s=host.state();return {duty:s.duty,job:s.job,ctx:s.ctx,eng:null,file:null,run:0,msg:'',busy:false,gate:null,layout:null,editing:false,q:''}}
 const shot=()=>st.eng?.shotState;
@@ -58,9 +63,9 @@ async function load(file,trustJob=false){
   say('正在找兩欄裝備…',true);
   await new Promise(r=>setTimeout(r,20));
   if(run!==st.run)return;
-  let layout=eng.detectPortrait();
+  const found=eng.shotFindLayout(ctx);let layout=found.layout;
   if(!layout){
-   const regular=eng.findGearWindow(ctx),full=regular||eng.findGearWindow(ctx,null,true)||eng.findSmallWindow(ctx);
+   const {regular,full}=found;
    S.reviewOnly=!regular&&!!full;
    if(full){
     const cropped=doc.createElement('canvas');cropped.width=full.w;cropped.height=full.h;
@@ -108,15 +113,17 @@ function pick(g,c=null,k=''){
   meter(score)+'</button>';
 }
 function candidates(f){
- const eng=st.eng,groups=eng.shotCandidateGroups(eng.rankShotPicks(f));
- if(!groups.length)return '<p class="bcp-muted">沒有可靠的圖示候選。可以在下面搜尋裝備，不用硬選。</p>';
- return '<div class="bcp-list">'+groups.map(g=>g.length===1?pick(g[0].item,g[0],f.slot):
+ const eng=st.eng,groups=eng.shotCandidateGroups(f.refinedPicks||eng.rankShotPicks(f));
+ const wait=eng.shotRefinePending(f)?'<p class="bcp-muted" role="status">正在細比圖示（排除右側的＋記號）…</p>':'';
+ if(!groups.length)return wait+'<p class="bcp-muted">沒有可靠的圖示候選。可以在下面搜尋裝備，不用硬選。</p>';
+ return wait+'<div class="bcp-list">'+groups.map(g=>g.length===1?pick(g[0].item,g[0],f.slot):
   '<details class="bcp-same"><summary>'+icon(g[0].item)+'<span class="bcp-pt"><b>'+esc(g[0].item.n)+'</b><small>等 '+g.length+' 件同圖示，請核對裝等</small></span>'+meter(g[0].score!=null?g[0].score.toFixed(1):'')+'</summary>'+g.map(c=>pick(c.item,c,f.slot)).join('')+'</details>').join('')+'</div>';
 }
+function findNow(v){st.q=v;const out=dlg.querySelector('#bcpFound');if(out&&shot()?.active)out.innerHTML=searchList(shot().active)}
 function searchList(k){
- const q=st.q.trim().toLowerCase();if(!q)return '';
+ const key=api.core.searchKey,q=key(st.q);if(!q)return '';
  const kind=api.core.gearKind(k);
- const list=api.core.gearFor(st.job).filter(g=>g.slot===kind&&(g.n.toLowerCase().includes(q)||String(g.il).includes(q)||String(g.id)===q)).sort((a,b)=>b.il-a.il||a.id-b.id);
+ const list=api.core.gearFor(st.job).filter(g=>g.slot===kind&&(key(g.n).includes(q)||String(g.il).includes(q)||String(g.id)===q)).sort((a,b)=>b.il-a.il||a.id-b.id);
  return '<p class="bcp-muted" aria-live="polite">'+(list.length?list.length+' 件'+(list.length>30?'，先列 30 件':''):'沒有符合的裝備，試裝等或物品 ID。')+'</p><div class="bcp-list">'+list.slice(0,30).map(g=>pick(g,null,k)).join('')+'</div>';
 }
 function slotPanel(){
@@ -144,7 +151,7 @@ function slotPanel(){
 }
 function stage(){
  const S=shot(),cv=S.ctx.canvas,W=cv.width,H=cv.height;
- const marks=slots().map(k=>{
+ const marks=(api.ctx().view||slots()).map(k=>{
   const f=frames()[k];if(!f)return '';
   const r=f.pitch*.425,ok=confirmed(k),on=S.active===k;
   return '<button type="button" class="bcp-frame'+(ok?' ok':'')+(on?' on':'')+'" data-ph-slot="'+esc(k)+'" aria-pressed="'+on+'" aria-label="'+esc(k+'：'+(ok?'已核對':'待確認'))+'" style="left:'+((f.x-r)/W*100)+'%;top:'+((f.y-r)/H*100)+'%;width:'+(2*r/W*100)+'%;height:'+(2*r/H*100)+'%"><span>'+(ok?'✓':'?')+'</span></button>';
@@ -256,8 +263,11 @@ function ensure(){
  dlg.addEventListener('click',e=>{if(e.target===dlg){dlg.close();return}onClick(e)});
  dlg.querySelector('#bcpFile').addEventListener('change',e=>{const f=e.target.files?.[0];e.target.value='';if(f)load(f)});
  dlg.addEventListener('input',e=>{
-  if(e.target.id==='bcpQ'&&!e.isComposing){st.q=e.target.value;const out=dlg.querySelector('#bcpFound');if(out&&shot()?.active)out.innerHTML=searchList(shot().active)}
+  if(e.target.id==='bcpQ'&&!e.isComposing)findNow(e.target.value);
  });
+ // 注音／倉頡: the last input event of a word comes while still composing (skipped above), so the word is read when
+ // the composition ends; without this, 「信條」 typed with an input method searched for nothing.
+ dlg.addEventListener('compositionend',e=>{if(e.target.id==='bcpQ')findNow(e.target.value)});
  dlg.addEventListener('change',e=>{
   if(e.target.id!=='bcpLvl')return;
   const v=e.target.valueAsNumber,S=shot();if(!S)return;
