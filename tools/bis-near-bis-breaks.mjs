@@ -1,6 +1,6 @@
 // 下一步: each rule test catches its mistake. Puts one mistake at a time into copies of bis-core.js / bis-compare.js
 // (in a temp folder, next to a copy of bis-check.html), runs api/tests/bis-near-bis.test.mjs on the copy and expects it
-// to FAIL. Not part of check.py (about 10 minutes); run it after changing nearBis or the route search:
+// to FAIL. Not part of check.py (about a minute); run it after changing nearBis or the route search:
 //   node tools/bis-near-bis-breaks.mjs            all mistakes
 //   node tools/bis-near-bis-breaks.mjs lock tidy  some
 // 'tidy' (bis-core routeTidy re-melding kept slots) shows only with the tomestone pieces; the test runs both modes.
