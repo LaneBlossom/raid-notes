@@ -305,7 +305,9 @@ function createModel(core,data){
   const rc=core.context({duty,job,meal,pool:nearPool(c,now)});
   const keep=p=>{const q=clonePieces(p);for(const k of locked)q[k]={...q[k],choice:'keep'};return q};
   const ok=o=>o.kind!=='swap'||!!now[rc.itemRoute(o.gear).type];
-  const search=(p,target)=>rc.route({pieces:p,target,levelOk:l=>l<4,optionFilter:ok,nearest:false});
+  // route() takes the GCD as a number, as the 配裝健檢 page gives it (optimizeRelic formats it: text failed there when a
+  // relic could not reach the GCD).
+  const search=(p,gcd)=>rc.route({pieces:p,target:Number(gcd),levelOk:l=>l<4,optionFilter:ok,nearest:false});
   const one=p=>{
    let r=search(p,b.gcd.toFixed(2)),near=false;
    if(!r?.reached&&Number.isFinite(r?.slowest)){
@@ -320,9 +322,10 @@ function createModel(core,data){
    if(x.near)near=true;
    if(!x.r.steps.length)break;
    p=keep(x.r.pieces);
-   // Only a plan at the nearest GCD can land short of its best (tests: R7); at the target's GCD one round is the answer,
-   // and another round costs as much as the first (seconds for an all-crafted set).
-   if(!x.near)break;
+   // Another round only where one can land short of its best (tests: R7): a plan at the nearest GCD, and a set with a
+   // relic (its points are placed on a coarse grid for the other slots as they were). Elsewhere one round is the answer,
+   // and another costs as much as the first (seconds for an all-crafted set).
+   if(!x.near&&!c.slots.some(k=>rc.relicRules(p[k]?.gear)))break;
   }
   const out={};for(const k of c.slots)out[k]={gear:p[k].gear,choice:'',melds:[...(p[k].melds||[])].map(Number)};
   const e=mt(out),changed=c.slots.filter(k=>!samePiece(out[k],cur[k]));

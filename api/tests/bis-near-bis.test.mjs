@@ -28,9 +28,10 @@ const data={catalog:parse('catalog'),dutyConfig:parse('dutyConfig'),meldData:par
  extraDutyPresets:parse('extraDutyPresets'),marketAlternatives:parse('rnMarketAlternatives'),recipeResults:parse('rnRecipeResults'),foods:parse('rnFoods')};
 const core=sandbox.BisCore.create(data),M=sandbox.BisCompareModel.create(core,data);
 
+// dsr MNK: built-in sets with a relic weapon (case D, and the check after the loop).
 // DRG／BRD／NIN: targets at the slowest GCD, which crafted gear cannot reach (the nearest-GCD case).
 const CASES=process.env.NEAR_FULL?Object.keys(core.profiles).map(j=>['cruiser',j]):
- [['cruiser','PLD'],['cruiser','WHM'],['cruiser','DRG'],['cruiser','BRD'],['cruiser','BLM'],['tea','PLD'],['dsr','WHM'],['fru','NIN'],['top','SCH']];
+ [['cruiser','PLD'],['cruiser','WHM'],['cruiser','DRG'],['cruiser','BRD'],['cruiser','BLM'],['tea','PLD'],['dsr','WHM'],['fru','NIN'],['top','SCH'],['dsr','MNK']];
 // The rule itself (written here, not read from the code under test): today = crafted / market board only; saving up adds
 // tomestones, poetics, dungeons and extremes. Never savage drops, 改良型, relic quests, old raids, ultimates.
 const ALLOWED={today:{market:1},weeks:{market:1,tokens:1,poetics:1,dungeon:1,extreme:1}};
@@ -54,9 +55,11 @@ function imports(duty,job){
   return c.fillMelds(p,{target:null}).pieces;
  };
  const out={B:crafted(c.slots.filter((k,i)=>i%2===0)),C:M.clonePieces(tgt)};
+ // D: the next built-in set, as a player comparing two of them would.
+ if(sets.length>1)out.D=M.clonePieces(sets[1]);
  // A is the slow case (a few seconds a run): two jobs by default, one at the target GCD and one at the nearest.
  if(duty==='cruiser'&&(process.env.NEAR_FULL||['PLD','DRG'].includes(job)))out.A=crafted([]);
- return {c,meal,tgt,cases:out};
+ return {c,meal,tgt,cases:out,crafted};
 }
 
 const t0=Date.now();let runs=0,plans=0,nears=0,steps=0;
@@ -77,7 +80,8 @@ for(const [duty,job] of CASES){
    // re-melding them for the target always helps, so there is always a plan (a card without its button is the mistake).
    // Ultimates sync the crafted pieces down and their materia stops counting: 已經是最好 is right there.
    if(duty==='cruiser')assert.equal(r.state,'plan',n+': crafted slots can always be re-melded for the target');
-   assert.ok(r.now>0&&r.now<=100.0001,n+': now '+r.now);
+   // Usually under 100, but a set can score above the target at another GCD (dsr MNK B): the card then reads over 100%.
+   assert.ok(r.now>0&&(r.now<=100.0001||cs==='B'&&duty!=='cruiser'),n+': now '+r.now);
    if(r.state==='best'){assert.ok(!r.steps,n+': no steps when there is nothing to do');continue}
    plans++;steps+=r.steps.length;if(r.near)nears++;
    // R6 / R5
@@ -108,6 +112,13 @@ for(const [duty,job] of CASES){
    if(mode==='weeks')assert.equal(r.weeks,Math.ceil(r.tomes/M.TOME_WEEK),n+': weeks from tomestones');
   }
  }
+}
+// A relic set toward a target at a GCD its relic cannot reach (dsr MNK: the best built-in set toward all crafted). route()
+// once got that GCD as text there and failed in the relic step, so the card showed an error.
+for(const mode of ['today','weeks']){
+ const I=imports('dsr','MNK');let r;runs++;
+ try{r=M.nearBis('dsr','MNK',I.meal,I.tgt,I.crafted([]),{mode})}catch(e){assert.fail('dsr MNK built-in set toward all crafted '+mode+': '+e.message)}
+ assert.ok(['plan','best'].includes(r.state),'dsr MNK built-in set toward all crafted '+mode+': state '+r.state);
 }
 assert.ok(plans>=8&&nears>=1,'the sample has plans ('+plans+') and a nearest-GCD case ('+nears+')');
 console.log('bis-near-bis: ok ('+runs+' runs, '+plans+' plans, '+nears+' at the nearest GCD, '+steps+' steps; '+((Date.now()-t0)/1000).toFixed(0)+' s)');
