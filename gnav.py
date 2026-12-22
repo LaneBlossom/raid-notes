@@ -156,19 +156,23 @@ def bar(s, cur, guide=False):
     """把全站選單列插在頁面主體最前面（sitenav 所在的 <body> 之後）。"""
     nav = NAV.replace(f'href="{cur}"', f'href="{cur}" aria-current="page"')
     drw = DRAWER.replace(f'href="{cur}"', f'href="{cur}" aria-current="page"')
-    # BiS 配裝: one top-bar item with two pages — 配裝比較 (your gear against the BiS set: what is missing and where to get
+    # BiS 配裝: one top-bar item with three pages — 換裝建議 (one screenshot in, the answer out: what to change today,
+    # which materia, how close to BiS; for those who do not want to compare), 配裝比較 (your gear against the BiS set: what is missing and where to get
     # it; the shared-set page and the old 配裝健檢 kept two weeks belong to it) and 配裝來源 (where each job's BiS sets come
-    # from). 配裝健檢 (bis-check.html) now forwards to 配裝比較. Phones: two rows in the drawer.
+    # from). 配裝健檢 (bis-check.html) now forwards to 配裝比較. Phones: three rows in the drawer.
     cur_cmp = cur in ('bis-compare.html', 'bis-set.html', 'bis-check-legacy.html')
     cur_check = cur == 'bis-sources.html'
+    cur_quick = cur == 'bis-quick.html'
     ac = lambda on: ' aria-current="page"' if on else ''
     check_desktop = ('<li class="gn-ni" data-cat="bis"><button type="button" class="gn-nb gn-team" aria-expanded="false" aria-controls="gn-mm-bis"'
-                     + (' data-current="1"' if cur_check or cur_cmp else '') + '><i class="ic ic-shield"></i><span class="gn-nzh">BiS 配裝</span><span class="gn-car" aria-hidden="true"></span></button>'
+                     + (' data-current="1"' if cur_check or cur_cmp or cur_quick else '') + '><i class="ic ic-shield"></i><span class="gn-nzh">BiS 配裝</span><span class="gn-car" aria-hidden="true"></span></button>'
                      '<div class="gn-mm gn-mm-bis" id="gn-mm-bis" role="region" aria-label="BiS 配裝"><div class="gn-mmi">'
-                     f'<a class="gn-bis-a" href="bis-compare.html"{ac(cur_cmp)}><b>配裝比較</b><small>放上目前裝備和 BiS，看還差哪幾件、去哪拿</small></a>'
+                     f'<a class="gn-bis-a" href="bis-quick.html"{ac(cur_quick)}><b>換裝建議</b><small>放一張截圖，直接告訴你換什麼、插什麼</small></a>'
+                     f'<a class="gn-bis-a" href="bis-compare.html"{ac(cur_cmp)}><b>配裝比較</b><small>自己挑目標、一格一格比，看去哪拿</small></a>'
                      f'<a class="gn-bis-a" href="bis-sources.html"{ac(cur_check)}><b>配裝來源</b><small>各職業的 BiS 是誰配的、哪個版本</small></a>'
                      '</div></div></li>')
-    check_mobile = (f'<a class="gn-dteam" href="bis-compare.html"{ac(cur_cmp)}><i class="ic ic-shield"></i><b>配裝比較</b><small>BiS 配裝・還差哪幾件、去哪拿</small></a>'
+    check_mobile = (f'<a class="gn-dteam" href="bis-quick.html"{ac(cur_quick)}><i class="ic ic-shield"></i><b>換裝建議</b><small>BiS 配裝・放截圖，直接告訴你換什麼</small></a>'
+                    f'<a class="gn-dteam gn-dsub" href="bis-compare.html"{ac(cur_cmp)}><i class="ic ic-shield"></i><b>配裝比較</b><small>BiS 配裝・自己挑目標、一格一格比</small></a>'
                     f'<a class="gn-dteam gn-dsub" href="bis-sources.html"{ac(cur_check)}><i class="ic ic-shield"></i><b>配裝來源</b><small>BiS 配裝・各職業的配裝從哪來</small></a>')
     html = (CSS + f'<header class="gn"><div class="gn-in">'
             '<a class="gn-logo" href="index.html" aria-label="Raid Notes 首頁"><i aria-hidden="true"></i>RAID NOTES</a>'

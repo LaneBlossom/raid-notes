@@ -45,6 +45,8 @@ NEEDS_BROWSER = {
     'tools/bis-near-bis-ui.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
     # 朋友回報的兩張截圖只在本機（.ocr-runs/friend-20261221/，不進版控）；沒有圖時測試自己印 SKIP 結束。
     'tools/bis-ocr-friend.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
+    # 換裝建議：朋友的兩張截圖不在時略過截圖那段，其他狀態照常驗。
+    'tools/bis-quick-ui.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
 }
 # 和 tools/bis-compare-ui.test.mjs 找瀏覽器的順序一致。
 BROWSER_PATHS = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
@@ -61,7 +63,7 @@ def browser_found():
 TEST_TIMEOUT = 180
 BUILD_TIMEOUT = 600
 # 組裝後一定要有的檔案；少了代表組裝流程漏步驟。
-EXPECTED = ['bis-own.js', 'index.html', 'm8s.html', 'sched.html', 'pool.html', 'bis-check.html', 'bis-check-legacy.html', 'bis-core.js', 'bis-ui.js', 'bis-ui.css', 'note-share.html', 'build-info.json', 'rn-config.json', 'rn-topbar.css', 'rn-theme.css', 'rn-theme-button.css', 'bis-compare.html', 'bis-compare.js', 'bis-set.html', 'bis-set.js', 'bis-sources.js', 'bis-shot-engine.js', 'bis-compare-photo.js', 'bis-data-load.js', 'bis-builds.js', 'rn-shelf.js', 'rn-shelf.css', 'bis-sync.js', 's/index.html']
+EXPECTED = ['bis-own.js', 'index.html', 'm8s.html', 'sched.html', 'pool.html', 'bis-check.html', 'bis-check-legacy.html', 'bis-core.js', 'bis-ui.js', 'bis-ui.css', 'note-share.html', 'build-info.json', 'rn-config.json', 'rn-topbar.css', 'rn-theme.css', 'rn-theme-button.css', 'bis-compare.html', 'bis-compare.js', 'bis-set.html', 'bis-set.js', 'bis-sources.js', 'bis-shot-engine.js', 'bis-compare-photo.js', 'bis-data-load.js', 'bis-builds.js', 'rn-shelf.js', 'rn-shelf.css', 'bis-sync.js', 's/index.html', 'bis-quick.html', 'bis-quick.js', 'bis-near-card.js']
 
 
 def collect():
@@ -251,7 +253,8 @@ def bis_core_problems(out):
         probs.append('bis-check-legacy.html 要有 noindex')
     # 現行版和 v2 試用版兩頁：每頁要各載入一次（帶 ?v=）自己需要的程式和樣式；?v= 等不等於內容 hash 由 asset_version.problems 擋。
     for pname, names in (('bis-check-legacy.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css')),
-                         ('bis-compare.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css', 'bis-shot-engine.js', 'bis-compare-photo.js', 'bis-compare.js', 'bis-builds.js', 'bis-own.js', 'rn-shelf.js', 'rn-shelf.css')),
+                         ('bis-compare.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css', 'bis-shot-engine.js', 'bis-compare-photo.js', 'bis-compare.js', 'bis-builds.js', 'bis-own.js', 'rn-shelf.js', 'rn-shelf.css', 'bis-near-card.js')),
+                         ('bis-quick.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css', 'bis-shot-engine.js', 'bis-compare-photo.js', 'bis-compare.js', 'bis-near-card.js', 'bis-quick.js')),
                          ('bis-set.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css', 'bis-compare.js', 'bis-set.js', 'bis-builds.js')),
                          ('bis-sources.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css', 'bis-compare.js', 'bis-sources.js', 'bis-own.js'))):
         f = out / pname
@@ -266,6 +269,16 @@ def bis_core_problems(out):
             n = len(re.findall(pat, t))
             if n != 1:
                 probs.append('%s 載入 %s %d 次（要剛好 1 次，而且帶 ?v=）' % (pname, name, n))
+        if pname in ('bis-compare.html', 'bis-quick.html'):
+            # 導覽列 BiS 配裝選單：第一項是換裝建議，在換裝建議頁標成目前頁；配裝比較和換裝建議互相連到同一個副本、職業。
+            menu = re.search(r'<div class="gn-mm gn-mm-bis".*?</div></div>', t, re.S)
+            first = re.search(r'<a class="gn-bis-a" href="([^"]+)"( aria-current="page")?><b>([^<]+)</b>', menu.group(0)) if menu else None
+            if not first or first.group(1) != 'bis-quick.html' or first.group(3) != '換裝建議' or bool(first.group(2)) != (pname == 'bis-quick.html'):
+                probs.append(pname + '：導覽列 BiS 配裝選單第一項要是「換裝建議」（bis-quick.html），只在換裝建議頁標目前頁')
+            if not re.search(r'<a class="gn-dteam" href="bis-quick.html"[^>]*><i class="ic ic-shield"></i><b>換裝建議</b>', t):
+                probs.append(pname + '：手機選單要有「換裝建議」')
+            if ('id="quickLink" href="bis-quick.html"' if pname == 'bis-compare.html' else 'id="cmpLink" href="bis-compare.html"') not in t:
+                probs.append(pname + '：副標旁要有到' + ('換裝建議' if pname == 'bis-compare.html' else '配裝比較') + '的連結')
         if pname != 'bis-check-legacy.html':
             # 資料放在共用檔 bis-data.<內容雜湊>.json，頁面由 bis-data-load.js（?v= 是內容 hash）讀；檔名的雜湊要對得上內容，才不會讀到舊快取。
             loader = re.findall(r'<script src="bis-data-load\.js\?v=[0-9A-Za-z]+" data-src="([^"]+)"></script>', t)

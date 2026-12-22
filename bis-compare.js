@@ -1700,7 +1700,7 @@ doc.addEventListener('click',e=>{
   if(a==='undo'){const h=hist.pop();if(h){S.L=h.L;S.R=h.R;status='已復原：'+h.msg;persist();draw()}}
   if(a==='swap'){remember('已把左右互換');[S.L,S.R]=[S.R,S.L];sel=null;changed(hist.at(-1).msg)}
   if(a==='nearApply'){nearApply(b.dataset.mode);return}
-  if(a==='nearMode'){near.mode=b.dataset.mode==='weeks'?'weeks':'today';drawNear();return}
+  if(a==='nearMode'){nearCard.setMode(b.dataset.mode);return}
  if(a==='allR'||a==='allL'){const to=a.slice(3),from=other(to);if(copyAll(to)){applied={sd:from,n:hist.length};draw();focusVisible(onScreen('.cleared [data-act=undo]'))}}
   if(a==='ext'){extOn=!extOn;refocus='[data-act=ext]';draw()}
   if(a==='parts'){partsOn=b.checked;draw()}
@@ -1747,159 +1747,18 @@ doc.addEventListener('keydown',e=>{
 });
 $('deck').addEventListener('scroll',()=>{const d=$('deck'),i=Math.round(d.scrollLeft/Math.max(1,d.clientWidth));if(steering!==null){if(Math.abs(d.scrollLeft-steering*d.clientWidth)<2)steering=null;return}if(i!==side){side=i;drawMobile()}},{passive:true});
 mq?.addEventListener?.('change',()=>{setMobile();draw()});
-// ---- 下一步 (M.nearBis): left = what you wear now, right = the target. The card on top says how far you are, what to
-// change with what you can get today (or by saving tomestones), and what is left after that; 照這套換 puts it on the
-// left as one undo step. The search takes up to seconds on a phone, so it runs in a worker (nearWorker); the current
-// figure is drawn at once, the plan when it is back. A result for sides that have changed since is dropped. Nothing
-// here moves the focus while it computes.
-const NEAR_CHIP={market:['今天','today'],tokens:['神典石','wk'],poetics:['詩學','wk'],dungeon:['副本','wk'],extreme:['極神','wk'],
- raid:['零式','raid'],upgrade:['零式素材','raid'],relic:['光武','raid'],oldraid:['舊零式','raid'],ultimate:['絕本','raid']};
-const NEAR_MIN_ALT=.05,NEAR_SLOW_MS=3000;  // the tomestone plan is offered only when it adds at least this (points of single hit)
-const nearSelf=doc.currentScript?.src||'';
-let near={key:'',seq:0,res:{},err:'',mode:'today',leftOpen:null,moreOpen:false,done:null,cache:new Map()};  // cache: key → res (復原 brings a set back)
-let nearW=null,nearWBroken=false;
-function nearWorker(){
- if(nearW||nearWBroken)return nearW;
- const coreSrc=doc.querySelector('script[src*="bis-core.js"]')?.src,dataSrc=doc.querySelector('script[data-src]')?.dataset.src;
- if(typeof Worker!=='function'||!coreSrc||!nearSelf||!dataSrc||!root.Blob||!root.URL?.createObjectURL){nearWBroken=true;return null}
- // The worker loads the same two files the page did (same ?v=) and the same data file, so it is served from the cache.
- const code="'use strict';let M=null,C=null,ready=null;"+
-  "function unpack(f){const t=f.jobs||[],b=f.blocks||{};for(const g of b.catalog||[])if(typeof g.jobs==='number')g.jobs=t[g.jobs];return b}"+
-  "function init(m){importScripts(m.core,m.self);ready=fetch(m.data).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(f=>{const b=unpack(f);"+
-  "const data={catalog:b.catalog,dutyConfig:b.dutyConfig,meldData:b.meldData,stones:b.stones,teaPresets:b.teaPresets,extraDutyPresets:b.extraDutyPresets,marketAlternatives:b.rnMarketAlternatives,recipeResults:b.rnRecipeResults,foods:b.rnFoods||{foods:{},later:{},presets:{}}};"+
-  "C=self.BisCore.create(data);M=self.BisCompareModel.create(C,data)})}"+
-  "self.onmessage=async e=>{const m=e.data;if(m.init){try{init(m)}catch(x){postMessage({id:0,error:String(x&&x.message||x)})}return}"+
-  "try{await ready;postMessage({id:m.id,mode:m.mode,res:self.BisCompareModel.runNear(C,M,m)})}catch(x){postMessage({id:m.id,mode:m.mode,error:String(x&&x.message||x)})}};";
- try{
-  const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
-  nearW=new Worker(url);URL.revokeObjectURL(url);
-  nearW.postMessage({init:1,core:coreSrc,self:nearSelf,data:new URL(dataSrc,location.href).href});
-  nearW.onmessage=e=>nearBack(e.data);
-  nearW.onerror=e=>{e.preventDefault?.();nearW=null;nearWBroken=true;nearBack({id:near.seq,error:'worker'})};
- }catch{nearW=null;nearWBroken=true}
- return nearW;
-}
-function nearJob(mode){return {id:near.seq,mode,duty,job,mealPick,foodOn,cur:M.toBuild(ctx(),S.L.pieces,'左'),tgt:M.toBuild(ctx(),S.R.pieces,'右')}}
-function nearStart(){
- near.seq++;near.res={};near.err='';near.slow=false;
- // Still nothing after NEAR_SLOW_MS: say it takes longer (an all-crafted set: many seconds on a phone).
- {const seq=near.seq;setTimeout(()=>{if(seq===near.seq&&!near.res.today){near.slow=true;drawNear(true)}},NEAR_SLOW_MS)}
- const hit=near.cache.get(near.key);if(hit){near.res={...hit};return}
- const same=M.nearBis(duty,job,meal(),S.L.pieces,S.R.pieces,{sameOnly:true});if(same){near.res={today:same,weeks:same};return}
- const w=nearWorker();
- if(w){w.postMessage(nearJob('today'));w.postMessage(nearJob('weeks'));return}
- // No worker (old browser, blocked): the same work after this frame, one mode at a time.
- const seq=near.seq;
- for(const [i,mode] of [[0,'today'],[1,'weeks']])setTimeout(()=>{if(seq!==near.seq)return;
-  try{nearBack({id:seq,mode,res:root.BisCompareModel.runNear(core,M,nearJob(mode))})}catch(x){nearBack({id:seq,mode,error:String(x?.message||x)})}},40+400*i);
-}
-function nearBack(m){
- if(m.id!==near.seq)return;  // the sides changed since: a newer job is on its way
- if(m.error){if(m.mode)near.res[m.mode]={state:'error'};else near.err=m.error;}
- else{near.res[m.mode]=m.res;if(near.res.today&&near.res.weeks&&!near.err){near.cache.set(near.key,near.res);if(near.cache.size>8)near.cache.delete(near.cache.keys().next().value)}}
- if(m.error&&!m.mode){near.res.today=near.res.today||{state:'error'};near.res.weeks=near.res.weeks||{state:'error'}}
- drawNear(true);
-}
-const nearPct=v=>v==null?'—':v.toFixed(2)+'%';
-function nearChip(type){const x=NEAR_CHIP[type]||['其他',''];return '<span class="nb-chip '+x[1]+'">'+esc(x[0])+'</span>'}
-// The last column: what this step alone is worth. A step there to hold the GCD (without it the GCD moves, and the single
-// hit may even be a little higher) says so instead of a signed number.
-function nearStepGain(s,r){
- const gA=r.gcd.after.toFixed(2),gB=Number.isFinite(s.gcdBack)?s.gcdBack.toFixed(2):gA;
- if(gB!==gA&&!(s.alone>=.005))return {gcd:true,html:'<span class="nb-g nb-gcd">維持 GCD '+gA+'</span>',why:'少做這件，GCD 會變成 '+gB+'（變'+(+gB>+gA?'慢':'快')+'）'};
- return {gcd:false,html:'<span class="nb-g">'+(s.alone>=.005?'+'+s.alone.toFixed(2)+'%':'不到 0.01%')+'</span>'};
-}
-// Each row of 要做的事 and 剩下: the piece's icon (the relic itself for 調光武配點; a failed icon falls back to the slot's
-// first character, bis-ui.js) beside its name and how to get it; the text wraps beside the icon, never under it.
-const nearPiece=(g,html)=>'<span class="nb-w">'+icon(g)+'<span class="nb-tx">'+html+'</span></span>';
-function nearStep(s,r){
- const name=esc(s.gear.n),gain=nearStepGain(s,r);
- const what=s.swap?'換裝 '+name:s.relic?name+'：調光武配點':name+'：重鑲';
- const sub=s.swap?esc([s.get?.how,s.get?.cost].filter(Boolean).join('・'))+(s.stones?'；'+esc(s.stones.replace(/^換 /,'鑲 ')):''):
-  s.relic?esc(s.relic.text+(s.stones?'；'+s.stones:'')):esc(s.stones||'改魔晶石');
- return '<li><span class="nb-k">'+esc(s.k)+'</span>'+nearPiece(s.gear,'<b>'+what+'</b><br><small>'+nearChip(s.swap?s.get?.type:'market')+sub+'</small>'+(gain.why?'<br><small class="nb-gw">'+esc(gain.why)+'</small>':''))+
-  gain.html+'</li>';
-}
-function nearLeftRow(x){
- // The materia the target piece wears, written as in 要做的事 (鑲 2 顆暴擊石＋1 顆信念石), so it does not read as bare.
- const st=(x.melds||[]).some(Boolean)?ctx().routeStoneText(x.gear,[],x.melds).replace(/^換 /,'鑲 '):'';
- const t=[x.get?.how,x.get?.week||x.get?.cost].filter(Boolean).join('・');
- return '<li><span class="nb-k">'+esc(x.k)+'</span>'+nearPiece(x.gear,'<b>'+esc(x.gear.n)+'</b><br><small>'+nearChip(x.get?.type)+esc(t)+'</small>'+
-  // On its own line with a label, not at the end of the long how-to-get text, so 要插什麼 is seen at a glance.
-  (st?'<br><small class="nb-st"><span class="nb-stl">魔晶石</span>'+esc(st)+'</small>':''))+'</li>';
-}
-function nearMeter(now,after){
- const lo=Math.max(0,Math.min(90,Math.floor(Math.min(now,after??now)/5)*5-5)),w=v=>Math.max(0,Math.min(100,(v-lo)/(100-lo)*100)).toFixed(1)+'%';
- return '<div class="nb-meter" role="img" aria-label="'+esc('目前 '+nearPct(now)+(after!=null?'，照這套換後 '+nearPct(after):'')+'，目標 100%')+'">'+
-  (after!=null?'<i class="aft" style="width:'+w(after)+'"></i>':'')+'<i class="now" style="width:'+w(now)+'"></i></div><div class="nb-scale"><span>'+lo+'%</span><span>目標 100%</span></div>';
-}
-function nearSummary(r){
- const sw=r.steps.filter(s=>s.swap).length,ml=r.steps.length-sw;
- return [sw?'換 '+sw+' 件':'',ml?'重鑲 '+ml+' 件':''].filter(Boolean).join('＋');
-}
-function nearHTML(){
- const c=ctx(),a=M.metrics(c,S.L.pieces,meal()),b=M.metrics(c,S.R.pieces,meal()),now=b.score?100*a.score/b.score:null;
- const T=near.res.today,W=near.res.weeks;
- const head=t=>'<h2 id="hNear">'+t+'</h2>';
- const done=near.done&&undoable()&&hist.at(-1)===near.done.h?'<p class="nb-done" role="status">已照這套換 '+near.done.n+' 格（'+nearPct(near.done.from)+' → '+nearPct(near.done.to)+'）<button type="button" class="lnk sm" data-act="undo">復原</button></p>':'';
- if(T?.state==='same')return head('已經和目標一樣')+done+'<p class="nb-why">'+T.locked.length+' 格都和目標相同或等效，不用再換。</p>';
- if(near.err||T?.state==='error'&&(!W||W.state==='error'))return head('下一步')+done+'<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(now)+'</span><small>（目標 = 100%）</small></p>'+
-  '<p class="nb-why">這次算不出換法，可以照下面的逐格對照自己換。</p>';
- // Already at or above the target (another GCD, synced gear): one sentence, no gap, no list, nothing to apply.
- if(T?.state==='ahead'){const up=now-100,gA=T.gcd.now.toFixed(2),gT=T.gcd.target.toFixed(2);return head('已經比目標高')+done+'<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(now)+'</span><small>（目標 = 100%）</small></p>'+
-  '<p class="nb-why nb-best">'+(up>=.005?'你目前已經比目標高 '+nearPct(up)+'，不用換。':'你目前和目標一樣高，不用換。')+
-  // Higher at another GCD is not the same set: say so, so 不用換 is not read as "the speed is right too".
-  (gA!==gT?'<br><small>只是 GCD 不同：你是 '+gA+'，目標 '+gT+'。要配到目標的速度，可以看下面的逐格對照。</small>':'')+'</p>';}
- if(!T)return head('下一步：今天就能做完的換法')+done+'<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(now)+'</span><small>（目標 = 100%）</small></p>'+nearMeter(now,null)+
-  '<p class="nb-why nb-busy" role="status"><span class="bis-load-spin" aria-hidden="true"></span><span>正在算今天能做完的換法…'+
-  (near.slow?'<br><small>和目標差比較多時要算久一點（手機上可能十幾秒），可以先看下面的逐格對照。</small>':'')+'</span></p>';
- const weeksBetter=W?.state==='plan'&&(T.state!=='plan'||W.after>=T.after+NEAR_MIN_ALT);
- const mode=near.mode==='weeks'&&weeksBetter?'weeks':'today',r=mode==='weeks'?W:T;
- const gcdT=r.gcd.target.toFixed(2);
- let h=head(mode==='weeks'?'下一步：存神典石的換法':'下一步：今天就能做完的換法')+done;
- const lockTxt=r.locked.length?'和目標相同或等效的 '+r.locked.length+' 格不用動；':'';
- const src=mode==='weeks'?'其他格子挑製作、市場、神典石、詩學、副本和極神能拿到的':'其他格子只挑今天就能做、能買的';
- if(r.state==='plan'){
-  const gcdA=r.gcd.after.toFixed(2);
-  h+='<p class="nb-why">'+esc(lockTxt+src+'，整套一起算，'+(r.near?'GCD '+gcdT+' 用這些裝備到不了，改用最接近的 '+gcdA+'。':'GCD 維持 '+gcdT+'。'))+'</p>';
-  h+='<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(now)+'</span><span class="arr" aria-label="換完">→</span><span class="n after">'+nearPct(r.after)+'</span><small>（目標 = 100%，'+(r.after>=100?'換完比目標高 '+nearPct(r.after-100):'換完還差 '+nearPct(100-r.after))+'）</small></p>'+nearMeter(now,r.after);
-  h+='<div class="nb-act"><button type="button" class="btn primary" data-act="nearApply" data-mode="'+mode+'">照這套換（'+r.steps.length+' 格）</button><small>套到左邊・可一步復原・GCD '+(r.near?gcdA:gcdT+' 不變')+'</small></div>';
-  h+='<div class="nb-cols"><div class="nb-box"><h3>要做的 '+r.steps.length+' 件事'+(r.tomes?' <small>約 '+r.tomes.toLocaleString()+' 神典石，每週上限 '+M.TOME_WEEK+'，約 '+r.weeks+' 週</small>':'')+'</h3><ul>'+r.steps.map(s=>nearStep(s,r)).join('')+'</ul>'+
-   '<p class="nb-note">每列的 +% 是只少做這一件會少掉多少，加起來不等於總提升。'+(r.steps.some(s=>nearStepGain(s,r).gcd)?'標「維持 GCD」的是為了守住 GCD '+esc(r.gcd.after.toFixed(2))+' 才做，少做這件 GCD 會跑掉。':'')+'</p></div>';
- }else{
-  h+='<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(now)+'</span><small>（目標 = 100%）</small></p>'+nearMeter(now,null);
-  h+='<p class="nb-why nb-best">'+(mode==='today'?'目前已經是今天能拿到的最好配置。':'目前已經是不打零式能拿到的最好配置。')+(r.near?esc('（GCD '+gcdT+' 用這些裝備到不了。）'):'')+'</p><div class="nb-cols">';
- }
- const L=r.left||[],gap=Math.max(0,100-(r.state==='plan'?r.after:now)),isOpen=near.leftOpen??!isMobile();
- if(L.length)h+='<details class="nb-box nb-left"'+(isOpen?' open':'')+'><summary><h3>剩下 '+nearPct(gap)+' 差在這 '+L.length+' 格</h3> <small>'+(L.every(x=>NEAR_CHIP[x.get?.type]?.[1]==='raid')?'要打零式，今天換不到':'要等之後再換')+'</small></summary><ul>'+L.map(nearLeftRow).join('')+'</ul>'+
-  '<p class="nb-note">有一格不打算換（拿不到、想留著）？'+(isMobile()?'點開那一格，按「這格不換 →」':'在下面差異表那一列按 →')+'，目標就改用你身上這件。</p></details>';
- h+='</div>';
- if(weeksBetter&&mode==='today')h+='<div class="nb-alt"><span><b>願意存神典石：</b>'+esc(nearSummary(W))+' → <b>'+nearPct(W.after)+'</b>'+(W.tomes?'，約 '+W.tomes.toLocaleString()+' 神典石（每週上限 '+M.TOME_WEEK+'，約 '+W.weeks+' 週）':'')+'</span><button type="button" class="btn" data-act="nearMode" data-mode="weeks">改看這套</button></div>';
- else if(mode==='weeks')h+='<div class="nb-alt"><span><b>只做今天能做完的：</b>'+(T.state==='plan'?esc(nearSummary(T))+' → <b>'+nearPct(T.after)+'</b>':'今天沒有能做的')+'</span><button type="button" class="btn" data-act="nearMode" data-mode="today">改看這套</button></div>';
- else if(!W&&T.state)h+='<p class="nb-note nb-busy" role="status">正在算存神典石的換法…</p>';
- const more=b.full?M.moreGains(c,S.R.pieces,meal()):[];
- if(more.length)h+='<details class="nb-more"'+(near.moreOpen?' open':'')+'><summary>目標還能再提高：右邊以外，同 GCD 單換能多一點傷害（'+more.length+' 件）</summary><ul>'+
-  more.map(x=>'<li><span class="nb-k">'+esc(x.k)+'</span><span class="nb-w"><b>'+esc(x.g.n)+'</b> <span class="nb-g">'+esc(M.hitText(x.gain))+'</span>'+(x.stones?' <small>'+esc(x.stones)+'</small>':'')+'<br><small>'+esc([x.get?.how,x.get?.week||x.get?.cost].filter(Boolean).join('・'))+'</small></span></li>').join('')+'</ul></details>';
- return h;
-}
+// ---- 下一步 (M.nearBis): the card is bis-near-card.js, shared with 換裝建議 (bis-quick.html). Left = what you wear now,
+// right = the target. This page gives it both sides, its undo line (已照這套換 … 復原) and 照這套換, which puts the plan on
+// the left as one undo step.
 // 下一步 is shown when both sides are complete and wearable.
 function nearOn(){const c=ctx();return !!(S.L&&S.R&&M.full(c,S.L.pieces)&&M.full(c,S.R.pieces)&&!Object.keys(M.unwearable(c,S.L.pieces)).length&&!Object.keys(M.unwearable(c,S.R.pieces)).length)}
-function drawNear(fromWorker){
- const el=$('nearPlan');if(!el)return;
- const c=ctx();
- if(!nearOn()){el.hidden=true;el.innerHTML='';near.key='';near.seq++;return}
- const key=duty+'|'+job+'|'+M.pieceSig(c,S.L.pieces)+'|'+M.pieceSig(c,S.R.pieces)+'|'+(meal()?.id||0)+'|'+(meal()?.name||'');
- if(key!==near.key){near.key=key;near.mode='today';nearStart()}
- const drawn=key+'|'+near.mode+'|'+Object.keys(near.res).join()+'|'+isMobile()+'|'+hist.length;
- if(!fromWorker&&el.dataset.drawn===drawn)return;
- // A redraw keeps the focus where it was: the same control by its data-act, else nothing (it never takes the focus).
- const f=doc.activeElement,fa=el.contains(f)?f.dataset.act||(f.tagName==='SUMMARY'?'sum:'+[...el.querySelectorAll('summary')].indexOf(f):''):'';
- el.innerHTML=nearHTML();el.hidden=false;
- el.dataset.drawn=drawn;
- if(fa)(fa.startsWith('sum:')?el.querySelectorAll('summary')[+fa.slice(4)]:el.querySelector('[data-act="'+fa+'"]'))?.focus({preventScroll:true});
- const l=el.querySelector('.nb-left'),m=el.querySelector('.nb-more');
- l?.addEventListener('toggle',()=>{near.leftOpen=l.open});m?.addEventListener('toggle',()=>{near.moreOpen=m.open});
-}
+const nearCard=root.BisNearCard.create({el:()=>$('nearPlan'),core,M,esc,icon,isMobile,modelSrc:doc.currentScript?.src||'',
+ read:()=>({duty,job,meal:meal(),mealPick,foodOn,ctx:ctx(),cur:S.L.pieces,tgt:S.R.pieces}),on:nearOn,redrawKey:()=>hist.length,
+ done:n=>n.done&&undoable()&&hist.at(-1)===n.done.h?'<p class="nb-done" role="status">已照這套換 '+n.done.n+' 格（'+nearCard.pct(n.done.from)+' → '+nearCard.pct(n.done.to)+'）<button type="button" class="lnk sm" data-act="undo">復原</button></p>':'',
+ act:(r,mode)=>'<div class="nb-act"><button type="button" class="btn primary" data-act="nearApply" data-mode="'+mode+'">照這套換（'+r.steps.length+' 格）</button><small>套到左邊・可一步復原・GCD '+(r.near?r.gcd.after.toFixed(2):r.gcd.target.toFixed(2)+' 不變')+'</small></div>',
+ words:{leftNote:mob=>'<p class="nb-note">有一格不打算換（拿不到、想留著）？'+(mob?'點開那一格，按「這格不換 →」':'在下面差異表那一列按 →')+'，目標就改用你身上這件。</p>'}});
+const near=nearCard.near;
+function drawNear(fromWorker){nearCard.draw(fromWorker)}
 function nearApply(mode){
  const r=near.res[mode];if(r?.state!=='plan'||!r.p)return;
  const c=ctx(),d=c.hydrateBuild({v:1,tv:core.TC_PATCH,d:duty,j:job,n:'下一步',g:'author',r:'',c:'',p:r.p});if(!d)return;
@@ -2009,6 +1868,25 @@ function receive(){
  if(hid)status=(status&&status!=='已把「'+b.n+'」帶入'+SIDE_NAME[sd]+'邊'?status+' ':'')+HID_NOTE;
  persist();
  const seen=store.get('seen');if(seen?.build&&core.buildCode(seen.build)===core.buildCode(b))store.set('seen',{...seen,used:true});
+}
+// From 換裝建議 (bis-quick.html, ?from=quick): its screenshot set on the left and its target on the right, as one undo
+// step. The sets come once through sessionStorage (rn.bisquick.handoff, removed on reading); nothing older than ten
+// minutes, of another duty or job than the address, or that this page cannot read is put in.
+function fromQuick(){
+ if(askQ.get('from')!=='quick')return;
+ let h=null;try{h=JSON.parse(sessionStorage.getItem('rn.bisquick.handoff')||'null')}catch{}
+ try{sessionStorage.removeItem('rn.bisquick.handoff')}catch{}
+ root.history?.replaceState?.(null,'',root.location.pathname+'?'+new URLSearchParams({duty,job}));
+ if(!h||h.v!==1||!(Date.now()-h.at<6e5)||h.at>Date.now()+6e4||h.duty!==duty||h.job!==job)return;
+ const c=ctx(),a=c.hydrateBuild(h.cur),b=c.hydrateBuild(h.tgt);
+ if(!a||!b){status='換裝建議帶過來的裝備讀不出來，配裝比較沒有變動。';return}
+ // The target is the built-in set it names when it is that set, so the right side reads BiS 推薦配裝 with its source.
+ const ps=Number.isInteger(h.tgtI)?presetSide(h.tgtI):null,right=ps&&M.pieceSig(c,ps.pieces)===M.pieceSig(c,b.pieces)?ps:
+  {name:h.tgt.n,kind:'code',src:'從換裝建議帶入',edited:0,pieces:b.pieces};
+ remember('已帶入換裝建議的那套');
+ S.L={name:'截圖裝備',kind:'photo',src:'換裝建議的截圖辨識',edited:0,pieces:a.pieces};S.R=right;side=0;
+ status='已帶入換裝建議的那套：左邊是截圖裝備，右邊是「'+right.name+'」。按復原可以回到原本的兩邊。';
+ persist();
 }
 // Another tab changed 我的配裝 or its unsaved edits: the drawer and the sides follow (a side keeps what is on it when its
 // set is deleted there).
@@ -2310,7 +2188,7 @@ function makeShelf(){
   done:keys=>keys.forEach(k=>B.markWarned(k))});
 }
 $('tcVer').innerHTML=UI.tcLine(core);
-const legacyHref=()=>{const a=$('legacyLink');if(a)a.href='bis-check-legacy.html?'+new URLSearchParams({duty,job})};
+const legacyHref=()=>{const a=$('legacyLink');if(a)a.href='bis-check-legacy.html?'+new URLSearchParams({duty,job});const q=$('quickLink');if(q)q.href='bis-quick.html?'+new URLSearchParams({duty,job})};
 makeShelf();
 if(SY){
  SY.start();
@@ -2321,6 +2199,6 @@ if(SY){
 setMobile();restore();
 const FIRST=store.get('sets.'+duty+'.'+job)==null&&!S.L&&!S.R;
 legacyStart();if(FIRST&&!S.L&&!S.R&&!LEGACY)firstLook({target:!(TEAM&&askQ.get('teamGoal'))});  // the team's target goes on the right instead
-teamStart();receive();openGear();legacyHref();draw();
+teamStart();receive();fromQuick();openGear();legacyHref();draw();
 if(side)requestAnimationFrame(()=>{const d=$('deck');d.scrollLeft=d.clientWidth});
 })(typeof window!=='undefined'?window:globalThis);
