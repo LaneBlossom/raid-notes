@@ -9,6 +9,7 @@ import {readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync} from 'node:
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
 import {runInNewContext} from 'node:vm';
+import {needsSavage, progJudgeable} from './bis-own-rule.mjs';
 
 const [dir, ...want] = process.argv.slice(2);
 if (!dir) { console.error('usage: node tools/bis-own-pack.mjs <out dir> [duty ...]'); process.exit(2); }
@@ -26,13 +27,10 @@ runInNewContext(readFileSync(new URL('../bis-core.js', import.meta.url), 'utf8')
 const P = id => JSON.parse(raw[id]);
 const core = sb.BisCore.create({catalog: P('catalog'), dutyConfig: P('dutyConfig'), meldData: P('meldData'), stones: P('stones'), teaPresets: P('teaPresets'),
   extraDutyPresets: P('extraDutyPresets'), marketAlternatives: P('rnMarketAlternatives'), recipeResults: P('rnRecipeResults'), foods: P('rnFoods')});
-// 開荒 (站主 2026-12-20, savage and ultimate alike) is what can be had before any savage clear: no savage drops or
-// exchanges (route raid), no tome gear upgraded with savage materials (route upgrade). A 開荒 that uses them is not shown.
-const SAVAGE_ONLY = new Set(['raid', 'upgrade']);
-const savageGear = (d, j, tv, gcd, p) => {
-  const c = core.context({duty: d, job: j}), h = c.hydrateBuild({v: 1, tv, d, j, n: 't', g: 'author', c: gcd, p});
-  return Object.values(h?.pieces || {}).filter(x => x?.gear && SAVAGE_ONLY.has(c.itemRoute(x.gear).type)).map(x => x.gear.n);
-};
+// 開荒 (站主 2026-12-20, savage and ultimate alike) is what can be had before any savage clear: bis-calc's acquire kinds
+// decide (tools/bis-own-rule.mjs). A 開荒 that needs savage, or whose file does not say how each piece is had, is not shown.
+const CAT = P('catalog'), NAMES = new Map((Array.isArray(CAT) ? CAT : CAT.items || Object.values(CAT)).map(g => [g.id, g.n]));
+const nameOf = id => NAMES.get(id) || String(id);
 
 for (const d of duties) {
   const o = JSON.parse(readFileSync(join(dir, d + '.json'), 'utf8'));
@@ -40,7 +38,8 @@ for (const d of duties) {
   out.tv = o.tv;
   const jobs = {};
   // bis-calc acquire.kind -> the page's kinds: [kind, tomestones?]. 光武 stays 'other' here; the page tells it by its route.
-  const acq = a => a.kind === 'tomes' ? ['tome', Number(a.tomes) || 0] : a.kind === 'savage' || a.kind === 'ultimate' ? ['raid'] :
+  // A savage piece says so as a third item (needsSavage), for the test to hold 開荒 to the same rule.
+  const acq = a => a.kind === 'tomes' ? ['tome', Number(a.tomes) || 0] : needsSavage(a) ? ['raid', 0, 'savage'] : a.kind === 'ultimate' ? ['raid'] :
     a.kind === 'craft' || a.kind === 'old' ? [a.kind] : ['other'];
   for (const [j, f] of Object.entries(o.jobs)) {
     const tiers = [], gone = [];
@@ -56,8 +55,9 @@ for (const d of duties) {
       }
       let pk = !p ? null : same(p, g) ? 'g' : p.build.p;
       if (pk) {
-        const bad = savageGear(d, j, o.tv, t.gcd, p.build.p);
-        if (bad.length) { noProg.push(d + ' ' + j + ' ' + t.gcd + ': ' + bad.length + ' 件要打零式（' + bad[0] + '…）'); pk = null; }
+        const n = p.build.p.length, bad = progJudgeable(p, n) ? p.build.p.filter((r, i) => needsSavage(p.acquire[i])).map(r => nameOf(r[1])) : null;
+        if (!bad) { noProg.push(d + ' ' + j + ' ' + t.gcd + ': 檔案沒有取得方式（engine ' + o.engine + '），無法照規則確認'); pk = null; }
+        else if (bad.length) { noProg.push(d + ' ' + j + ' ' + t.gcd + ': ' + bad.length + ' 件要打零式（' + bad[0] + '…）'); pk = null; }
       }
       // How each piece is had and how long the set takes (bis-calc engine 4: acquire／weeks), only when the file has them.
       const kv = (k, x) => x && Array.isArray(x.acquire) && x.acquire.length === x.build.p.length ? {[k + 'k']: x.acquire.map(acq)} : {};

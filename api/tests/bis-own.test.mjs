@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {runInNewContext} from 'node:vm';
+import {needsSavage} from '../../tools/bis-own-rule.mjs';
 
 const root=new URL('../../',import.meta.url);
 const html=readFileSync(new URL('bis-check.html',root),'utf8');
@@ -52,8 +53,11 @@ for(const [d,dd] of Object.entries(own.duties)){
     const h=c.hydrateBuild({v:1,tv:own.tv,d,j,n:'t',g:'author',c:t.gcd,p});
     assert.ok(h&&mc.slots.every(k=>h.pieces[k]?.gear),where+': every slot filled');
     // 開荒 (savage and ultimate alike) is what can be had before any savage clear, and in an ultimate not its own clear
-    // reward either, as the page (M.progWords) and guides.html#bis-calc say.
-    if(v==='p'){const bad=mc.slots.filter(k=>['raid','upgrade'].includes(c.itemRoute(h.pieces[k].gear).type)||c.requiresThisClear(h.pieces[k].gear,d));
+    // reward either, as the page (M.progWords) and guides.html#bis-calc say. Which piece needs savage is bis-calc's call,
+    // packed with the set (tools/bis-own-rule.mjs): the same rule the packer used, not the page's item route.
+    if(v==='p'){const kinds=t.p==='g'?t.gk:t.pk;
+     assert.ok(Array.isArray(kinds)&&kinds.length===p.length,where+': 開荒 says how each piece is had');
+     const bad=p.filter((r,i)=>needsSavage({kind:kinds[i][2]})||c.requiresThisClear(h.pieces[mc.slots[r[0]]]?.gear,d)).map(r=>r[1]);
      assert.deepEqual([...bad],[],where+': 開荒 uses no gear that needs the savage or this duty\'s clear');progSavage++;}
     const m=M.metrics(mc,M.wearable(mc,h.pieces),meal);
     assert.equal(m.gcd.toFixed(2),t.gcd,where+': at its row\'s GCD');
