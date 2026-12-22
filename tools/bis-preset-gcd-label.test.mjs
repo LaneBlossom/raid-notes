@@ -70,4 +70,29 @@ for(const d of Object.keys(core.duties))for(const j of Object.keys(core.presetsF
 assert.ok(named>=100,'named sets checked: '+named);
 assert.ok(byTable>=19,'sets whose table number differs even with the table\'s own meal (arch found 19): '+byTable);
 
-console.log('bis-preset-gcd-label: ok ('+named+' named sets; '+differ+' labels differ, '+byTable+' with the table\'s own meal, all with a reason; golden '+GOLD.length+')');
+// 3. The list as choosing a set gives it (使用者 2026-12-22): each set with its own table's meal as 繁中服 has it (presetMeal,
+//    what usePreset puts on). 絕亞白魔 GCD2.30 RW is 2.31; with the job's first set's meal 61 named sets read another number than
+//    their name, with their own meal 19 (arch's gcd19) and none of them for the meal; each meal is one the food menu offers.
+let own=0,firstMeal=0;
+for(const d of Object.keys(core.duties))for(const j of Object.keys(core.presetsFor(d)||{})){
+ const def=M.mealFor(d,j,''),o=M.mealOptions(d,j);
+ (core.presetsFor(d)[j]||[]).forEach((p,i)=>{
+  const ml=M.presetMeal(d,j,i),pk=M.presetMealPick(d,j,i);
+  if(ml){assert.ok([o.def,...o.list].some(m=>m?.id===ml.id),d+' '+j+' 「'+p.name+'」: its meal '+ml.name+' is in the food menu');
+   assert.equal(M.mealFor(d,j,pk)?.id,ml.id,d+' '+j+' 「'+p.name+'」: the food menu value '+JSON.stringify(pk)+' gives its meal');}
+  const orig=NAMED.exec(p.name||'')?.[1];if(!orig)return;
+  const cx=core.context({duty:d,job:j,reference:{kind:'preset',index:i}}),pieces=cx.referenceGearDraft({allowExample:true})?.pieces||{};
+  if(!Object.keys(pieces).length)return;
+  const after=cx.gearTotals(M.wearable(cx,pieces)).after,at=m=>cx.setMetrics(after,{meal:m}).gcd;
+  if(at(def).toFixed(2)!==orig)firstMeal++;
+  const g=at(ml||def),l=M.gcdLabel(d,j,i,g,ml||def);
+  if(d==='tea'&&j==='WHM'&&p.name==='GCD2.30 RW')assert.equal(g.toFixed(2),'2.31','絕亞白魔 GCD2.30 RW with its own meal');
+  if(!l.orig)return;own++;
+  assert.doesNotMatch(l.why,/這裡(選的食物|沒有套用食物)/,d+' '+j+' 「'+p.name+'」: with its own meal the reason is not the meal ('+l.why+')');
+  assert.match(l.why,/日服 7\.4 食物|替代裝備/,d+' '+j+' 「'+p.name+'」: names the 7.4 meal or the swapped pieces ('+l.why+')');
+ });
+}
+assert.equal(firstMeal,61,'named sets off their name with the job\'s first set\'s meal');
+assert.equal(own,19,'named sets off their name with their own meal (the list after choosing)');
+
+console.log('bis-preset-gcd-label: ok ('+named+' named sets; own meal '+own+' off (first set\'s meal '+firstMeal+'); '+differ+' labels differ, '+byTable+' with the table\'s own meal, all with a reason; golden '+GOLD.length+')');

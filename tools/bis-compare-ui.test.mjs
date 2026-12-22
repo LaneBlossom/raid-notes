@@ -382,6 +382,47 @@ try {
     assert.ok(g.rows.some(r => /^tea WHM: GCD2\.3[1-9] RW .*原表標 GCD 2\.30：.*日服 7\.4 食物/.test(r)), '絕亞白魔：主數字是算出的、原表 2.30 和原因在下一行：' + g.rows.filter(r => r.startsWith('tea WHM')).join(' | '));
     assert.ok(g.rows.some(r => /^top SCH: GCD2\.3[2-9] MW .*原表標 GCD 2\.31：.*替代裝備/.test(r)), '絕歐學者：原表 2.31 和替代裝備：' + g.rows.filter(r => r.startsWith('top SCH')).join(' | '));
   }
+  // Choosing a BiS 推薦配裝 set puts its table's meal on (使用者 2026-12-22): 絕亞白魔 GCD2.30 RW reads 2.31 in the list and
+  // once chosen, the food menu says what was on before with 改回, 復原 takes the food back with the set, and food off is
+  // turned on (said). The same pieces pasted as a code leave the food alone.
+  {
+    const f = await evaluate(`(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),h=window.BisCompareHost,M=h.model,o={};
+      const vis=s=>[...document.querySelectorAll(s)].filter(x=>x.getClientRects().length);
+      const sel=()=>vis('[data-act=meal]')[0],note=()=>vis('.mealnote')[0]?.innerText.replace(/\\s+/g,' ')||'',gcd=sd=>h.state()[sd]?M.metrics(h.state().ctx,h.state()[sd].pieces,h.state().meal).gcd.toFixed(2):'';
+      h.setContext('tea','WHM');await w(30);
+      for(const sd of ['L','R'])if(h.state()[sd]){document.querySelector('[data-act=clear][data-sd='+sd+']')?.click();await w(30)}
+      const i=(h.core.presetsFor('tea').WHM||[]).findIndex(p=>p.name==='GCD2.30 RW');o.want=M.presetMeal('tea','WHM',i)?.id;
+      const pick=async()=>{vis('[data-src=preset][data-sd=R]')[0]?.click()||(vis('[data-menu=R]')[0]?.click(),await w(30),vis('[data-src=preset][data-sd=R]')[0]?.click());await w(30);
+        const ref=vis('.own-ref > summary')[0];if(ref&&!ref.parentElement.open)ref.click();await w(30);
+        const b=vis('[data-preset="'+i+'"][data-sd=R]')[0];o.row=b?.querySelector('b')?.textContent||'';b?.click();await w(60)};
+      o.before=h.state().meal?.id;await pick();
+      o.after=h.state().meal?.id;o.gcd=gcd('R');o.note=note();o.selVal=sel()?.value;
+      vis('.mealnote [data-act=mealBack]')[0]?.click();await w(60);
+      o.back=h.state().meal?.id;o.backNote=note();o.backSet=h.state().R?.name;
+      await pick();vis('[data-act=undo]')[0]?.click();await w(60);
+      o.undoMeal=h.state().meal?.id;o.undoR=h.state().R?.name||null;
+      // Food off, then the set: food goes on, and the note says it was off.
+      vis('[data-act=food]')[0]?.click();await w(30);o.offMeal=h.state().meal;await pick();o.offAfter=h.state().meal?.id;o.offNote=note();
+      vis('.mealnote [data-act=mealBack]')[0]?.click();await w(60);o.offBack=h.state().meal;
+      // The same pieces as a pasted code: the food stays.
+      const code=h.core.pasteCode(M.toBuild(h.state().ctx,h.state().R.pieces,'GCD2.30 RW'));
+      vis('[data-act=food]')[0]?.click();await w(30);o.pasteBefore=h.state().meal?.id;
+      if(!vis('[data-src=paste][data-sd=L]').length){vis('[data-menu=L]')[0]?.click();await w(30)}vis('[data-src=paste][data-sd=L]')[0]?.click();await w(30);
+      const box=vis('.panelbox textarea')[0];box.value=code;box.dispatchEvent(new Event('input',{bubbles:true}));vis('[data-act=pasteGo]')[0]?.click();await w(60);
+      o.pasteL=h.state().L?.kind;o.pasteAfter=h.state().meal?.id;o.pasteNote=note();
+      return o})()`);
+    assert.ok(f.want && f.want !== f.before, '絕亞白魔 GCD2.30 RW 原表的食物不是職業第一套的：' + JSON.stringify(f));
+    assert.equal(f.row, 'GCD2.31 RW', '推薦清單裡這套照它的食物算是 2.31');
+    assert.deepEqual([f.after, f.gcd, f.selVal], [f.want, '2.31', String(f.want)], '選下去：食物換成那套的，主數字 2.31，食物欄顯示那一餐');
+    assert.match(f.note, /已換成「GCD2\.30 RW」原表的食物・原本：高級瑪黛茶餅乾 HQ.*改回/, '食物欄旁說換了、原本是什麼，附改回');
+    assert.deepEqual([f.back, f.backNote, f.backSet], [f.before, '', 'GCD2.30 RW'], '改回：食物回原本的，配裝留著，提示收起');
+    assert.deepEqual([f.undoMeal, f.undoR], [f.before, 'GCD2.30 RW'], '復原：連食物一起回到選這套之前（右邊回到上一套）');
+    assert.equal(f.offMeal, null, '食物先關掉');
+    assert.equal(f.offAfter, f.want, '食物關著也照那套的食物打開');
+    assert.match(f.offNote, /原本不套用食物/, '提示說原本沒有套用食物');
+    assert.equal(f.offBack, null, '改回：回到不套用食物');
+    assert.deepEqual([f.pasteL, f.pasteAfter, f.pasteNote], ['code', f.pasteBefore, ''], '貼配裝碼帶入同一套：食物不變、沒有提示');
+  }
   // 第 2 批 (1366): 繁中服 version line, 開荒配裝 in the preset list, 補上推薦魔晶石 with 復原, 魔晶石備料, socket counts.
   {
     const u = await evaluate(`(async()=>{

@@ -175,10 +175,22 @@ function createModel(core,data){
   const info=c0.presetSourceMeal(0)||c0.dutyDefaultMeal();
   return info?(c0.resolveDefaultMeal(info,{})||info).meal:null;
  }
+ // The meal BiS 推薦配裝 set i is worked out with: its table's meal as 繁中服 has it (bis-core presetSourceMeal), as the
+ // best one of the same kind (resolveDefaultMeal); null when the table names none. Choosing the set puts this meal on.
+ function presetMealOf(c0,i){const info=c0.presetSourceMeal(i);return info?(c0.resolveDefaultMeal(info,{})||info).meal:null}
+ const mealOptCache=new Map();
  function mealOptions(duty,job){
-  const c0=core.context({duty,job}),def=defaultMeal(c0);
-  return {def,list:[...c0.topMealsBySig().values()].sort((a,b)=>b.il-a.il||a.id-b.id).filter(m=>!def||m.id!==def.id)};
+  const key=duty+'|'+job;if(mealOptCache.has(key))return mealOptCache.get(key);
+  const c0=core.context({duty,job}),def=defaultMeal(c0),top=[...c0.topMealsBySig().values()];
+  // A meal a set's table eats that none of the best-of-a-kind is (暴擊＋詠唱速度 for a physical job: one line counts) is
+  // listed too, so choosing that set can put it on.
+  for(const [i] of (core.presetsFor(duty)[job]||[]).entries()){const m=presetMealOf(c0,i);if(m&&!top.some(t=>t.id===m.id))top.push(m)}
+  const o={def,list:top.sort((a,b)=>b.il-a.il||a.id-b.id).filter(m=>!def||m.id!==def.id)};
+  mealOptCache.set(key,o);return o;
  }
+ const presetMeal=(d,j,i)=>presetMealOf(core.context({duty:d,job:j}),i);
+ // presetMeal as the food menu's value ('' is the default line); null: the set has no meal of its own.
+ function presetMealPick(d,j,i){const m=presetMeal(d,j,i);if(!m)return null;const o=mealOptions(d,j);return o.def&&o.def.id===m.id?'':String(m.id)}
  // A meal with the two stats it adds, in the site's words: '高級瑪黛茶餅乾 HQ（暴擊＋信念）'. 45 / 46 are the
  // skill / spell speed versions of one food stat; whichever a meal has is named.
  const FOOD_STAT={6:'信仰',19:'堅韌',22:'直擊',27:'暴擊',44:'信念',45:'技能速度',46:'詠唱速度'};
@@ -439,7 +451,7 @@ function createModel(core,data){
    note:'開荒只用沒打零式也能湊齊'+(ult?'、不是這個副本獎勵':'')+'的裝備',later:ult?'有些要打零式或通關這個副本才拿得到':'有些要打零式才拿得到'};
  }
  const lossText=o=>o.loss<.005?'單擊近乎相同':'單擊 −'+o.loss.toFixed(2)+'%';
- return {VERSION,presetSrc,gcdLabel,progWords,equivPiece,codeNameMsg,upgradePlan,nearBis,NEAR_SRC,TOME_WEEK,moreGains,presetPiece,obtainText,hitText,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
+ return {VERSION,presetSrc,presetMeal,presetMealPick,gcdLabel,progWords,equivPiece,codeNameMsg,upgradePlan,nearBis,NEAR_SRC,TOME_WEEK,moreGains,presetPiece,obtainText,hitText,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
 }
 // 下一步 in a worker (bis-compare.js page part, nearWorker): build rows in, plain data out (gear as {id,n,slot}: slot for the
 // icon's fallback character, the card's icons need nothing else; the plan as
@@ -496,6 +508,9 @@ let duty=DUTY_KEYS.includes(askD)?askD:DUTY_KEYS.includes(last.d)?last.d:'cruise
 // menu item) reads as the default meal with the switch off, so turning it back on gives the default meal.
 const readMeal=(d,j)=>{const v=store.get('meal.'+d+'.'+j)||'',off=store.get('foodOff.'+d+'.'+j);return {pick:v==='none'?'':String(v),on:v==='none'?false:off!==true}};
 let {pick:mealPick,on:foodOn}=readMeal(duty,job);
+// mealNote {set, was}: choosing a BiS 推薦配裝 set put its meal on (the food menu says so, with 改回). pendingMeal: the food
+// before that, kept on the 復原 entry the choice makes.
+let mealNote=null,pendingMeal=null;
 let shownSel=null;  // the slot whose sheet was last drawn on a phone (scroll its row into sight only when it changes)
 // only: 只看差異. Off whenever a set or a duty/job comes in (站主: all slots by default, or it looks like gear is missing);
 // never stored, so a reload starts with every slot shown.
@@ -606,7 +621,7 @@ function syncDrafts(){
 let photoLabel='';  // set by bis-compare-photo.js through BisCompareHost.enablePhoto(): adds that source to both sides
 function photoEvent(type,detail){$('photoMount')?.dispatchEvent(new CustomEvent(type,{bubbles:true,detail}))}
 function switchContext(d,j){
- persist();duty=d;job=j;ownFetch();({pick:mealPick,on:foodOn}=readMeal(d,j));C=null;hist=[];sel=null;OPEN=null;picker=null;paste=null;presetMenu=null;savedMenu=null;supply=null;goal={t:'',msg:'',busy:false,closest:null};status='';genRun++;
+ persist();duty=d;job=j;ownFetch();({pick:mealPick,on:foodOn}=readMeal(d,j));C=null;hist=[];mealNote=null;sel=null;OPEN=null;picker=null;paste=null;presetMenu=null;savedMenu=null;supply=null;goal={t:'',msg:'',busy:false,closest:null};status='';genRun++;
  naming=null;conflict=null;shotToShelf=null;restore();firstLook();store.set('last',{d,j});shelf?.refreshTab();legacyHref?.();
  photoEvent('bis-compare:context',{duty:d,job:j});
 }
@@ -618,7 +633,7 @@ function firstLook({target=true}={}){
  const r=target&&firstTarget();if(r)S.R=r;
  hist=[];status='';if(S.L||S.R)persist();
 }
-function remember(msg){hist.push({L:M.cloneSide(S.L),R:M.cloneSide(S.R),msg});if(hist.length>50)hist.shift();}
+function remember(msg){hist.push({L:M.cloneSide(S.L),R:M.cloneSide(S.R),msg,...(pendingMeal?{meal:pendingMeal}:{})});pendingMeal=null;if(hist.length>50)hist.shift();}
 function changed(msg){status=msg||'';persist();draw();}
 
 // ---- numbers
@@ -899,9 +914,11 @@ function presetInfo(){
  const key=duty+'|'+job+'|'+(meal()?.id||'none');if(presetCache.has(key))return presetCache.get(key);
  const sets=core.presetsFor(duty)[job]||[],c=ctx();
  const rows=sets.map((p,i)=>{
-  const cx=core.context({duty,job,meal:meal(),reference:{kind:'preset',index:i}}),d=cx.referenceGearDraft({allowExample:true});
-  const pieces=d?.pieces||{},m=Object.keys(pieces).length?M.metrics(c,M.wearable(c,pieces),meal()):null,w=pieces['武器']?.gear;
-  return {i,p,m,lab:M.gcdLabel(duty,job,i,m?.gcd,meal()),weapon:w&&!w.simulated?(c.itemRoute(w).short||''):'',src:p.sourceLabel||p.sourceSet||''};
+  // Each set as choosing it gives it: with its own table's meal (usePreset puts that on), the page's meal when it has none.
+  const ml=M.presetMeal(duty,job,i)||meal();
+  const cx=core.context({duty,job,meal:ml,reference:{kind:'preset',index:i}}),d=cx.referenceGearDraft({allowExample:true});
+  const pieces=d?.pieces||{},m=Object.keys(pieces).length?M.metrics(c,M.wearable(c,pieces),ml):null,w=pieces['武器']?.gear;
+  return {i,p,m,ml,lab:M.gcdLabel(duty,job,i,m?.gcd,ml),weapon:w&&!w.simulated?(c.itemRoute(w).short||''):'',src:p.sourceLabel||p.sourceSet||''};
  });
  const byGcd=[...rows].filter(r=>r.m?.gcd).sort((a,b)=>a.m.gcd-b.m.gcd||a.i-b.i);
  for(let j=0;j<byGcd.length;j++){
@@ -937,19 +954,21 @@ const presetHead=(sd,r)=>{
  return '<button type="button" class="preset" data-preset="'+r.i+'" data-sd="'+sd+'"><span><b>'+esc(r.lab.name)+'</b>'+
  UI.srcTag(t&&t!==shown?{...src,title:''}:src,{link:false})+(orig?'<small class="porig">原表標 GCD '+esc(orig)+(why?'：'+esc(why):'')+'</small>':'');};
 const metaGcd=r=>r.m?.gcd&&!/[12]\.\d{2}/.test(r.lab.name)?'GCD '+r.m.gcd.toFixed(2):'';
+// The list's foot: the GCD shown is with each set's own table's meal, and choosing a set puts that meal on.
+const mealFoot=(rows,lead)=>{const t=lead+(rows.some(r=>M.presetMeal(duty,job,r.i))?'GCD 照那套原表的食物算（繁中服沒有的換同類）；選下去，食物會跟著換。':'');return t?'<p class="muted small">'+t+'</p>':''};
 function tableList(sd,inner){
  const rows=presetInfo();
  const top='<div class="pbh"><b>'+SIDE_NAME[sd]+'邊：選一套 BiS 推薦配裝</b><button type="button" class="lnk sm" data-act="closePanel">關閉</button></div>';
  const prog=progRows();
  const progHTML=prog.length?'<h4 class="psec">開荒配裝（還沒打完零式時的過渡目標）</h4><div class="plist">'+prog.map(r=>'<button type="button" class="preset" data-prog="'+r.i+'" data-sd="'+sd+'"><span><b>'+esc(r.name)+'</b>'+UI.srcTag({k:'rn',tv:core.TC_PATCH},{link:false})+
   '<small class="pmeta">'+[r.m?.il?'平均 i'+r.m.il:'',r.tome.length&&!r.named?'神典石換：'+r.tome.join('、'):'','繁中服 '+core.TC_PATCH].filter(Boolean).map(esc).join('・')+'</small></span></button>').join('')+'</div>':'';
- if(inner)return '<div class="plist">'+rows.map(r=>presetHead(sd,r)+'<small class="pmeta">'+[metaGcd(r)].filter(Boolean).map(esc).join('・')+'</small></span></button>').join('')+'</div>'+tableLinks(rows)+progHTML;
+ if(inner)return '<div class="plist">'+rows.map(r=>presetHead(sd,r)+'<small class="pmeta">'+[metaGcd(r)].filter(Boolean).map(esc).join('・')+'</small></span></button>').join('')+'</div>'+tableLinks(rows)+mealFoot(rows,'')+progHTML;
  if(!rows.length)return '<div class="panelbox">'+top+(prog.length?progHTML:'<p class="muted">這個副本和職業還沒有 BiS 推薦配裝。</p>')+'</div>';
  return '<div class="panelbox" role="group" aria-label="'+SIDE_NAME[sd]+'邊：選一套 BiS 推薦配裝">'+top+'<div class="plist">'+
   rows.map(r=>presetHead(sd,r)+
    '<small class="pmeta">'+[metaGcd(r),r.weapon?r.weapon+'武器':'',r.m?.il?'平均 i'+r.m.il:''].filter(Boolean).map(esc).join('・')+'</small>'+
    (r.vs?'<small class="pvs">'+esc(r.vs)+'</small>':'')+'</span></button>').join('')+'</div>'+
-  tableLinks(rows)+(rows.length>1?'<p class="muted small">各套照原表作者的配法；差別是和 GCD 相鄰那套比的面板值。</p>':'')+progHTML+'</div>';
+  tableLinks(rows)+mealFoot(rows,rows.length>1?'各套照原表作者的配法；差別是和 GCD 相鄰那套比的面板值。':'')+progHTML+'</div>';
 }
 // ---- 本站建議配裝 (prototype): sets the site worked out itself (tools/bis-calc, packed into bis-own.js by
 // tools/bis-own-pack.mjs). One row per GCD tier, 畢業 / 開荒 / 平衡 side by side; the original table stays under 對照.
@@ -1425,7 +1444,13 @@ function foodCtl(){
  const opts=(def?'<option value=""'+(mealPick===''?' selected':'')+'>'+esc(M.foodName(def))+'（預設）</option>':'')+
   list.map(m=>'<option value="'+m.id+'"'+(mealPick===String(m.id)?' selected':'')+'>'+esc(M.foodName(m))+'</option>').join('');
  return '<span class="food'+(foodOn?'':' off')+'"><label><span class="fl">食物</span><select data-act="meal" aria-label="食物（兩邊同一餐）'+(foodOn?'':'，目前不套用')+'"'+(foodOn?'':' disabled')+'>'+opts+'</select></label>'+
-  UI.foodSwitch(foodOn,cur?M.foodName(cur):'')+'</span>';
+  UI.foodSwitch(foodOn,cur?M.foodName(cur):'')+'</span>'+mealNoteHTML();
+}
+// After a BiS 推薦配裝 set put its meal on: which set, what was on before, and one 改回 (the set stays).
+function mealNoteHTML(){
+ if(!mealNote||!foodOn)return '';
+ return '<span class="cleared mealnote" role="status">已換成「'+esc(mealNote.set)+'」原表的食物・原本'+(mealNote.was.on?'：'+esc(mealNote.was.name):'不套用食物')+
+  ' <button type="button" class="lnk sm" data-act="mealBack">改回</button></span>';
 }
 function drawCond(){
  const c=ctx(),{def,list:meals}=M.mealOptions(duty,job);
@@ -1606,11 +1631,19 @@ function presetSide(i){
  const info=presetInfo().find(r=>r.i===i);
  return {name:p.name,kind:'preset',from:M.presetSrc(duty,job,i),src:info?presetLine(info):'BiS 推薦配裝・繁中服 '+core.TC_PATCH,edited:0,pieces:M.clonePieces(d.pieces)};
 }
+// Choosing a BiS 推薦配裝 set (its menu, here only) puts that set's meal on, so the set reads as its table worked it out and
+// as the menu showed it (使用者 2026-12-22). The food menu says so with 改回; 復原 takes the food back with the set.
+// 我的配裝, share links, codes and 換裝建議's hand-over never change the food.
 function usePreset(sd,i){
  const p=core.presetsFor(duty)[job]?.[i];if(!p)return;
  const c=core.context({duty,job,meal:meal(),reference:{kind:'preset',index:i}}),d=c.referenceGearDraft({allowExample:true});
  if(!d||!Object.keys(d.pieces).length){status='這套 BiS 推薦配裝資料不完整，先換別套。';draw();return}
+ const pk=M.presetMealPick(duty,job,i),was={d:duty,j:job,pick:mealPick,on:foodOn,name:foodOn?M.foodName(meal()):''};
+ const swap=pk!==null&&(pk!==mealPick||!foodOn);
  const info=presetInfo().find(r=>r.i===i);
+ if(swap){mealPick=pk;foodOn=true;C=null}
+ mealNote=swap?{set:p.name,was}:null;
+ if(swap)pendingMeal=was;
  startSide(sd,{name:p.name,kind:'preset',from:M.presetSrc(duty,job,i),src:info?presetLine(info):'BiS 推薦配裝・繁中服 '+core.TC_PATCH,edited:0,pieces:M.clonePieces(d.pieces)},'已把「'+p.name+'」放到'+SIDE_NAME[sd]+'邊');
 }
 // 清空這一邊: no confirm box; the message and 復原 stay in that side's head (and 復原 is also in the undo list).
@@ -1686,7 +1719,7 @@ doc.addEventListener('change',e=>{
  const a=t.dataset?.act;
  if(a==='job'){switchContext(duty,t.value);refocus='[data-act=job]';draw()}
  if(a==='duty'){switchContext(t.value,job);refocus='[data-act=duty]';draw()}
- if(a==='meal'){mealPick=t.value;C=null;persist();refocus='[data-act=meal]';draw()}
+ if(a==='meal'){mealPick=t.value;C=null;mealNote=null;persist();refocus='[data-act=meal]';draw()}
  if(t.matches?.('.goalt'))goal.t=t.value;
 });
 // 注音／倉頡: a search box is not redrawn while a word is being composed (that would drop the word); it is read when the
@@ -1734,14 +1767,15 @@ doc.addEventListener('click',e=>{
  if(b){const a=b.dataset.act;
   if(a==='only'){only=b.checked;draw()}
   if(a==='showAll'){only=false;refocus='input[data-act=only]';draw()}
-  if(a==='undo'){const h=hist.pop();if(h){S.L=h.L;S.R=h.R;status='已復原：'+h.msg;persist();draw()}}
+  if(a==='undo'){const h=hist.pop();if(h){S.L=h.L;S.R=h.R;status='已復原：'+h.msg;if(h.meal&&h.meal.d===duty&&h.meal.j===job){mealPick=h.meal.pick;foodOn=h.meal.on;C=null;mealNote=null;status+='（食物也換回'+(h.meal.on?h.meal.name:'不套用')+'）'}persist();draw()}}
   if(a==='swap'){remember('已把左右互換');[S.L,S.R]=[S.R,S.L];sel=null;changed(hist.at(-1).msg)}
   if(a==='nearApply'){nearApply(b.dataset.mode);return}
   if(a==='nearMode'){nearCard.setMode(b.dataset.mode);return}
  if(a==='allR'||a==='allL'){const to=a.slice(3),from=other(to);if(copyAll(to)){applied={sd:from,n:hist.length};draw();focusVisible(onScreen('.cleared [data-act=undo]'))}}
   if(a==='ext'){extOn=!extOn;refocus='[data-act=ext]';draw()}
   if(a==='parts'){partsOn=b.checked;draw()}
-  if(a==='food'){foodOn=!foodOn;C=null;persist();refocus='[data-act=food]';draw()}
+  if(a==='food'){foodOn=!foodOn;C=null;mealNote=null;persist();refocus='[data-act=food]';draw()}
+  if(a==='mealBack'&&mealNote){const w=mealNote.was;mealPick=w.pick;foodOn=w.on;C=null;mealNote=null;status='食物已改回'+(w.on?w.name:'不套用食物')+'，配裝不變。';persist();refocus='[data-act=meal]';draw()}
   if(a==='clear')clearSide(b.dataset.sd);
   if(a==='unclear')unclear(b.dataset.sd);
   if(a==='gen')generate(b.dataset.sd,(b.closest('.goal')?.querySelector('.goalt')||$(liveId('goalT'))).value);
@@ -1817,7 +1851,7 @@ const teamSide=()=>S.L?.name==='固定團的畢業目標'?'R':'L';
 let teamMsg='',teamMsgSig='';  // the message after 存回, for the set it was about (gone once that changes)
 function teamStart(){
  if(!TEAM||!TEAM_JOB||LEGACY==='trial'||LEGACY==='prog')return;
- if(duty!=='cruiser'||job!==TEAM_JOB){duty='cruiser';job=TEAM_JOB;({pick:mealPick,on:foodOn}=readMeal(duty,job));C=null;restore();}
+ if(duty!=='cruiser'||job!==TEAM_JOB){duty='cruiser';job=TEAM_JOB;({pick:mealPick,on:foodOn}=readMeal(duty,job));C=null;mealNote=null;restore();}
  const ts=teamSide();
  // The member's own set: the one looked at last from 我的配裝; nothing saved yet: an empty side to fill in, one slot at a time.
  if(!S[ts]){const id=B?.last('cruiser',job)||B?.forJob('cruiser',job)[0]?.id;if(!id||!useSaved(ts,id)){S[ts]={name:'我現在穿的',kind:'manual',src:'手動選裝・改好可以「存成一套」',edited:0,pieces:{}};persist()}}
@@ -1886,7 +1920,7 @@ function legacyStart(){
  root.history?.replaceState?.(null,'',root.location.pathname+root.location.search);
  const b=core.readBuildCode(h);
  if(!b||b.v!==1||!core.supportedDuty(b.d)||!core.supportedJob(b.j)){status='連結裡的配裝碼讀不出來，配裝比較沒有變動。';return}
- if(b.d!==duty||b.j!==job){duty=b.d;job=b.j;({pick:mealPick,on:foodOn}=readMeal(duty,job));C=null;restore();}
+ if(b.d!==duty||b.j!==job){duty=b.d;job=b.j;({pick:mealPick,on:foodOn}=readMeal(duty,job));C=null;mealNote=null;restore();}
  const c=ctx(),d=c.hydrateBuild(b);if(!d){status='連結裡的配裝有這一頁不認得的裝備或魔晶石，配裝比較沒有變動。';return}
  const hid=hideUrlName(b);
  if(askQ.has('progStart')){
@@ -1918,7 +1952,7 @@ function receive(){
  root.history?.replaceState?.(null,'',root.location.pathname+root.location.search);
  const b=core.readBuildCode(m[2]);
  if(!b||b.v!==1||!core.supportedDuty(b.d)||!core.supportedJob(b.j)){status='帶過來的配裝碼讀不出來，配裝比較沒有變動。';return}
- if(b.d!==duty||b.j!==job){duty=b.d;job=b.j;({pick:mealPick,on:foodOn}=readMeal(duty,job));C=null;restore();}
+ if(b.d!==duty||b.j!==job){duty=b.d;job=b.j;({pick:mealPick,on:foodOn}=readMeal(duty,job));C=null;mealNote=null;restore();}
  const d=ctx().hydrateBuild(b);if(!d){status='帶過來的配裝裡有這一頁不認得的裝備或魔晶石，配裝比較沒有變動。';return}
  const hid=hideUrlName(b),sd=m[1];remember('已把「'+b.n+'」帶入'+SIDE_NAME[sd]+'邊');
  // From 配裝來源: the set keeps its source (本站計算 or the original table), as if picked from the list here.
