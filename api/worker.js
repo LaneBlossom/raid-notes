@@ -809,6 +809,13 @@ async function handle(req, env, ctx) {
     if(!POOL_ROLES.some(jobs=>jobs.includes(main)))bad(400,'請選擇主職');
     const target=await env.DB.prepare('SELECT id FROM pool_groups WHERE code=?').bind(invite).first();
     if(!target)bad(404,'找不到這組加入碼，請向團主確認');
+    // 同一群組已有同名（不分大小寫、去頭尾空白）的成員：先讓前端問「你以前加入過嗎？」，回答「不是我」才帶 sameName:true 建帳號。
+    // 只透露這個名字在群組裡有沒有人用；拿到加入碼的人本來就能加入並看到全部成員。
+    if(body?.sameName!==true){
+      const same=await env.DB.prepare(`SELECT 1 FROM pool_members m JOIN users u ON u.id=m.uid
+        WHERE m.gid=? AND lower(trim(json_extract(u.prof,'$.ign')))=lower(?) LIMIT 1`).bind(target.id,ign).first();
+      if(same)bad(409,'群組裡已經有同名的成員','same-name');
+    }
     const id='u'+rnd(10), code=newCode(), at=now(), prof=cleanProf({ign,main});
     const [,seat]=await env.DB.batch([
       env.DB.prepare(`INSERT INTO users(id,code_hash,cal,prof,weekly,ov,created,seen)
