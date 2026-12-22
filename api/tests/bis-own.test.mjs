@@ -53,7 +53,7 @@ for(const [d,dd] of Object.entries(own.duties)){
     assert.ok(h&&mc.slots.every(k=>h.pieces[k]?.gear),where+': every slot filled');
     // 開荒 in a savage tier (no sync) is what can be had before any savage clear, as the page says it is.
     if(v==='p'&&core.duties[d][2]==null){const bad=mc.slots.filter(k=>['raid','upgrade'].includes(c.itemRoute(h.pieces[k].gear).type));
-     assert.deepEqual(bad,[],where+': 開荒 uses no gear that needs the savage');progSavage++;}
+     assert.deepEqual([...bad],[],where+': 開荒 uses no gear that needs the savage');progSavage++;}
     const m=M.metrics(mc,M.wearable(mc,h.pieces),meal);
     assert.equal(m.gcd.toFixed(2),t.gcd,where+': at its row\'s GCD');
     // The page scores the set it read back as the search did (relic substats, melds and sync all came through).
