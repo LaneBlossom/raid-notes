@@ -250,6 +250,7 @@ html[data-theme="dark"] body .rn-gbtn:not(#_){background:#131314;color:#e3e3e3;b
 .rnu-fl input,.rnu-fl select{font:inherit;font-size:.85rem;color:var(--fg);background:var(--bg,#fff);border:1px solid var(--line);border-radius:8px;padding:5px 8px;min-width:0}
 .rnu-more{display:block;text-align:right;font-size:.75rem;color:var(--accent,#3b6fd8);text-decoration:none;margin:2px 0 4px}
 .rnu-code{display:flex;align-items:center;gap:6px}
+.rnu-sc-warn{margin-left:6px;padding:1px 7px;border-radius:999px;font-size:.72rem;font-weight:700;background:light-dark(#ffdf85,#6a4a06);color:light-dark(#3d2600,#ffe6a6);border:1px solid light-dark(#a86500,#ffc552)}
 .rnu-code code{flex:1;font-family:ui-monospace,monospace;font-size:1rem;letter-spacing:.12em;background:color-mix(in srgb,var(--fg) 6%,transparent);border-radius:8px;padding:5px 9px}
 .rnu-code button{all:unset;cursor:pointer;font-size:.75rem;border:1px solid var(--line);border-radius:999px;padding:2px 9px}
 .rnu-code button:hover{background:var(--accent,#3b6fd8);color:#fff;border-color:transparent}

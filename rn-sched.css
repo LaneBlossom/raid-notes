@@ -419,11 +419,6 @@ html:root .sc .vtabs :is(button,a):is([aria-pressed=true],[aria-current=page]){c
 .sc .tpld[open] .tplgo{font-size:0}.sc .tpld[open] .tplgo::after{content:'收起';font-size:.8rem}
 .sc .tpld>:not(summary){margin:0 16px 14px}
 .sc[data-page=me] .tpld{display:none!important}
-.sc .sync-backup-alert{margin:0 0 16px;padding:15px 18px;border:2px solid #c47d22;border-left-width:5px;background:color-mix(in srgb,#e6a940 22%,var(--panel,#fff));color:var(--fg);border-radius:8px}
-.sc .sync-backup-alert[hidden]{display:none}
-.sc .sync-backup-alert h2{margin:0 0 6px;font-size:1.16rem}
-.sc .sync-backup-alert p{margin:5px 0}
-.sc .sync-backup-alert .row{margin-top:10px;gap:8px;flex-wrap:wrap}
 .sc .ttlpick{display:flex;flex-wrap:wrap;gap:5px}
 .sc .ttlpick button{display:inline-flex;align-items:center;gap:5px;font-size:.8rem;padding:3px 10px;border-radius:999px}
 .sc .ttlpick button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);font-weight:800}

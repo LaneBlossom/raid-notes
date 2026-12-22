@@ -444,6 +444,9 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 .pl #poolInviteDlg :is(input,select){box-sizing:border-box;width:100%;min-width:0;min-height:44px;font-size:16px}
 .pl #poolInviteDlg .row{flex-wrap:wrap;gap:8px}
 .pl #poolInviteDlg button{min-height:44px}
+.pl #poolInviteDlg .pool-back{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--chip,var(--panel))}
+.pl #poolInviteDlg .pool-back p{margin:0 0 8px}
+.pl #poolInviteDlg .pool-back[hidden],.pl #poolInviteDlg .hint:empty{display:none}
 .pl button.danger{border-color:#dc2626;color:#dc2626;font-weight:700}
 .pl .ed-why{margin:6px 0 2px;color:var(--fg);border-inline-start:3px solid var(--rn-warning,#c47d22);padding-inline-start:8px;font-size:.9rem}
 .rn-skip{position:fixed;left:8px;top:-80px;z-index:200;padding:10px 16px;border-radius:8px;background:var(--panel,#fff);color:var(--fg,#111);border:2px solid var(--accent,#3b6fd8);font-weight:700;text-decoration:none}

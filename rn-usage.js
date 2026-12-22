@@ -6,6 +6,8 @@ const path=location.pathname.split('/').pop()||'index.html',q=new URLSearchParam
 const qa=q.get('qa')==='1'||q.get('noStats')==='1';
 try{if(qa)sessionStorage.setItem('rn-usage-qa','1');if(sessionStorage.getItem('rn-usage-qa')==='1')return;}catch{}
 if(qa)return;
+// 自動化瀏覽器（測試腳本、無頭 Chrome、Playwright 等）不送統計，測試不會算進功能用量。後端也會再擋一次（usage-summary.js）。
+if(navigator.webdriver===true||/HeadlessChrome|PhantomJS|Playwright|Puppeteer|Lighthouse/i.test(String(navigator.userAgent||'')))return;
 const feature=/^index(?:-[bc])?\.html$/.test(path)?'home':path==='sched.html'?'team':path==='pool.html'?'pool':/^bis(?:-[a-z]+)*\.html$/.test(path)?'bis':path==='me.html'?'profile':path==='guides.html'||path==='m8s-tour.html'?'guides':path==='note-share.html'?'shared-notes':/\.html$/.test(path)?'timeline':null;
 if(!feature||q.has('demo')||q.has('gearDemo')||path==='admin-stats.html'||path==='usage-privacy.html'||path==='google-privacy.html'||navigator.globalPrivacyControl===true||navigator.doNotTrack==='1')return;
 if(!local&&location.origin!=='https://laneblossom.github.io')return;

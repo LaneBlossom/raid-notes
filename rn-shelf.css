@@ -41,9 +41,10 @@ body.rn-shelf-open .rn-shelf-tab{z-index:63;transform:translate(calc(-1 * var(--
 @media(max-width:650px){
  .rn-shelf{top:auto;left:0;width:100%;height:min(86vh,720px);border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;transform:translateY(100%)}
  .rn-shelf.is-open{transform:none}
- .rn-shelf-tab{writing-mode:horizontal-tb;top:auto;bottom:0;right:16px;transform:translateY(var(--y,0px));min-height:44px;padding:0 16px env(safe-area-inset-bottom);letter-spacing:.06em;
-  border:1px solid var(--ac);border-bottom:0;border-radius:11px 11px 0 0;box-shadow:inset 0 var(--bar) 0 var(--ac),0 -4px 14px rgb(0 0 0/.18)}
- .rn-shelf-tab:is(:hover,:focus-visible){--y:-3px}
+ /* 手機：整條貼底的不透明列（像畫面的下緣），不再是浮在卡片右下角的一小塊；頁尾 .rn-shelf-space 留同樣高度，內容都捲得出來 */
+ .rn-shelf-tab{writing-mode:horizontal-tb;top:auto;bottom:0;left:0;right:0;width:100%;transform:translateY(var(--y,0px));min-height:calc(52px + env(safe-area-inset-bottom));padding:0 16px env(safe-area-inset-bottom);letter-spacing:.06em;
+  border:0;border-top:1px solid var(--ac);border-radius:0;box-shadow:inset 0 var(--bar) 0 var(--ac),0 -4px 14px rgb(0 0 0/.18)}
+ .rn-shelf-tab:is(:hover,:focus-visible){--y:0px}.rn-shelf-tab:focus-visible{outline-offset:-4px}  /* 貼邊的列：焦點框畫在裡面，不被畫面邊緣切掉 */
  .rn-shelf-tab.is-away,body.rn-shelf-open .rn-shelf-tab{transform:translateY(110%)}
  .rn-shelf-n{padding:4px 7px}.rn-shelf-badge{padding:3px 7px}
  .rn-shelf-space{height:calc(52px + env(safe-area-inset-bottom))}

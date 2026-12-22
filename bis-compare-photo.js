@@ -18,6 +18,9 @@ const REASON={'duplicate':'另一格已戴這枚唯一戒指','same-art':'同圖
 
 const host=root.BisCompareHost;
 if(!host||!root.RNShotEngine)return;
+// The page's wording: 配裝比較 has two sides (左邊／右邊) and 手動選裝; 換裝建議 (bis-quick.js) has one set (我的裝備) and
+// sends you to 配裝比較 to pick by hand.
+const WORD=Object.assign({side:sd=>SIDE[sd]+'邊',manual:'「手動選裝」',page:'配裝比較',switchNote:j=>'目前這個組合的「復原」紀錄會清空，兩邊的配裝會換成'+j+'存過的。'},host.photoWords||{});
 let st=null,dlg=null;
 const iconIds=(()=>{try{return root.RNBisData?.rnIconIds||JSON.parse(doc.getElementById('rnIconIds')?.textContent||'{}')}catch{return {}}})();
 // What the panel needs from the page; ctx is kept per screenshot so a redraw does not clone both sides again.
@@ -54,7 +57,7 @@ async function load(file,trustJob=false){
  try{
   say('正在準備裝備比對…',true);
   const eng=st.eng=engineFor(st.job),S=eng.shotState;
-  if(!await eng.loadShotTemplates()){if(run===st.run)say('無法讀取職業的比對資料，請改用「手動選裝」。');return}
+  if(!await eng.loadShotTemplates()){if(run===st.run)say('無法讀取職業的比對資料，請改用'+WORD.manual+'。');return}
   const img=await createImageBitmap(file);if(run!==st.run){img.close();return}
   const ratio=Math.min(1,2400/Math.max(img.width,img.height)),raw=doc.createElement('canvas');
   raw.width=Math.round(img.width*ratio);raw.height=Math.round(img.height*ratio);
@@ -73,13 +76,13 @@ async function load(file,trustJob=false){
     S.ctx=c2;S.cropped=true;layout=full.a.map(({x,y})=>({x:x-full.x,y:y-full.y}));
    }
   }
-  if(!layout)return say('沒找到裝備視窗。請拍到完整的裝備視窗再試一次，或改用「手動選裝」。');
+  if(!layout)return say('沒找到裝備視窗。請拍到完整的裝備視窗再試一次，或改用'+WORD.manual+'。');
   st.layout=layout;
   const detected=trustJob?st.job:eng.readShotJob(S.ctx,layout);
   if(detected===st.job){finish();return}
   st.gate={detected};
-  say(detected?'截圖職業是「'+api.core.profiles[detected].name+'」，配裝比較現在是「'+api.core.profiles[st.job].name+'」。還沒帶入裝備。':'看不清截圖上的職業圖示。請確認這是「'+api.core.profiles[st.job].name+'」的截圖，再繼續。');
- }catch(e){console.error(e);if(run===st.run)say('這張圖暫時無法讀取，請換 PNG，或改用「手動選裝」。')}
+  say(detected?'截圖職業是「'+api.core.profiles[detected].name+'」，'+WORD.page+'現在是「'+api.core.profiles[st.job].name+'」。還沒帶入裝備。':'看不清截圖上的職業圖示。請確認這是「'+api.core.profiles[st.job].name+'」的截圖，再繼續。');
+ }catch(e){console.error(e);if(run===st.run)say('這張圖暫時無法讀取，請換 PNG，或改用'+WORD.manual+'。')}
 }
 function finish(){
  const eng=st.eng,S=eng.shotState;
@@ -167,7 +170,7 @@ function body(){
  if(st.msg)h+='<p class="bcp-msg" role="status"'+(st.busy?' aria-busy="true"':'')+'>'+esc(st.msg)+'</p>';
  if(st.gate){
   const d=st.gate.detected;
-  h+='<div class="bcp-row">'+(d?(st.gate.ask?'<span>切到'+esc(api.core.profiles[d].name)+'？目前這個組合的「復原」紀錄會清空，兩邊的配裝會換成'+esc(api.core.profiles[d].name)+'存過的。</span><button type="button" class="bcp-btn primary" data-ph="switchJob">切到'+esc(api.core.profiles[d].name)+'並重新辨識</button><button type="button" class="bcp-btn" data-ph="noSwitch">先不要</button>':
+  h+='<div class="bcp-row">'+(d?(st.gate.ask?'<span>切到'+esc(api.core.profiles[d].name)+'？'+esc(WORD.switchNote(api.core.profiles[d].name))+'</span><button type="button" class="bcp-btn primary" data-ph="switchJob">切到'+esc(api.core.profiles[d].name)+'並重新辨識</button><button type="button" class="bcp-btn" data-ph="noSwitch">先不要</button>':
   '<button type="button" class="bcp-btn primary" data-ph="askJob">切到'+esc(api.core.profiles[d].name)+'…</button>'):'<button type="button" class="bcp-btn primary" data-ph="trustJob">確認是'+esc(api.core.profiles[st.job].name)+'，繼續辨識</button>')+'</div>';
  }
  if(has){
@@ -177,15 +180,15 @@ function body(){
    '<span class="bcp-muted">'+(lvl?(S.levelManual?'手填':'從截圖讀取，可更正'):'讀不到，可手填')+'</span>'+(cmp?'<span class="'+(avg!==lvl&&lvl?'bcp-warn':'bcp-good')+'">'+esc(cmp)+'</span>':'')+'</div>';
   h+='<div class="bcp-work">'+stage()+slotPanel()+'</div>';
   const kept=slots().filter(k=>!confirmed(k)&&api.side(sd)?.pieces?.[k]?.gear).length;
-  h+='<div class="bcp-foot"><button type="button" class="bcp-btn primary" data-ph="apply"'+(done?'':' disabled')+'>帶入'+SIDE[sd]+'邊（'+done+' 件）</button>'+
-   '<span class="bcp-muted">'+(done?(done<slots().length?'沒核對的 '+(slots().length-done)+' 格'+(kept?'維持'+SIDE[sd]+'邊原本的裝備':'先空著')+'。':'')+(done<slots().length&&api.side(sd)?'和原本同一件的格子保留魔晶石。':'')+'帶入後可以按「復原」。':'先核對至少一格。')+'魔晶石要另外填。</span></div>';
+  h+='<div class="bcp-foot"><button type="button" class="bcp-btn primary" data-ph="apply"'+(done?'':' disabled')+'>帶入'+WORD.side(sd)+'（'+done+' 件）</button>'+
+   '<span class="bcp-muted">'+(done?(done<slots().length?'沒核對的 '+(slots().length-done)+' 格'+(kept?'維持'+WORD.side(sd)+'原本的裝備':'先空著')+'。':'')+(done<slots().length&&api.side(sd)?'和原本同一件的格子保留魔晶石。':'')+'帶入後可以按「復原」。':'先核對至少一格。')+'魔晶石要另外填。</span></div>';
  }
  return h;
 }
 function render(){
  if(!dlg||!st)return;
  const keep=doc.activeElement?.id,pos=keep==='bcpQ'?doc.activeElement.selectionStart:null;
- dlg.querySelector('#bcpTitle').textContent=SIDE[st.sd]+'邊：截圖辨識';
+ dlg.querySelector('#bcpTitle').textContent=WORD.side(st.sd)+'：截圖辨識';
  dlg.querySelector('.bcp-body').innerHTML=body();
  const stg=dlg.querySelector('#bcpStage');if(stg)stg.prepend(shot().ctx.canvas);
  // The open slot cut out of the screenshot, next to its name, so the candidates can be compared without looking away.
@@ -223,10 +226,10 @@ function apply(){
    pieces[k]=rows[k]=row(k);
   }
   const changedN=accepted.filter(k=>rows[k]).length;
-  if(!changedN&&!dropped.length){say('截圖的裝備和'+SIDE[sd]+'邊原本的一樣，沒有變動。');return}
+  if(!changedN&&!dropped.length){say('截圖的裝備和'+WORD.side(sd)+'原本的一樣，沒有變動。');return}
   const kept=slots().filter(k=>!rows[k]&&!dropped.includes(k)&&pieces[k]?.gear).length;
-  const msg='已用截圖帶入'+SIDE[sd]+'邊 '+changedN+' 件'+(kept?'，其他 '+kept+' 格維持原本的裝備':'')+(dropped.length?'；'+dropped.join('、')+'和截圖的戒指重複，已取下':'');
-  if(!host.setPieces(sd,rows,msg)){say('截圖的裝備和'+SIDE[sd]+'邊原本的一樣，沒有變動。');return}
+  const msg='已用截圖帶入'+WORD.side(sd)+' '+changedN+' 件'+(kept?'，其他 '+kept+' 格維持原本的裝備':'')+(dropped.length?'；'+dropped.join('、')+'和截圖的戒指重複，已取下':'');
+  if(!host.setPieces(sd,rows,msg)){say('截圖的裝備和'+WORD.side(sd)+'原本的一樣，沒有變動。');return}
  }
  dlg.close();
 }
@@ -278,6 +281,8 @@ function ensure(){
   if(!a||a===doc.body||!a.isConnected||dlg.contains(a))doc.querySelector('[data-menu="'+st?.sd+'"]')?.focus();
  });
 }
+// A screenshot dropped or pasted on the page: open on that side and read it at once.
+function openWith(sd,file){open(sd);load(file)}
 // Opened from 換來源 ▾ or an empty side's source card. The last screenshot stays for the same duty and job, so
 // closing and reopening (or switching to the other side) does not lose the checked slots.
 function open(sd){
@@ -348,5 +353,5 @@ const CSS=`
 @media (max-width:720px){.bcp-work{grid-template-columns:1fr}.bcp-slot{order:-1}.bcp-stage{max-width:min(100%,300px);margin:0 auto}.bcp-body{padding:10px 12px 12px}}
 `;
 // state() is for the parity check (tools/bis-compare-photo-parity.mjs): the engine and where the panel is.
-root.BisComparePhoto={VERSION,open,state:()=>st&&{eng:st.eng,job:st.job,sd:st.sd,msg:st.msg,busy:st.busy,gate:st.gate,layout:st.layout}};
+root.BisComparePhoto={VERSION,open,openWith,state:()=>st&&{eng:st.eng,job:st.job,sd:st.sd,msg:st.msg,busy:st.busy,gate:st.gate,layout:st.layout}};
 })(typeof window!=='undefined'?window:globalThis);
