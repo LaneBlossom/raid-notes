@@ -115,6 +115,10 @@ try {
     const nx = await ev(`location.pathname.split('/').pop()+location.search+location.hash`);
     check('necronx.html 轉到 necronx-blank.html?qa=1#st', nx === 'necronx-blank.html?qa=1#st', nx);
   }
+  // 7. 測試不算進功能用量：整趟（含換頁時的 sendBeacon）都沒有送出使用統計。
+  //    靠的是每個網址加 ?qa=1，以及 rn-usage.js 遇到無頭 Chrome／webdriver 不送；任何一層失效這裡就失敗。
+  const usage = [...allUrls].filter(u => /\/api\/usage-summary\/(event|eligibility)/.test(u));
+  check('整趟檢查沒有送出使用統計（不算進功能用量）', !usage.length, usage.slice(0, 3).join(' '));
 } catch (e) { check('腳本', false, e.stack.slice(0, 400)); }
 finally {
   try { ws && ws.close(); } catch { }
