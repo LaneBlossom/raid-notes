@@ -17,7 +17,7 @@ const escDefault=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 // opt:
 //  el()          the card's element (#nearPlan)
 //  core, M       BisCore and the BisCompareModel of the page
-//  icon(g)       the page's item icon (same markup on both pages; a failed icon falls back via bis-ui.js)
+//  icon(g)       the page's item icon (same markup on both pages); the card lays it over the slot's first character
 //  isMobile()    narrow layout
 //  modelSrc      the URL of bis-compare.js (the worker loads it for runNear)
 //  read()        {duty,job,meal,mealPick,foodOn,ctx,cur,tgt}: the two sets as piece maps
@@ -84,13 +84,19 @@ function create(opt){
  }
  // Each row of 要做的事 and 剩下: the piece's icon (the relic itself for 調光武配點; a failed icon falls back to the slot's
  // first character, bis-ui.js) beside its name and how to get it; the text wraps beside the icon, never under it.
- const nearPiece=(g,html)=>'<span class="nb-w">'+icon(g)+'<span class="nb-tx">'+html+'</span></span>';
+ // The icon sits on the slot's first character: an image that loads covers it; one still loading, not started (lazy,
+ // off screen) or failing (removed on error, below) leaves the character showing, so a row never has an empty box.
+ const nearIcon=g=>{const ph=esc((g?.slot||'裝').slice(0,1)),h=icon(g),img=/^<img /.test(h)?h.replace('<img class="ic"','<img class="nb-icimg"').replace(/ data-ph="[^"]*"/,''):'';
+  return '<span class="ic nb-ic" aria-hidden="true">'+ph+img+'</span>'};
+ const nearPiece=(g,html)=>'<span class="nb-w">'+nearIcon(g)+'<span class="nb-tx">'+html+'</span></span>';
  function nearStep(s,r){
   const name=esc(s.gear.n),gain=nearStepGain(s,r);
   const what=s.swap?'換裝 '+name:s.relic?name+'：調光武配點':name+'：重鑲';
-  const sub=s.swap?esc([s.get?.how,s.get?.cost].filter(Boolean).join('・'))+(s.stones?'；'+esc(s.stones.replace(/^換 /,'鑲 ')):''):
-   s.relic?esc(s.relic.text+(s.stones?'；'+s.stones:'')):esc(s.stones||'改魔晶石');
-  return '<li><span class="nb-k">'+esc(s.k)+'</span>'+nearPiece(s.gear,'<b>'+what+'</b><br><small>'+nearChip(s.swap?s.get?.type:'market')+sub+'</small>'+(gain.why?'<br><small class="nb-gw">'+esc(gain.why)+'</small>':''))+
+  // The materia on a line of its own, labelled 魔晶石, as in 剩下: 鑲 for a new piece, the step's own words otherwise.
+  const stone=s.stones?(s.swap?s.stones.replace(/^換 /,'鑲 '):s.stones):'';
+  const sub=s.swap?esc([s.get?.how,s.get?.cost].filter(Boolean).join('・')):s.relic?esc(s.relic.text):stone?'':'改魔晶石';
+  return '<li><span class="nb-k">'+esc(s.k)+'</span>'+nearPiece(s.gear,'<b>'+what+'</b><br><small>'+nearChip(s.swap?s.get?.type:'market')+sub+'</small>'+
+   (stone?'<br><small class="nb-st"><span class="nb-stl">魔晶石</span>'+esc(stone)+'</small>':'')+(gain.why?'<br><small class="nb-gw">'+esc(gain.why)+'</small>':''))+
    gain.html+'</li>';
  }
  function nearLeftRow(x){
@@ -166,6 +172,7 @@ function create(opt){
   // A redraw keeps the focus where it was: the same control by its data-act, else nothing (it never takes the focus).
   const f=doc.activeElement,fa=el.contains(f)?f.dataset.act||(f.tagName==='SUMMARY'?'sum:'+[...el.querySelectorAll('summary')].indexOf(f):''):'';
   el.innerHTML=nearHTML();el.hidden=false;
+  for(const i of el.querySelectorAll('img.nb-icimg'))i.addEventListener('error',()=>{i.parentElement.dataset.iconFailed='1';i.remove()},{once:true});
   el.dataset.drawn=drawn;
   if(fa)(fa.startsWith('sum:')?el.querySelectorAll('summary')[+fa.slice(4)]:el.querySelector('[data-act="'+fa+'"]'))?.focus({preventScroll:true});
   const l=el.querySelector('.nb-left'),m=el.querySelector('.nb-more');

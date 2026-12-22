@@ -306,20 +306,34 @@ try {
         const st=h.state(),c=st.ctx,want=M.nearBis('${duty}','${job}',st.meal,st.L.pieces,st.R.pieces,{mode:'today'});
         const row=li=>{const ic=li.querySelector('.nb-w>.ic'),tx=li.querySelector('.nb-tx'),a=ic?.getBoundingClientRect(),b=tx?.getBoundingClientRect(),L=li.getBoundingClientRect();
           const sl=li.querySelector('.nb-st'),how=sl?.previousElementSibling?.previousElementSibling;
-          return {stone:sl?sl.textContent:null,own:!!(sl&&how&&sl.getBoundingClientRect().top>=how.getBoundingClientRect().bottom-1),k:li.querySelector('.nb-k')?.textContent,text:tx?.textContent||'',ic:ic?(ic.tagName==='IMG'?'img':ic.textContent):'',
+          const im=ic?.querySelector('img');return {img:im?(im.complete&&im.naturalWidth>0?'loaded':'pending'):'none',stone:sl?sl.textContent:null,first:li.querySelector('.nb-tx>small')?.textContent||'',own:!!(sl&&how&&sl.getBoundingClientRect().top>=how.getBoundingClientRect().bottom-1),k:li.querySelector('.nb-k')?.textContent,text:tx?.textContent||'',ic:ic?(ic.tagName==='IMG'?'img':ic.textContent):'',
             beside:!!(a&&b&&b.left>=a.right-0.5),inside:!!(b&&b.right<=L.right+0.5&&tx.scrollWidth<=tx.clientWidth+1)}};
         const slotOf=Object.fromEntries([...(want.steps||[]),...(want.left||[])].map(x=>[x.k,(x.gear.slot||'').slice(0,1)]));
         return {slotOf,state:want.state,steps:[...card().querySelectorAll('.nb-box:not(.nb-left) li')].map(row),left:[...card().querySelectorAll('.nb-left li')].map(row),
+          wantSteps:(want.steps||[]).map(x=>({k:x.k,st:x.stones?(x.swap?x.stones.replace(/^換 /,'鑲 '):x.stones):''})),
           want:(want.left||[]).map(x=>({k:x.k,n:x.gear.n,st:(x.melds||[]).some(Boolean)?c.routeStoneText(x.gear,[],x.melds).replace(/^換 /,'鑲 '):'',count:(x.melds||[]).filter(Boolean).length}))}})()`);
       const n = w + (dark ? ' 深色 ' : ' 淺色 ') + tag;
       assert.ok((tag !== 'war-half' || r.steps.length >= 1) && r.left.length >= 1, n + '：有列（WAR 半套兩區都有；絕亞 PLD 今天已是最好，只有剩下）：' + JSON.stringify({ s: r.steps.length, l: r.left.length, state: r.state }));
       for (const x of [...r.steps, ...r.left]) {
         assert.ok(x.ic, n + ' ' + x.k + '：有裝備圖：' + JSON.stringify(x));
         // The test blocks other sites, so icons fail here: the fallback is the slot's first character, never the generic 裝.
-        assert.ok(x.ic === 'img' || x.ic === r.slotOf[x.k], n + ' ' + x.k + '：圖示載不到時顯示部位首字：' + x.ic);
+        // The slot's first character is always in the box, under the image: an image that does not load (blocked here,
+        // or lazy and not started) never leaves an empty box.
+        assert.equal(x.ic, r.slotOf[x.k], n + ' ' + x.k + '：圖示框裡墊著部位首字：' + JSON.stringify(x));
+        assert.ok(x.img !== 'pending' || x.ic, n + ' ' + x.k + '：沒有空方框');
         assert.ok(x.beside && x.inside, n + ' ' + x.k + '：文字在圖旁邊、沒有超出這一列：' + JSON.stringify(x));
       }
       assert.deepEqual(r.left.map(x => x.k), r.want.map(x => x.k), n + '：剩下的格子和 nearBis 一樣');
+      // 要做的事: the materia on a line of its own too, labelled 魔晶石 (鑲 for a new piece; the step's words for 重鑲).
+      assert.deepEqual(r.steps.map(x => x.k), r.wantSteps.map(x => x.k), n + '：要做的事和 nearBis 一樣');
+      for (const [i, x] of r.wantSteps.entries()) {
+        const y = r.steps[i];
+        if (x.st) {
+          assert.equal(y.stone, '魔晶石' + x.st, n + ' 要做的事 ' + x.k + '：魔晶石那一行：' + JSON.stringify(y));
+          assert.ok(y.own && !/顆/.test(y.first), n + ' 要做的事 ' + x.k + '：魔晶石自己一行，不接在取得方式後面：' + y.first);
+        } else assert.equal(y.stone, null, n + ' 要做的事 ' + x.k + '：沒有魔晶石就不寫那一行');
+      }
+      if (tag === 'war-half') assert.ok(r.wantSteps.some(x => x.st), n + '：樣本裡要做的事至少一格有魔晶石');
       for (const [i, x] of r.want.entries()) {
         const t = r.left[i].text;
         assert.ok(t.includes(x.n), n + ' ' + x.k + '：裝備名稱');

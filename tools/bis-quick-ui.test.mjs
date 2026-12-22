@@ -41,6 +41,7 @@ if (progRun.status !== 0) throw new Error('cruiser_prog.py 失敗：' + progRun.
 const dataFile = Buffer.from(JSON.stringify({ v: 1, jobs: jobsTable, blocks: { ...Object.fromEntries(BIS_DATA.map((id, i) => [id, i ? blocks[i] : catalog])), rnCruiserProg: JSON.parse(progRun.stdout) } }));
 // SITE=<folder>: serve an assembled site (tools/build_site.py output: theme, top bar, the real data file) instead of
 // the source pages, for screenshots that look like the site.
+let hangIcons = false;
 const SERVE = process.env.SITE ? resolve(process.env.SITE) : ROOT;
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 let slowNext = false;
@@ -104,6 +105,8 @@ try {
   const on = (method, fn) => { if (!listeners.has(method)) listeners.set(method, []); listeners.get(method).push(fn); };
   on('Fetch.requestPaused', ({ requestId, request }) => {
     const u = new URL(request.url);
+    // hangIcons: item icons get no answer at all (a network that drops them), so they stay loading.
+    if (hangIcons && u.hostname === 'v2.xivapi.com') return;
     // ICONS=online (screenshots only): item icons load from xivapi as on the site; by default every other site is blocked.
     const ok = (u.hostname === '127.0.0.1' && u.port === String(port)) || u.protocol === 'data:' || u.protocol === 'blob:' ||
       (process.env.ICONS === 'online' && u.hostname === 'v2.xivapi.com');
@@ -166,12 +169,17 @@ try {
     const got=q.near.res.today,h=document.querySelector('#nearPlan');
     return {state:r.state,got:got?.state,after:r.after?.toFixed(2),gotAfter:got?.after?.toFixed(2),now:r.now?.toFixed(2),gotNow:got?.now?.toFixed(2),
       steps:(r.steps||[]).map(s=>s.k).join(),gotSteps:(got?.steps||[]).map(s=>s.k).join(),left:(r.left||[]).map(s=>s.k).join(),gotLeft:(got?.left||[]).map(s=>s.k).join(),
+      boxes:[...document.querySelectorAll('#bisQuick .ic')].map(e=>{const i=e.tagName==='IMG'?e:e.querySelector('img');return {t:e.textContent.trim(),img:i?(i.complete&&i.naturalWidth>0?'loaded':'pending'):'none'}}),
       apply:!!h.querySelector('[data-act=nearApply]'),more:!!h.querySelector('.nb-more'),rows:h.querySelectorAll('li').length,
       text:h.textContent}})()`).then(r => {
       assert.equal(r.got, r.state, n + '：小卡的狀態和 nearBis 一樣');
       assert.equal(r.gotNow, r.now, n + '：目前 %');
       if (r.state === 'plan') { assert.equal(r.gotAfter, r.after, n + '：換完 %'); assert.equal(r.gotSteps, r.steps, n + '：要做的事'); }
       assert.equal(r.gotLeft, r.left, n + '：剩下的格子');
+      // No empty box anywhere on the page: each icon shows the slot's first character unless its image has loaded.
+      const empty = r.boxes.filter(b => !b.t && b.img !== 'loaded');
+      assert.ok(r.boxes.length && !empty.length, n + '：整頁沒有空方框：' + JSON.stringify(empty.slice(0, 3)) + '／' + r.boxes.length);
+      assert.ok(!/；鑲 |；換 \d/.test(r.text), n + '：魔晶石不接在取得方式後面（自己一行，前面寫「魔晶石」）');
       assert.ok(!r.apply && !r.more, n + '：這頁沒有「照這套換」和「目標還能再提高」（一套裝備，沒有左右兩邊）');
       assert.ok(!/下面的逐格對照|下面差異表|這格不換/.test(r.text), n + '：不提到這頁沒有的逐格對照');
       return r;
@@ -380,6 +388,23 @@ try {
     assert.equal(r.h2, '已經比目標高', '1366 已經比目標高：標題');
     assert.ok(/你目前已經比目標高 \d+\.\d\d%，不用換。/.test(r.why) && !/下面的逐格對照/.test(r.why), '1366 已經比目標高：一句說明，指到配裝比較：' + r.why);
     await shoot('quick-ahead-1366-light');
+  }
+  // 8b. Icons that never answer (stay loading): every box of the card still shows the slot's first character, at 375
+  //     (要做的事 and 剩下 opened) and 1366.
+  if (friendBuild) for (const [w, h, dark] of [[375, 812, false], [1366, 900, true]]) {
+    hangIcons = true;
+    try {
+      await fresh(w, h, dark, 'duty=cruiser&job=PLD');
+      const r = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),q=BisQuick.state(),M=BisQuick.M,c=M.ctx(q.duty,q.job,q.meal);
+        BisCompareHost.put('L',c.hydrateBuild(${JSON.stringify(friendBuild)}).pieces,'截圖裝備');
+        for(let i=0;i<600&&!BisQuick.state().near.res.today;i++)await W(100);
+        document.querySelector('#nearPlan .nb-left')?.setAttribute('open','');await W(400);
+        const b=[...document.querySelectorAll('#nearPlan .ic')].map(e=>{const i=e.tagName==='IMG'?e:e.querySelector('img');return {t:e.textContent.trim(),img:i?(i.complete&&i.naturalWidth>0?'loaded':'pending'):'none'}});
+        return {n:b.length,pending:b.filter(x=>x.img==='pending').length,empty:b.filter(x=>!x.t&&x.img!=='loaded').length}})()`);
+      assert.ok(r.n >= 12 && r.pending > 0, w + '：圖示真的還在載入（這項檢查有作用）：' + JSON.stringify(r));
+      assert.equal(r.empty, 0, w + '：圖示一直載不到時，每格都顯示部位首字，沒有空方框：' + JSON.stringify(r));
+      await shoot('quick-icons-hang-' + w + (dark ? '-dark' : '-light'));
+    } finally { hangIcons = false; }
   }
   // 9. 目標還能再提高 (配裝比較 only: there the right side is yours to change): a target that single swaps could still
   //    raise, with another built-in set of that job as 我的裝備; the card here leaves that part out.

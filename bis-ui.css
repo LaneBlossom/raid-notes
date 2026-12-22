@@ -183,6 +183,9 @@ button.bui-has-tip{font:inherit;color:inherit;background:none;border:0;padding:0
 #nearPlan .nb-k{font-weight:700}
 #nearPlan .nb-w{min-width:0;display:flex;align-items:flex-start;gap:8px}
 #nearPlan .nb-w .ic{flex:none;width:30px;height:30px;border-radius:6px;background:var(--panel2);display:grid;place-items:center;font-size:13px;color:var(--muted2);margin-top:2px}
+/* the item image over the slot's first character (bis-near-card.js nearIcon) */
+#nearPlan .nb-ic{position:relative;overflow:hidden}
+#nearPlan .nb-icimg{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}
 #nearPlan .nb-tx{min-width:0;flex:1;overflow-wrap:anywhere}
 #nearPlan .nb-st{color:var(--text)}
 #nearPlan .nb-stl{display:inline-block;font-size:12px;font-weight:700;color:var(--muted2);margin-right:6px}
