@@ -43,9 +43,12 @@ function rankingUI(info){
  block.append(table(['功能','瀏覽器','頁次','平均前景／頁次','錯誤'],rank.map(r=>[labels[r.feature],n(r.browsers),n(r.opens),n(Math.round(r.seconds/r.opens))+' 秒',n(r.errors)])));
  return block;
 }
+// 已知混進統計的測試（正式資料唯讀查過）。資料不刪，只在看數字的地方標出來；之後的自動化瀏覽器前後端都不再計入。
+const KNOWN_TESTS=[{day:'2026-12-19',text:'12/19 的 BiS 頁有約 34 次開頁是自動測試（2 個瀏覽器、前景都是 0 秒），當天的開頁數和 BiS 用量會偏高。'}];
+function knownTests(){const p=e('p','已知的測試紀錄：'+KNOWN_TESTS.map(x=>x.text).join(' ')+'之後自動化瀏覽器（無頭 Chrome 等）不再計入。');p.className='stats-known-tests';return p;}
 function trendUI(data){
  const area=e('section'),widget=e('div'),form=e('form');
- area.id='stats-trend';area.className='stats-trend';area.append(e('h2','使用趨勢'));
+ area.id='stats-trend';area.className='stats-trend';area.append(e('h2','使用趨勢'),knownTests());
  const select=(name,items,selected)=>{const l=e('label',name),s=e('select');s.setAttribute('aria-label',name);for(const [k,t] of Object.entries(items)){const o=e('option',t);o.value=k;o.selected=k===selected;s.append(o);}l.append(' ',s);form.append(l);return s;};
  const period=select('期間',periodNames,data.grain||'day');
  const date=e('input'),dateText=e('span'),dateLabel=e('label');
@@ -401,7 +404,7 @@ async function load(){
    cards.append(c);
   }
   a.append(cards,testList());
-  const b=e('section'),moreMetrics=e('details');moreMetrics.className='stats-detail-block';moreMetrics.append(e('summary','各功能用量（近 14 天）'),e('p','前景秒數只計前景操作。每瀏覽器日平均把同一瀏覽器同一天的多次開啟合起來；使用不同裝置不會合併成同一玩家。'));
+  const b=e('section'),moreMetrics=e('details');moreMetrics.className='stats-detail-block';moreMetrics.append(e('summary','各功能用量（近 14 天）'),e('p','前景秒數只計前景操作。每瀏覽器日平均把同一瀏覽器同一天的多次開啟合起來；使用不同裝置不會合併成同一玩家。'),knownTests());
   moreMetrics.append(info.features.length?table(['功能','今天活躍瀏覽器','開啟','每次平均秒數','每瀏覽器日平均秒數','錯誤'],info.features.map(r=>[labels[r.feature]||r.feature,n(r.today_browsers),n(r.opens),n(Math.round(r.seconds/Math.max(1,r.opens))),n(Math.round(r.seconds/Math.max(1,r.browser_days))),n(r.errors)])):e('p','剛開始收集，還沒有使用紀錄。'));
   b.append(moreMetrics,originsUI(info));const inbox=e('section');root.append(healthUI(),a,duplicatesUI(),trendUI(info),b,flowUI(info),inbox,shareModeration(),lookup.element);
   if(window.RaidNotesFeedback?.mount)window.RaidNotesFeedback.mount(inbox,api);else inbox.append(e('h2','站內回報'),e('p','收件匣目前無法載入。'));

@@ -14,6 +14,7 @@ async function equals(a,b){
  const e=new TextEncoder(),h=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',e.encode(s)));
  const x=await h(a),y=await h(b);let d=0;for(let i=0;i<x.length;i++)d|=x[i]^y[i];return d===0;
 }
+const AUTOMATED=/HeadlessChrome|PhantomJS|Playwright|Puppeteer|Lighthouse|Googlebot|bingbot|crawler|spider/i;
 const flows=new Map([['note_share','timeline'],['gear_photo','bis']]);
 const integer=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max;
 const hour=(at=Date.now())=>new Date(at+8*3600000).toISOString().slice(0,13);
@@ -35,6 +36,8 @@ export async function analyticsRoute(req,env,auth,bad,authorizeUser){
    if(!origins.has(req.headers.get('Origin')))bad(403,'不接受這個來源');
    // Switch without a code deploy: set the Worker variable RN_USAGE_EVENTS=off. Nothing is written and pages stop sending.
    if(String(env.RN_USAGE_EVENTS||'').toLowerCase()==='off')return {ok:true,off:true};
+   // 自動化瀏覽器送來的（無頭 Chrome、Playwright…）照樣回成功但不寫入：測試不算進功能用量。只看這一次的請求標頭，不存。
+   if(AUTOMATED.test(req.headers.get('User-Agent')||''))return {ok:true,ignored:true};
    const d=await payload(req,bad);
    if(!d||typeof d!=='object'||!FEATURES.has(d.feature)||typeof d.page!=='string'||!key.test(d.page)||
        typeof d.browser!=='string'||!key.test(d.browser)||!Number.isInteger(d.seconds)||d.seconds<0||d.seconds>3600||

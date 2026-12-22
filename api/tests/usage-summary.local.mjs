@@ -176,6 +176,15 @@ const run=async()=>{
  assert.equal(rowHour('3'.repeat(32)),thisHour,'older pages without a period keep the server clock');
  await plain({...ev,page:'4'.repeat(32),hour:lastHour,day:'1999-01-01'});
  assert.equal(rowDay('4'.repeat(32)),tw(nowAt).slice(0,10),'a day that does not match the hour is ignored');
+ // 自動化瀏覽器（無頭 Chrome、Playwright）送來的統計：回成功但不寫入；一般瀏覽器照常寫入。
+ const uaEvent=async(ua,page)=>{const r=await worker.fetch(new Request('http://127.0.0.1:8765'+api+'/event',{method:'POST',headers:{Origin:'https://laneblossom.github.io','Content-Type':'text/plain','User-Agent':ua},body:JSON.stringify({...ev,page})}),env,ctx);return [r.status,await r.json()];};
+ const chrome='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+ for(const [i,ua] of [chrome.replace('Chrome/','HeadlessChrome/'),'Mozilla/5.0 Playwright/1.49','Mozilla/5.0 (compatible; Googlebot/2.1)'].entries()){
+  assert.deepEqual(await uaEvent(ua,'a'+String(i).repeat(31)),[200,{ok:true,ignored:true}],ua);
+  assert.equal(rowDay('a'+String(i).repeat(31)),undefined,'自動化瀏覽器不寫入：'+ua);
+ }
+ assert.deepEqual(await uaEvent(chrome,'8'.repeat(32)),[200,{ok:true}]);
+ assert.equal(rowDay('8'.repeat(32)),tw(nowAt).slice(0,10),'一般瀏覽器照常寫入');
  const offEnv={...env,RN_USAGE_EVENTS:'off'},rows=()=>sql.prepare('SELECT (SELECT COUNT(*) FROM rn_usage_daily)+(SELECT COUNT(*) FROM rn_usage_hourly) AS n').get().n;
  const before=rows();
  assert.deepEqual(await plain({...ev,page:'5'.repeat(32)},offEnv),[200,{ok:true,off:true}]);
