@@ -239,6 +239,39 @@ try {
     await hit(pg, '.bs-menu button', '動作按鈕');
     await evaluate(`localStorage.clear();1`);
   }
+  // 固定浮動的元件（「我的配裝」把手等）不能蓋住主要卡片的文字或按鈕（arch 2026-12-21：手機把手蓋住卡片右下角）。
+  // 整頁從上捲到底，每一段都把會自己躲開的把手叫回來，看它底下有沒有字或按鈕。
+  // 例外只有一種：貼齊畫面左右兩邊、不透明的整條列（像畫面的下緣），而且捲到底時最後的內容不在它底下（頁尾有留位置）。
+  const FLOAT = `(async()=>{const out=new Set(),vw=document.documentElement.clientWidth,vh=innerHeight,frame=r=>new Promise(f=>requestAnimationFrame(()=>requestAnimationFrame(f)));
+    const opaque=e=>{const c=getComputedStyle(e).backgroundColor,m=c.match(/[\\d.]+/g);return !!m&&(/^color\\(/.test(c)?(m.length<4||+m[3]===1):(m.length<4||+m[3]===1))};
+    const floats=()=>[...document.querySelectorAll('body *')].filter(e=>{if(getComputedStyle(e).position!=='fixed'||e.closest('[inert],[aria-hidden=true],[hidden]'))return false;const cs=getComputedStyle(e);if(cs.visibility==='hidden'||+cs.opacity===0)return false;
+      const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.bottom>0&&r.top<vh&&r.right>0&&r.left<vw&&r.width*r.height<vw*vh*0.5});
+    const under=(f,label)=>{const r=f.getBoundingClientRect(),keep=f.style.visibility;f.style.visibility='hidden';
+      for(let x=Math.max(0,r.left)+3;x<Math.min(vw,r.right);x+=6)for(let y=Math.max(0,r.top)+3;y<Math.min(vh,r.bottom);y+=6){const e=document.elementFromPoint(x,y);if(!e||f.contains(e))continue;
+        const c=e.closest('button,a,input,select,textarea,summary,label'),t=c||([...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())?e:null);
+        if(t&&!t.closest('.rn-shelf-space'))out.add(label+'：「'+(f.textContent||f.className).trim().replace(/\\s+/g,'').slice(0,8)+'」蓋住「'+(t.textContent||t.value||t.tagName).trim().replace(/\\s+/g,'').slice(0,14)+'」')}
+      f.style.visibility=keep};
+    const H=document.documentElement.scrollHeight,maxY=Math.max(0,H-vh);
+    for(let y=0;;y=Math.min(maxY,y+Math.round(vh/3))){scrollTo(0,y);await frame();document.querySelectorAll('.is-away').forEach(e=>e.classList.remove('is-away'));await frame();
+      for(const f of floats()){const r=f.getBoundingClientRect(),bar=r.left<=0.5&&r.right>=vw-0.5&&(r.bottom>=vh-0.5||r.top<=0.5)&&opaque(f);
+        if(!bar)under(f,'捲到 '+y);else if(y===maxY)under(f,'捲到底（整條列）')}
+      if(y>=maxY)break}
+    scrollTo(0,0);return [...out]})()`;
+  for (const width of [375, 1024, 1366]) for (const theme of ['dark', 'light']) {
+    const pg = `配裝比較（${width}・${theme === 'dark' ? '深色' : '淺色'}）`;
+    await send('Emulation.setDeviceMetricsOverride', { width, height: width < 600 ? 812 : 900, deviceScaleFactor: 1, mobile: width < 600 });
+    await send('Emulation.setTouchEmulationEnabled', { enabled: width < 600, maxTouchPoints: 5 });
+    if (!(await open(`usage-privacy.html?float=${width}${theme}`, `document.readyState==='complete'`))) continue;
+    await evaluate(`localStorage.clear();localStorage.setItem('raid-notes-theme','${theme}');1`);
+    if (!(await open(`bis-compare.html?float=${width}${theme}`, `!!document.querySelector('.rn-shelf-tab')&&!!document.querySelector('.pane button')`))) continue;
+    for (const x of (await evaluate(FLOAT)).slice(0, 6)) problems.push(`${pg}：固定的浮動元件蓋住內容，${x}`);
+    await hit(pg, '.rn-shelf-tab', '「我的配裝」把手');
+    // 兩邊都有配裝時，最上面是結論卡（「下一步」／「已經和目標一樣」），表格也比較長：再看一次
+    await evaluate(`[...document.querySelectorAll('.pane button')].find(b=>b.textContent.includes('複製右邊那套'))?.click();1`);
+    if (await waitFor(`document.body.innerText.includes('已經和目標一樣')`, pg + '兩邊都有配裝'))
+      for (const x of (await evaluate(FLOAT)).slice(0, 6)) problems.push(`${pg}・兩邊都有配裝：固定的浮動元件蓋住內容，${x}`);
+    await evaluate(`localStorage.clear();1`);
+  }
   await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 1, mobile: true });
   await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
 
@@ -328,4 +361,4 @@ try {
   await cleanup();
 }
 if (problems.length) { for (const p of problems) console.log('FAIL ' + p); process.exit(1); }
-console.log('PASS 我的配裝「⋯」（375／1024／1366；沒登入 5 顆一排，登入後 6～7 顆整組換行、不超出）44×44；帳號選單（375／1366、三種佈景、深淺色、沒登入／已登入）背景不透明、文字對比 ≥4.5、文字連結點得到 44×44；手機 375：首頁搜尋結果與範例入口、時間軸機制膠囊、功能導覽按鈕都點得到 44×44；功能導覽主按鈕一個規格、次要連結一種樣式；揪團成員標籤不斷行；首頁頁尾有左右留白');
+console.log('PASS 配裝比較（375／1024／1366、深淺色）固定浮動元件不蓋住卡片的字或按鈕、把手 44×44；我的配裝「⋯」（375／1024／1366；沒登入 5 顆一排，登入後 6～7 顆整組換行、不超出）44×44；帳號選單（375／1366、三種佈景、深淺色、沒登入／已登入）背景不透明、文字對比 ≥4.5、文字連結點得到 44×44；手機 375：首頁搜尋結果與範例入口、時間軸機制膠囊、功能導覽按鈕都點得到 44×44；功能導覽主按鈕一個規格、次要連結一種樣式；揪團成員標籤不斷行；首頁頁尾有左右留白');
