@@ -20,6 +20,8 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .bc-page h1{font-size:clamp(22px,3vw,28px);margin:0 0 4px;line-height:1.3}
 .bc-page .sub{color:var(--muted2);margin:0 0 14px}
 .bc-page .sub a{color:var(--link)}
+.bc-page .sub #quickLink{margin-left:10px;white-space:nowrap}
+body.mobile .bc-page .sub #quickLink{display:block;margin:2px 0 0}
 #bisCompare :is(button,input,select,textarea,a):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 #bisCompare button{font:inherit;color:var(--text)}
 #bisCompare select,#bisCompare input[type=search],#bisCompare textarea{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:6px;min-height:36px;padding:0 6px}
@@ -481,55 +483,7 @@ body:not(.mobile) .ch .nl .nm{min-width:0;white-space:nowrap;overflow:hidden;tex
 /* 手機：固定在上方的比較摘要有自己的標題列，「縮成一行」放在這裡，和「展開暴擊…」分開 */
 /* Shared data file (bis-data-load.js): 讀取中 and 讀取失敗＋重試, in the page until the data is here. */
 /* 照差異升級：左邊換到右邊要換哪些格；GCD 要一起換的那組用框包起來 */
-/* 下一步 (bis-compare.js nearHTML): the card on top, after import. Colours: the page's own (--link, --ok-text, --down-text). */
-#nearPlan{margin:10px 0 12px;padding:14px 16px;border:2px solid var(--link);border-radius:12px;background:var(--panel);font-size:15px;line-height:1.55}
-#nearPlan[hidden]{display:none}
-#nearPlan h2{font-size:18px;margin:0 0 4px}
-#nearPlan h3{font-size:15px;margin:0;display:inline}
-#nearPlan small{font-size:13px;color:var(--muted2)}
-#nearPlan .nb-why{margin:0 0 8px;color:var(--muted2);font-size:14px}
-#nearPlan .nb-best{color:var(--text);font-weight:700;font-size:15px}
-#nearPlan .nb-busy{display:flex;align-items:center;gap:8px}
-#nearPlan .nb-big{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:4px 0 0;font-size:15px}
-#nearPlan .nb-big .n{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
-#nearPlan .nb-big .n.after{color:var(--ok-text)}
-#nearPlan .nb-big .arr{font-size:20px;color:var(--muted2)}
-#nearPlan .nb-meter{position:relative;height:12px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);margin:10px 0 2px;max-width:720px;overflow:hidden}
-#nearPlan .nb-meter i{position:absolute;inset:0 auto 0 0;border-radius:6px}
-#nearPlan .nb-meter .now{background:var(--muted2)}
-#nearPlan .nb-meter .aft{background:var(--ok-text);opacity:.45}
-#nearPlan .nb-scale{display:flex;justify-content:space-between;max-width:720px;font-size:12px;color:var(--muted2)}
-#nearPlan .nb-act{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 0 2px}
-#nearPlan .nb-act .btn{font-size:15px}
-#nearPlan .nb-done{margin:0 0 6px;font-weight:700;color:var(--ok-text)}
-#nearPlan .nb-done .lnk{min-height:44px;margin-left:8px;font-size:14px}
-#nearPlan .nb-cols{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin-top:12px;align-items:start}
-#nearPlan .nb-box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
-#nearPlan .nb-cols>:only-child{grid-column:1/-1}
-#nearPlan .nb-left>summary{cursor:pointer;min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;list-style:none}
-#nearPlan .nb-left>summary::-webkit-details-marker{display:none}
-#nearPlan .nb-left>summary::after{content:'展開 ▾';margin-left:auto;font-size:13px;color:var(--link);white-space:nowrap}
-#nearPlan .nb-left[open]>summary::after{content:'收起 ▴'}
-#nearPlan ul{list-style:none;margin:6px 0 0;padding:0}
-#nearPlan li{display:grid;grid-template-columns:3.6em 1fr auto;gap:2px 10px;padding:7px 0;border-top:1px solid var(--line)}
-#nearPlan li:first-child{border-top:0}
-#nearPlan .nb-k{font-weight:700}
-#nearPlan .nb-w{min-width:0;overflow-wrap:anywhere}
-#nearPlan .nb-g{color:var(--ok-text);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-/* A step that holds the GCD: not a damage gain, so not in the gain colour. */
-#nearPlan .nb-g.nb-gcd{color:var(--text);font-weight:600}
-#nearPlan .nb-note{margin:6px 0 0;font-size:13px;color:var(--muted2)}
-#nearPlan .nb-chip{display:inline-block;font-size:12px;font-weight:700;line-height:1.5;padding:0 6px;margin-right:6px;border-radius:4px;border:1px solid currentColor;color:var(--muted2)}
-#nearPlan .nb-chip.today{color:var(--ok-text)}#nearPlan .nb-chip.wk{color:var(--link)}#nearPlan .nb-chip.raid{color:var(--down-text)}
-#nearPlan .nb-alt{margin-top:12px;padding:8px 12px;border-radius:8px;background:var(--panel2);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px}
-#nearPlan .nb-more{margin-top:10px}
-#nearPlan .nb-more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;color:var(--muted2)}
-body.mobile #nearPlan{padding:12px;margin-top:6px}
-body.mobile #nearPlan .nb-big .n{font-size:24px}
-body.mobile #nearPlan .nb-cols{grid-template-columns:1fr}
-body.mobile #nearPlan .nb-act .btn{width:100%}
-body.mobile #nearPlan li{grid-template-columns:3.2em 1fr}
-body.mobile #nearPlan li .nb-g{grid-column:2}
+/* 下一步 (bis-near-card.js): its styles are in bis-ui.css, shared with 換裝建議; colours are this page's own (--link, --ok-text, --down-text). */
 /* 從固定團打開：說明一行＋「存回固定團」，存好後的結果在下面一行 */
 #teamBar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-inline-start:4px solid var(--link,var(--accent));border-radius:8px;background:var(--panel);font-size:15px;line-height:1.5}
 #teamBar[hidden]{display:none}
@@ -548,7 +502,7 @@ body.mobile #nearPlan li .nb-g{grid-column:2}
 <main id="bisCompare">
  <div class="bc-page" id="bcPage">
   <h1>配裝比較</h1>
-  <p class="sub">兩套並排比，右邊是目標。</p>
+  <p class="sub">兩套並排比，右邊是目標。<a id="quickLink" href="bis-quick.html">只想要答案？換裝建議</a></p>
   <div id="tcVer"></div>
   <p class="bis-load" id="bisLoad" role="status" data-state="loading"><span class="bis-load-spin" aria-hidden="true"></span>讀取裝備資料中…</p>
   <p class="sr" id="cmpLive" aria-live="polite"></p>
@@ -574,6 +528,7 @@ body.mobile #nearPlan li .nb-g{grid-column:2}
 <script src="bis-builds.js?v=1"></script>
 <script src="bis-sync.js?v=1"></script>
 <script src="rn-shelf.js?v=1"></script>
+<script src="bis-near-card.js?v=1"></script>
 <script src="bis-compare.js?v=19"></script>
 <script src="bis-shot-engine.js?v=2"></script>
 <script src="bis-compare-photo.js?v=6"></script>

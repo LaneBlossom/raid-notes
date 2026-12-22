@@ -344,14 +344,15 @@ _BIS_NAME='bis-data.'+hashlib.sha256(_bis_file).hexdigest()[:12]+'.json'
 Path(R+_BIS_NAME).write_bytes(_bis_file)
 # bis-set.html（單套總覽，分享連結打開的頁）和比較器用同一份資料與 bis-compare.js 的計算。
 # bis-sources.html（配裝來源）也讀同一份資料，列出每套的 12 格。
-for _page in ('bis-compare.html','bis-set.html','bis-sources.html'):
+# bis-quick.html（換裝建議）：放一張截圖，用同一份資料、同一個截圖辨識和同一張「下一步」小卡直接給答案。
+for _page in ('bis-compare.html','bis-set.html','bis-sources.html','bis-quick.html'):
     _cmp=Path(W+_page).read_text(encoding='utf8')
     if _cmp.count('data-src="<!--BIS-DATA-->"')!=1: raise SystemExit(_page+' 少了 data-src="<!--BIS-DATA-->"（bis-data-load.js 的資料檔名）')
     _cmp=_cmp.replace('<!--BIS-DATA-->',_BIS_NAME,1).replace('<body>','<body><nav class="sitenav" hidden></nav>',1)
     _cmp=_cmp.replace('<head>','<head>'+TH,1).replace('</body>',TB+'</body>',1)
     Path(R+_page).write_text(gnav.bar(_cmp,_page),encoding='utf8')
 # bis-ui.css／bis-ui.js：BiS 頁共用的圖示、說明框和規格。
-for _js in ('bis-ui.css','bis-ui.js','bis-compare.js','bis-set.js','bis-sources.js','bis-shot-engine.js','bis-compare-photo.js','bis-data-load.js','bis-builds.js','bis-own.js','bis-sync.js','rn-shelf.js','rn-shelf.css'):
+for _js in ('bis-ui.css','bis-ui.js','bis-compare.js','bis-near-card.js','bis-quick.js','bis-set.js','bis-sources.js','bis-shot-engine.js','bis-compare-photo.js','bis-data-load.js','bis-builds.js','bis-own.js','bis-sync.js','rn-shelf.js','rn-shelf.css'):
     Path(R+_js).write_bytes(Path(W+_js).read_bytes())
 # 配裝短連結 s/?<id>：只負責轉到 bis-set.html?s=<id>（第 4 批）
 Path(R+'s').mkdir(exist_ok=True)

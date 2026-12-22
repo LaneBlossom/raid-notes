@@ -1,0 +1,95 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>換裝建議｜BiS 配裝｜Raid Notes</title>
+<meta name="description" content="放一張角色截圖，直接告訴你今天換哪幾件、插什麼魔晶石、換完多接近 BiS。">
+<link rel="stylesheet" href="bis-ui.css?v=7">
+<style>
+/* BiS 換裝建議：一張截圖進來，直接給答案。顏色、按鈕和「下一步」小卡（bis-ui.css）和配裝比較用同一組變數。 */
+:root{color-scheme:light dark}
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
+#bisQuick{
+ --text:var(--fg,CanvasText);--panel2:var(--chip,var(--panel,Canvas));--muted2:color-mix(in srgb,var(--muted,var(--text)) 85%,var(--text));
+ --ok-text:light-dark(#11613e,#a0f3c5);--down-text:light-dark(#744900,#ffd581);
+ --link:light-dark(color-mix(in srgb,var(--accent) 56%,var(--text)),var(--accent));
+ --focus:light-dark(color-mix(in srgb,var(--accent) 72%,var(--text)),var(--accent));
+ --solid-bg:light-dark(color-mix(in srgb,var(--accent,#0e7490) 56%,var(--text)),var(--accent,#7dd3fc));--solid-fg:light-dark(#fff,var(--bg,#0b1220));
+ --warn-bg:light-dark(#fff7e6,#3a2a0a);--warn-line:light-dark(#e2b65c,#8a6a2a);--err-line:light-dark(#b91c1c,#f87171);
+ font:15px/1.6 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--text)}
+#bisQuick .muted{color:var(--muted2)}
+#bisQuick :is(button,input,select,a):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+#bisQuick button,#bisQuick select{font:inherit;color:var(--text)}
+#bisQuick a{color:var(--link)}
+.bq-page{max-width:1120px;margin:0 auto;padding:20px 24px 40px}
+.bq-page h1{font-size:clamp(22px,3vw,28px);margin:0 0 4px;line-height:1.3}
+.bq-page .sub{color:var(--muted2);margin:0 0 14px}
+.bq-page .sub #cmpLink{margin-left:10px;white-space:nowrap}
+body.mobile .bq-page .sub #cmpLink{display:block;margin:2px 0 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:14px;cursor:pointer;text-decoration:none;color:var(--text)}
+.btn.primary{background:var(--solid-bg);color:var(--solid-fg)!important;border-color:transparent;font-weight:700}
+.lnk{min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:13px}
+.lnk.sm{min-height:30px;font-size:12px;padding:0 8px}
+/* the bar: 副本・職業, then 我的裝備 once a screenshot is in */
+.bq-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;margin:0 0 10px}
+.bq-bar label{display:grid;gap:2px;font-size:13px;color:var(--muted2)}
+.bq-bar select{min-height:44px;min-width:9em;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:15px;font-weight:700}
+.bq-mine{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;min-height:44px;font-size:14px}
+.bq-target{margin:0 0 10px;font-size:13.5px;color:var(--muted2)}
+.bq-target b{color:var(--text)}
+/* the empty state: one drop zone where the card will be */
+.bq-drop{border:2px dashed color-mix(in srgb,var(--link) 55%,var(--line));border-radius:12px;padding:22px 18px;text-align:center;background:var(--panel)}
+.bq-drop.over{border-style:solid;background:color-mix(in srgb,var(--link) 8%,var(--panel))}
+.bq-steps{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;margin:0 0 12px;font-size:14px;font-weight:700}
+.bq-steps span{white-space:nowrap}.bq-steps .on{color:var(--link)}.bq-steps i{font-style:normal;color:var(--muted2)}
+.bq-drop .big{font-size:17px;font-weight:800;margin:0 0 4px}
+.bq-drop p{margin:6px 0}
+.bq-box{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--panel);margin:0 0 10px}
+.bq-box.warn{border-color:var(--warn-line);background:var(--warn-bg)}
+.bq-box.err{border-inline-start:4px solid var(--err-line)}
+.bq-box h2{font-size:17px;margin:0 0 4px}
+.bq-box p{margin:4px 0}
+.bq-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:10px}
+.bq-go{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:12px 0 0}
+.bq-go small{color:var(--muted2);font-size:13px}
+.bis-load{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:15px;line-height:1.5}
+.bis-load[hidden]{display:none}
+.bis-load[data-state=error]{border-color:light-dark(#b91c1c,#f87171);border-inline-start-width:4px}
+.bis-load .btn{min-height:44px;font-size:15px}
+.bis-load-spin{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--link,var(--accent));border-radius:50%;animation:bisLoadSpin .9s linear infinite;flex:none}
+@keyframes bisLoadSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.bis-load-spin{animation:none;border-top-color:var(--line)}}
+body.mobile .bq-page{padding:12px 12px 28px}
+body.mobile .bq-bar label{flex:1 1 9em}body.mobile .bq-bar select{width:100%}
+body.mobile .bq-go .btn{width:100%}
+body.mobile .bq-drop{padding:18px 12px}
+body.mobile .bq-drop .btn{width:100%}
+</style></head>
+<body>
+<main id="bisQuick">
+ <div class="bq-page">
+  <h1>換裝建議</h1>
+  <p class="sub">放一張角色截圖，直接告訴你今天換哪幾件、插什麼魔晶石、換完多接近 BiS。<a id="cmpLink" href="bis-compare.html">想自己挑目標、一格一格比？到配裝比較</a></p>
+  <p class="bis-load" id="bisLoad" role="status" data-state="loading"><span class="bis-load-spin" aria-hidden="true"></span>讀取裝備資料中…</p>
+  <p class="sr" id="bqLive" aria-live="polite"></p>
+  <div class="bq-bar" id="bqBar"></div>
+  <p class="bq-target" id="bqTarget"></p>
+  <div id="bqBody"></div>
+  <section id="nearPlan" aria-labelledby="hNear" hidden></section>
+  <div id="bqGo"></div>
+  <div id="photoMount"></div>
+  <input type="file" id="bqFile" accept="image/png,image/jpeg,image/webp" hidden>
+ </div>
+</main>
+<!-- The page's scripts run once bis-data-load.js has the equipment data (assemble.py fills in the data file name).
+     bis-compare.js only gives the model here (its page part needs #bisCompare); bis-quick.js sets BisCompareHost before
+     bis-compare-photo.js, so the screenshot panel is the one of 配裝比較. -->
+<template id="rnBisRun">
+<script src="bis-ui.js?v=7"></script>
+<script src="bis-core.js?v=8"></script>
+<script src="bis-compare.js?v=19"></script>
+<script src="bis-near-card.js?v=1"></script>
+<script src="bis-shot-engine.js?v=2"></script>
+<script src="bis-quick.js?v=1"></script>
+<script src="bis-compare-photo.js?v=6"></script>
+</template>
+<script src="bis-data-load.js?v=1" data-src="<!--BIS-DATA-->"></script>
+</body></html>
