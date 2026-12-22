@@ -162,7 +162,7 @@ try {
   // The card on this page is the real answer: the same as M.nearBis for 我的裝備 against the target, today and weeks.
   const cardMatches = n => evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));
     for(let i=0;i<600&&!(BisQuick.state().near.res.today&&BisQuick.state().near.res.weeks);i++)await W(100);
-    const q=BisQuick.state(),M=BisQuick.M,meal=M.mealFor(q.duty,q.job,''),r=M.nearBis(q.duty,q.job,meal,q.mine,q.target.pieces,{mode:'today'});
+    const q=BisQuick.state(),M=BisQuick.M,meal=q.meal,r=M.nearBis(q.duty,q.job,meal,q.mine,q.target.pieces,{mode:'today'});
     const got=q.near.res.today,h=document.querySelector('#nearPlan');
     return {state:r.state,got:got?.state,after:r.after?.toFixed(2),gotAfter:got?.after?.toFixed(2),now:r.now?.toFixed(2),gotNow:got?.now?.toFixed(2),
       steps:(r.steps||[]).map(s=>s.k).join(),gotSteps:(got?.steps||[]).map(s=>s.k).join(),left:(r.left||[]).map(s=>s.k).join(),gotLeft:(got?.left||[]).map(s=>s.k).join(),
@@ -257,7 +257,7 @@ try {
         dlg.querySelector('[data-ph=apply]').click();await W(300);
         const box=document.querySelector('[data-bq-state]');return {open:dlg.open,st:box?.dataset.bqState,text:box?.textContent,missing:BisQuick.state().missing,card:!document.getElementById('nearPlan').hidden}})()`);
     } else {
-      half = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),q=BisQuick.state(),M=BisQuick.M,c=M.ctx(q.duty,q.job,M.mealFor(q.duty,q.job,''));
+      half = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),q=BisQuick.state(),M=BisQuick.M,c=M.ctx(q.duty,q.job,q.meal);
         const all=c.hydrateBuild(${JSON.stringify(friendBuild)}).pieces,p={};c.slots.slice(0,6).forEach(k=>{p[k]=all[k]});BisCompareHost.put('L',p,'截圖裝備');await W(200);
         const box=document.querySelector('[data-bq-state]');return {st:box?.dataset.bqState,text:box?.textContent,missing:BisQuick.state().missing,card:!document.getElementById('nearPlan').hidden}})()`);
     }
@@ -270,9 +270,9 @@ try {
       await evaluate(`document.querySelector('[data-bq=check]').click();true`);
       const r2 = await pickAll();
       assert.ok(!r2.open && r2.full, n + '：確認完帶入後面板關掉、12 格都有：' + JSON.stringify(r2));
-      if (!friendBuild) friendBuild = await evaluate(`(()=>{const q=BisQuick.state(),M=BisQuick.M;return M.toBuild(M.ctx(q.duty,q.job,M.mealFor(q.duty,q.job,'')),q.mine,'截圖裝備')})()`);
+      if (!friendBuild) friendBuild = await evaluate(`(()=>{const q=BisQuick.state(),M=BisQuick.M;return M.toBuild(M.ctx(q.duty,q.job,q.meal),q.mine,'截圖裝備')})()`);
     } else {
-      await evaluate(`(()=>{const q=BisQuick.state(),M=BisQuick.M,c=M.ctx(q.duty,q.job,M.mealFor(q.duty,q.job,''));BisCompareHost.put('L',c.hydrateBuild(${JSON.stringify(friendBuild)}).pieces,'截圖裝備');return true})()`);
+      await evaluate(`(()=>{const q=BisQuick.state(),M=BisQuick.M,c=M.ctx(q.duty,q.job,q.meal);BisCompareHost.put('L',c.hydrateBuild(${JSON.stringify(friendBuild)}).pieces,'截圖裝備');return true})()`);
     }
     const c1 = await cardMatches(n + ' 零式 朋友完整視窗');
     await evaluate(`document.querySelector('#nearPlan .nb-left')?.setAttribute('open','');scrollTo(0,0);true`);
@@ -282,22 +282,25 @@ try {
     if (w === 1366 && !dark) {
       const sw = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),before=BisQuick.state().mine;BisCompareHost.setContext(null,'WAR','已切到戰士');await W(100);
         const war={job:BisQuick.state().job,mine:BisQuick.state().mine,sel:document.getElementById('bqJob').value,st:document.querySelector('[data-bq-state]')?.dataset.bqState};
-        BisCompareHost.setContext(null,'PLD','已切回騎士');await W(100);const q=BisQuick.state(),M=BisQuick.M,c=M.ctx(q.duty,q.job,M.mealFor(q.duty,q.job,''));
+        BisCompareHost.setContext(null,'PLD','已切回騎士');await W(100);const q=BisQuick.state(),M=BisQuick.M,c=M.ctx(q.duty,q.job,q.meal);
         return {war,back:q.job,same:M.pieceSig(c,q.mine)===M.pieceSig(c,before)}})()`);
       assert.ok(sw.war.job === 'WAR' && sw.war.sel === 'WAR' && sw.war.mine === null && sw.war.st === 'empty', '截圖面板切到戰士：我的裝備是戰士的（還沒有）：' + JSON.stringify(sw.war));
       assert.ok(sw.back === 'PLD' && sw.same, '切回騎士：剛才那套還在');
     }
     // 4. The same gear, an ultimate (tea): the same set syncs down; the target is tea's built-in set.
+    await evaluate(`localStorage.setItem('rn.biscmp.foodOff.tea.PLD','true');true`);
     await evaluate(`(()=>{const s=document.getElementById('bqDuty');s.value='tea';s.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
     const t = await evaluate(`({tgt:document.getElementById('bqTarget').textContent,full:BisQuick.state().full,duty:BisQuick.state().duty})`);
     assert.ok(t.full && t.duty === 'tea' && /^目標：/.test(t.tgt), n + '：換到絕亞：同一套裝備，目標換成絕亞的：' + JSON.stringify(t));
+    assert.equal(await evaluate('BisQuick.state().meal'), null, n + '：配裝比較關了食物，這頁也不算食物');
     await cardMatches(n + ' 絕亞 朋友完整視窗');
     await shoot('quick-result-tea-' + w + (dark ? '-dark' : '-light'));
     // 5. To 配裝比較: the same two sets, once; nothing of this page in 配裝比較's storage before it arrives.
-    const before = await evaluate(`(()=>{const q=BisQuick.state(),M=BisQuick.M,c=M.ctx(q.duty,q.job,M.mealFor(q.duty,q.job,''));
-      return {L:M.pieceSig(c,q.mine),R:M.pieceSig(c,q.target.pieces),name:q.target.p.name,cmpKeys:Object.keys(localStorage).filter(k=>k.startsWith('rn.biscmp.')).length,href:document.getElementById('bqToCmp').getAttribute('href')}})()`);
+    const before = await evaluate(`(()=>{const q=BisQuick.state(),M=BisQuick.M,c=M.ctx(q.duty,q.job,q.meal);
+      return {L:M.pieceSig(c,q.mine),R:M.pieceSig(c,q.target.pieces),name:q.target.p.name,cmpKeys:Object.keys(localStorage).filter(k=>k.startsWith('rn.biscmp.')&&!/^rn\.biscmp\.(meal|foodOff)\./.test(k)).length,key:sessionStorage.getItem('rn.bisquick.handoff'),big:document.querySelector('#nearPlan .nb-big')?.textContent,href:document.getElementById('bqToCmp').getAttribute('href')}})()`);
     assert.equal(before.cmpKeys, 0, n + '：換裝建議沒有寫進配裝比較的 rn.biscmp.*');
-    assert.equal(before.href, 'bis-compare.html?duty=tea&job=PLD&from=quick', n + '：連結帶副本、職業');
+    assert.equal(before.href, 'bis-compare.html?duty=tea&job=PLD', n + '：連結帶副本、職業（新分頁打開時就是一般的配裝比較）');
+    assert.equal(before.key, null, n + '：按之前不寫交接資料');
     const nav = new Promise(r => on('Page.loadEventFired', r));
     await evaluate(`document.getElementById('bqToCmp').click();true`);
     await Promise.race([nav, sleep(30000)]);
@@ -312,7 +315,13 @@ try {
     assert.equal(after.key, null, n + '：交接資料讀完就清掉');
     assert.equal(after.url, '?duty=tea&job=PLD', n + '：網址拿掉 from=quick（重新整理不會再帶一次）');
     assert.ok(after.msg, n + '：說已帶入，可以復原');
+    after.big = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),x=()=>document.querySelector('#nearPlan .nb-big')?.textContent||'';
+      for(let i=0;i<300&&!/→/.test(x());i++)await W(100);return x()})()`);
+    assert.equal(after.big, before.big, n + '：配裝比較的下一步和換裝建議一樣（同一套、同樣不算食物）：' + JSON.stringify([before.big, after.big]));
     await evaluate('scrollTo(0,0);true'); await shoot('compare-from-quick-' + w + (dark ? '-dark' : '-light'));
+    // 復原 brings back the two sides from before (empty for a first visit: the first look did not run first).
+    const undo = await evaluate(`(async()=>{document.querySelector('[data-act=undo]').click();await new Promise(r=>setTimeout(r,200));const s=BisCompareHost.state();return {L:!!s.L,R:!!s.R}})()`);
+    assert.deepEqual(undo, { L: false, R: false }, n + '：按復原回到原本（第一次來是空的）的兩邊');
     assert.equal(after.quick, 'bis-quick.html?duty=tea&job=PLD', n + '：配裝比較的「只想要答案？換裝建議」帶同一個副本和職業');
     // A reload of 配裝比較 does not put the sets in again (the key is gone), and an old or other-job key is ignored.
     await evaluate(`sessionStorage.setItem('rn.bisquick.handoff',JSON.stringify({v:1,at:Date.now()-11*60*1000,duty:'tea',job:'PLD',cur:{},tgt:{}}));true`);
@@ -346,9 +355,9 @@ try {
       assert.ok(r.go, n + ' ' + label + '：還是可以到配裝比較看細節');
       await layout(n + ' ' + label);
     };
-    const all = `const q=BisQuick.state(),M=BisQuick.M,core=BisQuick.core,c=M.ctx(q.duty,q.job,M.mealFor(q.duty,q.job,'')),sets=(core.presetsFor(q.duty)[q.job]||[]).map((x,i)=>core.context({duty:q.duty,job:q.job,reference:{kind:'preset',index:i}}).referenceGearDraft({allowExample:true})?.pieces).filter(x=>x&&M.full(c,x));`;
+    const all = `const q=BisQuick.state(),M=BisQuick.M,core=BisQuick.core,c=M.ctx(q.duty,q.job,q.meal),sets=(core.presetsFor(q.duty)[q.job]||[]).map((x,i)=>core.context({duty:q.duty,job:q.job,reference:{kind:'preset',index:i}}).referenceGearDraft({allowExample:true})?.pieces).filter(x=>x&&M.full(c,x));`;
     await st(`${all}const p=M.clonePieces(q.target.pieces);`, /^已經和目標一樣/, '和目標一樣'); await shoot('quick-same' + sfx);
-    await st(`${all}const p=sets.find(x=>M.pieceSig(c,x)!==M.pieceSig(c,q.target.pieces)&&M.nearBis(q.duty,q.job,M.mealFor(q.duty,q.job,''),x,q.target.pieces,{mode:'today'}).state==='best');`, /目前已經是今天能拿到的最好配置/, '已經是最好');
+    await st(`${all}const p=sets.find(x=>M.pieceSig(c,x)!==M.pieceSig(c,q.target.pieces)&&M.nearBis(q.duty,q.job,q.meal,x,q.target.pieces,{mode:'today'}).state==='best');`, /目前已經是今天能拿到的最好配置/, '已經是最好');
     await shoot('quick-best' + sfx);
     await evaluate(`(()=>{BisQuick.core.presetsFor=(f=>d=>d==='ucob'?{}:f(d))(BisQuick.core.presetsFor);const s=document.getElementById('bqDuty');s.value='ucob';s.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
     const np = await evaluate(`({st:document.querySelector('[data-bq-state]')?.dataset.bqState,text:document.querySelector('[data-bq-state]')?.textContent,card:!document.getElementById('nearPlan').hidden,tgt:document.getElementById('bqTarget').textContent,go:!!document.getElementById('bqToCmp'),link:document.querySelector('[data-bq-state] a')?.getAttribute('href')})`);
@@ -361,7 +370,7 @@ try {
   // 8. Above the target: a built-in set of another duty can sit above this one's (one example is enough, 1366 light).
   {
     await fresh(1366, 900, false, 'duty=tea&job=SAM');
-    const r = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),q=BisQuick.state(),M=BisQuick.M,core=BisQuick.core,c=M.ctx(q.duty,q.job,M.mealFor(q.duty,q.job,''));
+    const r = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),q=BisQuick.state(),M=BisQuick.M,core=BisQuick.core,c=M.ctx(q.duty,q.job,q.meal);
       const t=q.target.pieces,p={};c.slots.forEach((k,i)=>{if(i%2===0){p[k]=t[k];return}const kind=core.gearKind(k);
         const g=c.catalog.filter(g=>g.slot===kind&&g.jobs?.includes(q.job)&&core.tcAllowed(g)&&core.verifiedTwGear(g)&&c.itemRoute(g).type==='market'&&!c.uniqueRingConflict(k,g,p)).sort((x,y)=>y.il-x.il||x.id-y.id)[0];
         p[k]={gear:g,choice:'',melds:[]}});
@@ -388,7 +397,7 @@ try {
     if (!r) console.log('  （目前每個組合的最強內建 BiS 都沒有「目標還能再提高」：略過那一項）');
     else {
     await fresh(1366, 900, false, 'duty=' + r.d + '&job=' + r.j);
-    const m = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),q=BisQuick.state(),M=BisQuick.M,c=M.ctx(q.duty,q.job,M.mealFor(q.duty,q.job,''));
+    const m = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),q=BisQuick.state(),M=BisQuick.M,c=M.ctx(q.duty,q.job,q.meal);
       BisCompareHost.put('L',c.hydrateBuild(${JSON.stringify(r.other)}).pieces,'截圖裝備');
       for(let i=0;i<600&&!BisQuick.state().near.res.today;i++)await W(100);await W(300);
       return {h2:document.querySelector('#nearPlan h2')?.textContent,more:!!document.querySelector('#nearPlan .nb-more')}})()`);

@@ -31,8 +31,13 @@ let job=JOBS.includes(askQ.get('job'))?askQ.get('job'):JOBS.includes(last.j)?las
 let mine=null;      // {pieces}: what the screenshot gave, for this job (some slots may be missing until checked)
 let reading=false;  // the screenshot panel is open on a file dropped or picked here
 let C=null;
-const meal=()=>M.mealFor(duty,job,'');
-const ctx=()=>C&&C.duty===duty&&C.job===job?C.c:(C={duty,job,c:M.ctx(duty,job,meal())}).c;
+// The food is 配裝比較's own setting for this duty and job (rn.biscmp.meal.*, foodOff.*, read the way it reads them;
+// this page has no food menu and writes neither), so both pages count the same set the same.
+const cmpGet=k=>{try{return JSON.parse(localStorage.getItem('rn.biscmp.'+k)||'null')}catch{return null}};
+function food(){const v=cmpGet('meal.'+duty+'.'+job)||'',off=cmpGet('foodOff.'+duty+'.'+job);return {pick:v==='none'?'':String(v),on:v==='none'?false:off!==true}}
+const meal=()=>{const f=food();return f.on?M.mealFor(duty,job,f.pick):null};
+const ctxKey=()=>{const f=food();return duty+'|'+job+'|'+f.on+'|'+f.pick};
+const ctx=()=>C&&C.k===ctxKey()?C.c:(C={k:ctxKey(),c:M.ctx(duty,job,meal())}).c;
 const mq=root.matchMedia?root.matchMedia('(max-width: 720px)'):null;
 const setMobile=()=>doc.body.classList.toggle('mobile',!!mq?.matches);
 const isMobile=()=>doc.body.classList.contains('mobile');
@@ -46,7 +51,7 @@ function icon(g){
 // wearable. None (a duty or job without built-in sets): the page says so and points to 配裝比較.
 const tgtCache=new Map();
 function target(){
- const key=duty+'|'+job;if(tgtCache.has(key))return tgtCache.get(key);
+ const key=ctxKey();if(tgtCache.has(key))return tgtCache.get(key);
  const c=ctx(),m=meal(),sets=core.presetsFor(duty)[job]||[];
  const rows=sets.map((p,i)=>{
   const d=core.context({duty,job,meal:m,reference:{kind:'preset',index:i}}).referenceGearDraft({allowExample:true});
@@ -116,7 +121,7 @@ function watchPanel(){
 // ---- the card: the same component as 配裝比較, with nothing to apply (there is one set): its action is the link below.
 const card=root.BisNearCard.create({el:()=>$('nearPlan'),core,M,esc,icon,isMobile,
  modelSrc:doc.querySelector('script[src*="bis-compare.js"]')?.src||'',
- read:()=>{const t=target();return {duty,job,meal:meal(),mealPick:'',foodOn:true,ctx:ctx(),cur:mine?.pieces||{},tgt:t.pieces||{}}},
+ read:()=>{const t=target();const f=food();return {duty,job,meal:meal(),mealPick:f.pick,foodOn:f.on,ctx:ctx(),cur:mine?.pieces||{},tgt:t.pieces||{}}},
  on:()=>!target().none&&full(),
  words:{see:'配裝比較的逐格對照',wait:'，請稍等',more:false}});
 
@@ -163,7 +168,7 @@ function body(){
 function cmpHref(withSets){return 'bis-compare.html?'+new URLSearchParams(withSets?{duty,job,from:'quick'}:{duty,job})}
 function go(){
  if(!full()||target().none)return '';
- return '<div class="bq-go"><a class="btn primary" id="bqToCmp" href="'+esc(cmpHref(true))+'">到配裝比較看逐格細節 →</a><small>帶著同一套裝備和目標過去，可以一格一格改</small></div>';
+ return '<div class="bq-go"><a class="btn primary" id="bqToCmp" href="'+esc(cmpHref(false))+'">到配裝比較看逐格細節 →</a><small>帶著同一套裝備和目標過去，可以一格一格改</small></div>';
 }
 function draw(){
  setMobile();
@@ -178,9 +183,10 @@ function draw(){
 
 // ---- the link to 配裝比較: the same two sets, once, through sessionStorage (not 配裝比較's own storage)
 function handoff(){
- const t=target();if(!full()||t.none)return;
+ const t=target();if(!full()||t.none)return false;
  const c=ctx(),cur=M.toBuild(c,mine.pieces,'截圖裝備'),tgt=M.toBuild(c,t.pieces,t.p.name);
- try{sessionStorage.setItem(HANDOFF,JSON.stringify({v:1,at:Date.now(),duty,job,cur,tgt,tgtI:t.i}))}catch{}
+ if(!cur||!tgt)return false;
+ try{sessionStorage.setItem(HANDOFF,JSON.stringify({v:1,at:Date.now(),duty,job,cur,tgt,tgtI:t.i}));return true}catch{return false}
 }
 
 // ---- events
@@ -190,10 +196,12 @@ doc.addEventListener('click',e=>{
   if(a==='pick')$('bqFile').click();
   if(a==='check'){reading=true;draw();root.BisComparePhoto?.open('L');watchPanel()}
   return}
- if(e.target.closest?.('#bqToCmp'))handoff();
+ // To 配裝比較 in this tab: sessionStorage does not follow a link into a new tab, so a plain click hands the two sets
+ // over and goes there; a new tab (middle or Ctrl click) opens 配裝比較 on this duty and job, without them.
+ const to=e.target.closest?.('#bqToCmp');
+ if(to&&e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&handoff()){e.preventDefault();root.location.assign(cmpHref(true))}
  const n=e.target.closest?.('#nearPlan [data-act="nearMode"]');if(n)card.setMode(n.dataset.mode);
 });
-doc.addEventListener('auxclick',e=>{if(e.target.closest?.('#bqToCmp'))handoff()});
 doc.addEventListener('change',e=>{
  if(e.target.id==='bqDuty'&&DUTY_KEYS.includes(e.target.value)){duty=e.target.value;C=null;remember();draw();say('已切到 '+core.duties[duty][0])}
  if(e.target.id==='bqJob'&&JOBS.includes(e.target.value)){job=e.target.value;C=null;loadMine();photoGone=false;remember();draw();say('已切到 '+core.profiles[job].name+(mine?'，帶入上次這個職業的截圖裝備':''))}
@@ -208,8 +216,11 @@ doc.addEventListener('paste',e=>{
  const f=[...(e.clipboardData?.files||[])].find(x=>/^image\//.test(x.type));if(f){e.preventDefault();readFile(f)}
 });
 mq?.addEventListener?.('change',draw);
+// The food changed on 配裝比較 (another tab, or this one before going back): count again with it.
+root.addEventListener('storage',e=>{if(/^rn\.biscmp\.(meal|foodOff)\./.test(e.key||'')){C=null;draw()}});
+root.addEventListener('pageshow',e=>{if(e.persisted){C=null;draw()}});
 
 loadMine();remember();draw();
-root.BisQuick={VERSION,state:()=>({duty,job,mine:mine&&M.clonePieces(mine.pieces),full:full(),missing:missing(),target:target(),reading,photoGone,near:card.near}),
+root.BisQuick={VERSION,state:()=>({duty,job,meal:meal(),food:food(),mine:mine&&M.clonePieces(mine.pieces),full:full(),missing:missing(),target:target(),reading,photoGone,near:card.near}),
  targetOf:(d,j)=>{const o=[duty,job];duty=d;job=j;C=null;const t=target();[duty,job]=o;C=null;return t},core,M};
 })(typeof window!=='undefined'?window:globalThis);

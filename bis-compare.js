@@ -1817,10 +1817,33 @@ $('teamBar')?.addEventListener('click',e=>{if(e.target.closest('[data-act=teamSa
 // ---- old links (bis-check.html now forwards here with its query and hash as they were): a set code in the hash without
 // #put=. From the team page: ownLoot + lootTrial = 試穿比較 (left: the member's synced set, right: the same with the tried
 // pieces), progStart = 試用開荒配裝 (right: that 開荒 set as the target). Any other: the member's own set, on the left.
+// ---- From 換裝建議 (bis-quick.html, ?from=quick): its screenshot set on the left and its target on the right, as one
+// undo step, saved as usual (like the links above: the two sides it replaces come back with 復原 in this visit).
+// The sets come once, in the same tab, through sessionStorage rn.bisquick.handoff {v:1,at,duty,job,cur,tgt,tgtI}
+// (cur, tgt: build codes; tgtI: the built-in set it is): removed on reading, and from=quick off the address. Nothing
+// older than ten minutes, of another duty or job than the address, or with gear this page does not know is put in.
+// Runs before the first look (LEGACY='quick'). The food is not in it: 換裝建議 reads this page's meal.* and foodOff.*.
+function fromQuick(){
+ if(askQ.get('from')!=='quick')return;
+ let h=null;try{h=JSON.parse(sessionStorage.getItem('rn.bisquick.handoff')||'null')}catch{}
+ try{sessionStorage.removeItem('rn.bisquick.handoff')}catch{}
+ const q=new URLSearchParams(root.location?.search||'');q.delete('from');
+ const qs=q.toString();root.history?.replaceState?.(null,'',root.location.pathname+(qs?'?'+qs:'')+root.location.hash);
+ if(!h||h.v!==1||!(Date.now()-h.at<6e5)||h.at>Date.now()+6e4||h.duty!==duty||h.job!==job)return;
+ const c=ctx(),a=c.hydrateBuild(h.cur),b=c.hydrateBuild(h.tgt);
+ if(!a||!b){status='換裝建議帶過來的裝備有這一頁不認得的裝備或魔晶石，配裝比較沒有變動。';return}
+ // The target is shown as the built-in set it names when it is that set, so the right side reads BiS 推薦配裝 with its source.
+ const ps=Number.isInteger(h.tgtI)?presetSide(h.tgtI):null,right=ps&&M.pieceSig(c,ps.pieces)===M.pieceSig(c,b.pieces)?ps:
+  {name:h.tgt.n,kind:'code',src:'從換裝建議帶入',edited:0,pieces:b.pieces};
+ remember('已帶入換裝建議的那套');
+ LEGACY='quick';S.L={name:'截圖裝備',kind:'photo',src:'截圖辨識',edited:0,pieces:a.pieces};S.R=right;side=0;
+ status='已帶入換裝建議的那套：左邊是截圖裝備，右邊是「'+right.name+'」。原本的兩邊可以按復原拿回來。';
+ persist();
+}
 // A set brought by a link whose name has a web address: it still opens (the address is hidden, not the set).
 const HID_NOTE='這套的名稱含有網址，已經隱藏。';
 const hideUrlName=b=>{if(!core.nameHasUrl?.(b.n))return false;b.n=core.cleanName(b.n);return true};
-let LEGACY='';  // 'own' | 'trial' | 'prog': what the old link put on the page (no first look; no team target over a trial)
+let LEGACY='';  // 'own' | 'trial' | 'prog' | 'quick': what the old link (or 換裝建議) put on the page (no first look; no team target over a trial)
 function legacyStart(){
  const h=root.location?.hash||'';if(!/^#(?:rn-bis|b)=[A-Za-z0-9_-]+$/.test(h))return;
  root.history?.replaceState?.(null,'',root.location.pathname+root.location.search);
@@ -1868,25 +1891,6 @@ function receive(){
  if(hid)status=(status&&status!=='已把「'+b.n+'」帶入'+SIDE_NAME[sd]+'邊'?status+' ':'')+HID_NOTE;
  persist();
  const seen=store.get('seen');if(seen?.build&&core.buildCode(seen.build)===core.buildCode(b))store.set('seen',{...seen,used:true});
-}
-// From 換裝建議 (bis-quick.html, ?from=quick): its screenshot set on the left and its target on the right, as one undo
-// step. The sets come once through sessionStorage (rn.bisquick.handoff, removed on reading); nothing older than ten
-// minutes, of another duty or job than the address, or that this page cannot read is put in.
-function fromQuick(){
- if(askQ.get('from')!=='quick')return;
- let h=null;try{h=JSON.parse(sessionStorage.getItem('rn.bisquick.handoff')||'null')}catch{}
- try{sessionStorage.removeItem('rn.bisquick.handoff')}catch{}
- root.history?.replaceState?.(null,'',root.location.pathname+'?'+new URLSearchParams({duty,job}));
- if(!h||h.v!==1||!(Date.now()-h.at<6e5)||h.at>Date.now()+6e4||h.duty!==duty||h.job!==job)return;
- const c=ctx(),a=c.hydrateBuild(h.cur),b=c.hydrateBuild(h.tgt);
- if(!a||!b){status='換裝建議帶過來的裝備讀不出來，配裝比較沒有變動。';return}
- // The target is the built-in set it names when it is that set, so the right side reads BiS 推薦配裝 with its source.
- const ps=Number.isInteger(h.tgtI)?presetSide(h.tgtI):null,right=ps&&M.pieceSig(c,ps.pieces)===M.pieceSig(c,b.pieces)?ps:
-  {name:h.tgt.n,kind:'code',src:'從換裝建議帶入',edited:0,pieces:b.pieces};
- remember('已帶入換裝建議的那套');
- S.L={name:'截圖裝備',kind:'photo',src:'換裝建議的截圖辨識',edited:0,pieces:a.pieces};S.R=right;side=0;
- status='已帶入換裝建議的那套：左邊是截圖裝備，右邊是「'+right.name+'」。按復原可以回到原本的兩邊。';
- persist();
 }
 // Another tab changed 我的配裝 or its unsaved edits: the drawer and the sides follow (a side keeps what is on it when its
 // set is deleted there).
@@ -2198,7 +2202,7 @@ if(SY){
 }
 setMobile();restore();
 const FIRST=store.get('sets.'+duty+'.'+job)==null&&!S.L&&!S.R;
-legacyStart();if(FIRST&&!S.L&&!S.R&&!LEGACY)firstLook({target:!(TEAM&&askQ.get('teamGoal'))});  // the team's target goes on the right instead
-teamStart();receive();fromQuick();openGear();legacyHref();draw();
+legacyStart();fromQuick();if(FIRST&&!S.L&&!S.R&&!LEGACY)firstLook({target:!(TEAM&&askQ.get('teamGoal'))});  // the team's target goes on the right instead
+teamStart();receive();openGear();legacyHref();draw();
 if(side)requestAnimationFrame(()=>{const d=$('deck');d.scrollLeft=d.clientWidth});
 })(typeof window!=='undefined'?window:globalThis);
