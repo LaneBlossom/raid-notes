@@ -36,7 +36,9 @@ def credit(f):
     items+='<li>'+nm.replace('技能名稱','<b>技能名稱</b>',1)+'</li>'
     if src:
         items+='<li><b>打法與圖片</b>：'+src+'著作權屬原作者，本站只作非商業引用；作者不希望被引用的話請到 <a href="https://github.com/LaneBlossom/raid-notes/issues">GitHub</a> 告知，會立刻移除。</li>'
-    items+='<li><b>遊戲素材</b>：技能名稱、狀態圖示和遊戲畫面 © SQUARE ENIX，依 FINAL FANTASY XIV 素材使用授權非商業使用，本站與 Square Enix 無關。</li>'
+    # ST 一圖流的技能圖示（img/tea/skills/，tea/card_mit_data.mjs 有列進去才算）：註明圖示從 XIVAPI 取得
+    sk='、技能圖示' if f=='tea-guide' and json.loads(Path(W+'tea/card-mit-data.json').read_text(encoding='utf8'))['icons'] else ''
+    items+='<li><b>遊戲素材</b>：技能名稱、狀態圖示'+sk+'和遊戲畫面 © SQUARE ENIX，依 FINAL FANTASY XIV 素材使用授權非商業使用，本站與 Square Enix 無關。'+('技能圖示取自 <a href="https://v2.xivapi.com/">XIVAPI</a>。' if sk else '')+'</li>'
     return ('<details class="sitecredit" style="margin:14px 0 0;font-size:11.5px;color:var(--muted)">'
             '<summary style="cursor:pointer;opacity:.85">FINAL FANTASY XIV © SQUARE ENIX CO., LTD. All Rights Reserved. 個人非商業筆記 · <u>資料來源與授權</u></summary>'
             '<ul style="margin:6px 0 0;padding-left:1.2em;line-height:1.7">'+items+'</ul></details>')
@@ -84,6 +86,8 @@ for f in ['m1s','m2s','m3s','m4s','m5s','m6s','m7s','m8s','m8s-blank','tea','tea
     if f=='m8s-tour':
         s=re.sub(r'(?<=")m8s-(?=(?:role|mode|view|span|pos|mit|self|note|custom|img|arena|theme|relseen)")','m8stour-',s)
         s=re.sub(r'<title>[^<]*</title>','<title>M8S 範例筆記｜Raid Notes</title>',s,count=1)
+        assert s.count('<h1>M8S 版主筆記 ')==1  # S-2：範例頁標題和入口同名（names.json terms）
+        s=s.replace('<h1>M8S 版主筆記 ','<h1>M8S 範例筆記 ',1)
         s=s.replace('<div class="controls">', TOUR_PANEL+'<div class="controls">',1)
 
     if f=='tea-guide':
@@ -95,6 +99,9 @@ for f in ['m1s','m2s','m3s','m4s','m5s','m6s','m7s','m8s','m8s-blank','tea','tea
         s=s.replace(a,'非商業的隊伍攻略用途。</p>\n'+credit(f))
         s=open(W+'theme_head.html',encoding='utf8').read()+s
         i2=s.rindex('</body>'); s=s[:i2]+open(W+'theme_body.html',encoding='utf8').read()+s[i2:]
+        # ST 一圖流：每張卡標出 ST 要按的技能＋打本用小卡。資料由 tea/card_mit_data.mjs 從時間軸筆記產生（tea/card-mit-data.json）
+        _cm=Path(W+'tea/card-mit-data.json').read_text(encoding='utf8').strip().replace('</','<\\/')
+        i2=s.rindex('</body>'); s=s[:i2]+'<link rel="stylesheet" href="rn-card-mit.css"><script id="rn-card-mit-data" type="application/json">'+_cm+'</script><script src="rn-card-mit.js"></script>'+s[i2:]
     else:
         if f=='necronx-guide':
             s=open(W+'theme_head.html',encoding='utf8').read()+s
@@ -147,7 +154,8 @@ _fixed_ex=[dict(id=k,code=v,name=n,cat='極神',
 assert len({r['id'] for r in _fixed_ex})==len(_fixed_ex)>0
 _shared_sched_css=Path(W+'sched_shared.css').read_text(encoding='utf8')
 def shared_sched_ui(html):
-    return html.replace('</head>','<style>'+_shared_sched_css+'</style></head>',1)
+    # rn-synccode.js：「請把同步碼存好」卡片（me.html、揪團頁共用）。頁面主程式是行內 script，要先載入，所以不加 defer
+    return html.replace('</head>','<style>'+_shared_sched_css+'</style><script src="rn-synccode.js?v=1"></script></head>',1)
 def fixed_extremes(html):
     token='/*FIXED_EXTREMES*/ []'
     assert html.count(token)==1
@@ -226,20 +234,21 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
     _links=(
         ('fixed','sched.html','cal','固定團','找固定隊友每週都能打的時間','sched.html?demo#t=t-necron','看示範團（假資料）'),
         ('pool','pool.html','users','揪團','找誰同時有空，約一場出團','pool.html?demo#g=g1','看示範群組（假資料）'),
-        ('gear','bis-check.html','shield','BiS 健檢','檢查裝備能不能沿用','guides.html#bis-video','看操作影片'),
+        ('gear','bis-compare.html','shield','BiS 配裝','左邊放目前裝備、右邊是 BiS，看還差哪幾件','guides.html#bis-video','看操作影片'),
     )
     _shortcut_tiles=''.join(
         f'<section class="rn-home-group" aria-label="{label}捷徑">'
         f'<a class="rn-home-group-main" href="{url}">{_ic(icon)}<span><b>{label}</b><small>{desc}</small></span><span class="rn-go" aria-hidden="true">→</span></a>'
         f'<div class="rn-home-joined" data-home-joined="{kind}" hidden></div>'
-        f'<a class="rn-home-demo" href="{demo}">{demo_label}</a></section>'
+        f'<a class="rn-home-demo" href="{demo}">{demo_label}</a>'
+        +'</section>'
         for kind,url,icon,label,desc,demo,demo_label in _links
     )
     _note_start=('<section class="rn-home-search rn-home-note-start" id="home-note-search" aria-label="找副本或開空白筆記">'+
         _search.replace('>找副本</label>','>找副本／開空白筆記</label><small>排減傷、記站位</small>')+
-        '<a class="rn-home-demo" href="m8s-tour.html">看完成的範例（M8S）</a></section>')
-    _gear_link='<a class="rn-home-gear-link" href="bis-check.html">'+_ic('shield')+'<span>BiS 健檢</span></a>'
-    _shortcuts='<aside id="rn-welcome" aria-labelledby="rn-welcome-title" hidden><h2 id="rn-welcome-title">第一次來？</h2><p>不用註冊，筆記和 BiS 健檢打開就能用。要加入固定團或揪團時，再建立帳號（填遊戲 ID 和主職）。</p><div class="rng-links"><a class="rn-ui-button rn-ui-primary" href="guides.html">看功能導覽</a><button class="rn-ui-button rn-ui-text" id="rn-welcome-skip" type="button">知道了</button></div></aside>'+_note_start+'<div class="rn-home-quick-grid">'+_shortcut_tiles+'</div>'
+        '<a class="rn-home-demo" href="m8s-tour.html">看 M8S 範例筆記</a></section>')
+    _gear_link='<a class="rn-home-gear-link" href="bis-compare.html">'+_ic('shield')+'<span>BiS 配裝</span></a>'
+    _shortcuts='<aside id="rn-welcome" aria-labelledby="rn-welcome-title" hidden><h2 id="rn-welcome-title">第一次來？</h2><p>不用註冊，筆記和 BiS 配裝打開就能用。<!--rn-copy:account_when--></p><div class="rng-links"><a class="rn-ui-button rn-ui-primary" href="guides.html">看功能導覽</a><button class="rn-ui-button rn-ui-text" id="rn-welcome-skip" type="button">知道了</button></div></aside>'+_note_start+'<div class="rn-home-quick-grid">'+_shortcut_tiles+'</div>'
     h=(h[:_search_a]+_shortcuts+h[_quick_end:]).replace('<!--RN_PORTAL_TOOLS-->',_tools,1)
     h=h.replace('</head>','<style>.ni[data-cat="team"]{--c:#f59e0b}.rn-team{text-decoration:none;color:inherit}.rn-team .ic{color:#f59e0b}'
       '.rn-dteam{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;text-decoration:none;color:var(--fg);border:1px solid color-mix(in srgb,#f59e0b 45%,var(--line));border-radius:12px;padding:10px 14px;margin:44px 0 10px}.rn-dteam+.rn-dteam{margin-top:0}.rn-dteam .ic{grid-row:span 2;width:1.6em;height:1.6em;color:#f59e0b}.rn-dteam small{color:var(--muted);font-size:.75rem}'
@@ -268,8 +277,17 @@ def with_week_editor(html):
     return html.replace('</head>','<style>'+css+'</style><script>'+js+'</script></head>',1)
 
 
+def tc_patch():
+    # 繁中服版本：和 bis-core 的 TC_PATCH 同一個來源（bis-check.html #dutyConfig 的 tc.patch），沒有就是 7.3。
+    import json
+    m=re.search(r'<script (?:type="application/json" id="dutyConfig"|id="dutyConfig" type="application/json")>(.*?)</script>',Path(W+'bis-check.html').read_text(encoding='utf8'),re.S)
+    p=((json.loads(m.group(1)) if m else {}).get('tc') or {}).get('patch')
+    return p if isinstance(p,str) and re.fullmatch(r'7\.\d',p) else '7.3'
+
 def with_loot(html):
     js=Path(W+'sched_loot.js').read_text(encoding='utf8')
+    assert js.count("const BIS_TC_PATCH='7.3';")==1
+    js=js.replace("const BIS_TC_PATCH='7.3';","const BIS_TC_PATCH='"+tc_patch()+"';",1)
     js=Path(W+'sched_bis_details.js').read_text(encoding='utf8')+'\n'+js
     css=Path(W+'sched_loot.css').read_text(encoding='utf8')
     assert html.count('/*RNLOOT*/')==1
@@ -281,53 +299,21 @@ _i=_s.rindex('</body>'); _s=_s[:_i]+open(W+'theme_body.html',encoding='utf8').re
 _s=_s.replace('<script>/*RNT*/</script>','<script>'+titles.JS+'</script>').replace('<script>/*RNWK*/</script>','<script>'+mywk.JS+'</script>').replace('</style>',titles.CSS+mywk.CSS+'</style>',1)
 _s=gnav.bar(_s,'sched.html')
 open(R+'sched.html','w',encoding='utf8').write(with_week_editor(shared_sched_ui(with_loot(fixed_extremes(_s)))))  # 青藍連魂記錄器（小工具）
-_bis=_s.replace('<main class="sc" id="app">','<main class="sc" id="app" data-page="bis"><section id="bisPanel" aria-label="BiS 配裝"></section>',1)
-_bis=_bis.replace('<title>固定團排時間｜Raid Notes</title>','<title>BiS 配裝｜Raid Notes</title>',1)
+_bis=_s.replace('<main class="sc" id="app">','<main class="sc" id="app" data-page="bis"><section id="bisPanel" aria-label="本團配裝"></section>',1)
+_bis=_bis.replace('<title>固定團排時間｜Raid Notes</title>','<title>本團配裝｜Raid Notes</title>',1)
 open(R+'bis.html','w',encoding='utf8').write(with_week_editor(shared_sched_ui(with_loot(fixed_extremes(_bis)))))
-def cruiser_prog_catalog():
-    # Use the same decoded source sets as Fixed Team, not a separate hand-maintained catalog.
-    import json, re
-    details=Path(W+'sched_bis_details.js').read_text(encoding='utf8')
-    table=Path(W+'sched_loot.js').read_text(encoding='utf8')
-    def packed(source, key):
-        return json.loads(re.search(r'^const '+key+r'=(.+);$',source,re.M).group(1))
-    jobs=packed(details,'BIS_TW_JOB_CODES')
-    melds=packed(details,'BIS_TW_MELDS')
-    item_meta=packed(details,'BIS_TW_ITEMS')
-    weapons=packed(details,'BIS_TW_SHARED_WEAPONS')
-    phases=packed(table,'LOOT_M5_PROG')
-    reference_jobs=list(packed(table,'LOOT_M5_BIS'))
-    assert len(jobs)==len(reference_jobs)==len(phases)
-    stone_ids=((41759,41772),(41758,41771),(41760,41773),(41768,41781),(41769,41782),(41761,41774),(41757,41770))
-    result={}
-    for job, label in zip(jobs, reference_jobs):
-        builds={}
-        for label_speed, key, _ in phases[label]:
-            speed=format(float(label_speed.split('/')[-1]),'.2f')
-            if key in builds: continue
-            raw=melds[key]
-            assert len(raw)==12
-            shared=weapons.get(key+'|'+job)
-            loadout=[]
-            for i,(item,slots) in enumerate(raw):
-                if shared and i<2:item,slots=shared[i]
-                if i==1 and job!='PLD':continue
-                slot=0 if i==0 else 6 if i==1 else i-1 if i<=6 or job!='PLD' else i
-                slots=slots or []
-                assert item and all(grade in (11,12) for _,grade in slots),(job,key,i)
-                loadout.append([slot,item,[stone_ids[stat][grade-11] for stat,grade in slots],None,''])
-            assert len(loadout)==(12 if job=='PLD' else 11)
-            slots_names=('武器','盾牌','頭','身體','手','腿','腳','耳環','項鍊','手鐲','戒指','戒指')
-            tome_parts=list(dict.fromkeys(slots_names[i] for i,(item,_) in enumerate(raw)
-                           if item and i!=1 and item_meta.get(str(item),[None,0])[1]==750))
-            builds[key]={'speed':speed,'code':key,'pieces':loadout,'tome':tome_parts}
-        result[job]=list(builds.values())
-    return json.dumps(result,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
+from cruiser_prog import cruiser_prog_catalog
 
 _check=Path(W+'bis-check.html').read_text(encoding='utf8').replace('<body>','<body><nav class="sitenav" hidden></nav>',1)
 _check=_check.replace('id="rnCruiserProg">{}</script>','id="rnCruiserProg">'+cruiser_prog_catalog()+'</script>',1)
 _check=_check.replace('<head>','<head>'+TH,1).replace('</body>',TB+'</body>',1)
-Path(R+'bis-check.html').write_text(gnav.bar(_check,'bis-check.html'),encoding='utf8')
+# 配裝健檢 (v1) moved to 配裝比較: the old page is kept two weeks as bis-check-legacy.html (noindex, a line pointing to the
+# new page; only 配裝比較 links to it), and bis-check.html forwards old addresses (query and hash as they were).
+# The source file keeps its name: it is where the BiS data blocks come from (above and below, and the tools).
+_check=_check.replace('<head>','<head><meta name="robots" content="noindex">',1)
+_check=_check.replace('<nav class="sitenav" hidden></nav>','<nav class="sitenav" hidden></nav><p class="rn-legacy-note" role="note" style="margin:10px auto 0;max-width:1100px;padding:8px 14px;border:1px solid currentColor;border-radius:8px;font-size:14px">這是舊版配裝健檢，只保留兩週。新版是<a href="bis-compare.html"><b>配裝比較</b></a>：你的裝備和存的配裝都已經在那邊。</p>',1)
+Path(R+'bis-check-legacy.html').write_text(gnav.bar(_check,'bis-check-legacy.html'),encoding='utf8')
+Path(R+'bis-check.html').write_bytes(Path(W+'bis-check-forward.html').read_bytes())
 Path(R+'bis-icon-match.js').write_bytes(Path(W+'bis-icon-match.js').read_bytes())
 Path(R+'bis-core.js').write_bytes(Path(W+'bis-core.js').read_bytes())
 # BiS 配裝比較 v2：資料區塊（裝備、魔晶石、副本、內建配裝、食物、圖示）照抄 bis-check.html，只存一份來源。
@@ -349,25 +335,29 @@ for _g in _blocks[0]:
         if _key not in _jobs_at: _jobs_at[_key]=len(_jobs_table); _jobs_table.append(_g['jobs'])
         _g['jobs']=_jobs_at[_key]
     _cat.append(_g)
-_bis_file=json.dumps({'v':1,'jobs':_jobs_table,'blocks':dict(zip(_BIS_DATA,[_cat]+_blocks[1:]))},ensure_ascii=False,separators=(',',':')).encode('utf8')
+# 中重量級零式各 GCD 的開荒套（和 bis-check.html 的 #rnCruiserProg 同一份，cruiser_prog_catalog 產生）：配裝比較的目標選單用。
+_bis_blocks=dict(zip(_BIS_DATA,[_cat]+_blocks[1:]));_bis_blocks['rnCruiserProg']=json.loads(cruiser_prog_catalog())
+_bis_file=json.dumps({'v':1,'jobs':_jobs_table,'blocks':_bis_blocks},ensure_ascii=False,separators=(',',':')).encode('utf8')
 import hashlib
 _BIS_NAME='bis-data.'+hashlib.sha256(_bis_file).hexdigest()[:12]+'.json'
 # 舊的 bis-data.*.json 不在這裡刪：發布時 tools/build_site.py 會留「這一版＋上一版」兩個，更舊的才刪，
 # 免得新版剛上線時，還開著舊頁的人讀不到資料（見 build_site.prune_bis_data）。
 Path(R+_BIS_NAME).write_bytes(_bis_file)
 # bis-set.html（單套總覽，分享連結打開的頁）和比較器用同一份資料與 bis-compare.js 的計算。
-for _page in ('bis-compare.html','bis-set.html'):
+# bis-sources.html（配裝來源）也讀同一份資料，列出每套的 12 格。
+# bis-quick.html（換裝建議）：放一張截圖，用同一份資料、同一個截圖辨識和同一張「下一步」小卡直接給答案。
+for _page in ('bis-compare.html','bis-set.html','bis-sources.html','bis-quick.html'):
     _cmp=Path(W+_page).read_text(encoding='utf8')
     if _cmp.count('data-src="<!--BIS-DATA-->"')!=1: raise SystemExit(_page+' 少了 data-src="<!--BIS-DATA-->"（bis-data-load.js 的資料檔名）')
     _cmp=_cmp.replace('<!--BIS-DATA-->',_BIS_NAME,1).replace('<body>','<body><nav class="sitenav" hidden></nav>',1)
     _cmp=_cmp.replace('<head>','<head>'+TH,1).replace('</body>',TB+'</body>',1)
     Path(R+_page).write_text(gnav.bar(_cmp,_page),encoding='utf8')
 # bis-ui.css／bis-ui.js：BiS 頁共用的圖示、說明框和規格。
-for _js in ('bis-ui.css','bis-ui.js','bis-compare.js','bis-set.js','bis-shot-engine.js','bis-compare-photo.js','bis-data-load.js'):
+for _js in ('bis-ui.css','bis-ui.js','bis-compare.js','bis-near-card.js','bis-quick.js','bis-set.js','bis-sources.js','bis-shot-engine.js','bis-compare-photo.js','bis-data-load.js','bis-builds.js','bis-own.js','bis-sync.js','rn-shelf.js','rn-shelf.css'):
     Path(R+_js).write_bytes(Path(W+_js).read_bytes())
-_sources=Path(W+'bis-sources.html').read_text(encoding='utf8').replace('<body>','<body><nav class="sitenav" hidden></nav>',1)
-_sources=_sources.replace('<head>','<head>'+TH,1).replace('</body>',TB+'</body>',1)
-Path(R+'bis-sources.html').write_text(gnav.bar(_sources,'bis-sources.html'),encoding='utf8')
+# 配裝短連結 s/?<id>：只負責轉到 bis-set.html?s=<id>（第 4 批）
+Path(R+'s').mkdir(exist_ok=True)
+Path(R+'s/index.html').write_bytes(Path(W+'s/index.html').read_bytes())
 _m9_preview=Path(W+'m9-preview.html').read_text(encoding='utf-8-sig')
 Path(R+'m9-preview.html').write_text(gnav.bar(_m9_preview,'m9-preview.html'),encoding='utf8')
 Path(R+'m9-preview-data.json').write_bytes(Path(W+'m9-preview-data.json').read_bytes())
@@ -390,6 +380,8 @@ open(R+'me.html','w',encoding='utf8').write(with_week_editor(shared_sched_ui(wit
 _gp=Path(W+'google-privacy.html').read_text(encoding='utf8')
 if '<head' not in _gp: _gp=_gp.replace('<html lang="zh-Hant">','<html lang="zh-Hant"><head>',1).replace('</style>','</style></head>',1)
 assert '<head>' in _gp and '</head>' in _gp, 'google-privacy.html 的版型變了'
+import rn_ui as _rn_ui  # Google 登入說明也套全站頂欄與主題（正式站巡檢第 2 項）；要在 _brand_pages 前，頂欄樣式才不會重複
+_gp=_rn_ui.site_chrome(_gp,Path(W),'google-privacy.html')
 Path(R+'google-privacy.html').write_text(_gp,encoding='utf8')
 # 揪團（預覽）
 _s=open(W+'sched/sched.html',encoding='utf8').read()
@@ -402,6 +394,8 @@ _i=_p.rindex('</body>'); _p=_p[:_i]+open(W+'theme_body.html',encoding='utf8').re
 _p=_p.replace('<script>/*RNT*/</script>','<script>'+titles.JS+'</script>').replace('<script>/*RNWK*/</script>','<script>'+mywk.JS+'</script>').replace('</style>',titles.CSS+mywk.CSS+'</style>',1)
 _p=gnav.bar(_p,'pool.html')
 open(R+'pool.html','w',encoding='utf8').write(with_week_editor(shared_sched_ui(_p)))
+if os.path.exists(R+'bis-own'): shutil.rmtree(R+'bis-own')  # 舊的雜湊檔不留
+shutil.copytree(W+'bis-own',R+'bis-own')  # 本站建議配裝: one file per duty, read when that duty is open
 if os.path.exists(R+'img/home'): shutil.rmtree(R+'img/home')
 shutil.copytree(W+'img/home',R+'img/home')
 os.makedirs(R+'LICENSES',exist_ok=True)
@@ -445,7 +439,7 @@ def _brand_pages():
 _brand_pages()
 
 # Raid Notes shared design assets and designated visual roles (not a deployment step).
-for asset in ('guides.html','rn-first-visit.js','rn-guides.css','rn-config.json'):
+for asset in ('guides.html','rn-first-visit.js','rn-synccode.js','rn-guides.css','rn-config.json','rn-card-mit.js','rn-card-mit.css'):
     shutil.copy2(W+asset,R+asset)
 
 import rn_ui

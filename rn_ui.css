@@ -388,6 +388,13 @@ html:root body.rns-view .rns-wrap :is(h1,h2,h3){font-family:var(--rn-font-title)
 /* 筆記內容裡的「看圖／爆發說明」是膠囊，「✎」改打法是小按鈕：統一 28px 高，好點一點 */
 html:root body .wrap .mech .figbtn{box-sizing:border-box;min-height:28px;padding:2px 10px;display:inline-flex;align-items:center;vertical-align:middle}
 html:root body .wrap .strat .sedit{box-sizing:border-box;min-width:28px;min-height:28px;border-radius:var(--rn-radius-control);display:inline-flex;align-items:center;justify-content:center}
+/* S-9（首次造訪走查）：膠囊和 ✎ 外觀維持 28px，可點範圍放大到至少 44×44（手指點得到，不改版面）。
+   ::after 是放大的範圍（蓋過旁邊的文字）；::before 剛好是按鈕本身、疊在所有 ::after 上面：
+   兩排膠囊換行貼在一起時，看得到的膠囊一定點到自己，不會被鄰居的放大範圍搶走。.mech／.strat 自成一層，不會蓋到彈出的選單 */
+html:root body .wrap :is(.mech,.strat){isolation:isolate}
+html:root body .wrap :is(.mech .figbtn,.strat .sedit){position:relative}
+html:root body .wrap :is(.mech .figbtn,.strat .sedit)::after{content:"";position:absolute;z-index:1;left:50%;top:50%;width:max(100%,44px);height:44px;transform:translate(-50%,-50%)}
+html:root body .wrap :is(.mech .figbtn,.strat .sedit)::before{content:"";position:absolute;z-index:2;inset:0}
 
 /* N6／N7 第 3 批：我的筆記（2026-12-20）
    清單底下的「全部 N 份筆記」「筆記同步」在 mynotes.py 改成共用按鈕；同步對話框的按鈕在這裡套規格
@@ -426,7 +433,7 @@ html:root body main.gearcheck{max-width:var(--rn-width-tool)}
 html:root body main.gearcheck :is(button:not(.link-button,.lib-shortcut,[role="tab"]),select){box-sizing:border-box;min-height:var(--rn-action-min);border-radius:var(--rn-radius-control)}
 html:root body main.gearcheck :is(button.photo-primary,button.route-primary,button.gcd-route-entry:not(.met)){background:var(--rn-solid-bg);border-color:var(--rn-solid-bg);color:var(--rn-solid-fg)}
 html:root body main.gearcheck :is(button.photo-primary,button.route-primary,button.gcd-route-entry:not(.met)):hover:enabled{background:var(--rn-solid-bg-hover);border-color:var(--rn-solid-bg-hover)}
-html:root body main.gearcheck :is(h1,h2,h3){font-family:var(--rn-font-title)}
+html:root body main:is(.gearcheck,#bisCompare,#bisSet) :is(h1,h2,h3){font-family:var(--rn-font-title)}  /* BiS 配裝的三頁：crystal 佈景的襯線標題換回站內標題字 */
 @media (pointer:coarse){html:root body main.gearcheck :is(button:not(.link-button,.lib-shortcut,[role="tab"]),select){min-height:var(--rn-action-hit)}}
 /* 頁面自己的按鈕高度變數（29px／觸控 36px）接到共用規格；「我的配裝」側欄的輸入框和按鈕一起變高，維持同列對齊 */
 html:root body main.gearcheck{--action-height:var(--rn-action-min);--icon-btn-size:var(--rn-action-min)}
@@ -452,3 +459,8 @@ html:root body :is(.pl .st3,.mywk .tg2)[style*="#0d9488"]{background:#0f766e!imp
 html:root body :is(.pl .st3,.mywk .tg2)[style*="#d97706"]{background:#b45309!important}
 /* 功能導覽（guides.html，body.rng-page）接上全站頂欄後，標題仍是 rn-guides.css 的 system-ui；改用全站共用標題字型 */
 html:root body.rng-page main :is(h1,h2,h3){font-family:var(--rn-font-title)}
+
+/* 正式站巡檢 S-2：TEA 的「☍ 一傳／二傳」標記原本只看系統深淺色，網站切淺色、系統深色時變成淡紫字配淡紫底（1.8）。改跟網站設定，淺色再調深到 5 以上 */
+html[data-theme="light"] .poiline b{color:#6430a8}
+html[data-theme="dark"] .poiline b{color:#b98cf0}
+@media (prefers-color-scheme:light){html:not([data-theme]) .poiline b{color:#6430a8}}

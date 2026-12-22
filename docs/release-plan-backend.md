@@ -1,5 +1,7 @@
 # 第三批發布計畫：監控 A1～A7 ＋ Google 方案 B（後端批）
 
+> **2026-12-20 Google 實測 B 完成**：站主把開發用 Google 帳號綁到自己的同步碼帳號，另一台用 Google 登入是同一個帳號、筆記都在（站主原話「可以 登入了 筆記在」）。正式 D1 唯讀：users 16（沒變）、rn_google_links 1、有效 Google 工作階段 1、有內容的筆記 4（沒變）。第一次綁定出錯（POST google/finish TypeError）是 Worker fetch 用了 redirect:'error'，已由 624e3b2 修正、Worker 1ba4d9e0 上線（回退點 7fd5031a，見 docs/releases/2026-12-20-624e3b2-worker.json）。Discord 綁定同一個修正，正式站還沒實際操作。
+
 > **2026-12-18 已上線（站主本人核准）**：D1 018、019 → Worker a96681d6（回退點 492c0663）→ main 9092aa8（回退點 d4a1af1，來源 build-src aa17dc9）。
 > - D1：新表和欄位都在；users 16、personal_notes 7、rn_usage_daily 26、rn_feedback 0 筆，套用前後不變；舊帳號 code_set 全部是 1。
 > - Worker：`/api/google/config` 回 `{"enabled":false}`；排程 `0 19 * * *` 已部署。

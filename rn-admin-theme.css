@@ -45,3 +45,13 @@
 
 .rn-admin .directory-results summary{display:list-item;min-height:0;padding:4px 1px;line-height:1.5}
 .rn-admin .directory-results summary small{color:var(--muted);font-weight:400}
+
+/* 配裝短連結檢舉：關閉是不能復原的動作，用警示色和先確認。 */
+.rn-admin .bis-share-mod label{display:flex;flex:1;align-items:center;gap:8px;min-width:min(100%,18em)}
+.rn-admin .bis-share-mod input{flex:1;min-width:0}
+.rn-admin .bis-share-close{border-color:var(--warn,#c0392b);color:var(--warn,#c0392b);font-weight:600}
+.rn-admin .bis-share-confirm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.rn-admin .bis-share-confirm p{flex-basis:100%;margin:0}
+.rn-admin .bis-share-facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;margin:10px 0}
+.rn-admin .bis-share-facts dt{color:var(--muted)}
+.rn-admin .bis-share-facts dd{margin:0;overflow-wrap:anywhere}

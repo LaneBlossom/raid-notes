@@ -139,7 +139,7 @@ body.rn-np-open a.rns-rail.rn-ui-button.rn-tab{z-index:63;transform:translate(ca
  .rn-np-row{min-height:52px}.rn-np-close{width:44px;height:44px}.rn-np-search{min-height:44px}
 }
 /* 手機篩選列（C3）：原本整排篩選固定在頂端（232px，加頂欄約占 37% 畫面）。
-   手機改成跟著頁面捲走；捲過以後頂端只留一條 44px 精簡列：「看誰的」選單＋「其他篩選」（捲回篩選處）。桌機不變。 */
+   手機改成跟著頁面捲走；捲過以後頂端只留一條 44px 精簡列：「職責」選單＋「其他篩選」（捲回篩選處）。桌機不變。 */
 .rn-ctl-mini{display:none}
 @media(max-width:650px){
  html:not([data-home]) .controls{position:static}
@@ -165,6 +165,10 @@ body.rn-np-open a.rns-rail.rn-ui-button.rn-tab{z-index:63;transform:translate(ca
 /* 筆記頁起步提示（取代「尚未編輯」那段說明） */
 .rn-start-hint{margin:0 0 10px;padding:8px 12px;border-left:3px solid var(--rn-focus,var(--accent));border-radius:0 8px 8px 0;background:var(--rn-action-tint,var(--panel));color:var(--rn-text,var(--fg));font-size:15px}
 .rn-start-hint[hidden]{display:none}
+/* 第一次來走查 C-1：筆記一直自動存進「我的筆記」，畫面要說出來。工具列放狀態；剛套用版主的版本時，在原地多一行和連結 */
+.rn-saved{align-self:center;font-size:.82rem;color:var(--muted);white-space:nowrap}.rn-saved b{color:#22c55e;font-weight:700}
+.rn-saved[hidden],body.rn-et-on .rn-saved{display:none}
+.rn-saved-now{margin:8px 0 0;font-size:.88rem}.rn-saved-now b{color:#22c55e}.rn-saved-now a{font-weight:700;color:var(--accent,var(--fg))}
 /* 頁首「打法：還沒填…」和「開始前先設定一下」「要從哪一版開始？」意思重疊：還在回答設定問題、打法又是空的時候先收起來，答完就回來（不支援 :has 的舊瀏覽器照舊顯示） */
 body:has(#setup:not(.mini) .opts) #strat:has(.sv.empty){display:none}
 body.rn-has-start-hint .blanknote,body.rn-setup-pending .blanknote{display:none}
@@ -445,20 +449,34 @@ function notesPanel(){
 // 筆記頁：還沒排過時，在時間軸上方的工具列下放一行起步提示
 // 頁首版本徽章（C1）：原本固定寫「自己的版本」，選了「套用版主的版本」也不變。
 // 改成跟著選擇走：還沒選時不顯示；版主的版本／空白自己寫，和下方「要從哪一版開始」那行同一個詞。
+var justSaved=false;
+// 第一次來走查 C-1：套用版主的版本（或改過任何一格）後，這份已經在「我的筆記」裡，但原本畫面沒說，想存檔的人找不到存檔鈕。
+// 筆記工具列（大家找存檔鈕的地方）固定顯示「✓ 已自動儲存」；剛套用版主的版本那一次，在選版本的那張卡裡多一行和「打開我的筆記」。
+function savedState(nk){
+  var acts=document.querySelector('.rn-edit-entry-actions');if(!acts)return;
+  var on=scoped()&&!!stats(nk),s=document.getElementById('rn-saved');
+  if(on&&!s){s=mk('span','rn-saved');s.id='rn-saved';s.append(mk('b',null,'✓'),document.createTextNode(' 已自動儲存'));
+    s.title='每次改動都會自動存進「我的筆記」（只存在這台瀏覽器）';var pk=acts.querySelector('.rnn-wrap');(pk||acts.firstChild).after(s)}
+  if(s)s.hidden=!on;
+  var box=document.getElementById('setup');
+  if(justSaved&&on&&box&&box.classList.contains('mini')&&!document.getElementById('rn-saved-now')){
+    var line=mk('p','rn-saved-now'),a=mk('a',null,'打開我的筆記');line.id='rn-saved-now';a.href='note-share.html?mine=1';
+    line.append(mk('b',null,'✓'),document.createTextNode(' 已存進我的筆記（只存在這台瀏覽器）・'),a);box.append(line)}
+}
 function versionBadge(){
   var a=document.querySelector('.sitenav .vers a[aria-current="page"]'),here=location.pathname.split('/').pop(),p=P.find(function(x){return x.h===here});
   if(!a||!p||!document.getElementById('setup'))return;
   var v=g((window.RN_NK||p.k)+'tpl'),vers=a.closest('.vers');
   if(!a.dataset.rnOrig)a.dataset.rnOrig=a.textContent;
   // 剛選了版主的版本（選完會重新載入）：記下時間，讓這份排在我的筆記最前面，也讓同步知道有新筆記
-  if(v==='author'&&!g((window.RN_NK||p.k)+'mt')){try{localStorage.setItem((window.RN_NK||p.k)+'mt',String(Date.now()));dispatchEvent(new Event('rn-notes-changed'))}catch(e){}}
+  if(v==='author'&&!g((window.RN_NK||p.k)+'mt')){justSaved=true;try{localStorage.setItem((window.RN_NK||p.k)+'mt',String(Date.now()));dispatchEvent(new Event('rn-notes-changed'))}catch(e){}}
   vers.hidden=!v;if(v)a.textContent=v==='author'?'從版主的版本開始':'空白自己寫';
 }
-// 手機篩選精簡列（C3）：篩選列捲出畫面後出現；「看誰的」和原本的選單同步，「其他篩選」捲回篩選列
+// 手機篩選精簡列（C3）：篩選列捲出畫面後出現；「職責」（和頁首同名）和原本的選單同步，「其他篩選」捲回篩選列
 function mobileControls(){
   var c=document.querySelector('.controls'),sel=document.getElementById('role-sel');
   if(!c||!sel||c.dataset.rnMini||typeof IntersectionObserver!=='function')return;c.dataset.rnMini='1';
-  var bar=mk('div','rn-ctl-mini'),lb=mk('label',null,'看誰的'),ms=mk('select'),go=mk('button',null,'其他篩選');
+  var bar=mk('div','rn-ctl-mini'),lb=mk('label',null,'職責'),ms=mk('select'),go=mk('button',null,'其他篩選');
   ms.id='rn-ctl-mini-role';lb.htmlFor=ms.id;go.type='button';bar.setAttribute('role','group');bar.setAttribute('aria-label','目前的篩選');
   function copy(){ms.replaceChildren();[].forEach.call(sel.options,function(o){var n=new Option(o.textContent,o.value);ms.append(n)});ms.value=sel.value}
   copy();bar.append(lb,ms,go);document.body.append(bar);
@@ -492,7 +510,7 @@ function startHint(){
   versionBadge();mobileControls();moreOptions();
   var eb=document.getElementById('edit-btn'),entry=document.querySelector('.rn-edit-entry'),here=location.pathname.split('/').pop(),p=P.find(function(x){return x.h===here});
   if(!eb||!entry||!p||!document.querySelector('.blanknote'))return;
-  var nk=window.RN_NK||p.k,c=null;try{c=JSON.parse(g(nk+'custom')||'null')}catch(e){}
+  var nk=window.RN_NK||p.k,c=null;savedState(nk);try{c=JSON.parse(g(nk+'custom')||'null')}catch(e){}
   var used=c&&['rows','press','notes','pos','tags','party'].some(function(k){return c[k]&&Object.keys(c[k]).length})||c&&c.strat;
   // 「開始前先設定／要從哪一版開始」還沒選時，那張卡就是第一步：不再疊一行提示和「尚未編輯」說明
   var setup=document.getElementById('setup'),pending=!!(setup&&!setup.classList.contains('mini')&&setup.offsetParent);

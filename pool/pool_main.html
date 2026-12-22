@@ -8,7 +8,7 @@ main.pl{--pl-line:color-mix(in srgb,var(--line) 55%,var(--fg) 25%);--tk:#2563eb;
 .pl .hint{color:var(--muted);font-size:.8rem}
 .pl .pv{display:flex;gap:10px;align-items:center;background:color-mix(in srgb,#f59e0b 14%,transparent);border:1px solid color-mix(in srgb,#f59e0b 45%,transparent);border-radius:10px;padding:6px 12px;font-size:.82rem;margin:6px 0 12px}
 .pl #poolNotice:not([hidden]){display:block;line-height:1.6} /* 一句話含連結：照文字排，不把連結切成一欄 */
-.pl .pv button{margin-left:auto;font-size:.78rem;padding:2px 10px}
+.pl .pv button{margin-left:auto;font-size:.78rem;padding:2px 10px;white-space:nowrap;flex:none}
 .pl .gh{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .pl .gh h1{font-size:2rem;margin:0;line-height:1.15;color:var(--fg)!important;-webkit-text-fill-color:currentColor;background:none!important}
 .pl .gh .sub{color:var(--muted);font-size:.85rem;margin-top:3px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -67,7 +67,7 @@ main.pl{--pl-line:color-mix(in srgb,var(--line) 55%,var(--fg) 25%);--tk:#2563eb;
 .pl .rbar span img{width:16px;height:16px;border-radius:50%}
 .pl .rbar.t span{background:color-mix(in srgb,var(--tk) 70%,transparent)}.pl .rbar.h span{background:color-mix(in srgb,var(--hl) 70%,transparent)}.pl .rbar.d span{background:color-mix(in srgb,var(--dp) 65%,transparent)}
 .pl .rbar i{position:absolute;top:0;bottom:0;border-left:2px dashed var(--fg);opacity:.55}
-.pl .rbars .rc{font-variant-numeric:tabular-nums;font-weight:700;text-align:right}.pl .rbars .rc.ok{color:var(--ok)}.pl .rbars .rc.no{color:#dc2626}
+.pl .rbars .rc{font-variant-numeric:tabular-nums;font-weight:700;text-align:right}.pl .rbars .rc.ok{color:var(--ok)}.pl .rbars .rc.no{color:var(--dp)}
 .pl .nowres{margin-top:10px;display:flex;flex-direction:column;gap:6px}
 .pl .nr{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:10px;background:color-mix(in srgb,var(--fg) 4%,transparent);font-size:.88rem;flex-wrap:wrap}
 .pl .nr.ok{background:color-mix(in srgb,var(--ok) 14%,transparent)}
@@ -163,7 +163,7 @@ main.pl{--pl-line:color-mix(in srgb,var(--line) 55%,var(--fg) 25%);--tk:#2563eb;
 .pl .ttls button{display:inline-flex;align-items:center;gap:5px;font-size:.76rem;padding:3px 9px;border-radius:999px}
 .pl .ttls button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);font-weight:800}
 .pl .ttnext{font-size:.7rem;color:var(--muted);margin-top:6px}
-.pl .want{font-size:.66rem;font-weight:700;margin-left:2px}.pl .want.need{color:#e11d48}.pl .want.help{color:var(--muted)}
+.pl .want{font-size:.66rem;font-weight:700;margin-left:2px;white-space:nowrap}.pl .want.need{color:#e11d48}.pl .want.help{color:var(--muted)}
 .pl .crown{color:#d97706;font-size:.7rem;font-weight:800;margin-left:3px}
 /* 時間條（跟團練共用） */
 .pl dialog.wide{max-width:820px}
@@ -444,6 +444,9 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 .pl #poolInviteDlg :is(input,select){box-sizing:border-box;width:100%;min-width:0;min-height:44px;font-size:16px}
 .pl #poolInviteDlg .row{flex-wrap:wrap;gap:8px}
 .pl #poolInviteDlg button{min-height:44px}
+.pl #poolInviteDlg .pool-back{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--chip,var(--panel))}
+.pl #poolInviteDlg .pool-back p{margin:0 0 8px}
+.pl #poolInviteDlg .pool-back[hidden],.pl #poolInviteDlg .hint:empty{display:none}
 .pl button.danger{border-color:#dc2626;color:#dc2626;font-weight:700}
 .pl .ed-why{margin:6px 0 2px;color:var(--fg);border-inline-start:3px solid var(--rn-warning,#c47d22);padding-inline-start:8px;font-size:.9rem}
 .rn-skip{position:fixed;left:8px;top:-80px;z-index:200;padding:10px 16px;border-radius:8px;background:var(--panel,#fff);color:var(--fg,#111);border:2px solid var(--accent,#3b6fd8);font-weight:700;text-decoration:none}
@@ -452,6 +455,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 </style>
 <nav class="sitenav" hidden></nav>
 <main class="pl" id="pl">
+<div id="syncBackupHost"></div><!-- 「請把同步碼存好」：rn-synccode.js（和 me.html 同一個元件） -->
 <div class="pv" id="demoNotice" hidden>示範使用測試資料，不會改到正式隊伍。<button type="button" id="reset">重設模擬資料</button></div>
 <dialog id="groupDialog"><form id="groupForm">
   <h2 id="groupTitle"></h2><label><span id="groupField"></span> <input id="groupInput" autocapitalize="characters" autocomplete="off" required></label>
@@ -462,7 +466,11 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
   <label>群組加入碼（8 碼）<input id="poolInviteCode" aria-describedby="poolInviteCodeHelp" required maxlength="12" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
   <p id="poolInviteCodeHelp" class="hint">向揪團群組取得；不是你自己的同步碼。</p>
   <div id="poolInviteNew">
-    <p class="hint">第一次來？填遊戲名稱、選主職就能加入。</p>
+    <div class="pool-back" id="poolInviteBack"><p><b>以前用過 Raid Notes？</b>換了瀏覽器、清過資料或換手機時，請登回原本的帳號，不要再建一個新的（群組會多出一個同名的你）。</p>
+      <div class="row"><button type="button" id="poolInviteHave">用同步碼登回</button><button type="button" id="poolInviteGoogle">用 Google 登回</button></div></div>
+    <div class="pool-back" id="poolInviteSame" hidden role="alert"><p><b>群組裡已經有「<span id="poolInviteSameName"></span>」了。你以前加入過嗎？</b>加入過的話請登回原本的帳號，不然群組會多出一個同名的你。</p>
+      <div class="row"><button type="button" class="pri" id="poolInviteSameHave">是我，用同步碼登回</button><button type="button" id="poolInviteSameGoogle">是我，用 Google 登回</button><button type="button" id="poolInviteSameNew">不是我，用這個名字加入</button></div></div>
+    <p class="hint" id="poolInviteFirst">第一次來？填遊戲名稱、選主職就能加入，加入後會給你一組同步碼，請存好。</p>
     <label>遊戲名稱<input id="poolInviteName" maxlength="40" autocomplete="off"></label>
     <label>主職<select id="poolInviteJob"></select></label>
   </div>
@@ -471,6 +479,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
     <label>同步碼<input id="poolInviteSync" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
   </div>
   <p id="poolInviteError" role="alert" hidden></p>
+  <p class="hint" id="poolInviteGMsg" role="status"></p>
   <div class="row"><button type="button" id="poolInviteClose">取消</button><button type="button" id="poolInviteAlt">我有同步碼</button><button class="pri" id="poolInviteSubmit" type="submit">加入群組</button></div>
 </form></dialog>
 <section id="gList" hidden>
@@ -485,7 +494,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
   <div class="glh"><h2>我的揪團群組</h2><span class="sp"></span><button type="button" id="glJoin"><i class="ic ic-link"></i> 用加入碼加入</button><button type="button" class="pri" id="glMake"><i class="ic ic-plus"></i> 建立新群組</button></div>
   <div id="poolFirst" class="card pool-first" hidden><h3>還沒有揪團群組</h3>
     <ol class="rn-first-steps"><li>建立群組，把邀請連結貼到 Discord 或 LINE 群。</li><li>朋友開連結加入，各自填能打的時段。</li><li>要打的時候開一場，這裡會列出誰能來、哪個時段湊得滿。</li></ol>
-    <p id="poolNeedProfile" class="pool-need" hidden tabindex="-1">建立群組前，要先到個人設定填<b>遊戲 ID</b> 和<b>主職</b>（大約 1 分鐘）。有邀請連結或加入碼的話，不用先填也能直接加入。</p>
+    <p id="poolNeedProfile" class="pool-need" hidden tabindex="-1"><!--rn-copy:account_when--></p>
     <div class="rn-first-acts"><a class="btnlink pri" id="poolNeedGo" hidden href="me.html?back=pool">去填個人設定（填完會回到這裡）</a><a class="btnlink" href="pool.html?demo#g=g1">先看示範群組（假資料）</a></div></div>
   <div class="glg" id="glGrid"></div>
 </section>
@@ -690,9 +699,9 @@ const RAIDS=[
  ['zodiark','6.0','佐狄亞克','永暗猞猁'],['hydae','6.0','海德林','聖光猞猁'],['endsinger','6.0','終極之戰','藍羽猞猁',''],['barba','6.0','巴爾巴莉希亞','煞風猞猁'],['rubi','6.0','盧比坎特','煬火猞猁'],['golbez','6.0','高貝扎','暗影猞猁'],['zeromus','6.0','澤羅姆斯','深淵猞猁'],
  ['vali','7.0','艷翼蛇鳥','天災之翼'],['zoraal','7.0','佐拉加','奇蹟之翼'],['queen','7.0','永恆女王','永恆之翼'],['zelenia','7.0','澤蓮尼亞','騎士之翼'],['necron','7.0','永恆黑暗','死暗之翼'],
  ['unreal','幻','本期幻巧戰','','（每期輪替）'],
-].map(([id,v,n,m,s])=>({id,v,n,m,full:v==='幻'?n:'極 '+n+(s!=null?s:'殲滅戰')}));
+].map(([id,v,n,m,s])=>({id,v,n,m,full:v==='幻'?n:'極'+n+(s!=null?s:'殲滅戰')}));
 const RB=Object.fromEntries(RAIDS.map(r=>[r.id,r]));
-const rName=id=>RB[id]?(RB[id].v==='幻'?RB[id].n:'極 '+RB[id].n):id;
+const rName=id=>RB[id]?(RB[id].v==='幻'?RB[id].n:'極'+RB[id].n):id;
 
 /* ===== 職業 ===== */
 const JC={'騎士':'PLD','戰士':'WAR','暗黑騎士':'DRK','絕槍戰士':'GNB','白魔法師':'WHM','學者':'SCH','占星術士':'AST','賢者':'SGE','武僧':'MNK','龍騎士':'DRG','忍者':'NIN','武士':'SAM','釤鐮客':'RPR','蝰蛇劍士':'VPR','吟遊詩人':'BRD','機工士':'MCH','舞者':'DNC','黑魔法師':'BLM','召喚師':'SMN','赤魔法師':'RDM','繪靈法師':'PCT'};
@@ -725,7 +734,7 @@ addEventListener('rn-time-zone-changed',()=>{showTZ();render()});
 
 
 /* ===== 模擬資料 ===== */
-const KEY='raid-notes-pool-demo12';
+const KEY='raid-notes-pool-demo13';
 function seed(){
   const W=(...a)=>Object.fromEntries(a.map((x,k)=>[k,x?{on:true,from:x[0]*60,to:x[1]*60}:{on:false,from:1140,to:1380}]));
   const U=(ign,world,main,alts,tp,st,w)=>({prof:{ign,world,main,alts,tp:tp||'any',st},weekly:w,ov:{},now:0});
@@ -752,16 +761,19 @@ function seed(){
   const ext={u1:[{date:sun,from:19*60,to:22*60,what:'極永恆黑暗 固定團・團練'}]};
   const wk={};['u2','u3','u5','u7','u9','u11','u10'].forEach(u=>{wk[u]=JSON.parse(JSON.stringify(users[u].weekly));wk[u][wdi(today)]={on:true,from:0,to:1560}});
   const sat=iso(addD(today,(5-wdi(today)+7)%7));
-  const g2={name:'絕本練習（週末）',code:'ULT-77Q',owner:'u7',deps:[],raids:['rath','titania'],open:'staff',minExp:2,members:['u1','u2','u3','u5','u7','u9','u10','u12'],sess:[{id:'s1',date:sat,from:21*60,raid:'titania',rn:'極 緹坦妮雅',lu:[{uid:'u1',job:'騎士'},{uid:'u2',job:'暗黑騎士'},{uid:'u3',job:'白魔法師'},{uid:'u5',job:'賢者'},{uid:'u7',job:'武士'},{uid:'u10',job:'忍者'},{uid:'u9',job:'機工士'},{uid:'u12',job:'赤魔法師'}],by:'u7',ok:['u7','u2'],no:[],state:'lock'}],plays:{}};
+  const g2={name:'絕本練習（週末）',code:'ULT-77Q',owner:'u7',deps:[],raids:['rath','titania'],open:'staff',minExp:2,members:['u1','u2','u3','u5','u7','u9','u10','u12'],sess:[{id:'s1',date:sat,from:21*60,raid:'titania',lu:[{uid:'u1',job:'騎士'},{uid:'u2',job:'暗黑騎士'},{uid:'u3',job:'白魔法師'},{uid:'u5',job:'賢者'},{uid:'u7',job:'武士'},{uid:'u10',job:'忍者'},{uid:'u9',job:'機工士'},{uid:'u12',job:'赤魔法師'}],by:'u7',ok:['u7','u2'],no:[],state:'lock'}],plays:{}};
   if(new URLSearchParams(location.search).has('outings')){
     const lineup=g2.sess[0].lu;
     g2.sess=[
       {id:'out-next',date:iso(addD(today,2)),from:20*60,raid:'necron',lu:lineup,by:'u1',ok:['u1'],no:[],state:'lock'},
-      {id:'out-live',date:iso(today),from:20*60,raid:'zelenia',lu:lineup,by:'u1',ok:['u1','u2'],no:[],state:'lock',started:Date.now()},
+      /* 「開打中」的示範場次要真的在進行中：開始時間取現在往前最近的整點或半點（台灣時間），不寫死 20:00 */
+      (()=>{const t=TZ.nowTaipei(Date.now()),m=Math.floor(t.minutes/30)*30;return {id:'out-live',date:t.date,from:m,raid:'zelenia',lu:lineup,by:'u1',ok:['u1','u2'],no:[],state:'lock',started:Date.now()}})(),
       {id:'out-done',date:iso(addD(today,-2)),from:20*60,raid:'titania',lu:lineup,by:'u7',ok:['u1','u7'],no:[],state:'done',started:Date.now()-172800000},
       {id:'out-other',date:iso(addD(today,3)),from:20*60,raid:'rath',lu:lineup.map(x=>x.uid==='u1'?null:x),by:'u7',ok:['u7'],no:[],state:'lock'}
     ];
   }
+  /* 示範資料直接存進 localStorage，不經過 adopt()；「我的這週」讀 s.rn 顯示副本名，沒有就只剩代號（例如 zelenia），所以這裡補上 */
+  g2.sess.forEach(s=>{s.rn=rName(s.raid)});
   return {me:'u1',users,ext,groups:{g2,g1:{wk,st:{u4:{k:'busy',until:''}},name:'週末刷坐騎小隊',code:'K7Q2-PX',owner:'u1',deps:['u2'],raids:['vali','zoraal','byakko','unreal'],unrealName:'幻 白虎征魂戰',open:'all',minExp:3,members:Object.keys(users),sess:[],plays:{u2:5,u4:4,u6:4,u12:5,u9:3}}},cur:'g1'};
 }
 const DEMO=new URLSearchParams(location.search).has('demo');
@@ -782,7 +794,7 @@ async function poolRequest(method,path,body,token=''){
   let r;try{r=await fetch(root.origin+path,{method,cache:'no-store',headers:{...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)})}
   catch{throw Object.assign(new Error('連不上伺服器，請確認網路後再試'),{status:0,offline:true})}
   let data;try{data=await r.json()}catch{throw new Error('無法連上揪團資料，請稍後再試')}
-  if(!r.ok){const e=new Error(data.error||'揪團資料更新失敗');e.status=r.status;throw e}
+  if(!r.ok){const e=new Error(data.error||'揪團資料更新失敗');e.status=r.status;e.code=data.code;throw e}
   return data;
 }
 async function poolApi(method,path='',body){
@@ -893,8 +905,10 @@ function save(){
     if(Object.keys(settings).length)await poolApi('PATCH',gp(id,'settings'),settings);
   },undefined,{queued:true});
 }
+const syncBackup=!DEMO&&window.RNSyncCode?RNSyncCode.mount($('#syncBackupHost')):null;
+if(location.hash==='#syncBackup')syncBackup?.open();
 const inviteFromHash=()=>location.hash.match(/^#join=([\w-]+)$/i)?.[1]||'';
-let inviteMode='new',inviteBusy=false;
+let inviteMode='new',inviteBusy=false,sameNameOk=false;
 const inviteMsg=msg=>{$('#poolInviteError').textContent=msg;$('#poolInviteError').hidden=!msg};
 function setInviteMode(mode){
   inviteMode=mode;
@@ -903,7 +917,8 @@ function setInviteMode(mode){
   $('#poolInviteName').required=$('#poolInviteJob').required=mode==='new';
   $('#poolInviteSync').required=mode==='restore';
   $('#poolInviteSubmit').textContent=mode==='restore'?'登入並加入':'加入群組';
-  $('#poolInviteAlt').hidden=mode==='member';
+  $('#poolInviteAlt').hidden=mode!=='restore';  // 新加入時「用同步碼登回」在上面的框裡，不重複放
+  $('#poolInviteSame').hidden=true;$('#poolInviteBack').hidden=$('#poolInviteFirst').hidden=false;sameNameOk=false;
   $('#poolInviteAlt').textContent=mode==='restore'?(code()?'使用目前的帳號':'第一次使用'):'我有同步碼';
   inviteMsg('');
 }
@@ -935,6 +950,22 @@ $('#poolInviteAlt').addEventListener('click',()=>{
   setInviteMode(inviteMode==='restore'?(code()?'member':'new'):'restore');
   (inviteMode==='restore'?$('#poolInviteSync'):inviteMode==='new'?$('#poolInviteName'):$('#poolInviteSubmit')).focus();
 });
+function showSameName(name){
+  $('#poolInviteSameName').textContent=name;$('#poolInviteBack').hidden=$('#poolInviteFirst').hidden=true;$('#poolInviteSame').hidden=false;inviteMsg('');$('#poolInviteSameHave').focus();
+}
+function toRestore(){setInviteMode('restore');$('#poolInviteSync').focus()}
+$('#poolInviteHave').addEventListener('click',toRestore);$('#poolInviteSameHave').addEventListener('click',toRestore);
+$('#poolInviteSameNew').addEventListener('click',()=>{sameNameOk=true;$('#poolInviteSame').hidden=true;$('#poolInviteForm').requestSubmit()});
+// 用 Google 登回：先記下這次要加入的群組（30 分鐘），Google 登入完回到個人設定時會出現「回揪團加入」
+async function inviteGoogle(btn){
+  const raw=$('#poolInviteCode').value.normalize('NFKC').toUpperCase().replace(/[\s‐‑‒–—―−-]+/g,'');
+  const msg=$('#poolInviteGMsg');msg.textContent='';
+  if(!/^[A-Z0-9]{8}$/.test(raw)){inviteMsg('請先輸入群組加入碼（8 碼），登回後才知道要加入哪個群組。');return}
+  if(!window.RNGoogleLogin){msg.textContent='這裡沒有連到後端，無法用 Google 登入。';return}
+  try{localStorage.setItem('rn-pool-invite-pending',JSON.stringify({code:raw.slice(0,4)+'-'+raw.slice(4),at:Date.now()}))}catch{}
+  await RNGoogleLogin(btn,msg);
+}
+$('#poolInviteGoogle').addEventListener('click',e=>inviteGoogle(e.currentTarget));$('#poolInviteSameGoogle').addEventListener('click',e=>inviteGoogle(e.currentTarget));
 $('#poolInviteClose').addEventListener('click',()=>{if(!inviteBusy)$('#poolInviteDlg').close()});
 $('#poolInviteDlg').addEventListener('cancel',e=>{if(inviteBusy)e.preventDefault()});
 $('#poolInviteDlg').addEventListener('close',()=>{const trigger=poolInviteReturn;poolInviteReturn=null;if(trigger?.isConnected&&trigger.getClientRects().length)trigger.focus({preventScroll:true});});
@@ -947,7 +978,7 @@ $('#poolInviteForm').addEventListener('submit',async e=>{
   const sync=$('#poolInviteSync').value.normalize('NFKC').toUpperCase().replace(/[\s‐‑‒–—―−-]+/g,'');
   if(inviteMode==='new'&&(!ign||!Object.hasOwn(JC,main))){inviteMsg('請填遊戲名稱並選主職。');return}
   if(inviteMode==='restore'&&!/^[A-Z0-9]{12}$/.test(sync)){inviteMsg('同步碼共有 12 碼。');return}
-  let token=code(), result;
+  let token=code(), result, newAccount=false;
   const controls=[...$('#poolInviteForm').elements];
   inviteBusy=true;pending=true;inviteMsg('');controls.forEach(c=>c.disabled=true);
   try{
@@ -959,21 +990,26 @@ $('#poolInviteForm').addEventListener('submit',async e=>{
       await poolRequest('POST','/api/login',{code:token});
       const state=await poolRequest('GET','/api/state',undefined,token);
       storeInviteAccount(state.me.id,token,state.me.prof,{...state.users[state.me.id],status:state.me.raidStatus});
+      window.RNSyncCode?.ack(state.me.id);  // 剛輸入過同步碼，代表手上有，不再提醒
       dispatchEvent(new Event('rn-user-changed'));
     }
     if(token){
       result=await poolRequest('POST','/api/pool/join',{code:invite},token);
     }else{
-      result=await poolRequest('POST','/api/pool/invite/register',{invite,ign,main});
+      result=await poolRequest('POST','/api/pool/invite/register',{invite,ign,main,...(sameNameOk?{sameName:true}:{})});
       storeInviteAccount(result.userId,result.code,result.prof);
+      newAccount=true;
     }
     history.replaceState(null,'',(result.joined?'#setup=':'#g=')+result.id);
     $('#poolInviteSync').value='';
     poolInviteReturn=null;
     $('#poolInviteDlg').close();
     dispatchEvent(new Event('rn-user-changed'));
+    try{localStorage.removeItem('rn-pool-invite-pending')}catch{}
     toast(result.joined?'已加入群組':'你已經是這個群組的成員',1);
+    if(newAccount)syncBackup?.open();  // 剛建好帳號：當場請他存同步碼（頁面上的卡片，不擋其他操作）
   }catch(err){
+    if(err.status===409&&err.code==='same-name'&&inviteMode==='new'){showSameName(ign);return}
     if(code()&&inviteMode!=='member')setInviteMode('member');
     if(err.status===401&&inviteMode==='member'){
       setInviteMode('restore');$('#poolInviteSync').focus();
@@ -1128,8 +1164,14 @@ function suggestions(){
       const c=g.members.filter(u=>wants(u,r)&&freeAt(u,d,h,LEN));if(c.length<7)continue;
       const key=r+':'+c.join(',');let m=matchMemo.get(key);if(!m){m=match(c,r);matchMemo.set(key,m)}if(m.n<7)continue;const need=m.a.filter(x=>x&&st(x.uid,r)==='need').length;
       all.push({sc:m.n*100+need*10-m.s/10,d,h,r,m,c,need,duration:LEN})}}
-    all.sort((a,b)=>b.sc-a.sc);const picks=[];
-    for(const x of all){if(picks.length>=2)break;if(picks.some(p=>ov(x.h,x.h+LEN,p.h,p.h+LEN)))continue;picks.push(x)}
+    /* 同一副本、同一批人、同樣站位的連續 30 分鐘是同一場：併成一張卡，時長用這段連續時間（最多 POOL_DURATIONS 的上限） */
+    const lineKey=x=>x.r+'|'+x.m.a.map(v=>v?v.uid+':'+v.job:'-').join(',');
+    const runs=[];[...all].sort((a,b)=>a.r<b.r?-1:a.r>b.r?1:a.h-b.h).forEach(x=>{const last=runs[runs.length-1];
+      if(last&&lineKey(last)===lineKey(x)&&last.h+last.span===x.h){last.span+=LEN;last.sc=Math.max(last.sc,x.sc);return}
+      runs.push({...x,span:LEN})});
+    runs.forEach(x=>x.duration=Math.max(...POOL_DURATIONS.filter(n=>n<=x.span)));
+    runs.sort((a,b)=>b.sc-a.sc);const picks=[];
+    for(const x of runs){if(picks.length>=2)break;if(picks.some(p=>ov(x.h,x.h+x.duration,p.h,p.h+p.duration)))continue;picks.push(x)}
     picks.sort((a,b)=>a.h-b.h).forEach(x=>out.push(x))}
   return out}
 
@@ -2005,7 +2047,7 @@ function renderSet(){const cnt=memberWants();
   $('#sCount').textContent='已選 '+sDraft.raids.length+'／'+MAX_POOL_RAIDS+(sDraft.raids.length>MAX_POOL_RAIDS?'，舊群組原有項目會保留；可先取消再新增。':maxed?'，先取消一個才能再選。':'');
   $('#sChips').innerHTML=sDraft.raids.map(r=>`<span class="chip">${esc(r==='unreal'&&G().unrealName?G().unrealName:rName(r))}</span>`).join('')||'<span class="hint">還沒選</span>';
   $('#sVer').innerHTML=EXP.map(([v,t])=>`<button type="button" data-ver="${v}" class="${v===sVer?'on':''}">${t}</button>`).join('');
-  $('#sList').innerHTML=RAIDS.filter(r=>r.v===sVer).map(r=>`<label><input type="checkbox" data-pick="${r.id}"${sDraft.raids.includes(r.id)?' checked':maxed?' disabled':''}><span>${esc(r.v==='幻'?r.n:'極 '+r.n)}${r.m?' <small class="mount-pick">坐騎：'+esc(r.m)+'</small>':''}${cnt[r.id]?' <small>・'+cnt[r.id]+' 人想刷</small>':''}</span></label>`).join('');
+  $('#sList').innerHTML=RAIDS.filter(r=>r.v===sVer).map(r=>`<label><input type="checkbox" data-pick="${r.id}"${sDraft.raids.includes(r.id)?' checked':maxed?' disabled':''}><span>${esc(r.v==='幻'?r.n:'極'+r.n)}${r.m?' <small class="mount-pick">坐騎：'+esc(r.m)+'</small>':''}${cnt[r.id]?' <small>・'+cnt[r.id]+' 人想刷</small>':''}</span></label>`).join('');
   $$('#sOpen button').forEach(b=>b.classList.toggle('on',b.dataset.o===sDraft.open))}
 
 let fillDraft=null;

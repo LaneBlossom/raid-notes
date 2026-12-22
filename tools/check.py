@@ -15,6 +15,14 @@
 import argparse, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
+# A failing test's output can hold characters the Windows console code page (cp950) cannot print, such as emoji;
+# printing them must not stop the whole run before the summary.
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(errors='replace')
+    except (AttributeError, ValueError):
+        pass
+
 SRC = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SRC / 'tools'))
 sys.path.insert(0, str(SRC))
@@ -29,6 +37,16 @@ NEEDS_BROWSER = {
     'tools/bis-compare-ui.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
     'tools/bis-check-search-ui.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
     'tools/bis-check-met-ui.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
+    'tools/notes-saved-state.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
+    'tools/groups-demo-ui.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
+    'tools/bis-sync-ui.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
+    'tools/bis-sources-ui.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
+    'tools/bis-compare-equiv.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
+    'tools/bis-near-bis-ui.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
+    # 朋友回報的兩張截圖只在本機（.ocr-runs/friend-20261221/，不進版控）；沒有圖時測試自己印 SKIP 結束。
+    'tools/bis-ocr-friend.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
+    # 換裝建議：朋友的兩張截圖不在時略過截圖那段，其他狀態照常驗。
+    'tools/bis-quick-ui.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
 }
 # 和 tools/bis-compare-ui.test.mjs 找瀏覽器的順序一致。
 BROWSER_PATHS = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
@@ -45,7 +63,7 @@ def browser_found():
 TEST_TIMEOUT = 180
 BUILD_TIMEOUT = 600
 # 組裝後一定要有的檔案；少了代表組裝流程漏步驟。
-EXPECTED = ['index.html', 'm8s.html', 'sched.html', 'pool.html', 'bis-check.html', 'bis-core.js', 'bis-ui.js', 'bis-ui.css', 'note-share.html', 'build-info.json', 'rn-config.json', 'rn-topbar.css', 'rn-theme.css', 'rn-theme-button.css', 'bis-compare.html', 'bis-compare.js', 'bis-set.html', 'bis-set.js', 'bis-shot-engine.js', 'bis-compare-photo.js', 'bis-data-load.js']
+EXPECTED = ['bis-own.js', 'index.html', 'm8s.html', 'sched.html', 'pool.html', 'bis-check.html', 'bis-check-legacy.html', 'bis-core.js', 'bis-ui.js', 'bis-ui.css', 'note-share.html', 'build-info.json', 'rn-config.json', 'rn-topbar.css', 'rn-theme.css', 'rn-theme-button.css', 'bis-compare.html', 'bis-compare.js', 'bis-set.html', 'bis-set.js', 'bis-sources.js', 'bis-shot-engine.js', 'bis-compare-photo.js', 'bis-data-load.js', 'bis-builds.js', 'rn-shelf.js', 'rn-shelf.css', 'bis-sync.js', 's/index.html', 'bis-quick.html', 'bis-quick.js', 'bis-near-card.js']
 
 
 def collect():
@@ -219,20 +237,31 @@ def bis_core_problems(out):
     由 asset_version.problems 擋；這裡只確認頁面真的有載入、而且沒有重複載入。
     檔案裡的 VERSION 常數照舊保留（parity 測試和頁面自己會用），但不再拿來當網址的版本號。
     """
-    page = out / 'bis-check.html'
-    if not page.is_file():
-        return []
-    text = page.read_text(encoding='utf8')
+    # bis-check.html forwards old addresses to 配裝比較 (or a share link to 分享的配裝), query and hash as they were; the old
+    # page is bis-check-legacy.html for two weeks, kept out of search.
     probs = []
+    fwd = out / 'bis-check.html'
+    if fwd.is_file():
+        f = fwd.read_text(encoding='utf8')
+        if 'location.replace(' not in f or 'bis-compare.html' not in f or 'bis-set.html' not in f or 'id="catalog"' in f:
+            probs.append('bis-check.html 要是轉址頁（location.replace 到 bis-compare.html／bis-set.html，參數和 # 照帶），不能再是舊頁')
+    page = out / 'bis-check-legacy.html'
+    if not page.is_file():
+        return probs + ['組裝輸出沒有 bis-check-legacy.html（舊版配裝健檢，保留兩週）']
+    text = page.read_text(encoding='utf8')
+    if '<meta name="robots" content="noindex">' not in text:
+        probs.append('bis-check-legacy.html 要有 noindex')
     # 現行版和 v2 試用版兩頁：每頁要各載入一次（帶 ?v=）自己需要的程式和樣式；?v= 等不等於內容 hash 由 asset_version.problems 擋。
-    for pname, names in (('bis-check.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css')),
-                         ('bis-compare.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css', 'bis-shot-engine.js', 'bis-compare-photo.js', 'bis-compare.js')),
-                         ('bis-set.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css', 'bis-compare.js', 'bis-set.js'))):
+    for pname, names in (('bis-check-legacy.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css')),
+                         ('bis-compare.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css', 'bis-shot-engine.js', 'bis-compare-photo.js', 'bis-compare.js', 'bis-builds.js', 'bis-own.js', 'rn-shelf.js', 'rn-shelf.css', 'bis-near-card.js')),
+                         ('bis-quick.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css', 'bis-shot-engine.js', 'bis-compare-photo.js', 'bis-compare.js', 'bis-near-card.js', 'bis-quick.js')),
+                         ('bis-set.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css', 'bis-compare.js', 'bis-set.js', 'bis-builds.js')),
+                         ('bis-sources.html', ('bis-core.js', 'bis-ui.js', 'bis-ui.css', 'bis-compare.js', 'bis-sources.js', 'bis-own.js'))):
         f = out / pname
         if not f.is_file():
             probs.append('組裝輸出沒有 ' + pname)
             continue
-        t = text if pname == 'bis-check.html' else f.read_text(encoding='utf8')
+        t = text if pname == 'bis-check-legacy.html' else f.read_text(encoding='utf8')
         for name in names:
             if not (out / name).is_file():
                 probs.append('組裝輸出沒有 ' + name)
@@ -240,7 +269,17 @@ def bis_core_problems(out):
             n = len(re.findall(pat, t))
             if n != 1:
                 probs.append('%s 載入 %s %d 次（要剛好 1 次，而且帶 ?v=）' % (pname, name, n))
-        if pname != 'bis-check.html':
+        if pname in ('bis-compare.html', 'bis-quick.html'):
+            # 導覽列 BiS 配裝選單：第一項是換裝建議，在換裝建議頁標成目前頁；配裝比較和換裝建議互相連到同一個副本、職業。
+            menu = re.search(r'<div class="gn-mm gn-mm-bis".*?</div></div>', t, re.S)
+            first = re.search(r'<a class="gn-bis-a" href="([^"]+)"( aria-current="page")?><b>([^<]+)</b>', menu.group(0)) if menu else None
+            if not first or first.group(1) != 'bis-quick.html' or first.group(3) != '換裝建議' or bool(first.group(2)) != (pname == 'bis-quick.html'):
+                probs.append(pname + '：導覽列 BiS 配裝選單第一項要是「換裝建議」（bis-quick.html），只在換裝建議頁標目前頁')
+            if not re.search(r'<a class="gn-dteam" href="bis-quick.html"[^>]*><i class="ic ic-shield"></i><b>換裝建議</b>', t):
+                probs.append(pname + '：手機選單要有「換裝建議」')
+            if ('id="quickLink" href="bis-quick.html"' if pname == 'bis-compare.html' else 'id="cmpLink" href="bis-compare.html"') not in t:
+                probs.append(pname + '：副標旁要有到' + ('換裝建議' if pname == 'bis-compare.html' else '配裝比較') + '的連結')
+        if pname != 'bis-check-legacy.html':
             # 資料放在共用檔 bis-data.<內容雜湊>.json，頁面由 bis-data-load.js（?v= 是內容 hash）讀；檔名的雜湊要對得上內容，才不會讀到舊快取。
             loader = re.findall(r'<script src="bis-data-load\.js\?v=[0-9A-Za-z]+" data-src="([^"]+)"></script>', t)
             if len(loader) != 1:
@@ -268,7 +307,7 @@ def bis_core_problems(out):
 
 
 def data_matches_check(out, file):
-    src = (out / 'bis-check.html').read_text(encoding='utf8')
+    src = (out / 'bis-check-legacy.html').read_text(encoding='utf8')
     table, blocks = file.get('jobs', []), file.get('blocks', {})
     for key, have in blocks.items():
         m = re.search(r'<script (?:type="application/json" id="' + key + r'"|id="' + key + r'" type="application/json")>(.*?)</script>', src, re.S)
@@ -320,6 +359,44 @@ def bis_data_retention_problems():
     return probs
 
 
+def wording_problems(out, pages):
+    """用詞統一（首次造訪走查 C-5、S-1、S-2）：names.json 的 terms 是同一個東西該用的叫法和不該再出現的別名，
+    copy_pages 是共用說明句一定要出現的頁面。組裝後的頁面逐頁檢查，各頁各寫一套時就會擋下來。"""
+    names = json.loads((SRC / 'names.json').read_text(encoding='utf-8'))
+    texts = {p.name: p.read_text(encoding='utf-8', errors='replace') for p in pages}
+    bad = []
+    for term in names.get('terms', []):
+        for alias in term['avoid']:
+            hit = [n for n, t in texts.items() if alias in t]
+            if hit:
+                bad.append('用詞：「%s」應該叫「%s」（%s），還出現在 %s' % (alias, term['use'], term['where'], '、'.join(hit[:8])))
+        for n in term.get('title_in', []):
+            t = texts.get(n, '')
+            for tag in ('title', 'h1'):
+                m = re.search(r'<%s\b[^>]*>(.*?)</%s>' % (tag, tag), t, re.S)
+                if not m or term['use'] not in re.sub(r'<[^>]+>', '', m[1]):
+                    bad.append('用詞：%s 的 <%s> 要有「%s」' % (n, tag, term['use']))
+    for key, need in names.get('copy_pages', {}).items():
+        line = names['copy'][key]
+        miss = [n for n in need if line not in texts.get(n, '')]
+        if miss:
+            bad.append('共用說明句 %s 沒有出現在 %s' % (key, '、'.join(miss)))
+    return bad
+
+
+def touch_problems(out):
+    """手機 375 的觸控大小和版面小瑕疵（tools/touch_targets.mjs）。沒有瀏覽器時回傳 None（略過）。"""
+    try:
+        r = subprocess.run(['node', str(SRC / 'tools' / 'touch_targets.mjs'), str(out)], cwd=SRC, capture_output=True, text=True,
+                           encoding='utf-8', errors='replace', timeout=TEST_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        return ['觸控大小檢查超過 %d 秒' % TEST_TIMEOUT]
+    if r.returncode == 3:
+        return None
+    lines = (r.stdout + r.stderr).strip().splitlines()
+    return [] if r.returncode == 0 else [l[5:] if l.startswith('FAIL ') else l for l in lines] or ['觸控大小檢查結束碼 %s' % r.returncode]
+
+
 def run_build(keep):
     import build_site
     out = Path(tempfile.mkdtemp(prefix='rn-check-'))
@@ -356,7 +433,7 @@ def run_build(keep):
         for p in core_bad:
             print('  FAIL  ' + p)
         if not core_bad and (out / 'bis-core.js').is_file():
-            print('  PASS  BiS 三頁（bis-check、v2 bis-compare、bis-set）各載入一次自己的程式和樣式，v2 兩頁帶到資料區塊')
+            print('  PASS  BiS 三頁（舊版 bis-check-legacy、bis-compare、bis-set）各載入一次自己的程式和樣式，新版兩頁帶到資料區塊；bis-check.html 是轉址頁')
         keep_bad = bis_data_retention_problems()
         for p in keep_bad:
             print('  FAIL  ' + p)
@@ -378,7 +455,23 @@ def run_build(keep):
             print('  FAIL  ' + b)
         if not badver:
             print('  PASS  截圖和圖示的 %d 處網址都帶內容 hash 版本號' % nver)
-        return not missing and not unbranded and not big and not noimg and not dup and not badver and not badasset and not core_bad and not keep_bad
+        words = wording_problems(out, pages)
+        for w in words:
+            print('  FAIL  ' + w)
+        if not words:
+            print('  PASS  用詞統一（names.json terms）：沒有舊叫法；共用說明句出現在該出現的頁面')
+        touch = touch_problems(out)
+        if touch is None:
+            if os.environ.get('CI'):
+                touch = []
+                print('  略過  觸控大小檢查：CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。')
+            else:
+                touch = ['觸控大小檢查找不到 Chrome／Edge（可設 CHROME_PATH）']
+        for t in touch[:30]:
+            print('  FAIL  ' + t)
+        if not touch:
+            print('  PASS  觸控大小與版面、帳號選單不透明與文字對比（tools/touch_targets.mjs）')
+        return not missing and not unbranded and not big and not noimg and not dup and not badver and not badasset and not core_bad and not keep_bad and not words and not touch
     except SystemExit as e:
         print('  FAIL  ' + str(e))
         return False

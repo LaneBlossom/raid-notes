@@ -29,7 +29,7 @@ async function subject(jwt,client,nonce,bad){
     if(parts.length!==3||!parts.every(x=>/^[A-Za-z0-9_-]+$/.test(x)))throw Error();
     const [h,p,s]=parts,parse=x=>JSON.parse(new TextDecoder().decode(unb64(x))),head=parse(h),data=parse(p);
     if(head.alg!=='RS256'||typeof head.kid!=='string'||!head.kid||head.kid.length>128)throw Error();
-    const r=await fetch(keysUrl,{redirect:'error',signal:AbortSignal.timeout(10000)});
+    const r=await fetch(keysUrl,{redirect:'manual',signal:AbortSignal.timeout(10000)});
     if(!r.ok)throw Error();
     const jwk=(await r.json()).keys?.find(x=>x.kid===head.kid&&x.kty==='RSA'&&(!x.alg||x.alg==='RS256'));
     if(!jwk)throw Error();
@@ -156,7 +156,7 @@ export async function googleRoute(req,env,body,auth,sha,bad,h={}){
   const state=await env.DB.prepare('DELETE FROM rn_google_states WHERE hash=? AND uid=? AND challenge=? AND expires>? RETURNING nonce')
     .bind(await sha(body.state),uid,await challenge(body.proof),time).first();
   if(!state)bad(400,'這次登入已過期，請從網站重試');
-  const response=await fetch(tokenUrl,{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),body:new URLSearchParams({
+  const response=await fetch(tokenUrl,{method:'POST',redirect:'manual',signal:AbortSignal.timeout(10000),body:new URLSearchParams({
     client_id:env.GOOGLE_CLIENT_ID,client_secret:env.GOOGLE_CLIENT_SECRET,redirect_uri:cfg.callback,code:body.code,
     code_verifier:body.proof,grant_type:'authorization_code'
   })});

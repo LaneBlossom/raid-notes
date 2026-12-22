@@ -5,6 +5,7 @@
 // - the count says 可再提高 N 處, not 配法要改;
 // - the body slot is 可再提高 with ＋ and still opens the route, whose title is 同速度提高單擊 (not 配到目標速度);
 // - the summary line says 同速度可再提高 and 達標 is kept.
+// - at 375 the ＋ has a 44×44 tap area (it was 17 wide).
 // It once said 「配法要改 1 處」 and 「配到目標速度要改這格」 on the body.
 // Headless Chrome or Edge (CHROME_PATH to choose); only this local server is reachable; the page is the source file.
 import { createServer } from 'node:http';
@@ -153,6 +154,16 @@ try {
   assert.ok(/同速度提高單擊/.test(r.bodyLink), '身體的 ＋ 要能打開路線：' + r.bodyLink);
   assert.equal(r.drawerTitle, '同速度提高單擊', '已達標時路線標題不寫「配到目標速度」');
   assert.ok(/同速度可再提高/.test(r.summary), '摘要要寫「同速度可再提高」：' + r.summary);
+  // 375: the ＋ on the body is a small icon, but its tap area is 44×44 (it was 17 wide).
+  await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 1, mobile: true });
+  await sleep(600);
+  const tap = await evaluate(`(async()=>{const l=[...document.querySelectorAll('.equip-slot-wrap .slot-upgrade-link[data-gcd-route]')].find(x=>x.getClientRects().length&&/身體/.test(x.getAttribute('aria-label')||''));
+    if(!l)return {found:false};l.scrollIntoView({block:'center'});await new Promise(r=>setTimeout(r,300));
+    const wrap=l.closest('.equip-slot-wrap').getBoundingClientRect(),hit=(x,y)=>{const t=document.elementFromPoint(x,y);return !!t&&(t===l||l.contains(t))};
+    // the 44×44 corner of the slot: probe its four inner corners and centre
+    const R=wrap.right,T=wrap.top,pts=[[R-2,T+2],[R-42,T+2],[R-2,T+42],[R-42,T+42],[R-22,T+22]];
+    return {found:true,hits:pts.map(([x,y])=>hit(x,y)),vw:innerWidth}})()`);
+  assert.ok(tap.found && tap.vw === 375 && tap.hits.every(Boolean), '375: 身體的 ＋ 點擊區要有 44×44：' + JSON.stringify(tap));
   assert.deepEqual(pageErrors, [], '頁面錯誤：' + pageErrors.join(' / '));
   console.log('bis-check-met-ui: ok (already at the target GCD: no speed ⚠, 可再提高 count and ＋ on the body, route titled 同速度提高單擊)');
 } catch (e) {

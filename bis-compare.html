@@ -1,5 +1,6 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>配裝比較（試用版）｜BiS 配裝｜Raid Notes</title><meta name="robots" content="noindex">
-<link rel="stylesheet" href="bis-ui.css?v=6">
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>配裝比較｜BiS 配裝｜Raid Notes</title>
+<link rel="stylesheet" href="bis-ui.css?v=7">
+<link rel="stylesheet" href="rn-shelf.css?v=1">
 <style>
 /* BiS 配裝比較 v2。顏色吃全站主題（theme_head 的 --bg/--panel/--fg/--line/--chip/--accent），深淺色都會跟著換。 */
 :root{color-scheme:light dark}
@@ -19,11 +20,13 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .bc-page h1{font-size:clamp(22px,3vw,28px);margin:0 0 4px;line-height:1.3}
 .bc-page .sub{color:var(--muted2);margin:0 0 14px}
 .bc-page .sub a{color:var(--link)}
+.bc-page .sub #quickLink{margin-left:10px;white-space:nowrap}
+body.mobile .bc-page .sub #quickLink{display:block;margin:2px 0 0}
 #bisCompare :is(button,input,select,textarea,a):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 #bisCompare button{font:inherit;color:var(--text)}
 #bisCompare select,#bisCompare input[type=search],#bisCompare textarea{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:6px;min-height:36px;padding:0 6px}
 #bisCompare textarea{width:100%;padding:6px;min-height:72px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:14px;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:14px;cursor:pointer}
 .btn.primary{background:var(--solid-bg);color:var(--solid-fg)!important;border-color:transparent;font-weight:700}
 .btn:disabled{opacity:.6;cursor:progress}
 .up{color:var(--ok-text)}.down{color:var(--down-text)}.same{color:var(--muted2)}
@@ -137,8 +140,14 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .dl td:first-child{color:var(--muted2);width:64px}
 .mel{color:var(--muted2);margin-top:4px;font-size:13px}
 .alts{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);font-size:13px}.alts ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
-.alts li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}.alts .altm{grid-column:1}.alts li>button{grid-column:2;grid-row:1/span 2;min-height:40px}.alts small{font-size:12px}
+.alts li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}.alts .altm{grid-column:1}.alts li>button{grid-column:2;grid-row:1/span 2;min-height:44px}.alts small{font-size:12px}
 .alth{font-weight:700}
+/* 找平替（左邊，和右邊目標比） */
+.talts{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);font-size:13px}.talts ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
+.talts li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}.talts .altm{grid-column:1}.talts li>button,.talts li>span{grid-column:2;grid-row:1/span 2}.talts li>button{min-height:44px}.talts small{font-size:12px}
+.talts .how{display:inline-block;padding:0 6px;border:1px solid var(--line);border-radius:4px;font-size:12px}
+.talts:focus{outline:none}
+.mid .find{display:block;margin:2px auto 0;min-height:24px}
 .mrow{display:flex;flex-wrap:wrap;gap:4px 10px}
 .ms{display:flex;align-items:center;gap:4px;font-size:12px}
 .ms select{min-height:32px;font-size:12.5px;max-width:13em}
@@ -150,11 +159,11 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .relh{font-weight:700;font-size:13px;margin-bottom:6px}.relh .down{font-weight:400;font-size:12px;margin-left:4px}
 .relf{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px}.relf.o3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .relf label{display:grid;gap:2px;font-size:12px;color:var(--muted2)}
-#bisCompare .relf :is(input,select){width:100%;min-height:40px;font-size:16px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+#bisCompare .relf :is(input,select){width:100%;min-height:44px;font-size:16px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:0 6px}
 /* narrow (the phone's two-column sheet): stats two per row, the three order fields one per row */
 .sheet .relf{grid-template-columns:repeat(2,minmax(0,1fr))}.sheet .relf.o3{grid-template-columns:minmax(0,1fr)}
 .relft{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;margin-top:6px}.relft p{margin:0;flex:1 1 12em}
-.relft .lnk{min-height:40px}.relft .lnk:disabled{opacity:.55;cursor:default}
+.relft .lnk{min-height:44px}.relft .lnk:disabled{opacity:.55;cursor:default}
 .ptabs{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:8px}
 .ptabs button{min-height:36px;min-width:64px;padding:0 12px;border:0;background:var(--panel2);cursor:pointer;font-size:13.5px}
 .ptabs button+button{border-left:1px solid var(--line)}
@@ -168,9 +177,65 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .panelbox{border:1px solid var(--link);border-radius:10px;padding:10px 12px;background:var(--panel);margin:0 0 10px}
 .pbh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .panelbox .acts,.notice .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.psec{font-size:14px;margin:12px 0 6px;font-weight:700}
+.meldfill{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:13.5px;color:var(--muted2,var(--muted))}
+.meldfill .lnk{min-height:44px}
+.mod.draft{display:block;margin:2px 0 0;padding:2px 8px;border-left:3px solid var(--rn-diff-edge);background:var(--rn-diff-bg);color:var(--text);font-size:12.5px;border-radius:0 4px 4px 0}
+/* 存回這套／另存一套／捨棄改動，和就地命名框：在那一邊的名稱下方 */
+.saverow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:6px;font-size:13px}
+/* 在標題卡片裡自己佔一整行（名稱和右側按鈕下面） */
+body:not(.mobile) .ch:has(>.saverow){flex-wrap:wrap}
+body:not(.mobile) .ch:has(>.saverow)>.hname{flex:1 1 0}
+.ch>.saverow{flex:1 1 100%;margin-top:0}
+.ch>.saverow+.saverow{margin-top:-2px}
+.mod.draft small{display:block;color:var(--muted2);font-size:11.5px}
+.sw .unsv{margin-left:6px;padding:0 6px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid var(--rn-diff-edge);background:var(--rn-diff-bg);color:var(--text)}
+.saverow .btn.sm{min-height:40px;padding:0 12px;font-size:13.5px}
+.saverow small{font-size:12px}
+.saverow.naming label{font-weight:700}
+.nm-err{flex-basis:100%;color:var(--down-text);font-weight:700;font-size:13px}
+/* 我的配裝 跟著帳號同步（bis-sync.js，第 4 批）：抽屜上方的狀態、第一次存到帳號、短連結 */
+.bs-sy{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;font-size:11.5px;font-weight:600;vertical-align:1px;border:1px dashed var(--rn-diff-edge,#a86500);color:var(--fg)}
+.bs-lk{border:0;background:none;padding:2px 0;font:inherit;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer;min-height:32px}
+.bs-wait{color:var(--fg)}
+.bs-sync p:last-of-type{margin-bottom:8px}
+.bs-renlist{margin:0 0 10px;padding:0;list-style:none}
+.bs-renlist li{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:4px 0;border-top:1px solid var(--line)}
+.bs-renlist span{min-width:0;overflow-wrap:anywhere}
+.bs-links .bs-lh{margin:0 0 6px}.bs-links .bs-lh small{display:block;font-size:12.5px;color:var(--bui-muted)}
+.bs-link{flex-wrap:wrap;align-items:center}.bs-link .bs-main{cursor:default}.bs-link .bs-acts{padding:0 0 6px 10px}
+.bs-priv{margin:14px 4px 4px;font-size:12.5px;color:var(--bui-muted)}
+.nm-err::before{content:"⚠ "}
+.bs-ren .nm-err{display:block;margin-top:4px}
+.saverow.naming input{flex:1 1 180px;min-width:0;min-height:40px;font:inherit;font-size:14px;color:var(--text);background:var(--panel2);border:1px solid var(--focus);border-radius:6px;padding:0 8px}
+.saverow.ask{padding:6px 8px;border-radius:6px;border:1px solid var(--rn-diff-edge);background:var(--rn-diff-bg);color:var(--text)}
+.saverow.tvline{color:var(--muted2)}
+.supply .spick>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.supply .pbh b{outline-offset:2px}
+.supply .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}
+.supply fieldset{border:1px solid var(--line);border-radius:8px;padding:4px 8px 6px;margin:0;min-width:0}
+.supply legend{font-weight:700;font-size:13.5px;padding:0 4px}
+.supply label{display:flex;align-items:center;gap:6px;min-height:36px;font-size:14px}
+.supply input{width:20px;height:20px;margin:0;flex:none}
+.supply table{border-collapse:collapse;width:100%;font-size:14.5px;margin:4px 0}
+.supply th,.supply td{text-align:start;padding:6px 8px;border-bottom:1px solid var(--line)}
+.supply td{font-variant-numeric:tabular-nums}
 .msg{font-size:13px;color:var(--down-text);margin:6px 0 0}
 .emptycol{border:1px dashed var(--link);border-radius:10px;padding:14px;background:var(--panel)}
 .emptycol h3{margin:0 0 6px;font-size:15px}
+/* the left side, empty: lead with bringing in the gear worn now; the other sources follow, smaller */
+.emptycol.lead{border-style:solid;border-color:var(--link)}
+.emptycol.lead h3{font-size:17px}
+.emptycol.lead>p.small{font-size:14px}
+.leadsrcs{grid-template-columns:1fr 1fr}
+.leadsrcs button{min-height:56px;font-size:15px;font-weight:700}
+.leadsrcs button.primary{background:var(--solid-bg);color:var(--solid-fg)!important;border-color:transparent}
+.leadsrcs button.primary small{color:inherit;opacity:.9}
+.emptycol .orsrc{margin:4px 0 0}
+.restsrcs{margin-top:4px}
+body.mobile .srcs.leadsrcs{grid-template-columns:1fr}
+.legacy-link{margin:28px 0 8px;font-size:13px;color:var(--muted2);text-align:center}
+.legacy-link a{color:inherit}
 .srcs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:8px 0 12px}
 .srcs button{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;text-align:left;padding:4px 10px;font-size:13px}
 .srcs button small{display:block;color:var(--muted2);font-size:12px}
@@ -180,7 +245,7 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .genmsg{margin:0 0 8px;font-size:13px;color:var(--muted2)}
 .solo{display:grid;grid-template-columns:minmax(0,1fr) 210px minmax(0,1fr);gap:8px;align-items:start}
 .panels{align-items:start}
-.undobig{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--link);background:var(--panel2);font-size:14px;font-weight:700;cursor:pointer}
+.undobig{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--link);background:var(--panel2);font-size:14px;font-weight:700;cursor:pointer}
 /* 手機專用區塊預設隱藏 */
 .mtop,.deckwrap,.sheet{display:none}
 /* ===== 手機（≤720px）===== */
@@ -233,7 +298,7 @@ body.mobile .deckwrap{display:block}
 .deck::-webkit-scrollbar{display:none}
 .pane{position:relative;flex:0 0 100%;scroll-snap-align:start;padding:0 12px;min-width:0}  /* every .sr etc. inside a pane is positioned against it, so #deck clips it */
 .paneh{position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
-.paneh>button{min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:13px;flex:none}
+.paneh>button{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:13px;flex:none}
 .paneh .who{font-size:13px;min-width:0}.paneh .who b{font-size:15px}
 .list{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
 .sb{display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px;align-items:center;width:100%;padding:6px 8px;border:0;border-top:1px solid var(--line);background:none;cursor:pointer;text-align:left}
@@ -268,7 +333,7 @@ body.mobile .bc-page.sheet-open{padding-bottom:52vh}
 .ch .hname{min-width:0;flex:1 1 12em}
 .ch .nm{overflow-wrap:anywhere}
 .htools{display:inline-flex;align-items:center;gap:6px;flex:none;position:relative}
-.hbtn{min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:13px;white-space:nowrap}
+.hbtn{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:13px;white-space:nowrap}
 .hbtn.trash{display:inline-grid;place-items:center;width:40px;padding:0;background:none;border-color:transparent;color:var(--muted2)}
 .hbtn.trash:hover,.hbtn.trash:focus-visible{color:var(--text);border-color:var(--line);background:var(--panel2)}
 @media(pointer:coarse){.hbtn{min-height:44px}.hbtn.trash{width:44px}}
@@ -314,9 +379,17 @@ body:not(.mobile) :is(#heads,#deskSum,#bar,#desk){max-width:1180px;margin-left:a
 .heads.grid4{grid-template-columns:minmax(0,1fr) 112px minmax(0,1fr)}
 .rsum{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13.5px;background:var(--panel2)}
 .rsum .rnote{font-size:12.5px;margin-left:auto}
+.rsum .hidn{display:inline-flex;align-items:center;gap:6px;font-weight:600}
 .r{padding:4px 10px}
 .r.diff{background:var(--rn-diff-bg);box-shadow:inset 4px 0 0 var(--rn-diff-edge)}
 .r.diff[aria-current=true]{box-shadow:inset 4px 0 0 var(--rn-diff-edge),inset -3px 0 0 var(--accent)}
+/* 等效：已達目標（名稱不同、屬性一樣）：綠邊、淡底、「等效」字樣，不用琥珀 */
+.r.eqv,.sb.eqv{background:var(--rn-eq-bg);box-shadow:inset 4px 0 0 var(--rn-eq-edge)}
+.r.eqv[aria-current=true]{box-shadow:inset 4px 0 0 var(--rn-eq-edge),inset -3px 0 0 var(--accent)}
+.dtag.eq{border-color:var(--rn-eq-edge);background:transparent;color:var(--ok-text)}
+.eqw{display:block;font-size:12px;color:var(--muted2);font-weight:400}
+.mid .slot .eqw{display:inline;margin-left:6px}
+.eqt{color:var(--ok-text);font-weight:600}
 .it.mir{flex-direction:row-reverse;text-align:right}
 .it.mir .tx{display:flex;flex-direction:column;align-items:flex-end}
 .it .n{max-width:100%}
@@ -349,6 +422,25 @@ body:not(.mobile) :is(#heads,#deskSum,#bar,#desk){max-width:1180px;margin-left:a
 .pane .rsum .rnote{margin-left:0}
 /* BiS 推薦配裝清單 */
 .plist button.preset small{line-height:1.35}
+/* 本站建議配裝: per GCD tier a one-line title, then 畢業／開荒／平衡 as three cells side by side (name, gap to 畢業,
+   how to get it). Where the list is narrow (its own width, not the window: the side column can be narrow on a wide
+   screen) the three cells stack, one row each. */
+.own-lead{margin:0 0 10px;line-height:1.6}
+.otiers{display:grid;gap:4px;container-type:inline-size}
+.otier{padding:8px 0;border-top:1px solid var(--line)}
+.otier-h{margin:0 0 6px;line-height:1.5}.otier-h small{color:var(--muted)}
+.otier-v{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ov{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:inherit;font:inherit;text-align:left;overflow-wrap:anywhere}
+.ov-n,.ov-d{white-space:nowrap}.ov-d{font-variant-numeric:tabular-nums}.ov-t{color:var(--muted);line-height:1.35}
+button.ov{cursor:pointer}button.ov:hover{border-color:var(--link)}button.ov[aria-pressed=true]{border-color:var(--link);box-shadow:inset 0 0 0 1px var(--link)}
+.ov.same{border-style:dashed;background:transparent}
+@container (max-width:420px){
+ .otier-v{grid-template-columns:1fr}
+ .ov{flex-direction:row;align-items:baseline;flex-wrap:wrap;column-gap:10px}
+ .ov-n{min-width:2.5em}
+}
+.own-more{margin-top:4px}.own-more summary{cursor:pointer;padding:8px 0;min-height:32px;border-top:1px solid var(--line)}
+.own-ref{margin-top:12px}.own-ref summary{cursor:pointer;color:var(--muted);font-size:.92em}
 .plist .pmeta{color:var(--text)!important;font-size:12.5px!important}
 .emptycol>p.small{margin:0 0 4px}
 /* 鏡像細線（面板值和單擊傷害・GCD・出手速度）：數字下方一條 5px 細線，左邊從中線往左長、右邊往右長；
@@ -390,10 +482,18 @@ body:not(.mobile) .ch .nl .nm{min-width:0;white-space:nowrap;overflow:hidden;tex
 @media (max-width:1199px){body:not(.mobile) .ch .hbtn .bl{display:none}body:not(.mobile) .ch .hbtn .hic{display:inline-block;vertical-align:-3px}body:not(.mobile) .ch .hbtn[data-menu],body:not(.mobile) .ch .hbtn[data-setmenu]{padding:0 8px}}
 /* 手機：固定在上方的比較摘要有自己的標題列，「縮成一行」放在這裡，和「展開暴擊…」分開 */
 /* Shared data file (bis-data-load.js): 讀取中 and 讀取失敗＋重試, in the page until the data is here. */
+/* 照差異升級：左邊換到右邊要換哪些格；GCD 要一起換的那組用框包起來 */
+/* 下一步 (bis-near-card.js): its styles are in bis-ui.css, shared with 換裝建議; colours are this page's own (--link, --ok-text, --down-text). */
+/* 從固定團打開：說明一行＋「存回固定團」，存好後的結果在下面一行 */
+#teamBar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-inline-start:4px solid var(--link,var(--accent));border-radius:8px;background:var(--panel);font-size:15px;line-height:1.5}
+#teamBar[hidden]{display:none}
+#teamBar p{margin:0;flex:1 1 320px}
+#teamBar .btn{min-height:44px;font-size:15px}
+#teamBar .teammsg{flex-basis:100%}
 .bis-load{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:15px;line-height:1.5}
 #bisCompare .cond:empty{display:none}  /* before the data is here */
 .bis-load[data-state=error]{border-color:light-dark(#b91c1c,#f87171);border-inline-start-width:4px}
-.bis-load .btn{min-height:40px;font-size:15px}
+.bis-load .btn{min-height:44px;font-size:15px}
 .bis-load-spin{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--link,var(--accent));border-radius:50%;animation:bisLoadSpin .9s linear infinite;flex:none}
 @keyframes bisLoadSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.bis-load-spin{animation:none;border-top-color:var(--line)}}
@@ -401,13 +501,15 @@ body:not(.mobile) .ch .nl .nm{min-width:0;white-space:nowrap;overflow:hidden;tex
 <body>
 <main id="bisCompare">
  <div class="bc-page" id="bcPage">
-  <p class="bui-trial"><span class="bui-trial-tag">試用版</span><a href="bis-check.html">回現行版</a></p>
   <h1>配裝比較</h1>
-  <p class="sub">兩套並排比，右邊是目標。</p>
+  <p class="sub">兩套並排比，右邊是目標。<a id="quickLink" href="bis-quick.html">只想要答案？換裝建議</a></p>
+  <div id="tcVer"></div>
   <p class="bis-load" id="bisLoad" role="status" data-state="loading"><span class="bis-load-spin" aria-hidden="true"></span>讀取裝備資料中…</p>
   <p class="sr" id="cmpLive" aria-live="polite"></p>
   <div class="cond" id="cond" aria-label="比較條件"></div>
+  <div class="team" id="teamBar" hidden></div>
   <div id="photoMount"></div>
+  <section id="nearPlan" aria-labelledby="hNear" hidden></section>
   <div class="grid4 heads" id="heads"></div>
   <div id="deskSum"></div>
   <div class="bar" id="bar"></div>
@@ -417,14 +519,20 @@ body:not(.mobile) .ch .nl .nm{min-width:0;white-space:nowrap;overflow:hidden;tex
   <div class="deckwrap"><div class="deck" id="deck" aria-label="左右兩套裝備，可左右滑動"><section class="pane" id="p0" aria-label="左邊"></section><section class="pane" id="p1" aria-label="右邊"></section></div></div>
  </div>
  <div class="sheet" id="sheet" hidden role="region" aria-label="詳細資訊"></div>
+ <p class="legacy-link"><a id="legacyLink" href="bis-check-legacy.html" rel="nofollow">回舊版配裝健檢</a>（舊版只保留兩週）</p>
 </main>
 <!-- The page's scripts run once bis-data-load.js has the equipment data (assemble.py fills in the data file name). -->
 <template id="rnBisRun">
-<script src="bis-ui.js?v=6"></script>
-<script src="bis-core.js?v=6"></script>
-<script src="bis-compare.js?v=14"></script>
+<script src="bis-ui.js?v=7"></script>
+<script src="bis-core.js?v=8"></script>
+<script src="bis-builds.js?v=1"></script>
+<script src="bis-sync.js?v=1"></script>
+<script src="rn-shelf.js?v=1"></script>
+<script src="bis-near-card.js?v=1"></script>
+<script src="bis-compare.js?v=19"></script>
 <script src="bis-shot-engine.js?v=2"></script>
 <script src="bis-compare-photo.js?v=6"></script>
 </template>
+<script src="bis-own.js?v=1"></script>
 <script src="bis-data-load.js?v=1" data-src="<!--BIS-DATA-->"></script>
 </body></html>

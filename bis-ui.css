@@ -63,6 +63,9 @@ button.bui-has-tip{font:inherit;color:inherit;background:none;border:0;padding:0
    用 light-dark()，跟著站台依主題設定的 color-scheme 走（和 --fg 同一個開關）；文字照用 --fg；淺色、深色和三種佈景下對比都在 4.5 以上（tools/bis-compare-ui.test.mjs 有算）。
    之後其他比較頁也用這兩個變數；要搬進 rn_ui.css 時名稱不變。 */
 :root{--rn-diff-bg:light-dark(#fff3cf,#3a2c08);--rn-diff-strong:light-dark(#ffdf85,#6a4a06);--rn-diff-edge:light-dark(#a86500,#ffc552)}
+/* --rn-eq-edge／--rn-eq-bg：「等效」的格子（名稱不同、同步後屬性一樣）＝已經達標：綠色邊線＋極淡底，不用琥珀（琥珀是還沒換好）。
+   文字一律寫「等效」，不只靠顏色。 */
+:root{--rn-eq-edge:light-dark(#1f7a4d,#6fd3a0);--rn-eq-bg:light-dark(#eef8f2,#12261b)}
 
 /* 套用食物開關（bis-ui.js foodSwitch）：軌道＋圓點，旁邊的字寫「開／關」，點擊區 44px */
 .bui-switch{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 10px 0 6px;border:1px solid transparent;border-radius:22px;background:none;color:inherit;font:inherit;font-size:13.5px;cursor:pointer}
@@ -81,3 +84,123 @@ button.bui-has-tip{font:inherit;color:inherit;background:none;border:0;padding:0
    不用紅綠配。跟著 color-scheme 走，和 --rn-diff-* 一樣。 */
 :root{--rn-line-under:light-dark(#a06800,#f0b440);--rn-line-ok:light-dark(#13846f,#45cdb3);--rn-line-target:light-dark(#6c7889,#8d9aac);--rn-line-track:light-dark(#e6ebf1,#262f3b)}
 .bui-flipwrap .bui-ic{transform:scaleX(-1)}
+
+/* ── 繁中服版本：頁首標題下一行「繁中服 7.3・推薦配裝依繁中服目前版本計算」（BisUI.tcLine） ── */
+.bui-tcver{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin:2px 0 12px;font-size:14px;line-height:1.5;color:var(--muted2,var(--muted))}
+.bui-tcver a{font-weight:700;text-underline-offset:2px}
+.bui-tcver span::before{content:'・';margin-inline-end:2px}
+
+/* 我的配裝抽屜（rn-shelf 的內容；bis-compare.js 畫）。按鈕在抽屜裡自己帶樣式，三個 BiS 頁一樣。 */
+.rn-shelf .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--chip,var(--panel));font-size:14px;cursor:pointer}
+.rn-shelf .btn.sm{min-height:40px;padding:0 12px;font-size:13.5px}
+.rn-shelf .btn.primary{background:light-dark(color-mix(in srgb,var(--accent,#0e7490) 56%,var(--fg)),var(--accent,#7dd3fc));color:light-dark(#fff,var(--bg,#0b1220))!important;border-color:transparent;font-weight:700}
+.rn-shelf .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.bs-where{margin:0 4px 8px;font-size:13px;color:var(--bui-muted)}
+.bs-note{margin:0 0 10px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--chip,var(--panel));font-size:14px}
+.bs-note p{margin:0 0 8px}.bs-note .btn+.btn{margin-left:6px}
+.bs-warn{margin:0 4px 8px;font-size:13px;color:var(--bui-down)}
+.bs-filter{display:flex;gap:0;margin:0 0 10px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.bs-filter button{flex:1;min-height:40px;border:0;background:transparent;font-size:14px;cursor:pointer}
+.bs-filter button[aria-pressed=true]{background:color-mix(in srgb,var(--accent,#0e7490) 18%,var(--panel));font-weight:700;box-shadow:inset 0 -3px 0 var(--accent,#0e7490)}
+.bs-q{display:block;width:100%;box-sizing:border-box;min-height:40px;margin:0 0 8px;padding:0 10px;font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:7px}
+.bs-sec{margin:12px 4px 4px;font-size:13px;font-weight:700;color:var(--bui-muted)}
+.bs-sec.draft{color:var(--fg)}
+.bs-list{list-style:none;margin:0;padding:0}
+.bs-row{border-radius:8px}
+.bs-row.draft{margin-bottom:6px;padding:4px 0 8px;border:1px solid var(--rn-diff-edge,#a86500);background:var(--rn-diff-bg,#fff3cf)}
+.bs-row.is-new{box-shadow:inset 3px 0 0 var(--accent,#0e7490)}
+.bs-line{display:flex;align-items:stretch;gap:2px}
+.bs-main{flex:1;min-width:0;display:block;text-align:left;min-height:48px;padding:6px 10px;border:0;border-radius:8px;background:transparent;cursor:pointer}
+.bs-main:hover,.bs-more:hover{background:color-mix(in srgb,var(--fg) 8%,transparent)}
+.bs-main b{display:block;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.bs-main small{display:block;font-size:12.5px;line-height:1.4;color:var(--bui-muted)}
+.bs-on,.bs-un{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;font-size:11.5px;font-weight:600;vertical-align:1px}
+.bs-on{border:1px solid var(--line);color:var(--bui-muted)}
+.bs-un{border:1px solid var(--rn-diff-edge,#a86500);color:var(--fg)}
+.bs-more{flex:none;width:44px;min-height:44px;border:0;border-radius:8px;background:transparent;font-size:18px;cursor:pointer}
+.bs-more[aria-expanded=true]{background:color-mix(in srgb,var(--fg) 10%,transparent)}
+/* 「⋯」展開的動作：一排圖示按鈕（站主 2026-12-21：能用符號就用符號、精簡成一排）。每顆至少 44×44；名稱在滑鼠移上或鍵盤 focus 時顯示 */
+.bs-menu{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:2px 8px 8px;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--chip,var(--panel))}
+.bs-grp,.bs-tail{display:flex;flex-wrap:nowrap;align-items:center;gap:4px}.bs-tail{flex:1 1 auto}  /* 組內不拆；登入後放不下時「複製＋刪除」整段換行 */
+.bs-menu button{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:44px;min-height:44px;padding:0 8px;border-radius:7px;border:1px solid transparent;background:transparent;color:var(--fg);font-size:13px;font-weight:600;cursor:pointer}
+.bs-menu button:hover,.bs-menu button:focus-visible{background:var(--panel);border-color:var(--line)}
+.bs-menu svg{width:20px;height:20px;flex:none}
+.bs-menu button[data-bact=del]{margin-left:auto;color:var(--bui-down);border-color:color-mix(in srgb,var(--bui-down) 45%,transparent)}
+.bs-menu button:is(:hover,:focus-visible)::before{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:5;padding:4px 8px;border-radius:6px;background:var(--fg);color:var(--bg,#fff);font-size:12.5px;font-weight:600;line-height:1.3;white-space:nowrap;pointer-events:none}
+.bs-menu button:first-child::before{left:0;transform:none}.bs-menu button[data-bact=del]::before{left:auto;right:0;transform:none}
+.bs-ask{margin:2px 8px 8px;padding:8px;border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;gap:6px}
+.bs-ask p{margin:0;font-size:14px}.bs-ask .btn{justify-content:flex-start;text-align:left}
+.bs-acts{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px}
+.bs-ren{flex:1;display:flex;flex-direction:column;gap:2px;padding:4px 6px}
+.bs-ren input{min-height:40px;font:inherit;color:inherit;background:var(--panel);border:1px solid var(--accent,#0e7490);border-radius:6px;padding:0 8px}
+.bs-ren small{font-size:12px;color:var(--bui-muted)}
+.bs-imp{margin:0 0 10px;padding:10px;border:1px solid var(--line);border-radius:8px}
+.bs-imp label{display:block;font-weight:700;font-size:14px;margin-bottom:4px}
+.bs-imp textarea{width:100%;box-sizing:border-box;font:13px ui-monospace,Consolas,monospace;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px}
+.bs-imp .btn+.btn{margin-left:6px}
+.bs-impbtn{margin-top:8px}
+.bs-msg{margin:6px 0;font-size:13.5px}
+.bs-empty{margin:16px 6px;color:var(--bui-muted);font-size:14px}
+
+/* 來源標籤：本站計算（實線框）／外站（虛線框）。字不同、框線也不同，不只靠顏色。 */
+.bui-src{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:0 6px;max-width:100%;padding:1px 7px;border:1px solid var(--bui-duty);border-radius:6px;font-size:12.5px;line-height:1.5;color:var(--fg,CanvasText);overflow-wrap:anywhere;vertical-align:baseline}
+.bui-src>b{font-weight:800}
+.bui-src.ext{border-style:dashed;border-color:var(--bui-muted)}
+.bui-src-a{font-size:12.5px;white-space:nowrap}
+/* 下一步 card (bis-near-card.js): the same on 配裝比較 and 換裝建議. Colours come from the page's own variables
+   (--link, --ok-text, --down-text, --muted2, --panel2); body.mobile is the page's narrow layout. */
+#nearPlan{margin:10px 0 12px;padding:14px 16px;border:2px solid var(--link);border-radius:12px;background:var(--panel);font-size:15px;line-height:1.55}
+#nearPlan[hidden]{display:none}
+#nearPlan h2{font-size:18px;margin:0 0 4px}
+#nearPlan h3{font-size:15px;margin:0;display:inline}
+#nearPlan small{font-size:13px;color:var(--muted2)}
+#nearPlan .nb-why{margin:0 0 8px;color:var(--muted2);font-size:14px}
+#nearPlan .nb-best{color:var(--text);font-weight:700;font-size:15px}
+#nearPlan .nb-busy{display:flex;align-items:center;gap:8px}
+#nearPlan .nb-big{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:4px 0 0;font-size:15px}
+#nearPlan .nb-big .n{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
+#nearPlan .nb-big .n.after{color:var(--ok-text)}
+#nearPlan .nb-big .arr{font-size:20px;color:var(--muted2)}
+#nearPlan .nb-meter{position:relative;height:12px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);margin:10px 0 2px;max-width:720px;overflow:hidden}
+#nearPlan .nb-meter i{position:absolute;inset:0 auto 0 0;border-radius:6px}
+#nearPlan .nb-meter .now{background:var(--muted2)}
+#nearPlan .nb-meter .aft{background:var(--ok-text);opacity:.45}
+#nearPlan .nb-scale{display:flex;justify-content:space-between;max-width:720px;font-size:12px;color:var(--muted2)}
+#nearPlan .nb-act{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 0 2px}
+#nearPlan .nb-act .btn{font-size:15px}
+#nearPlan .nb-done{margin:0 0 6px;font-weight:700;color:var(--ok-text)}
+#nearPlan .nb-done .lnk{min-height:44px;margin-left:8px;font-size:14px}
+#nearPlan .nb-cols{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin-top:12px;align-items:start}
+#nearPlan .nb-box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+#nearPlan .nb-cols>:only-child{grid-column:1/-1}
+#nearPlan .nb-left>summary{cursor:pointer;min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;list-style:none}
+#nearPlan .nb-left>summary::-webkit-details-marker{display:none}
+#nearPlan .nb-left>summary::after{content:'展開 ▾';margin-left:auto;font-size:13px;color:var(--link);white-space:nowrap}
+#nearPlan .nb-left[open]>summary::after{content:'收起 ▴'}
+#nearPlan ul{list-style:none;margin:6px 0 0;padding:0}
+#nearPlan li{display:grid;grid-template-columns:3.6em 1fr auto;gap:2px 10px;padding:7px 0;border-top:1px solid var(--line)}
+#nearPlan li:first-child{border-top:0}
+#nearPlan .nb-k{font-weight:700}
+#nearPlan .nb-w{min-width:0;display:flex;align-items:flex-start;gap:8px}
+#nearPlan .nb-w .ic{flex:none;width:30px;height:30px;border-radius:6px;background:var(--panel2);display:grid;place-items:center;font-size:13px;color:var(--muted2);margin-top:2px}
+/* the item image over the slot's first character (bis-near-card.js nearIcon) */
+#nearPlan .nb-ic{position:relative;overflow:hidden}
+#nearPlan .nb-icimg{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}
+#nearPlan .nb-tx{min-width:0;flex:1;overflow-wrap:anywhere}
+#nearPlan .nb-st{color:var(--text)}
+#nearPlan .nb-stl{display:inline-block;font-size:12px;font-weight:700;color:var(--muted2);margin-right:6px}
+#nearPlan .nb-g{color:var(--ok-text);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* A step that holds the GCD: not a damage gain, so not in the gain colour. */
+#nearPlan .nb-g.nb-gcd{color:var(--text);font-weight:600}
+#nearPlan .nb-note{margin:6px 0 0;font-size:13px;color:var(--muted2)}
+#nearPlan .nb-chip{display:inline-block;font-size:12px;font-weight:700;line-height:1.5;padding:0 6px;margin-right:6px;border-radius:4px;border:1px solid currentColor;color:var(--muted2)}
+#nearPlan .nb-chip.today{color:var(--ok-text)}#nearPlan .nb-chip.wk{color:var(--link)}#nearPlan .nb-chip.raid{color:var(--down-text)}
+#nearPlan .nb-alt{margin-top:12px;padding:8px 12px;border-radius:8px;background:var(--panel2);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px}
+#nearPlan .nb-more{margin-top:10px}
+#nearPlan .nb-more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;color:var(--muted2)}
+body.mobile #nearPlan{padding:12px;margin-top:6px}
+body.mobile #nearPlan .nb-big .n{font-size:24px}
+body.mobile #nearPlan .nb-cols{grid-template-columns:1fr}
+body.mobile #nearPlan .nb-act .btn{width:100%}
+body.mobile #nearPlan li{grid-template-columns:3.2em 1fr}
+body.mobile #nearPlan li .nb-g{grid-column:2}

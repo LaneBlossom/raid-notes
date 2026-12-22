@@ -13,6 +13,10 @@ ASSETS = ('rn-usage.js', 'rn-feedback.js',
           'rn_ui.css', 'rn-note-share.js', 'rn-note-share.css',
           'rn-backup.js', 'rn-backup.css', 'rn-backup-pages.js', 'rn-notebook.js',
           'rn-guides.css', 'rn-first-visit.js',
+          # 「請把同步碼存好」卡片（me.html、揪團頁共用）
+          'rn-synccode.js',
+          # 絕亞攻略頁 ST 一圖流的減傷圖示與打本用小卡
+          'rn-card-mit.js', 'rn-card-mit.css',
           # 全站職業與分組名稱（names.json 產生），rn_ui.install 插進每一頁的 <head>
           'rn-names.js',
           # theme_css.py 產生、自己也算 hash；放進來是讓 check.py 連「引用忘了帶 ?v=」也擋（install 重算的值相同，不會改動）
@@ -21,7 +25,11 @@ ASSETS = ('rn-usage.js', 'rn-feedback.js',
           # 但網址的 ?v= 改用內容 hash；來源頁裡手寫的 ?v=4、?v=2、?v=1 只是佔位。
           'bis-core.js', 'bis-ui.js', 'bis-ui.css', 'bis-icon-match.js',
           # BiS v2 試用版（bis-compare.html、bis-set.html）的程式；檔案裡的 VERSION 一樣不再當網址版本號。
-          'bis-compare.js', 'bis-set.js', 'bis-shot-engine.js', 'bis-compare-photo.js',
+          'bis-compare.js', 'bis-set.js', 'bis-sources.js', 'bis-shot-engine.js', 'bis-compare-photo.js',
+          # 下一步小卡（配裝比較和換裝建議共用）與換裝建議頁
+          'bis-near-card.js', 'bis-quick.js',
+          # 我的配裝：資料層（本機清單、暫存、舊「我的裝備」搬遷）和共用側欄元件
+          'bis-builds.js', 'bis-own.js', 'bis-sync.js', 'rn-shelf.js', 'rn-shelf.css',
           # v2 兩頁讀共用資料檔 bis-data.<hash>.json 的載入器（資料檔本身的檔名就是內容 hash，不在這裡）
           'bis-data-load.js')
 # 不在這裡的：rn-timeline.css、rn-sched.css、rn-pool.css、rn-topbar.css 由各自的模組用內容 hash 產生版本號；

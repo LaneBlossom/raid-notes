@@ -1,0 +1,299 @@
+// BiS 配裝來源 (bis-sources.html) in a real browser, at 1366 and 375: picking a duty and job shows every set itself.
+// - 本站建議（繁中服 7.3）comes first when bis-own.js has the job, the original table under 對照 after it.
+// - Every set lists each slot (icon, name, item level, materia or 沒鑲) and its GCD; every set has 在配裝比較打開這套.
+// - Sets side by side mark the slots that differ from the first set of their group, and the count in the head is that number.
+// - 1366: up to three sets of a group open side by side, and the same slot is on the same line in each; 375: only the
+//   first set open, nothing wider than the screen.
+// - A GCD tier button shows that tier's sets; another duty picked here reads its own file and shows its sets.
+// - 在配裝比較打開這套 opens 配裝比較 with that very set on the right (same name, same gear in each slot).
+// Headless Chrome or Edge (CHROME_PATH to choose); only this local server is reachable. Data: built here from
+// bis-check.html's blocks, as tools/bis-compare-ui.test.mjs does.
+import { createServer } from 'node:http';
+import { readFileSync, existsSync, statSync, mkdtempSync, rmSync } from 'node:fs';
+import { join, resolve, dirname, extname, sep } from 'node:path';
+import { tmpdir } from 'node:os';
+import { spawn, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const BIS_DATA = ['catalog', 'meldData', 'stones', 'rnRecipeResults', 'teaPresets', 'dutyConfig', 'extraDutyPresets', 'rnFoods', 'rnIconIds', 'rnMarketAlternatives'];
+const checkSrc = readFileSync(join(ROOT, 'bis-check.html'), 'utf8');
+const blocks = BIS_DATA.map(id => {
+  const m = new RegExp('<script (?:type="application/json" id="' + id + '"|id="' + id + '" type="application/json")>([\\s\\S]*?)</script>').exec(checkSrc);
+  if (!m) throw new Error('bis-check.html 找不到 #' + id);
+  return JSON.parse(m[1]);
+});
+const jobsTable = [], jobsAt = new Map();
+const catalog = blocks[0].map(g => {
+  const { ja, ...rest } = g;
+  if (Array.isArray(rest.jobs)) {
+    const key = JSON.stringify(rest.jobs);
+    if (!jobsAt.has(key)) { jobsAt.set(key, jobsTable.length); jobsTable.push(rest.jobs); }
+    rest.jobs = jobsAt.get(key);
+  }
+  return rest;
+});
+// 開荒配裝: the same block assemble.py adds (cruiser_prog.py).
+const PY = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+const progRun = spawnSync(PY, [join(ROOT, 'cruiser_prog.py')], { encoding: 'utf8' });
+if (progRun.status !== 0) throw new Error('cruiser_prog.py 失敗：' + progRun.stderr);
+const dataFile = Buffer.from(JSON.stringify({ v: 1, jobs: jobsTable, blocks: { ...Object.fromEntries(BIS_DATA.map((id, i) => [id, i ? blocks[i] : catalog])), rnCruiserProg: JSON.parse(progRun.stdout) } }));
+// 1x1 PNG for the slow icon.
+const SLOW_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
+const server = createServer((req, res) => {
+  try {
+    const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    // Icon failure test: one address is always 404, one answers after 2 s with a real picture (still loading meanwhile).
+    if (p === '/__icon-404.png') { res.writeHead(404); res.end(); return; }
+    if (p === '/__icon-slow.png') { setTimeout(() => { res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' }); res.end(SLOW_PNG); }, 2000); return; }
+    if (p === '/bis-data.test.json') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(dataFile); return; }
+    const file = resolve(ROOT, '.' + p);
+    if (!file.startsWith(ROOT + sep) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
+    let body = readFileSync(file);
+    if (p === '/bis-compare.html' || p === '/bis-sources.html' || p === '/bis-set.html') body = Buffer.from(body.toString('utf8').replace('<!--BIS-DATA-->', 'bis-data.test.json'));
+    res.writeHead(200, { 'content-type': MIME[extname(file).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store' });
+    res.end(body);
+  } catch { res.writeHead(500); res.end(); }
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const port = server.address().port;
+
+const chromePath = process.env.CHROME_PATH || ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+  '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(existsSync);
+if (!chromePath) { console.error('bis-sources-ui: 找不到 Chrome／Edge（可設 CHROME_PATH）'); server.close(); process.exit(1); }
+const profile = mkdtempSync(join(tmpdir(), 'rn-bis-src-'));
+const chrome = spawn(chromePath, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--no-first-run', '--no-default-browser-check',
+  '--disable-extensions', '--disable-sync', '--mute-audio', '--window-size=1400,1000', ...(process.platform === 'linux' ? ['--no-sandbox'] : []), 'about:blank'],
+  { stdio: 'ignore', windowsHide: true });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const chromeExited = new Promise(r => chrome.once('exit', r));
+let finished = false;
+const cleanup = async () => {
+  if (finished) return; finished = true;
+  try { chrome.kill(); } catch {}
+  server.close();
+  await Promise.race([chromeExited, sleep(5000)]);
+  try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {}
+};
+process.on('exit', () => { if (!finished) { try { chrome.kill(); } catch {} } });
+
+let ws;
+try {
+  let devPort = null;
+  for (let i = 0; i < 150 && !devPort; i++) { await sleep(100); try { devPort = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0].trim(); } catch {} }
+  if (!devPort) throw new Error('瀏覽器沒有啟動');
+  const target = (await (await fetch(`http://127.0.0.1:${devPort}/json/list`)).json()).find(t => t.type === 'page');
+  ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+  let seq = 0;
+  const pending = new Map(), listeners = new Map();
+  ws.onmessage = ev => {
+    const m = JSON.parse(typeof ev.data === 'string' ? ev.data : Buffer.from(ev.data).toString());
+    if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); }
+    else if (m.method) for (const fn of listeners.get(m.method) || []) fn(m.params);
+  };
+  const send = (method, params = {}) => new Promise((res, rej) => { const id = ++seq; pending.set(id, { res, rej }); ws.send(JSON.stringify({ id, method, params })); });
+  const on = (method, fn) => { if (!listeners.has(method)) listeners.set(method, []); listeners.get(method).push(fn); };
+  on('Fetch.requestPaused', ({ requestId, request }) => {
+    const u = new URL(request.url);
+    const ok = (u.hostname === '127.0.0.1' && u.port === String(port)) || u.protocol === 'data:' || u.protocol === 'blob:';
+    send(ok ? 'Fetch.continueRequest' : 'Fetch.failRequest', ok ? { requestId } : { requestId, errorReason: 'BlockedByClient' }).catch(() => {});
+  });
+  const pageErrors = [];
+  on('Runtime.exceptionThrown', p => pageErrors.push(p.exceptionDetails?.exception?.description || p.exceptionDetails?.text));
+  await send('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
+  await send('Page.enable');
+  await send('Runtime.enable');
+  const evaluate = async expression => {
+    const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, timeout: 120000 });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+    return r.result.value;
+  };
+  const waitFor = async (expr, what, n = 300) => { for (let k = 0; k < n; k++) { await sleep(100); if (await evaluate(expr).catch(() => false)) return; } throw new Error('等不到：' + what); };
+  const go = async (path, w, h, mobile, ready) => {
+    await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
+    await send('Page.navigate', { url: `http://127.0.0.1:${port}/${path}` });
+    await waitFor(ready || `!document.getElementById('bisLoad')&&!!document.querySelector('#libResult h2')&&!/讀取中/.test(document.getElementById('libResult').textContent)`, path);
+    await sleep(300);
+  };
+  const VIEW = ['武器', '盾牌', '頭', '身體', '手', '腿', '腳', '耳環', '項鍊', '手鐲', '左戒', '右戒'];
+  const inView = list => VIEW.filter(k => list.includes(k));
+  // What 配裝來源 shows, read from the screen.
+  const READ = `(()=>{const vis=e=>e&&e.getClientRects().length>0;
+    const card=s=>s&&{name:s.querySelector('.set-n').textContent,meta:s.querySelector('.set-m').textContent,src:s.querySelector('.set-src .bui-src')?.textContent||'',srcCls:s.querySelector('.set-src .bui-src')?.className||'',
+      rows:[...s.querySelectorAll('.gl li')].map(li=>({id:+li.dataset.id||0,slot:li.querySelector('.slot').firstChild.textContent,df:li.classList.contains('df'),dfText:li.querySelector('.df-t')?.textContent||'',
+        img:!!li.querySelector('img.ic'),name:li.querySelector('.n')?.textContent||'',how:li.querySelector('.how')?.textContent||'',sub:li.querySelector('.sub')?.textContent||''})),
+      go:s.querySelector('a[data-go]')?.getAttribute('href')||'',goText:s.querySelector('a[data-go]')?.textContent||''};
+    const secs=[...document.querySelectorAll('#libResult .lib-sec')].map(x=>({h:x.querySelector('h3').textContent,
+      tags:[...x.querySelectorAll(':scope>.lib-line .bui-src')].map(t=>({text:t.textContent,cls:t.className,link:t.nextElementSibling?.matches('a')?t.nextElementSibling.getAttribute('href'):''})),
+      tiers:[...x.querySelectorAll('.otier')].map(t=>({h:t.querySelector('.otier-h b').textContent,cells:[...t.querySelectorAll('.ov')].map(c=>[c.querySelector('.ov-n').textContent,c.tagName,c.getAttribute('aria-pressed')]),shown:vis(t)})),
+      refs:[...x.querySelectorAll('.refs .ov')].map(c=>[c.querySelector('.ov-n').textContent,c.querySelector('.ov-d').textContent,c.getAttribute('aria-pressed')]),
+      vnote:x.querySelector('.vnote')?.textContent||'',card:card(x.querySelector('.set'))}));
+    return JSON.stringify({secs,sw:document.documentElement.scrollWidth,iw:innerWidth})})()`;
+  const read = async () => JSON.parse(await evaluate(READ));
+  const click = sel => evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e)return false;e.click();return true})()`);
+  const checkCard = (w, c) => {
+    assert.ok(c, w + ': a set is shown in full');
+    assert.ok(c.rows.length >= 11, w + ': every slot listed (' + c.rows.length + ')');
+    assert.deepEqual(c.rows.map(r => r.slot), inView(c.rows.map(r => r.slot)), w + ': slots in the game\'s order (weapon, shield, armour, accessories)');
+    assert.ok(/GCD \d\.\d\d/.test(c.meta), w + ': its GCD (' + c.meta + ')');
+    assert.equal(c.goText, '在配裝比較打開這套', w + ': has 在配裝比較打開這套');
+    assert.match(c.go, /bis-compare\.html#put=R&rn-bis=[A-Za-z0-9_-]+&from=(own|preset\.\d+)$/, w + ': opens it on the right of 配裝比較, with its source');
+    for (const r of c.rows) assert.ok(r.name && r.how && /^i\d{3}/.test(r.sub), w + ' ' + r.slot + ': name, how it is had, item level (' + r.name + ' / ' + r.how + ' / ' + r.sub + ')');
+    const nd = c.rows.filter(r => r.df).length, m = /不同 (\d+) 格/.exec(c.meta);
+    assert.equal(m ? +m[1] : 0, nd, w + ': 不同 N 格 in the head is the number of marked slots (' + c.meta + ')');
+    for (const r of c.rows) if (r.df) assert.equal(r.dfText, '不同', w + ' ' + r.slot + ': a marked slot says 不同 in words');
+  };
+
+  // ---- 配裝來源, 1366, 絕龍詩 白魔法師: 本站建議 (tiers × 畢業／開荒／平衡) first, the original table under 對照.
+  await go('bis-sources.html?duty=dsr&job=WHM', 1366, 900, false);
+  let s = await read();
+  assert.match(s.secs[0].h, /^本站建議/, '本站建議 comes first');
+  assert.match(s.secs[1]?.h || '', /^對照：外站原表/, 'the original table under 對照');
+  assert.equal(s.secs[0].tags[0]?.text, '本站計算繁中服 7.3', '本站建議 is tagged 本站計算・繁中服 7.3');
+  assert.equal(s.secs[0].tags[0]?.link, 'guides.html#bis-calc', '本站計算 links to 怎麼算的');
+  assert.ok(/\bown\b/.test(s.secs[0].tags[0].cls) && /\bext\b/.test(s.secs[1].tags[0].cls), 'the two kinds of tag look different (own／ext)');
+  assert.match(s.secs[1].tags[0].text, /^外站ふうcだよ・/, 'the table is tagged 外站・its site・its set name: ' + s.secs[1].tags[0].text);
+  assert.match(s.secs[1].tags[0].link, /^https:\/\/fuucdayo\.com\//, 'with the original table\'s link');
+  const shownTiers = s.secs[0].tiers.filter(t => t.shown);
+  assert.ok(shownTiers.length >= 1 && shownTiers.every(t => t.cells.length === 3 && t.cells.map(c => c[0]).join() === '畢業,開荒,平衡'), 'each tier one row: 畢業／開荒／平衡');
+  assert.equal(s.secs[0].tiers.flatMap(t => t.cells).filter(c => c[2] === 'true').length, 1, 'one cell picked');
+  assert.match(s.secs[0].card?.name || '', /・畢業$/, 'first look: 畢業 shown in full');
+  checkCard('dsr WHM 畢業', s.secs[0].card);
+  assert.match(s.secs[0].card.src, /^本站計算/, 'the set shown is tagged 本站計算');
+  assert.ok(!s.secs[1].card, 'the table\'s sets are cells until one is picked');
+  // 平衡 of the first tier: the cell picked, the set shown, slots that differ from 畢業 marked.
+  const bal = shownTiers[0].cells.findIndex(c => c[0] === '平衡' && c[1] === 'BUTTON');
+  if (bal >= 0) {
+    await click(`.otier .ov[data-pick$=":b"]`); s = await read();
+    assert.match(s.secs[0].card.name, /・平衡$/, '平衡 picked: shown in full');
+    checkCard('dsr WHM 平衡', s.secs[0].card);
+  }
+  // A set of the original table: shown under 對照, tagged 外站.
+  await click(`.refs .ov[data-pick="ref:1"]`); s = await read();
+  assert.ok(!s.secs[0].card && s.secs[1].card, 'one set shown at a time: the table\'s');
+  checkCard('dsr WHM table 2', s.secs[1].card);
+  assert.match(s.secs[1].card.src, /^外站ふうcだよ/, 'the table\'s set is tagged 外站');
+  assert.ok(s.sw <= s.iw, '1366: nothing wider than the screen');
+
+  // ---- 絕亞 騎士: the table says 7.4; every piece checked in 繁中服 7.3, said so. Shield right after the weapon.
+  await go('bis-sources.html?duty=tea&job=PLD', 1366, 900, false);
+  s = await read();
+  const ref = s.secs.find(x => /外站原表/.test(x.h));
+  assert.match(ref.tags[0].text, /^外站XivGear・PLD 80 TEA BiS \(7\.4\)$/, '絕亞 騎士: 外站 XivGear and the table\'s name');
+  assert.match(ref.vnote, /^原表標 7\.4，已逐件核對在繁中服 7\.3 可用。$/, 'the 7.4 table: said to be checked for 7.3 (' + ref.vnote + ')');
+  checkCard('tea PLD', s.secs[0].card);
+  assert.deepEqual(s.secs[0].card.rows.slice(0, 3).map(r => r.slot), ['武器', '盾牌', '頭'], 'paladin: shield right after the weapon');
+  // An icon that fails (404) becomes the slot's first character, decorative like the image; one still loading stays as it
+  // is; and no icon is left as an empty box (this test blocks the icon site, so every real icon here fails too).
+  {
+    const ic = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),o={};
+      const li=k=>[...document.querySelectorAll('#libResult .set .gl li')].find(l=>l.querySelector('.slot')?.firstChild?.textContent===k);
+      const put=(k,src)=>{const s=document.createElement('img');s.className='ic';s.width=s.height=30;s.alt='';s.dataset.ph=k.slice(0,1);li(k).querySelector('.ic').replaceWith(s);s.src=src;return s};
+      put('盾牌','/__icon-404.png');const slow=put('頭','/__icon-slow.png');
+      await W(500);o.loading=li('頭').querySelector('.ic')===slow&&!slow.complete;
+      const f=li('盾牌').querySelector('.ic');o.fail={tag:f.tagName,text:f.textContent,hidden:f.getAttribute('aria-hidden'),failed:f.dataset.iconFailed};
+      await W(2200);o.loaded=li('頭').querySelector('.ic')===slow&&slow.complete&&slow.naturalWidth===1;
+      o.empty=[...document.querySelectorAll('#libResult .ic')].filter(e=>e.tagName==='IMG'?e.complete&&!e.naturalWidth:!e.textContent.trim()).length;
+      return o})()`);
+    assert.deepEqual(ic.fail, { tag: 'SPAN', text: '盾', hidden: 'true', failed: '1' }, '圖示 404：改顯示格子首字「盾」，和圖片一樣是裝飾（' + JSON.stringify(ic.fail) + '）');
+    assert.ok(ic.loading, '圖示載入中：維持原樣，不先換成首字');
+    assert.ok(ic.loaded, '慢的圖示：載到了就是圖');
+    assert.equal(ic.empty, 0, '沒有任何圖示是空方框');
+  }
+
+  // ---- How each piece is had and how long it takes (bis-calc engine 4 → gk／gw…, in the order of the set's code):
+  // each slot shows its own kind, 光武 its quest, and the set its weeks. Data made up here, on the page's own tea file.
+  await evaluate(`(()=>{const o=RNBisOwn.duties.tea,t=o.jobs.PLD.tiers[0];
+    t.gk=t.g.map(r=>r[0]===0?['other']:['tome',100+r[0]]);t.gw=4;t.gu=1;
+    document.getElementById('libJob').dispatchEvent(new Event('change'));})()`);
+  await sleep(400);
+  s = await read();
+  const codeSlots = ['武器', '頭', '身體', '手', '腿', '腳', '盾牌', '耳環', '項鍊', '手鐲', '左戒', '右戒'];
+  for (const r of s.secs[0].card.rows) {
+    const i = codeSlots.indexOf(r.slot);
+    if (r.slot === '武器') assert.match(r.how, /任務|武器/, '光武 (other in the file): the page names its quest (' + r.how + ')');
+    else assert.equal(r.how, '詩學 ' + (100 + i) + ' 石', r.slot + ': its own kind, not a neighbour\'s (' + r.how + ')');
+  }
+  assert.equal(await evaluate(`document.querySelector('.set-wk')?.textContent`), '大約 4 週湊齊（詩學每週上限）；另有 1 格算不出時間', 'the set\'s weeks, and what is not counted');
+
+
+  await go('bis-sources.html?duty=tea&job=SMN', 375, 812, true);
+  s = await read();
+  checkCard('375 tea SMN', (s.secs[0].card || s.secs[1]?.card));
+  assert.ok(s.sw <= s.iw, '375: nothing wider than the screen (' + s.sw + ')');
+  const cut = await evaluate(`[...document.querySelectorAll('.ov-n')].filter(e=>e.getClientRects().length&&e.scrollWidth>e.clientWidth+1).map(e=>e.textContent)`);
+  assert.deepEqual(cut, [], '375: no set name cut off in its cell');
+  // Another duty picked here: its own file is read and its tiers shown.
+  await evaluate(`(()=>{const d=document.getElementById('libDuty');d.value='cruiser';d.dispatchEvent(new Event('change'));})()`);
+  await waitFor(`!/讀取中/.test(document.getElementById('libResult').textContent)&&!!document.querySelector('.otier')`, 'cruiser tiers');
+  s = await read();
+  assert.match(s.secs[0].h, /^本站建議/, 'cruiser: 本站建議 read and shown');
+  assert.match(await evaluate('location.search'), /duty=cruiser&job=SMN/, 'the address follows the pick');
+
+  // ---- 在配裝比較打開這套 (the table's set): 配裝比較 has it on the right, gear and source tag kept.
+  await go('bis-sources.html?duty=dsr&job=WHM', 1366, 900, false);
+  await click(`.refs .ov[data-pick="ref:1"]`); s = await read();
+  const pick = s.secs[1].card;
+  await evaluate(`location.href=document.querySelector('.set a[data-go]').href`);
+  await waitFor(`!!JSON.parse(localStorage.getItem('rn.biscmp.sets.dsr.WHM')||'null')?.R&&!!document.querySelector('#desk .r1, #desk .r')`, '配裝比較 with the set');
+  const got = await evaluate(`JSON.parse(localStorage.getItem('rn.biscmp.sets.dsr.WHM'))`);
+  assert.equal(got.R.name, pick.name, 'the right side is the set picked, by name');
+  assert.deepEqual([...got.R.build.p.map(x => x[1])].sort(), pick.rows.map(r => r.id).filter(Boolean).sort(), 'the right side has the same gear');
+  assert.equal(got.R.from?.k, 'ext', 'the right side keeps its source (外站)');
+  const headTag = await evaluate(`[...document.querySelectorAll('.bui-src')].filter(e=>e.getClientRects().length).map(e=>e.textContent).join('|')`);
+  assert.match(headTag, /外站ふうcだよ・/, '配裝比較 shows the source tag in the side\'s head: ' + headTag);
+  // Slots in 配裝比較 (one side only) follow the same order.
+  const deskOrder = await evaluate(`[...document.querySelectorAll('#desk [data-sel]')].map(e=>e.dataset.sel)`);
+  assert.ok(deskOrder.length >= 11, '配裝比較 lists the slots');
+  assert.deepEqual(deskOrder, inView(deskOrder), '配裝比較: slots in the game\'s order');
+
+  // ---- 配裝比較, two paladin sets: every slot shown (只看差異 off), in the game's order; 只看差異 says what it hides.
+  await go('bis-compare.html?duty=tea&job=PLD', 1366, 900, false, `!!window.BisCompareHost&&!document.getElementById('bisLoad')`);
+  // Two of the original table's sets (騎士 2.50・絕亞 BiS on the left, 曼武同步裝 on the right): they share most slots.
+  await evaluate(`(async()=>{const W=t=>new Promise(r=>setTimeout(r,t||300));const vis=s=>[...document.querySelectorAll(s)].filter(e=>e.getClientRects().length);
+    for(const [sd,i] of [['L',0],['R',1]]){let b=vis('[data-src="preset"][data-sd="'+sd+'"]')[0];if(!b){vis('[data-menu="'+sd+'"]')[0]?.click();await W();b=vis('.menu [data-src="preset"]')[0]}b?.click();await W();
+      document.querySelector('.panelbox [data-preset="'+i+'"]')?.click();await W()}})()`);
+  await waitFor(`document.querySelectorAll('#desk .r').length>0`, 'two sets side by side');
+  const cmp = async () => JSON.parse(await evaluate(`JSON.stringify({rows:[...document.querySelectorAll('#desk .r')].map(e=>e.dataset.sel),only:document.querySelector('input[data-act=only]')?.checked,hid:document.querySelector('.rsum .hidn')?.textContent||'',tags:[...document.querySelectorAll('#heads .bui-src, .ch .bui-src')].map(e=>e.className)})`));
+  let c = await cmp();
+  assert.equal(c.only, false, '只看差異 is off when a set comes in');
+  assert.equal(c.rows.length, 12, 'every slot shown (paladin: 12)');
+  assert.deepEqual(c.rows, VIEW, '配裝比較: weapon, shield, armour, accessories');
+  await evaluate(`(()=>{const b=document.querySelector('input[data-act=only]');b.click()})()`);
+  c = await cmp();
+  const same = 12 - c.rows.length;
+  assert.ok(same > 0, 'the two paladin sets share some slots (' + same + ')');
+  {
+    assert.equal(c.hid, '已隱藏 ' + same + ' 格相同 顯示全部', '只看差異 on: says how many it hides, with 顯示全部 (' + c.hid + ')');
+    await click('[data-act=showAll]'); c = await cmp();
+    assert.equal(c.rows.length, 12, '顯示全部 shows every slot again');
+    assert.equal(c.only, false, '顯示全部 turns 只看差異 off');
+  }
+  await evaluate(`document.querySelector('input[data-act=only]').click()`);
+  await go('bis-compare.html?duty=tea&job=PLD', 1366, 900, false, `!!window.BisCompareHost&&!document.getElementById('bisLoad')&&document.querySelectorAll('#desk .r').length>0`);
+  c = await cmp();
+  assert.equal(c.only, false, 'a reload starts with 只看差異 off');
+  assert.equal(c.rows.length, 12, 'a reload shows every slot');
+  // 375: the list on a phone, same order.
+  await go('bis-compare.html?duty=tea&job=PLD', 375, 812, true, `!!window.BisCompareHost&&!document.getElementById('bisLoad')&&document.querySelectorAll('#p0 .sb').length>0`);
+  const mob = await evaluate(`[...document.querySelectorAll('#p0 .sb')].map(e=>e.dataset.sel)`);
+  assert.deepEqual(mob, VIEW, '配裝比較 375: same order');
+
+  // ---- 分享的配裝 (bis-set.html): the same order; a built-in set carries its source tag.
+  const code = await evaluate(`(()=>{const x=JSON.parse(localStorage.getItem('rn.biscmp.sets.tea.PLD'));return x.L.build})()`);
+  const share = await evaluate(`(()=>{const core=BisCore.create(RNBisData?{catalog:RNBisData.catalog,dutyConfig:RNBisData.dutyConfig,meldData:RNBisData.meldData,stones:RNBisData.stones,teaPresets:RNBisData.teaPresets,extraDutyPresets:RNBisData.extraDutyPresets,marketAlternatives:RNBisData.rnMarketAlternatives,recipeResults:RNBisData.rnRecipeResults,foods:RNBisData.rnFoods}:{});return core.shareHash(${JSON.stringify(code)})})()`);
+  await go('bis-set.html#' + share, 1366, 900, false, `!document.getElementById('bisLoad')&&document.querySelectorAll('.gl li').length>0`);
+  const setOrder = await evaluate(`[...document.querySelectorAll('.gl .slot')].map(e=>e.textContent)`);
+  assert.deepEqual(setOrder, VIEW, '分享的配裝: same order');
+  console.log('bis-sources-ui: ok (配裝來源 dsr/tea/cruiser, 1366 and 375; 配裝比較 order, 只看差異, source tag; 分享的配裝 order)');
+} catch (e) {
+  console.error('bis-sources-ui: FAIL', e?.stack || e);
+  process.exitCode = 1;
+} finally {
+  try { ws?.close(); } catch {}
+  await cleanup();
+}

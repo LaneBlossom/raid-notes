@@ -1,5 +1,5 @@
 -- 自動產生，不要手改：python tools/d1_schema.py --write
--- 內容＝api/schema-baseline.sql 依序套用 api/migrations/001～019 的結果（正式 D1 的實際來源是 migrations）。
+-- 內容＝api/schema-baseline.sql 依序套用 api/migrations/001～020 的結果（正式 D1 的實際來源是 migrations）。
 -- 用途：本機測試、全新建庫。正式 D1 只套用還沒跑過的 migration，不要對正式 D1 執行這個檔。
 
 CREATE TABLE IF NOT EXISTS users (
@@ -276,3 +276,42 @@ CREATE TABLE IF NOT EXISTS rn_google_tickets(
 );
 
 CREATE INDEX IF NOT EXISTS rn_google_tickets_exp ON rn_google_tickets(expires);
+
+CREATE TABLE IF NOT EXISTS rn_bis_builds (
+  uid     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  id      TEXT NOT NULL,                 -- 前端產生的 UUID（bis-builds.js 的 entry.id），帳號內唯一
+  rev     INTEGER NOT NULL CHECK(rev > 0),  -- 伺服器版本，每次寫入 +1；樂觀鎖用
+  build   TEXT,                          -- 配裝碼 v:1 的 JSON（{v,d,j,n,g,r,c,p,tv}），上限 4 KB；NULL＝已刪除
+  name    TEXT,                          -- 顯示名稱（=build.n，抽出來方便列表與後台不解 JSON）；刪除時清成 NULL
+  duty    TEXT,                          -- build.d
+  job     TEXT,                          -- build.j
+  tv      TEXT,                          -- build.tv：存的時候的繁中服版本，例如 '7.3'；舊資料可能沒有
+  src     TEXT,                          -- 來源標籤 JSON：{k:'rn'|'share'|'shot'|'legacy'|'team', at, edited?}；NULL＝手動存
+  fp      TEXT,                          -- 內容指紋（前端 fingerprint() 的 SHA-256 前 16 hex），只用來擋重複搬遷
+  created INTEGER NOT NULL,
+  updated INTEGER NOT NULL,
+  PRIMARY KEY (uid, id)
+);
+
+CREATE INDEX IF NOT EXISTS rn_bis_builds_uid_updated ON rn_bis_builds(uid, updated);
+
+CREATE TABLE IF NOT EXISTS rn_bis_quota_daily (
+  uid TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day TEXT NOT NULL,
+  n   INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (uid, day)
+);
+
+CREATE TABLE IF NOT EXISTS rn_bis_shares (
+  id        TEXT PRIMARY KEY,            -- 8 碼 base62（約 47 bits），碰撞時重試
+  publisher TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  build     TEXT NOT NULL,               -- 同上的 JSON，上限 4 KB
+  fp        TEXT NOT NULL,               -- 同一人同內容重複產生時回傳舊的 id
+  created   INTEGER NOT NULL,
+  revoked   INTEGER,                     -- 關閉時間；關閉 30 天後由每日清理刪掉
+  closed_by TEXT                         -- 誰關的：owner（分享的人）／admin（管理員處理檢舉）；打開連結時都只顯示「這則分享已關閉」
+);
+
+CREATE INDEX IF NOT EXISTS rn_bis_shares_publisher ON rn_bis_shares(publisher, revoked, created);
+
+CREATE INDEX IF NOT EXISTS rn_bis_shares_fp ON rn_bis_shares(publisher, fp);

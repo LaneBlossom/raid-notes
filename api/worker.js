@@ -1,5 +1,6 @@
 import { analyticsRoute } from './usage-summary.js';
 import { noteShareRoute } from './note-shares.js';
+import { bisRoute } from './bis-builds.js';
 import { googleRoute, googleUser, googleBearer } from './google-auth.js';
 import { recordApi, errorKind, routeKey, purge } from './monitor.js';
 import { recordDevice } from './device-kind.js';
@@ -288,7 +289,7 @@ const cleanProf = p => ({ ign: clip(p.ign, 40), world: clip(p.world, 30), main: 
 function cleanComp(c) { if (!Array.isArray(c) || c.length !== 8 || !c.every(okSlot)) bad(400, '配置不正確'); return c; }
 
 /* ---------- 揪團：沿用同步碼身分，群組資料和固定團分開 ---------- */
-const POOL_NAMES = {"ifrit":"極 伊弗利特","garuda":"極 迦樓羅","titan":"極 泰坦","levi":"極 利維坦","ramuh":"極 拉姆","shiva":"極 濕婆","bism":"極 俾斯麥","ravana":"極 羅波那","sephi":"極 魔神賽菲羅特","nidhogg":"極 尼德霍格","sophia":"極 女神索菲亞","zurvan":"極 鬼神祖爾宛","susano":"極 須佐之男","lakshmi":"極 吉祥天女","shinryu":"極 神龍","byakko":"極 白虎","tsuku":"極 月讀","suzaku":"極 朱雀","seiryu":"極 青龍","rath":"極 火龍","titania":"極 緹坦妮雅","innoc":"極 無瑕靈君","hades":"極 黑迪斯","ruby":"極 紅寶石武器","wol":"極 光之戰士","emerald":"極 綠寶石武器","diamond":"極 鑽石武器","zodiark":"極 佐狄亞克","hydae":"極 海德林","endsinger":"極 終極之戰","barba":"極 巴爾巴莉希亞","rubi":"極 盧比坎特","golbez":"極 高貝扎","zeromus":"極 澤羅姆斯","vali":"極 艷翼蛇鳥","zoraal":"極 佐拉加","queen":"極 永恆女王","zelenia":"極 澤蓮尼亞","necron":"極 永恆黑暗","unreal":"本期幻巧戰"};
+const POOL_NAMES = {"ifrit":"極伊弗利特","garuda":"極迦樓羅","titan":"極泰坦","levi":"極利維坦","ramuh":"極拉姆","shiva":"極濕婆","bism":"極俾斯麥","ravana":"極羅波那","sephi":"極魔神賽菲羅特","nidhogg":"極尼德霍格","sophia":"極女神索菲亞","zurvan":"極鬼神祖爾宛","susano":"極須佐之男","lakshmi":"極吉祥天女","shinryu":"極神龍","byakko":"極白虎","tsuku":"極月讀","suzaku":"極朱雀","seiryu":"極青龍","rath":"極火龍","titania":"極緹坦妮雅","innoc":"極無瑕靈君","hades":"極黑迪斯","ruby":"極紅寶石武器","wol":"極光之戰士","emerald":"極綠寶石武器","diamond":"極鑽石武器","zodiark":"極佐狄亞克","hydae":"極海德林","endsinger":"極終極之戰","barba":"極巴爾巴莉希亞","rubi":"極盧比坎特","golbez":"極高貝扎","zeromus":"極澤羅姆斯","vali":"極艷翼蛇鳥","zoraal":"極佐拉加","queen":"極永恆女王","zelenia":"極澤蓮尼亞","necron":"極永恆黑暗","unreal":"本期幻巧戰"};
 const POOL_RAIDS = new Set(Object.keys(POOL_NAMES));
 const MAX_POOL_RAIDS = 5;
 const POOL_ROLES = [['騎士','戰士','暗黑騎士','絕槍戰士'],['白魔法師','占星術士'],['學者','賢者'],['武僧','龍騎士','忍者','武士','釤鐮客','蝰蛇劍士','吟遊詩人','機工士','舞者','黑魔法師','召喚師','赤魔法師','繪靈法師']];
@@ -521,11 +522,11 @@ async function discordFinish(env,u,b){
     code:b.code,redirect_uri:DC_REDIRECT,code_verifier:b.proof});
   // PKCE does not require a shared secret. If the app has one configured, keep it server-side.
   if(env.DISCORD_CLIENT_SECRET)params.set('client_secret',env.DISCORD_CLIENT_SECRET);
-  const token=await fetch('https://discord.com/api/v10/oauth2/token',{method:'POST',body:params,redirect:'error',signal:AbortSignal.timeout(10000)});
+  const token=await fetch('https://discord.com/api/v10/oauth2/token',{method:'POST',body:params,redirect:'manual',signal:AbortSignal.timeout(10000)});
   if(!token.ok)bad(502,'Discord 沒有完成授權，請再試一次');
   const t=await token.json();
   if(typeof t.access_token!=='string'||String(t.token_type).toLowerCase()!=='bearer')bad(502,'Discord 授權回應不完整');
-  const r=await fetch('https://discord.com/api/v10/users/@me',{headers:{Authorization:'Bearer '+t.access_token},redirect:'error',signal:AbortSignal.timeout(10000)});
+  const r=await fetch('https://discord.com/api/v10/users/@me',{headers:{Authorization:'Bearer '+t.access_token},redirect:'manual',signal:AbortSignal.timeout(10000)});
   if(!r.ok)bad(502,'Discord 沒有回傳帳號資料，請再試一次');
   const profile=await r.json();
   if(typeof profile.id!=='string'||!DC_ID.test(profile.id))bad(502,'無法辨識 Discord 使用者');
@@ -792,6 +793,7 @@ async function handle(req, env, ctx) {
   if (p.startsWith('/cal/') && M === 'GET') return icsFeed(env, p.slice(5).replace(/\.ics$/, ''));
   if (!p.startsWith('/api/')) return new Response('Raid Notes API', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   if (/^\/api\/(?:note-shares|saved-note-shares)(?:\/|$)/.test(p)) return noteShareRoute(req,env,auth,bad);
+  if (/^\/api\/bis-(?:builds|shares)(?:\/|$)/.test(p)) return bisRoute(req,env,auth,bad);
   if(p==='/api/usage-summary'||p.startsWith('/api/usage-summary/'))return analyticsRoute(req,env,auth,bad,authorizeUser);
   const body = (M === 'GET' || M === 'DELETE') ? {} : await req.json().catch(() => ({}));
   if(p.startsWith('/api/google/'))return googleRoute(req,env,body,auth,sha,bad,{newCode,rnd,cleanProf,cleanAvail,now,recordDevice,accountSummary});
@@ -807,6 +809,13 @@ async function handle(req, env, ctx) {
     if(!POOL_ROLES.some(jobs=>jobs.includes(main)))bad(400,'請選擇主職');
     const target=await env.DB.prepare('SELECT id FROM pool_groups WHERE code=?').bind(invite).first();
     if(!target)bad(404,'找不到這組加入碼，請向團主確認');
+    // 同一群組已有同名（不分大小寫、去頭尾空白）的成員：先讓前端問「你以前加入過嗎？」，回答「不是我」才帶 sameName:true 建帳號。
+    // 只透露這個名字在群組裡有沒有人用；拿到加入碼的人本來就能加入並看到全部成員。
+    if(body?.sameName!==true){
+      const same=await env.DB.prepare(`SELECT 1 FROM pool_members m JOIN users u ON u.id=m.uid
+        WHERE m.gid=? AND lower(trim(json_extract(u.prof,'$.ign')))=lower(?) LIMIT 1`).bind(target.id,ign).first();
+      if(same)bad(409,'群組裡已經有同名的成員','same-name');
+    }
     const id='u'+rnd(10), code=newCode(), at=now(), prof=cleanProf({ign,main});
     const [,seat]=await env.DB.batch([
       env.DB.prepare(`INSERT INTO users(id,code_hash,cal,prof,weekly,ov,created,seen)

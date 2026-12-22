@@ -5,6 +5,7 @@
 // - 搜尋: when the panel is under 560px wide, the results and the item's details are one above the other, not squeezed
 //   side by side (that made names two or three characters a line and the table head vertical).
 // - 搜尋: 「裝備名稱或 ID」「裝等範圍」「職業」 are the same size.
+// - 搜尋: one character says 「至少輸入 2 個字。」 (it once said nothing matched and to clear a filter).
 // - 詳情: no table head is squeezed into a column of single characters. 推薦 is opened (no page error).
 // Headless Chrome or Edge (CHROME_PATH to choose); only this local server is reachable; the page is the source file.
 import { createServer } from 'node:http';
@@ -111,7 +112,9 @@ try {
     const out={};
     const slot=vis('[data-slot="手"]')[0];if(!slot)throw new Error('看不到「手」');slot.click();await W(500);
     out.search=await tab('search');
-    const q=document.getElementById('gearQuery');q.value='禦敵';q.dispatchEvent(new Event('input',{bubbles:true}));await W(800);
+    const q=document.getElementById('gearQuery');q.value='禦';q.dispatchEvent(new Event('input',{bubbles:true}));await W(500);
+    out.oneChar=(document.getElementById('gearChoices')?.innerText||'').trim();
+    q.value='禦敵';q.dispatchEvent(new Event('input',{bubbles:true}));await W(800);
     const first=vis('#gearChoices .gear-choice')[0];first?.click();await W(400);
     const side=document.getElementById('gearSide').getBoundingClientRect();out.panelW=Math.round(side.width);
     // every row: its parts inside it, and it below the one before (the list scrolls, so look at all of them)
@@ -145,6 +148,7 @@ try {
     for (let i = 0; i < 300 && !ready; i++) { await sleep(100); try { ready = await evaluate('!!document.querySelector(\'[data-slot="手"]\')&&document.querySelector(\'.gearcheck\')?.dataset.stage==="gear"'); } catch {} }
     assert.ok(ready, w + ': 頁面沒有載入到選裝備');
     const r = await evaluate(SCRIPT);
+    assert.equal(r.oneChar, '至少輸入 2 個字。', w + ': 只打一個字時要說至少輸入 2 個字，不是「沒有符合」');
     assert.ok(r.search && r.rows > 8, w + ': 搜尋要有結果（' + r.rows + ' 列）');
     assert.deepEqual(r.bad, [], w + ': 清單列不重疊（每列的字都在列裡、列和列不疊）：' + r.bad.slice(0, 5).join('；'));
     if (r.panelW < 560) assert.ok(!r.sideBySide, w + ': 面板 ' + r.panelW + 'px 時清單和詳情要上下排，不並排');

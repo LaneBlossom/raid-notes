@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const js=readFileSync(new URL('../../rn-usage.js',import.meta.url),'utf8');
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
-function boot({state,answer,search='',opt=false,qa=false,config={usage:{enabled:true,heartbeatMinutes:5}},beacon=false,start=10000,eventReply={ok:true},apiRoot='http://127.0.0.1:8765'}={}){
+function boot({state,answer,search='',opt=false,qa=false,config={usage:{enabled:true,heartbeatMinutes:5}},beacon=false,start=10000,eventReply={ok:true},apiRoot='http://127.0.0.1:8765',page='bis-check.html',ua='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',webdriver=false}={}){
  let clock=start;
  const requests=[],beacons=[],timer=[],intervals=[],events={},docEvents={};
  const store=new Map();if(opt)store.set('rn-usage-opt-out','1');if(apiRoot)store.set('raid-notes-api',apiRoot);  // 本機要設 raid-notes-api 才會送
@@ -21,9 +21,9 @@ function boot({state,answer,search='',opt=false,qa=false,config={usage:{enabled:
   if(url.endsWith('eligibility'))return {ok:answer!==null,json:async()=>({allowed:answer})};
   return {ok:true,json:async()=>eventReply};
  };
- const navigator={onLine:true};
+ const navigator={onLine:true,userAgent:ua,webdriver};
  if(beacon)navigator.sendBeacon=(url,blob)=>{beacons.push(blob);return true;};
- runInNewContext(js,{window,document,navigator,URLSearchParams,URL,location:{hostname:'localhost',pathname:'/bis-check.html',search,href:'http://localhost/bis-check.html'+search,origin:'http://localhost'},crypto,Date:FakeDate,Blob,AbortController,clearTimeout:()=>{},localStorage:fake(store),sessionStorage:fake(new Map(qa?[['rn-usage-qa','1']]:[])),fetch,setTimeout:(f,ms)=>timer.push([f,ms]),setInterval:(f,ms)=>intervals.push([f,ms])});
+ runInNewContext(js,{window,document,navigator,URLSearchParams,URL,location:{hostname:'localhost',pathname:'/'+page,search,href:'http://localhost/'+page+search,origin:'http://localhost'},crypto,Date:FakeDate,Blob,AbortController,clearTimeout:()=>{},localStorage:fake(store),sessionStorage:fake(new Map(qa?[['rn-usage-qa','1']]:[])),fetch,setTimeout:(f,ms)=>timer.push([f,ms]),setInterval:(f,ms)=>intervals.push([f,ms])});
  const api=()=>requests.filter(([x])=>x!=='rn-config.json'&&x!=='build-info.json');
  const sent=()=>requests.filter(([x])=>x==='event').map(([_,o])=>JSON.parse(o.body));
  return {win:window,requests,api,sent,beacons,intervals,deliver,account,document,
@@ -40,6 +40,11 @@ function boot({state,answer,search='',opt=false,qa=false,config={usage:{enabled:
 }
 // 本機沒設 raid-notes-api：完全不送（連設定檔都不讀），避免本機測試送到正式站。
 {const b=boot({state:'owner',answer:true,apiRoot:''});await b.advance();await b.run(6*60000);assert.deepEqual(b.requests,[]);}
+// 測試工具開的瀏覽器（webdriver、無頭 Chrome、Playwright）完全不送，連設定檔都不讀；一般 Chrome 照常送。
+for(const opts of [{webdriver:true},{ua:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36'},{ua:'Mozilla/5.0 Playwright/1.49'}]){
+ const b=boot(opts);await b.advance();await b.run(6*60000);b.hide();assert.deepEqual(b.requests,[],JSON.stringify(opts));
+}
+{const b=boot({ua:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'});await b.advance();assert.deepEqual(b.api().map(([x])=>x),['event'],'一般瀏覽器要照常送');}
 // Exclusions send nothing at all (not even the config read).
 for(const opts of [{opt:true},{qa:true},{search:'?qa=1',state:'owner',answer:false},{search:'?demo'}]){
  const b=boot(opts);await b.advance();
@@ -122,4 +127,8 @@ const slowBeats=slow.api().length;assert(slowBeats>=4&&slowBeats<=6,'15-minute h
  await b.run(6*60000);assert.equal(b.sent().at(-1).where,undefined,'送過就清掉');
 }
 {const b=boot({opt:true});b.deliver('error',{target:b.win,filename:'http://localhost/x.js',lineno:1});await b.advance();assert.deepEqual(b.requests,[]);}
+// 配裝比較、分享的配裝、參考配裝來源也算 BiS，不算時間軸筆記（launch3 之後誤算成 timeline）；時間軸頁照舊。
+for(const [page,feature] of [['bis-compare.html','bis'],['bis-set.html','bis'],['bis-sources.html','bis'],['bis-check.html','bis'],['bis-check-forward.html','bis'],['m8s.html','timeline']]){
+ const b=boot({page});await b.advance();assert.equal(b.sent()[0]?.feature,feature,page);
+}
 console.log('Eligibility, exclusions, 5-minute heartbeat, hidden/close reports, hour boundary and both switches PASS');

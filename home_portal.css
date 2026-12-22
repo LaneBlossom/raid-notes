@@ -149,3 +149,8 @@ html[data-home] .cph small{opacity:1}
   html[data-home="a"] .hero:has(.rn-home-intro) .stats .stat{min-width:0;padding:8px 4px 8px 6px;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%)}
   html[data-home="a"] .hero:has(.rn-home-intro) .stats .stat span{display:block;white-space:nowrap;font-size:.75rem}
 }
+/* S-9（首次造訪走查 2026-12-20）：手機上搜尋結果的「時間軸筆記／攻略整合」和下面兩個連結都要 44px 高才好點 */
+@media (max-width:640px),(pointer:coarse){
+ .rn-home-search .res .rl a{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box}
+ .rn-home-search :is(.rn-home-demo,.rn-resume-link){display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box}
+}

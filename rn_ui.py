@@ -3,8 +3,8 @@ import re, json
 
 COVERS={'index.html','index-b.html','index-c.html','google-privacy.html'}
 BUTTONS={
- 'bis-check.html':{'demo':'secondary','openGearPhoto':'primary','addManualGear':'secondary','copyReferenceGear':'secondary','undoReferenceGear':'secondary','pickGearScreenshot':'primary','wornImportToggle':'secondary'},
- 'sched.html':{}, 'pool.html':{'glJoin':'adaptive','glMake':'adaptive'}, 'me.html':{'backupCopy':'primary','backupAck':'secondary'}
+ 'bis-check-legacy.html':{'demo':'secondary','openGearPhoto':'primary','addManualGear':'secondary','copyReferenceGear':'secondary','undoReferenceGear':'secondary','pickGearScreenshot':'primary','wornImportToggle':'secondary'},
+ 'sched.html':{}, 'pool.html':{'glJoin':'adaptive','glMake':'adaptive'}, 'me.html':{}
 }
 ASSET='rn_ui.css'
 LINK='<link rel="stylesheet" href="rn_ui.css?v=timeline7">'   # ?v= 只是佔位：組裝最後由 asset_version.py 換成內容 hash
@@ -209,18 +209,18 @@ TABS_SCRIPT = r"""<script>(()=>{
 
 def apply_ui(html, name):
     if name == 'google-privacy.html':
-        return html
+        return merge_timeline_nav(html)  # 只整理頂欄選單，和其他頁同一套（正式站巡檢第 2 項）
     html=merge_timeline_nav(html)
     if name not in COVERS:
         html=re.sub(r'<h1\b[^>]*>',lambda m:add_class(m,'rn-ui-title'),html,count=1)
     # First real fixed-team heading in bis.html is inside a different route; use both scoped roles.
     if name=='bis.html':
-        html=html.replace('<h1>BiS 配裝</h1>','<h1 class="rn-ui-title">BiS 配裝</h1>',1)
+        html=html.replace('<h1>本團配裝</h1>','<h1 class="rn-ui-title">本團配裝</h1>',1)
     # On very narrow menus use the existing monogram, retaining the accessible home name.
     html=re.sub(r'(<a[^>]*class="(?:gn-logo|logo)"[^>]*>[^<]*<i[^>]*></i>)RAID NOTES(</a>)',r'\1<span class="rn-ui-brand-wordmark">RAID NOTES</span>\2',html)
     # Real section roles only; exclude table headings, notes, and result-card titles.
-    if name in {'sched.html','pool.html','me.html','bis-check.html'}:
-        html=re.sub(r'<h2(?=(?: class="flow-title"| id="backupCodeTitle")|>我的(?:這週|團隊|出團|揪團群組)</h2>)[^>]*>',lambda m:add_class(m,'rn-ui-section'),html)
+    if name in {'sched.html','pool.html','me.html','bis-check-legacy.html'}:
+        html=re.sub(r'<h2(?=(?: class="flow-title")|>我的(?:這週|團隊|出團|揪團群組)</h2>)[^>]*>',lambda m:add_class(m,'rn-ui-section'),html)
     # Older generated blank pages use the legacy disabled future-template button.
     html=html.replace('Object.keys(TPL).forEach(function(k){var t=TPL[k];var b=btn(t.name,"",t.desc,function(){if(t.soon)return;tset(k);if(k!=="blank"&&!get())set("party");location.reload()});if(t.soon){b.disabled=true;b.style.opacity=.55;b.style.cursor="not-allowed"}o.append(b)});','Object.keys(TPL).forEach(function(k){var t=TPL[k];if(t.soon)return;var b=btn(t.name,"",t.desc,function(){tset(k);if(k!=="blank"&&!get())set("party");location.reload()});o.append(b)});')
     # Named static controls only. Do not globally redefine form and table actions.
@@ -365,7 +365,7 @@ def add_backup(html, name):
 
 
 def add_context_feedback(html, name):
-    feature={'sched.html':'team','pool.html':'pool','bis-check.html':'bis','bis.html':'bis',
+    feature={'sched.html':'team','pool.html':'pool','bis-check-legacy.html':'bis','bis-compare.html':'bis','bis-set.html':'bis','bis-sources.html':'bis','bis.html':'bis',
              'guides.html':'guides','note-share.html':'shared-notes','me.html':'profile'}.get(name)
     if 'id="ed-import"' in html:
         if name!='m8s-tour.html':
@@ -440,11 +440,14 @@ def shared_note_view(html, source, output):
 NAMES_TAG='<script src="rn-names.js"></script>'   # ?v= 由 asset_version.py 補上內容 hash
 
 
-def with_names(html, tier_label):
+def with_names(html, tier_label, copy=None):
     """每一頁 <head> 一開頭載入全站名稱表（names.json → rn-names.js），頁面自己的程式才讀得到 RNNames。
-    零式分組名稱還沒定案：names.json 的 tiers.cruiser.label 換掉時，頁面上的「中重量級」跟著換。"""
+    零式分組名稱還沒定案：names.json 的 tiers.cruiser.label 換掉時，頁面上的「中重量級」跟著換。
+    各頁共用的說明句（names.json 的 copy）：頁面寫 <!--rn-copy:鍵名-->，這裡換成同一句；鍵名打錯或漏換就讓組裝失敗。"""
     if tier_label and tier_label!='中重量級':
         html=html.replace('中重量級',tier_label)
+    html=re.sub(r'<!--rn-copy:([a-z_]+)-->',lambda m:(copy or {})[m[1]],html)
+    assert '<!--rn-copy:' not in html, '頁面有沒換掉的 <!--rn-copy:…-->'
     if 'src="rn-names.js' in html:
         return html
     m=re.search(r'<head\b[^>]*>',html)
@@ -476,7 +479,8 @@ def unique_svg_ids(html):
 def install(source, output):
     (output/ASSET).write_bytes((source/ASSET).read_bytes())
     (output/'rn-names.js').write_bytes((source/'rn-names.js').read_bytes())
-    tier_label=json.loads((source/'names.json').read_text(encoding='utf-8'))['tiers']['cruiser']['label']
+    names=json.loads((source/'names.json').read_text(encoding='utf-8'))
+    tier_label,copy=names['tiers']['cruiser']['label'],names.get('copy',{})
     for name in ("note-share.html","rn-note-share.js","rn-note-share.css","rn-usage.js","admin-stats.html","rn-stats-admin.js","rn-stats-trend.css","usage-privacy.html","feedback.html","rn-feedback.js","rn-backup.js","rn-backup.css"):
         (output/name).write_bytes((source/name).read_bytes())
     share=output/'note-share.html'
@@ -501,12 +505,12 @@ def install(source, output):
         t=f.read_text(encoding='utf-8-sig')
         if LINK in t or '<link rel="stylesheet" href="rn_ui.css">' in t or re.search(r'<link rel="stylesheet" href="rn_ui\.css\?v=timeline[13456]">',t):
             new=re.sub(r'<link rel="stylesheet" href="rn_ui\.css(?:\?v=timeline[134567])?">',LINK,merge_timeline_nav(t),count=1)
-            new=with_names(add_backup(add_context_feedback(public_duty_entries(add_usage_summary(share_sheet_ui(new,f.name),f.name),f.name),f.name),f.name),tier_label)
+            new=with_names(add_backup(add_context_feedback(public_duty_entries(add_usage_summary(share_sheet_ui(new,f.name),f.name),f.name),f.name),f.name),tier_label,copy)
             new=unique_svg_ids(new)
             if new!=t:
                 f.write_text(new,encoding="utf-8",newline="\n")
             continue
-        new=with_names(add_backup(add_context_feedback(public_duty_entries(add_usage_summary(share_sheet_ui(apply_ui(t,f.name),f.name),f.name),f.name),f.name),f.name),tier_label)
+        new=with_names(add_backup(add_context_feedback(public_duty_entries(add_usage_summary(share_sheet_ui(apply_ui(t,f.name),f.name),f.name),f.name),f.name),f.name),tier_label,copy)
         new=unique_svg_ids(new)
         if new!=t:
             f.write_text(new,encoding='utf-8',newline='\n')

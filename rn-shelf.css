@@ -1,0 +1,59 @@
+/* rn-shelf：側邊書籤分頁＋抽屜（rn-shelf.js）。外觀和動畫照「我的筆記」B 款索引邊條：
+   面板色底、強調色外框和左側色條；滑過或聚焦時往外探出一點。手機（≤650px）分頁貼底邊，抽屜從下方滑出。
+   顏色吃全站主題變數（--bg --fg --panel --line --accent --muted），深淺色都會跟著換。 */
+:root{--rn-shelf-w:min(400px,100vw)}
+.rn-shelf{position:fixed;z-index:62;top:var(--rn-nav-height,64px);right:0;bottom:0;width:var(--rn-shelf-w);box-sizing:border-box;display:flex;flex-direction:column;
+ background:var(--panel,Canvas);color:var(--fg,CanvasText);border-left:1px solid var(--line);box-shadow:-12px 0 32px rgb(0 0 0/.3);
+ font:15px/1.5 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+ transform:translateX(100%);visibility:hidden;transition:transform var(--rn-dur-panel-out,180ms) var(--rn-ease-in,cubic-bezier(.4,0,1,1)),visibility 0s linear var(--rn-dur-panel-out,180ms)}
+.rn-shelf.is-open{transform:none;visibility:visible;transition:transform var(--rn-dur-panel,220ms) var(--rn-ease-out,cubic-bezier(.2,.8,.2,1)),visibility 0s}
+.rn-shelf-scrim{position:fixed;inset:0;z-index:61;background:rgb(0 0 0/.3);opacity:0;visibility:hidden;transition:opacity var(--rn-dur-panel-out,180ms) linear,visibility 0s linear var(--rn-dur-panel-out,180ms)}
+.rn-shelf-scrim.is-open{opacity:1;visibility:visible;transition:opacity var(--rn-dur-panel,220ms) linear,visibility 0s}
+.rn-shelf :is(button,input,select,a):focus-visible,.rn-shelf-tab:focus-visible,.rn-leave button:focus-visible{outline:2px solid var(--fg,CanvasText);outline-offset:2px}
+.rn-shelf button,.rn-leave button{font:inherit;color:inherit}
+.rn-shelf-head{display:flex;align-items:center;gap:8px;padding:12px 12px 8px 16px}
+.rn-shelf-head h2{flex:1;margin:0;font-size:20px}
+.rn-shelf-close{width:40px;height:40px;display:grid;place-items:center;border-radius:7px;border:1px solid var(--line);background:transparent;cursor:pointer}
+.rn-shelf-body{flex:1;overflow:auto;overscroll-behavior:contain;padding:0 12px 8px}
+.rn-shelf-foot{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.rn-shelf-foot:empty{display:none}
+.rn-shelf-toast{display:flex;align-items:center;gap:10px;margin:0 12px 8px;padding:8px 8px 8px 12px;border-radius:8px;background:var(--fg,CanvasText);color:var(--bg,Canvas);font-size:14px}
+.rn-shelf-toast[hidden]{display:none}
+.rn-shelf-toast span{flex:1}
+.rn-shelf-toast.is-page{position:fixed;z-index:64;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;max-width:calc(100vw - 32px);box-shadow:0 6px 20px rgb(0 0 0/.3)}
+.rn-shelf-undo{min-height:36px;padding:0 12px;border-radius:6px;border:1px solid currentColor;background:transparent;color:inherit!important;font-weight:700;cursor:pointer}
+/* 書籤分頁 */
+.rn-shelf-tab{--ac:color-mix(in srgb,var(--accent,#0e7490) 70%,var(--fg,CanvasText));--bar:4px;--x:0px;
+ position:fixed;z-index:60;right:0;top:50%;transform:translate(var(--x),-50%);writing-mode:vertical-rl;text-orientation:mixed;
+ display:flex;align-items:center;justify-content:center;gap:8px;min-width:44px;padding:16px 9px 16px 12px;margin:0;border-radius:11px 0 0 11px;
+ background:color-mix(in srgb,var(--accent,#0e7490) 8%,var(--panel,Canvas));border:1px solid var(--ac);border-right:0;color:var(--fg,CanvasText);
+ box-shadow:inset var(--bar) 0 0 var(--ac),-4px 4px 14px rgb(0 0 0/.18);font:700 15px/1 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;letter-spacing:.14em;white-space:nowrap;cursor:pointer;
+ transition:transform var(--rn-dur-panel-out,180ms) var(--rn-ease-in,cubic-bezier(.4,0,1,1)),background-color 100ms,box-shadow 100ms}
+.rn-shelf-tab:is(:hover,:focus-visible){--x:-6px;--bar:7px;background:color-mix(in srgb,var(--accent,#0e7490) 18%,var(--panel,Canvas))}
+.rn-shelf-tab svg{flex:none;color:var(--ac)}
+.rn-shelf-n{font:700 12px/1 "Chakra Petch",ui-monospace,monospace;letter-spacing:0;text-combine-upright:all;min-width:20px;padding:4px 0;border-radius:999px;text-align:center;
+ background:var(--chip,var(--panel,Canvas));border:1px solid color-mix(in srgb,var(--ac) 45%,transparent)}
+.rn-shelf-n:empty,.rn-shelf-badge:empty{display:none}
+/* 未存：琥珀色小標記，一定帶文字 */
+.rn-shelf-badge{font-size:12px;letter-spacing:.06em;padding:6px 3px;border-radius:999px;background:light-dark(#ffdf85,#6a4a06);color:light-dark(#3d2600,#ffe6a6);border:1px solid light-dark(#a86500,#ffc552)}
+body.rn-shelf-open .rn-shelf-tab{z-index:63;transform:translate(calc(-1 * var(--rn-shelf-w) + 1px),-50%);transition:transform var(--rn-dur-panel,220ms) var(--rn-ease-out,cubic-bezier(.2,.8,.2,1))}
+@media (min-width:651px) and (max-width:1240px){body.rn-has-shelf .bc-page,body.rn-has-shelf .bs-page{margin-inline-end:48px}}
+@media(max-width:650px){
+ .rn-shelf{top:auto;left:0;width:100%;height:min(86vh,720px);border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;transform:translateY(100%)}
+ .rn-shelf.is-open{transform:none}
+ /* 手機：整條貼底的不透明列（像畫面的下緣），不再是浮在卡片右下角的一小塊；頁尾 .rn-shelf-space 留同樣高度，內容都捲得出來 */
+ .rn-shelf-tab{writing-mode:horizontal-tb;top:auto;bottom:0;left:0;right:0;width:100%;transform:translateY(var(--y,0px));min-height:calc(52px + env(safe-area-inset-bottom));padding:0 16px env(safe-area-inset-bottom);letter-spacing:.06em;
+  border:0;border-top:1px solid var(--ac);border-radius:0;box-shadow:inset 0 var(--bar) 0 var(--ac),0 -4px 14px rgb(0 0 0/.18)}
+ .rn-shelf-tab:is(:hover,:focus-visible){--y:0px}.rn-shelf-tab:focus-visible{outline-offset:-4px}  /* 貼邊的列：焦點框畫在裡面，不被畫面邊緣切掉 */
+ .rn-shelf-tab.is-away,body.rn-shelf-open .rn-shelf-tab{transform:translateY(110%)}
+ .rn-shelf-n{padding:4px 7px}.rn-shelf-badge{padding:3px 7px}
+ .rn-shelf-space{height:calc(52px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){.rn-shelf,.rn-shelf.is-open,.rn-shelf-scrim,.rn-shelf-scrim.is-open,.rn-shelf-tab,body.rn-shelf-open .rn-shelf-tab{transition:none}}
+/* 離開頁面時的原地提醒 */
+.rn-leave{position:absolute;z-index:70;width:min(320px,calc(100vw - 16px));box-sizing:border-box;padding:12px 14px;border-radius:10px;border:1px solid light-dark(#a86500,#ffc552);
+ background:var(--panel,Canvas);color:var(--fg,CanvasText);box-shadow:0 8px 24px rgb(0 0 0/.3);font:14px/1.5 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+.rn-leave p{margin:0 0 4px}.rn-leave .rn-leave-sub{color:var(--muted);font-size:13px;margin-bottom:10px}
+.rn-leave-btns{display:flex;flex-wrap:wrap;gap:8px}
+.rn-leave-btns button{min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--chip,var(--panel,Canvas));cursor:pointer}
+.rn-leave-btns .rn-leave-main{background:light-dark(color-mix(in srgb,var(--accent,#0e7490) 56%,var(--fg)),var(--accent,#7dd3fc));color:light-dark(#fff,var(--bg,#0b1220))!important;border-color:transparent;font-weight:700}
