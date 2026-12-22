@@ -514,7 +514,9 @@ body:not(.mobile) .ch .nl .nm{min-width:0;white-space:nowrap;overflow:hidden;tex
 #nearPlan li{display:grid;grid-template-columns:3.6em 1fr auto;gap:2px 10px;padding:7px 0;border-top:1px solid var(--line)}
 #nearPlan li:first-child{border-top:0}
 #nearPlan .nb-k{font-weight:700}
-#nearPlan .nb-w{min-width:0;overflow-wrap:anywhere}
+#nearPlan .nb-w{min-width:0;display:flex;align-items:flex-start;gap:8px}
+#nearPlan .nb-w .ic{flex:none;width:30px;height:30px;border-radius:6px;background:var(--panel2);display:grid;place-items:center;font-size:13px;color:var(--muted2);margin-top:2px}
+#nearPlan .nb-tx{min-width:0;flex:1;overflow-wrap:anywhere}
 #nearPlan .nb-g{color:var(--ok-text);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* A step that holds the GCD: not a damage gain, so not in the gain colour. */
 #nearPlan .nb-g.nb-gcd{color:var(--text);font-weight:600}

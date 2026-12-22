@@ -412,14 +412,15 @@ function createModel(core,data){
  const lossText=o=>o.loss<.005?'單擊近乎相同':'單擊 −'+o.loss.toFixed(2)+'%';
  return {VERSION,presetSrc,equivPiece,codeNameMsg,upgradePlan,nearBis,NEAR_SRC,TOME_WEEK,moreGains,presetPiece,obtainText,hitText,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
 }
-// 下一步 in a worker (bis-compare.js page part, nearWorker): build rows in, plain data out (gear as {id,n}; the plan as
+// 下一步 in a worker (bis-compare.js page part, nearWorker): build rows in, plain data out (gear as {id,n,slot}: slot for the
+// icon's fallback character, the card's icons need nothing else; the plan as
 // build rows the page reads back with hydrateBuild).
 function runNear(core,M,m){
  const meal=m.foodOn?M.mealFor(m.duty,m.job,m.mealPick):null,c=M.ctx(m.duty,m.job,meal);
  const cur=c.hydrateBuild(m.cur)?.pieces,tgt=c.hydrateBuild(m.tgt)?.pieces;
  if(!cur||!tgt)return {state:'incomplete',mode:m.mode};
  const r=M.nearBis(m.duty,m.job,meal,cur,tgt,{mode:m.mode});
- const g=x=>x?{id:x.id,n:x.n}:null;
+ const g=x=>x?{id:x.id,n:x.n,slot:x.slot}:null;
  const out={...r,steps:r.steps?.map(s=>({...s,gear:g(s.gear),from:undefined})),left:r.left?.map(x=>({...x,gear:g(x.gear)}))};
  if(r.pieces){out.p=M.toBuild(c,r.pieces,'下一步').p;delete out.pieces}
  return JSON.parse(JSON.stringify(out));
@@ -1808,17 +1809,22 @@ function nearStepGain(s,r){
  if(gB!==gA&&!(s.alone>=.005))return {gcd:true,html:'<span class="nb-g nb-gcd">維持 GCD '+gA+'</span>',why:'少做這件，GCD 會變成 '+gB+'（變'+(+gB>+gA?'慢':'快')+'）'};
  return {gcd:false,html:'<span class="nb-g">'+(s.alone>=.005?'+'+s.alone.toFixed(2)+'%':'不到 0.01%')+'</span>'};
 }
+// Each row of 要做的事 and 剩下: the piece's icon (the relic itself for 調光武配點; a failed icon falls back to the slot's
+// first character, bis-ui.js) beside its name and how to get it; the text wraps beside the icon, never under it.
+const nearPiece=(g,html)=>'<span class="nb-w">'+icon(g)+'<span class="nb-tx">'+html+'</span></span>';
 function nearStep(s,r){
  const name=esc(s.gear.n),gain=nearStepGain(s,r);
  const what=s.swap?'換裝 '+name:s.relic?name+'：調光武配點':name+'：重鑲';
  const sub=s.swap?esc([s.get?.how,s.get?.cost].filter(Boolean).join('・'))+(s.stones?'；'+esc(s.stones.replace(/^換 /,'鑲 ')):''):
   s.relic?esc(s.relic.text+(s.stones?'；'+s.stones:'')):esc(s.stones||'改魔晶石');
- return '<li><span class="nb-k">'+esc(s.k)+'</span><span class="nb-w"><b>'+what+'</b><br><small>'+nearChip(s.swap?s.get?.type:'market')+sub+'</small>'+(gain.why?'<br><small class="nb-gw">'+esc(gain.why)+'</small>':'')+'</span>'+
+ return '<li><span class="nb-k">'+esc(s.k)+'</span>'+nearPiece(s.gear,'<b>'+what+'</b><br><small>'+nearChip(s.swap?s.get?.type:'market')+sub+'</small>'+(gain.why?'<br><small class="nb-gw">'+esc(gain.why)+'</small>':''))+
   gain.html+'</li>';
 }
 function nearLeftRow(x){
+ // The materia the target piece wears, written as in 要做的事 (鑲 2 顆暴擊石＋1 顆信念石), so it does not read as bare.
+ const st=(x.melds||[]).some(Boolean)?ctx().routeStoneText(x.gear,[],x.melds).replace(/^換 /,'鑲 '):'';
  const t=[x.get?.how,x.get?.week||x.get?.cost].filter(Boolean).join('・');
- return '<li><span class="nb-k">'+esc(x.k)+'</span><span class="nb-w"><b>'+esc(x.gear.n)+'</b><br><small>'+nearChip(x.get?.type)+esc(t)+'</small></span></li>';
+ return '<li><span class="nb-k">'+esc(x.k)+'</span>'+nearPiece(x.gear,'<b>'+esc(x.gear.n)+'</b><br><small>'+nearChip(x.get?.type)+esc(t)+(st?'；'+esc(st):'')+'</small>')+'</li>';
 }
 function nearMeter(now,after){
  const lo=Math.max(0,Math.min(90,Math.floor(Math.min(now,after??now)/5)*5-5)),w=v=>Math.max(0,Math.min(100,(v-lo)/(100-lo)*100)).toFixed(1)+'%';

@@ -100,7 +100,9 @@ try {
   const on = (method, fn) => { if (!listeners.has(method)) listeners.set(method, []); listeners.get(method).push(fn); };
   on('Fetch.requestPaused', ({ requestId, request }) => {
     const u = new URL(request.url);
-    const ok = (u.hostname === '127.0.0.1' && u.port === String(port)) || u.protocol === 'data:' || u.protocol === 'blob:';
+    // ICONS=online (screenshots only): item icons load from xivapi as on the site; by default every other site is blocked.
+    const ok = (u.hostname === '127.0.0.1' && u.port === String(port)) || u.protocol === 'data:' || u.protocol === 'blob:' ||
+      (process.env.ICONS === 'online' && u.hostname === 'v2.xivapi.com');
     send(ok ? 'Fetch.continueRequest' : 'Fetch.failRequest', ok ? { requestId } : { requestId, errorReason: 'BlockedByClient' }).catch(() => {});
   });
   const pageErrors = [];
@@ -290,6 +292,44 @@ try {
     assert.ok(!rl.left.some(t => t.includes(rl.weapon)), w + ' 調光武配點：剩下不列你身上這把光武：' + JSON.stringify(rl.left));
     assert.ok(!rl.bad, w + ' 調光武配點：沒有怪數字');
     await shoot('near-relic-' + w);
+  }
+  // 裝備圖 and 魔晶石 on the card (WAR half crafted; tea PLD, the other set, before applying), light and dark, 1366 and 375:
+  // every row of 要做的事 and 剩下 has the piece's icon (an image, or the slot's first character when it has none or fails);
+  // the text sits beside the icon and stays inside the row; 剩下 writes the target piece's materia exactly as nearBis's
+  // left gives them (same wording as 要做的事: 鑲 2 顆暴擊石＋1 顆信念石), and the stone count adds up.
+  for (const [w, hh] of [[1366, 900], [375, 812]]) for (const dark of [false, true]) {
+    await open(w, hh, dark);
+    for (const [duty, job, which, tag] of [['cruiser', 'WAR', 'half', 'war-half'], ['tea', 'PLD', 'other', 'tea-pld']]) {
+      const r = await evaluate(`(async()=>{${SETS}const s=sets('${duty}','${job}');h.setContext('${duty}','${job}');h.put('R',s.tgt,'目標');h.put('L',s.${which},'我的');
+        await until(()=>card().querySelector('h2')&&!card().querySelector('.nb-busy'),60000);
+        card().querySelector('.nb-left')?.setAttribute('open','');await W(150);scrollTo(0,0);
+        const st=h.state(),c=st.ctx,want=M.nearBis('${duty}','${job}',st.meal,st.L.pieces,st.R.pieces,{mode:'today'});
+        const row=li=>{const ic=li.querySelector('.nb-w>.ic'),tx=li.querySelector('.nb-tx'),a=ic?.getBoundingClientRect(),b=tx?.getBoundingClientRect(),L=li.getBoundingClientRect();
+          return {k:li.querySelector('.nb-k')?.textContent,text:tx?.textContent||'',ic:ic?(ic.tagName==='IMG'?'img':ic.textContent):'',
+            beside:!!(a&&b&&b.left>=a.right-0.5),inside:!!(b&&b.right<=L.right+0.5&&tx.scrollWidth<=tx.clientWidth+1)}};
+        const slotOf=Object.fromEntries([...(want.steps||[]),...(want.left||[])].map(x=>[x.k,(x.gear.slot||'').slice(0,1)]));
+        return {slotOf,state:want.state,steps:[...card().querySelectorAll('.nb-box:not(.nb-left) li')].map(row),left:[...card().querySelectorAll('.nb-left li')].map(row),
+          want:(want.left||[]).map(x=>({k:x.k,n:x.gear.n,st:(x.melds||[]).some(Boolean)?c.routeStoneText(x.gear,[],x.melds).replace(/^換 /,'鑲 '):'',count:(x.melds||[]).filter(Boolean).length}))}})()`);
+      const n = w + (dark ? ' 深色 ' : ' 淺色 ') + tag;
+      assert.ok((tag !== 'war-half' || r.steps.length >= 1) && r.left.length >= 1, n + '：有列（WAR 半套兩區都有；絕亞 PLD 今天已是最好，只有剩下）：' + JSON.stringify({ s: r.steps.length, l: r.left.length, state: r.state }));
+      for (const x of [...r.steps, ...r.left]) {
+        assert.ok(x.ic, n + ' ' + x.k + '：有裝備圖：' + JSON.stringify(x));
+        // The test blocks other sites, so icons fail here: the fallback is the slot's first character, never the generic 裝.
+        assert.ok(x.ic === 'img' || x.ic === r.slotOf[x.k], n + ' ' + x.k + '：圖示載不到時顯示部位首字：' + x.ic);
+        assert.ok(x.beside && x.inside, n + ' ' + x.k + '：文字在圖旁邊、沒有超出這一列：' + JSON.stringify(x));
+      }
+      assert.deepEqual(r.left.map(x => x.k), r.want.map(x => x.k), n + '：剩下的格子和 nearBis 一樣');
+      for (const [i, x] of r.want.entries()) {
+        const t = r.left[i].text;
+        assert.ok(t.includes(x.n), n + ' ' + x.k + '：裝備名稱');
+        if (x.st) assert.ok(t.includes('；' + x.st), n + ' ' + x.k + '：魔晶石要寫「' + x.st + '」：' + t);
+        else assert.ok(!/鑲 \d/.test(t), n + ' ' + x.k + '：目標沒鑲就不寫：' + t);
+        const said = [...t.matchAll(/(\d+) 顆/g)].reduce((a, m) => a + +m[1], 0);
+        assert.equal(said, x.count, n + ' ' + x.k + '：寫的顆數加起來等於目標的魔晶石數：' + t);
+      }
+      assert.ok(r.want.some(x => x.st), n + '：樣本裡剩下至少一格有魔晶石');
+      await shoot('icons-' + tag + '-' + w + (dark ? '-dark' : '-light'));
+    }
   }
   // A slow answer (a phone loading the worker's scripts slowly, or a long search): 正在算… at once, the longer note only
   // after 3 s, gone with the result. A fresh page, so the worker starts here and its bis-compare.js comes 4.5 s late.
