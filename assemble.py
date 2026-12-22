@@ -154,7 +154,8 @@ _fixed_ex=[dict(id=k,code=v,name=n,cat='極神',
 assert len({r['id'] for r in _fixed_ex})==len(_fixed_ex)>0
 _shared_sched_css=Path(W+'sched_shared.css').read_text(encoding='utf8')
 def shared_sched_ui(html):
-    return html.replace('</head>','<style>'+_shared_sched_css+'</style></head>',1)
+    # rn-synccode.js：「請把同步碼存好」卡片（me.html、揪團頁共用）。頁面主程式是行內 script，要先載入，所以不加 defer
+    return html.replace('</head>','<style>'+_shared_sched_css+'</style><script src="rn-synccode.js?v=1"></script></head>',1)
 def fixed_extremes(html):
     token='/*FIXED_EXTREMES*/ []'
     assert html.count(token)==1
@@ -437,7 +438,7 @@ def _brand_pages():
 _brand_pages()
 
 # Raid Notes shared design assets and designated visual roles (not a deployment step).
-for asset in ('guides.html','rn-first-visit.js','rn-guides.css','rn-config.json','rn-card-mit.js','rn-card-mit.css'):
+for asset in ('guides.html','rn-first-visit.js','rn-synccode.js','rn-guides.css','rn-config.json','rn-card-mit.js','rn-card-mit.css'):
     shutil.copy2(W+asset,R+asset)
 
 import rn_ui

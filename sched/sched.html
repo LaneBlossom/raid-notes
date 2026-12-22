@@ -425,11 +425,6 @@ html:root .sc .vtabs :is(button,a):is([aria-pressed=true],[aria-current=page]){c
 .sc .tpld[open] .tplgo{font-size:0}.sc .tpld[open] .tplgo::after{content:'收起';font-size:.8rem}
 .sc .tpld>:not(summary){margin:0 16px 14px}
 .sc[data-page=me] .tpld{display:none!important}
-.sc .sync-backup-alert{margin:0 0 16px;padding:15px 18px;border:2px solid #c47d22;border-left-width:5px;background:color-mix(in srgb,#e6a940 22%,var(--panel,#fff));color:var(--fg);border-radius:8px}
-.sc .sync-backup-alert[hidden]{display:none}
-.sc .sync-backup-alert h2{margin:0 0 6px;font-size:1.16rem}
-.sc .sync-backup-alert p{margin:5px 0}
-.sc .sync-backup-alert .row{margin-top:10px;gap:8px;flex-wrap:wrap}
 .sc .ttlpick{display:flex;flex-wrap:wrap;gap:5px}
 .sc .ttlpick button{display:inline-flex;align-items:center;gap:5px;font-size:.8rem;padding:3px 10px;border-radius:999px}
 .sc .ttlpick button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);font-weight:800}
@@ -624,12 +619,7 @@ html:not([data-theme="dark"]) .sc .tlc{background-color:var(--surface,#fff)}
   </form></dialog>
 
   <section id="meView" hidden>
-    <aside id="backupCodeAlert" class="sync-backup-alert" aria-labelledby="backupCodeTitle" hidden>
-      <h2 id="backupCodeTitle"><i class="ic ic-warn" aria-hidden="true"></i> 請把同步碼另外存好</h2>
-      <p>清除瀏覽器資料或換裝置後，這台記住的登入會消失。沒有同步碼，就可能找不回原本的團隊和排程。</p>
-      <p>把同步碼存到密碼管理器或其他只有你能看的地方。<b>不要貼到群組或傳給別人。</b></p>
-      <div class="row"><button class="pri" type="button" id="backupCopy">複製同步碼</button><button type="button" id="backupAck">我已另外存好</button><span id="backupStatus" role="status"></span></div>
-    </aside>
+    <div id="syncBackupHost"></div><!-- 「請把同步碼存好」：rn-synccode.js（和揪團頁同一個元件） -->
     <div class="rn-av-switch" role="group" aria-label="個人設定分頁">
       <button type="button" data-my-settings="basic" aria-pressed="true">基本資料</button>
       <button type="button" data-my-settings="weekly" aria-pressed="false">平常能玩的時間</button>
@@ -1683,25 +1673,10 @@ async function loadMyPools(force=false){
   renderMyPools(mePool.data,mePool.status);
 }
 function isGoogleCredential(code){return typeof code==='string'&&/^rnG\.[A-Za-z0-9_-]{43}$/.test(code)}
-const backupKey=()=>KEY+':backup-ack:'+db.me.id;
-function renderBackupAlert(){
-  const google=isGoogleCredential(db.me.code),code=!!db.me.code&&!google;
-  let ack=false;
-  try{ack=localStorage.getItem(backupKey())==='1'}catch{}
-  $('#backupCodeAlert').hidden=!code||ack;  // 還沒有同步碼（第一次來、或用 Google 登入）時沒有東西可存，不先擋在表單前面
-  $('#backupCopy').hidden=$('#backupAck').hidden=!code;
-}
-$('#backupCopy').addEventListener('click',async()=>{
-  if(!db.me.code||isGoogleCredential(db.me.code))return;
-  try{await navigator.clipboard.writeText(db.me.code);$('#backupStatus').textContent='已複製。記得貼到安全的地方保存。'}
-  catch{$('#backupStatus').textContent='無法複製，可以到底下「登入與裝置」按顯示，再手動另存。'}
-});
-$('#backupAck').addEventListener('click',()=>{
-  if(!db.me.code||isGoogleCredential(db.me.code))return;
-  try{localStorage.setItem(backupKey(),'1')}catch{}
-  $('#backupStatus').textContent='';
-  $('#backupCodeAlert').hidden=true;
-});
+// 「請把同步碼存好」卡片：和揪團頁共用 rn-synccode.js。示範模式也用同一張（存在示範用的 KEY 底下）
+const syncBackup=window.RNSyncCode?RNSyncCode.mount($('#syncBackupHost'),{me:()=>db.me,ackKey:id=>KEY+':backup-ack:'+id,google:'#googleLoginBox'}):null;
+function renderBackupAlert(){syncBackup?.refresh()}
+if(location.hash==='#syncBackup')addEventListener('load',()=>syncBackup?.open());
 function renderMe(){
   if(!$('#personalAvailability').hidden){$('#myWeekTZ').textContent='顯示與填寫：'+zoneHint();personalWeekUI.render()}
   renderBackupAlert();
@@ -2302,6 +2277,15 @@ $('#pSave').addEventListener('click',()=>{if(!pDraft)return;Object.assign(prof()
 const BACK=PAGE==='me'?({pool:{href:'pool.html#create',name:'揪團'}})[new URLSearchParams(location.search).get('back')]||null:null;
 function backHint(msg){const el=$('#backHint');if(!el||!BACK)return;el.hidden=false;el.innerHTML=esc(msg)+' <a href="'+BACK.href.replace(/#.*$/,'')+'">不填了，回'+BACK.name+'</a>'}
 if(BACK)backHint('填好遊戲 ID 和主職、按「儲存」後，會自動回到'+BACK.name+'建立群組。');
+// 揪團加入視窗按了「用 Google 登回」：登入完回到這裡，給一個回揪團加入的連結（30 分鐘內有效）
+function poolInviteBackHint(){
+  if(PAGE!=='me'||BACK)return;const el=$('#backHint');if(!el)return;
+  let p=null;try{p=JSON.parse(localStorage.getItem('rn-pool-invite-pending')||'null')}catch{}
+  const ok=p&&/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(p.code)&&Date.now()-p.at<1800000&&db.me.code;
+  if(!ok){if(p&&Date.now()-p.at>=1800000)try{localStorage.removeItem('rn-pool-invite-pending')}catch{};return}
+  el.hidden=false;el.innerHTML='已登回你的帳號。<a href="pool.html#join='+esc(p.code)+'">回揪團加入群組</a>';
+}
+addEventListener('load',poolInviteBackHint);addEventListener('rn-user-changed',poolInviteBackHint);
 function goBackWhenReady(){
   if(!BACK)return;const p=prof();
   if(!p.ign||!p.main){const m='還差'+(!p.ign&&!p.main?'遊戲 ID 和主職':!p.ign?'遊戲 ID':'主職')+'，填好再按「儲存」就會回到'+BACK.name+'。';backHint(m);toast(m);return}

@@ -72,6 +72,7 @@ html[data-theme="dark"] body .rn-gbtn:not(#_){background:#131314;color:#e3e3e3;b
 .rnu-fl input,.rnu-fl select{font:inherit;font-size:.85rem;color:var(--fg);background:var(--bg,#fff);border:1px solid var(--line);border-radius:8px;padding:5px 8px;min-width:0}
 .rnu-more{display:block;text-align:right;font-size:.75rem;color:var(--accent,#3b6fd8);text-decoration:none;margin:2px 0 4px}
 .rnu-code{display:flex;align-items:center;gap:6px}
+.rnu-sc-warn{margin-left:6px;padding:1px 7px;border-radius:999px;font-size:.72rem;font-weight:700;background:light-dark(#ffdf85,#6a4a06);color:light-dark(#3d2600,#ffe6a6);border:1px solid light-dark(#a86500,#ffc552)}
 .rnu-code code{flex:1;font-family:ui-monospace,monospace;font-size:1rem;letter-spacing:.12em;background:color-mix(in srgb,var(--fg) 6%,transparent);border-radius:8px;padding:5px 9px}
 .rnu-code button{all:unset;cursor:pointer;font-size:.75rem;border:1px solid var(--line);border-radius:999px;padding:2px 9px}
 .rnu-code button:hover{background:var(--accent,#3b6fd8);color:#fff;border-color:transparent}
@@ -100,7 +101,7 @@ var KEY='raid-notes-sched';
 // Google 登入：選單直接開 Google 的畫面，回來時落在 me.html（sched_google.js 用同一個 sessionStorage 鍵收尾，欄位要一致）
 var GKEY='raid-notes-google-pending', GLINK='raid-notes-google-linked', gBusy=false;
 var GLOGO='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
-window.RN_GLOGO=GLOGO;
+window.RN_GLOGO=GLOGO;window.RNGoogleLogin=function(btn,msg){return googleLogin(btn,msg)};  // 揪團加入視窗的「用 Google 登回」用同一條流程
 var GNOTE='<p class="rnu-gnote">Google 畫面會顯示 <b>laneblossom-dev.workers.dev</b>，那是本站的伺服器。</p>';
 function b64u(d){return btoa(String.fromCharCode.apply(null,new Uint8Array(d))).replace(/[+]/g,'-').replace(/[/]/g,'_').replace(/=+$/,'')}
 async function googleLogin(btn,msg){
@@ -126,6 +127,7 @@ async function requestGLink(box){
   try{var r=await fetch(API+'/api/google/status',{cache:'no-store',headers:{Authorization:'Bearer '+me.code}}).catch(function(){});if(!r||!r.ok)return;var j=await r.json();  // 讀不到就不顯示入口，不跳錯誤
     if(load()?.me?.code!==me.code||typeof j.linked!=='boolean')return;sessionStorage.setItem(GLINK,JSON.stringify({id:me.id,linked:j.linked}));paintGLink(box,me)}catch(e){}
 }   // 跟團練喬時間共用的本機快取；正式資料在 Cloudflare
+function scAcked(id){try{return localStorage.getItem(KEY+':backup-ack:'+id)==='1'}catch(e){return true}}
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function role(s){return s==='MT'||s==='ST'||/^T\d/.test(s)?'t':/^H/.test(s)?'h':/^D/.test(s)?'d':'x'}
@@ -203,9 +205,10 @@ function render(box){
      +(google?'<div class="rnu-sec"><i class="ic ic-key"></i> 登入方式</div>'
       +'<p class="rnu-demo">這台是用 Google 登入，所以不顯示同步碼。在其他裝置用同一個 Google 帳號登入，就是同一個人。</p>'
       +'<div class="rnu-f"><a class="rnu-a" href="me.html#googleLoginBox"><i class="ic ic-key"></i> 管理 Google 登入</a></div>'
-     :'<div class="rnu-sec"><i class="ic ic-key"></i> 同步碼</div>'
+     :'<div class="rnu-sec"><i class="ic ic-key"></i> 同步碼'+(scAcked(me.id)?'':'<span class="rnu-sc-warn">還沒確認存好</span>')+'</div>'
      +'<div class="rnu-code"><code>'+(shown?esc(code):mask)+'</code><button type="button" data-act="eye">'+(shown?'隱藏':'顯示')+'</button><button type="button" data-act="copy">複製</button></div>'
      +'<p class="rnu-demo">在另一台裝置輸入同步碼，就是同一個人、資料同步。只有你自己看得到，<b>不要分享給別人</b>。</p>'
+     +'<div class="rnu-f"><a class="rnu-a" href="me.html#syncBackup" data-act="sc-open"><i class="ic ic-warn"></i> 存好同步碼<small>複製、存成檔案、綁 Google</small></a></div>'
      +'<div class="rnu-f"><a class="rnu-a rnu-qr" href="me.html#qr"><i class="ic ic-phone"></i> 讓另一台手機掃 QR 碼</a><a class="rnu-a" href="me.html#login"><i class="ic ic-key"></i> 輸入同步碼</a>'+(API?'<a class="rnu-a rnu-glink" href="me.html#googleLoginBox" hidden>'+GLOGO+'綁定 Google 登入</a>':'')+'</div>')
      +'';
   }
@@ -220,6 +223,7 @@ function bind(box){
   pnl.addEventListener('click',function(e){var a=e.target.closest('[data-act]');if(!a)return;e.stopPropagation();
     if(a.dataset.act==='raid-status'){requestRaidStatus(box,a.dataset.raidMode);return}
     if(a.dataset.act==='google-login'){googleLogin(a,pnl.querySelector('.rnu-gmsg'));return}
+    if(a.dataset.act==='sc-open'){if(document.getElementById('syncBackup')){e.preventDefault();box.classList.remove('open');box.querySelector('.rnu-b').setAttribute('aria-expanded','false');dispatchEvent(new Event('rn-sync-backup-open'))}return}  // 這頁就有存碼卡片：在原頁打開；其他頁照連結去 me.html
     if(a.dataset.act==='save'){var db=load();if(!db||!db.me)return;db.me.prof=db.me.prof||{};pnl.querySelectorAll('[data-k]').forEach(function(x){db.me.prof[x.dataset.k]=x.value.trim()});saveDb(db);render(box);var ok=box.querySelector('.rnu-saved');if(ok){ok.hidden=false;setTimeout(function(){ok.hidden=true},1500)};return}
     if(a.dataset.act==='cancel'){render(box);return}
     if(a.dataset.act==='eye'){shown=!shown;render(box)}
