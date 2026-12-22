@@ -97,23 +97,58 @@ export async function analyticsRoute(req,env,auth,bad,authorizeUser){
  if(p==='/api/usage-summary/directory'&&m==='POST'){
    if(owner?.uid!==u.id)bad(403,'僅限網站管理員查詢');
    const x=await payload(req,bad,1024);
-   if(!['players','teams'].includes(x?.kind)||!integer(x.page,100000)||typeof x.query!=='string'||x.query.length>64)bad(400,'請確認查詢條件');
+   if(!['players','teams','groups'].includes(x?.kind)||!integer(x.page,100000)||typeof x.query!=='string'||x.query.length>64)bad(400,'請確認查詢條件');
    const q=x.query.trim(), size=20, exact=x.exact===true;
    // Keep search text in the request body and never return internal keys or full profiles.
    const players=`WITH roster AS (
      SELECT id,created,seen,EXISTS(SELECT 1 FROM rn_test_accounts x WHERE x.uid=users.id) AS test,ifnull(json_extract(prof,'$.ign'),'') AS ign,CASE WHEN json_type(prof,'$.world')='text' THEN json_extract(prof,'$.world') ELSE '' END AS world
      FROM users WHERE json_valid(prof)
    ) SELECT r.ign,r.world,r.created,r.seen,r.test,(SELECT json_group_array(json_object('name',t.name,'slot',m.slot))
-     FROM members m JOIN teams t ON t.id=m.team_id WHERE m.user_id=r.id) AS memberships
+     FROM members m JOIN teams t ON t.id=m.team_id WHERE m.user_id=r.id) AS memberships,
+     (SELECT json_group_array(json_object('name',g.name,'owner',g.owner=r.id)) FROM pool_members pm JOIN pool_groups g ON g.id=pm.gid WHERE pm.uid=r.id) AS pools
      FROM roster r WHERE typeof(ign)='text' AND ign<>'' AND (CASE WHEN ? THEN ign=? COLLATE NOCASE ELSE instr(lower(ign),lower(?))>0 END)
      ORDER BY ign COLLATE NOCASE,world,id LIMIT ? OFFSET ?`;
    const teams=`SELECT t.name, (SELECT json_group_array(json_object(
       'ign',coalesce(nullif(m.ign,''),CASE WHEN json_type(v.prof,'$.ign')='text' THEN json_extract(v.prof,'$.ign') ELSE '' END),'slot',m.slot,'leader',m.user_id=t.leader,'profile',CASE WHEN json_type(v.prof,'$.ign')='text' THEN json_extract(v.prof,'$.ign') ELSE '' END))
       FROM members m LEFT JOIN users v ON v.id=m.user_id WHERE m.team_id=t.id) AS roster
       FROM teams t WHERE (CASE WHEN ? THEN t.name=? COLLATE NOCASE ELSE instr(lower(t.name),lower(?))>0 END) ORDER BY t.name COLLATE NOCASE,t.id LIMIT ? OFFSET ?`;
-   const {results}=await db.prepare(x.kind==='teams'?teams:players).bind(exact?1:0,q,q,size+1,x.page*size).all();
-   const rows=results.slice(0,size).map(r=>x.kind==='teams'?{name:r.name,members:JSON.parse(r.roster)}:{ign:r.ign,world:r.world,teams:JSON.parse(r.memberships),registeredDay:day(r.created),recentHour:r.seen>r.created?hour(r.seen):null,test:Boolean(r.test)});
+   // 揪團群組：名稱、團主、人數、建立日、最近一次場次和成員。不回加入碼、Discord 網址、設定。
+   const ignOf=a=>`CASE WHEN json_valid(${a}.prof) AND json_type(${a}.prof,'$.ign')='text' THEN json_extract(${a}.prof,'$.ign') ELSE '' END`;
+   const groups=`SELECT g.name,g.created,${ignOf('o')} AS owner,(SELECT max(s.day) FROM pool_sessions s WHERE s.gid=g.id) AS last_session,
+      (SELECT json_group_array(json_object('ign',${ignOf('v')},'owner',pm.uid=g.owner)) FROM (SELECT * FROM pool_members WHERE gid=g.id ORDER BY joined) pm LEFT JOIN users v ON v.id=pm.uid) AS roster
+      FROM pool_groups g LEFT JOIN users o ON o.id=g.owner WHERE (CASE WHEN ? THEN g.name=? COLLATE NOCASE ELSE instr(lower(g.name),lower(?))>0 END) ORDER BY g.name COLLATE NOCASE,g.id LIMIT ? OFFSET ?`;
+   const {results}=await db.prepare(x.kind==='teams'?teams:x.kind==='groups'?groups:players).bind(exact?1:0,q,q,size+1,x.page*size).all();
+   const rows=results.slice(0,size).map(r=>x.kind==='teams'?{name:r.name,members:JSON.parse(r.roster)}
+     :x.kind==='groups'?{name:r.name,owner:r.owner,createdDay:day(r.created),lastSession:r.last_session||null,members:JSON.parse(r.roster).map(m=>({ign:m.ign,owner:Boolean(m.owner)}))}
+     :{ign:r.ign,world:r.world,teams:JSON.parse(r.memberships),pools:JSON.parse(r.pools).map(g=>({name:g.name,owner:Boolean(g.owner)})),registeredDay:day(r.created),recentHour:r.seen>r.created?hour(r.seen):null,test:Boolean(r.test)});
    return {rows,more:results.length>size};
+ }
+ // 疑似重複帳號：遊戲名稱去頭尾空白、不分大小寫相同，而且伺服器相同（或都沒填）。只回日期、有沒有 Google 和各項數量，
+ // 不回帳號編號、同步碼、行事曆代碼。測試帳號不列入。同名不代表同一人，只是提示。
+ if(p==='/api/usage-summary/duplicates'&&m==='POST'){
+   if(owner?.uid!==u.id)bad(403,'僅限網站管理員查詢');
+   const x=await payload(req,bad,256);
+   if(!integer(x?.page,100000))bad(400,'請確認查詢條件');
+   const size=20;
+   const {results}=await db.prepare(`WITH r AS (
+     SELECT u.id,u.created,u.seen,u.code_set,lower(trim(json_extract(u.prof,'$.ign'))) AS k,json_extract(u.prof,'$.ign') AS ign,
+       CASE WHEN json_type(u.prof,'$.world')='text' THEN trim(json_extract(u.prof,'$.world')) ELSE '' END AS world
+     FROM users u WHERE json_valid(u.prof) AND json_type(u.prof,'$.ign')='text' AND trim(json_extract(u.prof,'$.ign'))<>''
+       AND u.id NOT IN (SELECT uid FROM rn_test_accounts)),
+    d AS (SELECT k,world FROM r GROUP BY k,world HAVING count(*)>1)
+    SELECT r.k,r.world,r.ign,r.created,r.seen,r.code_set,
+     EXISTS(SELECT 1 FROM rn_google_links l WHERE l.uid=r.id) AS google,
+     (SELECT json_group_array(t.name) FROM members m JOIN teams t ON t.id=m.team_id WHERE m.user_id=r.id) AS teams,
+     (SELECT json_group_array(g.name) FROM pool_members pm JOIN pool_groups g ON g.id=pm.gid WHERE pm.uid=r.id) AS pools,
+     (SELECT count(*) FROM personal_notes n WHERE n.uid=r.id AND n.payload IS NOT NULL) AS notes,
+     (SELECT count(*) FROM rn_bis_builds b WHERE b.uid=r.id AND b.build IS NOT NULL) AS builds
+    FROM r JOIN d USING(k,world) ORDER BY r.k,r.world,r.created`).all();
+   const sets=new Map();
+   for(const r of results){const id=r.k+'\u0000'+r.world;if(!sets.has(id))sets.set(id,{ign:r.ign.trim(),world:r.world,accounts:[]});
+    sets.get(id).accounts.push({registeredDay:day(r.created),recentDay:r.seen>r.created?day(r.seen):null,google:Boolean(r.google),hasCode:Number(r.code_set)!==0,
+     teams:JSON.parse(r.teams),pools:JSON.parse(r.pools),notes:r.notes,builds:r.builds});}
+   const all=[...sets.values()].sort((a,b)=>b.accounts.length-a.accounts.length||a.ign.localeCompare(b.ign,'zh-Hant'));
+   return {sets:all.slice(x.page*size,x.page*size+size),total:all.length,more:all.length>x.page*size+size};
  }
  // 配裝短連結（檢舉處理）：用短連結網址或 8 碼 id 查一則，看名稱、副本、職業、狀態，再決定要不要關。
  // 只回這幾項，不回分享者是誰；id 放在 body，不進網址紀錄。

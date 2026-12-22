@@ -36,7 +36,7 @@ const run=async()=>{
  await call('POST',dir,null,search,401);await call('POST',dir,b,search,403);
  await call('POST',dir,a,{...search,page:-1},400);
  sql.prepare('UPDATE users SET created=?,seen=? WHERE id=?').run(Date.parse('2026-12-15T16:13:00Z'),Date.parse('2026-12-16T02:47:58Z'),b.id);
- assert.deepEqual(await call('POST',dir,a,search),{rows:[{ign:'普通訪客測試',world:'',teams:[],registeredDay:'2026-12-16',recentHour:'2026-12-16T10',test:false}],more:false});
+ assert.deepEqual(await call('POST',dir,a,search),{rows:[{ign:'普通訪客測試',world:'',teams:[],pools:[],registeredDay:'2026-12-16',recentHour:'2026-12-16T10',test:false}],more:false});
  sql.prepare('UPDATE users SET seen=created WHERE id=?').run(b.id);
  assert.equal((await call('POST',dir,a,search)).rows[0].recentHour,null);
  sql.exec(`INSERT INTO teams(id,name,code,leader,comp,created) SELECT 'T','測試團','never-expose',id,'[]',1 FROM users LIMIT 1;
@@ -53,6 +53,41 @@ const run=async()=>{
  assert.deepEqual((await call('POST',dir,a,{...search,kind:'teams',query:'空團'})).rows[0].members,[]);
  sql.exec("DELETE FROM teams WHERE id='E'");
  assert.deepEqual(await call('POST',dir,a,{...search,query:'%'}),{rows:[],more:false});
+ // 揪團群組名冊、玩家的揪團群組、疑似重複帳號（後台唯讀）
+ sql.exec(`INSERT INTO pool_groups(id,name,code,owner,settings,webhook,created) SELECT 'G','週末揪團','POOL-SECRET',leader,'{"private":"群組設定不得回傳"}','https://discord.example/never-return',${Date.parse('2026-12-10T04:00:00Z')} FROM teams WHERE id='T';
+ INSERT INTO pool_members(gid,uid,joined) SELECT 'G',leader,1 FROM teams WHERE id='T';
+ INSERT INTO pool_members(gid,uid,joined) VALUES('G','${b.id}',2);
+ INSERT INTO pool_sessions(id,gid,day,start,raid,by_uid,lineup,state) VALUES('S','G','2026-12-20',1200,'m9s','${b.id}','[]','open');`);
+ const gq={kind:'groups',query:'揪團',page:0};
+ await call('POST',dir,null,gq,401);await call('POST',dir,b,gq,403);
+ await call('POST',dir,a,{...gq,kind:'pools'},400);
+ const pools=await call('POST',dir,a,gq);
+ assert.deepEqual(pools,{rows:[{name:'週末揪團',owner:'網站管理測試',createdDay:'2026-12-10',lastSession:'2026-12-20',members:[{ign:'網站管理測試',owner:true},{ign:'普通訪客測試',owner:false}]}],more:false});
+ for(const secret of ['POOL-SECRET','群組設定不得回傳','never-return',a.id,b.id])assert(!JSON.stringify(pools).includes(secret),'群組名冊不得回傳 '+secret);
+ assert.equal((await call('POST',dir,a,{...gq,query:'週末揪團',exact:true})).rows.length,1);
+ assert.equal((await call('POST',dir,a,{...gq,query:'週末',exact:true})).rows.length,0);
+ assert.deepEqual((await call('POST',dir,a,search)).rows[0].pools,[{name:'週末揪團',owner:false}]);
+ assert.deepEqual((await call('POST',dir,a,{...search,query:'網站管理測試',exact:true})).rows[0].pools,[{name:'週末揪團',owner:true}]);
+ const dupApi=api+'/duplicates';
+ await call('POST',dupApi,null,{page:0},401);await call('POST',dupApi,b,{page:0},403);await call('POST',dupApi,a,{page:-1},400);
+ assert.deepEqual(await call('POST',dupApi,a,{page:0}),{sets:[],total:0,more:false});
+ const d1=await call('POST','/api/register',null,{prof:{ign:'重開的人',main:'騎士',world:'伊弗利特'}});
+ const d2=await call('POST','/api/register',null,{prof:{ign:' 重開的人 ',main:'騎士',world:'伊弗利特'}});
+ const d3=await call('POST','/api/register',null,{prof:{ign:'重開的人',main:'騎士',world:'別的伺服器'}});
+ sql.prepare('UPDATE users SET created=?,seen=? WHERE id=?').run(Date.parse('2026-12-01T04:00:00Z'),Date.parse('2026-12-02T04:00:00Z'),d1.id);
+ sql.prepare('UPDATE users SET created=?,seen=? WHERE id=?').run(Date.parse('2026-12-05T04:00:00Z'),Date.parse('2026-12-05T04:00:00Z'),d2.id);
+ sql.prepare("INSERT INTO pool_members(gid,uid,joined) VALUES('G',?,3)").run(d1.id);
+ sql.prepare("INSERT INTO personal_notes(uid,note_key,rev,payload,updated) VALUES(?, 'm9s',1,'{}',1)").run(d1.id);
+ sql.prepare("INSERT INTO personal_notes(uid,note_key,rev,payload,updated) VALUES(?, 'm1s',2,NULL,1)").run(d1.id);
+ sql.prepare("INSERT INTO rn_google_links(uid,sub) VALUES(?,'google-sub-never-return')").run(d2.id);
+ const dups=await call('POST',dupApi,a,{page:0});
+ assert.deepEqual(dups,{sets:[{ign:'重開的人',world:'伊弗利特',accounts:[
+  {registeredDay:'2026-12-01',recentDay:'2026-12-02',google:false,hasCode:true,teams:[],pools:['週末揪團'],notes:1,builds:0},
+  {registeredDay:'2026-12-05',recentDay:null,google:true,hasCode:true,teams:[],pools:[],notes:0,builds:0}]}],total:1,more:false});
+ for(const secret of [d1.id,d2.id,d3.id,d1.code,d2.code,'google-sub-never-return','POOL-SECRET'])assert(!JSON.stringify(dups).includes(secret),'疑似重複清單不得回傳 '+secret);
+ sql.prepare('INSERT INTO rn_test_accounts(uid,created) VALUES(?,1)').run(d2.id);
+ assert.equal((await call('POST',dupApi,a,{page:0})).total,0,'測試帳號不列入疑似重複');
+ sql.exec(`DELETE FROM rn_test_accounts WHERE uid='${d2.id}';DELETE FROM rn_google_links;DELETE FROM personal_notes;DELETE FROM pool_sessions;DELETE FROM pool_members;DELETE FROM pool_groups;DELETE FROM users WHERE id IN ('${d1.id}','${d2.id}','${d3.id}')`);
  sql.exec("DELETE FROM members WHERE team_id='T';DELETE FROM teams WHERE id='T'");
  const data={feature:'bis',page:'a'.repeat(32),browser:'b'.repeat(32),seconds:30,errors:0,hourSeconds:28,hourErrors:0,flows:{gear_photo:{started:1,done:0,failed:0}},private:'此字串不得儲存'};
  await call('POST',api+'/event',null,data,403,'https://example.com');
