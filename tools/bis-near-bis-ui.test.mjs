@@ -305,7 +305,8 @@ try {
         card().querySelector('.nb-left')?.setAttribute('open','');await W(150);scrollTo(0,0);
         const st=h.state(),c=st.ctx,want=M.nearBis('${duty}','${job}',st.meal,st.L.pieces,st.R.pieces,{mode:'today'});
         const row=li=>{const ic=li.querySelector('.nb-w>.ic'),tx=li.querySelector('.nb-tx'),a=ic?.getBoundingClientRect(),b=tx?.getBoundingClientRect(),L=li.getBoundingClientRect();
-          return {k:li.querySelector('.nb-k')?.textContent,text:tx?.textContent||'',ic:ic?(ic.tagName==='IMG'?'img':ic.textContent):'',
+          const sl=li.querySelector('.nb-st'),how=sl?.previousElementSibling?.previousElementSibling;
+          return {stone:sl?sl.textContent:null,own:!!(sl&&how&&sl.getBoundingClientRect().top>=how.getBoundingClientRect().bottom-1),k:li.querySelector('.nb-k')?.textContent,text:tx?.textContent||'',ic:ic?(ic.tagName==='IMG'?'img':ic.textContent):'',
             beside:!!(a&&b&&b.left>=a.right-0.5),inside:!!(b&&b.right<=L.right+0.5&&tx.scrollWidth<=tx.clientWidth+1)}};
         const slotOf=Object.fromEntries([...(want.steps||[]),...(want.left||[])].map(x=>[x.k,(x.gear.slot||'').slice(0,1)]));
         return {slotOf,state:want.state,steps:[...card().querySelectorAll('.nb-box:not(.nb-left) li')].map(row),left:[...card().querySelectorAll('.nb-left li')].map(row),
@@ -322,8 +323,11 @@ try {
       for (const [i, x] of r.want.entries()) {
         const t = r.left[i].text;
         assert.ok(t.includes(x.n), n + ' ' + x.k + '：裝備名稱');
-        if (x.st) assert.ok(t.includes('；' + x.st), n + ' ' + x.k + '：魔晶石要寫「' + x.st + '」：' + t);
-        else assert.ok(!/鑲 \d/.test(t), n + ' ' + x.k + '：目標沒鑲就不寫：' + t);
+        // The materia on a line of their own, labelled 魔晶石, worded as in 要做的事 (鑲 2 顆直擊石), below the how-to-get line.
+        if (x.st) {
+          assert.equal(r.left[i].stone, '魔晶石' + x.st, n + ' ' + x.k + '：魔晶石那一行要寫「魔晶石' + x.st + '」：' + t);
+          assert.ok(r.left[i].own, n + ' ' + x.k + '：魔晶石在取得方式下面自己一行');
+        } else assert.ok(r.left[i].stone === null && !/鑲 \d/.test(t), n + ' ' + x.k + '：目標沒鑲就不寫：' + t);
         const said = [...t.matchAll(/(\d+) 顆/g)].reduce((a, m) => a + +m[1], 0);
         assert.equal(said, x.count, n + ' ' + x.k + '：寫的顆數加起來等於目標的魔晶石數：' + t);
       }

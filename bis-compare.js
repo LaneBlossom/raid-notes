@@ -1824,7 +1824,9 @@ function nearLeftRow(x){
  // The materia the target piece wears, written as in 要做的事 (鑲 2 顆暴擊石＋1 顆信念石), so it does not read as bare.
  const st=(x.melds||[]).some(Boolean)?ctx().routeStoneText(x.gear,[],x.melds).replace(/^換 /,'鑲 '):'';
  const t=[x.get?.how,x.get?.week||x.get?.cost].filter(Boolean).join('・');
- return '<li><span class="nb-k">'+esc(x.k)+'</span>'+nearPiece(x.gear,'<b>'+esc(x.gear.n)+'</b><br><small>'+nearChip(x.get?.type)+esc(t)+(st?'；'+esc(st):'')+'</small>')+'</li>';
+ return '<li><span class="nb-k">'+esc(x.k)+'</span>'+nearPiece(x.gear,'<b>'+esc(x.gear.n)+'</b><br><small>'+nearChip(x.get?.type)+esc(t)+'</small>'+
+  // On its own line with a label, not at the end of the long how-to-get text, so 要插什麼 is seen at a glance.
+  (st?'<br><small class="nb-st"><span class="nb-stl">魔晶石</span>'+esc(st)+'</small>':''))+'</li>';
 }
 function nearMeter(now,after){
  const lo=Math.max(0,Math.min(90,Math.floor(Math.min(now,after??now)/5)*5-5)),w=v=>Math.max(0,Math.min(100,(v-lo)/(100-lo)*100)).toFixed(1)+'%';
