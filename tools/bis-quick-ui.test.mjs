@@ -390,21 +390,27 @@ try {
     await shoot('quick-ahead-1366-light');
   }
   // 8b. Icons that never answer (stay loading): every box of the card still shows the slot's first character, at 375
+  //     and 1366. The browser cache is off for this part: with ICONS=online the same icons were loaded earlier in the
+  //     run, and a cached copy would show the image and never test the character underneath.
   //     (要做的事 and 剩下 opened) and 1366.
   if (friendBuild) for (const [w, h, dark] of [[375, 812, false], [1366, 900, true]]) {
     hangIcons = true;
+    await send('Network.enable'); await send('Network.clearBrowserCache'); await send('Network.setCacheDisabled', { cacheDisabled: true });
     try {
       await fresh(w, h, dark, 'duty=cruiser&job=PLD');
       const r = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),q=BisQuick.state(),M=BisQuick.M,c=M.ctx(q.duty,q.job,q.meal);
         BisCompareHost.put('L',c.hydrateBuild(${JSON.stringify(friendBuild)}).pieces,'截圖裝備');
         for(let i=0;i<600&&!BisQuick.state().near.res.today;i++)await W(100);
         document.querySelector('#nearPlan .nb-left')?.setAttribute('open','');await W(400);
-        const b=[...document.querySelectorAll('#nearPlan .ic')].map(e=>{const i=e.tagName==='IMG'?e:e.querySelector('img');return {t:e.textContent.trim(),img:i?(i.complete&&i.naturalWidth>0?'loaded':'pending'):'none'}});
-        return {n:b.length,pending:b.filter(x=>x.img==='pending').length,empty:b.filter(x=>!x.t&&x.img!=='loaded').length}})()`);
-      assert.ok(r.n >= 12 && r.pending > 0, w + '：圖示真的還在載入（這項檢查有作用）：' + JSON.stringify(r));
-      assert.equal(r.empty, 0, w + '：圖示一直載不到時，每格都顯示部位首字，沒有空方框：' + JSON.stringify(r));
+        const b=[...document.querySelectorAll('#nearPlan .ic')].map(e=>{const i=e.tagName==='IMG'?e:e.querySelector('img'),cs=getComputedStyle(e),a=/rgba?\\(([^)]+)\\)/.exec(cs.color);
+          return {t:e.textContent.trim(),shown:e.textContent.trim().length>0&&cs.visibility==='visible'&&+cs.opacity>0&&!(a&&a[1].split(',').length===4&&+a[1].split(',')[3]===0),
+            img:i?(i.complete&&i.naturalWidth>0?'loaded':'pending'):'none'}});
+        return {n:b.length,pending:b.filter(x=>x.img==='pending').length,loaded:b.filter(x=>x.img==='loaded').length,hidden:b.filter(x=>!x.shown).map(x=>x.t+'/'+x.img)}})()`);
+      // Nothing came from the network or a cache: no image loaded, and the icons with an image are still loading.
+      assert.ok(r.n >= 12 && r.pending > 0 && r.loaded === 0, w + '：圖示真的沒載到（沒有一張從快取或網路來；這項檢查才有作用）：' + JSON.stringify(r));
+      assert.deepEqual(r.hidden, [], w + '：圖示一直載不到時，每格的部位首字都看得到，沒有空方框');
       await shoot('quick-icons-hang-' + w + (dark ? '-dark' : '-light'));
-    } finally { hangIcons = false; }
+    } finally { hangIcons = false; await send('Network.setCacheDisabled', { cacheDisabled: false }); }
   }
   // 9. 目標還能再提高 (配裝比較 only: there the right side is yours to change): a target that single swaps could still
   //    raise, with another built-in set of that job as 我的裝備; the card here leaves that part out.
