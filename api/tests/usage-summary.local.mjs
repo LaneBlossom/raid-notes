@@ -54,8 +54,8 @@ const run=async()=>{
  sql.exec("DELETE FROM teams WHERE id='E'");
  assert.deepEqual(await call('POST',dir,a,{...search,query:'%'}),{rows:[],more:false});
  // 揪團群組名冊、玩家的揪團群組、疑似重複帳號（後台唯讀）
- sql.exec(`INSERT INTO pool_groups(id,name,code,owner,settings,webhook,created) SELECT 'G','週末揪團','POOL-SECRET',leader,'{"private":"群組設定不得回傳"}','https://discord.example/never-return',${Date.parse('2026-12-10T04:00:00Z')} FROM teams WHERE id='T';
- INSERT INTO pool_members(gid,uid,joined) SELECT 'G',leader,1 FROM teams WHERE id='T';
+ sql.exec(`INSERT INTO pool_groups(id,name,code,owner,settings,webhook,created) SELECT 'G','週末揪團','POOL-SECRET',id,'{"private":"群組設定不得回傳"}','https://discord.example/never-return',${Date.parse('2026-12-10T04:00:00Z')} FROM users WHERE id='${a.id}';
+ INSERT INTO pool_members(gid,uid,joined) VALUES('G','${a.id}',1);
  INSERT INTO pool_members(gid,uid,joined) VALUES('G','${b.id}',2);
  INSERT INTO pool_sessions(id,gid,day,start,raid,by_uid,lineup,state) VALUES('S','G','2026-12-20',1200,'m9s','${b.id}','[]','open');`);
  const gq={kind:'groups',query:'揪團',page:0};
