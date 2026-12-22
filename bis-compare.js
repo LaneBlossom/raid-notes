@@ -409,8 +409,29 @@ function createModel(core,data){
   const host=(SRC_HOSTS.find(([re])=>re.test(url))||[])[1]||'原表';
   return {k:'ext',host,title:p.sourceSet||(t?t[1]:p.name),url};
  }
+ // A built-in set's name with the GCD the page works out in place of the one the original table wrote (the table's
+ // number can differ: it ate a 日服 7.4 meal 繁中服 7.3 does not have, or a piece was swapped for a 繁中服 one that is
+ // slower once synced). Returns {name, orig, why}: orig is the table's number when it differs, why what makes it differ,
+ // each reason checked by working the set out again (nothing written by hand). gcd: the page's number, cur: its meal.
+ const GCD_IN_NAME=/(GCD\s*)?([12]\.\d{2})/;
+ function gcdLabel(d,j,i,gcd,cur){
+  const p=core.presetsFor(d)[j]?.[i],m=GCD_IN_NAME.exec(p?.name||'');
+  if(!p||!m||!gcd)return {name:p?.name||'',orig:null,why:''};
+  const shown=gcd.toFixed(2),orig=m[2];if(shown===orig)return {name:p.name,orig:null,why:''};
+  const name=p.name.slice(0,m.index)+(m[1]||'')+shown+p.name.slice(m.index+m[0].length);
+  const c=core.context({duty:d,job:j,reference:{kind:'preset',index:i}}),pieces=c.referenceGearDraft({allowExample:true})?.pieces||{};
+  const after=c.gearTotals(wearable(c,pieces)).after,at=ml=>c.setMetrics(after,{meal:ml}).gcd.toFixed(2);
+  const sm=c.presetSourceMeal(i,d,j),src=sm?.meal||null,why=[];
+  if(at(src)!==orig){
+   const later=sm?.later&&{...src,name:sm.later.name,stats:sm.later.stats};
+   if(later)why.push('原表吃日服 7.4 食物 '+sm.later.name+'（繁中服還沒有）');
+   if(p.adapted?.length&&!(later&&at(later)===orig))why.push(p.adapted.join('、')+'換成繁中服 '+core.TC_PATCH+' 的替代裝備');
+  }
+  if(String(cur?.id??'')!==String(src?.id??'')&&at(src)!==shown)why.push(cur?'這裡選的食物和原表不同':'這裡沒有套用食物');
+  return {name,orig,why:why.join('；')};
+ }
  const lossText=o=>o.loss<.005?'單擊近乎相同':'單擊 −'+o.loss.toFixed(2)+'%';
- return {VERSION,presetSrc,equivPiece,codeNameMsg,upgradePlan,nearBis,NEAR_SRC,TOME_WEEK,moreGains,presetPiece,obtainText,hitText,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
+ return {VERSION,presetSrc,gcdLabel,equivPiece,codeNameMsg,upgradePlan,nearBis,NEAR_SRC,TOME_WEEK,moreGains,presetPiece,obtainText,hitText,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
 }
 // 下一步 in a worker (bis-compare.js page part, nearWorker): build rows in, plain data out (gear as {id,n,slot}: slot for the
 // icon's fallback character, the card's icons need nothing else; the plan as
@@ -872,13 +893,13 @@ function presetInfo(){
  const rows=sets.map((p,i)=>{
   const cx=core.context({duty,job,meal:meal(),reference:{kind:'preset',index:i}}),d=cx.referenceGearDraft({allowExample:true});
   const pieces=d?.pieces||{},m=Object.keys(pieces).length?M.metrics(c,M.wearable(c,pieces),meal()):null,w=pieces['武器']?.gear;
-  return {i,p,m,weapon:w&&!w.simulated?(c.itemRoute(w).short||''):'',src:p.sourceLabel||p.sourceSet||''};
+  return {i,p,m,lab:M.gcdLabel(duty,job,i,m?.gcd,meal()),weapon:w&&!w.simulated?(c.itemRoute(w).short||''):'',src:p.sourceLabel||p.sourceSet||''};
  });
  const byGcd=[...rows].filter(r=>r.m?.gcd).sort((a,b)=>a.m.gcd-b.m.gcd||a.i-b.i);
  for(let j=0;j<byGcd.length;j++){
   const r=byGcd[j],n=byGcd[j-1]||byGcd[j+1];if(!n)continue;
   const ds=M.statKeys(c).map(k=>[k,r.m.parts[k].panel-n.m.parts[k].panel]).filter(([,d])=>Math.abs(d)>=1).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,2);
-  const who=n.m.gcd!==r.m.gcd?'GCD '+n.m.gcd.toFixed(2)+' 那套':'「'+n.p.name+'」';
+  const who=n.m.gcd!==r.m.gcd?'GCD '+n.m.gcd.toFixed(2)+' 那套':'「'+n.lab.name+'」';
   r.vs=ds.length?'比 '+who+'：'+ds.map(([k,d])=>M.statName(c,k)+(d>0?' +':' −')+core.fmt(Math.abs(Math.round(d)))).join('、'):'和'+who+'屬性相同';
  }
  presetCache.set(key,rows);return rows;
@@ -898,19 +919,28 @@ function tableLinks(rows){
  const srcs=[...new Map(rows.map(r=>M.presetSrc(duty,job,r.i)).filter(x=>x?.url).map(x=>[x.url,x])).values()];
  return srcs.length?'<p class="plinks small">'+srcs.map(x=>UI.srcTag(x)).join('　')+'</p>':'';
 }
+// One set in the list: its name with the GCD the page works out; when the original table wrote another number, that
+// number and why sit under the source, marked 原表, so one line never shows two GCDs.
+// The source tag names the table's set; when that name holds the table's other GCD, the tag keeps the site only and the
+// 原表 line under it gives that number.
+const presetHead=(sd,r)=>{
+ const src=M.presetSrc(duty,job,r.i),shown=/[12]\.\d{2}/.exec(r.lab.name)?.[0]||r.m?.gcd?.toFixed(2),t=/[12]\.\d{2}/.exec(src?.title||'')?.[0];
+ const orig=r.lab.orig||(t&&t!==shown?t:null),why=r.lab.orig?r.lab.why:src?.alt||'';
+ return '<button type="button" class="preset" data-preset="'+r.i+'" data-sd="'+sd+'"><span><b>'+esc(r.lab.name)+'</b>'+
+ UI.srcTag(t&&t!==shown?{...src,title:''}:src,{link:false})+(orig?'<small class="porig">原表標 GCD '+esc(orig)+(why?'：'+esc(why):'')+'</small>':'');};
+const metaGcd=r=>r.m?.gcd&&!/[12]\.\d{2}/.test(r.lab.name)?'GCD '+r.m.gcd.toFixed(2):'';
 function tableList(sd,inner){
  const rows=presetInfo();
  const top='<div class="pbh"><b>'+SIDE_NAME[sd]+'邊：選一套 BiS 推薦配裝</b><button type="button" class="lnk sm" data-act="closePanel">關閉</button></div>';
  const prog=progRows();
  const progHTML=prog.length?'<h4 class="psec">開荒配裝（還沒打完零式時的過渡目標）</h4><div class="plist">'+prog.map(r=>'<button type="button" class="preset" data-prog="'+r.i+'" data-sd="'+sd+'"><span><b>'+esc(r.name)+'</b>'+UI.srcTag({k:'rn',tv:core.TC_PATCH},{link:false})+
   '<small class="pmeta">'+[r.m?.il?'平均 i'+r.m.il:'',r.tome.length&&!r.named?'神典石換：'+r.tome.join('、'):'','繁中服 '+core.TC_PATCH].filter(Boolean).map(esc).join('・')+'</small></span></button>').join('')+'</div>':'';
- if(inner)return '<div class="plist">'+rows.map(r=>'<button type="button" class="preset" data-preset="'+r.i+'" data-sd="'+sd+'"><span><b>'+esc(r.p.name)+'</b>'+
-  UI.srcTag(M.presetSrc(duty,job,r.i),{link:false})+'<small class="pmeta">'+[r.m?.gcd?'GCD '+r.m.gcd.toFixed(2):''].filter(Boolean).map(esc).join('・')+'</small></span></button>').join('')+'</div>'+tableLinks(rows)+progHTML;
+ if(inner)return '<div class="plist">'+rows.map(r=>presetHead(sd,r)+'<small class="pmeta">'+[metaGcd(r)].filter(Boolean).map(esc).join('・')+'</small></span></button>').join('')+'</div>'+tableLinks(rows)+progHTML;
  if(!rows.length)return '<div class="panelbox">'+top+(prog.length?progHTML:'<p class="muted">這個副本和職業還沒有 BiS 推薦配裝。</p>')+'</div>';
  return '<div class="panelbox" role="group" aria-label="'+SIDE_NAME[sd]+'邊：選一套 BiS 推薦配裝">'+top+'<div class="plist">'+
-  rows.map(r=>'<button type="button" class="preset" data-preset="'+r.i+'" data-sd="'+sd+'"><span><b>'+esc(r.p.name)+'</b>'+UI.srcTag(M.presetSrc(duty,job,r.i),{link:false})+
-   '<small class="pmeta">'+[r.m?.gcd?'GCD '+r.m.gcd.toFixed(2):'',r.weapon?r.weapon+'武器':'',r.m?.il?'平均 i'+r.m.il:''].filter(Boolean).map(esc).join('・')+'</small>'+
-   (r.vs?'<small>'+esc(r.vs)+'</small>':'')+'</span></button>').join('')+'</div>'+
+  rows.map(r=>presetHead(sd,r)+
+   '<small class="pmeta">'+[metaGcd(r),r.weapon?r.weapon+'武器':'',r.m?.il?'平均 i'+r.m.il:''].filter(Boolean).map(esc).join('・')+'</small>'+
+   (r.vs?'<small class="pvs">'+esc(r.vs)+'</small>':'')+'</span></button>').join('')+'</div>'+
   tableLinks(rows)+(rows.length>1?'<p class="muted small">各套照原表作者的配法；差別是和 GCD 相鄰那套比的面板值。</p>':'')+progHTML+'</div>';
 }
 // ---- 本站建議配裝 (prototype): sets the site worked out itself (tools/bis-calc, packed into bis-own.js by

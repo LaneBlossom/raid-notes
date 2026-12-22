@@ -361,6 +361,27 @@ try {
     assert.deepEqual([t.stored?.d, t.stored?.j, t.stored?.p?.length], ['cruiser', 'WAR', rows.length], '固定團：存回的是左邊那套');
     assert.ok(t.btn >= 44, '固定團：「存回固定團」要 44px 高');
   }
+  // BiS 推薦配裝 list: one GCD per set. The name carries the GCD the page works out; the original table's other number sits
+  // in its own line marked 原表 with why (arch 2026-12-22, gcd19). The line comparing with the next set (.pvs) names that set's GCD.
+  {
+    const g = await evaluate(`(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),h=window.BisCompareHost,o={rows:[],bad:[]};
+      for(const [d,j] of [['tea','WHM'],['top','SCH'],['dsr','SCH'],['cruiser','WHM']]){
+        h.setContext(d,j);await w(30);
+        if(h.state().L)document.querySelector('[data-act=clear][data-sd=L]')?.click();await w(30);
+        document.querySelector('[data-src=preset][data-sd=L]')?.click();await w(30);
+        const ref=[...document.querySelectorAll('.own-ref > summary')].find(x=>x.offsetParent);if(ref&&!ref.parentElement.open)ref.click();await w(30);
+        for(const b of [...document.querySelectorAll('[data-preset][data-sd=L]')].filter(b=>b.offsetParent)){
+          const t=b.innerText.replace(/\\s+/g,' '),orig=b.querySelector('.porig')?.innerText||'',vs=b.querySelector('.pvs')?.innerText||'';
+          const nums=[...new Set(t.replace(orig,'').replace(vs,'').match(/[12]\\.\\d{2}/g)||[])];
+          o.rows.push(d+' '+j+': '+t);if(nums.length>1||orig&&!/^原表/.test(orig))o.bad.push(d+' '+j+': '+t);
+        }
+        document.querySelector('[data-act=closePanel]')?.click();await w(30);
+      }
+      return o})()`);
+    assert.deepEqual(g.bad, [], 'BiS 推薦配裝：同一列只有一個 GCD，原表的數字要標「原表」');
+    assert.ok(g.rows.some(r => /^tea WHM: GCD2\.3[1-9] RW .*原表標 GCD 2\.30：.*日服 7\.4 食物/.test(r)), '絕亞白魔：主數字是算出的、原表 2.30 和原因在下一行：' + g.rows.filter(r => r.startsWith('tea WHM')).join(' | '));
+    assert.ok(g.rows.some(r => /^top SCH: GCD2\.3[2-9] MW .*原表標 GCD 2\.31：.*替代裝備/.test(r)), '絕歐學者：原表 2.31 和替代裝備：' + g.rows.filter(r => r.startsWith('top SCH')).join(' | '));
+  }
   // 第 2 批 (1366): 繁中服 version line, 開荒配裝 in the preset list, 補上推薦魔晶石 with 復原, 魔晶石備料, socket counts.
   {
     const u = await evaluate(`(async()=>{
