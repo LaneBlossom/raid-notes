@@ -163,26 +163,36 @@ try {
   // 揪團「我的出團」：開打中的場次，現在時間在它的時段內；我的這週不出現副本代號（代號從頁面的 RAIDS 表讀）
   const raidIds = [...readFileSync(join(SITE, 'pool.html'), 'utf8').matchAll(/\['([a-z0-9]+)','(?:\d+\.\d+|幻)','/g)].map(m => m[1]);
   assert.ok(raidIds.length > 20 && raidIds.includes('zelenia'), '前提：讀得到揪團的副本代號（' + raidIds.length + '）');
-  await open('pool.html?demo&outings', 1366, '!!document.querySelector(".out-row")');
-  const live = await evaluate(`(()=>{
-    const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
-    const g=t=>p.find(x=>x.type===t).value;
-    const ids=${JSON.stringify(raidIds)},cal=[...document.querySelectorAll('.mywk .ev')].map(e=>e.textContent);
-    return {ids:cal.flatMap(t=>ids.filter(id=>t.split(/[^a-z0-9]+/).includes(id)).map(id=>id+'：'+t.trim())),cal:cal.length,
-      now:{md:+g('month')+'/'+ +g('day'),m:+g('hour')*60+ +g('minute')},rows:[...document.querySelectorAll('.out-row')].filter(r=>/開打中/.test(r.querySelector('.out-tag')?.textContent||'')).map(r=>r.querySelector('small')?.textContent||'')};
-  })()`);
-  assert.ok(live.rows.length >= 1, '前提：示範有一場開打中');
-  assert.ok(live.cal >= 1, '前提：我的這週有行程');
-  assert.deepEqual(live.ids, [], '我的這週把副本寫成程式代號：' + live.ids.join('；'));
-  for (const row of live.rows) {
-    const m = /(\d+\/\d+)\s+(\d\d):(\d\d)[–-](隔日 )?(\d\d):(\d\d)/.exec(row);
-    assert.ok(m, '讀不到開打中的時段：' + row);
-    const from = +m[2] * 60 + +m[3], to = +m[5] * 60 + +m[6] + (m[4] ? 1440 : 0);
-    assert.ok(m[1] === live.now.md && from <= live.now.m && live.now.m < to, `現在 ${live.now.md} ${Math.floor(live.now.m / 60)}:${String(live.now.m % 60).padStart(2, '0')}，卻把「${row}」標成開打中`);
+  // 時鐘固定下來，不看現在幾點：白天一次、快午夜一次（23:30 開打的場次會跨到隔天，2026-12-22 晚上這段曾讀不到時段）
+  const taipeiToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(new Date());
+  for (const clock of ['14:10', '23:30']) {
+    const pin = Date.parse(`${taipeiToday}T${clock}:00+08:00`);
+    const { identifier: clockScript } = await send('Page.addScriptToEvaluateOnNewDocument', { source: `(()=>{const R=Date,off=${pin}-R.now();class D extends R{constructor(...a){super(...(a.length?a:[R.now()+off]))}static now(){return R.now()+off}}window.Date=D})()` });
+    await open('pool.html?demo&outings', 1366, '!!document.querySelector(".out-row")');
+    const live = await evaluate(`(()=>{
+      const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
+      const g=t=>p.find(x=>x.type===t).value;
+      const ids=${JSON.stringify(raidIds)},cal=[...document.querySelectorAll('.mywk .ev')].map(e=>e.textContent);
+      return {ids:cal.flatMap(t=>ids.filter(id=>t.split(/[^a-z0-9]+/).includes(id)).map(id=>id+'：'+t.trim())),cal:cal.length,
+        now:{md:+g('month')+'/'+ +g('day'),m:+g('hour')*60+ +g('minute')},rows:[...document.querySelectorAll('.out-row')].filter(r=>/開打中/.test(r.querySelector('.out-tag')?.textContent||'')).map(r=>r.querySelector('small')?.textContent||'')};
+    })()`);
+    assert.ok(live.rows.length >= 1, '前提：示範有一場開打中（' + clock + '）');
+    assert.ok(live.cal >= 1, '前提：我的這週有行程');
+    assert.deepEqual(live.ids, [], '我的這週把副本寫成程式代號：' + live.ids.join('；'));
+    for (const row of live.rows) {
+      // 全站的時段寫法（mywk.py 的 TZ.range）：「週二 12/22 22:30–23:30」，跨日時結尾帶星期：「週二 12/22 23:30–週三 01:30」
+      const m = /週([日一二三四五六])\s+(\d+\/\d+)\s+(\d\d):(\d\d)[–-](?:週([日一二三四五六])\s+)?(\d\d):(\d\d)/.exec(row);
+      assert.ok(m, '讀不到開打中的時段：' + row);
+      const WDS = '日一二三四五六', next = m[5] !== undefined;
+      assert.ok(!next || WDS.indexOf(m[5]) === (WDS.indexOf(m[1]) + 1) % 7, '跨日的結尾不是隔天：' + row);
+      const from = +m[3] * 60 + +m[4], to = +m[6] * 60 + +m[7] + (next ? 1440 : 0);
+      assert.ok(m[2] === live.now.md && from <= live.now.m && live.now.m < to, `現在 ${live.now.md} ${Math.floor(live.now.m / 60)}:${String(live.now.m % 60).padStart(2, '0')}，卻把「${row}」標成開打中`);
+    }
+    await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: clockScript });
   }
 
   assert.deepEqual(pageErrors, [], '頁面有 JS 錯誤：' + pageErrors.join('｜'));
-  console.log(`groups-demo-ui: ok (sched ${wide.n} cells: text above the bar, title without the raid twice; 375: one day at a time, 7 day buttons, no sideways scroll; pool ${sugg.length} suggestions, no back-to-back twins; 開打中 is now, 我的這週 names the raid)`);
+  console.log(`groups-demo-ui: ok (clock pinned 14:10 and 23:30; sched ${wide.n} cells: text above the bar, title without the raid twice; 375: one day at a time, 7 day buttons, no sideways scroll; pool ${sugg.length} suggestions, no back-to-back twins; 開打中 is now, 我的這週 names the raid)`);
 } catch (e) {
   console.error(e.message);
   process.exitCode = 1;
