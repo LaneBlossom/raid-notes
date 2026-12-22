@@ -1,0 +1,16 @@
+{
+ "step": "launch9 step 2: Worker deploy",
+ "approved_by": "站主 typed 「核准 Worker」 in the deletion/release session",
+ "worker": "raid-notes-api",
+ "source_commit": "632b142 (api identical to b818448, work/launch9-20261222)",
+ "deployed_utc": "2026-12-22T06:17:05Z",
+ "version_before": "ea997be1-272d-4e4e-bbad-101520b9df0a",
+ "version_after": "54aa2646-d277-4bcd-ac23-8e1afc58e0b6",
+ "wrangler_toml_changed": false,
+ "new_secrets": false,
+ "d1_changes": false,
+ "probes_before": {"POST /api/usage-summary/event (HeadlessChrome UA, bad body)": "400 統計事件格式不正確", "POST /api/usage-summary/duplicates (no auth)": 401, "GET /api/google/config": "{\"enabled\":true}"},
+ "probes_after": {"POST /api/usage-summary/event (HeadlessChrome UA, bad body)": "200 {\"ok\":true,\"ignored\":true}", "POST /api/usage-summary/duplicates (no auth)": 401, "POST /api/usage-summary/directory (no auth)": 401, "GET /api/usage-summary/eligibility (no auth)": 401, "GET /api/pool (no auth)": 401, "POST /api/pool/invite/register (bad invite)": 400, "GET /api/google/config": "{\"enabled\":true}"},
+ "tail": "35 s after deploy: 3 events, 0 exceptions, all 200",
+ "rollback": "npx wrangler rollback ea997be1-272d-4e4e-bbad-101520b9df0a (then, only if also needed, main back to 6d19a81)"
+}

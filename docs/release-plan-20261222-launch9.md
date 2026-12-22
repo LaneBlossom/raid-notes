@@ -86,3 +86,19 @@
 - **第 2 步 Worker 還沒做**，要站主另外核准。在那之前：
   - 後台的「揪團群組」和「疑似重複帳號」會顯示讀取失敗，只有管理員看得到。
   - 揪團邀請不會問同名，照舊建帳號；存同步碼的提醒照常出現。
+
+## 上線紀錄：第 2 步，Worker（站主 2026-12-22 本人打「核准 Worker」）
+
+- 部署前確認：正式站是 ea997be1。
+- 探測：送格式錯誤的統計事件，瀏覽器型號設成無頭 Chrome。這個探測不會寫入任何資料。
+  - 部署前回 400。
+- 06:17 UTC 部署，來源 632b142（`api/` 和 b818448 相同），新版本 **54aa2646-d277-4bcd-ac23-8e1afc58e0b6**。
+  - wrangler.toml 和密鑰都沒改，D1 沒動。排程 `0 19 * * *` 照舊。
+- 部署後：
+  - 同一個探測回 200 `{"ok":true,"ignored":true}`。
+  - 不登入時 duplicates、directory、eligibility、pool 都回 401。
+  - google/config 仍然是 `{"enabled":true}`。
+  - `wrangler tail` 35 秒：3 筆請求，0 個例外。
+- 紀錄在 `docs/releases/2026-12-22-b818448-worker.json`。
+- 回退：`wrangler rollback ea997be1-272d-4e4e-bbad-101520b9df0a`；要連網站一起退時，先退 Worker 再退 main 到 6d19a81。
+- 還沒做：站主登入後台看揪團群組和疑似重複帳號；用 Google 登回、從揪團邀請加入一次；真手機。
