@@ -430,8 +430,16 @@ function createModel(core,data){
   if(String(cur?.id??'')!==String(src?.id??'')&&at(src)!==shown)why.push(cur?'這裡選的食物和原表不同':'這裡沒有套用食物');
   return {name,orig,why:why.join('；')};
  }
+ // What 開荒 is, in words (站主 2026-12-20, savage and ultimate alike): what can be had without clearing any savage —
+ // tomestone gear, crafted or bought, older gear; in an ultimate (a duty with sync) not its own clear reward either.
+ // guides.html#bis-calc says the same (api/tests/bis-own.test.mjs holds the two together).
+ function progWords(d){
+  const ult=core.duties[d]?.[2]!=null,no=ult?'、不用這個副本的通關獎勵':'';
+  return {lead:'沒打零式也能湊齊'+no+'（神典石、生產／市場、舊裝）',cell:'沒打零式也能湊齊',same:'畢業也沒打零式就能湊齊',
+   note:'開荒只用沒打零式也能湊齊'+(ult?'、不是這個副本獎勵':'')+'的裝備',later:ult?'有些要打零式或通關這個副本才拿得到':'有些要打零式才拿得到'};
+ }
  const lossText=o=>o.loss<.005?'單擊近乎相同':'單擊 −'+o.loss.toFixed(2)+'%';
- return {VERSION,presetSrc,gcdLabel,equivPiece,codeNameMsg,upgradePlan,nearBis,NEAR_SRC,TOME_WEEK,moreGains,presetPiece,obtainText,hitText,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
+ return {VERSION,presetSrc,gcdLabel,progWords,equivPiece,codeNameMsg,upgradePlan,nearBis,NEAR_SRC,TOME_WEEK,moreGains,presetPiece,obtainText,hitText,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
 }
 // 下一步 in a worker (bis-compare.js page part, nearWorker): build rows in, plain data out (gear as {id,n,slot}: slot for the
 // icon's fallback character, the card's icons need nothing else; the plan as
@@ -1000,9 +1008,8 @@ function ownMealNote(sd,g){
  if(same)return '下面這些單換後 GCD 維持'+g+'、單擊略高，是本站計算沒有選到的。';
  return food+'；'+(!cur?'沒有套用食物時':om?'換成目前的食物後':'套用食物後')+'，下面這些在 GCD 維持'+g+' 時單擊略高。';
 }
-// What 開荒 is, in words (站主 2026-12-20, savage and ultimate alike): what can be had without clearing any savage —
-// tomestone gear, crafted or bought, older gear.
-const progWords=()=>({lead:'沒打零式也能湊齊（神典石、生產／市場、舊裝）',cell:'沒打零式也能湊齊',same:'畢業也沒打零式就能湊齊',note:'開荒只用沒打零式也能湊齊的裝備',later:'有些要打零式才拿得到'});
+// What 開荒 is, in words: the model's (one wording for this page and guides.html#bis-calc).
+const progWords=()=>M.progWords(duty);
 // This slot still holds the piece of the 本站建議 set the side came from (S[sd].own: 'row:version').
 const ownMemo=new Map();
 function ownPieceOf(sd,k,id){

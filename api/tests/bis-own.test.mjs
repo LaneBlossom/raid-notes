@@ -51,9 +51,10 @@ for(const [d,dd] of Object.entries(own.duties)){
     const where=d+' '+j+' '+t.gcd+' '+v;
     const h=c.hydrateBuild({v:1,tv:own.tv,d,j,n:'t',g:'author',c:t.gcd,p});
     assert.ok(h&&mc.slots.every(k=>h.pieces[k]?.gear),where+': every slot filled');
-    // 開荒 in a savage tier (no sync) is what can be had before any savage clear, as the page says it is.
-    if(v==='p'&&core.duties[d][2]==null){const bad=mc.slots.filter(k=>['raid','upgrade'].includes(c.itemRoute(h.pieces[k].gear).type));
-     assert.deepEqual([...bad],[],where+': 開荒 uses no gear that needs the savage');progSavage++;}
+    // 開荒 (savage and ultimate alike) is what can be had before any savage clear, and in an ultimate not its own clear
+    // reward either, as the page (M.progWords) and guides.html#bis-calc say.
+    if(v==='p'){const bad=mc.slots.filter(k=>['raid','upgrade'].includes(c.itemRoute(h.pieces[k].gear).type)||c.requiresThisClear(h.pieces[k].gear,d));
+     assert.deepEqual([...bad],[],where+': 開荒 uses no gear that needs the savage or this duty\'s clear');progSavage++;}
     const m=M.metrics(mc,M.wearable(mc,h.pieces),meal);
     assert.equal(m.gcd.toFixed(2),t.gcd,where+': at its row\'s GCD');
     // The page scores the set it read back as the search did (relic substats, melds and sync all came through).
@@ -72,4 +73,14 @@ assert.ok(jobs>=60&&sets>=300,'cases: '+JSON.stringify({jobs,sets}));
 const guide=readFileSync(new URL('guides.html',root),'utf8').match(/<section id="bis-calc">[\s\S]*?<\/section>/)?.[0]||'';
 assert.ok(guide,'guides.html#bis-calc is there');
 assert.equal(/不含食物/.test(guide),fed===0,'guides.html#bis-calc: 不含食物 only while no job has a meal ('+fed+' do)');
-console.log('bis-own: ok ('+jobs+' jobs, '+sets+' sets read back at their GCD; '+fed+' with a meal; '+progSavage+' savage 開荒 sets)');
+// …and the same about 開荒 as the page: every part of the page's words for it (a savage tier and an ultimate) is in the
+// guide's 開荒 line, so the two cannot drift apart.
+const progLi=guide.match(/<li><b>開荒<\/b>[\s\S]*?<\/li>/)?.[0]||'';
+assert.ok(progLi,'guides.html#bis-calc has a 開荒 line');
+const kinds={savage:Object.keys(core.duties).find(d=>core.duties[d][2]==null),ultimate:Object.keys(core.duties).find(d=>core.duties[d][2]!=null)};
+for(const [kind,d] of Object.entries(kinds)){
+ const w=M.progWords(d),parts=w.lead.split('（')[0].split('、');
+ for(const x of [...parts,w.cell])assert.ok(progLi.includes(x),'guides.html#bis-calc 開荒 says 「'+x+'」 as the page does for '+kind+' ('+d+'): '+progLi.replace(/<[^>]+>/g,''));
+}
+assert.ok(M.progWords(kinds.ultimate).lead.includes('通關獎勵')&&!M.progWords(kinds.savage).lead.includes('通關獎勵'),'the page names the clear reward for an ultimate only');
+console.log('bis-own: ok ('+jobs+' jobs, '+sets+' sets read back at their GCD; '+fed+' with a meal; '+progSavage+' 開荒 sets without savage gear; guide and page say the same about 開荒)');

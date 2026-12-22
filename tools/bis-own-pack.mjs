@@ -26,8 +26,8 @@ runInNewContext(readFileSync(new URL('../bis-core.js', import.meta.url), 'utf8')
 const P = id => JSON.parse(raw[id]);
 const core = sb.BisCore.create({catalog: P('catalog'), dutyConfig: P('dutyConfig'), meldData: P('meldData'), stones: P('stones'), teaPresets: P('teaPresets'),
   extraDutyPresets: P('extraDutyPresets'), marketAlternatives: P('rnMarketAlternatives'), recipeResults: P('rnRecipeResults'), foods: P('rnFoods')});
-// 開荒 in a savage tier (a duty without sync) is what can be had before any savage clear: no savage drops or exchanges
-// (route raid), no tome gear upgraded with savage materials (route upgrade). A 開荒 that uses them is not shown.
+// 開荒 (站主 2026-12-20, savage and ultimate alike) is what can be had before any savage clear: no savage drops or
+// exchanges (route raid), no tome gear upgraded with savage materials (route upgrade). A 開荒 that uses them is not shown.
 const SAVAGE_ONLY = new Set(['raid', 'upgrade']);
 const savageGear = (d, j, tv, gcd, p) => {
   const c = core.context({duty: d, job: j}), h = c.hydrateBuild({v: 1, tv, d, j, n: 't', g: 'author', c: gcd, p});
@@ -55,7 +55,7 @@ for (const d of duties) {
         g = x;
       }
       let pk = !p ? null : same(p, g) ? 'g' : p.build.p;
-      if (pk && core.duties[d]?.[2] == null) {
+      if (pk) {
         const bad = savageGear(d, j, o.tv, t.gcd, p.build.p);
         if (bad.length) { noProg.push(d + ' ' + j + ' ' + t.gcd + ': ' + bad.length + ' 件要打零式（' + bad[0] + '…）'); pk = null; }
       }
