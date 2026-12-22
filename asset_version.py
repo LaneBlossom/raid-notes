@@ -13,6 +13,8 @@ ASSETS = ('rn-usage.js', 'rn-feedback.js',
           'rn_ui.css', 'rn-note-share.js', 'rn-note-share.css',
           'rn-backup.js', 'rn-backup.css', 'rn-backup-pages.js', 'rn-notebook.js',
           'rn-guides.css', 'rn-first-visit.js',
+          # 「請把同步碼存好」卡片（me.html、揪團頁共用）
+          'rn-synccode.js',
           # 絕亞攻略頁 ST 一圖流的減傷圖示與打本用小卡
           'rn-card-mit.js', 'rn-card-mit.css',
           # 全站職業與分組名稱（names.json 產生），rn_ui.install 插進每一頁的 <head>

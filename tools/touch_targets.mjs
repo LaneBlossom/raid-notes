@@ -272,6 +272,80 @@ try {
       for (const x of (await evaluate(FLOAT)).slice(0, 6)) problems.push(`${pg}・兩邊都有配裝：固定的浮動元件蓋住內容，${x}`);
     await evaluate(`localStorage.clear();1`);
   }
+
+  // 揪團邀請第一次加入（站主 2026-12-22：從源頭減少重複帳號）。後端用本機假的 API（另一個 port，假資料、假同步碼）：
+  // 1. 「以前用過 Raid Notes？」的登回入口看得到、點得到 44×44
+  // 2. 建了新帳號 → 頁面上出現「請把同步碼存好」卡片：在畫面裡、焦點在卡片上、同步碼預設遮住、不是對話框（群組按鈕照樣點得到）
+  // 3. 只有「我已存好」收得起來，重新整理也不會再出現；帳號選單的「存好同步碼」可以再打開
+  // 4. 群組裡已經有同名的人（假 API 回 409 same-name）→ 先問「你以前加入過嗎？」，回答前不建帳號；選「不是我」才建
+  const FAKE = 'TEST-ONLY-0000';
+  let regs = [];
+  const mock = createServer(async (req, res) => {
+    const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS', 'content-type': 'application/json' };
+    if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
+    let body = ''; for await (const c of req) body += c; let j = {}; try { j = JSON.parse(body || '{}'); } catch {}
+    const u = new URL(req.url, 'http://x'), send = (st, o) => { res.writeHead(st, cors); res.end(JSON.stringify(o)); };
+    if (u.pathname === '/api/pool/invite/register' && req.method === 'POST') {
+      if (j.ign === '撞名測試' && !j.sameName) { regs.push('409'); return send(409, { error: '群組裡已經有同名成員', code: 'same-name' }); }
+      regs.push('ok'); return send(200, { id: 'gqa', userId: 'uqa1', code: FAKE, prof: { ign: j.ign, main: j.main }, joined: true });
+    }
+    if (u.pathname === '/api/pool' && req.method === 'GET') return send(200, { me: 'uqa1', users: { uqa1: { prof: { ign: '測試甲', main: '騎士' }, weekly: {}, ov: {} } }, groups: {}, ext: {} });
+    if (u.pathname === '/api/raid-status') return send(200, { status: {} });
+    if (u.pathname === '/api/google/status') return send(200, { linked: false });
+    return send(404, { error: 'qa mock' });
+  });
+  await new Promise(r => mock.listen(0, '127.0.0.1', r));
+  const mockApi = `http://127.0.0.1:${mock.address().port}`;
+  try {
+    for (const width of [375, 1366]) for (const theme of ['dark', 'light']) {
+      const pg = `揪團第一次加入（${width}・${theme === 'dark' ? '深色' : '淺色'}）`;
+      await send('Emulation.setDeviceMetricsOverride', { width, height: width < 600 ? 812 : 900, deviceScaleFactor: 1, mobile: width < 600 });
+      await send('Emulation.setTouchEmulationEnabled', { enabled: width < 600, maxTouchPoints: 5 });
+      if (!(await open(`usage-privacy.html?qa=1&pj=${width}${theme}`, `document.readyState==='complete'`))) continue;
+      await evaluate(`localStorage.clear();localStorage.setItem('raid-notes-theme','${theme}');localStorage.setItem('raid-notes-api',${JSON.stringify(mockApi)});1`);
+      regs = [];
+      if (!(await open(`pool.html?qa=1&pj=${width}${theme}#join=QAQA-0001`, `!!document.querySelector('#poolInviteDlg[open]')`))) continue;
+      const back = await evaluate(`(()=>{const b=document.querySelector('#poolInviteBack');return !!b&&!b.hidden&&!!b.getClientRects().length&&!!document.querySelector('#poolInviteHave')&&!!document.querySelector('#poolInviteGoogle')})()`);
+      if (!back) problems.push(`${pg}：加入視窗沒有「以前用過 Raid Notes？」的登回入口`);
+      await hit(pg, '#poolInviteBack button', '登回按鈕');
+      // 同名：先問，回答前不能建帳號
+      await evaluate(`document.querySelector('#poolInviteName').value='撞名測試';const s=document.querySelector('#poolInviteJob');s.value=[...s.options].find(o=>o.value)?.value;document.querySelector('#poolInviteForm').requestSubmit();1`);
+      if (await waitFor(`(()=>{const e=document.querySelector('#poolInviteSame');return !!e&&!e.hidden})()`, pg + '同名時先問「你以前加入過嗎？」')) {
+        const acct = await evaluate(`!!localStorage.getItem('raid-notes-sched')`);
+        if (acct || regs.includes('ok')) problems.push(`${pg}：還沒回答「你以前加入過嗎？」就建了帳號`);
+        await hit(pg, '#poolInviteSame button', '同名時的選項');
+        await evaluate(`document.querySelector('#poolInviteSameNew').click();1`);
+      }
+      if (!(await waitFor(`!document.querySelector('#poolInviteDlg[open]')&&!!localStorage.getItem('raid-notes-sched')`, pg + '選「不是我」後加入'))) continue;
+      if (!regs.includes('ok')) problems.push(`${pg}：選「不是我」後沒有建帳號`);
+      // 建了新帳號：卡片在畫面裡、焦點在卡片上、碼遮住、不擋操作
+      if (await waitFor(`(()=>{const c=document.querySelector('#syncBackup');if(!c||c.hidden)return false;const h=c.querySelector('h2').getBoundingClientRect(),x=document.elementFromPoint(h.left+20,h.top+h.height/2);return document.activeElement===c&&h.top>=0&&h.bottom<innerHeight&&!!x&&c.contains(x)})()`, pg + '加入後「請把同步碼存好」卡片的標題在畫面裡沒被蓋住、焦點在卡片上')) {
+        const st = await evaluate(`(()=>{const c=document.querySelector('#syncBackup');return {leak:c.innerText.includes(${JSON.stringify(FAKE)}),modal:!!document.querySelector('dialog[open]'),
+          btns:[...c.querySelectorAll('button')].map(b=>b.dataset.sc).join(),google:!!c.querySelector('a[href*="googleLoginBox"]')}})()`);
+        if (st.leak) problems.push(`${pg}：同步碼沒有遮住（按「顯示」才該看得到）`);
+        if (st.modal) problems.push(`${pg}：存碼提醒變成對話框，擋住其他操作`);
+        for (const k of ['copy', 'file', 'ack']) if (!st.btns.includes(k)) problems.push(`${pg}：存碼卡片少了按鈕 ${k}`);
+        if (!st.google) problems.push(`${pg}：存碼卡片沒有綁定 Google 的入口`);
+        await hit(pg, '#syncBackup button', '存碼卡片的按鈕');
+        // 存成檔案：檔名對、內容有同步碼（攔下來看，不真的下載）
+        const file = await evaluate(`(async()=>{let got=null;const o=URL.createObjectURL;URL.createObjectURL=b=>{got=b;return o.call(URL,b)};const a=HTMLAnchorElement.prototype.click;let name='';HTMLAnchorElement.prototype.click=function(){name=this.download};
+          document.querySelector('#syncBackup [data-sc=file]').click();URL.createObjectURL=o;HTMLAnchorElement.prototype.click=a;return {name,has:got?(await got.text()).includes(${JSON.stringify(FAKE)}):false}})()`);
+        if (file.name !== 'raid-notes-sync-code.txt' || !file.has) problems.push(`${pg}：「存成檔案」沒有存出含同步碼的 raid-notes-sync-code.txt`);
+        // 只有「我已存好」收得起來；重新整理不會再出現；帳號選單可以再打開
+        await evaluate(`document.querySelector('#syncBackup [data-sc=ack]').click();1`);
+        if (!(await evaluate(`document.querySelector('#syncBackup').hidden`))) problems.push(`${pg}：按「我已存好」後卡片沒有收起來`);
+        if (await open(`pool.html?qa=1&pj=${width}${theme}r`, `!!document.querySelector('#syncBackupHost')&&document.querySelector('.rnu-b')?.childElementCount>0`)) {
+          if (await evaluate(`!!document.querySelector('#syncBackup')&&!document.querySelector('#syncBackup').hidden`)) problems.push(`${pg}：按過「我已存好」，重新整理後卡片又出現`);
+          await evaluate(`document.querySelector('.rnu-b').click();1`);
+          if (await waitFor(`!!document.querySelector('.rnu-p [data-act=sc-open]')`, pg + '帳號選單的「存好同步碼」')) {
+            await evaluate(`document.querySelector('.rnu-p [data-act=sc-open]').click();1`);
+            if (!(await waitFor(`(()=>{const c=document.querySelector('#syncBackup');return !!c&&!c.hidden})()`, pg + '從帳號選單再打開存碼卡片'))) {}
+          }
+        }
+      }
+      await evaluate(`localStorage.clear();1`);
+    }
+  } finally { mock.close(); }
   await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 1, mobile: true });
   await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
 
@@ -361,4 +435,4 @@ try {
   await cleanup();
 }
 if (problems.length) { for (const p of problems) console.log('FAIL ' + p); process.exit(1); }
-console.log('PASS 配裝比較（375／1024／1366、深淺色）固定浮動元件不蓋住卡片的字或按鈕、把手 44×44；我的配裝「⋯」（375／1024／1366；沒登入 5 顆一排，登入後 6～7 顆整組換行、不超出）44×44；帳號選單（375／1366、三種佈景、深淺色、沒登入／已登入）背景不透明、文字對比 ≥4.5、文字連結點得到 44×44；手機 375：首頁搜尋結果與範例入口、時間軸機制膠囊、功能導覽按鈕都點得到 44×44；功能導覽主按鈕一個規格、次要連結一種樣式；揪團成員標籤不斷行；首頁頁尾有左右留白');
+console.log('PASS 配裝比較（375／1024／1366、深淺色）固定浮動元件不蓋住卡片的字或按鈕、把手 44×44；揪團第一次加入：登回入口、同名先問、建帳號後存碼卡片（遮碼、不擋操作、只有「我已存好」收得起來、帳號選單找得到）；我的配裝「⋯」（375／1024／1366；沒登入 5 顆一排，登入後 6～7 顆整組換行、不超出）44×44；帳號選單（375／1366、三種佈景、深淺色、沒登入／已登入）背景不透明、文字對比 ≥4.5、文字連結點得到 44×44；手機 375：首頁搜尋結果與範例入口、時間軸機制膠囊、功能導覽按鈕都點得到 44×44；功能導覽主按鈕一個規格、次要連結一種樣式；揪團成員標籤不斷行；首頁頁尾有左右留白');

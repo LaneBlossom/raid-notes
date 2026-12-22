@@ -444,6 +444,9 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 .pl #poolInviteDlg :is(input,select){box-sizing:border-box;width:100%;min-width:0;min-height:44px;font-size:16px}
 .pl #poolInviteDlg .row{flex-wrap:wrap;gap:8px}
 .pl #poolInviteDlg button{min-height:44px}
+.pl #poolInviteDlg .pool-back{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--chip,var(--panel))}
+.pl #poolInviteDlg .pool-back p{margin:0 0 8px}
+.pl #poolInviteDlg .pool-back[hidden],.pl #poolInviteDlg .hint:empty{display:none}
 .pl button.danger{border-color:#dc2626;color:#dc2626;font-weight:700}
 .pl .ed-why{margin:6px 0 2px;color:var(--fg);border-inline-start:3px solid var(--rn-warning,#c47d22);padding-inline-start:8px;font-size:.9rem}
 .rn-skip{position:fixed;left:8px;top:-80px;z-index:200;padding:10px 16px;border-radius:8px;background:var(--panel,#fff);color:var(--fg,#111);border:2px solid var(--accent,#3b6fd8);font-weight:700;text-decoration:none}
@@ -452,6 +455,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
 </style>
 <nav class="sitenav" hidden></nav>
 <main class="pl" id="pl">
+<div id="syncBackupHost"></div><!-- 「請把同步碼存好」：rn-synccode.js（和 me.html 同一個元件） -->
 <div class="pv" id="demoNotice" hidden>示範使用測試資料，不會改到正式隊伍。<button type="button" id="reset">重設模擬資料</button></div>
 <dialog id="groupDialog"><form id="groupForm">
   <h2 id="groupTitle"></h2><label><span id="groupField"></span> <input id="groupInput" autocapitalize="characters" autocomplete="off" required></label>
@@ -462,7 +466,11 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
   <label>群組加入碼（8 碼）<input id="poolInviteCode" aria-describedby="poolInviteCodeHelp" required maxlength="12" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
   <p id="poolInviteCodeHelp" class="hint">向揪團群組取得；不是你自己的同步碼。</p>
   <div id="poolInviteNew">
-    <p class="hint">第一次來？填遊戲名稱、選主職就能加入。</p>
+    <div class="pool-back" id="poolInviteBack"><p><b>以前用過 Raid Notes？</b>換了瀏覽器、清過資料或換手機時，請登回原本的帳號，不要再建一個新的（群組會多出一個同名的你）。</p>
+      <div class="row"><button type="button" id="poolInviteHave">用同步碼登回</button><button type="button" id="poolInviteGoogle">用 Google 登回</button></div></div>
+    <div class="pool-back" id="poolInviteSame" hidden role="alert"><p><b>群組裡已經有「<span id="poolInviteSameName"></span>」了。你以前加入過嗎？</b>加入過的話請登回原本的帳號，不然群組會多出一個同名的你。</p>
+      <div class="row"><button type="button" class="pri" id="poolInviteSameHave">是我，用同步碼登回</button><button type="button" id="poolInviteSameGoogle">是我，用 Google 登回</button><button type="button" id="poolInviteSameNew">不是我，用這個名字加入</button></div></div>
+    <p class="hint" id="poolInviteFirst">第一次來？填遊戲名稱、選主職就能加入，加入後會給你一組同步碼，請存好。</p>
     <label>遊戲名稱<input id="poolInviteName" maxlength="40" autocomplete="off"></label>
     <label>主職<select id="poolInviteJob"></select></label>
   </div>
@@ -471,6 +479,7 @@ html:not([data-theme="dark"]) .pl .seg button.on,html:not([data-theme="dark"]) .
     <label>同步碼<input id="poolInviteSync" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
   </div>
   <p id="poolInviteError" role="alert" hidden></p>
+  <p class="hint" id="poolInviteGMsg" role="status"></p>
   <div class="row"><button type="button" id="poolInviteClose">取消</button><button type="button" id="poolInviteAlt">我有同步碼</button><button class="pri" id="poolInviteSubmit" type="submit">加入群組</button></div>
 </form></dialog>
 <section id="gList" hidden>
@@ -785,7 +794,7 @@ async function poolRequest(method,path,body,token=''){
   let r;try{r=await fetch(root.origin+path,{method,cache:'no-store',headers:{...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)})}
   catch{throw Object.assign(new Error('連不上伺服器，請確認網路後再試'),{status:0,offline:true})}
   let data;try{data=await r.json()}catch{throw new Error('無法連上揪團資料，請稍後再試')}
-  if(!r.ok){const e=new Error(data.error||'揪團資料更新失敗');e.status=r.status;throw e}
+  if(!r.ok){const e=new Error(data.error||'揪團資料更新失敗');e.status=r.status;e.code=data.code;throw e}
   return data;
 }
 async function poolApi(method,path='',body){
@@ -896,8 +905,10 @@ function save(){
     if(Object.keys(settings).length)await poolApi('PATCH',gp(id,'settings'),settings);
   },undefined,{queued:true});
 }
+const syncBackup=!DEMO&&window.RNSyncCode?RNSyncCode.mount($('#syncBackupHost')):null;
+if(location.hash==='#syncBackup')syncBackup?.open();
 const inviteFromHash=()=>location.hash.match(/^#join=([\w-]+)$/i)?.[1]||'';
-let inviteMode='new',inviteBusy=false;
+let inviteMode='new',inviteBusy=false,sameNameOk=false;
 const inviteMsg=msg=>{$('#poolInviteError').textContent=msg;$('#poolInviteError').hidden=!msg};
 function setInviteMode(mode){
   inviteMode=mode;
@@ -906,7 +917,8 @@ function setInviteMode(mode){
   $('#poolInviteName').required=$('#poolInviteJob').required=mode==='new';
   $('#poolInviteSync').required=mode==='restore';
   $('#poolInviteSubmit').textContent=mode==='restore'?'登入並加入':'加入群組';
-  $('#poolInviteAlt').hidden=mode==='member';
+  $('#poolInviteAlt').hidden=mode!=='restore';  // 新加入時「用同步碼登回」在上面的框裡，不重複放
+  $('#poolInviteSame').hidden=true;$('#poolInviteBack').hidden=$('#poolInviteFirst').hidden=false;sameNameOk=false;
   $('#poolInviteAlt').textContent=mode==='restore'?(code()?'使用目前的帳號':'第一次使用'):'我有同步碼';
   inviteMsg('');
 }
@@ -938,6 +950,22 @@ $('#poolInviteAlt').addEventListener('click',()=>{
   setInviteMode(inviteMode==='restore'?(code()?'member':'new'):'restore');
   (inviteMode==='restore'?$('#poolInviteSync'):inviteMode==='new'?$('#poolInviteName'):$('#poolInviteSubmit')).focus();
 });
+function showSameName(name){
+  $('#poolInviteSameName').textContent=name;$('#poolInviteBack').hidden=$('#poolInviteFirst').hidden=true;$('#poolInviteSame').hidden=false;inviteMsg('');$('#poolInviteSameHave').focus();
+}
+function toRestore(){setInviteMode('restore');$('#poolInviteSync').focus()}
+$('#poolInviteHave').addEventListener('click',toRestore);$('#poolInviteSameHave').addEventListener('click',toRestore);
+$('#poolInviteSameNew').addEventListener('click',()=>{sameNameOk=true;$('#poolInviteSame').hidden=true;$('#poolInviteForm').requestSubmit()});
+// 用 Google 登回：先記下這次要加入的群組（30 分鐘），Google 登入完回到個人設定時會出現「回揪團加入」
+async function inviteGoogle(btn){
+  const raw=$('#poolInviteCode').value.normalize('NFKC').toUpperCase().replace(/[\s‐‑‒–—―−-]+/g,'');
+  const msg=$('#poolInviteGMsg');msg.textContent='';
+  if(!/^[A-Z0-9]{8}$/.test(raw)){inviteMsg('請先輸入群組加入碼（8 碼），登回後才知道要加入哪個群組。');return}
+  if(!window.RNGoogleLogin){msg.textContent='這裡沒有連到後端，無法用 Google 登入。';return}
+  try{localStorage.setItem('rn-pool-invite-pending',JSON.stringify({code:raw.slice(0,4)+'-'+raw.slice(4),at:Date.now()}))}catch{}
+  await RNGoogleLogin(btn,msg);
+}
+$('#poolInviteGoogle').addEventListener('click',e=>inviteGoogle(e.currentTarget));$('#poolInviteSameGoogle').addEventListener('click',e=>inviteGoogle(e.currentTarget));
 $('#poolInviteClose').addEventListener('click',()=>{if(!inviteBusy)$('#poolInviteDlg').close()});
 $('#poolInviteDlg').addEventListener('cancel',e=>{if(inviteBusy)e.preventDefault()});
 $('#poolInviteDlg').addEventListener('close',()=>{const trigger=poolInviteReturn;poolInviteReturn=null;if(trigger?.isConnected&&trigger.getClientRects().length)trigger.focus({preventScroll:true});});
@@ -950,7 +978,7 @@ $('#poolInviteForm').addEventListener('submit',async e=>{
   const sync=$('#poolInviteSync').value.normalize('NFKC').toUpperCase().replace(/[\s‐‑‒–—―−-]+/g,'');
   if(inviteMode==='new'&&(!ign||!Object.hasOwn(JC,main))){inviteMsg('請填遊戲名稱並選主職。');return}
   if(inviteMode==='restore'&&!/^[A-Z0-9]{12}$/.test(sync)){inviteMsg('同步碼共有 12 碼。');return}
-  let token=code(), result;
+  let token=code(), result, newAccount=false;
   const controls=[...$('#poolInviteForm').elements];
   inviteBusy=true;pending=true;inviteMsg('');controls.forEach(c=>c.disabled=true);
   try{
@@ -962,21 +990,26 @@ $('#poolInviteForm').addEventListener('submit',async e=>{
       await poolRequest('POST','/api/login',{code:token});
       const state=await poolRequest('GET','/api/state',undefined,token);
       storeInviteAccount(state.me.id,token,state.me.prof,{...state.users[state.me.id],status:state.me.raidStatus});
+      window.RNSyncCode?.ack(state.me.id);  // 剛輸入過同步碼，代表手上有，不再提醒
       dispatchEvent(new Event('rn-user-changed'));
     }
     if(token){
       result=await poolRequest('POST','/api/pool/join',{code:invite},token);
     }else{
-      result=await poolRequest('POST','/api/pool/invite/register',{invite,ign,main});
+      result=await poolRequest('POST','/api/pool/invite/register',{invite,ign,main,...(sameNameOk?{sameName:true}:{})});
       storeInviteAccount(result.userId,result.code,result.prof);
+      newAccount=true;
     }
     history.replaceState(null,'',(result.joined?'#setup=':'#g=')+result.id);
     $('#poolInviteSync').value='';
     poolInviteReturn=null;
     $('#poolInviteDlg').close();
     dispatchEvent(new Event('rn-user-changed'));
+    try{localStorage.removeItem('rn-pool-invite-pending')}catch{}
     toast(result.joined?'已加入群組':'你已經是這個群組的成員',1);
+    if(newAccount)syncBackup?.open();  // 剛建好帳號：當場請他存同步碼（頁面上的卡片，不擋其他操作）
   }catch(err){
+    if(err.status===409&&err.code==='same-name'&&inviteMode==='new'){showSameName(ign);return}
     if(code()&&inviteMode!=='member')setInviteMode('member');
     if(err.status===401&&inviteMode==='member'){
       setInviteMode('restore');$('#poolInviteSync').focus();
