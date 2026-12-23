@@ -70,7 +70,7 @@ const chrome = spawn(chromePath, ['--headless=new', '--remote-debugging-port=0',
   { stdio: 'ignore', windowsHide: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const chromeExited = new Promise(r => chrome.once('exit', r));
-let finished = false, upgraded = 0;
+let finished = false, upgraded = 0, serveIcons = false;
 const cleanup = async () => {
   if (finished) return; finished = true;
   try { chrome.kill(); } catch {}
@@ -97,8 +97,13 @@ try {
   };
   const send = (method, params = {}) => new Promise((res, rej) => { const id = ++seq; pending.set(id, { res, rej }); ws.send(JSON.stringify({ id, method, params })); });
   const on = (method, fn) => { if (!listeners.has(method)) listeners.set(method, []); listeners.get(method).push(fn); };
+  // Gear icons (v2.xivapi.com assets): blocked like any other outside request, unless a check serves them. Served, they
+  // come back as the real ones do, with access-control-allow-origin: * (so the exported picture can draw them).
+  const ICON_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGM4YWMDRwzEcQAREhQBbrqBkwAAAABJRU5ErkJggg==';
   on('Fetch.requestPaused', ({ requestId, request }) => {
     const u = new URL(request.url);
+    if (u.hostname === 'v2.xivapi.com' && serveIcons) return send('Fetch.fulfillRequest', { requestId, responseCode: 200, body: ICON_PNG,
+      responseHeaders: [{ name: 'content-type', value: 'image/png' }, { name: 'access-control-allow-origin', value: '*' }] }).catch(() => {});
     const ok = (u.hostname === '127.0.0.1' && u.port === String(port)) || u.protocol === 'data:' || u.protocol === 'blob:';
     send(ok ? 'Fetch.continueRequest' : 'Fetch.failRequest', ok ? { requestId } : { requestId, errorReason: 'BlockedByClient' }).catch(() => {});
   });
@@ -201,9 +206,26 @@ try {
     assert.ok(tot.every(r => /^(比畢業 [−+][\d,.]+|和畢業相同)$/.test(r[1])), '平衡: every stat says how it differs from 畢業, in words: ' + JSON.stringify(tot));
     // What is shared carries only the set's own numbers (站主 2026-12-23「匯出的時候不要這樣呈現」): no 比畢業, no ±%.
     const DIFF = /比畢業|和畢業|（[−+]|[−+]\d+(\.\d+)?%/;
-    const imgText = await evaluate(`new Promise(res=>{const seen=[],f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...a){seen.push(String(t));return f.call(this,t,...a)};
-      const o=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download){CanvasRenderingContext2D.prototype.fillText=f;HTMLAnchorElement.prototype.click=o;res(seen)}else o.call(this)};
+    // 存成圖片, the real way (the button, toBlob, the download): what is written and which icons are drawn. imgs: the
+    // gear icons drawn on the canvas that toBlob turned into the file (a tainted canvas throws there and is not counted).
+    const exportImage = () => evaluate(`new Promise(res=>{const seen=[],f=CanvasRenderingContext2D.prototype.fillText,d=CanvasRenderingContext2D.prototype.drawImage;let imgs=0;
+      CanvasRenderingContext2D.prototype.fillText=function(t,...a){seen.push(String(t));return f.call(this,t,...a)};
+      CanvasRenderingContext2D.prototype.drawImage=function(...a){this.canvas.__n=(this.canvas.__n||0)+1;return d.apply(this,a)};
+      const tb=HTMLCanvasElement.prototype.toBlob;HTMLCanvasElement.prototype.toBlob=function(...a){const r=tb.apply(this,a);imgs=this.__n||0;return r};
+      const o=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download){CanvasRenderingContext2D.prototype.fillText=f;CanvasRenderingContext2D.prototype.drawImage=d;HTMLCanvasElement.prototype.toBlob=tb;HTMLAnchorElement.prototype.click=o;
+       res({seen,imgs,rows:document.querySelectorAll('.set .gl > li:not(.alt-wp)').length,msg:document.querySelector('.set .set-msg').textContent})}else o.call(this)};
       document.querySelector('.set [data-share-img]').click()})`);
+    // Icons not to be had (here every outside request is blocked): saved all the same, a letter square in each slot.
+    const off = await exportImage(), imgText = off.seen;
+    assert.equal(off.imgs, 0, '存成圖片 with no icons: none drawn');
+    assert.ok(imgText.filter(t => /^.$/.test(t)).length >= off.rows, '存成圖片 with no icons: a letter square per slot (' + off.rows + ')');
+    // Icons served with access-control-allow-origin: * (as v2.xivapi.com does): each slot's icon drawn, and saved.
+    serveIcons = true;
+    const on_ = await exportImage();
+    serveIcons = false;
+    // (The page's own icons failed here and became letters; the picture loads each icon again, so it is drawn anyway.)
+    const withIc = await evaluate(`document.querySelectorAll('.set .gl > li[data-ic]:not(.alt-wp)').length`);
+    assert.ok(withIc > 0 && on_.imgs === withIc, '存成圖片 with icons: every icon drawn (' + on_.imgs + ' of ' + withIc + '), and saved: ' + on_.msg);
     assert.ok(imgText.filter(t => /GCD \d\.\d\d/.test(t)).length === 1 && imgText.length > 30, '存成圖片 draws the set, GCD said once (' + imgText.filter(t => /GCD/.test(t)).join('｜') + ')');
     assert.deepEqual(imgText.filter(t => /單擊分數|127\.0\.0\.1|localhost/.test(t)), [], '存成圖片: no site index (單擊分數) and no local address');
     assert.ok(imgText.some(t => t.endsWith('Raid Notes laneblossom.github.io/raid-notes')), '存成圖片: signed with the site name and address');

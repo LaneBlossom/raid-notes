@@ -53,7 +53,7 @@ function howText(c,g,k){
 // One slot. df: differs from the set it is compared with (said in words, not only by the mark).
 function gearRow(c,pieces,k,df,kind){
  const row=pieces[k],g=row?.gear,cap=c.dutyCap(),tag=df?'<span class="df-t">不同</span>':'';
- const li='<li'+(df?' class="df"':'')+(g&&!g.simulated?' data-id="'+g.id+'"':'')+'><span class="slot">'+esc(k)+tag+'</span>';
+ const li='<li'+(df?' class="df"':'')+(g&&!g.simulated?' data-id="'+g.id+'"':'')+(g&&!g.simulated&&iconIds[g.id]?' data-ic="'+esc(M.iconSrc(iconIds[g.id]))+'"':'')+'><span class="slot">'+esc(k)+tag+'</span>';
  if(!g)return li+'<span class="ic" aria-hidden="true"></span><span><span class="n muted">這格沒有放裝備</span></span></li>';
  if(g.simulated)return li+icon(g)+'<span><span class="n" title="'+esc(g.n)+'">'+esc(g.n)+'</span><span class="why">屬性參考，不是可取得的裝備</span></span></li>';
  const synced=g.il>cap,ms=meldText(c,row.melds||[]),how=howText(c,g,kind);
@@ -249,18 +249,30 @@ function changed(){
  root.history?.replaceState?.(null,'',root.location.pathname+'?duty='+dutySel.value+'&job='+jobSel.value);
  draw();
 }
-// ---- 分享：網址用現有的分享連結（bis-set.html，打開就是這一套）；圖片自己用 canvas 畫，不載外部圖片或程式。
+// ---- 分享：網址用現有的分享連結（bis-set.html，打開就是這一套）；圖片自己用 canvas 畫。裝備圖示照頁面上同一個網址
+// （xivapi 的 asset，回 access-control-allow-origin: *）用 crossOrigin 載入，畫布才不會被污染；載不到或逾時就畫字母方塊。
 function setInfo(sec){
  const t=s=>s?.textContent.trim()||'',img=JSON.parse(sec.dataset.img||'{}');
  const name=t(sec.querySelector('.set-n')),m=/^GCD ([\d.]+)・(.+)$/.exec(name);
  return {name,head:m?m[2]+'・GCD '+m[1]:name+(name.includes('GCD '+img.gcd)?'':'・GCD '+img.gcd),meal:img.meal||'',pts:img.wk?[img.wk]:[],src:t(sec.querySelector('.set-src')),
-  rows:[...sec.querySelectorAll('.gl > li:not(.alt-wp)')].map(li=>({slot:t(li.querySelector('.slot')).replace(/不同$/,''),name:t(li.querySelector('.n')),how:t(li.querySelector('.how')),il:t(li.querySelector('.il')),ms:t(li.querySelector('.ms'))})),
+  rows:[...sec.querySelectorAll('.gl > li:not(.alt-wp)')].map(li=>({slot:t(li.querySelector('.slot')).replace(/不同$/,''),ic:li.dataset.ic||'',ph:t(li.querySelector('.ic'))||li.querySelector('img.ic')?.dataset.ph||'',name:t(li.querySelector('.n')),how:t(li.querySelector('.how')),il:t(li.querySelector('.il')),ms:t(li.querySelector('.ms'))})),
   tot:{head:[...sec.querySelectorAll('.tot tr:first-child th')].map(t),rows:[...sec.querySelectorAll('.tot tr')].slice(1).map(tr=>[t(tr.querySelector('th')),...[...tr.querySelectorAll('td')].map(td=>t(td.querySelector('.v')))])}};
 }
 // 圖上寫網站名稱和正式站網址（固定，不用當下的 host：在本機會變成 127.0.0.1）。
 const SITE_SIGN='Raid Notes laneblossom.github.io/raid-notes';
 // 圖上只寫一行「畢業・GCD 2.45」，不放單擊分數：那是站內的指數，沒有單位，拿到圖的人看不懂。
-function drawSetImage(info){
+const ICON_WAIT=4000;
+function loadIcon(src){
+ if(!src)return Promise.resolve(null);
+ return new Promise(done=>{const im=new Image();im.crossOrigin='anonymous';im.referrerPolicy='no-referrer';
+  im.onload=()=>done(im.naturalWidth?im:null);im.onerror=()=>done(null);im.src=src});
+}
+// 全部圖示一起等，最多 ICON_WAIT；沒到的就算載不到。
+function loadIcons(rows){
+ const all=Promise.all(rows.map(r=>loadIcon(r.ic)));
+ return Promise.race([all,new Promise(r=>setTimeout(()=>r(null),ICON_WAIT))]).then(x=>x||rows.map(()=>null));
+}
+function drawSetImage(info,icons=[]){
  const W=1200,P=44,LW=760,RX=P+LW+36,RW=W-RX-P,F='"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
  const rowH=58,headH=214,listH=info.rows.length*rowH,totH=46+info.tot.rows.length*40+20,H=headH+Math.max(listH,totH)+92;
  const cv=doc.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
@@ -276,11 +288,16 @@ function drawSetImage(info){
  g.beginPath();g.roundRect(P-12,headH-14,LW+24,listH+24,12);g.fill();g.stroke();
  info.rows.forEach((r,i)=>{const y=headH+i*rowH;
   if(i){g.strokeStyle=C.ln;g.beginPath();g.moveTo(P,y);g.lineTo(P+LW,y);g.stroke()}
-  text(r.slot,P,y+24,15,C.mu,'400',60);
-  text(r.name,P+68,y+24,18,C.fg,'700',LW-68-150);
+  text(r.slot,P,y+24,15,C.mu,'400',52);
+  const IX=P+56,IS=40,iy=y+9,im=icons[i];
+  if(im)g.drawImage(im,IX,iy,IS,IS);
+  else{g.fillStyle=C.bg;g.strokeStyle=C.ln;g.beginPath();g.roundRect(IX,iy,IS,IS,7);g.fill();g.stroke();
+   g.textAlign='center';text(r.ph||r.slot.slice(0,1),IX+IS/2,iy+27,17,C.mu,'700',IS);g.textAlign='left'}
+  const NX=IX+IS+14;
+  text(r.name,NX,y+24,18,C.fg,'700',LW-NX+P-150);
   if(r.how)text(r.how,P+LW-140,y+24,14,C.mu,'400',140);
-  text(r.il,P+68,y+47,14,C.mu,'400',170);
-  text(r.ms,P+68+180,y+47,14,r.ms==='沒鑲'?C.mu:C.mi,'400',LW-68-180)});
+  text(r.il,NX,y+47,14,C.mu,'400',170);
+  text(r.ms,NX+180,y+47,14,r.ms==='沒鑲'?C.mu:C.mi,'400',LW-NX+P-180)});
  g.fillStyle=C.panel;g.beginPath();g.roundRect(RX-12,headH-14,RW+24,totH,12);g.fill();g.stroke();
  text('總數值',RX,headH+16,19,C.fg,'700',RW);
  const cols=info.tot.head.length,cx=i=>RX+(i?RW-(cols-i-1)*96-6:0);
@@ -290,9 +307,15 @@ function drawSetImage(info){
  text(info.src.replace(/怎麼算的$/,'').replace(/原表 ↗$/,'').trim().replace(/^(本站計算|外站)(?=\S)/,'$1 ')+'・'+SITE_SIGN,P,H-34,15,C.mu,'400',W-2*P);
  return cv;
 }
+const toPng=cv=>new Promise((ok,no)=>{try{cv.toBlob(ok,'image/png')}catch(e){no(e)}});
 async function saveImage(sec,msg){
- const info=setInfo(sec),cv=drawSetImage(info);
- const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob){msg.textContent='這個瀏覽器存不了圖片。';return}
+ const info=setInfo(sec);
+ msg.textContent='正在準備圖片…';
+ let blob;
+ try{blob=await toPng(drawSetImage(info,await loadIcons(info.rows)))}
+ // 萬一圖示把畫布污染了（toBlob 丟 SecurityError），不放圖示再畫一次，照樣存得出來。
+ catch(e){blob=await toPng(drawSetImage(info)).catch(()=>null)}
+ if(!blob){msg.textContent='這個瀏覽器存不了圖片。';return}
  const name='raid-notes-'+dutySel.value+'-'+jobSel.value+'-'+(info.name.replace(/[^\w.]+/g,'-').replace(/^-|-$/g,'')||'set')+'.png';
  const file=root.File?new File([blob],name,{type:'image/png'}):null;
  // 手機：系統的分享選單可以直接存到相簿；電腦：下載成檔案。
