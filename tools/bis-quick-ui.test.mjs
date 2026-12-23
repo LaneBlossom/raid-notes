@@ -552,7 +552,7 @@ try {
     const bk = await evaluate(`({i:BisQuick.state().target.i,tgt:document.getElementById('bqTarget').textContent,url:location.search})`);
     assert.ok(back && bk.i === tq.i && /配裝比較右邊那套/.test(bk.tgt) && bk.url === '?duty=' + duty + '&job=' + job, n + '：從配裝比較回來，目標是同一套：' + JSON.stringify(bk));
   }
-  // 11. 沒有光武的話 (bis-calc engine 5 noRelic, packed as <v>n / <v>nl): a target wearing a relic has, on the relic's row
+  // 11. 沒有光武的話 (bis-calc engine 5 noRelic, packed as <v>n = {p, l, c}): a target wearing a relic has, on the relic's row
   //     under 今天換不到, 不刷光武的話：<weapon>（整套少 x%）・<when>. The out files with noRelic are not in yet, so絕亞武士's
   //     sets get one here: the relic swapped for the job's best market weapon. 我的裝備 wears that weapon (你身上就是這把),
   //     then an older one (今天就能拿); a set without noRelic has no such line.
@@ -563,7 +563,7 @@ try {
       const isRelic=id=>{const g=c0.catalog.find(g=>g.id===id);return g&&c0.itemRoute(g).type==='relic'};
       const mk=c0.catalog.filter(g=>g.slot===c0.catalog.find(x=>isRelic(x.id)&&x.jobs?.includes('SAM'))?.slot&&g.jobs?.includes('SAM')&&core.tcAllowed(g)&&core.verifiedTwGear(g)&&c0.itemRoute(g).type==='market').sort((a,b)=>b.il-a.il||a.id-b.id);
       const alt=mk[0],old=mk.find(g=>g.il<alt.il);
-      J.tiers.forEach((t,ti)=>{for(const v of ['g','b','p']){const p=t[v];if(!Array.isArray(p)||ti===J.tiers.length-1)continue;t[v+'n']=p.map(r=>isRelic(r[1])?[r[0],alt.id,[],null,'']:r);t[v+'nl']=1.234}});
+      J.tiers.forEach((t,ti)=>{for(const v of ['g','b','p']){const p=t[v];if(!Array.isArray(p)||ti===J.tiers.length-1)continue;t[v+'n']={p:p.map(r=>isRelic(r[1])?[r[0],alt.id,[],null,'']:r),l:1.234,c:t.gcd}}});
       const sel=document.getElementById('bqJob');sel.value='SAM';sel.dispatchEvent(new Event('change',{bubbles:true}));await W(300);
       const wear=async gid=>{const q=BisQuick.state(),c=M.ctx(q.duty,q.job,q.meal),t=q.target.pieces,p={};
         for(const k of c.slots)p[k]=isRelic(t[k].gear.id)?{gear:c.catalog.find(g=>g.id===gid),choice:'',melds:[]}:t[k];

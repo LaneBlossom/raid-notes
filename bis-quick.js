@@ -80,7 +80,7 @@ function allSets(){
     const d=c.hydrateBuild({v:1,tv:root.RNBisOwn.tv,d:duty,j:job,n:'本站建議',g:'author',c:t.gcd,p});
     if(!d||!M.full(c,d.pieces)||Object.keys(M.unwearable(c,d.pieces)).length)continue;
     const x=M.metrics(c,d.pieces,m);
-    rows.push({i:ti+':'+v,ti,v,nr:t[v+'n']||null,nrl:t[v+'nl']??null,gcdT:t.gcd,tier:!main||isTableTier(t),base:t.gcd===own.base,alsoP:v==='g'&&t.p==='g',alsoB:v==='g'&&!t.b,p:{name:'本站建議'},pieces:d.pieces,m,score:x.score,gcd:x.gcd,
+    rows.push({i:ti+':'+v,ti,v,nr:t[v+'n']?.p||null,nrl:t[v+'n']?.l??null,gcdT:t.gcd,tier:!main||isTableTier(t),base:t.gcd===own.base,alsoP:v==='g'&&t.p==='g',alsoB:v==='g'&&!t.b,p:{name:'本站建議'},pieces:d.pieces,m,score:x.score,gcd:x.gcd,
      name:'GCD '+t.gcd+'・'+M.ownWords(duty)[v].name});
    }
   });
