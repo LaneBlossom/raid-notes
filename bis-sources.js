@@ -281,7 +281,7 @@ function drawSetImage(info){
  info.tot.head.slice(1).forEach((h,i)=>{g.textAlign='right';text(h,cx(i+1)+0,headH+46,14,C.mu,'400',96);g.textAlign='left'});
  info.tot.rows.forEach((r,i)=>{const y=headH+80+i*40;text(r[0],RX,y,17,C.fg,'600',RW-200);
   r.slice(1).forEach((v,k)=>{g.textAlign='right';text(v,cx(k+1),y,18,C.fg,k===r.length-2&&cols>2?'700':'400',96);g.textAlign='left'})});
- text(info.src.replace(/怎麼算的$/,'').replace(/原表 ↗$/,'').trim()+'・'+SITE_SIGN,P,H-34,15,C.mu,'400',W-2*P);
+ text(info.src.replace(/怎麼算的$/,'').replace(/原表 ↗$/,'').trim().replace(/^(本站計算|外站)(?=\S)/,'$1 ')+'・'+SITE_SIGN,P,H-34,15,C.mu,'400',W-2*P);
  return cv;
 }
 async function saveImage(sec,msg){
