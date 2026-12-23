@@ -56,21 +56,24 @@ function gearRow(c,pieces,k,df,kind){
  const li='<li'+(df?' class="df"':'')+(g&&!g.simulated?' data-id="'+g.id+'"':'')+(g&&!g.simulated&&iconIds[g.id]?' data-ic="'+esc(M.iconSrc(iconIds[g.id]))+'"':'')+'><span class="slot">'+esc(k)+tag+'</span>';
  if(!g)return li+'<span class="ic" aria-hidden="true"></span><span><span class="n muted">這格沒有放裝備</span></span></li>';
  if(g.simulated)return li+icon(g)+'<span><span class="n" title="'+esc(g.n)+'">'+esc(g.n)+'</span><span class="why">屬性參考，不是可取得的裝備</span></span></li>';
- const synced=g.il>cap,ms=meldText(c,row.melds||[]),how=howText(c,g,kind);
+ const synced=g.il>cap,ms=meldText(c,row.melds||[]),how=howText(c,g,kind),far=fieldOf(c,g,kind);
  // Two lines a slot (name and how it is had; item level and materia).
  return li+icon(g)+'<span class="tx"><span class="nl"><span class="n" title="'+esc(g.n)+'">'+esc(g.n)+'</span>'+(how?'<span class="how">'+esc(how)+'</span>':'')+'</span><span class="sub"><span class="il">i'+g.il+(synced?' → 同步 i'+cap:'')+'</span>'+
-  (ms?'<span class="ms'+(synced?' off':'')+'">'+esc(ms)+(synced?'（同步後不生效）':'')+'</span>':'<span class="ms none">沒鑲</span>')+'</span></span></li>';
+  (ms?'<span class="ms'+(synced?' off':'')+'">'+esc(ms)+(synced?'（同步後不生效）':'')+'</span>':'<span class="ms none">沒鑲</span>')+'</span>'+(far?'<span class="far">'+FAR+'</span>':'')+'</span></li>';
 }
 // ---- 三種套（站主 2026-12-23）：分頁，一次看一種；每種的一句話讀 M.ownWords（bis-compare.js，和配裝比較同一份，這頁不另寫），
 // 各自突顯不同的數字。
-const QA=args.has('qa');
 const words=(d,meal)=>M.ownWords(d,meal);
 // 開荒這一檔：有算出來（ok）；檔案已經寫了每件怎麼拿、照規則就是湊不出（none：不顯示，免得以為還沒出）；
 // 檔案還沒寫每件怎麼拿（calc：重算中，上線前補齊）。
 const progState=t=>t.p?'ok':t.gk?'none':'calc';
 // 難拿的地圖裝備（平衡要省掉的）：新月島、博茲雅、優雷卡的防具和飾品；光武三種都可以用，不算。
 const HARD=/新月島|博茲雅|優雷卡/;
-function hardOf(c,g){if(!g||g.simulated)return '';const r=c.itemRoute(g);if(r.type==='relic')return '';const s=(r.short||'')+' '+(r.name||'');return HARD.test(s)?(s.match(HARD)[0]):''}
+function hardOf(c,g){if(!g||g.simulated)return '';const r=c.itemRoute(g);if(r.type==='relic')return '';const s=(r.short||'')+' '+(r.name||'');return HARD.test(s)?(s.match(HARD)[0]):r.type==='field'?'獨立地圖':''}
+// 獨立地圖的裝備另外標一句，和換裝建議「下一步」同一個說法（bis-near-card.js needText 的 field，bis-ocr 3236e42）。
+// 認得出來的三種：bis-core 的路線類型 field（engine 5 起）、本站建議檔的取得方式 field、平衡套「難拿的」同一個判斷。
+const FAR='要跑獨立地圖';
+const fieldOf=(c,g,k)=>!!(g&&!g.simulated&&(k?.[0]==='field'||hardOf(c,g)));
 const SVG={
  link:'<svg class="sv" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.8 9.2a2.6 2.6 0 0 0 3.7 0l2.2-2.2a2.6 2.6 0 0 0-3.7-3.7l-.9.9M9.2 6.8a2.6 2.6 0 0 0-3.7 0L3.3 9a2.6 2.6 0 0 0 3.7 3.7l.9-.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
  image:'<svg class="sv" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="2" y="3" width="12" height="10" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m3.5 11.5 3.2-3.4 2.3 2.3 1.5-1.4 2 2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="10.6" cy="6" r="1.1" fill="currentColor"/></svg>',
@@ -104,9 +107,22 @@ function totalsHTML(c,set,t,base){
 }
 // 單擊：畢業寫分數（同一份食物算的單擊傷害指數）；平衡、開荒寫比同一檔畢業少多少（和配裝比較同一個寫法）。
 const hitLine=(set,m)=>set.v==='g'||!set.v?'單擊分數 '+(m.score?m.score.toFixed(2):'—'):'單擊 '+set.gap+'（比畢業）';
-// set: {name, long, pieces, meal, src, vs, gap, kinds, weeks, from, v, tier, ti}
+// 不刷光武的話（站主：「開荒 平衡 也可以有光武 但是多個選項是 沒光武 可以拿哪一把」）：這套用到光武時，武器格下面多一行。
+// 資料是本站建議檔每套的 noRelic（bis-calc engine 5；檔裡 gn／pn／bn = {p: 那套的配裝列, l: 比這套少幾 %, c: GCD}）。
+// 武器（騎士連盾牌）換成最好的非光武；GCD 跑掉時另外換一格拉回來，那一格也寫出來。
+// 這一行接在武器格（騎士是盾牌格）下面。
+// 百分比是和這一套自己比，只在頁面上寫；圖片只寫拿哪一把（站主：匯出圖片不要出現和畢業比的數字）。
+function noRelicLine(c,set){
+ const n=set.noRelic;if(!n||c.itemRoute(set.pieces['武器']?.gear||{}).type!=='relic')return null;
+ const ch=c.view.filter(k=>n.pieces[k]?.gear&&!M.samePiece(set.pieces[k],n.pieces[k])),wp=ch.filter(k=>k==='武器'||k==='盾牌'),fix=ch.filter(k=>!wp.includes(k));
+ if(!wp.length)return null;
+ const text='不刷光武的話：'+wp.map(k=>n.pieces[k].gear.n).join('＋')+(fix.length?'，另換'+fix.map(k=>k+'「'+n.pieces[k].gear.n+'」').join('、')+'維持 GCD':'')+(n.gcd&&n.gcd!==set.tier?.gcd?'，GCD 變 '+n.gcd:'');
+ const l=Math.abs(n.loss);
+ return {text,g:n.pieces[wp[0]].gear,pct:!Number.isFinite(l)?'':l<0.005?'單擊和這套相同':'單擊 −'+l.toFixed(2)+'%（比這套）'};
+}
+// set: {name, long, pieces, meal, src, vs, gap, kinds, weeks, from, v, tier, ti, noRelic}
 function setCard(set){
- const d=dutySel.value,j=jobSel.value,c=M.ctx(d,j,set.meal),tt=totals(c,j,set.pieces,set.meal),m=tt.m,bt=set.vs&&set.v?totals(c,j,set.vs.pieces,set.meal):null;
+ const d=dutySel.value,j=jobSel.value,c=M.ctx(d,j,set.meal),tt=totals(c,j,set.pieces,set.meal),m=tt.m,bt=set.vs&&set.v?totals(c,j,set.vs.pieces,set.meal):null,alt=noRelicLine(c,set);
  const diff=set.vs?c.view.filter(k=>!M.samePiece(set.vs.pieces[k],set.pieces[k])):[];
  const slotKind=k=>set.kinds?.[k]||null;
  const build=M.toBuild(c,set.pieces,set.long||set.name);
@@ -121,11 +137,11 @@ function setCard(set){
  const share=M.shareLink(build,root.location.href);
  // 圖片只用這一套自己的數字（data-img）：GCD、單擊分數、食物、平均裝等、湊齊要幾週。不放和畢業比的寫法。
  const img={gcd:m.gcd?m.gcd.toFixed(2):'—',score:m.score?m.score.toFixed(2):'—',meal:[set.meal?'用 '+M.foodName(set.meal)+' 算':'不含食物算',m.il?'平均 i'+m.il:''].filter(Boolean).join('・'),
-  wk:set.weeks!=null?(set.weeks?'大約 '+set.weeks+' 週湊齊（詩學每週上限）':'不用等詩學每週上限'):''};
+  wk:set.weeks!=null?(set.weeks?'大約 '+set.weeks+' 週湊齊（詩學每週上限）':'不用等詩學每週上限'):'',nr:alt?alt.text:''};
  return '<section class="set" aria-label="'+esc(set.name)+'" data-share="'+esc(share)+'" data-img="'+esc(JSON.stringify(img))+'"><div class="set-h"><h4 class="set-n">'+esc(set.name)+'</h4><p class="set-src">'+UI.srcTag(set.src)+'</p>'+
   '<p class="set-key"><span class="k-gcd">GCD <b>'+(m.gcd?m.gcd.toFixed(2):'—')+'</b></span><span class="k-hit">'+esc(hitLine(set,m))+'</span></p>'+
   '<p class="set-m">'+esc([set.meal?'用 '+M.foodName(set.meal)+' 算':'不含食物算'].concat(meta).join('・'))+'</p>'+point+'</div>'+
-  '<div class="set-body">'+totalsHTML(c,set,tt,bt)+'<ol class="gl">'+c.view.map(k=>gearRow(c,set.pieces,k,diff.includes(k),slotKind(k))+(k==='武器'&&QA&&c.itemRoute(set.pieces[k]?.gear||{}).type==='relic'?'<li class="alt-wp"><span class="slot">替代</span><span class="ic" aria-hidden="true"></span><span><span class="n muted">不用光武的話拿這把：資料整理中（group-qa）</span></span></li>':'')).join('')+'</ol></div>'+
+  '<div class="set-body">'+totalsHTML(c,set,tt,bt)+'<ol class="gl">'+c.view.map(k=>gearRow(c,set.pieces,k,diff.includes(k),slotKind(k))+(k===(c.view.includes('盾牌')?'盾牌':'武器')&&alt?'<li class="alt-wp"><span class="slot">替代</span>'+icon(alt.g)+'<span class="tx"><span class="n">'+esc(alt.text)+'</span>'+(alt.pct?'<span class="sub">'+esc(alt.pct)+'</span>':'')+'</span></li>':'')).join('')+'</ol></div>'+
   '<div class="set-go"><a class="btn primary" data-go href="'+esc(M.compareLink(build,'R',root.location.href)+'&from='+set.from)+'">'+SVG.go+'在配裝比較打開這套</a>'+
   '<button type="button" class="btn" data-share-copy>'+SVG.link+'複製分享網址</button><button type="button" class="btn" data-share-img>'+SVG.image+'存成圖片</button>'+
   '<small class="muted set-msg" role="status"></small></div></section>';
@@ -156,7 +172,12 @@ function ownSet(d,j,own,ti,v){
  if(!h||!Object.keys(h.pieces).length)return null;
  const kv=v==='p'&&t.p==='g'?'g':v,g=v==='g'?null:ownSet(d,j,own,ti,'g');
  return {v,ti,tier:t,name:'GCD '+t.gcd+'・'+OWN_V[v],long:jobName(j)+' '+t.gcd+'・'+OWN_V[v]+'（本站建議）',pieces:h.pieces,meal,src:{k:'rn',tv:root.RNBisOwn.tv},
-  vs:g?{name:'畢業',pieces:g.pieces}:null,gap:v==='p'?(t.p==='g'?'和畢業相同':pct(t.ps)):v==='b'?pct(t.bs):'',kinds:kindsBySlot(c0,p,t[kv+'k']),weeks:Number.isInteger(t[kv+'w'])?t[kv+'w']:null,uncounted:t[kv+'u']||0,from:'own'};
+  noRelic:noRelicOf(d,j,t,t[kv+'n']),vs:g?{name:'畢業',pieces:g.pieces}:null,gap:v==='p'?(t.p==='g'?'和畢業相同':pct(t.ps)):v==='b'?pct(t.bs):'',kinds:kindsBySlot(c0,p,t[kv+'k']),weeks:Number.isInteger(t[kv+'w'])?t[kv+'w']:null,uncounted:t[kv+'u']||0,from:'own'};
+}
+function noRelicOf(d,j,t,n){
+ if(!n||!Array.isArray(n.p))return null;
+ const h=core.context({duty:d,job:j,meal:null}).hydrateBuild({v:1,tv:root.RNBisOwn.tv,d,j,n:'t',g:'author',c:n.c||t.gcd,p:n.p});
+ return h&&Object.keys(h.pieces).length?{pieces:h.pieces,loss:Number(n.l),gcd:n.c||t.gcd}:null;
 }
 // 每種套在清單上突顯的數字（一行重點＋一行補充）。
 function tierFacts(d,j,own,ti,v){
@@ -254,8 +275,8 @@ function changed(){
 function setInfo(sec){
  const t=s=>s?.textContent.trim()||'',img=JSON.parse(sec.dataset.img||'{}');
  const name=t(sec.querySelector('.set-n')),m=/^GCD ([\d.]+)・(.+)$/.exec(name);
- return {name,head:m?m[2]+'・GCD '+m[1]:name+(name.includes('GCD '+img.gcd)?'':'・GCD '+img.gcd),meal:img.meal||'',pts:img.wk?[img.wk]:[],src:t(sec.querySelector('.set-src')),
-  rows:[...sec.querySelectorAll('.gl > li:not(.alt-wp)')].map(li=>({slot:t(li.querySelector('.slot')).replace(/不同$/,''),ic:li.dataset.ic||'',ph:t(li.querySelector('.ic'))||li.querySelector('img.ic')?.dataset.ph||'',name:t(li.querySelector('.n')),how:t(li.querySelector('.how')),il:t(li.querySelector('.il')),ms:t(li.querySelector('.ms'))})),
+ return {name,head:m?m[2]+'・GCD '+m[1]:name+(name.includes('GCD '+img.gcd)?'':'・GCD '+img.gcd),meal:img.meal||'',pts:[img.wk,img.nr].filter(Boolean),src:t(sec.querySelector('.set-src')),
+  rows:[...sec.querySelectorAll('.gl > li:not(.alt-wp)')].map(li=>({slot:t(li.querySelector('.slot')).replace(/不同$/,''),ic:li.dataset.ic||'',ph:t(li.querySelector('.ic'))||li.querySelector('img.ic')?.dataset.ph||'',name:t(li.querySelector('.n')),how:t(li.querySelector('.how')),far:t(li.querySelector('.far')),il:t(li.querySelector('.il')),ms:t(li.querySelector('.ms'))})),
   tot:{head:[...sec.querySelectorAll('.tot tr:first-child th')].map(t),rows:[...sec.querySelectorAll('.tot tr')].slice(1).map(tr=>[t(tr.querySelector('th')),...[...tr.querySelectorAll('td')].map(td=>t(td.querySelector('.v')))])}};
 }
 // 圖上寫網站名稱和正式站網址（固定，不用當下的 host：在本機會變成 127.0.0.1）。
@@ -297,7 +318,8 @@ function drawSetImage(info,icons=[]){
   text(r.name,NX,y+24,18,C.fg,'700',LW-NX+P-150);
   if(r.how)text(r.how,P+LW-140,y+24,14,C.mu,'400',140);
   text(r.il,NX,y+47,14,C.mu,'400',170);
-  text(r.ms,NX+180,y+47,14,r.ms==='沒鑲'?C.mu:C.mi,'400',LW-NX+P-180)});
+  if(r.far)text(r.far,P+LW-140,y+47,14,C.fg,'700',140);
+  text(r.ms,NX+180,y+47,14,r.ms==='沒鑲'?C.mu:C.mi,'400',LW-NX+P-180-(r.far?150:0))});
  g.fillStyle=C.panel;g.beginPath();g.roundRect(RX-12,headH-14,RW+24,totH,12);g.fill();g.stroke();
  text('總數值',RX,headH+16,19,C.fg,'700',RW);
  const cols=info.tot.head.length,cx=i=>RX+(i?RW-(cols-i-1)*96-6:0);

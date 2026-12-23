@@ -129,8 +129,9 @@ try {
   // What 配裝來源 shows, read from the screen.
   const READ = `(()=>{const vis=e=>e&&e.getClientRects().length>0;
     const card=s=>s&&{name:s.querySelector('.set-n').textContent,meta:(s.querySelector('.set-key')?.textContent||'')+'・'+s.querySelector('.set-m').textContent,src:s.querySelector('.set-src .bui-src')?.textContent||'',srcCls:s.querySelector('.set-src .bui-src')?.className||'',
-      rows:[...s.querySelectorAll('.gl li')].map(li=>({id:+li.dataset.id||0,slot:li.querySelector('.slot').firstChild.textContent,df:li.classList.contains('df'),dfText:li.querySelector('.df-t')?.textContent||'',
-        img:!!li.querySelector('img.ic'),name:li.querySelector('.n')?.textContent||'',how:li.querySelector('.how')?.textContent||'',sub:li.querySelector('.sub')?.textContent||''})),
+      alt:[...s.querySelectorAll('.gl li.alt-wp')].map(li=>({after:li.previousElementSibling?.querySelector('.slot')?.firstChild?.textContent||'',text:li.querySelector('.n')?.textContent||'',sub:li.querySelector('.sub')?.textContent||''})),
+      rows:[...s.querySelectorAll('.gl li:not(.alt-wp)')].map(li=>({id:+li.dataset.id||0,slot:li.querySelector('.slot').firstChild.textContent,df:li.classList.contains('df'),dfText:li.querySelector('.df-t')?.textContent||'',
+        img:!!li.querySelector('img.ic'),name:li.querySelector('.n')?.textContent||'',how:li.querySelector('.how')?.textContent||'',far:li.querySelector('.far')?.textContent||'',sub:li.querySelector('.sub')?.textContent||''})),
       go:s.querySelector('a[data-go]')?.getAttribute('href')||'',goText:s.querySelector('a[data-go]')?.textContent||''};
     const secs=[...document.querySelectorAll('#libResult .lib-sec')].map(x=>({h:x.querySelector('h3').textContent,
       tags:[...x.querySelectorAll(':scope>.lib-line .bui-src')].map(t=>({text:t.textContent,cls:t.className,link:t.nextElementSibling?.matches('a')?t.nextElementSibling.getAttribute('href'):''})),
@@ -288,6 +289,49 @@ try {
     else assert.equal(r.how, '詩學 ' + (100 + i) + ' 石', r.slot + ': its own kind, not a neighbour\'s (' + r.how + ')');
   }
   assert.equal(await evaluate(`[...document.querySelectorAll('.set-pt')].map(p=>p.textContent).find(t=>/週|詩學/.test(t))`), '大約 4 週湊齊（詩學每週上限）；另有 1 格算不出時間', 'the set\'s weeks, and what is not counted');
+
+  // ---- 獨立地圖（新月島、優雷卡、博茲雅的防具）：取得方式照寫，另加一行「要跑獨立地圖」，和換裝建議的下一步同一個說法
+  // （bis-ocr 3236e42）。檔裡的取得方式 field（engine 5）就算 bis-core 還不認得也要標；其他格不標。
+  await evaluate(`(()=>{const t=RNBisOwn.duties.tea.jobs.PLD.tiers[0];t.gk[1]=['field'];document.getElementById('libJob').dispatchEvent(new Event('change'));})()`);
+  await sleep(400);
+  s = await read();
+  {
+    const rows = s.secs[0].card.rows, head = rows.find(r => r.slot === '頭');
+    assert.equal(head.far, '要跑獨立地圖', '頭 (field in the file): 要跑獨立地圖 (' + JSON.stringify(head) + ')');
+    assert.ok(head.how, '頭: how it is had is still said (' + head.how + ')');
+    const MAP = /新月島|優雷卡|博茲雅/;
+    for (const r of rows) if (r !== head) assert.equal(r.far, MAP.test(r.how) ? '要跑獨立地圖' : '', r.slot + ' ' + r.name + ' (' + r.how + '): 要跑獨立地圖 only on field-zone pieces');
+  }
+
+  // ---- 不刷光武的話（站主：「開荒 平衡 也可以有光武 但是多個選項是 沒光武 可以拿哪一把」）。檔裡每套的 noRelic
+  // （gn／pn／bn = {p, l, c}）：武器格（騎士是盾牌格）下面一行，寫拿哪一把和單擊少多少（比這套）；圖片只寫拿哪一把。
+  const ALT = `(fix,gcd)=>{const t=RNBisOwn.duties.tea.jobs.PLD.tiers[0],B=id=>window.RNBisData&&id in RNBisData?RNBisData[id]:JSON.parse(document.getElementById(id)?.textContent||'null'),
+      c=BisCore.create({catalog:B('catalog'),dutyConfig:B('dutyConfig'),meldData:B('meldData'),stones:B('stones'),teaPresets:B('teaPresets'),extraDutyPresets:B('extraDutyPresets'),marketAlternatives:B('rnMarketAlternatives'),recipeResults:B('rnRecipeResults'),foods:B('rnFoods')||{foods:{},later:{},presets:{}}}).context({duty:'tea',job:'PLD',meal:null}),top=s=>c.catalog.filter(g=>g.slot===s&&c.itemRoute(g).type!=='relic'&&(!g.jobs||g.jobs.includes('PLD'))).sort((a,b)=>b.il-a.il)[0];
+    const w=top('武器'),sh=top('盾牌'),ring=c.catalog.filter(g=>g.slot==='戒指').sort((a,b)=>a.il-b.il)[0];
+    t.gn={p:t.g.map(r=>r[0]===0?[0,w.id,[],null,'']:r[0]===6?[6,sh.id,[],null,'']:fix&&r[0]===10?[10,ring.id,[],null,'']:r),l:1.234,c:gcd||t.gcd};
+    document.getElementById('libJob').dispatchEvent(new Event('change'));return JSON.stringify({w:w.n,sh:sh.n,ring:ring.n,gcd:t.gcd})}`;
+  {
+    const n = JSON.parse(await evaluate(`(${ALT})(false)`));
+    await sleep(400);
+    s = await read();
+    const alt = s.secs[0].card.alt;
+    assert.equal(alt.length, 1, '不刷光武的話: one line (' + JSON.stringify(alt) + ')');
+    assert.equal(alt[0].after, '盾牌', '不刷光武的話: right under the weapon (paladin: under the shield)');
+    assert.equal(alt[0].text, '不刷光武的話：' + n.w + '＋' + n.sh, '不刷光武的話: the weapon and shield to take');
+    assert.equal(alt[0].sub, '單擊 −1.23%（比這套）', '不刷光武的話: how much less, against this set');
+    // The picture: which weapon, never a %.
+    const seen = await evaluate(`new Promise(res=>{const seen=[],f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...a){seen.push(String(t));return f.call(this,t,...a)};
+      const o=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download){CanvasRenderingContext2D.prototype.fillText=f;HTMLAnchorElement.prototype.click=o;res(seen)}else o.call(this)};
+      document.querySelector('.set [data-share-img]').click()})`);
+    const line = seen.filter(t => t.includes('不刷光武的話'));
+    assert.equal(line.length, 1, '存成圖片: 不刷光武的話 once (' + line.join('｜') + ')');
+    assert.ok(line[0].includes('不刷光武的話：' + n.w + '＋' + n.sh) && !/%|單擊|畢業/.test(line[0]), '存成圖片: which weapon only, no % (' + line[0] + ')');
+    // GCD off the tier, won back with another slot: both said.
+    const m = JSON.parse(await evaluate(`(${ALT})(true,'2.40')`));
+    await sleep(400);
+    s = await read();
+    assert.equal(s.secs[0].card.alt[0]?.text, '不刷光武的話：' + m.w + '＋' + m.sh + '，另換左戒「' + m.ring + '」維持 GCD，GCD 變 2.40', '不刷光武的話: the other slot changed, and the GCD');
+  }
 
   // 本站算的配裝是主角，外站原表只拿來對答案（站主 2026-12-23）: even 本站建議 still being checked against the table
   // (ok false) comes first and is what is shown; the table stays below, as 對照.
