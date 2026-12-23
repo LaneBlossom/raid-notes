@@ -36,13 +36,19 @@ function meldText(c,ids){
  for(const id of ids.filter(Boolean)){const n=c.gcdGemName(id).replace(/（.*?）$/,'');counts.set(n,(counts.get(n)||0)+1)}
  return [...counts].map(([n,k])=>n+(k>1?' ×'+k:'')).join('・');
 }
-// How a piece is had, in a few words. The 本站建議 file says it per piece when it can (gk/pk/bk: [kind, tomestones], in
-// the order of the set's code); otherwise, and for 光武 (kept as 'other' there), the page's own route (bis-core itemRoute).
-const KIND={craft:'生產／市場',old:'舊裝',raid:'副本掉落',relic:'武器任務',other:'其他'};
+// How a piece is had, in a few words. The 本站建議 file's kinds (gk/pk/bk: [kind, tomestones, 'savage'?]) decide 開荒,
+// but they are coarse: 'raid' covers savage drops and tome gear upgraded with savage materials alike, 'old' any older
+// piece. So the words come from the page's own route (bis-core itemRoute), which knows each family; the file's kind only
+// adds the tomestone count, and names the piece when the route does not know it.
+const UPGRADE=r=>/瑟歐涅/.test(r.name)?'詩學＋零式素材升級':/神典石/.test(r.name)?'詩學＋素材升級':'製作裝＋素材升級';
+const KIND={craft:'生產／市場',old:'舊裝',relic:'武器任務'};
 function howText(c,g,k){
  if(k&&k[0]==='tome')return '詩學'+(k[1]?' '+k[1]+' 石':'');
- if(k&&KIND[k[0]]&&k[0]!=='other')return KIND[k[0]];
- return c.itemRoute(g).short||'';
+ const r=c.itemRoute(g);
+ if(r.type==='upgrade')return UPGRADE(r);
+ if(r.type!=='unknown'&&r.short)return r.short;
+ if(k&&k[0]==='raid')return k[2]==='savage'?'零式':'絕本';
+ return k&&KIND[k[0]]||r.short||'';
 }
 // One slot. df: differs from the set it is compared with (said in words, not only by the mark).
 function gearRow(c,pieces,k,df,kind){

@@ -70,7 +70,7 @@ const chrome = spawn(chromePath, ['--headless=new', '--remote-debugging-port=0',
   { stdio: 'ignore', windowsHide: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const chromeExited = new Promise(r => chrome.once('exit', r));
-let finished = false;
+let finished = false, upgraded = 0;
 const cleanup = async () => {
   if (finished) return; finished = true;
   try { chrome.kill(); } catch {}
@@ -144,6 +144,10 @@ try {
     assert.equal(c.goText, '在配裝比較打開這套', w + ': has 在配裝比較打開這套');
     assert.match(c.go, /bis-compare\.html#put=R&rn-bis=[A-Za-z0-9_-]+&from=(own|preset\.\d+)$/, w + ': opens it on the right of 配裝比較, with its source');
     for (const r of c.rows) assert.ok(r.name && r.how && /^i\d{3}/.test(r.sub), w + ' ' + r.slot + ': name, how it is had, item level (' + r.name + ' / ' + r.how + ' / ' + r.sub + ')');
+    // How it is had says the real route: not the file's coarse kinds (副本掉落 for tome gear upgraded with savage
+    // materials, 舊裝 for any older piece). 改良型王國傳奇 i760 is tome gear upgraded with savage materials.
+    for (const r of c.rows) assert.ok(!/^(副本掉落|舊裝|其他)$/.test(r.how), w + ' ' + r.slot + ' ' + r.name + ': how it is had is the route, not 「' + r.how + '」');
+    for (const r of c.rows.filter(r => /^改良型王國傳奇/.test(r.name))) { upgraded++; assert.equal(r.how, '詩學＋零式素材升級', w + ' ' + r.name); }
     const nd = c.rows.filter(r => r.df).length, m = /不同 (\d+) 格/.exec(c.meta);
     assert.equal(m ? +m[1] : 0, nd, w + ': 不同 N 格 in the head is the number of marked slots (' + c.meta + ')');
     for (const r of c.rows) if (r.df) assert.equal(r.dfText, '不同', w + ' ' + r.slot + ': a marked slot says 不同 in words');
@@ -332,6 +336,7 @@ try {
   await go('bis-set.html#' + share, 1366, 900, false, `!document.getElementById('bisLoad')&&document.querySelectorAll('.gl li').length>0`);
   const setOrder = await evaluate(`[...document.querySelectorAll('.gl .slot')].map(e=>e.textContent)`);
   assert.deepEqual(setOrder, VIEW, '分享的配裝: same order');
+  assert.ok(upgraded > 0, '改良型王國傳奇 was seen in a set and checked');
   console.log('bis-sources-ui: ok (配裝來源 dsr/tea/cruiser, 1366 and 375; 配裝比較 order, 只看差異, source tag; 分享的配裝 order)');
 } catch (e) {
   console.error('bis-sources-ui: FAIL', e?.stack || e);
