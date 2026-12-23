@@ -251,11 +251,12 @@ try {
         const c=e.closest('button,a,input,select,textarea,summary,label'),t=c||([...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())?e:null);
         if(t&&!t.closest('.rn-shelf-space'))out.add(label+'：「'+(f.textContent||f.className).trim().replace(/\\s+/g,'').slice(0,8)+'」蓋住「'+(t.textContent||t.value||t.tagName).trim().replace(/\\s+/g,'').slice(0,14)+'」')}
       f.style.visibility=keep};
-    const H=document.documentElement.scrollHeight,maxY=Math.max(0,H-vh);
-    for(let y=0;;y=Math.min(maxY,y+Math.round(vh/3))){scrollTo(0,y);await frame();document.querySelectorAll('.is-away').forEach(e=>e.classList.remove('is-away'));await frame();
+    // 「底」每一步重量：頁面量到一半還在長高（例如右邊的預設配裝晚一點才填上）時，舊的高度會把中段當成底（2026-12-23 負載下偶發的原因）
+    const bottom=()=>Math.max(0,document.documentElement.scrollHeight-vh);let maxY=bottom();
+    for(let y=0;;y=Math.min(maxY,y+Math.round(vh/3))){scrollTo(0,y);await frame();maxY=bottom();if(y>maxY)y=maxY,scrollTo(0,y);await frame();document.querySelectorAll('.is-away').forEach(e=>e.classList.remove('is-away'));await frame();
       for(const f of floats()){const r=f.getBoundingClientRect(),bar=r.left<=0.5&&r.right>=vw-0.5&&(r.bottom>=vh-0.5||r.top<=0.5)&&opaque(f);
         if(!bar)under(f,'捲到 '+y);else if(y===maxY)under(f,'捲到底（整條列）')}
-      if(y>=maxY)break}
+      if(y>=maxY&&y===bottom())break}
     scrollTo(0,0);return [...out]})()`;
   for (const width of [375, 1024, 1366]) for (const theme of ['dark', 'light']) {
     const pg = `配裝比較（${width}・${theme === 'dark' ? '深色' : '淺色'}）`;
@@ -263,7 +264,8 @@ try {
     await send('Emulation.setTouchEmulationEnabled', { enabled: width < 600, maxTouchPoints: 5 });
     if (!(await open(`usage-privacy.html?float=${width}${theme}`, `document.readyState==='complete'`))) continue;
     await evaluate(`localStorage.clear();localStorage.setItem('raid-notes-theme','${theme}');1`);
-    if (!(await open(`bis-compare.html?float=${width}${theme}`, `!!document.querySelector('.rn-shelf-tab')&&!!document.querySelector('.pane button')`))) continue;
+    // 第一次打開時右邊會填上本站建議的畢業套，但要等那個副本的檔案讀完（bis-compare.js firstTarget）；先等它填上，量的才是使用者看到的完整頁面
+    if (!(await open(`bis-compare.html?float=${width}${theme}`, `!!document.querySelector('.rn-shelf-tab')&&!!document.querySelector('.pane button')&&!!document.querySelector('#deck .pane .pnm')`))) continue;
     for (const x of (await evaluate(FLOAT)).slice(0, 6)) problems.push(`${pg}：固定的浮動元件蓋住內容，${x}`);
     await hit(pg, '.rn-shelf-tab', '「我的配裝」把手');
     // 兩邊都有配裝時，比較下面多一行「下一步」（兩邊一樣時寫「兩套已經一樣，不用換。」），表格也比較長：再看一次
