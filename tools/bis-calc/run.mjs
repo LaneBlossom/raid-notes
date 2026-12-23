@@ -11,7 +11,7 @@ import {writeFileSync,mkdirSync,existsSync,readFileSync,renameSync,rmSync} from 
 import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {loadSite,search,balanced,toBuild,pageMeal,acquire,setWeeks,VERSIONS,ENGINE_VERSION,KEYS} from './engine.mjs';
+import {loadSite,search,balanced,toBuild,pageMeal,acquire,setWeeks,noRelic,isField,rowFromBuild,GRAD_FIELD_MAX_LOSS,VERSIONS,ENGINE_VERSION,KEYS} from './engine.mjs';
 
 // The Balance, global 7.3 (2025-08-05 to 2025-12-15), Wayback snapshots: see the shared notes
 // bis-calc-validation-20261219/04-坦克GCD依據-7.3時期.md for every URL.
@@ -27,8 +27,11 @@ const LAMBDAS=[.0005,.001,.002,.004];
 const args=process.argv.slice(2);
 const flag=name=>{const i=args.indexOf('--'+name);if(i<0)return false;args.splice(i,1);return true};
 const progressionOnly=flag('progression-only');
+// --reannotate: keep every set of an older out file, only recompute acquire / weeks / noRelic (for jobs whose sets the
+// new engine would find the same way; the others are run with --jobs).
+const reannotate=flag('reannotate');
 // The engines whose graduation and balanced sets this engine would find the same way (--progression-only reuses them).
-const SAME_GRADUATION=['3',ENGINE_VERSION];
+const SAME_GRADUATION=[ENGINE_VERSION];
 const opt=(name,def)=>{const i=args.indexOf('--'+name);return i<0?def:args.splice(i,2)[1]};
 const jobsArg=opt('jobs',''),beam=+opt('beam',120),per=+opt('per',24),outArg=opt('out','');
 const outDir=outArg?pathToFileURL(resolve(outArg)+'/'):new URL('./out/',import.meta.url);
@@ -37,7 +40,7 @@ const duties=args.length?args:Object.keys(core.duties);
 const tv=core.tcInfo.patch;
 const log=s=>process.stderr.write(s+'\n');
 // 斷點的身分：程式、頁面資料、搜尋參數任何一個變了，舊斷點就不能混進來
-const stamp=createHash('sha1').update(JSON.stringify({engine:ENGINE_VERSION,tv,beam,per,lambdas:LAMBDAS,progressionOnly}));
+const stamp=createHash('sha1').update(JSON.stringify({engine:ENGINE_VERSION,tv,beam,per,lambdas:LAMBDAS,progressionOnly,reannotate}));
 for(const f of ['./engine.mjs','./run.mjs','../../bis-core.js','../../bis-check.html'])stamp.update(readFileSync(new URL(f,import.meta.url)));
 const STAMP=stamp.digest('hex');
 const writeAtomic=(url,text)=>{const tmp=new URL(url.href+'.tmp');writeFileSync(tmp,text);renameSync(tmp,url)};
@@ -70,7 +73,8 @@ for(const duty of duties){
  // （舊檔是別版引擎算的就不保留，免得同一個檔混了兩種算法）
  const old=existsSync(file)?JSON.parse(readFileSync(file,'utf8')):null;
  if(jobsArg&&old){if(old.engine===ENGINE_VERSION)result.jobs=old.jobs;else log(`out/${duty}.json is engine ${old.engine}: only the jobs given are written`)}
- const reuse=progressionOnly&&old&&SAME_GRADUATION.includes(old.engine)&&old.tv===tv?old:null;
+ const reuse=(progressionOnly&&old&&SAME_GRADUATION.includes(old.engine)||reannotate&&old)&&old.tv===tv?old:null;
+ if(reannotate&&!reuse)throw new Error(`${duty}: --reannotate needs an out file of TC ${tv}`);
  if(progressionOnly&&!reuse)log(`${duty}: no out file of engine ${SAME_GRADUATION.join('/')} to reuse: every version is searched`);
  let done={};
  if(existsSync(partial)){
@@ -86,17 +90,28 @@ for(const duty of duties){
   const ctx=core.context({duty,job,meal});
   const name=v=>`${core.duties[duty][0]}・${core.profiles[job].name}・${v.gcd}・${VERSIONS[v.version].label}`;
   // A packed set, with how each piece is had and the weeks of tomestones the set needs (for the page).
-  const annotate=packed=>{
+  const annotate=(packed,version)=>{
    if(!packed)return packed;
-   const pieces=packed.build.p.map(([i,id])=>({slot:ctx.slots[i],id}));
+   const pieces=packed.build.p.map(([i,id,melds,relic])=>({slot:ctx.slots[i],id,melds,relic}));
    packed.acquire=pieces.map(p=>({slot:p.slot,...acquire(core,ctx,ctx.catalog.find(x=>x.id===p.id))}));
    packed.weeks=setWeeks(core,ctx,pieces);
+   // 沒有光武的話: the set with a non-relic weapon instead (engine noRelic), as a build the page can apply.
+   const alt=noRelic({core,data,ctx,duty,version,pieces,gcd:packed.build.c,meal});
+   if(alt)packed.noRelic={score:+alt.score.toFixed(6),gcd:alt.gcd,sameGcd:alt.sameGcd,lossPct:+alt.lossPct.toFixed(4),swapped:alt.swapped,fix:alt.fix,
+    build:toBuild({ctx,duty,job,tv,name:name({gcd:alt.gcd,version})+'・沒有光武',row:{gcd:alt.gcd,pieces:alt.pieces}}),
+    acquire:alt.pieces.map(p=>({slot:p.slot,...acquire(core,ctx,ctx.catalog.find(x=>x.id===p.id))})),weeks:setWeeks(core,ctx,alt.pieces)};
+   else delete packed.noRelic;
    return packed;
   };
-  const pack=(version,gcd,row)=>row&&annotate({score:+row.score.toFixed(6),cost:row.cost,totals:row.totals,build:toBuild({ctx,duty,job,tv,name:name({gcd,version}),row})});
+  const pack=(version,gcd,row)=>row&&annotate({score:+row.score.toFixed(6),cost:row.cost,totals:row.totals,build:toBuild({ctx,duty,job,tv,name:name({gcd,version}),row})},version);
   // Progression: the best set without savage, then the one within maxLoss of it that needs the fewest weeks.
+  // Warm start: the sets of the old out file at this GCD, as rows of a version (rowFromBuild keeps only valid ones).
+  const oldTier=gcd=>old?.tv===tv?old.jobs?.[job]?.tiers?.find(t=>t.gcd===gcd&&!t.unreachable):null;
+  const seeds=(gcd,version,opts={})=>{const t=oldTier(gcd);if(!t)return [];
+   return ['graduation','progression','balanced'].map(v=>rowFromBuild({core,ctx,duty,version,build:t[v]?.build,gcd,meal,...opts})).filter(Boolean)};
   const progression=gcd=>{
    const runs=[0,...LAMBDAS].map(lambda=>search({core,data,duty,job,version:'progression',beam,per,lambda,tier:gcd,meal,cost:'weeks'}).rows);
+   runs.push(seeds(gcd,'progression',{cost:'weeks'}));
    const all=runs.flat();if(!all.length)return null;
    const best=all.reduce((a,b)=>b.score>a.score?b:a);
    const out=pack('progression',gcd,balanced({graduation:[best],runs,maxLoss:VERSIONS.progression.maxLoss})[0]);
@@ -104,8 +119,16 @@ for(const duty of duties){
    return out;
   };
   const kept=reuse?.jobs[job];
+  if(reannotate&&kept){
+   const rows=kept.tiers.map(t=>t.unreachable?t:{...t,graduation:annotate(t.graduation,'graduation'),progression:annotate(t.progression,'progression'),balanced:annotate(t.balanced,'balanced')});
+   result.jobs[job]={...kept,tiers:rows};
+   done[job]=result.jobs[job];
+   writeAtomic(partial,JSON.stringify({stamp:STAMP,duty,jobs:done}));
+   log(`${duty} ${job}: reannotated ${rows.length} tiers, ${((Date.now()-t0)/1000).toFixed(0)}s`);
+   continue;
+  }
   if(kept&&(kept.meal?.id??null)===(meal?.id??null)){
-   const rows=kept.tiers.map(t=>t.unreachable?t:{...t,graduation:annotate(t.graduation),progression:progression(t.gcd),balanced:annotate(t.balanced)});
+   const rows=kept.tiers.map(t=>t.unreachable?t:{...t,graduation:annotate(t.graduation,'graduation'),progression:progression(t.gcd),balanced:annotate(t.balanced,'balanced')});
    result.jobs[job]={...kept,tiers:rows};
    done[job]=result.jobs[job];
    writeAtomic(partial,JSON.stringify({stamp:STAMP,duty,jobs:done}));
@@ -127,10 +150,17 @@ for(const duty of duties){
    if(!first.length){rows.push({gcd,why,unreachable:true});continue}
    // The beam keeps only part of each slot's partial sets, so it can miss the best set. The cost-weighted runs keep a
    // different part and sometimes end higher (UCoB SGE 2.44: 8.0209 vs 8.0162). Graduation is the best of all runs.
-   const runs=[first,...LAMBDAS.map(l=>run('graduation',l))];
-   const grad=[runs.flat().reduce((a,b)=>b.score>a.score?b:a)];
+   const runs=[first,...LAMBDAS.map(l=>run('graduation',l)),seeds(gcd,'graduation')];
+   let grad=[runs.flat().reduce((a,b)=>b.score>a.score?b:a)],withField=null;
+   // Field-zone armor only when nothing without it comes within GRAD_FIELD_MAX_LOSS (2026-12-23).
+   if(grad[0].pieces.some(p=>isField(ctx,ctx.catalog.find(x=>x.id===p.id)))){
+    const plain=[...[0,...LAMBDAS].map(l=>search({core,data,duty,job,version:'graduation',beam,per,lambda:l,tier:gcd,meal,exclude:isField}).rows),seeds(gcd,'graduation',{exclude:isField})];
+    const alt=plain.flat().reduce((a,b)=>!a||b.score>a.score?b:a,null);
+    if(alt&&alt.score>=grad[0].score*(1-GRAD_FIELD_MAX_LOSS)){withField=+grad[0].score.toFixed(6);grad=[alt];runs.push(...plain)}
+   }
    const bal=balanced({graduation:grad,runs});
-   rows.push({gcd,why,graduation:pack('graduation',gcd,grad[0]),progression:progression(gcd),balanced:pack('balanced',gcd,bal[0])});
+   const g=pack('graduation',gcd,grad[0]);if(withField!==null)g.withField=withField;
+   rows.push({gcd,why,graduation:g,progression:progression(gcd),balanced:pack('balanced',gcd,bal[0])});
   }
   result.jobs[job]={name:core.profiles[job].name,meal:meal&&{id:meal.id,name:meal.name},slowestGcd:gcd0,hints:TIER_HINTS[job]?.source||null,
    presets:presets.map(p=>({key:p.key,name:p.name,gcd:p.gcd,named:p.named,score:+p.score.toFixed(6)})),tiers:rows};

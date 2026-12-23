@@ -9,14 +9,20 @@
 // - Like for like with the site's built-in sets: at the same GCD, a built-in set made only of real pieces this patch
 //   allows scores no higher than our graduation set (the best progression set, if it needs no clear reward nor savage). A gap means the search
 //   left out pieces the built-in set wears (it did: relic weapons and under-cap gear, engine 2).
-// - A relic piece reads back with its substat assignment: dropping it from the record changes the score.
+// - A relic piece reads back with its substat assignment: dropping it from the record changes the score. Under a sync cap
+//   no relic assignment the search tries puts a substat past the cap (points there are lost).
+// - Field-zone armor (Occult Crescent, Eureka, Bozja; checked by name) is had as 'field' at route level 5 (as hard as
+//   savage); their weapons are relics (level 4). A graduation set that dropped field armor (withField) is within
+//   GRAD_FIELD_MAX_LOSS of the set that wore it.
+// - 沒有光武的話: every set wearing a relic (checked by name) has noRelic, a set without any relic or field armor that
+//   reads back with its recorded score and GCD; a set without a relic has none.
 // - Rotation model: 60 s cooldowns do not drift at 2.50 / 2.45 / 2.40 and do at 2.46 / 2.42; the burst sizes follow
 //   the rules the potency table cites.
 import assert from 'node:assert/strict';
 import {readdirSync,readFileSync,existsSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {loadSite,nativeScorer,checkScorer,pageMeal,needsThisClear,acquire,setWeeks,TOMES_PER_WEEK,VERSIONS,ENGINE_VERSION} from '../../tools/bis-calc/engine.mjs';
+import {loadSite,nativeScorer,checkScorer,pageMeal,needsThisClear,acquire,setWeeks,relicChoices,GRAD_FIELD_MAX_LOSS,TOMES_PER_WEEK,VERSIONS,ENGINE_VERSION} from '../../tools/bis-calc/engine.mjs';
 import {loadPotency,jobSpec,potencyPerSecond,drift} from '../../tools/bis-calc/rotation.mjs';
 
 const {core}=loadSite();
@@ -61,6 +67,32 @@ for(const duty of Object.keys(core.duties)){
  const crafted=ctx.catalog.find(x=>/^Ceremonial /.test(x.en||'')&&x.il===740);
  assert.equal(acquire(core,ctx,crafted).kind,'craft',`${duty}: crafted i740 gear is had on the market`);
 }
+// Field-zone armor and relic weapons, by name (apart from bis-core's itemRoute).
+const WEAPON=['武器','盾牌'];
+const FIELD_NAMES=/^(Arcanaut's |Anemos |Elemental |(Augmented )?(Bozjan|Law's Order|Blade's) )/;
+const fieldOnly=g=>!!g&&!WEAPON.includes(g.slot)&&FIELD_NAMES.test(g.en||'');
+const RELIC_NAMES=/^(Blade's |Augmented Law's Order |Law's Order |Majestic |Manderville |Phantom |Antiquated |Anemos |Elemental |Pyros |Hydatos |Physeos |Eureka )/;
+const relicOnly=g=>!!g&&WEAPON.includes(g.slot)&&(!!g.custom||RELIC_NAMES.test(g.en||''));
+{
+ const ctx=core.context({duty:'tea',job:'PLD',meal:null});
+ for(const re of [/^Arcanaut's /,/^Anemos /,/^Bozjan /,/^Augmented Law's Order /]){
+  const g=ctx.catalog.find(x=>re.test(x.en||'')&&!WEAPON.includes(x.slot));
+  assert.ok(g&&fieldOnly(g),`a ${re} armor piece is field-zone gear by name`);
+  assert.equal(acquire(core,ctx,g).kind,'field',`${g.en} is had in a field zone`);
+  assert.equal(ctx.routeLevelOf(g),5,`${g.en} is as hard as savage`);
+ }
+ for(const re of [/^Blade's /,/^Phantom /,/^Augmented Law's Order /]){
+  const g=ctx.catalog.find(x=>re.test(x.en||'')&&WEAPON.includes(x.slot));
+  assert.ok(g&&relicOnly(g),`a ${re} weapon is a relic by name`);
+  assert.equal(ctx.routeLevelOf(g),4,`${g.en} is a relic (level 4)`);
+ }
+ // Under the TEA sync cap a Bozja relic substat is never filled past the weapon's substat cap.
+ for(const job of ['SAM','PLD','WHM']){
+  const c=core.context({duty:'tea',job,meal:null}),w=c.catalog.find(x=>/^Blade's /.test(x.en||'')&&x.custom&&x.slot==='武器');
+  const sub=c.caps['武器'][1],over=relicChoices(c,w).find(q=>Object.values(q).some(v=>v>sub));
+  assert.ok(!over,`tea ${job}: relic assignment ${JSON.stringify(over)} puts a substat past the sync cap ${sub}`);
+ }
+}
 // Weeks: tomestones / TOMES_PER_WEEK, rounded up; crafted pieces add nothing.
 {
  const ctx=core.context({duty:'cruiser',job:'PLD',meal:null});
@@ -74,7 +106,7 @@ for(const duty of Object.keys(core.duties)){
 // BIS_CALC_OUT: another folder of out files (a trial run with run.mjs --out).
 const outDir=process.env.BIS_CALC_OUT?pathToFileURL(resolve(process.env.BIS_CALC_OUT)+'/'):new URL('../../tools/bis-calc/out/',import.meta.url);
 const files=existsSync(outDir)?readdirSync(outDir).filter(f=>/^[a-z]+\.json$/.test(f)):[];
-let sets=0,compared=0,skipped=0,relics=0;
+let sets=0,compared=0,skipped=0,relics=0,noRelics=0;
 for(const f of files){
  const out=JSON.parse(readFileSync(new URL(f,outDir),'utf8')),duty=out.duty;
  assert.equal(out.tv,tv,`${f} was made under TC ${tv}`);
@@ -105,6 +137,29 @@ for(const f of files){
     const pieces=s.build.p.map(([i,id])=>({slot:ctx.slots[i],id}));
     assert.deepEqual(s.acquire,pieces.map(p=>({slot:p.slot,...acquire(core,ctx,ctx.catalog.find(x=>x.id===p.id))})),`${where}: acquire`);
     assert.deepEqual(s.weeks,setWeeks(core,ctx,pieces),`${where}: weeks`);
+    const gear=pieces.map(p=>ctx.catalog.find(x=>x.id===p.id));
+    if(gear.some(relicOnly)){
+     const n=s.noRelic;
+     assert.ok(n,`${where}: wears a relic but has no noRelic`);
+     const alt=ctx.hydrateBuild(n.build);
+     assert.ok(alt,`${where}: noRelic reads back`);
+     const am=ctx.setMetrics(ctx.gearTotals(alt.pieces).after,{meal});
+     assert.ok(Math.abs(am.score-n.score)<1e-5&&am.gcd.toFixed(2)===n.gcd,`${where}: noRelic score ${am.score} / GCD ${am.gcd} vs ${n.score} / ${n.gcd}`);
+     assert.equal(n.sameGcd,n.gcd===t.gcd,`${where}: noRelic sameGcd`);
+     assert.ok(Math.abs(n.lossPct-100*(1-n.score/s.score))<1e-3,`${where}: noRelic lossPct`);
+     for(const p of Object.values(alt.pieces))if(p?.gear){
+      assert.ok(!relicOnly(p.gear)&&!fieldOnly(p.gear)&&core.tcAllowed(p.gear),`${where}: noRelic wears ${p.gear.n}`);
+      if(version==='progression')assert.ok(!ctx.requiresThisClear(p.gear,duty)&&!savageOnly(p.gear),`${where}: noRelic ${p.gear.n} needs savage or this clear`);
+     }
+     const ap=n.build.p.map(([i,id])=>({slot:ctx.slots[i],id}));
+     assert.deepEqual(n.acquire,ap.map(p=>({slot:p.slot,...acquire(core,ctx,ctx.catalog.find(x=>x.id===p.id))})),`${where}: noRelic acquire`);
+     assert.deepEqual(n.weeks,setWeeks(core,ctx,ap),`${where}: noRelic weeks`);
+     noRelics++;
+    }else assert.ok(!s.noRelic,`${where}: noRelic without a relic`);
+    if(s.withField!==undefined){
+     assert.equal(version,'graduation',`${where}: withField only on graduation`);
+     assert.ok(!gear.some(fieldOnly)&&s.withField>s.score&&s.score>=s.withField*(1-GRAD_FIELD_MAX_LOSS)-1e-9,`${where}: dropped field armor at ${s.withField} for ${s.score}`);
+    }
     sets++;
    }
    assert.ok(t.progression.score>=t.progression.best*(1-VERSIONS.progression.maxLoss)-1e-9&&t.progression.score<=t.progression.best+1e-9,`${duty} ${job} ${t.gcd}: progression within 0.5% of the best progression set`);
@@ -146,4 +201,4 @@ assert.equal(potencyPerSecond(gnb,{gcd:2.45}).burstGcds,9,'GNB 2.45: 9 GCDs in N
 assert.equal(potencyPerSecond(gnb,{gcd:2.46}).burstGcds,8,'GNB 2.46: 8 GCDs in No Mercy');
 assert.equal(potencyPerSecond(pld,{gcd:2.5}).burstGcds,8,'PLD 2.50: 8 GCDs in Fight or Flight');
 assert.equal(potencyPerSecond(pld,{gcd:2.43}).burstGcds,9,'PLD 2.43: 9 GCDs in Fight or Flight');
-console.log(`bis-calc: estimate matches bis-core; ${files.length} output files, ${sets} sets read back, ${relics} relic sets keep their substats; ${compared} built-in sets no better than ours at the same GCD (${skipped} not comparable: simulated or not-allowed pieces, or no such tier); rotation rules ok`);
+console.log(`bis-calc: estimate matches bis-core; ${files.length} output files, ${sets} sets read back, ${relics} relic sets keep their substats, ${noRelics} sets say what to wear without the relic; ${compared} built-in sets no better than ours at the same GCD (${skipped} not comparable: simulated or not-allowed pieces, or no such tier); rotation rules ok`);

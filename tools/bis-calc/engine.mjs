@@ -10,7 +10,7 @@
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
-export const ENGINE_VERSION='4';
+export const ENGINE_VERSION='5';
 export const KEYS=['d','w','c','t','h','n','s','p'];
 const SPEED=KEYS.indexOf('s');
 
@@ -79,13 +79,15 @@ export const CURRENT_TIER_BELOW=25;
 // Anabaseios savage (i640), Alphascape savage (Omega, i400 / i405), and every ultimate weapon (Ultimate ...). Other
 // unknown series stay unknown: allowed in progression, not counted in weeks, listed as 來源待核對.
 export const UNROUTED_SAVAGE=/^(Anabaseios|Omega) /,UNROUTED_ULTIMATE=/^Ultimate /;
-export const ACQUIRE_LABELS={craft:'生產／市場',old:'舊裝',tomes:'詩學',savage:'零式',ultimate:'絕本獎勵',other:'其他',unknown:'來源待核對'};
+export const ACQUIRE_LABELS={craft:'生產／市場',old:'舊裝',tomes:'詩學',savage:'零式',ultimate:'絕本獎勵',field:'獨立地圖',other:'其他',unknown:'來源待核對'};
 export function acquire(core,ctx,g){
  const r=ctx.itemRoute(g),cost=r.cost||'',current=g.il>=core.tcInfo.maxItemLevel-CURRENT_TIER_BELOW;
  const out=kind=>({kind,label:ACQUIRE_LABELS[kind]});
  if(r.type==='market')return out('craft');
  if(r.type==='raid'&&/零式/.test(r.short||'')||r.type==='oldraid'&&/零式/.test(r.short||'')||r.type==='upgrade'&&/斷章/.test(cost))return out('savage');
  if(r.type==='ultimate')return out('ultimate');
+ // Armor of the field zones (bis-core route 'field': Occult Crescent, Eureka, Bozja): farmed on a map of their own.
+ if(r.type==='field')return {kind:'field',label:`${ACQUIRE_LABELS.field}（${r.short}）`};
  if(r.type==='tokens'){
   // 劍盾整組共 500: the sword and the shield of a paladin are bought together; each piece counts half.
   const m=CURRENT_TOMES.exec(cost);
@@ -108,24 +110,37 @@ export function setWeeks(core,ctx,pieces){
  }
  return {weeks:Math.ceil(tomes/TOMES_PER_WEEK),tomes,uncounted};
 }
-// The search cost of a piece for the progression version, in weeks: tomes / TOMES_PER_WEEK, craft and old 0, any other
-// kind 1 (so the soonest set does not lean on a source whose time is not counted).
-export const weeksCost=(core,ctx,g)=>{const a=acquire(core,ctx,g);return a.kind==='tomes'?a.tomes/TOMES_PER_WEEK:a.kind==='craft'||a.kind==='old'?0:1};
+// The search cost of a piece for the progression version, in weeks: tomes / TOMES_PER_WEEK, craft and old 0, field
+// FIELD_WEEKS (decided 2026-12-23: as hard as savage, used only when nothing else comes within maxLoss), any other kind 1
+// (so the soonest set does not lean on a source whose time is not counted).
+export const FIELD_WEEKS=10;
+export const weeksCost=(core,ctx,g)=>{const a=acquire(core,ctx,g);return a.kind==='tomes'?a.tomes/TOMES_PER_WEEK:a.kind==='craft'||a.kind==='old'?0:a.kind==='field'?FIELD_WEEKS:1};
+// Field-zone armor (route 'field') and relic weapons (光武: route 'relic' or a custom relic) as the page names them.
+export const isField=(ctx,g)=>ctx.itemRoute(g).type==='field';
+export const isRelic=(ctx,g)=>['武器','盾牌'].includes(g.slot)&&(!!g.custom||ctx.itemRoute(g).type==='relic');
+// Graduation is the strongest set, but when it wears field-zone armor and a set without any is at most this much
+// weaker, that set is taken instead (decided 2026-12-23: 0.05%, a tenth of the balanced tolerance).
+export const GRAD_FIELD_MAX_LOSS=.0005;
 
 // The substat assignments of a relic weapon, as bis-core relicConfig inputs. Manderville ('order'): two stats get the
 // large value and one the small. Bozja ('points'): every stat up to max, total points shared. For every skill speed
 // in steps of RELIC_SPEED_STEP (so a GCD tier can be hit), the rest goes to two or more stats either filled one after
 // another or split evenly: under a sync cap every stat is cut to the same cap, so spreading beats filling.
+// Under a sync cap each substat of the weapon is cut to the cap of the slot, so a stat is filled only up to that cap
+// (points past it are lost: TEA two-handed Blade's 184, not 210), and every skill speed value is tried (step 1): the cap leaves
+// few values, and the exact one a GCD tier needs can be any (TEA SAM 2.14: 8).
 export const RELIC_SPEED_STEP=3;
 export function relicChoices(ctx,g){
- const r=ctx.relicRules(g),keys=ctx.relicAttrs();if(!r)return [];
+ const rules=ctx.relicRules(g),keys=ctx.relicAttrs();if(!rules)return [];
+ const cap=ctx.dutyCap(),synced=!!cap&&g.il>cap;
+ const r=synced&&rules.mode==='points'?{...rules,max:Math.min(rules.max,ctx.caps[g.slot]?.[1]??rules.max)}:rules,step=synced?1:RELIC_SPEED_STEP;
  const out=[];
  if(r.mode==='order'){
   for(const a of keys)for(const b of keys)for(const c of keys)if(a<b&&c!==a&&c!==b)out.push([a,b,c]);
   return out;
  }
  const other=keys.filter(k=>k!=='s'),speeds=new Set([0]);
- for(let s=RELIC_SPEED_STEP;s<=r.max;s+=RELIC_SPEED_STEP)speeds.add(s);
+ for(let s=step;s<=r.max;s+=step)speeds.add(s);
  speeds.add(Math.min(r.max,r.total-2*r.max));speeds.add(r.max);
  const orders=[];
  const perm=(rest,acc)=>{if(acc.length>=2)orders.push(acc);for(const k of rest)perm(rest.filter(x=>x!==k),[...acc,k])};
@@ -193,7 +208,7 @@ function heapReplace(h,x){h[0]=x;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(
 
 // Every materia mix of one item, as {vec, cost, picks}.
 // An item above the duty's sync cap loses its materia, so it has one option.
-function itemOptions(ctx,data,g,cap=null,costOf=routeCost){
+export function itemOptions(ctx,data,g,cap=null,costOf=routeCost){
  if(g.custom){
   const out=new Map(),c=costOf(ctx,g);
   for(const q of relicChoices(ctx,g)){
@@ -240,10 +255,11 @@ function prune(list,weights,per){
 // lambda > 0 trades score for acquisition cost: rank = log(score) - lambda * cost (used for the balanced version).
 // tier: one GCD ('2.50'): only sets at exactly that GCD (a narrower, faster search, used to refine the common tiers).
 // cost: 'route' (route levels, bis-core routeLevelOf) or 'weeks' (weeksCost, for the progression version).
-export function search({core,data,duty,job,version='graduation',beam=2000,per=40,lambda=0,minGcd=null,tier=null,meal=null,cost='route',log=()=>{}}){
+// exclude: a predicate (ctx, g) for pieces this run may not use (graduation without field-zone armor).
+export function search({core,data,duty,job,version='graduation',beam=2000,per=40,lambda=0,minGcd=null,tier=null,meal=null,cost='route',exclude=null,log=()=>{}}){
  const rules=VERSIONS[version];if(!rules)throw new Error('unknown version '+version);
  const ctx=core.context({duty,job,meal});
- const pool=candidates(core,ctx,duty,rules);
+ const pool=candidates(core,ctx,duty,rules).filter(g=>!exclude?.(ctx,g));
  const cap=core.duties[duty][2]??null;
  const score=nativeScorer(core,duty,job,meal);checkScorer(ctx,job,score,meal);
  const slots=ctx.slots.filter(k=>k!=='右戒');
@@ -332,10 +348,62 @@ function placePieces(slots,picks){
 // The progression version uses it too, with the best progression set as the top and costs in weeks.
 export function balanced({graduation,runs,maxLoss=VERSIONS.balanced.maxLoss}){
  return graduation.map(top=>{
-  const pool=runs.flatMap(r=>r.filter(x=>x.gcd===top.gcd)).filter(x=>x.score>=top.score*(1-maxLoss));
+  const pool=runs.flatMap(r=>r.filter(x=>x.gcd===top.gcd)).filter(x=>x.score>=top.score*(1-maxLoss)&&x.score<=top.score+1e-12);
   pool.sort((a,b)=>a.cost-b.cost||b.score-a.score);
   return pool[0]||top;
  });
+}
+
+// A set from an earlier out file as a search row of `version` at `gcd` (a warm start: the beam can lose a set an
+// earlier run found, TEA SAM 1.89). Null unless every piece is in the version's pool (exclude applied) and the set is
+// still at that GCD; score and cost are recomputed under the current model.
+export function rowFromBuild({core,ctx,duty,version,build,gcd,meal,cost='route',exclude=null}){
+ if(!build?.p)return null;
+ const pool=new Set(candidates(core,ctx,duty,VERSIONS[version]).filter(g=>!exclude?.(ctx,g)).map(g=>g.id));
+ const costOf=cost==='weeks'?(g=>weeksCost(core,ctx,g)):(g=>routeCost(ctx,g));
+ const pieces=[],tot=Object.fromEntries(KEYS.map(k=>[k,0]));let c=0;
+ for(const [si,id,melds,relic] of build.p){
+  const g=ctx.catalog.find(x=>x.id===id);if(!g||!pool.has(id))return null;
+  if(g.custom&&!relic)return null;
+  const v=relic?ctx.assess(ctx.withRelic(g,ctx.relicConfig(g,relic)),[]).synced:ctx.assess(g,melds||[]).synced;if(!v)return null;
+  for(const k of KEYS)tot[k]+=v[k]||0;
+  c+=costOf(g);pieces.push({slot:ctx.slots[si],id,melds:melds||[],...(relic?{relic}:{})});
+ }
+ const m=ctx.setMetrics(tot,{meal});
+ return m.gcd.toFixed(2)===gcd?{gcd,score:m.score,cost:c,totals:tot,pieces}:null;
+}
+
+// 沒有光武的話: the same set with every relic weapon (and PLD shield) swapped for the best piece of the slot that is not a
+// relic and not field-zone armor (any materia), from the version's own pool. If the GCD moves off the tier, one more
+// slot is changed to win it back (the best such change). Not a new search: a set built around the weapon could do a
+// little better. pieces: [{slot, id, melds, relic}]; returns null when the set wears no relic.
+export function noRelic({core,data,ctx,duty,version,pieces,gcd,meal}){
+ const cap=core.duties[duty][2]??null,pool=candidates(core,ctx,duty,VERSIONS[version]);
+ const vecOf=p=>{const g=ctx.catalog.find(x=>x.id===p.id);const v=p.relic?ctx.assess(ctx.withRelic(g,ctx.relicConfig(g,p.relic)),[]).synced:ctx.assess(g,p.melds||[]).synced;return KEYS.map(k=>v?.[k]||0)};
+ let cur=pieces.map(p=>({...p,g:ctx.catalog.find(x=>x.id===p.id),vec:vecOf(p)}));
+ const idx=cur.map((p,i)=>isRelic(ctx,p.g)?i:-1).filter(i=>i>=0);if(!idx.length)return null;
+ const sum=list=>Object.fromEntries(KEYS.map((k,i)=>[k,list.reduce((a,p)=>a+p.vec[i],0)]));
+ const base=ctx.setMetrics(sum(cur),{meal});
+ const cache=new Map();
+ const opts=slot=>{const kind=slot==='左戒'||slot==='右戒'?'戒指':slot;
+  if(!cache.has(kind))cache.set(kind,pool.filter(g=>g.slot===kind&&!isRelic(ctx,g)&&!isField(ctx,g)&&!g.custom).flatMap(g=>itemOptions(ctx,data,g,cap).map(o=>({g,vec:o.vec,melds:o.picks[0].melds}))));
+  return cache.get(kind)};
+ const swapped=[];
+ for(const i of idx){
+  let best=null,same=null;
+  for(const o of opts(cur[i].slot)){const m=ctx.setMetrics(sum(cur.map((p,j)=>j===i?o:p)),{meal});
+   if(!best||m.score>best.m.score)best={o,m};if(m.gcd.toFixed(2)===gcd&&(!same||m.score>same.m.score))same={o,m}}
+  const pick=same||best;if(!pick)return null;
+  cur[i]={slot:cur[i].slot,id:pick.o.g.id,melds:pick.o.melds,relic:null,g:pick.o.g,vec:pick.o.vec};swapped.push(cur[i].slot);
+ }
+ let m=ctx.setMetrics(sum(cur),{meal}),fix=null;
+ if(m.gcd.toFixed(2)!==gcd){
+  let best=null;
+  cur.forEach((p,j)=>{if(idx.includes(j)||p.relic)return;for(const o of opts(p.slot)){const mm=ctx.setMetrics(sum(cur.map((q,k)=>k===j?o:q)),{meal});if(mm.gcd.toFixed(2)===gcd&&(!best||mm.score>best.mm.score))best={j,o,mm}}});
+  if(best){fix={slot:cur[best.j].slot,from:cur[best.j].id,to:best.o.g.id};cur[best.j]={slot:cur[best.j].slot,id:best.o.g.id,melds:best.o.melds,relic:null,g:best.o.g,vec:best.o.vec};m=best.mm}
+ }
+ return {gcd:m.gcd.toFixed(2),sameGcd:m.gcd.toFixed(2)===gcd,score:m.score,lossPct:100*(1-m.score/base.score),swapped,fix,
+  pieces:cur.map(({slot,id,melds,relic})=>({slot,id,melds:melds||[],relic:relic??null}))};
 }
 
 // One set as a site build record (bis-core hydrateBuild / buildCode read it); tv = the TC patch it was made under.
