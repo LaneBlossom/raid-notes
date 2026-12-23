@@ -465,22 +465,22 @@ try {
     assert.match(u.table, /魔晶石\t孔數\t建議備料/, '魔晶石備料：答案表在上：' + u.table);
     assert.ok(u.pickClosed, '魔晶石備料：選孔清單先收起來');
   }
-  // 下一步 (1366; the card itself: tools/bis-near-bis-ui.test.mjs): it took the place of 照差異升級; single hit, not DPS;
-  // both sides the same: one sentence, no button.
+  // 下一步 (1366; the line and the card: tools/bis-near-bis-ui.test.mjs): one line where 照差異升級 was; single hit, not DPS;
+  // both sides the same: one sentence, nothing to apply.
   {
     const u = await evaluate(`(async()=>{
       const h=window.BisCompareHost,core=h.core,el=document.getElementById('nearPlan');
       const s=i=>core.context({duty:'top',job:'WAR',reference:{kind:'preset',index:i}}).referenceGearDraft({allowExample:false}).pieces;
       h.setContext('top','WAR');h.put('L',s(1),'a');h.put('R',s(3),'b');
       const o={old:!!document.getElementById('upPlan'),hidden:el.hidden};
-      const t=Date.now();while(Date.now()-t<60000&&el.querySelector('.nb-busy'))await new Promise(r=>setTimeout(r,100));
-      o.text=el.textContent;o.dps=/DPS/.test(o.text);o.hit=/單擊傷害/.test(o.text);
-      h.put('R',s(1),'c');h.put('L',s(1),'d');o.same=el.querySelector('h2')?.textContent;o.sameBtn=!!el.querySelector('[data-act=nearApply]');
+      const t=Date.now();while(Date.now()-t<60000&&el.querySelector('.bis-load-spin'))await new Promise(r=>setTimeout(r,100));
+      o.text=el.textContent;o.dps=/DPS/.test(o.text);o.hit=/單擊|左邊已經比右邊高/.test(o.text);
+      h.put('R',s(1),'c');h.put('L',s(1),'d');o.same=el.querySelector('.nb-ltx')?.textContent;o.sameBtn=!!el.querySelector('[data-act=nearApply],.nb-mk');
       return o;
     })()`);
     assert.deepEqual([u.old, u.hidden], [false, false], '下一步：取代照差異升級：' + JSON.stringify(u).slice(0, 200));
-    assert.ok(u.hit && !u.dps, '下一步：寫單擊傷害，不寫 DPS');
-    assert.deepEqual([u.same, u.sameBtn], ['已經和目標一樣', false], '下一步：兩邊一樣只寫一句、沒有按鈕');
+    assert.ok(u.hit && !u.dps, '下一步：寫單擊，不寫 DPS：' + u.text);
+    assert.deepEqual([u.same, u.sameBtn], ['兩套已經一樣，不用換。', false], '下一步：兩邊一樣只寫一句、沒有按鈕');
   }
   // 第 3 批 (1366): 我的配裝 drawer and unsaved edits. The old 我的裝備 is moved into the list on the first visit (named
   // 我的裝備（副本・職業）, labelled 舊版搬來, its GCD kept as the duty's target) and shown on the left; 換來源 ▸ 我的配裝 opens
@@ -604,19 +604,19 @@ try {
     assert.ok(f.h.every(x => x >= 44), '第 5 批：匯入按鈕至少 44px 高');
     assert.ok(f.rest.includes('preset') && f.rest.includes('manual') && !f.rest.includes('photo'), '第 5 批：其他來源都還在、不重複：' + JSON.stringify(f.rest));
     assert.equal(f.legacy, 'bis-check-legacy.html?duty=cruiser&job=SCH', '第 5 批：回舊版小連結帶副本和職業');
-    // 這格不換: the diff row's → says so, and 下一步 points to it (no second button)
+    // 這格不換: the diff row's → says so; 下一步's line counts one piece fewer that waits (no second button there)
     const k = await evaluate(`(async()=>{const h=window.BisCompareHost,p=i=>h.core.context({duty:'cruiser',job:'WHM',reference:{kind:'preset',index:i}}).referenceGearDraft({allowExample:false}).pieces;
       h.setContext('cruiser','WHM');await new Promise(r=>setTimeout(r,50));h.put('L',p(1),'我身上的');h.put('R',p(0),'BiS');await new Promise(r=>setTimeout(r,80));
       const arrows=[...document.querySelectorAll('.rows.cmp [data-copy][data-to=R]')].filter(b=>b.getClientRects().length);
-      const el=document.getElementById('nearPlan'),settle=async()=>{const t=Date.now();while(Date.now()-t<60000&&el.querySelector('.nb-busy'))await new Promise(r=>setTimeout(r,100))};
-      await settle();const keep=el.querySelector('.nb-left .nb-note')?.textContent||'',n0=el.querySelectorAll('.nb-left li').length;
+      const el=document.getElementById('nearPlan'),settle=async()=>{const t=Date.now();while(Date.now()-t<60000&&el.querySelector('.bis-load-spin'))await new Promise(r=>setTimeout(r,100))};
+      const waits=()=>+((/今天換不到 (\\d+) 件|(\\d+) 件要等之後/.exec(el.textContent)||[]).slice(1).find(Boolean)||0);
+      await settle();const n0=waits();
       arrows[0].click();await new Promise(r=>setTimeout(r,80));await settle();
-      return {lab:arrows[0]?.getAttribute('aria-label'),keep,fewer:el.querySelectorAll('.nb-left li').length<n0,mod:document.querySelector('#heads .mod')?.textContent||'',
+      return {lab:arrows[0]?.getAttribute('aria-label'),n0,fewer:waits()<n0,mod:document.querySelector('#heads .mod')?.textContent||'',
         upButtons:el.querySelectorAll('[data-copy]').length}})()`);
     assert.match(k.lab, /^這格不換：右邊（目標）的.+改用左邊這件$/, '第 5 批：→ 寫明是「這格不換」：' + k.lab);
-    assert.match(k.keep, /在下面差異表那一列按 →/, '第 5 批：下一步的「剩下差在這幾格」指到 →');
     assert.equal(k.upButtons, 0, '第 5 批：下一步裡不另放這格不換的按鈕（只有一個入口）');
-    assert.ok(k.fewer, '第 5 批：按了 →，那一格不再列在剩下差在這幾格');
+    assert.ok(k.n0 > 0 && k.fewer, '第 5 批：按了 →，下一步那一行的今天換不到少一件：' + JSON.stringify(k));
     // old addresses through the forward page
     const code = await evaluate(`(()=>{const h=window.BisCompareHost,J='WHM',cx=i=>h.core.context({duty:'cruiser',job:J,reference:{kind:'preset',index:i}}),own=h.model.toBuild(cx(1),cx(1).referenceGearDraft({allowExample:false}).pieces,'我的實穿'),goal=h.model.toBuild(cx(0),cx(0).referenceGearDraft({allowExample:false}).pieces,'g');
       const have=new Map(own.p.map(r=>[r[0],r[1]]));return {code:h.core.buildCode(own),prog:h.core.buildCode({...own,n:'開荒・白魔'}),rows:JSON.stringify(goal.p.filter(r=>have.get(r[0])!==r[1]).slice(0,1)),short:h.core.shareHash(own,{name:true})}})()`);

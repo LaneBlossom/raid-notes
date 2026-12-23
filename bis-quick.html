@@ -58,43 +58,40 @@ body.mobile .bq-page .sub #cmpLink{display:block;margin:2px 0 0}
 .bis-load-spin{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--link,var(--accent));border-radius:50%;animation:bisLoadSpin .9s linear infinite;flex:none}
 @keyframes bisLoadSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.bis-load-spin{animation:none;border-top-color:var(--line)}}
-/* 選目標 (preview): A a list behind 換目標, B GCD chips, C a menu in the bar */
-.bq-target .lnk{margin-left:4px;min-height:36px}
+/* 選目標: the site's sets under 換目標, one row per GCD tier with 畢業／平衡／開荒 */
+.bq-target .lnk{margin-left:4px;min-height:44px}
+.bq-target .bis-load-spin{display:inline-block;vertical-align:-3px;margin-right:8px}
 #bqPick{margin:0 0 12px}
-.bq-pickbox{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
-.bq-pickh{grid-column:1/-1;margin:0;font-weight:700}.bq-pickh small{font-weight:400;color:var(--muted2);margin-left:6px}
-.bq-set{display:grid;gap:2px;text-align:left;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);cursor:pointer;font-size:13.5px;line-height:1.45}
+.bq-pickbox{display:grid;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.bq-pickh{margin:0;font-weight:700}.bq-pickh small{font-weight:400;color:var(--muted2);margin-left:6px}
+.bq-tier{display:grid;gap:6px}
+.bq-tierh{margin:0;font-size:14px}.bq-tierh b{font-size:17px;font-variant-numeric:tabular-nums}
+.bq-tierv{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.bq-set{display:grid;align-content:start;gap:2px;text-align:left;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);cursor:pointer;font-size:13.5px;line-height:1.45;color:var(--text)}
 .bq-set.on{border:2px solid var(--focus);padding:9px 11px}
-.bq-gcd{font-size:14px}.bq-gcd b{font-size:19px;font-variant-numeric:tabular-nums}
-.bq-sn{font-weight:700}.bq-vs{color:var(--muted2)}.bq-vs b{color:var(--text)}
-.bq-tag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;font-size:12px;font-weight:700;border:1px solid var(--line);color:var(--muted2)}
+.bq-kind{font-size:16px}
+.bq-sn{font-weight:700}.bq-line{color:var(--muted2);font-size:13px}.bq-vs{color:var(--muted2);font-weight:400}.bq-vs b{color:var(--text)}
+.bq-tag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;font-size:12px;font-weight:700;border:1px solid var(--line);color:var(--muted2);vertical-align:1px}
 .bq-tag.on{border-color:var(--focus);color:var(--link)}
-.bq-chips{display:flex;flex-wrap:wrap;gap:8px}
-.bq-chip{display:grid;justify-items:start;gap:0;min-height:44px;min-width:8.5em;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);cursor:pointer;text-align:left}
-.bq-chip b{font-size:16px;font-variant-numeric:tabular-nums}.bq-chip small{font-size:12.5px;color:var(--muted2)}
-.bq-chip.on{border:2px solid var(--focus);padding:5px 11px;background:color-mix(in srgb,var(--link) 9%,var(--panel2))}
-.bq-chip .bq-tag{margin:0}
-.bq-same{margin:8px 0 0;font-size:13.5px;color:var(--muted2);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.bq-same .lnk.on{border:2px solid var(--focus);color:var(--text);font-weight:700}
-.bq-goalsel select{min-width:14em}
-/* 已換上 (preview) */
-#nearPlan li>.nb-mk,#nearPlan li>.nb-nextbar{grid-column:2/-1;justify-self:start;margin-top:4px}
+.bq-tag.ok{border-color:var(--ok-text);color:var(--ok-text)}
+.bq-more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px}
+.bq-more[open]>.bq-tier{margin-top:6px}
+.bq-ref{margin:0;text-align:right;font-size:12.5px}.bq-ref a{color:var(--muted2)!important}
+/* 已換上: 換好了 moves a step under 已換上 */
+#nearPlan li>.nb-mk{grid-column:2/-1;justify-self:start;margin-top:4px}
 #nearPlan .nb-mk{min-height:44px}
-#nearPlan button.nb-mk:not(.btn){min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:13.5px}
+#nearPlan button.nb-mk:not(.btn){min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:13.5px}
 #nearPlan button.nb-mk.on{border-color:var(--ok-text);color:var(--ok-text);font-weight:700}
 #nearPlan li.nb-on .nb-tx b{text-decoration:line-through;text-decoration-thickness:1px}
 #nearPlan li.nb-on{opacity:.72}
-#nearPlan li.nb-next{background:color-mix(in srgb,var(--link) 8%,transparent);border-radius:8px;padding:8px 6px;border-top-color:transparent}
-#nearPlan .nb-nextbar{display:flex;align-items:center;gap:10px}.nb-nextl{font-weight:700;color:var(--link);font-size:13.5px}
 #nearPlan .nb-did{margin-top:8px;border-top:2px solid var(--line);padding-top:6px}
 #nearPlan .nb-did h4{margin:0 0 2px;font-size:14px;color:var(--ok-text)}
 #nearPlan .nb-did li{padding:4px 0}
 #nearPlan .nb-recheck{font-size:13.5px;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#nearPlan .nb-recheck .lnk,#nearPlan .nb-fin .lnk{min-height:44px;font-size:13px;padding:0 12px}
 #nearPlan .nb-fin{margin:10px 0 0;padding:10px 12px;border:1px solid var(--ok-text);border-radius:10px}
 #nearPlan .nb-fin p{margin:0}
-body.mobile .bq-pickbox{grid-template-columns:1fr;padding:8px}
-body.mobile .bq-chip{flex:1 1 calc(50% - 8px)}
-body.mobile .bq-goalsel{flex:1 1 100%}
+body.mobile .bq-pickbox{padding:8px}body.mobile .bq-tierv{grid-template-columns:1fr}
 body.mobile .bq-page{padding:12px 12px 28px}
 body.mobile .bq-bar label{flex:1 1 9em}body.mobile .bq-bar select{width:100%}
 body.mobile .bq-go .btn{width:100%}
@@ -124,10 +121,11 @@ body.mobile .bq-drop .btn{width:100%}
 <template id="rnBisRun">
 <script src="bis-ui.js?v=7"></script>
 <script src="bis-core.js?v=8"></script>
-<script src="bis-compare.js?v=19"></script>
-<script src="bis-near-card.js?v=1"></script>
+<script src="bis-compare.js?v=20"></script>
+<script src="bis-own.js?v=1"></script>
+<script src="bis-near-card.js?v=2"></script>
 <script src="bis-shot-engine.js?v=2"></script>
-<script src="bis-quick.js?v=1"></script>
+<script src="bis-quick.js?v=2"></script>
 <script src="bis-compare-photo.js?v=6"></script>
 </template>
 <script src="bis-data-load.js?v=1" data-src="<!--BIS-DATA-->"></script>

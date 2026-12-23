@@ -8,8 +8,6 @@
 (function(root){
 'use strict';
 const VERSION='1';
-const NEAR_CHIP={market:['今天','today'],tokens:['神典石','wk'],poetics:['詩學','wk'],dungeon:['副本','wk'],extreme:['極神','wk'],
- raid:['零式','raid'],upgrade:['零式素材','raid'],relic:['光武','raid'],oldraid:['舊零式','raid'],ultimate:['絕本','raid']};
 const NEAR_MIN_ALT=.05,NEAR_SLOW_MS=3000;  // the tomestone plan is offered only when it adds at least this (points of single hit)
 const nearPct=v=>v==null?'—':v.toFixed(2)+'%';
 const escDefault=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -74,7 +72,6 @@ function create(opt){
   if(m.error&&!m.mode){near.res.today=near.res.today||{state:'error'};near.res.weeks=near.res.weeks||{state:'error'}}
   draw(true);
  }
- function nearChip(type){const x=NEAR_CHIP[type]||['其他',''];return '<span class="nb-chip '+x[1]+'">'+esc(x[0])+'</span>'}
  // The last column: what this step alone is worth. A step there to hold the GCD (without it the GCD moves, and the single
  // hit may even be a little higher) says so instead of a signed number.
  function nearStepGain(s,r){
@@ -90,6 +87,8 @@ function create(opt){
   return '<span class="ic nb-ic" aria-hidden="true">'+ph+img+'</span>'};
  const nearPiece=(g,html)=>'<span class="nb-w">'+nearIcon(g)+'<span class="nb-tx">'+html+'</span></span>';
  // mk (換裝建議 only, opt.track): {cls, tail} — the row's class and its 已換上 control.
+ // The row says once where the piece comes from (✓ 今天就能換 / 存神典石換 …): no second chip with the same word (站主
+ // 2026-12-23: ✓ 今天就能換 and 今天 said one thing twice). 剩下 rows likewise: 🔒 要存詩學, no 詩學 chip after it.
  function nearStep(s,r,mk){
   const name=esc(s.gear.n),gain=nearStepGain(s,r);
   const what=s.swap?'換裝 '+name:s.relic?name+'：調光武配點':name+'：重鑲';
@@ -97,7 +96,7 @@ function create(opt){
   const stone=s.stones?(s.swap?s.stones.replace(/^換 /,'鑲 '):s.stones):'';
   const sub=s.swap?esc([s.get?.how,s.get?.cost].filter(Boolean).join('・')):s.relic?esc(s.relic.text):stone?'':'改魔晶石';
   const ty=s.swap?s.get?.type:'market',okt={market:'今天就能換',tokens:'存神典石換',poetics:'存詩學換',dungeon:'打副本換',extreme:'打極神換'}[ty]||'';
- return '<li'+(mk?.cls?' class="'+mk.cls+'"':'')+'><span class="nb-k">'+esc(s.k)+'</span>'+nearPiece(s.gear,(okt?'<span class="nb-okt">'+SVG_OK+okt+'</span><br>':'')+'<b>'+what+'</b><br><small>'+nearChip(s.swap?s.get?.type:'market')+sub+'</small>'+
+ return '<li'+(mk?.cls?' class="'+mk.cls+'"':'')+'><span class="nb-k">'+esc(s.k)+'</span>'+nearPiece(s.gear,(okt?'<span class="nb-okt">'+SVG_OK+okt+'</span><br>':'')+'<b>'+what+'</b>'+(sub?'<br><small>'+sub+'</small>':'')+
    (stone?'<br><small class="nb-st"><span class="nb-stl">魔晶石</span>'+esc(stone)+'</small>':'')+(gain.why?'<br><small class="nb-gw">'+esc(gain.why)+'</small>':''))+
    gain.html+(mk?.tail||'')+'</li>';
  }
@@ -114,7 +113,7 @@ function create(opt){
   // The materia the target piece wears, written as in 要做的事 (鑲 2 顆暴擊石＋1 顆信念石), so it does not read as bare.
   const st=(x.melds||[]).some(Boolean)?opt.read().ctx.routeStoneText(x.gear,[],x.melds).replace(/^換 /,'鑲 '):'';
   const t=[x.get?.how,x.get?.week||x.get?.cost].filter(Boolean).join('・');
-  return '<li><span class="nb-k">'+esc(x.k)+'</span>'+nearPiece(x.gear,'<span class="nb-need">'+SVG_LOCK+esc(needText(x))+'</span><br><b>'+esc(x.gear.n)+'</b><br><small>'+nearChip(x.get?.type)+esc(t)+'</small>'+
+  return '<li><span class="nb-k">'+esc(x.k)+'</span>'+nearPiece(x.gear,'<span class="nb-need">'+SVG_LOCK+esc(needText(x))+'</span><br><b>'+esc(x.gear.n)+'</b>'+(t?'<br><small>'+esc(t)+'</small>':'')+
    // On its own line with a label, not at the end of the long how-to-get text, so 要插什麼 is seen at a glance.
    (st?'<br><small class="nb-st"><span class="nb-stl">魔晶石</span>'+esc(st)+'</small>':''))+'</li>';
  }
@@ -217,5 +216,5 @@ function create(opt){
  const setMode=m=>{near.mode=m==='weeks'?'weeks':'today';draw()};
  return {near,draw,setMode,pct:nearPct};
 }
-root.BisNearCard={VERSION,create,NEAR_CHIP};
+root.BisNearCard={VERSION,create};
 })(typeof window!=='undefined'?window:globalThis);

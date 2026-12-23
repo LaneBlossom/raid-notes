@@ -193,7 +193,6 @@ button.bui-has-tip{font:inherit;color:inherit;background:none;border:0;padding:0
 /* A step that holds the GCD: not a damage gain, so not in the gain colour. */
 #nearPlan .nb-g.nb-gcd{color:var(--text);font-weight:600}
 #nearPlan .nb-note{margin:6px 0 0;font-size:13px;color:var(--muted2)}
-#nearPlan .nb-chip{display:inline-block;font-size:12px;font-weight:700;line-height:1.5;padding:0 6px;margin-right:6px;border-radius:4px;border:1px solid currentColor;color:var(--muted2)}
 /* 下一步 as one line (配裝比較 preview) */
 #nearPlan:has(>.nb-line){padding:8px 12px;border-width:1px}
 #nearPlan .nb-fold{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 6px}
@@ -211,7 +210,6 @@ button.bui-has-tip{font:inherit;color:inherit;background:none;border:0;padding:0
 #nearPlan .nb-left{border-style:dashed;border-width:2px;background:color-mix(in srgb,var(--down-text) 5%,transparent)}
 #nearPlan .nb-left>summary h3{color:var(--down-text)}
 #nearPlan .nb-leftwhy{font-size:13.5px;font-weight:700}
-#nearPlan .nb-chip.today{color:var(--ok-text)}#nearPlan .nb-chip.wk{color:var(--link)}#nearPlan .nb-chip.raid{color:var(--down-text)}
 #nearPlan .nb-alt{margin-top:12px;padding:8px 12px;border-radius:8px;background:var(--panel2);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px}
 #nearPlan .nb-more{margin-top:10px}
 #nearPlan .nb-more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;color:var(--muted2)}

@@ -266,9 +266,9 @@ try {
     if (!(await open(`bis-compare.html?float=${width}${theme}`, `!!document.querySelector('.rn-shelf-tab')&&!!document.querySelector('.pane button')`))) continue;
     for (const x of (await evaluate(FLOAT)).slice(0, 6)) problems.push(`${pg}：固定的浮動元件蓋住內容，${x}`);
     await hit(pg, '.rn-shelf-tab', '「我的配裝」把手');
-    // 兩邊都有配裝時，最上面是結論卡（「下一步」／「已經和目標一樣」），表格也比較長：再看一次
+    // 兩邊都有配裝時，比較下面多一行「下一步」（兩邊一樣時寫「兩套已經一樣，不用換。」），表格也比較長：再看一次
     await evaluate(`[...document.querySelectorAll('.pane button')].find(b=>b.textContent.includes('複製右邊那套'))?.click();1`);
-    if (await waitFor(`document.body.innerText.includes('已經和目標一樣')`, pg + '兩邊都有配裝'))
+    if (await waitFor(`document.body.innerText.includes('兩套已經一樣，不用換。')`, pg + '兩邊都有配裝'))
       for (const x of (await evaluate(FLOAT)).slice(0, 6)) problems.push(`${pg}・兩邊都有配裝：固定的浮動元件蓋住內容，${x}`);
     await evaluate(`localStorage.clear();1`);
   }

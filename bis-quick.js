@@ -1,6 +1,7 @@
 // Raid Notes BiS 換裝建議 (bis-quick.html): one screenshot in, the answer out. Pick the duty and job, drop a screenshot
 // of the character window, and the 下一步 card (bis-near-card.js, the same as on 配裝比較) says what to change today,
-// which materia, and how close that gets to the strongest built-in BiS set. Nothing to compare by hand here: a link
+// which materia, and how close that gets to the target: one of the site's own sets (本站建議配裝: 畢業／平衡／開荒 per GCD
+// tier), by default the one that can be finished today. Nothing to compare by hand here: a link
 // takes the same two sets to 配裝比較 (sessionStorage, read once there) for those who want the slot-by-slot view.
 // The screenshot is read by the panel of 配裝比較 (bis-compare-photo.js on bis-shot-engine.js): this file gives it the
 // host it expects (BisCompareHost: state, put, setPieces, setContext, mount), with one set, 我的裝備, on side L.
@@ -32,12 +33,15 @@ let job=JOBS.includes(askQ.get('job'))?askQ.get('job'):JOBS.includes(last.j)?las
 let mine=null;      // {pieces}: what the screenshot gave, for this job (some slots may be missing until checked)
 let reading=false;  // the screenshot panel is open on a file dropped or picked here
 let C=null;
-// DRAFT (preview 2026-12-23, not decided): ?draft=A|B|C picks one of three layouts for 選目標 and 已換上.
-const DRAFT=['A','B','C'].includes((askQ.get('draft')||'').toUpperCase())?askQ.get('draft').toUpperCase():'A';
-// The food is the target set's own (the meal its original table ate, the 繁中服 one; 配裝比較 does the same when a
-// 推薦配裝 is chosen), so the number shown for a set is the one it has when chosen.
-function food(){const t=target();return t.none?{pick:'',on:false}:{pick:t.mealPick??'',on:!!t.m}}
-const meal=()=>{const t=target();return t.none?null:t.m};
+// The food is the one the site's sets were worked out with (bis-own: the job's meal), so the number shown for a set is
+// the one 配裝比較 and 配裝來源 show for it.
+// The target brought from 配裝比較 (not one of the site's sets) keeps the food it had there.
+const cmpGoal=()=>goalTmp==='-1'&&cmpRow&&cmpRow.d===duty+'|'+job?cmpRow:null;
+function food(){
+ const g=cmpGoal();if(g)return {pick:g.mealPick??'',on:!!g.m};
+ const m=ownMeal();if(!m)return {pick:'',on:false};const o=M.mealOptions(duty,job);return {pick:o.def&&o.def.id===m.id?'':String(m.id),on:true};
+}
+const meal=()=>cmpGoal()?.m??ownMeal();
 const ctxKey=()=>duty+'|'+job+'|'+(meal()?.id||0);
 const ctx=()=>C&&C.k===ctxKey()?C.c:(C={k:ctxKey(),c:M.ctx(duty,job,meal())}).c;
 const mq=root.matchMedia?root.matchMedia('(max-width: 720px)'):null;
@@ -49,27 +53,58 @@ function icon(g){
  return '<img class="ic" width="30" height="30" alt="" loading="lazy" referrerpolicy="no-referrer" data-ph="'+esc((g?.slot||'裝').slice(0,1))+'" src="'+esc(M.iconSrc(id))+'">';
 }
 
-// ---- the target: the built-in set (BiS 推薦配裝) with the highest single hit for this duty and job, complete and
-// wearable. None (a duty or job without built-in sets): the page says so and points to 配裝比較.
-// Every complete, wearable built-in set of this duty and job, each counted with its own table's meal.
+// ---- the targets: the site's own sets (本站建議配裝, bis-own.js: tools/bis-calc for 繁中服), one row per GCD tier with
+// 畢業 / 平衡 / 開荒 (the words are M.ownWords, the same on 配裝比較 and 配裝來源). Never an outside table's set (站主
+// 2026-12-23: those are for checking our answers): 對照外站原表 is a small link to 配裝來源.
+// A tier without 開荒 (none worked out, or the duty's 開荒 not computed yet) has no 開荒 card; 開荒 or 平衡 that is the
+// 畢業 set itself is not a second card (the 畢業 card says so).
+const OWN_V=['g','b','p'];
+const ownJob=()=>{const o=root.RNBisOwn;return o&&o.tv===core.TC_PATCH&&o.duties?.[duty]?.jobs?.[job]?.tiers?.length?o.duties[duty].jobs[job]:null};
+const ownLoading=()=>{const o=root.RNBisOwn;return !!(o&&o.tv===core.TC_PATCH&&o.has?.[duty]&&!o.duties[duty]&&!o.failed[duty])};
+function ownFetch(){const o=root.RNBisOwn,d=duty;if(ownLoading())o.load(d).then(()=>{if(duty===d){setsCache.clear();C=null;cmpTarget();draw()}})}
+// The meal the sets were worked out with, as the food menu of 配裝比較 has it; none: without food.
+function ownMeal(){
+ const m=ownJob()?.meal;if(!m)return null;
+ const o=M.mealOptions(duty,job);return [o.def,...o.list].find(x=>x&&String(x.id)===String(m.id))||null;
+}
+const isTableTier=t=>t.why.some(w=>w==='本站預設配裝'||w==='預設配裝名稱標示');
 const setsCache=new Map();
 function allSets(){
- const key=duty+'|'+job;if(setsCache.has(key))return setsCache.get(key);
- const sets=core.presetsFor(duty)[job]||[];
- const rows=sets.map((p,i)=>{
-  const m=M.presetMeal(duty,job,i)||null,c=M.ctx(duty,job,m);
-  const d=core.context({duty,job,meal:m,reference:{kind:'preset',index:i}}).referenceGearDraft({allowExample:true});
-  const pieces=d?.pieces;if(!pieces||!M.full(c,pieces)||Object.keys(M.unwearable(c,pieces)).length)return null;
-  const x=M.metrics(c,pieces,m);
-  return {i,p,pieces,m,mealPick:M.presetMealPick(duty,job,i),score:x.score,gcd:x.gcd,name:M.gcdLabel(duty,job,i,x.gcd,m).name||p.name};
- }).filter(Boolean);
- const best=[...rows].sort((a,b)=>b.score-a.score||a.i-b.i)[0];
- const o={rows,best:best?best.i:null,count:sets.length};setsCache.set(key,o);return o;
+ const key=duty+'|'+job+'|'+!!ownJob();if(setsCache.has(key))return setsCache.get(key);
+ const own=ownJob(),m=ownMeal(),c=M.ctx(duty,job,m),rows=[];
+ if(own){
+  const main=own.tiers.some(isTableTier);
+  own.tiers.forEach((t,ti)=>{
+   for(const v of OWN_V){
+    const p=v==='g'?t.g:v==='b'?t.b:(t.p==='g'?null:t.p);if(!p)continue;
+    const d=c.hydrateBuild({v:1,tv:root.RNBisOwn.tv,d:duty,j:job,n:'本站建議',g:'author',c:t.gcd,p});
+    if(!d||!M.full(c,d.pieces)||Object.keys(M.unwearable(c,d.pieces)).length)continue;
+    const x=M.metrics(c,d.pieces,m);
+    rows.push({i:ti+':'+v,ti,v,gcdT:t.gcd,tier:!main||isTableTier(t),base:t.gcd===own.base,alsoP:v==='g'&&t.p==='g',alsoB:v==='g'&&!t.b,p:{name:'本站建議'},pieces:d.pieces,m,score:x.score,gcd:x.gcd,
+     name:'GCD '+t.gcd+'・'+M.ownWords(duty)[v].name});
+   }
+  });
+ }
+ const o={rows,count:rows.length};setsCache.set(key,o);return o;
 }
-// The target: the set chosen here (rn.bisquick.goal.<duty>.<job>), else the one with the highest single hit.
+// The target a visit starts with (none chosen here): the set 我的裝備 can finish today (the plan leaves nothing that
+// waits for savage, tomestones or a clear), the strongest of those; none: the one today's plan gets highest. Until the
+// plans are in, null (the page says it is choosing). No screenshot yet: the 畢業 at the original table's GCD.
+function autoGoal(){
+ const A=allSets().rows;if(!A.length)return null;
+ // Only the tiers shown open (the original table's GCDs): a default from under 其他 GCD 檔位 would be one the list hides.
+ const R=A.some(r=>r.tier)?A.filter(r=>r.tier):A;
+ const base=R.find(r=>r.base&&r.v==='g')||R.find(r=>r.v==='g')||R[0];
+ if(!full())return base;
+ const V=R.map(r=>({r,t:vsOf(r).today}));if(V.some(x=>x.t==null))return null;
+ const live=V.filter(x=>!x.t.ahead&&!x.t.err);if(!live.length)return base;
+ const fin=live.filter(x=>x.t.fin),pool=fin.length?fin:live;
+ const val=x=>fin.length?x.r.score:x.r.score*(x.t.after??vsOf(x.r).pct)/100;
+ return pool.slice().sort((a,b)=>val(b)-val(a)||(b.r.v==='g')-(a.r.v==='g'))[0].r;
+}
 const goalKey=()=>'goal.'+duty+'.'+job;
-// From 配裝比較 (?from=compare, preview): its left side is 我的裝備 for this visit (not saved over the screenshot set);
-// its right side is the target: the built-in set it is, else a target of its own for this visit (i -1).
+// From 配裝比較 (?from=compare): its left side is 我的裝備 for this visit (not saved over the screenshot set); its right
+// side is the target when it is one of the site's sets, else a target of its own for this visit (i '-1').
 let fromCmp=null,cmpRow=null,goalTmp=null;
 const rowsAll=()=>cmpRow&&cmpRow.d===duty+'|'+job?[...allSets().rows,cmpRow]:allSets().rows;
 function fromCompare(){
@@ -79,18 +114,27 @@ function fromCompare(){
  const q=new URLSearchParams(root.location.search);q.delete('from');root.history?.replaceState?.(null,'',root.location.pathname+'?'+q);
  if(!h||h.v!==1||!(Date.now()-h.at<6e5)||h.duty!==duty||h.job!==job)return;
  const c0=M.ctx(duty,job,null),a=c0.hydrateBuild(h.cur),b=c0.hydrateBuild(h.tgt);if(!a||!b)return;
- mine={pieces:a.pieces};fromCmp={name:h.cur.n};
- const sig=M.pieceSig(c0,b.pieces),hit=allSets().rows.find(r=>M.pieceSig(c0,r.pieces)===sig);
- if(hit){store.set(goalKey(),hit.i);return}
- const m=h.foodOn?M.mealFor(duty,job,h.mealPick):null,x=M.metrics(M.ctx(duty,job,m),b.pieces,m);
- cmpRow={d:duty+'|'+job,i:-1,p:{name:h.tgt.n},pieces:b.pieces,m,mealPick:h.mealPick,score:x.score,gcd:x.gcd,name:h.tgt.n};goalTmp=-1;
+ mine={pieces:a.pieces};fromCmp={name:h.cur.n,tgt:b.pieces,h};
+}
+// The right side of 配裝比較, once the site's sets are in: one of them, else its own row.
+function cmpTarget(){
+ if(!fromCmp?.tgt||ownLoading())return;
+ const {h,tgt}=fromCmp;fromCmp.tgt=null;
+ const c0=M.ctx(duty,job,null),sig=M.pieceSig(c0,tgt),hit=allSets().rows.find(r=>M.pieceSig(c0,r.pieces)===sig);
+ if(hit){goalTmp=hit.i;return}
+ const m=h.foodOn?M.mealFor(duty,job,h.mealPick):null,x=M.metrics(M.ctx(duty,job,m),tgt,m);
+ cmpRow={d:duty+'|'+job,i:'-1',p:{name:h.tgt.n},pieces:tgt,m,mealPick:h.mealPick,score:x.score,gcd:x.gcd,name:h.tgt.n};goalTmp='-1';
 }
 function target(){
- const A=allSets();if(A.best==null&&!cmpRow)return {none:true,count:A.count};
- const R=rowsAll(),g=goalTmp??store.get(goalKey()),row=R.find(r=>r.i===g)||R.find(r=>r.i===A.best);
- return {...row,count:A.count,auto:row.i===A.best&&g!==row.i,isBest:row.i===A.best,src:M.presetSrc(duty,job,row.i)};
+ const A=allSets();
+ if(!A.rows.length&&!cmpRow)return {none:true,loading:ownLoading()};
+ const R=rowsAll(),g=goalTmp??store.get(goalKey()),pick=R.find(r=>r.i===g);
+ const row=pick||autoGoal();
+ if(!row)return {deciding:true,...(R.find(r=>r.base&&r.v==='g')||R[0])};
+ return {...row,auto:!pick};
 }
-const tgtLine=t=>t.i===-1?'配裝比較的右邊・GCD '+t.gcd.toFixed(2):'BiS 推薦配裝・繁中服 '+core.TC_PATCH+'・GCD '+t.gcd.toFixed(2)+(t.p.sourceLabel||t.p.sourceSet?'・'+(t.p.sourceLabel||t.p.sourceSet):'');
+const W=()=>{const m=ownMeal();return M.ownWords(duty,m&&{name:M.foodName(m)})};
+const tgtLine=t=>t.i==='-1'?'配裝比較的右邊・GCD '+t.gcd.toFixed(2):'本站建議配裝・繁中服 '+root.RNBisOwn.tv;
 
 // ---- each set against 我的裝備: how far (single hit with that set's meal) and how many steps today (worked out one
 // set at a time after drawing; the preview does it on the page, the real one would use the card's worker).
@@ -104,13 +148,16 @@ function vsOf(r){
 let vsTimer=0;
 function vsFill(){
  clearTimeout(vsTimer);if(!full())return;
+ // Only while the page chooses the target, or the list is open: each is a full search.
+ if(!pickOpen&&!target().deciding)return;
  const todo=rowsAll().find(r=>vsOf(r).today==null);if(!todo)return;
  vsTimer=setTimeout(()=>{
-  const v=vsOf(todo);
+  const v=vsOf(todo),was=target().deciding;
   try{const x=M.nearBis(duty,job,todo.m,mine.pieces,todo.pieces,{mode:'today'});
-   v.today=x.state==='plan'?{n:x.steps.length,after:x.after}:x.state==='ahead'?{ahead:true}:x.state==='same'?{same:true}:{n:0,after:x.after};
+   const fin=!x.left?.length;
+   v.today=x.state==='plan'?{n:x.steps.length,after:x.after,fin}:x.state==='ahead'?{ahead:true}:x.state==='same'?{same:true,fin:true}:{n:0,after:x.after,fin};
   }catch{v.today={err:true}}
-  drawPick();vsFill();
+  if(was)draw();else drawPick();vsFill();
  },30);
 }
 
@@ -152,14 +199,12 @@ function wornNow(r,mode){
  return {pieces:p,n};
 }
 const lastPlan={r:null,mode:'today'};
-const track={order:DRAFT==='A'?'inline':'apart',
+// 已換上 (站主 2026-12-23, draft B): 換好了 moves the step down under 已換上, where 取消 brings it back.
+const track={order:'apart',
  mark(s,r,mode){
   lastPlan.r=r;lastPlan.mode=mode;
   const m=marks(mode),on=m.has(stepId(s)),id=esc(stepId(s)),act=' data-act="mk-'+id+'" data-bq-mark="'+id+'" data-mode="'+mode+'"';
-  const next=!on&&r.steps.find(x=>!m.has(stepId(x)))===s;
-  if(DRAFT==='A')return {on,cls:on?'nb-on':'',tail:'<button type="button" class="nb-mk'+(on?' on':'')+'"'+act+' aria-pressed="'+on+'">'+(on?'✓ 已換上':'標成已換上')+'</button>'};
-  if(on)return {on,cls:'nb-on',tail:'<button type="button" class="lnk sm nb-mk"'+act+'>取消</button>'};
-  if(DRAFT==='C'&&next)return {on,cls:'nb-next',tail:'<span class="nb-nextbar"><span class="nb-nextl">先換這件</span><button type="button" class="btn primary nb-mk"'+act+'>換好了</button></span>'};
+  if(on)return {on,cls:'nb-on',tail:'<button type="button" class="lnk sm nb-mk"'+act+' aria-label="取消已換上：'+esc(s.k)+'">取消</button>'};
   return {on,cls:'',tail:'<button type="button" class="btn nb-mk"'+act+'>換好了</button>'};
  },
  now(r,mode){
@@ -172,7 +217,7 @@ const track={order:DRAFT==='A'?'inline':'apart',
   if(all)return '<div class="nb-fin" role="status"><p><b>都換好了。</b>上面是照清單換完的數字；遊戲裡實際換的有出入（例如魔晶石沒鑲上），用新截圖核對最準。</p>'+
    '<div class="bq-row"><button type="button" class="btn primary" data-bq="pick">用新截圖核對</button><button type="button" class="btn" data-bq="adopt">直接用換好的算下一步</button><button type="button" class="lnk" data-bq-clear="'+mode+'">全部取消</button></div></div>';
   if(n)return '<p class="nb-recheck">遊戲裡換的和這裡不一樣（例如魔晶石鑲不上）？<button type="button" class="lnk sm" data-bq="pick">用新截圖核對</button> <button type="button" class="lnk sm" data-bq-clear="'+mode+'">全部取消</button></p>';
-  return '<p class="nb-recheck muted">在遊戲裡換好一件，就按那一列的「'+(DRAFT==='A'?'標成已換上':'換好了')+'」，上面的數字會跟著變；關掉頁面再回來也會記得。</p>';
+  return '<p class="nb-recheck muted">在遊戲裡換好一件，就按那一列的「換好了」，上面的數字會跟著變；關掉頁面再回來也會記得。</p>';
  }};
 
 // ---- the host the screenshot panel expects (bis-compare-photo.js): one set, on side L
@@ -221,54 +266,47 @@ function watchPanel(){
 const card=root.BisNearCard.create({el:()=>$('nearPlan'),core,M,esc,icon,isMobile,
  modelSrc:doc.querySelector('script[src*="bis-compare.js"]')?.src||'',
  read:()=>{const t=target();const f=food();return {duty,job,meal:meal(),mealPick:f.pick,foodOn:f.on,ctx:ctx(),cur:mine?.pieces||{},tgt:t.pieces||{}}},
- on:()=>!target().none&&full(),
- track,redrawKey:()=>DRAFT+JSON.stringify(progAll()),
+ on:()=>{const t=target();return !t.none&&!t.deciding&&full()},
+ track,redrawKey:()=>target().i+JSON.stringify(progAll()),
  words:{see:'配裝比較的逐格對照',wait:'，請稍等',more:false}});
 
-// ---- 選目標: every built-in set of this duty and job, by GCD, with how far 我的裝備 is from each.
+// ---- 選目標 (站主 2026-12-23, draft A): under 換目標, every site set of this duty and job by GCD tier, each saying how
+// far 我的裝備 is from it and how far today's steps get; one click makes it the target.
 let pickOpen=false;
-const shortName=r=>r.name.replace(/(GCD\s*)?[12]\.\d{2}\s*/,'').trim()||r.p.name;
 function vsText(r){
  if(!full())return '';
  const v=vsOf(r),t=v.today;
  const now='目前是這套的 <b>'+v.pct.toFixed(1)+'%</b>';
- const td=t==null?'<span class="muted">今天能做幾件：計算中…</span>':t.err?'':t.ahead?'你已經比這套高':t.same?'和這套一樣':t.n?'今天能做 <b>'+t.n+' 件</b> → '+t.after.toFixed(1)+'%':'今天沒有能做的';
- return now+'<br>'+td;
+ const td=t==null?'<span class="muted">今天能做幾件：計算中…</span>':t.err?'':t.ahead?'你已經比這套高':t.same?'和這套一樣':t.n?'今天能做 <b>'+t.n+' 件</b>就到 <b>'+t.after.toFixed(1)+'%</b>':'今天沒有能做的';
+ return now+'，'+td;
 }
 function pickRow(r,t){
- const on=r.i===t.i,tags=(r.i===-1?'<span class="bq-tag">配裝比較的右邊</span>':'')+(r.i===allSets().best?'<span class="bq-tag">單擊最高</span>':'')+(on?'<span class="bq-tag on">目前目標</span>':'');
- return '<button type="button" class="bq-set'+(on?' on':'')+'" data-bq-goal="'+r.i+'" aria-pressed="'+on+'"><span class="bq-gcd">GCD <b>'+r.gcd.toFixed(2)+'</b></span>'+
-  '<span class="bq-sn">'+esc(shortName(r))+tags+'</span><span class="bq-vs">'+vsText(r)+'</span></button>';
+ const w=W(),on=r.i===t.i,td=full()?vsOf(r).today:null;
+ const tags=(td?.fin&&!td.ahead&&!td.same?'<span class="bq-tag ok">今天能做完</span>':'')+(on?'<span class="bq-tag on">目前目標</span>':'');
+ const also=r.alsoP&&r.alsoB?'這檔的開荒、平衡也是這套':r.alsoP?'這檔的開荒也是這套':r.alsoB?'這檔的平衡也是這套':'';
+ const nm=r.i==='-1'?esc(r.name):'<b class="bq-kind">'+esc(w[r.v].name)+'</b>';
+ const line=r.i==='-1'?'配裝比較的右邊':w[r.v].line+(also?'。'+also:'');
+ return '<button type="button" class="bq-set'+(on?' on':'')+'" data-bq-goal="'+esc(r.i)+'" aria-pressed="'+on+'">'+
+  '<span class="bq-sn">'+nm+tags+'</span><small class="bq-line">'+esc(line)+'</small><span class="bq-vs">'+vsText(r)+'</span></button>';
 }
-const byGcd=()=>rowsAll().slice().sort((a,b)=>a.gcd-b.gcd||b.score-a.score);
 function drawPick(){
  const el=$('bqPick');if(!el)return;
  const t=target();
- if(t.none||DRAFT==='C'||rowsAll().length<2){el.innerHTML='';el.hidden=true;return}
+ if(t.none||!pickOpen||rowsAll().length<2){el.innerHTML='';el.hidden=true;return}
  el.hidden=false;
- if(DRAFT==='A'){
-  el.innerHTML=pickOpen?'<div class="bq-pickbox" role="group" aria-label="選目標"><p class="bq-pickh">選一套當目標 <small>每套用它原表的食物算</small></p>'+byGcd().map(r=>pickRow(r,t)).join('')+'</div>':'';
-  return;
- }
- // B: one chip per GCD, always there; a GCD with more sets lists them under the chips once it is the target's.
- const groups=new Map();for(const r of byGcd()){const g=r.gcd.toFixed(2);if(!groups.has(g))groups.set(g,[]);groups.get(g).push(r)}
- const tg=t.gcd.toFixed(2);
- let h='<div class="bq-chips" role="group" aria-label="目標 GCD">';
- for(const [g,rs] of groups){
-  const lead=rs.find(r=>r.i===t.i)||rs.slice().sort((a,b)=>b.score-a.score)[0],on=g===tg,v=full()?vsOf(lead):null,td=v?.today;
-  h+='<button type="button" class="bq-chip'+(on?' on':'')+'" data-bq-goal="'+lead.i+'" aria-pressed="'+on+'"><b>GCD '+g+'</b>'+(lead.i===allSets().best?'<span class="bq-tag">單擊最高</span>':'')+
-   (v?'<small>目前 '+v.pct.toFixed(1)+'%・'+(td==null?'計算中':td.ahead?'已比它高':td.same?'一樣':td.n?'今天 '+td.n+' 件':'今天沒有')+'</small>':'')+(rs.length>1?'<small>'+rs.length+' 套</small>':'')+'</button>';
- }
- h+='</div>';
- const same=groups.get(tg)||[];
- if(same.length>1)h+='<p class="bq-same">GCD '+tg+' 有 '+same.length+' 套：'+same.map(r=>'<button type="button" class="lnk'+(r.i===t.i?' on':'')+'" data-bq-goal="'+r.i+'" aria-pressed="'+(r.i===t.i)+'">'+esc(shortName(r))+'</button>').join(' ')+'</p>';
- el.innerHTML=h;
+ const R=rowsAll(),tiers=[...new Set(R.filter(r=>r.ti!=null).map(r=>r.ti))];
+ const tierHTML=ti=>{const rs=R.filter(r=>r.ti===ti);return '<div class="bq-tier"><p class="bq-tierh">GCD <b>'+esc(rs[0].gcdT)+'</b></p><div class="bq-tierv">'+rs.map(r=>pickRow(r,t)).join('')+'</div></div>'};
+ const main=tiers.filter(ti=>R.find(r=>r.ti===ti).tier),rest=tiers.filter(ti=>!main.includes(ti)),cur=R.find(r=>r.i===t.i);
+ el.innerHTML='<div class="bq-pickbox" role="group" aria-label="選目標"><p class="bq-pickh">選一套當目標 <small>本站照繁中服 '+esc(root.RNBisOwn?.tv||'')+' 算的配裝'+(W().food?'，'+esc(W().food):'')+'</small></p>'+
+  (cmpRow&&cmpRow.d===duty+'|'+job?pickRow(cmpRow,t):'')+main.map(tierHTML).join('')+
+  (rest.length?'<details class="bq-more"'+(cur&&rest.includes(cur.ti)?' open':'')+'><summary>其他 GCD 檔位（'+rest.length+'）</summary>'+rest.map(tierHTML).join('')+'</details>':'')+
+  '<p class="bq-ref"><a href="'+esc('bis-sources.html?'+new URLSearchParams({duty,job}))+'">對照外站原表</a></p></div>';
 }
 function setGoal(i){
  const r=rowsAll().find(x=>x.i===i);if(!r)return;
- const was=meal();if(i===-1)goalTmp=-1;else{goalTmp=null;store.set(goalKey(),i)}C=null;pickOpen=false;draw();
- say('目標換成「'+r.name+'」（GCD '+r.gcd.toFixed(2)+'）'+(was?.id!==r.m?.id?'，食物也換成這套原表的 '+(r.m?M.foodName(r.m):'不套用'):'')+'。下一步重算中。');
- $('bqTarget')?.querySelector('[data-bq="goal"],select')?.focus({preventScroll:true});
+ if(i==='-1')goalTmp='-1';else{goalTmp=null;store.set(goalKey(),i)}C=null;pickOpen=false;draw();
+ say('目標換成「'+r.name+'」。下一步重算中。');
+ $('bqTarget')?.querySelector('[data-bq="goal"]')?.focus({preventScroll:true});
 }
 
 // ---- drawing
@@ -276,13 +314,6 @@ function bar(){
  const opt=(list,cur,name)=>list.map(k=>'<option value="'+esc(k)+'"'+(k===cur?' selected':'')+'>'+esc(name(k))+'</option>').join('');
  let h='<label>副本<select id="bqDuty">'+opt(DUTY_KEYS,duty,k=>core.duties[k][0])+'</select></label>'+
   '<label>職業<select id="bqJob">'+opt(JOBS,job,k=>core.profiles[k].name)+'</select></label>';
- // C: the target is a third menu beside 副本 and 職業.
- const t=target();
- if(DRAFT==='C'&&!t.none&&rowsAll().length>1){
-  const A=allSets();
-  h+='<label class="bq-goalsel">目標（'+rowsAll().length+' 套）<select id="bqGoal">'+byGcd().map(r=>{const v=full()?vsOf(r):null;
-   return '<option value="'+r.i+'"'+(r.i===t.i?' selected':'')+'>'+esc('GCD '+r.gcd.toFixed(2)+'・'+shortName(r)+(r.i===A.best?'（單擊最高）':'')+(v?'・目前 '+v.pct.toFixed(1)+'%':''))+'</option>'}).join('')+'</select></label>';
- }
  if(mine){
   const n=Object.keys(mine.pieces).length,all=ctx().slots.length;
   h+=fromCmp?'<div class="bq-mine"><span>我的裝備：<b>配裝比較的左邊</b>（「'+esc(fromCmp.name)+'」，這次用，沒有存成你的截圖裝備）</span><button type="button" class="btn" data-bq="dropcmp">改用我的截圖裝備</button></div>':
@@ -296,8 +327,9 @@ function steps(at){
 }
 function body(){
  const t=target(),D=core.duties[duty][0],J=core.profiles[job].name;
- if(t.none)return '<div class="bq-box warn" tabindex="-1" data-bq-state="nopreset"><h2>'+esc(D+'・'+J)+' 還沒有內建 BiS</h2>'+
-  '<p>換裝建議要拿內建的 BiS 推薦配裝當目標，這個組合目前沒有'+(t.count?'可以直接用的（資料不完整）':'')+'，所以算不出換法。</p>'+
+ if(t.none&&t.loading)return '<div class="bq-box" data-bq-state="loading" role="status"><span class="bis-load-spin" aria-hidden="true" style="display:inline-block;vertical-align:-3px;margin-right:8px"></span>正在讀本站建議配裝…</div>';
+ if(t.none)return '<div class="bq-box warn" tabindex="-1" data-bq-state="nopreset"><h2>'+esc(D+'・'+J)+' 還沒有本站建議配裝</h2>'+
+  '<p>換裝建議拿本站照繁中服算的配裝當目標，這個組合目前沒有，所以算不出換法。</p>'+
   '<p>可以換一個副本或職業，或到配裝比較自己選一套當目標。</p><div class="bq-row"><a class="btn primary" href="'+esc(cmpHref(false))+'">到配裝比較自己選目標</a></div></div>';
  if(reading)return '<div class="bq-box" data-bq-state="reading" role="status"><span class="bis-load-spin" aria-hidden="true" style="display:inline-block;vertical-align:-3px;margin-right:8px"></span><b>正在讀截圖…</b>'+
   '<p class="muted">在跳出的視窗裡逐格確認：每格都列好候選，點對的那件就好。確認完按「帶入我的裝備」。</p></div>';
@@ -328,12 +360,14 @@ function draw(){
  setMobile();
  const t=target();
  $('bqBar').innerHTML=bar();
- const many=!t.none&&rowsAll().length>1,fd=t.none?'':(t.m?'食物：'+M.foodName(t.m):'不套用食物');
- const why=t.none?'':(!many?'這個職業內建的那一套':t.auto?'內建 '+t.count+' 套裡單擊最高的一套（先幫你挑的）':t.i===-1?'從配裝比較帶來的':'你選的'+(t.isBest?'，也是單擊最高的一套':''));
- $('bqTarget').innerHTML=t.none?'':DRAFT==='A'?'目標：<b>'+esc(t.name)+'</b>（'+esc(tgtLine(t))+'・'+esc(fd)+'）・'+esc(why)+'。'+
-   (many?' <button type="button" class="lnk" data-bq="goal" aria-expanded="'+pickOpen+'" aria-controls="bqPick">'+(pickOpen?'收起':'換目標（'+rowsAll().length+' 套）')+'</button>':''):
-  DRAFT==='B'?'目標：<b>'+esc(t.name)+'</b>・'+esc(fd)+'・'+esc(why)+(many?'。點下面的 GCD 就地換：':'。'):
-  '目標：<b>'+esc(t.name)+'</b>（'+esc(tgtLine(t))+'・'+esc(fd)+'）・'+esc(why)+(many?'。在上面的「目標」選單換。':'。');
+ const many=!t.none&&rowsAll().length>1,fd=t.none?'':(t.m?'含'+M.foodName(t.m)+'算':'不含食物');
+ if(t.deciding){const R=allSets().rows,n=R.filter(r=>vsOf(r).today!=null).length;
+  $('bqTarget').innerHTML='<span class="bis-load-spin" aria-hidden="true"></span>正在挑目標：本站建議的 '+R.length+' 套裡，先找今天能做完的那套（'+n+'／'+R.length+'）…';}
+ else{
+  const why=t.i==='-1'?'從配裝比較帶來的':goalTmp===t.i?'配裝比較右邊那套':!t.auto?'你選的':!full()?'還沒放截圖，先用原表 GCD 的畢業':vsOf(t).today?.fin?'今天能做完的那套（先幫你挑的）':'今天能做到最高的那套（先幫你挑的，沒有今天能做完的）';
+  $('bqTarget').innerHTML=t.none?'':'目標：<b>'+esc(t.name)+'</b>（'+esc(tgtLine(t))+'・'+esc(fd)+'）・'+esc(why)+'。'+
+   (many?' <button type="button" class="lnk" data-bq="goal" aria-expanded="'+pickOpen+'" aria-controls="bqPick">'+(pickOpen?'收起':'換目標（'+rowsAll().length+' 套）')+'</button>':'');
+ }
  drawPick();
  $('bqBody').innerHTML=body();
  card.draw();vsFill();
@@ -344,9 +378,9 @@ function draw(){
 // ---- the link to 配裝比較: the same two sets, once, through sessionStorage (not 配裝比較's own storage)
 function handoff(){
  const t=target();if(!full()||t.none)return false;
- const c=ctx(),w=lastPlan.r?wornNow(lastPlan.r,lastPlan.mode):null,cur=M.toBuild(c,w&&w.n?w.pieces:mine.pieces,w&&w.n?'截圖裝備＋已換上':'截圖裝備'),tgt=M.toBuild(c,t.pieces,t.p.name);
+ const c=ctx(),w=lastPlan.r?wornNow(lastPlan.r,lastPlan.mode):null,cur=M.toBuild(c,w&&w.n?w.pieces:mine.pieces,w&&w.n?'截圖裝備＋已換上':'截圖裝備'),tgt=M.toBuild(c,t.pieces,t.ti!=null?core.profiles[job].name+' '+t.gcdT+'・'+W()[t.v].name+'（本站建議）':t.name);
  if(!cur||!tgt)return false;
- try{sessionStorage.setItem(HANDOFF,JSON.stringify({v:1,at:Date.now(),duty,job,cur,tgt,tgtI:t.i>=0?t.i:null}));return true}catch{return false}
+ try{sessionStorage.setItem(HANDOFF,JSON.stringify({v:1,at:Date.now(),duty,job,cur,tgt,own:t.ti!=null?t.i:null}));return true}catch{return false}
 }
 
 // ---- events
@@ -359,7 +393,7 @@ doc.addEventListener('click',e=>{
   if(a==='goal'){pickOpen=!pickOpen;draw();$('bqTarget').querySelector('[data-bq="goal"]')?.focus({preventScroll:true});if(pickOpen)$('bqPick').querySelector('.bq-set.on')?.focus({preventScroll:true})}
   if(a==='adopt'&&lastPlan.r){const w=wornNow(lastPlan.r,lastPlan.mode);if(w){setMarks(lastPlan.mode,new Set());mine={pieces:w.pieces};done('已把換好的 '+w.n+' 件當成我的裝備，重新算下一步。')}}
   return}
- const g=e.target.closest?.('[data-bq-goal]');if(g){setGoal(+g.dataset.bqGoal);return}
+ const g=e.target.closest?.('[data-bq-goal]');if(g){setGoal(g.dataset.bqGoal);return}
  const mk=e.target.closest?.('[data-bq-mark]');
  if(mk&&lastPlan.r){
   const mode=mk.dataset.mode,m=marks(mode),id=mk.dataset.bqMark,on=!m.has(id);on?m.add(id):m.delete(id);setMarks(mode,m);
@@ -377,7 +411,6 @@ doc.addEventListener('click',e=>{
 doc.addEventListener('change',e=>{
  if(e.target.id==='bqDuty'&&DUTY_KEYS.includes(e.target.value)){duty=e.target.value;C=null;remember();draw();say('已切到 '+core.duties[duty][0])}
  if(e.target.id==='bqJob'&&JOBS.includes(e.target.value)){job=e.target.value;C=null;loadMine();photoGone=false;remember();draw();say('已切到 '+core.profiles[job].name+(mine?'，帶入上次這個職業的截圖裝備':''))}
- if(e.target.id==='bqGoal')setGoal(+e.target.value);
  if(e.target.id==='bqFile'){const f=e.target.files?.[0];e.target.value='';readFile(f)}
 });
 // Drop anywhere on the drop zone; paste anywhere on the page (an image on the clipboard).
@@ -391,7 +424,8 @@ doc.addEventListener('paste',e=>{
 mq?.addEventListener?.('change',draw);
 root.addEventListener('pageshow',e=>{if(e.persisted){C=null;draw()}});
 
-loadMine();fromCompare();remember();draw();
-root.BisQuick={VERSION,state:()=>({duty,job,meal:meal(),food:food(),mine:mine&&M.clonePieces(mine.pieces),full:full(),missing:missing(),target:target(),reading,photoGone,near:card.near,draft:DRAFT,marks:progAll()}),
- targetOf:(d,j)=>{const o=[duty,job];duty=d;job=j;C=null;const t=target();[duty,job]=o;C=null;return t},core,M};
+loadMine();fromCompare();ownFetch();cmpTarget();remember();draw();
+root.BisQuick={VERSION,state:()=>({duty,job,meal:meal(),food:food(),mine:mine&&M.clonePieces(mine.pieces),full:full(),missing:missing(),target:target(),reading,photoGone,near:card.near,marks:progAll()}),
+ targetOf:(d,j)=>{const o=[duty,job];duty=d;job=j;C=null;const t=target();[duty,job]=o;C=null;return t},
+ rowsOf:(d,j)=>{const o=[duty,job];duty=d;job=j;C=null;const r=allSets().rows;[duty,job]=o;C=null;return r},core,M};
 })(typeof window!=='undefined'?window:globalThis);

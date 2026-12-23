@@ -5,7 +5,7 @@
 // Saves use the rn.biscmp.* prefix; build codes stay format v:1, the same as bis-check.html (which is not changed).
 (function(root){
 'use strict';
-const VERSION='19';
+const VERSION='20';
 
 // ---------------------------------------------------------------- model (no DOM)
 function createModel(core,data){
@@ -1833,10 +1833,8 @@ mq?.addEventListener?.('change',()=>{setMobile();draw()});
 // the left as one undo step.
 // 下一步 is shown when both sides are complete and wearable.
 function nearOn(){const c=ctx();return !!(S.L&&S.R&&M.full(c,S.L.pieces)&&M.full(c,S.R.pieces)&&!Object.keys(M.unwearable(c,S.L.pieces)).length&&!Object.keys(M.unwearable(c,S.R.pieces)).length)}
-// DRAFT (preview 2026-12-23, not decided): ?draft=X 下一步 is one line under the comparison with 看換裝建議 → (the
-// card lives on 換裝建議); ?draft=Y the card stays where it was, folded to one line until 展開. No draft: as before.
-const NEAR_DRAFT=['X','Y'].includes((askQ.get('draft')||'').toUpperCase())?askQ.get('draft').toUpperCase():'';
-let nearOpen=false;
+// 下一步 here is one line under the comparison with 看換裝建議 → (站主 2026-12-23, draft X): the card itself, with 換好了
+// and the choice of target, lives on 換裝建議.
 const toQuickA=()=>'<a class="btn" id="toQuick" href="'+esc('bis-quick.html?'+new URLSearchParams({duty,job}))+'">看換裝建議 →</a>';
 // To 換裝建議 with these two sets, once, in this tab (sessionStorage rn.bisquick.fromcmp, read and removed there).
 function toQuick(){
@@ -1845,18 +1843,14 @@ function toQuick(){
  try{sessionStorage.setItem('rn.bisquick.fromcmp',JSON.stringify({v:1,at:Date.now(),duty,job,cur,tgt,mealPick,foodOn}));return true}catch{return false}
 }
 doc.addEventListener('click',e=>{const a=e.target.closest?.('#toQuick');
- if(a&&e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&toQuick()){e.preventDefault();root.location.assign('bis-quick.html?'+new URLSearchParams({duty,job,from:'compare',...(askQ.get('qdraft')?{draft:askQ.get('qdraft')}:{})}))}});
+ if(a&&e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&toQuick()){e.preventDefault();root.location.assign('bis-quick.html?'+new URLSearchParams({duty,job,from:'compare'}))}});
 const nearCard=root.BisNearCard.create({el:()=>$('nearPlan'),core,M,esc,icon,isMobile,modelSrc:doc.currentScript?.src||'',
- read:()=>({duty,job,meal:meal(),mealPick,foodOn,ctx:ctx(),cur:S.L.pieces,tgt:S.R.pieces}),on:nearOn,redrawKey:()=>hist.length+'|'+nearOpen,
- line:()=>NEAR_DRAFT==='X'||NEAR_DRAFT==='Y'&&!nearOpen,
- lineAct:()=>NEAR_DRAFT==='X'?toQuickA():'<button type="button" class="btn" data-act="nearOpen" aria-expanded="false">展開下一步</button>',
- done:n=>(NEAR_DRAFT==='Y'?'<p class="nb-fold"><button type="button" class="lnk" data-act="nearOpen" aria-expanded="true">收成一行</button> '+toQuickA()+'</p>':'')+(n.done&&undoable()&&hist.at(-1)===n.done.h?'<p class="nb-done" role="status">已照這套換 '+n.done.n+' 格（'+nearCard.pct(n.done.from)+' → '+nearCard.pct(n.done.to)+'）<button type="button" class="lnk sm" data-act="undo">復原</button></p>':''),
- act:(r,mode)=>'<div class="nb-act"><button type="button" class="btn primary" data-act="nearApply" data-mode="'+mode+'">照這套換（'+r.steps.length+' 格）</button><small>套到左邊・可一步復原・GCD '+(r.near?r.gcd.after.toFixed(2):r.gcd.target.toFixed(2)+' 不變')+'</small></div>',
- words:{leftNote:mob=>'<p class="nb-note">有一格不打算換（拿不到、想留著）？'+(mob?'點開那一格，按「這格不換 →」':'在下面差異表那一列按 →')+'，目標就改用你身上這件。</p>'}});
+ read:()=>({duty,job,meal:meal(),mealPick,foodOn,ctx:ctx(),cur:S.L.pieces,tgt:S.R.pieces}),on:nearOn,redrawKey:()=>String(hist.length),
+ line:()=>true,lineAct:toQuickA});
 const near=nearCard.near;
 function drawNear(fromWorker){
- // X: the line sits right under the comparison's summary (desk: the summary row; phone: the summary under the sets).
- if(NEAR_DRAFT==='X'){const el=$('nearPlan'),at=$(isMobile()?'msum':'deskSum');if(el&&at&&at.nextElementSibling!==el)at.after(el)}
+ // The line sits right under the comparison's summary (desk: the summary row; phone: the summary under the sets).
+ {const el=$('nearPlan'),at=$(isMobile()?'msum':'deskSum');if(el&&at&&at.nextElementSibling!==el)at.after(el)}
  nearCard.draw(fromWorker);
 }
 function nearApply(mode){
@@ -1933,12 +1927,16 @@ function fromQuick(){
  const c=ctx(),a=c.hydrateBuild(h.cur),b=c.hydrateBuild(h.tgt);
  if(!a||!b){status='換裝建議帶過來的裝備有這一頁不認得的裝備或魔晶石，配裝比較沒有變動。';return}
  // The target is shown as the built-in set it names when it is that set, so the right side reads BiS 推薦配裝 with its source.
- const ps=Number.isInteger(h.tgtI)?presetSide(h.tgtI):null,right=ps&&M.pieceSig(c,ps.pieces)===M.pieceSig(c,b.pieces)?ps:
+ const [oti,ov]=String(h.own||'').split(':'),ps=h.own&&ownJob()?ownSide(+oti,ov):Number.isInteger(h.tgtI)?presetSide(h.tgtI):null,right=ps&&M.pieceSig(c,ps.pieces)===M.pieceSig(c,b.pieces)?ps:
   {name:h.tgt.n,kind:'code',src:'從換裝建議帶入',edited:0,pieces:b.pieces};
  remember('已帶入換裝建議的那套');
  LEGACY='quick';S.L={name:'截圖裝備',kind:'photo',src:'截圖辨識',edited:0,pieces:a.pieces};S.R=right;side=0;
  status='已帶入換裝建議的那套：左邊是截圖裝備，右邊是「'+right.name+'」。原本的兩邊可以按復原拿回來。';
  persist();
+ // The site's sets not read yet: once they are, the right side reads as the 本站建議 set it is (unless changed meanwhile).
+ if(h.own&&right.kind==='code'&&ownLoading())root.RNBisOwn.load(duty).then(()=>{
+  const ps=ownJob()&&ownSide(+oti,ov),c2=ctx();
+  if(ps&&S.R&&S.R.kind==='code'&&M.pieceSig(c2,S.R.pieces)===M.pieceSig(c2,ps.pieces)){S.R=ps;persist();draw()}});
 }
 // A set brought by a link whose name has a web address: it still opens (the address is hidden, not the set).
 const HID_NOTE='這套的名稱含有網址，已經隱藏。';
