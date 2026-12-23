@@ -107,7 +107,7 @@ function create(opt){
  function needText(x){
   const s=opt.read(),c=s.ctx,g=c.catalog?.find(v=>v.id===x.gear?.id)||x.gear,t=x.get?.type;
   if(c.requiresThisClear?.(g))return '要打過'+(core.duties[s.duty]?.[0]||'這個絕本');
-  return {raid:'要打零式',upgrade:'要打零式拿素材',oldraid:'要打舊零式',relic:'要做光武任務',ultimate:'要打過其他絕本',tokens:'要存神典石',poetics:'要存詩學',dungeon:'要打副本',extreme:'要打極神'}[t]||'今天換不到';
+  return {raid:'要打零式',upgrade:'要打零式拿素材',oldraid:'要打舊零式',relic:'要做光武任務',ultimate:'要打過其他絕本',tokens:'要存神典石',poetics:'要存詩學',dungeon:'要打副本',extreme:'要打極神',field:'要跑獨立地圖'}[t]||'今天換不到';
  }
  function nearLeftRow(x){
   // The materia the target piece wears, written as in 要做的事 (鑲 2 顆暴擊石＋1 顆信念石), so it does not read as bare.
