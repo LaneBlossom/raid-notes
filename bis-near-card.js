@@ -89,15 +89,16 @@ function create(opt){
  const nearIcon=g=>{const ph=esc((g?.slot||'裝').slice(0,1)),h=icon(g),img=/^<img /.test(h)?h.replace('<img class="ic"','<img class="nb-icimg"').replace(/ data-ph="[^"]*"/,''):'';
   return '<span class="ic nb-ic" aria-hidden="true">'+ph+img+'</span>'};
  const nearPiece=(g,html)=>'<span class="nb-w">'+nearIcon(g)+'<span class="nb-tx">'+html+'</span></span>';
- function nearStep(s,r){
+ // mk (換裝建議 only, opt.track): {cls, tail} — the row's class and its 已換上 control.
+ function nearStep(s,r,mk){
   const name=esc(s.gear.n),gain=nearStepGain(s,r);
   const what=s.swap?'換裝 '+name:s.relic?name+'：調光武配點':name+'：重鑲';
   // The materia on a line of its own, labelled 魔晶石, as in 剩下: 鑲 for a new piece, the step's own words otherwise.
   const stone=s.stones?(s.swap?s.stones.replace(/^換 /,'鑲 '):s.stones):'';
   const sub=s.swap?esc([s.get?.how,s.get?.cost].filter(Boolean).join('・')):s.relic?esc(s.relic.text):stone?'':'改魔晶石';
-  return '<li><span class="nb-k">'+esc(s.k)+'</span>'+nearPiece(s.gear,'<b>'+what+'</b><br><small>'+nearChip(s.swap?s.get?.type:'market')+sub+'</small>'+
+  return '<li'+(mk?.cls?' class="'+mk.cls+'"':'')+'><span class="nb-k">'+esc(s.k)+'</span>'+nearPiece(s.gear,'<b>'+what+'</b><br><small>'+nearChip(s.swap?s.get?.type:'market')+sub+'</small>'+
    (stone?'<br><small class="nb-st"><span class="nb-stl">魔晶石</span>'+esc(stone)+'</small>':'')+(gain.why?'<br><small class="nb-gw">'+esc(gain.why)+'</small>':''))+
-   gain.html+'</li>';
+   gain.html+(mk?.tail||'')+'</li>';
  }
  function nearLeftRow(x){
   // The materia the target piece wears, written as in 要做的事 (鑲 2 顆暴擊石＋1 顆信念石), so it does not read as bare.
@@ -140,10 +141,19 @@ function create(opt){
   const src=mode==='weeks'?'其他格子挑製作、市場、神典石、詩學、副本和極神能拿到的':'其他格子只挑今天就能做、能買的';
   if(r.state==='plan'){
    const gcdA=r.gcd.after.toFixed(2);
+   // 換裝建議 (opt.track): steps marked 已換上 count as worn; 目前 is the screenshot set with them.
+   const TK=opt.track||null,mk=x=>TK?TK.mark(x,r,mode):null,isOn=x=>!!mk(x)?.on,tn=TK?TK.now(r,mode):null,all=!!tn&&tn.n===r.steps.length;
+   if(all)h=head(mode==='weeks'?'存神典石的換法都換好了':'今天的換法都換好了')+done;
    h+='<p class="nb-why">'+esc(lockTxt+src+'，整套一起算，'+(r.near?'GCD '+gcdT+' 用這些裝備到不了，改用最接近的 '+gcdA+'。':'GCD 維持 '+gcdT+'。'))+'</p>';
-   h+='<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(now)+'</span><span class="arr" aria-label="換完">→</span><span class="n after">'+nearPct(r.after)+'</span><small>（目標 = 100%，'+(r.after>=100?'換完比目標高 '+nearPct(r.after-100):'換完還差 '+nearPct(100-r.after))+'）</small></p>'+nearMeter(now,r.after);
+   if(tn)h+='<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(tn.pct)+'</span>'+(all?'':'<span class="arr" aria-label="全部換完">→</span><span class="n after">'+nearPct(r.after)+'</span>')+
+    '<small>（目標 = 100%・原本 '+nearPct(now)+'・已換上 '+tn.n+'／'+r.steps.length+' 件・目前 GCD '+tn.gcd.toFixed(2)+(tn.gcd.toFixed(2)!==gcdA?'，全部換完是 '+gcdA+(tn.gcd>r.gcd.after?'（變快，所以單擊會比現在低一點）':'（變慢）'):'')+'・'+(all?'還差 '+nearPct(Math.max(0,100-tn.pct)):'全部換完還差 '+nearPct(Math.max(0,100-r.after)))+'）</small></p>'+nearMeter(tn.pct,all?null:r.after);
+   else h+='<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(now)+'</span><span class="arr" aria-label="換完">→</span><span class="n after">'+nearPct(r.after)+'</span><small>（目標 = 100%，'+(r.after>=100?'換完比目標高 '+nearPct(r.after-100):'換完還差 '+nearPct(100-r.after))+'）</small></p>'+nearMeter(now,r.after);
    h+=opt.act?opt.act(r,mode):'';
-   h+='<div class="nb-cols"><div class="nb-box"><h3>要做的 '+r.steps.length+' 件事'+(r.tomes?' <small>約 '+r.tomes.toLocaleString()+' 神典石，每週上限 '+M.TOME_WEEK+'，約 '+r.weeks+' 週</small>':'')+'</h3><ul>'+r.steps.map(x=>nearStep(x,r)).join('')+'</ul>'+
+   const todo=r.steps.filter(x=>!isOn(x)),did=r.steps.filter(isOn),apart=TK&&TK.order!=='inline';
+   const list=apart?'<ul>'+todo.map(x=>nearStep(x,r,mk(x))).join('')+'</ul>'+(did.length?'<div class="nb-did"><h4>已換上 '+did.length+' 件</h4><ul>'+did.map(x=>nearStep(x,r,mk(x))).join('')+'</ul></div>':''):
+    '<ul>'+r.steps.map(x=>nearStep(x,r,mk(x))).join('')+'</ul>';
+   h+='<div class="nb-cols"><div class="nb-box"><h3>要做的 '+r.steps.length+' 件事'+(tn?' <small>已換上 '+tn.n+' 件</small>':'')+(r.tomes?' <small>約 '+r.tomes.toLocaleString()+' 神典石，每週上限 '+M.TOME_WEEK+'，約 '+r.weeks+' 週</small>':'')+'</h3>'+list+
+    (TK?TK.foot(r,mode,all):'')+
     '<p class="nb-note">每列的 +% 是只少做這一件會少掉多少，加起來不等於總提升。'+(r.steps.some(x=>nearStepGain(x,r).gcd)?'標「維持 GCD」的是為了守住 GCD '+esc(r.gcd.after.toFixed(2))+' 才做，少做這件 GCD 會跑掉。':'')+'</p></div>';
   }else{
    h+='<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(now)+'</span><small>（目標 = 100%）</small></p>'+nearMeter(now,null);
