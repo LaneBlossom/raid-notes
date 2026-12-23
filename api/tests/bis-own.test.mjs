@@ -53,7 +53,7 @@ for(const [d,dd] of Object.entries(own.duties)){
     const h=c.hydrateBuild({v:1,tv:own.tv,d,j,n:'t',g:'author',c:t.gcd,p});
     assert.ok(h&&mc.slots.every(k=>h.pieces[k]?.gear),where+': every slot filled');
     // 開荒 (savage and ultimate alike) is what can be had before any savage clear, and in an ultimate not its own clear
-    // reward either, as the page (M.progWords) and guides.html#bis-calc say. Which piece needs savage is bis-calc's call,
+    // reward either, as the page (M.ownWords) and guides.html#bis-calc say. Which piece needs savage is bis-calc's call,
     // packed with the set (tools/bis-own-rule.mjs): the same rule the packer used, not the page's item route.
     if(v==='p'){const kinds=t.p==='g'?t.gk:t.pk;
      assert.ok(Array.isArray(kinds)&&kinds.length===p.length,where+': 開荒 says how each piece is had');
@@ -77,14 +77,22 @@ assert.ok(jobs>=60&&sets>=300,'cases: '+JSON.stringify({jobs,sets}));
 const guide=readFileSync(new URL('guides.html',root),'utf8').match(/<section id="bis-calc">[\s\S]*?<\/section>/)?.[0]||'';
 assert.ok(guide,'guides.html#bis-calc is there');
 assert.equal(/不含食物/.test(guide),fed===0,'guides.html#bis-calc: 不含食物 only while no job has a meal ('+fed+' do)');
-// …and the same about 開荒 as the page: every part of the page's words for it (a savage tier and an ultimate) is in the
-// guide's 開荒 line, so the two cannot drift apart.
-const progLi=guide.match(/<li><b>開荒<\/b>[\s\S]*?<\/li>/)?.[0]||'';
-assert.ok(progLi,'guides.html#bis-calc has a 開荒 line');
+// …and the same about the three kinds as the page: M.ownWords is the one wording (站主 2026-12-23). Each kind's line, for
+// a savage tier and an ultimate, is in the guide's line for that kind; 配裝比較 reads it (no words of its own for them);
+// 配裝來源 reads it too, or at least never writes them another way (就能 for 也能).
 const kinds={savage:Object.keys(core.duties).find(d=>core.duties[d][2]==null),ultimate:Object.keys(core.duties).find(d=>core.duties[d][2]!=null)};
 for(const [kind,d] of Object.entries(kinds)){
- const w=M.progWords(d),parts=w.lead.split('（')[0].split('、');
- for(const x of [...parts,w.cell])assert.ok(progLi.includes(x),'guides.html#bis-calc 開荒 says 「'+x+'」 as the page does for '+kind+' ('+d+'): '+progLi.replace(/<[^>]+>/g,''));
+ const w=M.ownWords(d);
+ for(const v of ['g','b','p']){
+  const li=guide.match(new RegExp('<li><b>'+w[v].name+'</b>[\\s\\S]*?</li>'))?.[0]||'';
+  assert.ok(li.includes(w[v].line),'guides.html#bis-calc '+w[v].name+' says 「'+w[v].line+'」 as M.ownWords does for '+kind+' ('+d+'): '+li.replace(/<[^>]+>/g,''));
+ }
 }
-assert.ok(M.progWords(kinds.ultimate).lead.includes('通關獎勵')&&!M.progWords(kinds.savage).lead.includes('通關獎勵'),'the page names the clear reward for an ultimate only');
-console.log('bis-own: ok ('+jobs+' jobs, '+sets+' sets read back at their GCD; '+fed+' with a meal; '+progSavage+' 開荒 sets without savage gear; guide and page say the same about 開荒)');
+assert.ok(M.ownWords(kinds.ultimate).p.line.includes('通關獎勵')&&!M.ownWords(kinds.savage).p.line.includes('通關獎勵'),'開荒 names the clear reward for an ultimate only');
+{const m={name:'測試餐'};assert.equal(M.ownWords(kinds.savage,m).food,'含測試餐算');assert.equal(M.ownWords(kinds.savage,null).food,'')}
+const cmpSrc=readFileSync(new URL('bis-compare.js',root),'utf8'),pageSrc=cmpSrc.slice(cmpSrc.indexOf('// ---------------------------------------------------------------- page'));
+for(const x of ['拿得到的都用上','和畢業差 0.5% 內','就能湊齊'])assert.ok(!pageSrc.includes(x),'配裝比較 writes 「'+x+'」 itself: read M.ownWords');
+const srcPage=readFileSync(new URL('bis-sources.js',root),'utf8');
+assert.ok(!/就能湊齊/.test(srcPage),'配裝來源 writes 就能湊齊: M.ownWords says 也能');
+if(/ownWords/.test(srcPage))for(const x of ['拿得到的都用上','和畢業差 0.5% 內'])assert.ok(!srcPage.includes(x),'配裝來源 reads M.ownWords but still writes 「'+x+'」');
+console.log('bis-own: ok ('+jobs+' jobs, '+sets+' sets read back at their GCD; '+fed+' with a meal; '+progSavage+' 開荒 sets without savage gear; guide and pages say the same about the three kinds)');

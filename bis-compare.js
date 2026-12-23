@@ -445,13 +445,21 @@ function createModel(core,data){
  // What 開荒 is, in words (站主 2026-12-20, savage and ultimate alike): what can be had without clearing any savage —
  // tomestone gear, crafted or bought, older gear; in an ultimate (a duty with sync) not its own clear reward either.
  // guides.html#bis-calc says the same (api/tests/bis-own.test.mjs holds the two together).
+ // The three kinds of 本站建議配裝, one line each (站主 2026-12-23): the one wording for 配裝比較, 配裝來源 and
+ // guides.html#bis-calc (api/tests/bis-own.test.mjs holds them together). meal: the meal the sets were worked out with.
+ function ownWords(d,meal){
+  const ult=core.duties[d]?.[2]!=null;
+  return {g:{name:'畢業',line:'理論上素質最強，光武照用'},
+   b:{name:'平衡',line:'跟畢業差 0.5% 內，最好拿的組合'},
+   p:{name:'開荒',line:'沒打零式也能湊齊'+(ult?'，絕本另外不用這個副本的通關獎勵':'')},
+   food:meal?.name?'含'+meal.name+'算':''};
+ }
  function progWords(d){
-  const ult=core.duties[d]?.[2]!=null,no=ult?'、不用這個副本的通關獎勵':'';
-  return {lead:'沒打零式也能湊齊'+no+'（神典石、生產／市場、舊裝）',cell:'沒打零式也能湊齊',same:'畢業也沒打零式就能湊齊',
-   note:'開荒只用沒打零式也能湊齊'+(ult?'、不是這個副本獎勵':'')+'的裝備',later:ult?'有些要打零式或通關這個副本才拿得到':'有些要打零式才拿得到'};
+  const ult=core.duties[d]?.[2]!=null;
+  return {line:ownWords(d).p.line,note:'開荒只用沒打零式也能湊齊'+(ult?'、不是這個副本獎勵':'')+'的裝備',later:ult?'有些要打零式或通關這個副本才拿得到':'有些要打零式才拿得到'};
  }
  const lossText=o=>o.loss<.005?'單擊近乎相同':'單擊 −'+o.loss.toFixed(2)+'%';
- return {VERSION,presetSrc,presetMeal,presetMealPick,gcdLabel,progWords,equivPiece,codeNameMsg,upgradePlan,nearBis,NEAR_SRC,TOME_WEEK,moreGains,presetPiece,obtainText,hitText,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
+ return {VERSION,presetSrc,presetMeal,presetMealPick,gcdLabel,ownWords,progWords,equivPiece,codeNameMsg,upgradePlan,nearBis,NEAR_SRC,TOME_WEEK,moreGains,presetPiece,obtainText,hitText,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
 }
 // 下一步 in a worker (bis-compare.js page part, nearWorker): build rows in, plain data out (gear as {id,n,slot}: slot for the
 // icon's fallback character, the card's icons need nothing else; the plan as
@@ -1029,6 +1037,7 @@ function ownMealNote(sd,g){
 }
 // What 開荒 is, in words: the model's (one wording for this page and guides.html#bis-calc).
 const progWords=()=>M.progWords(duty);
+const ownWords=()=>M.ownWords(duty,ownMeal());
 // This slot still holds the piece of the 本站建議 set the side came from (S[sd].own: 'row:version').
 const ownMemo=new Map();
 function ownPieceOf(sd,k,id){
@@ -1044,19 +1053,19 @@ function ownList(sd,own){
  const btn=(ti,v,diff,note)=>'<button type="button" class="ov" data-own="'+ti+':'+v+'" data-sd="'+sd+'" aria-pressed="'+(cur===ti+':'+v)+'">'+cell(OWN_V[v],diff,note)+'</button>';
  const same=(v,note)=>'<span class="ov same">'+cell(OWN_V[v],'和畢業相同',note)+'</span>';
  const pctTxt=x=>Math.abs(x)<0.005?'單擊相同':(x<0?'−':'+')+Math.abs(x).toFixed(2)+'%';
- const rows=own.tiers.map((t,ti)=>{
+ const W=ownWords(),rows=own.tiers.map((t,ti)=>{
   const why=[...new Set(t.why.map(w=>OWN_WHY[w]||w))].join('・');
   // No 開荒 for this tier (none worked out, or it used gear that needs the savage): say so, and where to look instead.
-  const prog=!t.p?'<span class="ov same">'+cell(OWN_V.p,'這檔沒有',progRows().length?'可看「對照」的開荒配裝':'這一檔還沒算出來')+'</span>':t.p==='g'?same('p',progWords().same):btn(ti,'p',pctTxt(t.ps),progWords().cell);
-  const bal=t.b?btn(ti,'b',pctTxt(t.bs),'比較好拿'):same('b','畢業就是最好拿的');
-  return '<div class="otier"><p class="otier-h"><b>GCD '+esc(t.gcd)+'</b>'+(why?'<small>・'+esc(why)+'</small>':'')+'</p><div class="otier-v">'+btn(ti,'g','基準','拿得到的都用上')+prog+bal+'</div></div>';
+  const prog=!t.p?'<span class="ov same">'+cell(OWN_V.p,'這檔沒有',progRows().length?'可看「對照」的開荒配裝':'這一檔還沒算出來')+'</span>':t.p==='g'?same('p',W.p.line):btn(ti,'p',pctTxt(t.ps),W.p.line);
+  const bal=t.b?btn(ti,'b',pctTxt(t.bs),W.b.line):same('b','畢業就是最好拿的');
+  return '<div class="otier"><p class="otier-h"><b>GCD '+esc(t.gcd)+'</b>'+(why?'<small>・'+esc(why)+'</small>':'')+'</p><div class="otier-v">'+btn(ti,'g','基準',W.g.line)+prog+bal+'</div></div>';
  });
  // The original table's tiers open; the rest (slowest tier, The Balance's) under 其他 GCD 檔位, open when the set on
  // this side is one of them. A job whose table tiers are not marked shows them all.
  const main=own.tiers.map((t,ti)=>TABLE_TIER(t)?ti:-1).filter(i=>i>=0),show=main.length?main:own.tiers.map((t,ti)=>ti);
  const rest=own.tiers.map((t,ti)=>ti).filter(ti=>!show.includes(ti)),curTi=cur?+cur.split(':')[0]:-1;
  const tiers=show.map(ti=>rows[ti]).join('')+(rest.length?'<details class="own-more"'+(rest.includes(curTi)?' open':'')+'><summary>其他 GCD 檔位（'+rest.length+'）</summary><div class="otiers">'+rest.map(ti=>rows[ti]).join('')+'</div></details>':'');
- const lead='<p class="own-lead">'+UI.srcTag({k:'rn',tv:root.RNBisOwn.tv},{link:false})+' 照繁中服 '+esc(root.RNBisOwn.tv)+' 的裝備自己算。<b>畢業</b>：拿得到的都用上；<b>開荒</b>：'+progWords().lead+'；<b>平衡</b>：和畢業差 0.5% 內、最好拿。百分比是和同一檔的畢業比單擊傷害'+(ownMeal()?'，含'+esc(ownMeal().name)+'算':'')+'。<a href="guides.html#bis-calc">怎麼算的</a></p>';
+ const lead='<p class="own-lead">'+UI.srcTag({k:'rn',tv:root.RNBisOwn.tv},{link:false})+' 照繁中服 '+esc(root.RNBisOwn.tv)+' 的裝備自己算。百分比是和同一檔的畢業比單擊傷害'+(W.food?'，'+esc(W.food):'')+'。<a href="guides.html#bis-calc">怎麼算的</a></p>';
  const gone=own.gone?.length?'<p class="muted small">GCD '+own.gone.map(esc).join('、')+(core.duties[duty]?.[2]==null?'：用目前拿得到的裝備配不出來，沒有列出。':'：這個副本同步後到不了，沒有列出。')+'</p>':'';
  // 對照: the original table, and the hand-made 開荒配裝 (savage) when the duty has them.
  const n=(core.presetsFor(duty)[job]||[]).length,np=progRows().length;
