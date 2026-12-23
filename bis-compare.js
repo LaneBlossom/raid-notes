@@ -1770,6 +1770,7 @@ doc.addEventListener('click',e=>{
   if(a==='undo'){const h=hist.pop();if(h){S.L=h.L;S.R=h.R;status='已復原：'+h.msg;if(h.meal&&h.meal.d===duty&&h.meal.j===job){mealPick=h.meal.pick;foodOn=h.meal.on;C=null;mealNote=null;status+='（食物也換回'+(h.meal.on?h.meal.name:'不套用')+'）'}persist();draw()}}
   if(a==='swap'){remember('已把左右互換');[S.L,S.R]=[S.R,S.L];sel=null;changed(hist.at(-1).msg)}
   if(a==='nearApply'){nearApply(b.dataset.mode);return}
+  if(a==='nearOpen'){nearOpen=!nearOpen;drawNear();$('nearPlan').querySelector('[data-act=nearOpen]')?.focus({preventScroll:true});return}
   if(a==='nearMode'){nearCard.setMode(b.dataset.mode);return}
  if(a==='allR'||a==='allL'){const to=a.slice(3),from=other(to);if(copyAll(to)){applied={sd:from,n:hist.length};draw();focusVisible(onScreen('.cleared [data-act=undo]'))}}
   if(a==='ext'){extOn=!extOn;refocus='[data-act=ext]';draw()}
@@ -1823,13 +1824,32 @@ mq?.addEventListener?.('change',()=>{setMobile();draw()});
 // the left as one undo step.
 // 下一步 is shown when both sides are complete and wearable.
 function nearOn(){const c=ctx();return !!(S.L&&S.R&&M.full(c,S.L.pieces)&&M.full(c,S.R.pieces)&&!Object.keys(M.unwearable(c,S.L.pieces)).length&&!Object.keys(M.unwearable(c,S.R.pieces)).length)}
+// DRAFT (preview 2026-12-23, not decided): ?draft=X 下一步 is one line under the comparison with 看換裝建議 → (the
+// card lives on 換裝建議); ?draft=Y the card stays where it was, folded to one line until 展開. No draft: as before.
+const NEAR_DRAFT=['X','Y'].includes((askQ.get('draft')||'').toUpperCase())?askQ.get('draft').toUpperCase():'';
+let nearOpen=false;
+const toQuickA=()=>'<a class="btn" id="toQuick" href="'+esc('bis-quick.html?'+new URLSearchParams({duty,job}))+'">看換裝建議 →</a>';
+// To 換裝建議 with these two sets, once, in this tab (sessionStorage rn.bisquick.fromcmp, read and removed there).
+function toQuick(){
+ if(!nearOn())return false;
+ const c=ctx(),cur=M.toBuild(c,S.L.pieces,S.L.name||'左邊'),tgt=M.toBuild(c,S.R.pieces,S.R.name||'右邊');
+ try{sessionStorage.setItem('rn.bisquick.fromcmp',JSON.stringify({v:1,at:Date.now(),duty,job,cur,tgt,mealPick,foodOn}));return true}catch{return false}
+}
+doc.addEventListener('click',e=>{const a=e.target.closest?.('#toQuick');
+ if(a&&e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&toQuick()){e.preventDefault();root.location.assign('bis-quick.html?'+new URLSearchParams({duty,job,from:'compare',...(askQ.get('qdraft')?{draft:askQ.get('qdraft')}:{})}))}});
 const nearCard=root.BisNearCard.create({el:()=>$('nearPlan'),core,M,esc,icon,isMobile,modelSrc:doc.currentScript?.src||'',
- read:()=>({duty,job,meal:meal(),mealPick,foodOn,ctx:ctx(),cur:S.L.pieces,tgt:S.R.pieces}),on:nearOn,redrawKey:()=>hist.length,
- done:n=>n.done&&undoable()&&hist.at(-1)===n.done.h?'<p class="nb-done" role="status">已照這套換 '+n.done.n+' 格（'+nearCard.pct(n.done.from)+' → '+nearCard.pct(n.done.to)+'）<button type="button" class="lnk sm" data-act="undo">復原</button></p>':'',
+ read:()=>({duty,job,meal:meal(),mealPick,foodOn,ctx:ctx(),cur:S.L.pieces,tgt:S.R.pieces}),on:nearOn,redrawKey:()=>hist.length+'|'+nearOpen,
+ line:()=>NEAR_DRAFT==='X'||NEAR_DRAFT==='Y'&&!nearOpen,
+ lineAct:()=>NEAR_DRAFT==='X'?toQuickA():'<button type="button" class="btn" data-act="nearOpen" aria-expanded="false">展開下一步</button>',
+ done:n=>(NEAR_DRAFT==='Y'?'<p class="nb-fold"><button type="button" class="lnk" data-act="nearOpen" aria-expanded="true">收成一行</button> '+toQuickA()+'</p>':'')+(n.done&&undoable()&&hist.at(-1)===n.done.h?'<p class="nb-done" role="status">已照這套換 '+n.done.n+' 格（'+nearCard.pct(n.done.from)+' → '+nearCard.pct(n.done.to)+'）<button type="button" class="lnk sm" data-act="undo">復原</button></p>':''),
  act:(r,mode)=>'<div class="nb-act"><button type="button" class="btn primary" data-act="nearApply" data-mode="'+mode+'">照這套換（'+r.steps.length+' 格）</button><small>套到左邊・可一步復原・GCD '+(r.near?r.gcd.after.toFixed(2):r.gcd.target.toFixed(2)+' 不變')+'</small></div>',
  words:{leftNote:mob=>'<p class="nb-note">有一格不打算換（拿不到、想留著）？'+(mob?'點開那一格，按「這格不換 →」':'在下面差異表那一列按 →')+'，目標就改用你身上這件。</p>'}});
 const near=nearCard.near;
-function drawNear(fromWorker){nearCard.draw(fromWorker)}
+function drawNear(fromWorker){
+ // X: the line sits right under the comparison's summary (desk: the summary row; phone: the summary under the sets).
+ if(NEAR_DRAFT==='X'){const el=$('nearPlan'),at=$(isMobile()?'msum':'deskSum');if(el&&at&&at.nextElementSibling!==el)at.after(el)}
+ nearCard.draw(fromWorker);
+}
 function nearApply(mode){
  const r=near.res[mode];if(r?.state!=='plan'||!r.p)return;
  const c=ctx(),d=c.hydrateBuild({v:1,tv:core.TC_PATCH,d:duty,j:job,n:'下一步',g:'author',r:'',c:'',p:r.p});if(!d)return;

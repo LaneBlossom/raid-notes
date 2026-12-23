@@ -194,6 +194,23 @@ button.bui-has-tip{font:inherit;color:inherit;background:none;border:0;padding:0
 #nearPlan .nb-g.nb-gcd{color:var(--text);font-weight:600}
 #nearPlan .nb-note{margin:6px 0 0;font-size:13px;color:var(--muted2)}
 #nearPlan .nb-chip{display:inline-block;font-size:12px;font-weight:700;line-height:1.5;padding:0 6px;margin-right:6px;border-radius:4px;border:1px solid currentColor;color:var(--muted2)}
+/* 下一步 as one line (配裝比較 preview) */
+#nearPlan:has(>.nb-line){padding:8px 12px;border-width:1px}
+#nearPlan .nb-fold{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 6px}
+#nearPlan .nb-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:14.5px}
+#nearPlan .nb-line h2{font-size:15px;margin:0}
+#nearPlan .nb-line .nb-ltx{flex:1 1 18em;min-width:0}
+#nearPlan .nb-line .nb-lafter{color:var(--ok-text)}
+#nearPlan .nb-line .bis-load-spin{display:inline-block;vertical-align:-3px;margin-right:6px}
+/* 今天就能換 vs 今天換不到: an icon and words on each piece and on each box, not only a colour or small print */
+#nearPlan .nb-svg{width:15px;height:15px;flex:none;vertical-align:-2px;margin-right:4px}
+#nearPlan h3 .nb-svg{width:17px;height:17px;vertical-align:-3px}
+#nearPlan .nb-todo>h3{color:var(--ok-text)}
+#nearPlan .nb-okt{display:inline-flex;align-items:center;font-size:12.5px;font-weight:700;color:var(--ok-text)}
+#nearPlan .nb-need{display:inline-flex;align-items:center;font-size:13px;font-weight:800;color:var(--down-text);padding:1px 8px;border-radius:6px;border:1.5px solid currentColor;margin-bottom:2px}
+#nearPlan .nb-left{border-style:dashed;border-width:2px;background:color-mix(in srgb,var(--down-text) 5%,transparent)}
+#nearPlan .nb-left>summary h3{color:var(--down-text)}
+#nearPlan .nb-leftwhy{font-size:13.5px;font-weight:700}
 #nearPlan .nb-chip.today{color:var(--ok-text)}#nearPlan .nb-chip.wk{color:var(--link)}#nearPlan .nb-chip.raid{color:var(--down-text)}
 #nearPlan .nb-alt{margin-top:12px;padding:8px 12px;border-radius:8px;background:var(--panel2);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px}
 #nearPlan .nb-more{margin-top:10px}

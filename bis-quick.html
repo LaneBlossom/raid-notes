@@ -50,6 +50,7 @@ body.mobile .bq-page .sub #cmpLink{display:block;margin:2px 0 0}
 .bq-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:10px}
 .bq-go{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:12px 0 0}
 .bq-go small{color:var(--muted2);font-size:13px}
+.bq-go .bq-goq{font-weight:700}
 .bis-load{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:15px;line-height:1.5}
 .bis-load[hidden]{display:none}
 .bis-load[data-state=error]{border-color:light-dark(#b91c1c,#f87171);border-inline-start-width:4px}
@@ -104,7 +105,7 @@ body.mobile .bq-drop .btn{width:100%}
 <main id="bisQuick">
  <div class="bq-page">
   <h1>換裝建議</h1>
-  <p class="sub">放一張角色截圖，直接告訴你今天換哪幾件、插什麼魔晶石、換完多接近 BiS。<a id="cmpLink" href="bis-compare.html">想自己挑目標、一格一格比？到配裝比較</a></p>
+  <p class="sub">放一張角色截圖，告訴你<b>現在該換什麼</b>：選好目標，今天換哪幾件、插什麼魔晶石，換好一件標一件。<a id="cmpLink" href="bis-compare.html">想看兩套逐格差在哪？到配裝比較</a></p>
   <p class="bis-load" id="bisLoad" role="status" data-state="loading"><span class="bis-load-spin" aria-hidden="true"></span>讀取裝備資料中…</p>
   <p class="sr" id="bqLive" aria-live="polite"></p>
   <div class="bq-bar" id="bqBar"></div>
