@@ -193,7 +193,7 @@ function ownSection(d,j,own,checking,key){
  const shown=/^own:\d+:[gbp]$/.test(cur||'')?(([,ti,v])=>ownSet(d,j,own,+ti,v))(cur.split(':')):null;
  return '<section class="lib-sec" aria-labelledby="hOwn"><h3 id="hOwn">本站建議'+(checking?'<span class="lib-chip">核對中</span>':'')+'</h3>'+
   '<p class="lib-line">'+UI.srcTag({k:'rn',tv:root.RNBisOwn.tv})+'</p>'+
-  (checking?'<p class="msg">本站算的和原表還對不上（'+esc(own.why.join('；'))+'），先看上面的原表。</p>':'')+list+gone+(shown?setCard(shown):'')+'</section>';
+  (checking?'<p class="msg">本站算的和原表還對不上（'+esc(own.why.join('；'))+'），可以和下面的外站原表對照。</p>':'')+list+gone+(shown?setCard(shown):'')+'</section>';
 }
 
 // ---- the original tables elsewhere (對照)
@@ -234,13 +234,13 @@ function draw(){
  $('libProgress').textContent=lib.scope+(info[1]?' ・ 副本同步 i'+info[1]:' ・ 當版零式')+' ・ 找到來源 '+(stats?.links||0)+'／'+lib.jobs.length+' 職';
  const own=ownOf(d,j),loading=!own&&ownLoading(d);
  if(loading)root.RNBisOwn.load(d).then(()=>{if(dutySel.value===d)draw()});
- // What is shown first: 本站建議's 畢業 at the original table's GCD; without it, the original table's first set.
- if(!pick[key]&&!loading){const base=own?.ok?Math.max(0,own.tiers.findIndex(t=>t.gcd===own.base)):-1;pick[key]=base>=0?'own:'+base+':g':(core.presetsFor(d)[j]||[]).length?'ref:0':own?'own:0:g':''}
+ // 本站算的配裝是主角，外站原表只拿來對答案（站主 2026-12-23）：有本站建議就先看它（原表那檔 GCD 的畢業），
+ // 連還在核對的也一樣；外站原表一律放在下面的「對照」。只有本站完全沒算的副本和職業，才只剩原表可看。
+ if(!pick[key]&&!loading)pick[key]=own?'own:'+Math.max(0,own.tiers.findIndex(t=>t.gcd===own.base))+':g':(core.presetsFor(d)[j]||[]).length?'ref:0':'';
  const head='<div class="lib-line lib-title"><h2>'+esc(dutyName(d))+'｜'+esc(jobName(j))+'</h2><a id="libGoCheck" href="bis-compare.html?duty='+d+'&amp;job='+j+'">用這個職業開配裝比較 →</a></div>';
  let body='';
  if(loading)body='<p class="muted" role="status">本站建議配裝讀取中…</p>';
- else if(own?.ok)body=ownSection(d,j,own,false,key)+tableSection(d,j,rec,false,key);
- else if(own)body=tableSection(d,j,rec,true,key)+ownSection(d,j,own,true,key);
+ else if(own)body=ownSection(d,j,own,!own.ok,key)+tableSection(d,j,rec,false,key);
  else body=tableSection(d,j,rec,true,key);
  if(!body&&!loading)body='<p class="quiet">這個副本和職業還沒有核對過的配裝，不拿別職業或別版本代替。</p>';
  out.innerHTML=head+body;

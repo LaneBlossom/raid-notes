@@ -289,6 +289,15 @@ try {
   }
   assert.equal(await evaluate(`[...document.querySelectorAll('.set-pt')].map(p=>p.textContent).find(t=>/週|詩學/.test(t))`), '大約 4 週湊齊（詩學每週上限）；另有 1 格算不出時間', 'the set\'s weeks, and what is not counted');
 
+  // 本站算的配裝是主角，外站原表只拿來對答案（站主 2026-12-23）: even 本站建議 still being checked against the table
+  // (ok false) comes first and is what is shown; the table stays below, as 對照.
+  await evaluate(`(()=>{RNBisOwn.duties.tea.jobs.WAR.ok=false;RNBisOwn.duties.tea.jobs.WAR.why=['測試'];const j=document.getElementById('libJob');j.value='WAR';j.dispatchEvent(new Event('change'));})()`);
+  await sleep(400);
+  s = await read();
+  assert.match(s.secs[0].h, /^本站建議核對中/, '本站建議 still being checked: first (' + s.secs.map(x => x.h).join('｜') + ')');
+  assert.ok(s.secs[0].card && /・畢業$/.test(s.secs[0].card.name) && !s.secs[1]?.card, '本站建議 still being checked: its 畢業 is what is shown');
+  assert.match(s.secs[1]?.h || '', /^對照：外站原表/, 'the original table below, as 對照');
+
 
   await go('bis-sources.html?duty=tea&job=SMN', 375, 812, true);
   s = await read();
