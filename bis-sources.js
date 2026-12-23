@@ -80,24 +80,32 @@ const SVG={
 // 整套的總數值（同步後）：主屬性、暴擊、直擊、信念、技速／詠速、堅韌（坦）或信仰（補）。食物分開寫：不含、含。
 // 副屬性和配裝比較的「組成」同一個算法（M.metrics 的 parts：基礎＋裝備＋魔晶石＋食物）。
 function totals(c,j,pieces,meal){
- const m=M.metrics(c,M.wearable(c,pieces),meal),after=m.after||{},rows=[];
+ const w=M.wearable(c,pieces),m=M.metrics(c,w,meal),after=m.after||{},rows=[];
+ // GCD 也列在面板上：不含食物、含食物各算一次（技速食物會改 GCD）。
+ rows.push({k:'gcd',name:'GCD',off:meal?M.metrics(c,w,null).gcd:m.gcd,on:m.gcd});
  rows.push({k:'d',name:c.labels?.d||'主屬性',off:Math.floor(c.statBase('t')*(core.profiles[j]?.mod||100)/100)+(after.d||0),add:0});
  for(const k of ['c','h','t','s','n']){const p=m.parts?.[k];if(!p)continue;rows.push({k,name:M.statName(c,k),off:p.panel-p.food.v,add:p.food.v})}
  if(core.healerJob?.(j)||core.profiles[j]?.healer){const base=c.statBase('p')+(after.p||0),f=meal?(c.mealFill(meal,after).find(x=>x.key==='p')?.add||0):0;rows.push({k:'p',name:'信仰',off:base,add:f})}
+ for(const r of rows)if(r.k!=='gcd')r.on=r.off+r.add;
  return {m,rows};
 }
-function totalsHTML(c,set,t){
- const meal=set.meal,fmt=n=>core.fmt?core.fmt(n):String(n);
- const head=meal?'<tr><th scope="col">屬性</th><th scope="col">不含食物</th><th scope="col">含食物</th></tr>':'<tr><th scope="col">屬性</th><th scope="col">不含食物</th></tr>';
- const body=t.rows.map(r=>'<tr><th scope="row">'+esc(r.name)+'</th><td>'+fmt(r.off)+'</td>'+(meal?'<td>'+(r.add?'<b>'+fmt(r.off+r.add)+'</b><small>+'+fmt(r.add)+'</small>':fmt(r.off))+'</td>':'')+'</tr>').join('');
+// 總數值面板。base：同一檔畢業套的總數值；有它才在每一項旁邊寫差多少（文字加正負號），沒有就不寫（不放 0）。
+// 差值只在這頁自己看時顯示：分享的圖片和分享網址只放這一套自己的數值（站主 2026-12-23）。
+function totalsHTML(c,set,t,base){
+ const meal=set.meal,fmt=n=>core.fmt?core.fmt(n):String(n),val=(r,x)=>r.k==='gcd'?(x?x.toFixed(2):'—'):fmt(x);
+ const dif=r=>{const b=base?.rows.find(x=>x.k===r.k);if(!b||b.on==null||r.on==null)return '';
+  const dv=r.k==='gcd'?Math.round((r.on-b.on)*100)/100:r.on-b.on;
+  return '<span class="dif">'+(Math.abs(dv)<1e-9?'和畢業相同':'比畢業 '+(dv<0?'−':'+')+(r.k==='gcd'?Math.abs(dv).toFixed(2):fmt(Math.abs(dv))))+'</span>'};
+ const head='<tr><th scope="col">屬性</th>'+(meal?'<th scope="col">不含食物</th><th scope="col">含食物</th>':'<th scope="col">不含食物</th>')+'</tr>';
+ const body=t.rows.map(r=>'<tr><th scope="row">'+esc(r.name)+'</th>'+(meal?'<td><span class="v">'+val(r,r.off)+'</span></td><td><b class="v">'+val(r,r.on)+'</b>'+(r.add?'<small>食物 +'+fmt(r.add)+'</small>':'')+dif(r)+'</td>':'<td><b class="v">'+val(r,r.off)+'</b>'+dif(r)+'</td>')+'</tr>').join('');
  return '<aside class="tot" aria-label="整套總數值"><h5>總數值<small>'+(Number.isFinite(c.dutyCap())?'同步 i'+c.dutyCap()+' 後':'不同步，照裝等')+'</small></h5><table>'+head+body+'</table>'+
-  '<p class="tot-n">'+(meal?'食物：'+esc(M.foodName(meal))+'。':'這套是不含食物算的。')+'主屬性不含種族加成。</p></aside>';
+  '<p class="tot-n">'+(meal?'食物：'+esc(M.foodName(meal))+'。':'這套是不含食物算的。')+'主屬性不含種族加成。'+(base?'「比畢業」是和同一檔的畢業套比，只在這頁顯示，分享出去的圖片和網址不會有。':'')+'</p></aside>';
 }
 // 單擊：畢業寫分數（同一份食物算的單擊傷害指數）；平衡、開荒寫比同一檔畢業少多少（和配裝比較同一個寫法）。
 const hitLine=(set,m)=>set.v==='g'||!set.v?'單擊分數 '+(m.score?m.score.toFixed(2):'—'):'單擊 '+set.gap+'（比畢業）';
 // set: {name, long, pieces, meal, src, vs, gap, kinds, weeks, from, v, tier, ti}
 function setCard(set){
- const d=dutySel.value,j=jobSel.value,c=M.ctx(d,j,set.meal),tt=totals(c,j,set.pieces,set.meal),m=tt.m;
+ const d=dutySel.value,j=jobSel.value,c=M.ctx(d,j,set.meal),tt=totals(c,j,set.pieces,set.meal),m=tt.m,bt=set.vs&&set.v?totals(c,j,set.vs.pieces,set.meal):null;
  const diff=set.vs?c.view.filter(k=>!M.samePiece(set.vs.pieces[k],set.pieces[k])):[];
  const slotKind=k=>set.kinds?.[k]||null;
  const build=M.toBuild(c,set.pieces,set.long||set.name);
@@ -110,10 +118,13 @@ function setCard(set){
    (still.length?'<p class="set-pt warn">還用到 '+still.length+' 件難拿的：'+list(still)+'</p>':saved.length?'':'<p class="set-pt">'+SVG.check+'沒有用到新月島、博茲雅、優雷卡的裝備</p>')}
  if(set.weeks!=null)point+='<p class="set-pt">'+SVG.clock+(set.weeks?'大約 '+set.weeks+' 週湊齊（詩學每週上限）':'不用等詩學每週上限')+(set.uncounted?'；另有 '+set.uncounted+' 格算不出時間':'')+'</p>';
  const share=M.shareLink(build,root.location.href);
- return '<section class="set" aria-label="'+esc(set.name)+'" data-share="'+esc(share)+'"><div class="set-h"><h4 class="set-n">'+esc(set.name)+'</h4><p class="set-src">'+UI.srcTag(set.src)+'</p>'+
+ // 圖片只用這一套自己的數字（data-img）：GCD、單擊分數、食物、平均裝等、湊齊要幾週。不放和畢業比的寫法。
+ const img={gcd:m.gcd?m.gcd.toFixed(2):'—',score:m.score?m.score.toFixed(2):'—',meal:[set.meal?'用 '+M.foodName(set.meal)+' 算':'不含食物算',m.il?'平均 i'+m.il:''].filter(Boolean).join('・'),
+  wk:set.weeks!=null?(set.weeks?'大約 '+set.weeks+' 週湊齊（詩學每週上限）':'不用等詩學每週上限'):''};
+ return '<section class="set" aria-label="'+esc(set.name)+'" data-share="'+esc(share)+'" data-img="'+esc(JSON.stringify(img))+'"><div class="set-h"><h4 class="set-n">'+esc(set.name)+'</h4><p class="set-src">'+UI.srcTag(set.src)+'</p>'+
   '<p class="set-key"><span class="k-gcd">GCD <b>'+(m.gcd?m.gcd.toFixed(2):'—')+'</b></span><span class="k-hit">'+esc(hitLine(set,m))+'</span></p>'+
   '<p class="set-m">'+esc([set.meal?'用 '+M.foodName(set.meal)+' 算':'不含食物算'].concat(meta).join('・'))+'</p>'+point+'</div>'+
-  '<div class="set-body">'+totalsHTML(c,set,tt)+'<ol class="gl">'+c.view.map(k=>gearRow(c,set.pieces,k,diff.includes(k),slotKind(k))+(k==='武器'&&QA&&c.itemRoute(set.pieces[k]?.gear||{}).type==='relic'?'<li class="alt-wp"><span class="slot">替代</span><span class="ic" aria-hidden="true"></span><span><span class="n muted">不用光武的話拿這把：資料整理中（group-qa）</span></span></li>':'')).join('')+'</ol></div>'+
+  '<div class="set-body">'+totalsHTML(c,set,tt,bt)+'<ol class="gl">'+c.view.map(k=>gearRow(c,set.pieces,k,diff.includes(k),slotKind(k))+(k==='武器'&&QA&&c.itemRoute(set.pieces[k]?.gear||{}).type==='relic'?'<li class="alt-wp"><span class="slot">替代</span><span class="ic" aria-hidden="true"></span><span><span class="n muted">不用光武的話拿這把：資料整理中（group-qa）</span></span></li>':'')).join('')+'</ol></div>'+
   '<div class="set-go"><a class="btn primary" data-go href="'+esc(M.compareLink(build,'R',root.location.href)+'&from='+set.from)+'">'+SVG.go+'在配裝比較打開這套</a>'+
   '<button type="button" class="btn" data-share-copy>'+SVG.link+'複製分享網址</button><button type="button" class="btn" data-share-img>'+SVG.image+'存成圖片</button>'+
   '<small class="muted set-msg" role="status"></small></div></section>';
@@ -129,6 +140,8 @@ function ownMeal(d,j,own){
  const m=own.meal;if(!m)return null;
  const o=M.mealOptions(d,j);return [o.def,...o.list].find(x=>x&&String(x.id)===String(m.id))||null;
 }
+// 清單上方唯一的一行：每格沒講到的（百分比怎麼算、用哪份食物）。逐字照配裝比較「本站建議配裝」的寫法（bis-own-meal 分支）。
+const ownFoodLine=meal=>'百分比是和同一檔的畢業比單擊傷害'+(meal?'，含'+meal.name+'算':'')+'。';
 const pct=x=>Math.abs(x)<0.005?'單擊相同':(x<0?'−':'+')+Math.abs(x).toFixed(2)+'%';
 const pick={};  // duty|job -> 'own:ti:v' | 'ref:i': the cell whose set is shown
 function kindsBySlot(c,p,ks){
@@ -147,7 +160,7 @@ function ownSet(d,j,own,ti,v){
 // 每種套在清單上突顯的數字（一行重點＋一行補充）。
 function tierFacts(d,j,own,ti,v){
  const t=own.tiers[ti];
- if(v==='g'){const s=ownSet(d,j,own,ti,'g');if(!s)return null;const c=M.ctx(d,j,s.meal),m=M.metrics(c,M.wearable(c,s.pieces),s.meal);return {main:'單擊分數 '+(m.score?m.score.toFixed(2):'—'),sub:'拿得到的都用上'}}
+ if(v==='g'){const s=ownSet(d,j,own,ti,'g');if(!s)return null;const c=M.ctx(d,j,s.meal),m=M.metrics(c,M.wearable(c,s.pieces),s.meal);return {main:'單擊分數 '+(m.score?m.score.toFixed(2):'—'),sub:''}}
  if(v==='b'){if(!t.b)return {main:'和畢業相同',sub:'畢業就是最好拿的',same:true};
   const s=ownSet(d,j,own,ti,'b');if(!s)return null;const c=M.ctx(d,j,s.meal),n=c.view.filter(k=>!M.samePiece(s.vs.pieces[k],s.pieces[k])&&hardOf(c,s.vs.pieces[k]?.gear)).length,left=c.view.filter(k=>hardOf(c,s.pieces[k]?.gear)).length;
   return {main:'單擊 '+pct(t.bs),sub:[n?'省掉 '+n+' 件難拿的':'',left?'還有 '+left+' 件難拿的':''].filter(Boolean).join('・')||'沒有難拿的裝備'}}
@@ -163,7 +176,7 @@ function ownSection(d,j,own,checking,key){
  const main=own.tiers.map((t,ti)=>TABLE_TIER(t)?ti:-1).filter(i=>i>=0),show=main.length?main:own.tiers.map((t,ti)=>ti);
  const rest=own.tiers.map((t,ti)=>ti).filter(ti=>!show.includes(ti));
  const why=t=>[...new Set(t.why.map(w=>OWN_WHY[w]||w))].join('・');
- const foodNote='<p class="muted small">GCD 和單擊都是'+esc(meal?'用 '+M.foodName(meal):'不含食物')+'算的；百分比是和同一檔的畢業比。</p>';
+ const foodNote='<p class="muted small">'+esc(ownFoodLine(meal))+'</p>';
  const calcNote='<p class="calc" role="note">'+SVG.clock+'開荒套計算中，上線前會補齊。</p>';
  const btn=(ti,v,f)=>'<button type="button" class="ov ov-'+v+'" data-pick="own:'+ti+':'+v+'" aria-pressed="'+(cur==='own:'+ti+':'+v)+'"><b class="ov-n">'+OWN_V[v]+'</b><span class="ov-d">'+esc(f.main)+'</span>'+(f.sub?'<small class="ov-t">'+esc(f.sub)+'</small>':'')+'</button>';
  let list='';
@@ -251,11 +264,10 @@ function changed(){
 }
 // ---- 分享：網址用現有的分享連結（bis-set.html，打開就是這一套）；圖片自己用 canvas 畫，不載外部圖片或程式。
 function setInfo(sec){
- const t=s=>s?.textContent.trim()||'';
- return {name:t(sec.querySelector('.set-n')),key:[...sec.querySelectorAll('.set-key span')].map(t),meal:t(sec.querySelector('.set-m')),
-  pts:[...sec.querySelectorAll('.set-pt')].map(t),src:t(sec.querySelector('.set-src')),
+ const t=s=>s?.textContent.trim()||'',img=JSON.parse(sec.dataset.img||'{}');
+ return {name:t(sec.querySelector('.set-n')),key:['GCD '+img.gcd,'單擊分數 '+img.score],meal:img.meal||'',pts:img.wk?[img.wk]:[],src:t(sec.querySelector('.set-src')),
   rows:[...sec.querySelectorAll('.gl > li:not(.alt-wp)')].map(li=>({slot:t(li.querySelector('.slot')).replace(/不同$/,''),name:t(li.querySelector('.n')),how:t(li.querySelector('.how')),il:t(li.querySelector('.il')),ms:t(li.querySelector('.ms'))})),
-  tot:{head:[...sec.querySelectorAll('.tot tr:first-child th')].map(t),rows:[...sec.querySelectorAll('.tot tr')].slice(1).map(tr=>[...tr.children].map(x=>x.querySelector('b')?t(x.querySelector('b')):t(x)))}};
+  tot:{head:[...sec.querySelectorAll('.tot tr:first-child th')].map(t),rows:[...sec.querySelectorAll('.tot tr')].slice(1).map(tr=>[t(tr.querySelector('th')),...[...tr.querySelectorAll('td')].map(td=>t(td.querySelector('.v')))])}};
 }
 function drawSetImage(info){
  const W=1200,P=44,LW=760,RX=P+LW+36,RW=W-RX-P,F='"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
@@ -284,7 +296,7 @@ function drawSetImage(info){
  const cols=info.tot.head.length,cx=i=>RX+(i?RW-(cols-i-1)*96-6:0);
  info.tot.head.slice(1).forEach((h,i)=>{g.textAlign='right';text(h,cx(i+1)+0,headH+46,14,C.mu,'400',96);g.textAlign='left'});
  info.tot.rows.forEach((r,i)=>{const y=headH+80+i*40;text(r[0],RX,y,17,C.fg,'600',RW-200);
-  r.slice(1).forEach((v,k)=>{g.textAlign='right';text(v.replace(/\+\d+$/,''),cx(k+1),y,18,C.fg,k===r.length-2&&cols>2?'700':'400',96);g.textAlign='left'})});
+  r.slice(1).forEach((v,k)=>{g.textAlign='right';text(v,cx(k+1),y,18,C.fg,k===r.length-2&&cols>2?'700':'400',96);g.textAlign='left'})});
  text(info.src.replace(/怎麼算的$/,'').replace(/原表 ↗$/,'').trim()+'・'+root.location.host,P,H-34,15,C.mu,'400',W-2*P);
  return cv;
 }

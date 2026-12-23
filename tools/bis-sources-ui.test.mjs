@@ -123,13 +123,14 @@ try {
   const inView = list => VIEW.filter(k => list.includes(k));
   // What 配裝來源 shows, read from the screen.
   const READ = `(()=>{const vis=e=>e&&e.getClientRects().length>0;
-    const card=s=>s&&{name:s.querySelector('.set-n').textContent,meta:s.querySelector('.set-m').textContent,src:s.querySelector('.set-src .bui-src')?.textContent||'',srcCls:s.querySelector('.set-src .bui-src')?.className||'',
+    const card=s=>s&&{name:s.querySelector('.set-n').textContent,meta:(s.querySelector('.set-key')?.textContent||'')+'・'+s.querySelector('.set-m').textContent,src:s.querySelector('.set-src .bui-src')?.textContent||'',srcCls:s.querySelector('.set-src .bui-src')?.className||'',
       rows:[...s.querySelectorAll('.gl li')].map(li=>({id:+li.dataset.id||0,slot:li.querySelector('.slot').firstChild.textContent,df:li.classList.contains('df'),dfText:li.querySelector('.df-t')?.textContent||'',
         img:!!li.querySelector('img.ic'),name:li.querySelector('.n')?.textContent||'',how:li.querySelector('.how')?.textContent||'',sub:li.querySelector('.sub')?.textContent||''})),
       go:s.querySelector('a[data-go]')?.getAttribute('href')||'',goText:s.querySelector('a[data-go]')?.textContent||''};
     const secs=[...document.querySelectorAll('#libResult .lib-sec')].map(x=>({h:x.querySelector('h3').textContent,
       tags:[...x.querySelectorAll(':scope>.lib-line .bui-src')].map(t=>({text:t.textContent,cls:t.className,link:t.nextElementSibling?.matches('a')?t.nextElementSibling.getAttribute('href'):''})),
-      tiers:[...x.querySelectorAll('.otier')].map(t=>({h:t.querySelector('.otier-h b').textContent,cells:[...t.querySelectorAll('.ov')].map(c=>[c.querySelector('.ov-n').textContent,c.tagName,c.getAttribute('aria-pressed')]),shown:vis(t)})),
+      tabs:[...x.querySelectorAll('[role=tab]')].map(t=>[t.textContent,t.getAttribute('aria-selected')]),lead:x.querySelector('.vlead')?.textContent||'',lines:[...x.querySelectorAll(':scope>.lead,:scope .vpanel>p.muted')].map(p=>p.textContent),
+      tiers:[...x.querySelectorAll('.trow')].map(t=>({h:t.querySelector('.tr-g b').textContent,main:t.querySelector('.tr-m b')?.textContent||'',tag:t.tagName,pressed:t.getAttribute('aria-pressed'),shown:vis(t)})),
       refs:[...x.querySelectorAll('.refs .ov')].map(c=>[c.querySelector('.ov-n').textContent,c.querySelector('.ov-d').textContent,c.getAttribute('aria-pressed')]),
       vnote:x.querySelector('.vnote')?.textContent||'',card:card(x.querySelector('.set'))}));
     return JSON.stringify({secs,sw:document.documentElement.scrollWidth,iw:innerWidth})})()`;
@@ -158,19 +159,49 @@ try {
   assert.ok(/\bown\b/.test(s.secs[0].tags[0].cls) && /\bext\b/.test(s.secs[1].tags[0].cls), 'the two kinds of tag look different (own／ext)');
   assert.match(s.secs[1].tags[0].text, /^外站ふうcだよ・/, 'the table is tagged 外站・its site・its set name: ' + s.secs[1].tags[0].text);
   assert.match(s.secs[1].tags[0].link, /^https:\/\/fuucdayo\.com\//, 'with the original table\'s link');
+  // 畢業／平衡／開荒 are tabs (站主 2026-12-23): one kind at a time, one sentence on who it is for, one row per GCD tier
+  // with that kind's own figure (畢業: 單擊分數).
+  assert.deepEqual(s.secs[0].tabs.map(t => t[0].replace(/計算中$/, '')), ['畢業', '平衡', '開荒'], 'three tabs: 畢業／平衡／開荒');
+  assert.deepEqual(s.secs[0].tabs.map(t => t[1]), ['true', 'false', 'false'], 'first look: the 畢業 tab');
+  assert.match(s.secs[0].lead, /^給.+的人：/, '畢業 says who it is for (' + s.secs[0].lead + ')');
+  // Said once: no paragraph repeating what each kind is (the cells say it); one line on how the % is worked out.
+  assert.equal(s.secs[0].lines.filter(t => /畢業：|開荒：|平衡：/.test(t)).length, 0, 'no paragraph repeating the three kinds: ' + s.secs[0].lines.join('｜'));
+  assert.ok(s.secs[0].lines.some(t => /^百分比是和同一檔的畢業比單擊傷害/.test(t)), 'one line on the % and the meal: ' + s.secs[0].lines.join('｜'));
   const shownTiers = s.secs[0].tiers.filter(t => t.shown);
-  assert.ok(shownTiers.length >= 1 && shownTiers.every(t => t.cells.length === 3 && t.cells.map(c => c[0]).join() === '畢業,開荒,平衡'), 'each tier one row: 畢業／開荒／平衡');
-  assert.equal(s.secs[0].tiers.flatMap(t => t.cells).filter(c => c[2] === 'true').length, 1, 'one cell picked');
+  assert.ok(shownTiers.length >= 1 && shownTiers.every(t => /^單擊分數 \d+\.\d\d$/.test(t.main)), '畢業 rows: 單擊分數 (' + shownTiers.map(t => t.main).join() + ')');
+  assert.equal(s.secs[0].tiers.filter(t => t.pressed === 'true').length, 1, 'one row picked');
   assert.match(s.secs[0].card?.name || '', /・畢業$/, 'first look: 畢業 shown in full');
   checkCard('dsr WHM 畢業', s.secs[0].card);
   assert.match(s.secs[0].card.src, /^本站計算/, 'the set shown is tagged 本站計算');
   assert.ok(!s.secs[1].card, 'the table\'s sets are cells until one is picked');
   // 平衡 of the first tier: the cell picked, the set shown, slots that differ from 畢業 marked.
-  const bal = shownTiers[0].cells.findIndex(c => c[0] === '平衡' && c[1] === 'BUTTON');
-  if (bal >= 0) {
-    await click(`.otier .ov[data-pick$=":b"]`); s = await read();
+  await click('[data-tab="b"]'); await sleep(200);
+  const bal = await evaluate(`!!document.querySelector('.trow[data-pick$=":b"]')`);
+  if (bal) {
+    await click(`.trow[data-pick$=":b"]`); s = await read();
     assert.match(s.secs[0].card.name, /・平衡$/, '平衡 picked: shown in full');
     checkCard('dsr WHM 平衡', s.secs[0].card);
+    // 總數值：平衡套每一項寫和同一檔畢業差多少（文字加正負號，不只靠顏色）；畢業套不寫。
+    const tot = await evaluate(`[...document.querySelectorAll('.set .tot tr')].slice(1).map(tr=>[tr.querySelector('th').textContent,tr.querySelector('.dif')?.textContent||''])`);
+    assert.ok(tot.length >= 6 && tot[0][0] === 'GCD', '總數值 lists GCD and the stats (' + tot.map(r => r[0]).join() + ')');
+    assert.ok(tot.every(r => /^(比畢業 [−+][\d,.]+|和畢業相同)$/.test(r[1])), '平衡: every stat says how it differs from 畢業, in words: ' + JSON.stringify(tot));
+    // What is shared carries only the set's own numbers (站主 2026-12-23「匯出的時候不要這樣呈現」): no 比畢業, no ±%.
+    const DIFF = /比畢業|和畢業|（[−+]|[−+]\d+(\.\d+)?%/;
+    const imgText = await evaluate(`new Promise(res=>{const seen=[],f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...a){seen.push(String(t));return f.call(this,t,...a)};
+      const o=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download){CanvasRenderingContext2D.prototype.fillText=f;HTMLAnchorElement.prototype.click=o;res(seen)}else o.call(this)};
+      document.querySelector('.set [data-share-img]').click()})`);
+    assert.ok(imgText.some(t => /^GCD \d\.\d\d/.test(t)) && imgText.some(t => /單擊分數 \d/.test(t)) && imgText.length > 30, '存成圖片 draws the set (GCD, 單擊分數, every slot): ' + imgText.slice(0, 4).join('｜'));
+    assert.deepEqual(imgText.filter(t => DIFF.test(t)), [], '存成圖片: no comparison with 畢業 on the picture');
+    const shareUrl = await evaluate(`document.querySelector('.set').dataset.share`);
+    assert.match(shareUrl, /\/bis-set\.html#/, '複製分享網址 is the shared-set page');
+    await send('Page.navigate', { url: shareUrl });
+    await waitFor(`/GCD/.test(document.body.innerText)&&!/讀取/.test(document.body.innerText)`, 'shared set');
+    const shareText = await evaluate('document.body.innerText');
+    // The shared page has its own 更好拿的平替 (單擊 −x% for one piece swapped): that is not 畢業, so only 畢業 wording is held here.
+    assert.equal((/比畢業|和畢業|（[−+]\d/.exec(shareText) || [''])[0], '', '分享網址: the page shows the set alone, no comparison with 畢業');
+    await go('bis-sources.html?duty=dsr&job=WHM', 1366, 900, false);
+    s = await read();
+    assert.equal(await evaluate(`document.querySelectorAll('.set .tot .dif').length`), 0, '畢業: no 比畢業 in its totals');
   }
   // A set of the original table: shown under 對照, tagged 外站.
   await click(`.refs .ov[data-pick="ref:1"]`); s = await read();
@@ -218,7 +249,7 @@ try {
     if (r.slot === '武器') assert.match(r.how, /任務|武器/, '光武 (other in the file): the page names its quest (' + r.how + ')');
     else assert.equal(r.how, '詩學 ' + (100 + i) + ' 石', r.slot + ': its own kind, not a neighbour\'s (' + r.how + ')');
   }
-  assert.equal(await evaluate(`document.querySelector('.set-wk')?.textContent`), '大約 4 週湊齊（詩學每週上限）；另有 1 格算不出時間', 'the set\'s weeks, and what is not counted');
+  assert.equal(await evaluate(`[...document.querySelectorAll('.set-pt')].map(p=>p.textContent).find(t=>/週|詩學/.test(t))`), '大約 4 週湊齊（詩學每週上限）；另有 1 格算不出時間', 'the set\'s weeks, and what is not counted');
 
 
   await go('bis-sources.html?duty=tea&job=SMN', 375, 812, true);
@@ -229,7 +260,7 @@ try {
   assert.deepEqual(cut, [], '375: no set name cut off in its cell');
   // Another duty picked here: its own file is read and its tiers shown.
   await evaluate(`(()=>{const d=document.getElementById('libDuty');d.value='cruiser';d.dispatchEvent(new Event('change'));})()`);
-  await waitFor(`!/讀取中/.test(document.getElementById('libResult').textContent)&&!!document.querySelector('.otier')`, 'cruiser tiers');
+  await waitFor(`!/讀取中/.test(document.getElementById('libResult').textContent)&&!!document.querySelector('.trow')`, 'cruiser tiers');
   s = await read();
   assert.match(s.secs[0].h, /^本站建議/, 'cruiser: 本站建議 read and shown');
   assert.match(await evaluate('location.search'), /duty=cruiser&job=SMN/, 'the address follows the pick');
