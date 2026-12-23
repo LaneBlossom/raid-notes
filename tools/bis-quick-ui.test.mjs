@@ -552,6 +552,39 @@ try {
     const bk = await evaluate(`({i:BisQuick.state().target.i,tgt:document.getElementById('bqTarget').textContent,url:location.search})`);
     assert.ok(back && bk.i === tq.i && /配裝比較右邊那套/.test(bk.tgt) && bk.url === '?duty=' + duty + '&job=' + job, n + '：從配裝比較回來，目標是同一套：' + JSON.stringify(bk));
   }
+  // 11. 沒有光武的話 (bis-calc engine 5 noRelic, packed as <v>n / <v>nl): a target wearing a relic has, on the relic's row
+  //     under 今天換不到, 不刷光武的話：<weapon>（整套少 x%）・<when>. The out files with noRelic are not in yet, so絕亞武士's
+  //     sets get one here: the relic swapped for the job's best market weapon. 我的裝備 wears that weapon (你身上就是這把),
+  //     then an older one (今天就能拿); a set without noRelic has no such line.
+  for (const [w, h] of VIEWS) {
+    const n = w + ' 不刷光武';
+    await fresh(w, h, false, 'duty=tea&job=WHM');
+    const r = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),M=BisQuick.M,core=BisQuick.core,c0=M.ctx('tea','SAM',null),J=RNBisOwn.duties.tea.jobs.SAM;
+      const isRelic=id=>{const g=c0.catalog.find(g=>g.id===id);return g&&c0.itemRoute(g).type==='relic'};
+      const mk=c0.catalog.filter(g=>g.slot===c0.catalog.find(x=>isRelic(x.id)&&x.jobs?.includes('SAM'))?.slot&&g.jobs?.includes('SAM')&&core.tcAllowed(g)&&core.verifiedTwGear(g)&&c0.itemRoute(g).type==='market').sort((a,b)=>b.il-a.il||a.id-b.id);
+      const alt=mk[0],old=mk.find(g=>g.il<alt.il);
+      J.tiers.forEach((t,ti)=>{for(const v of ['g','b','p']){const p=t[v];if(!Array.isArray(p)||ti===J.tiers.length-1)continue;t[v+'n']=p.map(r=>isRelic(r[1])?[r[0],alt.id,[],null,'']:r);t[v+'nl']=1.234}});
+      const sel=document.getElementById('bqJob');sel.value='SAM';sel.dispatchEvent(new Event('change',{bubbles:true}));await W(300);
+      const wear=async gid=>{const q=BisQuick.state(),c=M.ctx(q.duty,q.job,q.meal),t=q.target.pieces,p={};
+        for(const k of c.slots)p[k]=isRelic(t[k].gear.id)?{gear:c.catalog.find(g=>g.id===gid),choice:'',melds:[]}:t[k];
+        BisCompareHost.put('L',c.fillMelds(p,{target:null}).pieces,'截圖裝備');await W(300);
+        for(let i=0;i<600&&(BisQuick.state().target.deciding||!BisQuick.state().near.res.today||document.querySelector('#nearPlan .nb-busy'));i++)await W(100);
+        document.querySelectorAll('#nearPlan details').forEach(d=>d.open=true);await W(100);
+        return {i:BisQuick.state().target.i,lines:[...document.querySelectorAll('#nearPlan .nb-norelic')].map(e=>({t:e.textContent,relic:/要做光武任務/.test(e.closest('li').textContent)}))}};
+      const o={alt:alt.n,a:await wear(alt.id)};o.b=old?await wear(old.id):null;window.__wear=wear;window.__last=old?old.id:alt.id;
+      return o})()`);
+    await evaluate(`scrollTo(0,0);true`);
+    await layout(n); await shoot('quick-norelic-' + w);
+    // A set without noRelic (the last tier's): no line.
+    r.c = (await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),J=RNBisOwn.duties.tea.jobs.SAM,wear=window.__wear,old={id:window.__last},alt=old,o={};
+      const last=BisQuick.rowsOf('tea','SAM').find(r=>r.ti===J.tiers.length-1);if(last){document.querySelector('[data-bq=goal]').click();await W(50);
+        const b=document.querySelector('#bqPick .bq-more');if(b)b.open=true;document.querySelector('#bqPick [data-bq-goal="'+last.i+'"]')?.click();o.c=await wear(old.id)}
+      return o})()`)).c;
+    assert.ok(r.a.lines.length === 1 && r.a.lines[0].relic && r.a.lines[0].t === '不刷光武的話：' + r.alt + '（整套少 1.23%）・你身上就是這把', n + '：光武那格寫不刷光武的那把（身上就是）：' + JSON.stringify(r.a));
+    if (r.b) assert.ok(r.b.lines.length === 1 && r.b.lines[0].t === '不刷光武的話：' + r.alt + '（整套少 1.23%）・今天就能拿', n + '：寫今天能不能拿到：' + JSON.stringify(r.b));
+    if (r.c) assert.equal(r.c.lines.length, 0, n + '：沒有 noRelic 的套不寫：' + JSON.stringify(r.c));
+    assert.ok(r.b && r.c, n + '：樣本要有較舊的市場武器和沒有 noRelic 的檔：' + JSON.stringify([!!r.b, !!r.c]));
+  }
   // 配裝比較 on a first visit: its right side is the site's 畢業, not an outside table's set.
   for (const [duty, job] of [['tea', 'WHM'], ['cruiser', 'PLD']]) {
     await go(1366, 900, false, 'bis-compare.html?duty=' + duty + '&job=' + job, '!!window.BisCompareHost&&!document.getElementById("bisLoad")');

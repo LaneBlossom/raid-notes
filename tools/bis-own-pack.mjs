@@ -63,8 +63,11 @@ for (const d of duties) {
       const kv = (k, x) => x && Array.isArray(x.acquire) && x.acquire.length === x.build.p.length ? {[k + 'k']: x.acquire.map(acq)} : {};
       const wv = (k, x) => x && x.weeks && Number.isInteger(x.weeks.weeks) ? {[k + 'w']: x.weeks.weeks, ...(x.weeks.uncounted?.length ? {[k + 'u']: x.weeks.uncounted.length} : {})} : {};
       const pv = pk && pk !== 'g' ? p : null, bv = b && !same(b, g) ? b : null;
+      // 沒有光武的話 (bis-calc engine 5 noRelic; 站主: 開荒、平衡也可以有光武，多一個選項是不刷光武可以拿哪一把): the set
+      // without the relic, and how much less it hits (%).
+      const nv = (k, x) => x && Array.isArray(x.noRelic?.build?.p) ? {[k + 'n']: x.noRelic.build.p, [k + 'nl']: +(+x.noRelic.lossPct || 0).toFixed(2)} : {};
       tiers.push({gcd: t.gcd, why: t.why || [], g: g.build.p, gs: g.score, gc: g.cost,
-        ...kv('g', g), ...wv('g', g), ...kv('p', pv), ...wv('p', pv), ...kv('b', bv), ...wv('b', bv),
+        ...kv('g', g), ...wv('g', g), ...kv('p', pv), ...wv('p', pv), ...kv('b', bv), ...wv('b', bv), ...nv('g', g), ...nv('p', pv), ...nv('b', bv),
         p: pk, ps: pk ? pct(p.score, g.score) : null,
         b: !b || same(b, g) ? null : b.build.p, bs: b && !same(b, g) ? pct(b.score, g.score) : null, bc: b ? b.cost : null});
     }

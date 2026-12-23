@@ -80,7 +80,7 @@ function allSets(){
     const d=c.hydrateBuild({v:1,tv:root.RNBisOwn.tv,d:duty,j:job,n:'本站建議',g:'author',c:t.gcd,p});
     if(!d||!M.full(c,d.pieces)||Object.keys(M.unwearable(c,d.pieces)).length)continue;
     const x=M.metrics(c,d.pieces,m);
-    rows.push({i:ti+':'+v,ti,v,gcdT:t.gcd,tier:!main||isTableTier(t),base:t.gcd===own.base,alsoP:v==='g'&&t.p==='g',alsoB:v==='g'&&!t.b,p:{name:'本站建議'},pieces:d.pieces,m,score:x.score,gcd:x.gcd,
+    rows.push({i:ti+':'+v,ti,v,nr:t[v+'n']||null,nrl:t[v+'nl']??null,gcdT:t.gcd,tier:!main||isTableTier(t),base:t.gcd===own.base,alsoP:v==='g'&&t.p==='g',alsoB:v==='g'&&!t.b,p:{name:'本站建議'},pieces:d.pieces,m,score:x.score,gcd:x.gcd,
      name:'GCD '+t.gcd+'・'+M.ownWords(duty)[v].name});
    }
   });
@@ -263,8 +263,12 @@ function watchPanel(){
 }
 
 // ---- the card: the same component as 配裝比較, with nothing to apply (there is one set): its action is the link below.
+const nrCache=new Map();
 const card=root.BisNearCard.create({el:()=>$('nearPlan'),core,M,esc,icon,isMobile,
  modelSrc:doc.querySelector('script[src*="bis-compare.js"]')?.src||'',
+ relicAlt:k=>{const t=target();if(!t.nr)return null;const key=duty+'|'+job+'|'+t.i;let ps=nrCache.get(key);
+  if(!ps){const d=ctx().hydrateBuild({v:1,tv:root.RNBisOwn?.tv,d:duty,j:job,n:'不刷光武',g:'author',c:t.gcdT,p:t.nr});ps=d?.pieces||{};nrCache.set(key,ps)}
+  const g=ps[k]?.gear;return g&&g.id!==t.pieces[k]?.gear?.id?{gear:g,loss:t.nrl}:null},
  read:()=>{const t=target();const f=food();return {duty,job,meal:meal(),mealPick:f.pick,foodOn:f.on,ctx:ctx(),cur:mine?.pieces||{},tgt:t.pieces||{}}},
  on:()=>{const t=target();return !t.none&&!t.deciding&&full()},
  track,redrawKey:()=>target().i+JSON.stringify(progAll()),

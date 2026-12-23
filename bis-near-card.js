@@ -107,15 +107,26 @@ function create(opt){
  function needText(x){
   const s=opt.read(),c=s.ctx,g=c.catalog?.find(v=>v.id===x.gear?.id)||x.gear,t=x.get?.type;
   if(c.requiresThisClear?.(g))return '要打過'+(core.duties[s.duty]?.[0]||'這個絕本');
-  return {raid:'要打零式',upgrade:'要打零式拿素材',oldraid:'要打舊零式',relic:'要做光武任務',ultimate:'要打過其他絕本',tokens:'要存神典石',poetics:'要存詩學',dungeon:'要打副本',extreme:'要打極神',field:'要跑獨立地圖'}[t]||'今天換不到';
+  return NEED[t]||'今天換不到';
+ }
+ const NEED={raid:'要打零式',upgrade:'要打零式拿素材',oldraid:'要打舊零式',relic:'要做光武任務',ultimate:'要打過其他絕本',tokens:'要存神典石',poetics:'要存詩學',dungeon:'要打副本',extreme:'要打極神',field:'要跑獨立地圖'};
+ // The relic's stand-in (opt.relicAlt(slot) -> {gear, loss}): its name, how much less the set hits, when it can be had.
+ function relicAlt(k){
+  const a=opt.relicAlt?.(k);if(!a?.gear)return null;
+  const s=opt.read(),c=s.ctx,g=c.catalog?.find(v=>v.id===a.gear.id)||a.gear,t=c.itemRoute(g).type;
+  return {name:g.n,loss:a.loss,when:s.cur?.[k]?.gear?.id===g.id?'你身上就是這把':M.NEAR_SRC.today[t]?'今天就能拿':c.requiresThisClear?.(g)?'要打過這個絕本':NEED[t]||'今天拿不到'};
  }
  function nearLeftRow(x){
   // The materia the target piece wears, written as in 要做的事 (鑲 2 顆暴擊石＋1 顆信念石), so it does not read as bare.
   const st=(x.melds||[]).some(Boolean)?opt.read().ctx.routeStoneText(x.gear,[],x.melds).replace(/^換 /,'鑲 '):'';
   const t=[x.get?.how,x.get?.week||x.get?.cost].filter(Boolean).join('・');
+  // A relic the target wears: the weapon the site's set would use without it (opt.relicAlt, 換裝建議), and whether it can
+  // be had today (站主: 不刷光武也要有一個選項).
+  const alt=x.get?.type==='relic'?relicAlt(x.k):null;
   return '<li><span class="nb-k">'+esc(x.k)+'</span>'+nearPiece(x.gear,'<span class="nb-need">'+SVG_LOCK+esc(needText(x))+'</span><br><b>'+esc(x.gear.n)+'</b>'+(t?'<br><small>'+esc(t)+'</small>':'')+
    // On its own line with a label, not at the end of the long how-to-get text, so 要插什麼 is seen at a glance.
-   (st?'<br><small class="nb-st"><span class="nb-stl">魔晶石</span>'+esc(st)+'</small>':''))+'</li>';
+   (st?'<br><small class="nb-st"><span class="nb-stl">魔晶石</span>'+esc(st)+'</small>':'')+
+   (alt?'<small class="nb-norelic">不刷光武的話：<b>'+esc(alt.name)+'</b>'+(alt.loss!=null?'（整套少 '+alt.loss.toFixed(2)+'%）':'')+'・'+esc(alt.when)+'</small>':''))+'</li>';
  }
  function nearMeter(now,after){
   const lo=Math.max(0,Math.min(90,Math.floor(Math.min(now,after??now)/5)*5-5)),w=v=>Math.max(0,Math.min(100,(v-lo)/(100-lo)*100)).toFixed(1)+'%';

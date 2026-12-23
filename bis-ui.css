@@ -206,6 +206,7 @@ button.bui-has-tip{font:inherit;color:inherit;background:none;border:0;padding:0
 #nearPlan h3 .nb-svg{width:17px;height:17px;vertical-align:-3px}
 #nearPlan .nb-todo>h3{color:var(--ok-text)}
 #nearPlan .nb-okt{display:inline-flex;align-items:center;font-size:12.5px;font-weight:700;color:var(--ok-text)}
+#nearPlan .nb-norelic{display:block;margin-top:4px;color:var(--text)}
 #nearPlan .nb-need{display:inline-flex;align-items:center;font-size:13px;font-weight:800;color:var(--down-text);padding:1px 8px;border-radius:6px;border:1.5px solid currentColor;margin-bottom:2px}
 #nearPlan .nb-left{border-style:dashed;border-width:2px;background:color-mix(in srgb,var(--down-text) 5%,transparent)}
 #nearPlan .nb-left>summary h3{color:var(--down-text)}
