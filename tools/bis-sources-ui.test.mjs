@@ -45,9 +45,11 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 const server = createServer((req, res) => {
   try {
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    // Icon failure test: one address is always 404, one answers after 2 s with a real picture (still loading meanwhile).
+    // Icon failure test: one address is always 404; the slow one is held until the test lets it go (slowIcon.send), so
+    // 「still loading」 is checked while it surely is, not after a guessed time (2026-12-23: a 2 s answer and checks at
+    // 0.5 s and 2.7 s left the result to how busy the machine was).
     if (p === '/__icon-404.png') { res.writeHead(404); res.end(); return; }
-    if (p === '/__icon-slow.png') { setTimeout(() => { res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' }); res.end(SLOW_PNG); }, 2000); return; }
+    if (p === '/__icon-slow.png') { slowIcon.asked++; slowIcon.send = () => { res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' }); res.end(SLOW_PNG); }; return; }
     if (p === '/bis-data.test.json') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(dataFile); return; }
     const file = resolve(ROOT, '.' + p);
     if (!file.startsWith(ROOT + sep) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
@@ -71,6 +73,7 @@ const chrome = spawn(chromePath, ['--headless=new', '--remote-debugging-port=0',
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const chromeExited = new Promise(r => chrome.once('exit', r));
 let finished = false, upgraded = 0, serveIcons = false;
+const slowIcon = { asked: 0, send: null };
 const cleanup = async () => {
   if (finished) return; finished = true;
   try { chrome.kill(); } catch {}
@@ -260,15 +263,22 @@ try {
   // An icon that fails (404) becomes the slot's first character, decorative like the image; one still loading stays as it
   // is; and no icon is left as an empty box (this test blocks the icon site, so every real icon here fails too).
   {
-    const ic = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),o={};
-      const li=k=>[...document.querySelectorAll('#libResult .set .gl li')].find(l=>l.querySelector('.slot')?.firstChild?.textContent===k);
+    // Each step waits for its own condition (up to 15 s, short polls, nothing left running).
+    const until = async (expr, ms = 15000) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(50)) if (await evaluate(expr).catch(() => false)) return true; return false; };
+    await evaluate(`(()=>{const li=k=>[...document.querySelectorAll('#libResult .set .gl li')].find(l=>l.querySelector('.slot')?.firstChild?.textContent===k);window.__li=li;
       const put=(k,src)=>{const s=document.createElement('img');s.className='ic';s.width=s.height=30;s.alt='';s.dataset.ph=k.slice(0,1);li(k).querySelector('.ic').replaceWith(s);s.src=src;return s};
-      put('盾牌','/__icon-404.png');const slow=put('頭','/__icon-slow.png');
-      await W(500);o.loading=li('頭').querySelector('.ic')===slow&&!slow.complete;
-      const f=li('盾牌').querySelector('.ic');o.fail={tag:f.tagName,text:f.textContent,hidden:f.getAttribute('aria-hidden'),failed:f.dataset.iconFailed};
-      await W(2200);o.loaded=li('頭').querySelector('.ic')===slow&&slow.complete&&slow.naturalWidth===1;
-      o.empty=[...document.querySelectorAll('#libResult .ic')].filter(e=>e.tagName==='IMG'?e.complete&&!e.naturalWidth:!e.textContent.trim()).length;
-      return o})()`);
+      put('盾牌','/__icon-404.png');window.__slow=put('頭','/__icon-slow.png');return 1})()`);
+    const failed = await until(`__li('盾牌').querySelector('.ic').tagName==='SPAN'`);
+    for (const end = Date.now() + 15000; !slowIcon.asked && Date.now() < end;) await sleep(50);
+    // The picture is held, so it is surely still loading: watch it for a while (a page that gave up on slow icons after
+    // a moment would show here). Waiting longer only makes this stricter, never flaky.
+    await sleep(800);
+    const ic = await evaluate(`(()=>{const f=__li('盾牌').querySelector('.ic');return {loading:__li('頭').querySelector('.ic')===__slow&&!__slow.complete,
+      fail:{tag:f.tagName,text:f.textContent,hidden:f.getAttribute('aria-hidden'),failed:f.dataset.iconFailed}}})()`);
+    assert.ok(failed && slowIcon.asked, '前提：404 的圖示換掉了、慢的圖示有送出要求（' + failed + '／' + slowIcon.asked + '）');
+    slowIcon.send();
+    ic.loaded = await until(`__li('頭').querySelector('.ic')===__slow&&__slow.complete&&__slow.naturalWidth===1`);
+    ic.empty = await evaluate(`[...document.querySelectorAll('#libResult .ic')].filter(e=>e.tagName==='IMG'?e.complete&&!e.naturalWidth:!e.textContent.trim()).length`);
     assert.deepEqual(ic.fail, { tag: 'SPAN', text: '盾', hidden: 'true', failed: '1' }, '圖示 404：改顯示格子首字「盾」，和圖片一樣是裝飾（' + JSON.stringify(ic.fail) + '）');
     assert.ok(ic.loading, '圖示載入中：維持原樣，不先換成首字');
     assert.ok(ic.loaded, '慢的圖示：載到了就是圖');
