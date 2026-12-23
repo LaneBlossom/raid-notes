@@ -163,7 +163,17 @@ try {
   // with that kind's own figure (畢業: 單擊分數).
   assert.deepEqual(s.secs[0].tabs.map(t => t[0].replace(/計算中$/, '')), ['畢業', '平衡', '開荒'], 'three tabs: 畢業／平衡／開荒');
   assert.deepEqual(s.secs[0].tabs.map(t => t[1]), ['true', 'false', 'false'], 'first look: the 畢業 tab');
-  assert.match(s.secs[0].lead, /^給.+的人：/, '畢業 says who it is for (' + s.secs[0].lead + ')');
+  // Each tab's sentence is M.ownWords (bis-compare.js), the one wording 配裝比較 shows too: the page writes none of its own.
+  const OWN_WORDS = Object.fromEntries([...readFileSync(join(ROOT, 'bis-compare.js'), 'utf8').matchAll(/([gbp]):\{name:'(畢業|平衡|開荒)',line:'([^']+)'/g)].map(m => [m[1], m[3]]));
+  assert.deepEqual(Object.keys(OWN_WORDS).sort(), ['b', 'g', 'p'], 'M.ownWords found in bis-compare.js');
+  const pageSrc = readFileSync(join(ROOT, 'bis-sources.js'), 'utf8');
+  assert.deepEqual(Object.values(OWN_WORDS).filter(l => pageSrc.includes(l)), [], 'bis-sources.js has no copy of the ownWords sentences');
+  for (const v of ['g', 'b', 'p']) {
+    await click(`[data-tab="${v}"]`); await sleep(150);
+    const lead = await evaluate(`document.querySelector('.vlead')?.textContent||''`);
+    assert.ok(lead === OWN_WORDS[v] || (v === 'p' && lead.startsWith(OWN_WORDS.p + '，')), v + ' tab: its sentence is M.ownWords (' + lead + ' / ' + OWN_WORDS[v] + ')');
+  }
+  await click('[data-tab="g"]'); await sleep(150); s = await read();
   // Said once: no paragraph repeating what each kind is (the cells say it); one line on how the % is worked out.
   assert.equal(s.secs[0].lines.filter(t => /畢業：|開荒：|平衡：/.test(t)).length, 0, 'no paragraph repeating the three kinds: ' + s.secs[0].lines.join('｜'));
   assert.ok(s.secs[0].lines.some(t => /^百分比是和同一檔的畢業比單擊傷害/.test(t)), 'one line on the % and the meal: ' + s.secs[0].lines.join('｜'));

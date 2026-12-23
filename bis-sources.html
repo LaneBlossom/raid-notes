@@ -62,7 +62,7 @@ button.ov[aria-pressed=true] .ov-n::after{content:"　看整套中";font-weight:
 .set-go small{font-size:.78rem}
 .blib .btn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--chip,Canvas);color:var(--fg,CanvasText);font-weight:700;font-size:.9rem;text-decoration:none}
 .blib .btn:hover{border-color:var(--link)}
-/* 三種套（2026-12-23）：分頁（layout a）或三欄並排（layout b）；每種一句話說給誰，突顯自己的數字 */
+/* 三種套（2026-12-23）：分頁，一次看一種；每種一句話（M.ownWords），突顯自己的數字 */
 .blib .sv{width:18px;height:18px;flex:none;vertical-align:-3px}
 .vtabs{display:flex;gap:4px;margin:10px 0 0;border-bottom:2px solid var(--line)}
 .vtab{font:inherit;font-weight:700;color:var(--muted2);background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;min-height:44px;min-width:72px;padding:0 16px;cursor:pointer}
@@ -76,10 +76,6 @@ button.trow{cursor:pointer}button.trow:hover{border-color:var(--link)}button.tro
 .trow.same{border-style:dashed;background:transparent}
 .tr-g,.tr-m{display:grid;min-width:0}.tr-m{text-align:right}.tr-g small,.tr-m small{color:var(--muted2);font-size:.8rem}.tr-m b{font-size:1.05rem}
 .calc{display:flex;gap:6px;align-items:center;font-weight:600;margin:6px 0!important}
-.vheads{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:6px;margin:10px 0 2px}
-.vh{display:grid;gap:2px;padding:6px 8px;border-radius:8px;background:var(--chip,Canvas);font-size:.92rem}.vh small{color:var(--muted2);font-size:.78rem;line-height:1.4}
-.otier-v{grid-template-columns:repeat(var(--n,3),minmax(0,1fr))}
-.ov.gone{border:0;background:none;min-height:0}
 .set{max-width:980px}
 .set-key{display:flex;flex-wrap:wrap;gap:2px 18px;font-size:1.08rem;margin-top:4px!important;font-variant-numeric:tabular-nums}.set-key b{font-size:1.25rem}.k-hit{font-weight:700}
 .set-pt{display:flex;gap:6px;align-items:flex-start;font-weight:600;font-size:.9rem}.set-pt.warn{color:light-dark(#9a3412,#fdba74)}
@@ -98,7 +94,7 @@ button.trow{cursor:pointer}button.trow:hover{border-color:var(--link)}button.tro
 .set-go button.btn{font:inherit;font-weight:700;font-size:.9rem;cursor:pointer}
 .set-msg{flex-basis:100%}.share-url{font:inherit;width:100%;margin-top:4px;padding:6px}
 @media(max-width:700px){.set-body{grid-template-columns:minmax(0,1fr);grid-template-areas:"tot" "gl";padding:0 12px}.set-body .gl{padding:0}.tot{margin:0 0 6px}
- .vheads{display:none}.otier-v{grid-template-columns:minmax(0,1fr)}.ov.gone{display:none}.set-go .btn{flex:1 1 auto;justify-content:center}}
+ .set-go .btn{flex:1 1 auto;justify-content:center}}
 /* 共用資料檔（bis-data-load.js）：讀取中、讀取失敗＋重試 */
 .bis-load{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:15px;line-height:1.5}
 .bis-load[data-state=error]{border-color:light-dark(#b91c1c,#f87171);border-inline-start-width:4px}

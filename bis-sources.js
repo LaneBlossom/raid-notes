@@ -55,15 +55,10 @@ function gearRow(c,pieces,k,df,kind){
  return li+icon(g)+'<span class="tx"><span class="nl"><span class="n" title="'+esc(g.n)+'">'+esc(g.n)+'</span>'+(how?'<span class="how">'+esc(how)+'</span>':'')+'</span><span class="sub"><span class="il">i'+g.il+(synced?' → 同步 i'+cap:'')+'</span>'+
   (ms?'<span class="ms'+(synced?' off':'')+'">'+esc(ms)+(synced?'（同步後不生效）':'')+'</span>':'<span class="ms none">沒鑲</span>')+'</span></span></li>';
 }
-// ---- 三種套（站主 2026-12-23）：畢業／平衡／開荒各自說給誰、什麼時候用，各自突顯不同的數字。
-// 預覽用兩個方向給站主挑：layout=a 分頁（一次看一種），layout=b 三欄並排（同一列比三種）。挑定後拿掉另一個。
-const LAYOUT=args.get('layout')==='b'?'b':'a',QA=args.has('qa');
-const isUlt=d=>core.duties[d]?.[2]!=null;
-const LEADS={
- g:()=>'給已經打得過、想把傷害拉到最高的人：拿得到的最強裝備都用上，光武照用。',
- b:()=>'給不想去新月島、博茲雅、優雷卡刷裝的人：和畢業差 0.5% 以內，挑最好拿的組合。',
- p:d=>isUlt(d)?'給還沒通關這個副本的人：不用這個副本的通關獎勵，也不用零式掉落、兌換或要零式素材強化的詩學裝。':
-  '給還在打零式的人：不用零式掉落、兌換的裝備，也不用要零式素材強化的詩學裝。'};
+// ---- 三種套（站主 2026-12-23）：分頁，一次看一種；每種的一句話讀 M.ownWords（bis-compare.js，和配裝比較同一份，這頁不另寫），
+// 各自突顯不同的數字。
+const QA=args.has('qa');
+const words=(d,meal)=>M.ownWords(d,meal);
 // 開荒這一檔：有算出來（ok）；檔案已經寫了每件怎麼拿、照規則就是湊不出（none：不顯示，免得以為還沒出）；
 // 檔案還沒寫每件怎麼拿（calc：重算中，上線前補齊）。
 const progState=t=>t.p?'ok':t.gk?'none':'calc';
@@ -140,8 +135,8 @@ function ownMeal(d,j,own){
  const m=own.meal;if(!m)return null;
  const o=M.mealOptions(d,j);return [o.def,...o.list].find(x=>x&&String(x.id)===String(m.id))||null;
 }
-// 清單上方唯一的一行：每格沒講到的（百分比怎麼算、用哪份食物）。逐字照配裝比較「本站建議配裝」的寫法（bis-own-meal 分支）。
-const ownFoodLine=meal=>'百分比是和同一檔的畢業比單擊傷害'+(meal?'，含'+meal.name+'算':'')+'。';
+// 清單上方唯一的一行：每格沒講到的（百分比怎麼算、用哪份食物）；食物的說法也讀 ownWords。
+const ownFoodLine=(d,meal)=>{const f=words(d,meal).food;return '百分比是和同一檔的畢業比單擊傷害'+(f?'，'+f:'')+'。'};
 const pct=x=>Math.abs(x)<0.005?'單擊相同':(x<0?'−':'+')+Math.abs(x).toFixed(2)+'%';
 const pick={};  // duty|job -> 'own:ti:v' | 'ref:i': the cell whose set is shown
 function kindsBySlot(c,p,ks){
@@ -166,7 +161,7 @@ function tierFacts(d,j,own,ti,v){
   return {main:'單擊 '+pct(t.bs),sub:[n?'省掉 '+n+' 件難拿的':'',left?'還有 '+left+' 件難拿的':''].filter(Boolean).join('・')||'沒有難拿的裝備'}}
  const st=progState(t);if(st!=='ok')return {state:st};
  const kv=t.p==='g'?'g':'p',w=t[kv+'w'],u=t[kv+'u']||0;
- return {main:t.p==='g'?'和畢業相同':'單擊 '+pct(t.ps),sub:!Number.isInteger(w)?'':w===0?(u?'神典石不用等；另 '+u+' 格看取得方式':'今天就能湊齊'):'大約 '+w+' 週神典石'};
+ return {main:t.p==='g'?'和畢業相同':'單擊 '+pct(t.ps),sub:!Number.isInteger(w)?'':w===0?(u?'神典石不用等；另 '+u+' 格看取得方式':'今天就湊得齊'):'大約 '+w+' 週神典石'};
 }
 function ownSection(d,j,own,checking,key){
  const cur=pick[key],meal=ownMeal(d,j,own);
@@ -176,32 +171,18 @@ function ownSection(d,j,own,checking,key){
  const main=own.tiers.map((t,ti)=>TABLE_TIER(t)?ti:-1).filter(i=>i>=0),show=main.length?main:own.tiers.map((t,ti)=>ti);
  const rest=own.tiers.map((t,ti)=>ti).filter(ti=>!show.includes(ti));
  const why=t=>[...new Set(t.why.map(w=>OWN_WHY[w]||w))].join('・');
- const foodNote='<p class="muted small">'+esc(ownFoodLine(meal))+'</p>';
+ const foodNote='<p class="muted small">'+esc(ownFoodLine(d,meal))+'</p>',W=words(d,meal);
  const calcNote='<p class="calc" role="note">'+SVG.clock+'開荒套計算中，上線前會補齊。</p>';
- const btn=(ti,v,f)=>'<button type="button" class="ov ov-'+v+'" data-pick="own:'+ti+':'+v+'" aria-pressed="'+(cur==='own:'+ti+':'+v)+'"><b class="ov-n">'+OWN_V[v]+'</b><span class="ov-d">'+esc(f.main)+'</span>'+(f.sub?'<small class="ov-t">'+esc(f.sub)+'</small>':'')+'</button>';
- let list='';
- if(LAYOUT==='a'){
-  // 分頁：一次看一種，每種一句話說給誰；清單每列是一個 GCD 檔位，只寫這一種的重點數字。
-  const v=vs.includes(curV)?curV:'g';
-  const tabs='<div class="vtabs" role="tablist" aria-label="選一種配裝">'+vs.map(x=>'<button type="button" role="tab" class="vtab" id="vt-'+x+'" aria-selected="'+(x===v)+'" aria-controls="vpanel" tabindex="'+(x===v?0:-1)+'" data-tab="'+x+'">'+OWN_V[x]+(x==='p'&&progCalc?'<small>計算中</small>':'')+'</button>').join('')+'</div>';
-  const row=ti=>{const t=own.tiers[ti];if(v==='p'&&progState(t)!=='ok')return '';const f=tierFacts(d,j,own,ti,v);if(!f)return '';
-   const inner='<span class="tr-g"><b>GCD '+esc(t.gcd)+'</b>'+(why(t)?'<small>'+esc(why(t))+'</small>':'')+'</span><span class="tr-m"><b>'+esc(f.main)+'</b>'+(f.sub?'<small>'+esc(f.sub)+'</small>':'')+'</span>';
-   return f.same?'<div class="trow same">'+inner+'</div>':'<button type="button" class="trow" data-pick="own:'+ti+':'+v+'" aria-pressed="'+(cur==='own:'+ti+':'+v)+'">'+inner+'</button>'};
-  const a=show.map(row).filter(Boolean),b=rest.map(row).filter(Boolean);
-  list=tabs+'<div class="vpanel" id="vpanel" role="tabpanel" aria-labelledby="vt-'+v+'"><p class="vlead">'+esc(LEADS[v](d))+'</p>'+
-   (v==='p'&&progCalc?calcNote:'')+(a.length?'<div class="trows">'+a.join('')+'</div>':'')+
-   (b.length?'<details class="own-more"'+(rest.includes(curTi)?' open':'')+'><summary>其他 GCD 檔位（'+b.length+'）</summary><div class="trows">'+b.join('')+'</div></details>':'')+foodNote+'</div>';
- }else{
-  // 三欄並排：欄頭一句話說給誰，每列一個 GCD 檔位，三種各寫自己的重點數字。開荒照規則湊不出的那格不放。
-  const headCell=x=>'<div class="vh vh-'+x+'"><b>'+OWN_V[x]+'</b><small>'+esc(LEADS[x](d))+'</small></div>';
-  const cellOf=(ti,x)=>{const t=own.tiers[ti];
-   if(x==='p'){const st=progState(t);if(st==='none')return '<span class="ov gone" aria-hidden="true"></span>';if(st==='calc')return '<span class="ov same"><b class="ov-n">開荒</b><span class="ov-d">計算中</span><small class="ov-t">上線前會補齊</small></span>'}
-   const f=tierFacts(d,j,own,ti,x);if(!f)return '<span class="ov gone" aria-hidden="true"></span>';
-   return f.same?'<span class="ov same"><b class="ov-n">'+OWN_V[x]+'</b><span class="ov-d">'+esc(f.main)+'</span><small class="ov-t">'+esc(f.sub)+'</small></span>':btn(ti,x,f)};
-  const rowB=ti=>{const t=own.tiers[ti];return '<div class="otier"><p class="otier-h"><b>GCD '+esc(t.gcd)+'</b>'+(why(t)?'<small>・'+esc(why(t))+'</small>':'')+'</p><div class="otier-v" style="--n:'+vs.length+'">'+vs.map(x=>cellOf(ti,x)).join('')+'</div></div>'};
-  list='<div class="vheads" style="--n:'+vs.length+'">'+vs.map(headCell).join('')+'</div>'+(progCalc?calcNote:'')+'<div class="otiers">'+show.map(rowB).join('')+'</div>'+
-   (rest.length?'<details class="own-more"'+(rest.includes(curTi)?' open':'')+'><summary>其他 GCD 檔位（'+rest.length+'）</summary><div class="otiers">'+rest.map(rowB).join('')+'</div></details>':'')+foodNote;
- }
+ // 分頁：一次看一種，每種一句話（M.ownWords）；清單每列是一個 GCD 檔位，只寫這一種的重點數字。
+ const v=vs.includes(curV)?curV:'g';
+ const tabs='<div class="vtabs" role="tablist" aria-label="選一種配裝">'+vs.map(x=>'<button type="button" role="tab" class="vtab" id="vt-'+x+'" aria-selected="'+(x===v)+'" aria-controls="vpanel" tabindex="'+(x===v?0:-1)+'" data-tab="'+x+'">'+OWN_V[x]+(x==='p'&&progCalc?'<small>計算中</small>':'')+'</button>').join('')+'</div>';
+ const row=ti=>{const t=own.tiers[ti];if(v==='p'&&progState(t)!=='ok')return '';const f=tierFacts(d,j,own,ti,v);if(!f)return '';
+  const inner='<span class="tr-g"><b>GCD '+esc(t.gcd)+'</b>'+(why(t)?'<small>'+esc(why(t))+'</small>':'')+'</span><span class="tr-m"><b>'+esc(f.main)+'</b>'+(f.sub?'<small>'+esc(f.sub)+'</small>':'')+'</span>';
+  return f.same?'<div class="trow same">'+inner+'</div>':'<button type="button" class="trow" data-pick="own:'+ti+':'+v+'" aria-pressed="'+(cur==='own:'+ti+':'+v)+'">'+inner+'</button>'};
+ const a=show.map(row).filter(Boolean),b=rest.map(row).filter(Boolean);
+ const list=tabs+'<div class="vpanel" id="vpanel" role="tabpanel" aria-labelledby="vt-'+v+'"><p class="vlead">'+esc(W[v].line)+'</p>'+
+  (v==='p'&&progCalc?calcNote:'')+(a.length?'<div class="trows">'+a.join('')+'</div>':'')+
+  (b.length?'<details class="own-more"'+(rest.includes(curTi)?' open':'')+'><summary>其他 GCD 檔位（'+b.length+'）</summary><div class="trows">'+b.join('')+'</div></details>':'')+foodNote+'</div>';
  const gone=own.gone?.length?'<p class="muted small">GCD '+own.gone.map(esc).join('、')+(core.duties[d]?.[2]==null?'：用目前拿得到的裝備配不出來，沒有列出。':'：這個副本同步後到不了，沒有列出。')+'</p>':'';
  const shown=/^own:\d+:[gbp]$/.test(cur||'')?(([,ti,v])=>ownSet(d,j,own,+ti,v))(cur.split(':')):null;
  return '<section class="lib-sec" aria-labelledby="hOwn"><h3 id="hOwn">本站建議'+(checking?'<span class="lib-chip">核對中</span>':'')+'</h3>'+
