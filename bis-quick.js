@@ -280,25 +280,31 @@ function vsText(r){
  const td=t==null?'<span class="muted">今天能做幾件：計算中…</span>':t.err?'':t.ahead?'你已經比這套高':t.same?'和這套一樣':t.n?'今天能做 <b>'+t.n+' 件</b>就到 <b>'+t.after.toFixed(1)+'%</b>':'今天沒有能做的';
  return now+'，'+td;
 }
-function pickRow(r,t){
+// A card says only what tells the sets apart: the kind, how far 我的裝備 is and what today's steps do, and the exception
+// (this tier's 平衡 is the 畢業 set). What each kind means is said once, above the list (站主 2026-12-23: the same line
+// under every card is repetition).
+function pickRow(r,t,rec){
  const w=W(),on=r.i===t.i,td=full()?vsOf(r).today:null;
- const tags=(td?.fin&&!td.ahead&&!td.same?'<span class="bq-tag ok">今天能做完</span>':'')+(on?'<span class="bq-tag on">目前目標</span>':'');
+ const tags=(rec&&rec.i===r.i?'<span class="bq-tag rec">推薦</span>':'')+(td?.fin&&!td.ahead&&!td.same?'<span class="bq-tag ok">今天能做完</span>':'')+(on?'<span class="bq-tag on">目前目標</span>':'');
  const also=r.alsoP&&r.alsoB?'這檔的開荒、平衡也是這套':r.alsoP?'這檔的開荒也是這套':r.alsoB?'這檔的平衡也是這套':'';
  const nm=r.i==='-1'?esc(r.name):'<b class="bq-kind">'+esc(w[r.v].name)+'</b>';
- const line=r.i==='-1'?'配裝比較的右邊':w[r.v].line+(also?'。'+also:'');
+ const line=r.i==='-1'?'配裝比較的右邊':also;
  return '<button type="button" class="bq-set'+(on?' on':'')+'" data-bq-goal="'+esc(r.i)+'" aria-pressed="'+on+'">'+
-  '<span class="bq-sn">'+nm+tags+'</span><small class="bq-line">'+esc(line)+'</small><span class="bq-vs">'+vsText(r)+'</span></button>';
+  '<span class="bq-sn">'+nm+tags+'</span>'+(line?'<small class="bq-line">'+esc(line)+'</small>':'')+'<span class="bq-vs">'+vsText(r)+'</span></button>';
 }
 function drawPick(){
  const el=$('bqPick');if(!el)return;
  const t=target();
  if(t.none||!pickOpen||rowsAll().length<2){el.innerHTML='';el.hidden=true;return}
  el.hidden=false;
- const R=rowsAll(),tiers=[...new Set(R.filter(r=>r.ti!=null).map(r=>r.ti))];
- const tierHTML=ti=>{const rs=R.filter(r=>r.ti===ti);return '<div class="bq-tier"><p class="bq-tierh">GCD <b>'+esc(rs[0].gcdT)+'</b></p><div class="bq-tierv">'+rs.map(r=>pickRow(r,t)).join('')+'</div></div>'};
- const main=tiers.filter(ti=>R.find(r=>r.ti===ti).tier),rest=tiers.filter(ti=>!main.includes(ti)),cur=R.find(r=>r.i===t.i);
- el.innerHTML='<div class="bq-pickbox" role="group" aria-label="選目標"><p class="bq-pickh">選一套當目標 <small>本站照繁中服 '+esc(root.RNBisOwn?.tv||'')+' 算的配裝'+(W().food?'，'+esc(W().food):'')+'</small></p>'+
-  (cmpRow&&cmpRow.d===duty+'|'+job?pickRow(cmpRow,t):'')+main.map(tierHTML).join('')+
+ const R=rowsAll(),tiers=[...new Set(R.filter(r=>r.ti!=null).map(r=>r.ti))],rec=autoGoal(),w=W();
+ const tierHTML=ti=>{const rs=R.filter(r=>r.ti===ti);return '<div class="bq-tier"><p class="bq-tierh">GCD <b>'+esc(rs[0].gcdT)+'</b></p><div class="bq-tierv">'+rs.map(r=>pickRow(r,t,rec)).join('')+'</div></div>'};
+ // Open: the target's tier and the recommended one (the page's own pick); the rest under 其他 GCD 檔位, so 下一步 stays near.
+ const cur=R.find(r=>r.i===t.i),main=tiers.filter(ti=>ti===cur?.ti||ti===rec?.ti),rest=tiers.filter(ti=>!main.includes(ti));
+ const kinds=['g','b','p'].filter(v=>R.some(r=>r.v===v));
+ el.innerHTML='<div class="bq-pickbox" role="group" aria-label="選目標"><p class="bq-pickh">選一套當目標 <small>本站照繁中服 '+esc(root.RNBisOwn?.tv||'')+' 算的配裝'+(w.food?'，'+esc(w.food):'')+'</small></p>'+
+  '<ul class="bq-legend">'+kinds.map(v=>'<li><b>'+esc(w[v].name)+'</b>'+esc(w[v].line)+'</li>').join('')+'</ul>'+
+  (cmpRow&&cmpRow.d===duty+'|'+job?pickRow(cmpRow,t,rec):'')+main.map(tierHTML).join('')+
   (rest.length?'<details class="bq-more"'+(cur&&rest.includes(cur.ti)?' open':'')+'><summary>其他 GCD 檔位（'+rest.length+'）</summary>'+rest.map(tierHTML).join('')+'</details>':'')+
   '<p class="bq-ref"><a href="'+esc('bis-sources.html?'+new URLSearchParams({duty,job}))+'">對照外站原表</a></p></div>';
 }

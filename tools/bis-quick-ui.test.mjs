@@ -457,9 +457,11 @@ try {
   //     M.nearBis on each set). Under 換目標 every card is a site set saying 目前是這套的 X% and what today's steps do; one
   //     click makes another the target; 換好了 moves a step under 已換上, 取消 brings it back. Then (1366) to 配裝比較: the
   //     right side is that site set; and back with 看換裝建議 →: the same target.
-  for (const [duty, job] of [['tea', 'WHM'], ['cruiser', 'PLD']]) for (const [w, h] of VIEWS) {
-    const n = w + ' ' + duty + job;
-    await fresh(w, h, false, 'duty=' + duty + '&job=' + job);
+  //     What 畢業／平衡／開荒 mean is said once above the cards (a card keeps only the exception, 這檔的平衡也是這套);
+  //     open are only the target's tier and the recommended one, so 下一步 starts within two screens at 375.
+  for (const [duty, job] of [['tea', 'WHM'], ['cruiser', 'PLD']]) for (const [w, h] of VIEWS) for (const dark of SCHEMES) {
+    const n = w + (dark ? ' 深色 ' : ' ') + duty + job;
+    await fresh(w, h, dark, 'duty=' + duty + '&job=' + job);
     const r = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),q=BisQuick.state(),M=BisQuick.M,core=BisQuick.core,c=M.ctx(q.duty,q.job,q.meal);
       const t=q.target.pieces,p={};c.slots.forEach((k,i)=>{if(i%2===0){p[k]=t[k];return}const kind=core.gearKind(k);
         const g=c.catalog.filter(g=>g.slot===kind&&g.jobs?.includes(q.job)&&core.tcAllowed(g)&&core.verifiedTwGear(g)&&c.itemRoute(g).type==='market'&&!c.uniqueRingConflict(k,g,p)).sort((x,y)=>y.il-x.il||x.id-y.id)[0];
@@ -476,7 +478,10 @@ try {
       for(let i=0;i<600&&(!BisQuick.state().near.res.today||document.querySelector('#nearPlan .nb-busy'));i++)await W(100);
       document.querySelector('[data-bq=goal]').click();await W(50);
       for(let i=0;i<600&&/計算中/.test(document.getElementById('bqPick').textContent);i++)await W(100);
-      o.cards=[...document.querySelectorAll('#bqPick .bq-set')].map(b=>({i:b.dataset.bqGoal,t:b.textContent,h:Math.round(b.getBoundingClientRect().height),on:b.getAttribute('aria-pressed')}));
+      o.cards=[...document.querySelectorAll('#bqPick .bq-set')].map(b=>({i:b.dataset.bqGoal,t:b.textContent,h:Math.round(b.getBoundingClientRect().height),on:b.getAttribute('aria-pressed'),seen:!b.closest('details:not([open])')&&!!b.getClientRects().length,line:b.querySelector('.bq-line')?.textContent||'',rec:!!b.querySelector('.bq-tag.rec')}));
+      const ow=M.ownWords(q.duty);o.lines=['g','b','p'].map(v=>ow[v].line);o.legend=[...document.querySelectorAll('#bqPick .bq-legend li')].map(e=>e.textContent);
+      o.rec=BisQuick.state().target.i;o.R=R.map(r=>({i:r.i,ti:r.ti}));o.more=document.querySelector('#bqPick .bq-more summary')?.textContent||'';
+      o.nearTop=Math.round(document.getElementById('nearPlan').getBoundingClientRect().top+scrollY);
       o.ref=document.querySelector('#bqPick .bq-ref a')?.getAttribute('href');
       return o})()`);
     assert.ok(r.deciding && !r.cardWhile, n + '：放進截圖後先說正在挑目標，還沒有小卡：' + JSON.stringify(r).slice(0, 300));
@@ -490,7 +495,19 @@ try {
     }
     assert.equal(r.cards.filter(c => c.on === 'true').map(c => c.i).join(), r.picked, n + '：目前目標的卡有標起來');
     assert.equal(r.ref, 'bis-sources.html?duty=' + duty + '&job=' + job, n + '：外站原表只在角落一個對照連結');
-    await layout(n + ' 選目標'); await shoot('quick-pick-' + duty + job + '-' + w);
+    const kinds = [...new Set(r.cards.map(c => c.i.slice(-1)))];
+    assert.equal(r.legend.length, kinds.length, n + '：畢業／平衡／開荒的說明在清單上面各講一次：' + JSON.stringify(r.legend));
+    for (const c of r.cards) {
+      assert.ok(!r.lines.some(l => c.t.includes(l)), n + '：卡片不再重寫一次說明：' + c.t);
+      assert.ok(!c.line || /^這檔的(開荒、平衡|開荒|平衡)也是這套$/.test(c.line), n + '：卡片只留例外：' + c.line);
+    }
+    // Open: the target's tier and the recommended set's tier; the rest under 其他 GCD 檔位.
+    const tierOf = i => r.R.find(x => x.i === i)?.ti, open = new Set([tierOf(r.picked), tierOf(r.rec)]);
+    for (const c of r.cards) assert.equal(c.seen, open.has(tierOf(c.i)), n + '：只展開目標和推薦的檔位：' + c.i + ' ' + c.seen);
+    assert.equal(r.cards.filter(c => c.rec).map(c => c.i).join(), r.rec, n + '：推薦的那張標「推薦」');
+    assert.ok(r.cards.some(c => !c.seen) ? /^其他 GCD 檔位（\d+）$/.test(r.more) : true, n + '：其他檔位收在「其他 GCD 檔位（n）」：' + r.more);
+    assert.ok(r.nearTop < 2 * h, n + '：清單打開時，下一步卡在前兩屏內開始：' + r.nearTop + ' / ' + h);
+    await layout(n + ' 選目標'); await shoot('quick-pick-' + duty + job + '-' + w + (dark ? '-dark' : '-light'));
     // Another target (one with steps today), then 換好了 and 取消.
     const m = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),o={};
       const b=[...document.querySelectorAll('#bqPick .bq-set')].find(x=>x.getAttribute('aria-pressed')==='false'&&/今天能做 \\d+ 件/.test(x.textContent))||[...document.querySelectorAll('#bqPick .bq-set')].find(x=>x.getAttribute('aria-pressed')==='false');
@@ -510,11 +527,11 @@ try {
     assert.ok(!m.todo1.includes(m.k) && m.did1.join() === m.k && m.cancel === '取消', n + '：換好了 → 移到下面「已換上」，可以取消：' + JSON.stringify(m));
     assert.ok(/已換上 1／\d+ 件/.test(m.big1), n + '：上面的數字算進已換上：' + m.big1);
     assert.ok(m.chips === 0 && m.okt.every(t => /^(今天就能換|存神典石換|存詩學換|打副本換|打極神換)$/.test(t)), n + '：每列只寫一次來源（沒有「今天」小徽章）：' + JSON.stringify(m.okt));
-    await layout(n + ' 已換上'); await shoot('quick-done-' + duty + job + '-' + w);
+    await layout(n + ' 已換上'); await shoot('quick-done-' + duty + job + '-' + w + (dark ? '-dark' : '-light'));
     const u = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),card=document.getElementById('nearPlan');card.querySelector('.nb-did .nb-mk').click();await W(150);
       return {todo:[...card.querySelectorAll('.nb-todo > ul > li .nb-k')].map(e=>e.textContent),did:!!card.querySelector('.nb-did'),store:localStorage.getItem('rn.bisquick.done.${job}'),live:document.getElementById('bqLive').textContent}})()`);
     assert.ok(u.todo.join() === m.todo0.join() && !u.did && u.store === '{}', n + '：取消 → 回到原本的位置，已換上區不見：' + JSON.stringify(u));
-    if (w !== 1366) continue;
+    if (w !== 1366 || dark) continue;
     // To 配裝比較 and back.
     const tq = await evaluate(`(()=>{const q=BisQuick.state(),M=BisQuick.M,c=M.ctx(q.duty,q.job,q.meal);return {R:M.pieceSig(c,q.target.pieces),i:q.target.i,name:BisQuick.core.profiles[q.job].name+' '+q.target.gcdT+'・'+M.ownWords(q.duty)[q.target.v].name+'（本站建議）'}})()`);
     const nav = new Promise(r => on('Page.loadEventFired', r));
