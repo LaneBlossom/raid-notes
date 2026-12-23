@@ -246,23 +246,26 @@ function changed(){
 // ---- 分享：網址用現有的分享連結（bis-set.html，打開就是這一套）；圖片自己用 canvas 畫，不載外部圖片或程式。
 function setInfo(sec){
  const t=s=>s?.textContent.trim()||'',img=JSON.parse(sec.dataset.img||'{}');
- return {name:t(sec.querySelector('.set-n')),key:['GCD '+img.gcd,'單擊分數 '+img.score],meal:img.meal||'',pts:img.wk?[img.wk]:[],src:t(sec.querySelector('.set-src')),
+ const name=t(sec.querySelector('.set-n')),m=/^GCD ([\d.]+)・(.+)$/.exec(name);
+ return {name,head:m?m[2]+'・GCD '+m[1]:name+(name.includes('GCD '+img.gcd)?'':'・GCD '+img.gcd),meal:img.meal||'',pts:img.wk?[img.wk]:[],src:t(sec.querySelector('.set-src')),
   rows:[...sec.querySelectorAll('.gl > li:not(.alt-wp)')].map(li=>({slot:t(li.querySelector('.slot')).replace(/不同$/,''),name:t(li.querySelector('.n')),how:t(li.querySelector('.how')),il:t(li.querySelector('.il')),ms:t(li.querySelector('.ms'))})),
   tot:{head:[...sec.querySelectorAll('.tot tr:first-child th')].map(t),rows:[...sec.querySelectorAll('.tot tr')].slice(1).map(tr=>[t(tr.querySelector('th')),...[...tr.querySelectorAll('td')].map(td=>t(td.querySelector('.v')))])}};
 }
+// 圖上寫網站名稱和正式站網址（固定，不用當下的 host：在本機會變成 127.0.0.1）。
+const SITE_SIGN='Raid Notes laneblossom.github.io/raid-notes';
+// 圖上只寫一行「畢業・GCD 2.45」，不放單擊分數：那是站內的指數，沒有單位，拿到圖的人看不懂。
 function drawSetImage(info){
  const W=1200,P=44,LW=760,RX=P+LW+36,RW=W-RX-P,F='"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
- const rowH=58,headH=248,listH=info.rows.length*rowH,totH=46+info.tot.rows.length*40+20,H=headH+Math.max(listH,totH)+92;
+ const rowH=58,headH=214,listH=info.rows.length*rowH,totH=46+info.tot.rows.length*40+20,H=headH+Math.max(listH,totH)+92;
  const cv=doc.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
  const C={bg:'#f4f7fb',panel:'#ffffff',fg:'#172843',mu:'#4c6078',ac:'#176481',mi:'#6d28d9',ln:'#cfd8e6'};
  const fit=(s,w)=>{if(g.measureText(s).width<=w)return s;while(s&&g.measureText(s+'…').width>w)s=s.slice(0,-1);return s+'…'};
  const text=(s,x,y,sz,col,wt='400',w=9999)=>{g.font=wt+' '+sz+'px '+F;g.fillStyle=col;g.fillText(fit(String(s),w),x,y)};
  g.fillStyle=C.bg;g.fillRect(0,0,W,H);
  text(jobName(jobSel.value)+'｜'+dutyName(dutySel.value),P,P+28,30,C.fg,'700',W-2*P);
- text(info.name,P,P+66,22,C.ac,'700',W-2*P);
- text(info.key.join('　'),P,P+104,26,C.fg,'700',W-2*P);
- text(info.meal,P,P+136,17,C.mu,'400',W-2*P);
- if(info.pts.length)text(info.pts.join('　'),P,P+166,17,C.fg,'600',W-2*P);
+ text(info.head,P,P+70,26,C.ac,'700',W-2*P);
+ text(info.meal,P,P+104,17,C.mu,'400',W-2*P);
+ if(info.pts.length)text(info.pts.join('　'),P,P+134,17,C.fg,'600',W-2*P);
  g.fillStyle=C.panel;g.strokeStyle=C.ln;g.lineWidth=1.5;
  g.beginPath();g.roundRect(P-12,headH-14,LW+24,listH+24,12);g.fill();g.stroke();
  info.rows.forEach((r,i)=>{const y=headH+i*rowH;
@@ -278,7 +281,7 @@ function drawSetImage(info){
  info.tot.head.slice(1).forEach((h,i)=>{g.textAlign='right';text(h,cx(i+1)+0,headH+46,14,C.mu,'400',96);g.textAlign='left'});
  info.tot.rows.forEach((r,i)=>{const y=headH+80+i*40;text(r[0],RX,y,17,C.fg,'600',RW-200);
   r.slice(1).forEach((v,k)=>{g.textAlign='right';text(v,cx(k+1),y,18,C.fg,k===r.length-2&&cols>2?'700':'400',96);g.textAlign='left'})});
- text(info.src.replace(/怎麼算的$/,'').replace(/原表 ↗$/,'').trim()+'・'+root.location.host,P,H-34,15,C.mu,'400',W-2*P);
+ text(info.src.replace(/怎麼算的$/,'').replace(/原表 ↗$/,'').trim()+'・'+SITE_SIGN,P,H-34,15,C.mu,'400',W-2*P);
  return cv;
 }
 async function saveImage(sec,msg){

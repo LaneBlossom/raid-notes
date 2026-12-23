@@ -200,7 +200,9 @@ try {
     const imgText = await evaluate(`new Promise(res=>{const seen=[],f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...a){seen.push(String(t));return f.call(this,t,...a)};
       const o=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download){CanvasRenderingContext2D.prototype.fillText=f;HTMLAnchorElement.prototype.click=o;res(seen)}else o.call(this)};
       document.querySelector('.set [data-share-img]').click()})`);
-    assert.ok(imgText.some(t => /^GCD \d\.\d\d/.test(t)) && imgText.some(t => /單擊分數 \d/.test(t)) && imgText.length > 30, '存成圖片 draws the set (GCD, 單擊分數, every slot): ' + imgText.slice(0, 4).join('｜'));
+    assert.ok(imgText.filter(t => /GCD \d\.\d\d/.test(t)).length === 1 && imgText.length > 30, '存成圖片 draws the set, GCD said once (' + imgText.filter(t => /GCD/.test(t)).join('｜') + ')');
+    assert.deepEqual(imgText.filter(t => /單擊分數|127\.0\.0\.1|localhost/.test(t)), [], '存成圖片: no site index (單擊分數) and no local address');
+    assert.ok(imgText.some(t => t.endsWith('Raid Notes laneblossom.github.io/raid-notes')), '存成圖片: signed with the site name and address');
     assert.deepEqual(imgText.filter(t => DIFF.test(t)), [], '存成圖片: no comparison with 畢業 on the picture');
     const shareUrl = await evaluate(`document.querySelector('.set').dataset.share`);
     assert.match(shareUrl, /\/bis-set\.html#/, '複製分享網址 is the shared-set page');
