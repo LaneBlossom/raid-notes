@@ -16,7 +16,7 @@ const UI=root.BisUI,lib=JSON.parse($('libData').textContent);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const dutySel=$('libDuty'),jobSel=$('libJob'),out=$('libResult');
 const ORDER=['cruiser','ucob','uwu','tea','dsr','top','fru'];
-const dutyName=d=>d==='cruiser'?(root.RNNames?.tier?.('cruiser')||'中重量級')+'零式 M5S～M8S':lib.duties[d][0];
+const dutyName=d=>d==='cruiser'?(root.RNNames?.tier?.('cruiser')||'中重量級')+'零式 M5S～M8S':core.duties[d]?.[0]||lib.duties[d][0];  // the name 換裝建議 and 配裝比較 show (絕亞歷山大, not 絕亞)
 const jobName=j=>core.profiles[j]?.name||j;
 
 for(const k of ORDER)dutySel.add(new Option(dutyName(k),k));

@@ -362,6 +362,11 @@ try {
   assert.ok(s.sw <= s.iw, '375: nothing wider than the screen (' + s.sw + ')');
   const cut = await evaluate(`[...document.querySelectorAll('.ov-n')].filter(e=>e.getClientRects().length&&e.scrollWidth>e.clientWidth+1).map(e=>e.textContent)`);
   assert.deepEqual(cut, [], '375: no set name cut off in its cell');
+  // Duty names as 換裝建議 and 配裝比較 show them (絕亞歷山大, not 絕亞), and the one picked fits its menu at 375.
+  const dn = await evaluate(`(()=>{const d=document.getElementById('libDuty'),c=getComputedStyle(d),x=document.createElement('canvas').getContext('2d');x.font=c.font;
+    return {names:Object.fromEntries([...d.options].map(o=>[o.value,o.textContent])),fits:x.measureText(d.selectedOptions[0].textContent).width<=d.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight)}})()`);
+  assert.equal(dn.names.tea, '絕亞歷山大', '配裝來源的副本叫法和另外兩頁一樣：' + JSON.stringify(dn.names));
+  assert.ok(dn.fits, '375：選到的副本名稱沒有被截掉');
   // Another duty picked here: its own file is read and its tiers shown.
   await evaluate(`(()=>{const d=document.getElementById('libDuty');d.value='cruiser';d.dispatchEvent(new Event('change'));})()`);
   await waitFor(`!/讀取中/.test(document.getElementById('libResult').textContent)&&!!document.querySelector('.trow')`, 'cruiser tiers');
