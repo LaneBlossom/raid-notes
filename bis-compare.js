@@ -894,6 +894,8 @@ function sources(sd){
  const np=duty==='cruiser'?(PROG[job]||[]).length:0;
  const own=ownJob();
  if(own)out.push(['preset','本站建議配裝',own.tiers.length+' 個 GCD 檔位・畢業／開荒／平衡・'+core.duties[duty][0]+'・'+core.profiles[job].name]);
+ else if(ownLoading())out.push(['preset','本站建議配裝','讀取中…・'+core.duties[duty][0]+'・'+core.profiles[job].name]);
+ else if(ownFailed())out.push(['preset','本站建議配裝','沒有讀到・可以重新讀取，或先看外站原表']);
  else out.push(['preset','BiS 推薦配裝',n||np?(n?n+' 套':'')+(np?(n?'＋':'')+'開荒 '+np+' 套':'')+'・'+core.duties[duty][0]+'・'+core.profiles[job].name:'這個副本和職業還沒有']);
  if(B)out.push(['shelf','我的配裝',savedNote()]);
  out.push(['paste','貼配裝碼','RN-BiS: 開頭的碼或分享連結']);
@@ -945,7 +947,14 @@ function useProg(sd,i){
 }
 function presetList(sd){
  const own=ownJob();if(own)return ownList(sd,own);
- return tableList(sd);
+ const wait=ownLoading(),bad=!wait&&ownFailed();
+ if(!wait&&!bad)return tableList(sd);
+ const top='<div class="pbh"><b>'+SIDE_NAME[sd]+'邊：選一套本站建議配裝</b><button type="button" class="lnk sm" data-act="closePanel">關閉</button></div>';
+ const msg=wait?'<p class="muted" role="status">本站建議配裝讀取中…</p>':
+  '<p class="msg" role="alert">本站建議配裝沒有讀到，可能是網路不穩。<button type="button" class="btn sm" data-act="ownReload">重新讀取</button></p>';
+ const n=(core.presetsFor(duty)[job]||[]).length+progRows().length;
+ return '<div class="panelbox" role="group" aria-label="'+SIDE_NAME[sd]+'邊：選一套本站建議配裝">'+top+msg+
+  (n?'<details class="own-ref"'+(bad?' open':'')+'><summary>對照：外站原表 '+n+' 套</summary>'+tableList(sd,true)+'</details>':'')+'</div>';
 }
 // The original tables of the sets listed, each once, with its link (a link cannot sit inside the set's button).
 function tableLinks(rows){
@@ -993,7 +1002,10 @@ function ownMeal(){
  return {id:m.id,name:known?M.foodName(known):m.name||'食物 '+m.id};
 }
 // A duty with a file not read yet (another duty picked here): read it, then draw again so 本站建議配裝 shows.
-function ownFetch(){const o=root.RNBisOwn,d=duty;if(o&&o.has?.[d]&&!o.duties[d]&&!o.failed[d])o.load(d).then(x=>{if(x&&duty===d)draw()})}
+// bis-own.js starts the file only from ?duty= or the last duty used: a link without them (配裝來源's #put=, a share
+// link, a first visit) reads it here, so the list never stays on the outside sets alone. Drawn again when it is in or failed.
+function ownFetch(){const o=root.RNBisOwn,d=duty;if(o&&o.has?.[d]&&!o.duties[d]&&!o.failed[d])o.load(d).then(()=>{if(duty===d)draw()})}
+const ownFailed=()=>{const o=root.RNBisOwn;return !!(o&&o.tv===core.TC_PATCH&&o.has?.[duty]&&o.failed[duty])};
 const presetWord=()=>ownJob()?'本站建議配裝':' BiS 推薦配裝';
 function ownSide(ti,v){
  const own=ownJob(),t=own?.tiers[ti];if(!t)return null;
@@ -1794,6 +1806,7 @@ doc.addEventListener('click',e=>{
   if(a==='pasteGo')doPaste(b.dataset.sd,false,b);
   if(a==='pasteSwitch')doPaste(b.dataset.sd,true,b);
   if(a==='closePanel'){paste=null;presetMenu=null;savedMenu=null;supply=null;draw()}
+  if(a==='ownReload'){root.location.reload();return}
   if(a==='fillMelds'){fillMelds(b.dataset.sd);return}
   if(['saveBack','saveNew','saveAsk','dropEdits','overwrite','nameGo','nameNo','vsPreset'].includes(a)){saveAct(a,b.dataset.sd);return}
   if(a==='close'){sel=null;picker=null;draw()}
@@ -2304,6 +2317,6 @@ if(SY){
 setMobile();restore();
 const FIRST=store.get('sets.'+duty+'.'+job)==null&&!S.L&&!S.R;
 legacyStart();fromQuick();if(FIRST&&!S.L&&!S.R&&!LEGACY)firstLook({target:!(TEAM&&askQ.get('teamGoal'))});  // the team's target goes on the right instead
-teamStart();receive();openGear();legacyHref();draw();
+teamStart();receive();ownFetch();openGear();legacyHref();draw();
 if(side)requestAnimationFrame(()=>{const d=$('deck');d.scrollLeft=d.clientWidth});
 })(typeof window!=='undefined'?window:globalThis);

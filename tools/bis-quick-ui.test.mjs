@@ -48,6 +48,9 @@ let hangIcons = false;
 const SERVE = process.env.SITE ? resolve(process.env.SITE) : ROOT;
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 let slowNext = false;
+// ownHold: 'hold' keeps bis-own/*.json back until ownRelease() (the site's own sets arriving late); 'fail' answers 500.
+let ownHold = '', ownHeld = [];
+const ownRelease = () => { const h = ownHeld; ownHeld = []; for (const f of h) f(); };
 const server = createServer((req, res) => {
   try {
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -57,8 +60,10 @@ const server = createServer((req, res) => {
     const file = resolve(SERVE, '.' + p);
     if (!file.startsWith(SERVE + sep) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
     let body = readFileSync(file);
+    if (p.startsWith('/bis-own/') && ownHold === 'fail') { res.writeHead(500); res.end(); return; }
+    if (p.startsWith('/bis-own/') && ownHold === 'hold') { const b = body; ownHeld.push(() => { res.writeHead(200, { 'content-type': MIME['.json'], 'cache-control': 'no-store' }); res.end(b); }); return; }
     if (p === '/bis-compare.js' && slowNext) { slowNext = false; const b = body; setTimeout(() => { res.writeHead(200, { 'content-type': MIME['.js'], 'cache-control': 'no-store' }); res.end(b); }, 4500); return; }
-    if (p === '/bis-compare.html' || p === '/bis-quick.html') body = Buffer.from(body.toString('utf8').replace('<!--BIS-DATA-->', 'bis-data.test.json'));
+    if (p === '/bis-compare.html' || p === '/bis-quick.html' || p === '/bis-sources.html') body = Buffer.from(body.toString('utf8').replace('<!--BIS-DATA-->', 'bis-data.test.json'));
     res.writeHead(200, { 'content-type': MIME[extname(file).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store' });
     res.end(body);
   } catch { res.writeHead(500); res.end(); }
@@ -625,6 +630,40 @@ try {
     assert.ok(await hop('bqToCmp', CMP + '&&!!BisCompareHost.state().L'), '帶著已換上回到配裝比較');
     const L2 = await evaluate(`(()=>{const L=BisCompareHost.state().L;return {name:L.name,kind:L.kind,src:L.src,msg:document.body.textContent.includes('左邊是「'+L.name+'」')}})()`);
     assert.ok(L2.name === L0.name + '＋已換上' && L2.kind !== 'photo' && L2.src === '從換裝建議帶入' && L2.msg, '換過的話左邊是「原本那套＋已換上」，從換裝建議帶入：' + JSON.stringify(L2));
+  }
+  // 13. 配裝比較 opened from 配裝來源's link (#put=R, no ?duty=, a first visit): the site's own sets are read even so. Until
+  //     they are in, the left menu says 讀取中 and the outside sets are not offered as the whole list; when the file
+  //     comes late they show up without a reload; when it fails the menu says so (重新讀取), the outside sets under 對照.
+  {
+    const CMP = '!!window.BisCompareHost&&!document.getElementById("bisLoad")';
+    const menu = () => evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),vis=e=>e.checkVisibility();
+      for(const c of document.querySelectorAll('[data-act=closePanel]'))if(vis(c)){c.click();await W(150)}
+      const b=[...document.querySelectorAll('button[data-src=preset][data-sd=L]')].find(vis);if(!b)return null;const lbl=b.textContent.replace(/\s+/g,' ').trim();b.click();await W(200);
+      return {lbl,own:[...document.querySelectorAll('button[data-own][data-sd=L]')].filter(vis).length,ext:[...document.querySelectorAll('button[data-preset][data-sd=L]')].filter(vis).length,
+        say:[...document.querySelectorAll('[role=status],[role=alert]')].filter(vis).map(e=>e.textContent.trim()).join('｜'),retry:!![...document.querySelectorAll('[data-act=ownReload]')].find(vis),
+        ref:!!document.querySelector('.panelbox details.own-ref')}})()`);
+    const sets = 'bis-sources.html?duty=tea&job=PLD';
+    await go(1366, 900, false, sets, '!!document.querySelector(".set a[data-go]")');
+    const href = (await evaluate(`document.querySelector('.set a[data-go]').getAttribute('href')`)).replace(/^https?:\/\/[^/]+\//, '');
+    assert.ok(/^bis-compare\.html#put=R/.test(href) && !/[?&]duty=/.test(href), '配裝來源的連結沒有 ?duty=：' + href);
+    for (const mode of ['hold', 'fail']) {
+      // a new document each time (配裝比較 → 配裝比較#… would stay in the same one, with the file already read)
+      if (mode !== 'hold') await go(1366, 900, false, sets, '!!document.querySelector(".set a[data-go]")');
+      await evaluate(`Object.keys(localStorage).filter(k=>k.startsWith('rn.')).forEach(k=>localStorage.removeItem(k));sessionStorage.clear();true`);
+      ownHold = mode;
+      await go(1366, 900, false, href, CMP + '&&!!BisCompareHost.state().R');
+      const a = await menu();
+      if (mode === 'hold') {
+        assert.ok(a && /^本站建議配裝 ?讀取中/.test(a.lbl) && a.own === 0 && a.ext === 0 && /讀取中/.test(a.say), '本站資料還沒到：選單說讀取中，不把外站當全部：' + JSON.stringify(a));
+        ownHold = ''; ownRelease();
+        let b = null; for (let i = 0; i < 100 && !(b && b.own); i++) { await sleep(100); b = await menu(); }
+        assert.ok(b && /^本站建議配裝 ?\d+ 個 GCD 檔位/.test(b.lbl) && b.own >= 3 && b.ext === 0 && !b.say, '資料晚到：不用重新整理，本站的畢業／開荒／平衡就出來：' + JSON.stringify(b));
+      } else {
+        assert.ok(a && /沒有讀到/.test(a.lbl) && a.own === 0 && /沒有讀到/.test(a.say) && a.retry && a.ref && a.ext >= 1, '本站資料讀不到：說清楚、可以重新讀取，外站在對照：' + JSON.stringify(a));
+        ownHold = '';
+      }
+    }
+    ownHold = ''; ownRelease();
   }
   assert.deepEqual(pageErrors, [], '頁面沒有錯誤');
   console.log('bis-quick-ui: ok (1366/375 light/dark: 空白三步、辨識失敗、待確認、朋友兩張截圖（零式、絕亞）、結果和 nearBis 一致、交接到配裝比較同一套並清掉、和目標一樣、已經是最好、已經比目標高、沒有本站建議配裝；目標只有本站套、預設今天能做完的那套、選目標→換好了→取消（絕亞白魔、零式騎士）、來回配裝比較；觸控 44 px、不橫向捲動)');
