@@ -597,6 +597,26 @@ try {
       document.querySelectorAll('#nearPlan details').forEach(d=>d.open=true);
       return {nr:!!BisQuick.state().target.nr,lines:document.querySelectorAll('#nearPlan .nb-norelic').length}})()`);
     assert.ok(!c.nr && c.lines === 0, n + '：沒有光武的套不寫：' + JSON.stringify(c));
+    if (w !== 1366) continue;
+    // 絕龍詩龍騎 2.50: 畢業 is also 開荒 (p 'g'), but 開荒's stand-in differs (畢業's needs this clear): the card shows
+    // 開荒's (pn), never a weapon that needs 絕龍詩 cleared.
+    await fresh(w, h, false, 'duty=dsr&job=DRG');
+    const dg = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),M=BisQuick.M,core=BisQuick.core;
+      const t0=RNBisOwn.duties.dsr.jobs.DRG.tiers.find(t=>t.gcd==='2.50'&&t.p==='g'&&t.pn);if(!t0)return {none:true};
+      const row=BisQuick.rowsOf('dsr','DRG').find(r=>r.gcdT==='2.50'&&r.v==='g');
+      document.querySelector('[data-bq=goal]').click();await W(50);document.querySelectorAll('#bqPick details').forEach(d=>d.open=true);
+      document.querySelector('#bqPick [data-bq-goal="'+row.i+'"]').click();await W(100);
+      const q=BisQuick.state(),c=M.ctx(q.duty,q.job,q.meal),isRelic=g=>g&&c.itemRoute(g).type==='relic',t=q.target.pieces,p={};
+      const want=c.hydrateBuild({v:1,tv:RNBisOwn.tv,d:'dsr',j:'DRG',n:'x',g:'author',c:'2.50',p:t0.pn.p}),k=Object.keys(t).find(k=>isRelic(t[k].gear));
+      const mk=c.catalog.filter(g=>g.slot===t[k].gear.slot&&g.jobs?.includes('DRG')&&core.tcAllowed(g)&&core.verifiedTwGear(g)&&c.itemRoute(g).type==='market').sort((a,b)=>b.il-a.il)[0];
+      for(const s of c.slots)p[s]=s===k?{gear:mk,choice:'',melds:[]}:t[s];
+      BisCompareHost.put('L',c.fillMelds(p,{target:null}).pieces,'截圖裝備');await W(300);
+      for(let i=0;i<600&&(!BisQuick.state().near.res.today||document.querySelector('#nearPlan .nb-busy'));i++)await W(100);
+      document.querySelectorAll('#nearPlan details').forEach(d=>d.open=true);
+      return {i:BisQuick.state().target.i,row:row.i,want:want.pieces[k].gear.n,clear:c.requiresThisClear(want.pieces[k].gear),
+        line:document.querySelector('#nearPlan .nb-norelic')?.textContent||''}})()`);
+    assert.ok(!dg.none && dg.i === dg.row, n + '：絕龍詩龍騎 2.50 的畢業兼開荒有自己的 pn：' + JSON.stringify(dg));
+    assert.ok(!dg.clear && dg.line.startsWith('不刷光武的話：' + dg.want + '（'), n + '：畢業兼開荒的卡寫開荒那把（不用先通關）：' + JSON.stringify(dg));
   }
   // 配裝比較 on a first visit: its right side is the site's 畢業, not an outside table's set.
   for (const [duty, job] of [['tea', 'WHM'], ['cruiser', 'PLD']]) {

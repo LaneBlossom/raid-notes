@@ -69,6 +69,9 @@ function ownMeal(){
 }
 const isTableTier=t=>t.why.some(w=>w==='本站預設配裝'||w==='預設配裝名稱標示');
 const setsCache=new Map();
+// 不刷光武 of a set: its own <v>n; a 畢業 that is also this tier's 開荒 (p 'g') shows 開荒's when the pack kept one (pn
+// differs from gn: 開荒's stand-in needs no clear of this duty, 畢業's may).
+const nrOf=(t,v)=>v==='g'&&t.p==='g'&&t.pn?t.pn:t[v+'n'];
 function allSets(){
  const key=duty+'|'+job+'|'+!!ownJob();if(setsCache.has(key))return setsCache.get(key);
  const own=ownJob(),m=ownMeal(),c=M.ctx(duty,job,m),rows=[];
@@ -80,7 +83,7 @@ function allSets(){
     const d=c.hydrateBuild({v:1,tv:root.RNBisOwn.tv,d:duty,j:job,n:'本站建議',g:'author',c:t.gcd,p});
     if(!d||!M.full(c,d.pieces)||Object.keys(M.unwearable(c,d.pieces)).length)continue;
     const x=M.metrics(c,d.pieces,m);
-    rows.push({i:ti+':'+v,ti,v,nr:t[v+'n']?.p||null,nrl:t[v+'n']?.l??null,gcdT:t.gcd,tier:!main||isTableTier(t),base:t.gcd===own.base,alsoP:v==='g'&&t.p==='g',alsoB:v==='g'&&!t.b,p:{name:'本站建議'},pieces:d.pieces,m,score:x.score,gcd:x.gcd,
+    rows.push({i:ti+':'+v,ti,v,nr:nrOf(t,v)?.p||null,nrl:nrOf(t,v)?.l??null,gcdT:t.gcd,tier:!main||isTableTier(t),base:t.gcd===own.base,alsoP:v==='g'&&t.p==='g',alsoB:v==='g'&&!t.b,p:{name:'本站建議'},pieces:d.pieces,m,score:x.score,gcd:x.gcd,
      name:'GCD '+t.gcd+'・'+M.ownWords(duty)[v].name});
    }
   });

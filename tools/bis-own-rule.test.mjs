@@ -42,7 +42,7 @@ for (const [a, want] of [[{kind:'field',label:'獨立地圖（新月島兌換／
 // needing savage, and pieces the page's route calls 'upgrade' / 'raid' that need no savage (改良型中庸 and the like) are
 // still in them — the ones the page's route used to drop.
 const own=readFileSync(new URL('bis-own.js',root),'utf8'),has=JSON.parse(own.match(/has:(\{[^}]*\})/)[1]);
-let progs=0,kept=0;const keptAt=new Set();
+let progs=0,kept=0;const nrBad=[];const keptAt=new Set();
 for(const [d,f] of Object.entries(has)){
  const jobs=JSON.parse(readFileSync(new URL('bis-own/'+f,root),'utf8')).jobs;
  for(const [j,x] of Object.entries(jobs))for(const t of x.tiers){
@@ -51,8 +51,13 @@ for(const [d,f] of Object.entries(has)){
   assert.ok(Array.isArray(k)&&k.length===p.length,d+' '+j+' '+t.gcd+': 開荒 says how each piece is had');
   k.forEach((x,i)=>assert.notEqual(x[2],'savage',d+' '+j+' '+t.gcd+': 開荒 piece '+p[i][1]+' needs savage'));
   const cj=core.context({duty:d,job:j});
+  // 不刷光武 as a 開荒 shows it (pn; a 開荒 the same as 畢業 falls back to gn only when its own is the same): nothing that
+  // needs this duty's clear (a 開荒 never wears it, so neither does its stand-in).
+  const nr=t.pn||(t.p==='g'?t.gn:null);
+  if(nr)for(const r of nr.p){const g=items.find(x=>x.id===r[1]);if(g&&cj.requiresThisClear(g,d))nrBad.push(d+' '+j+' '+t.gcd+' '+g.n)}
   p.forEach(r=>{const g=items.find(x=>x.id===r[1]);if(g&&['upgrade','raid'].includes(cj.itemRoute(g).type)){kept++;keptAt.add(d)}});
  }
 }
+assert.deepEqual(nrBad,[],'開荒的不刷光武不能是要先通關的裝備：'+nrBad.join('；'));
 assert.ok(progs>0&&kept>0,'開荒 keep pieces the page route calls upgrade / raid but need no savage: '+kept+' in '+progs+' 開荒');
 console.log('bis-own-rule: ok ('+SAMPLE.length+' pieces judged as bis-calc does; acquire kinds packed, field as field and not savage; '+progs+' 開荒 without savage pieces, '+kept+' route upgrade/raid pieces kept in '+[...keptAt].join('/')+')');

@@ -63,11 +63,13 @@ for (const d of duties) {
       const wv = (k, x) => x && x.weeks && Number.isInteger(x.weeks.weeks) ? {[k + 'w']: x.weeks.weeks, ...(x.weeks.uncounted?.length ? {[k + 'u']: x.weeks.uncounted.length} : {})} : {};
       const pv = pk && pk !== 'g' ? p : null, bv = b && !same(b, g) ? b : null;
       // 沒有光武的話 (bis-calc engine 5 noRelic; 站主: 開荒、平衡也可以有光武，多一個選項是不刷光武可以拿哪一把): the set
-      // without the relic: <v>n = {p: its build, l: how much less it hits (%), c: its GCD}. 開荒 the same as 畢業 has none of
-      // its own (read gn), as for the set itself. One format for 配裝來源 and 換裝建議.
+      // without the relic: <v>n = {p: its build, l: how much less it hits (%), c: its GCD}. One format for 配裝來源 and 換裝建議.
+      // 開荒 the same as 畢業 (p 'g') still keeps its own pn when it differs from gn: 開荒's stand-in may not need this
+      // clear where 畢業's does (dsr DRG／RPR 2.50, uwu MNK 1.93, group-qa 2026-12-25); a page showing that set as 開荒
+      // reads pn first, then gn.
       const nv = (k, x) => x && Array.isArray(x.noRelic?.build?.p) ? {[k + 'n']: {p: x.noRelic.build.p, l: +(+x.noRelic.lossPct || 0).toFixed(2), c: x.noRelic.gcd}} : {};
       tiers.push({gcd: t.gcd, why: t.why || [], g: g.build.p, gs: g.score, gc: g.cost,
-        ...kv('g', g), ...wv('g', g), ...kv('p', pv), ...wv('p', pv), ...kv('b', bv), ...wv('b', bv), ...nv('g', g), ...nv('p', pv), ...nv('b', bv),
+        ...kv('g', g), ...wv('g', g), ...kv('p', pv), ...wv('p', pv), ...kv('b', bv), ...wv('b', bv), ...nv('g', g), ...nv('p', pv || (pk === 'g' && JSON.stringify(p.noRelic?.build?.p) !== JSON.stringify(g.noRelic?.build?.p) ? p : null)), ...nv('b', bv),
         p: pk, ps: pk ? pct(p.score, g.score) : null,
         b: !b || same(b, g) ? null : b.build.p, bs: b && !same(b, g) ? pct(b.score, g.score) : null, bc: b ? b.cost : null});
     }
