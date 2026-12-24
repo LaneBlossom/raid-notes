@@ -25,7 +25,7 @@ import {pathToFileURL} from 'node:url';
 import {loadSite,nativeScorer,checkScorer,pageMeal,needsThisClear,acquire,setWeeks,relicChoices,GRAD_FIELD_MAX_LOSS,TOMES_PER_WEEK,VERSIONS,ENGINE_VERSION} from '../../tools/bis-calc/engine.mjs';
 import {loadPotency,jobSpec,potencyPerSecond,drift} from '../../tools/bis-calc/rotation.mjs';
 
-const {core}=loadSite();
+const {core,data}=loadSite();
 const tv=core.tcInfo.patch;
 
 // 1. Same estimate as the site.
@@ -70,9 +70,14 @@ for(const duty of Object.keys(core.duties)){
 // Field-zone armor and relic weapons, by name (apart from bis-core's itemRoute).
 const WEAPON=['武器','盾牌'];
 const FIELD_NAMES=/^(Arcanaut's |Anemos |Elemental |(Augmented )?(Bozjan|Law's Order|Blade's) )/;
-const fieldOnly=g=>!!g&&!WEAPON.includes(g.slot)&&FIELD_NAMES.test(g.en||'');
+// Eureka Artifact Armor <Set> / +1 / +2 (i335-345): the level-70 artifact set names, bought with Protean Crystal in Eureka Anemos.
+const EUREKA_AF=/^(Chivalrous|Brutal|Pacifist's|Trueblood|Myochin|Kage-kakushi|Constellation|Storyteller's|Seventh Heaven|Seventh Hell|Orator's|Abyss|Channeler's|Duelist's|Gunner's) /;
+const fieldOnly=g=>!!g&&!WEAPON.includes(g.slot)&&(FIELD_NAMES.test(g.en||'')||EUREKA_AF.test(g.en||'')&&g.il>=335&&g.il<=345);
 const RELIC_NAMES=/^(Blade's |Augmented Law's Order |Law's Order |Majestic |Manderville |Phantom |Antiquated |Anemos |Elemental |Pyros |Hydatos |Physeos |Eureka )/;
-const relicOnly=g=>!!g&&WEAPON.includes(g.slot)&&(!!g.custom||RELIC_NAMES.test(g.en||''));
+const RELIC_SUFFIX=/ (Anemos|Pagos|Pagos \+1|Eureka|Physeos)$/;
+// Eureka weapon stages <Name>, <Name> +1, <Name> +2 share the name of the Pagos stage.
+const EUREKA_WEAPONS=new Set(data.catalog.filter(x=>WEAPON.includes(x.slot)&&/ Pagos$/.test(x.en||'')).map(x=>x.en.replace(/ Pagos$/,'')));
+const relicOnly=g=>!!g&&WEAPON.includes(g.slot)&&(!!g.custom||RELIC_NAMES.test(g.en||'')||RELIC_SUFFIX.test(g.en||'')||/^(?:Amazing )?Manderville /.test(g.en||'')||EUREKA_WEAPONS.has((g.en||'').replace(/ \+[12]$/,'')));
 {
  const ctx=core.context({duty:'tea',job:'PLD',meal:null});
  for(const re of [/^Arcanaut's /,/^Anemos /,/^Bozjan /,/^Augmented Law's Order /]){
@@ -85,6 +90,12 @@ const relicOnly=g=>!!g&&WEAPON.includes(g.slot)&&(!!g.custom||RELIC_NAMES.test(g
   const g=ctx.catalog.find(x=>re.test(x.en||'')&&WEAPON.includes(x.slot));
   assert.ok(g&&relicOnly(g),`a ${re} weapon is a relic by name`);
   assert.equal(ctx.routeLevelOf(g),4,`${g.en} is a relic (level 4)`);
+ }
+ // Eureka gear without a shared prefix, and the early Manderville stages (ucob PLD / dsr PLD can wear them).
+ for(const [duty,en,kind] of [['ucob','Brutal Visor +2','field'],['ucob','Chivalrous Circlet','field'],['ucob','Galatyn +2','relic'],['ucob','Galatyn Anemos','relic'],['ucob','Galatyn Pagos +1','relic'],['dsr','Manderville Kite Shield','relic'],['dsr','Amazing Manderville Sword','relic']]){
+  const c=core.context({duty,job:/^Brutal/.test(en)?'WAR':'PLD',meal:null}),g=c.catalog.find(x=>x.en===en);
+  assert.ok(g&&(kind==='field'?fieldOnly(g):relicOnly(g)),`${en} is ${kind} gear by name`);
+  assert.equal(c.itemRoute(g).type,kind,`${en}: itemRoute says ${kind}`);
  }
  // Under the TEA sync cap a Bozja relic substat is never filled past the weapon's substat cap.
  for(const job of ['SAM','PLD','WHM']){

@@ -536,10 +536,17 @@ function create(data){
    if(/^Ageless /.test(en)&&g.il===755)return {type:'extreme',short:'極永恆黑暗',name:'極永恆黑暗殲滅戰 掉落／圖騰兌換',cost:'圖騰數量依武器部位'};
    // Armor and accessories of the field zones (Eureka, Bozja; Occult Crescent is in knownOldRoute): farmed for a long
    // time on a map of their own, so as hard as savage (field: level 5). Their weapons are relic stages (光武).
+   // Eureka Anemos gear without a shared prefix (game ids in blocks): Eureka Artifact Armor <Set> / +1 / +2 (i335-345,
+   // Protean Crystal at Gerolt) and the weapon stages <Name>, +1, +2, Anemos (i335-355), Pagos, Pagos +1 (i360-365), and the last stages <Name> Eureka / Physeos (i405).
+   // https://ffxiv.consolegameswiki.com/wiki/Eurekan_Armor  https://ffxiv.consolegameswiki.com/wiki/Galatyn_Pagos
+   {const id=Number(g.id);
+    if(!['武器','盾牌'].includes(g.slot)&&id>=22006&&id<=22230)return {type:'field',short:'優雷卡',name:'禁地優雷卡・裝備兌換／強化',cost:'要在優雷卡長時間收集素材；元素加成只在優雷卡生效，本頁不計入'};
+    if(['武器','盾牌'].includes(g.slot)&&(id>=21942&&id<=22005||id>=22925&&id<=22956||/ (?:Eureka|Physeos)$/.test(en)))return {type:'relic',short:'優雷卡武器',name:'禁地優雷卡・武器任務',cost:'依武器階段；要在優雷卡收集素材'};}
    if(!['武器','盾牌'].includes(g.slot)&&/^(Anemos|Elemental) /.test(en))return {type:'field',short:'優雷卡',name:'禁地優雷卡・裝備兌換／強化',cost:'要在優雷卡長時間收集素材；元素加成只在優雷卡生效，本頁不計入'};
    if(!['武器','盾牌'].includes(g.slot)&&/^(?:Augmented )?(?:Bozjan|Law's Order|Blade's) /.test(en))return {type:'field',short:'博茲雅',name:'博茲雅南方戰線・天佑女王・裝備兌換',cost:'要在博茲雅或天佑女王長時間收集素材'};
    if(['武器','盾牌'].includes(g.slot)&&/^(?:Antiquated|Anemos|Elemental|Pyros|Hydatos|Physeos|Eureka) /.test(en))return {type:'relic',short:'優雷卡武器',name:'禁地優雷卡・武器任務',cost:'依武器階段；要在優雷卡收集素材'};
    if(['武器','盾牌'].includes(g.slot)&&/^(?:Honorbound|Lawman|Law's Order|Augmented Law's Order|Resistance|Augmented Resistance|Recollection) /.test(en))return {type:'relic',short:'義武任務',name:'博茲雅・義軍武器（未完成階段）',cost:'依目前任務進度'};
+   if(['武器','盾牌'].includes(g.slot)&&/^(?:Amazing )?Manderville /.test(en))return {type:'relic',short:'曼武任務',name:'曼德維爾武器任務（未完成階段）',cost:'依已完成的階段；請核對任務素材'};
    return {type:'unknown',short:'來源待核對',name:'取得方式待核對',cost:''};
   }
   // v1 :2132-2145
