@@ -487,7 +487,7 @@ try {
     // 配裝比較: the 本站建議配裝 entry and its list.
     const cmpReady = `!!window.BisCompareHost&&!document.getElementById('bisLoad')&&!!document.querySelector('[data-src="preset"][data-sd="L"]')&&!/讀取中/.test(document.querySelector('[data-src="preset"][data-sd="L"]').textContent)`;
     const ownPanel = async () => JSON.parse(await evaluate(`(async()=>{const W=t=>new Promise(r=>setTimeout(r,t||300));const b=document.querySelector('[data-src="preset"][data-sd="L"]'),entry=b.textContent;b.click();await W();
-      const p=document.querySelector('.panelbox');return JSON.stringify({entry,text:p?.textContent||'',body:document.body.textContent,
+      const p=document.querySelector('.panelbox');return JSON.stringify({entry,text:p?.textContent||'',body:document.body.textContent,kinds:[...p.querySelectorAll('.own-kinds li b')].map(b=>b.textContent),notes:[...p.querySelectorAll('.ov-t')].map(e=>e.textContent),
         tiers:[...p.querySelectorAll('.otier')].map(o=>({h:o.querySelector('.otier-h b').textContent,v:[...o.querySelectorAll('.ov')].map(c=>c.querySelector('.ov-n').textContent+'|'+c.querySelector('.ov-d').textContent),
           n:getComputedStyle(o.querySelector('.otier-v')).getPropertyValue('--ovn').trim()}))})})()`));
     await go('bis-compare.html?duty=dsr&job=WHM', 1366, 900, false, cmpReady);
@@ -495,11 +495,18 @@ try {
     assert.match(o.entry, /個 GCD 檔位・畢業／平衡・/, '配裝比較 dsr: the entry lists only 畢業／平衡: ' + o.entry);
     assert.ok(o.tiers.length > 0 && o.tiers.every(x => x.v.map(c => c.split('|')[0]).join() === '畢業,平衡' && x.n === '2'), '配裝比較 dsr: every tier 畢業 and 平衡 only, two columns: ' + JSON.stringify(o.tiers));
     assert.ok(!/開荒/.test(o.entry + o.text), '配裝比較 dsr: no 開荒 in the entry or the list');
+    // What each kind is: said once above the list (M.ownWords), not again in every tier's cells.
+    const kindLines = (txt, vs) => vs.map(v => txt.split(OWN_WORDS[v]).length - 1);
+    assert.deepEqual(kindLines(o.text, ['g', 'b']), [1, 1], '配裝比較 dsr: 畢業 and 平衡 each said once (' + kindLines(o.text, ['g', 'b']) + ')');
+    assert.deepEqual(o.kinds, ['畢業', '平衡'], '配裝比較 dsr: the kinds above the list are the ones the file has: ' + o.kinds);
     assert.ok(!NOT_OUT.test(o.body), '配裝比較 dsr: no 「not out yet」 words: ' + (o.body.match(NOT_OUT) || [''])[0]);
     await go('bis-compare.html?duty=tea&job=WHM', 1366, 900, false, cmpReady);
     await evaluate(PROG('WHM', k, m));
     o = await ownPanel();
     assert.match(o.entry, /個 GCD 檔位・畢業／平衡／開荒・/, '配裝比較 tea: the entry lists 畢業／平衡／開荒: ' + o.entry);
+    assert.deepEqual(kindLines(o.text, ['g', 'b', 'p']), [1, 1, 1], '配裝比較 tea: each kind said once above the list (' + kindLines(o.text, ['g', 'b', 'p']) + ')');
+    assert.deepEqual(o.kinds, ['畢業', '平衡', '開荒'], '配裝比較 tea: the kinds above the list: ' + o.kinds);
+    assert.ok(o.notes.every(x => x === '畢業就是最好拿的'), 'cells keep only the tier\'s own words: ' + [...new Set(o.notes)].join('｜'));
     // (Listed with the original table's tiers first, so told apart by GCD, not by place.)
     const gcdM = await evaluate(`RNBisOwn.duties.tea.jobs.WHM.tiers[${m}].gcd`);
     assert.equal(o.tiers.length, n, 'tea: every tier listed');

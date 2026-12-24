@@ -1066,23 +1066,25 @@ function ownList(sd,own){
  const cur=S[sd]?.own,top='<div class="pbh"><b>'+SIDE_NAME[sd]+'邊：選一套本站建議配裝</b><button type="button" class="lnk sm" data-act="closePanel">關閉</button></div>';
  // Each version: its name, how far from 畢業, one line on getting it. A version that is the 畢業 set itself is text, not
  // a second button for the same set.
- const cell=(name,diff,note)=>'<b class="ov-n">'+name+'</b><span class="ov-d">'+esc(diff)+'</span><small class="ov-t">'+esc(note)+'</small>';
+ // What each kind is (W.g/b/p.line) is said once above the list; a cell keeps only what is this tier's own (note).
+ const cell=(name,diff,note)=>'<b class="ov-n">'+name+'</b><span class="ov-d">'+esc(diff)+'</span>'+(note?'<small class="ov-t">'+esc(note)+'</small>':'');
  const btn=(ti,v,diff,note)=>'<button type="button" class="ov" data-own="'+ti+':'+v+'" data-sd="'+sd+'" aria-pressed="'+(cur===ti+':'+v)+'">'+cell(OWN_V[v],diff,note)+'</button>';
  const same=(v,note)=>'<span class="ov same">'+cell(OWN_V[v],'和畢業相同',note)+'</span>';
  const pctTxt=x=>Math.abs(x)<0.005?'單擊相同':(x<0?'−':'+')+Math.abs(x).toFixed(2)+'%';
  const W=ownWords(),kinds=ownKinds(own),rows=own.tiers.map((t,ti)=>{
   const why=[...new Set(t.why.map(w=>OWN_WHY[w]||w))].join('・');
   // No 開荒 for this tier: no cell (開荒 is last, so the other tiers' 開荒 column just has nothing under it here).
-  const prog=!t.p?'':t.p==='g'?same('p',W.p.line):btn(ti,'p',pctTxt(t.ps),W.p.line);
-  const bal=t.b?btn(ti,'b',pctTxt(t.bs),W.b.line):same('b','畢業就是最好拿的');
-  return '<div class="otier"><p class="otier-h"><b>GCD '+esc(t.gcd)+'</b>'+(why?'<small>・'+esc(why)+'</small>':'')+'</p><div class="otier-v" style="--ovn:'+kinds.length+'">'+btn(ti,'g','基準',W.g.line)+bal+prog+'</div></div>';
+  const prog=!t.p?'':t.p==='g'?same('p',''):btn(ti,'p',pctTxt(t.ps),'');
+  const bal=t.b?btn(ti,'b',pctTxt(t.bs),''):same('b','畢業就是最好拿的');
+  return '<div class="otier"><p class="otier-h"><b>GCD '+esc(t.gcd)+'</b>'+(why?'<small>・'+esc(why)+'</small>':'')+'</p><div class="otier-v" style="--ovn:'+kinds.length+'">'+btn(ti,'g','基準','')+bal+prog+'</div></div>';
  });
  // The original table's tiers open; the rest (slowest tier, The Balance's) under 其他 GCD 檔位, open when the set on
  // this side is one of them. A job whose table tiers are not marked shows them all.
  const main=own.tiers.map((t,ti)=>TABLE_TIER(t)?ti:-1).filter(i=>i>=0),show=main.length?main:own.tiers.map((t,ti)=>ti);
  const rest=own.tiers.map((t,ti)=>ti).filter(ti=>!show.includes(ti)),curTi=cur?+cur.split(':')[0]:-1;
  const tiers=show.map(ti=>rows[ti]).join('')+(rest.length?'<details class="own-more"'+(rest.includes(curTi)?' open':'')+'><summary>其他 GCD 檔位（'+rest.length+'）</summary><div class="otiers">'+rest.map(ti=>rows[ti]).join('')+'</div></details>':'');
- const lead='<p class="own-lead">'+UI.srcTag({k:'rn',tv:root.RNBisOwn.tv},{link:false})+' 照繁中服 '+esc(root.RNBisOwn.tv)+' 的裝備自己算。百分比是和同一檔的畢業比單擊傷害'+(W.food?'，'+esc(W.food):'')+'。<a href="guides.html#bis-calc">怎麼算的</a></p>';
+ const lead='<p class="own-lead">'+UI.srcTag({k:'rn',tv:root.RNBisOwn.tv},{link:false})+' 照繁中服 '+esc(root.RNBisOwn.tv)+' 的裝備自己算。百分比是和同一檔的畢業比單擊傷害'+(W.food?'，'+esc(W.food):'')+'。<a href="guides.html#bis-calc">怎麼算的</a></p>'+
+  '<ul class="own-kinds">'+kinds.map(v=>'<li><b>'+W[v].name+'</b>'+esc(W[v].line)+'</li>').join('')+'</ul>';
  const gone=own.gone?.length?'<p class="muted small">GCD '+own.gone.map(esc).join('、')+(core.duties[duty]?.[2]==null?'：用目前拿得到的裝備配不出來，沒有列出。':'：這個副本同步後到不了，沒有列出。')+'</p>':'';
  // 對照: the original table, and the hand-made 開荒配裝 (savage) when the duty has them.
  const n=(core.presetsFor(duty)[job]||[]).length,np=progRows().length;
