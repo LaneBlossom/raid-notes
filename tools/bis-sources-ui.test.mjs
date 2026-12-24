@@ -42,6 +42,9 @@ const dataFile = Buffer.from(JSON.stringify({ v: 1, jobs: jobsTable, blocks: { .
 // 1x1 PNG for the slow icon.
 const SLOW_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
+// A duty whose 本站建議 file is served with 開荒 taken off every tier (since bis-calc engine 5 every real file has some
+// 開荒; the 「a file with none」 checks need one).
+let noProg = '';
 const server = createServer((req, res) => {
   try {
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -54,6 +57,11 @@ const server = createServer((req, res) => {
     const file = resolve(ROOT, '.' + p);
     if (!file.startsWith(ROOT + sep) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
     let body = readFileSync(file);
+    if (noProg && p.startsWith('/bis-own/' + noProg + '.')) {
+      const o = JSON.parse(body.toString('utf8'));
+      for (const j of Object.values(o.jobs || o)) for (const t of j.tiers || []) for (const k of ['p', 'ps', 'pk', 'pw', 'pu', 'pn']) delete t[k];
+      body = Buffer.from(JSON.stringify(o));
+    }
     if (p === '/bis-compare.html' || p === '/bis-sources.html' || p === '/bis-set.html') body = Buffer.from(body.toString('utf8').replace('<!--BIS-DATA-->', 'bis-data.test.json'));
     res.writeHead(200, { 'content-type': MIME[extname(file).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store' });
     res.end(body);
@@ -174,9 +182,9 @@ try {
   assert.match(s.secs[1].tags[0].link, /^https:\/\/fuucdayo\.com\//, 'with the original table\'s link');
   // 畢業／平衡／開荒 are tabs (站主 2026-12-23): one kind at a time, one sentence on who it is for, one row per GCD tier
   // with that kind's own figure (畢業: 單擊分數).
-  // 絕龍詩 has no 開荒 in its file: no 開荒 tab (the 開荒 checks are in their own part at the end).
-  assert.deepEqual(s.secs[0].tabs.map(t => t[0]), ['畢業', '平衡'], 'dsr: two tabs, 畢業／平衡 (no 開荒 in the file)');
-  assert.deepEqual(s.secs[0].tabs.map(t => t[1]), ['true', 'false'], 'first look: the 畢業 tab');
+  // 絕龍詩 has 開荒 in its file since bis-calc engine 5 (87f07a2): three tabs (a file with none: the part at the end).
+  assert.deepEqual(s.secs[0].tabs.map(t => t[0]), ['畢業', '平衡', '開荒'], 'dsr: three tabs, 畢業／平衡／開荒');
+  assert.deepEqual(s.secs[0].tabs.map(t => t[1]), ['true', 'false', 'false'], 'first look: the 畢業 tab');
   // Each tab's sentence is M.ownWords (bis-compare.js), the one wording 配裝比較 shows too: the page writes none of its own.
   const OWN_WORDS = Object.fromEntries([...readFileSync(join(ROOT, 'bis-compare.js'), 'utf8').matchAll(/([gbp]):\{name:'(畢業|平衡|開荒)',line:'([^']+)'/g)].map(m => [m[1], m[3]]));
   assert.deepEqual(Object.keys(OWN_WORDS).sort(), ['b', 'g', 'p'], 'M.ownWords found in bis-compare.js');
@@ -319,7 +327,7 @@ try {
   }
 
   // ---- 不刷光武的話（站主：「開荒 平衡 也可以有光武 但是多個選項是 沒光武 可以拿哪一把」）。檔裡每套的 noRelic
-  // （gn／pn／bn = {p, l, c}）：武器格（騎士是盾牌格）下面一行，寫拿哪一把和單擊少多少（比這套）；圖片只寫拿哪一把。
+  // （gn／pn／bn = {p, l, c}）：武器格（騎士是盾牌格）下面一行，寫拿哪一把和整套少多少（和換裝建議同一句）；圖片只寫拿哪一把。
   const ALT = `(fix,gcd)=>{const t=RNBisOwn.duties.tea.jobs.PLD.tiers[0],B=id=>window.RNBisData&&id in RNBisData?RNBisData[id]:JSON.parse(document.getElementById(id)?.textContent||'null'),
       c=BisCore.create({catalog:B('catalog'),dutyConfig:B('dutyConfig'),meldData:B('meldData'),stones:B('stones'),teaPresets:B('teaPresets'),extraDutyPresets:B('extraDutyPresets'),marketAlternatives:B('rnMarketAlternatives'),recipeResults:B('rnRecipeResults'),foods:B('rnFoods')||{foods:{},later:{},presets:{}}}).context({duty:'tea',job:'PLD',meal:null}),top=s=>c.catalog.filter(g=>g.slot===s&&c.itemRoute(g).type!=='relic'&&(!g.jobs||g.jobs.includes('PLD'))).sort((a,b)=>b.il-a.il)[0];
     const w=top('武器'),sh=top('盾牌'),ring=c.catalog.filter(g=>g.slot==='戒指').sort((a,b)=>a.il-b.il)[0];
@@ -333,7 +341,7 @@ try {
     assert.equal(alt.length, 1, '不刷光武的話: one line (' + JSON.stringify(alt) + ')');
     assert.equal(alt[0].after, '盾牌', '不刷光武的話: right under the weapon (paladin: under the shield)');
     assert.equal(alt[0].text, '不刷光武的話：' + n.w + '＋' + n.sh, '不刷光武的話: the weapon and shield to take');
-    assert.equal(alt[0].sub, '單擊 −1.23%（比這套）', '不刷光武的話: how much less, against this set');
+    assert.equal(alt[0].sub, '整套少 1.23%', '不刷光武的話: how much less, as 換裝建議 says it');
     // The picture: which weapon, never a %.
     const seen = await evaluate(`new Promise(res=>{const seen=[],f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...a){seen.push(String(t));return f.call(this,t,...a)};
       const o=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download){CanvasRenderingContext2D.prototype.fillText=f;HTMLAnchorElement.prototype.click=o;res(seen)}else o.call(this)};
@@ -357,6 +365,53 @@ try {
   assert.ok(s.secs[0].card && /・畢業$/.test(s.secs[0].card.name) && !s.secs[1]?.card, '本站建議 still being checked: its 畢業 is what is shown');
   assert.match(s.secs[1]?.h || '', /^對照：外站原表/, 'the original table below, as 對照');
 
+
+  // ---- 不刷光武的話 on the real file, by the kind the set is shown as (one rule, M.noRelicPack, shared with 換裝建議):
+  // 開荒 reads pn, then gn when 開荒 is 畢業's own set (p 'g'); 畢業 reads gn. pn differs from gn only where 畢業's stand-in
+  // needs this duty's clear (dsr DRG／RPR 2.50, uwu MNK 1.93); 開荒 may never name a weapon that needs it.
+  {
+    const WEAPON = `(d,j,ti,key)=>{const B=id=>window.RNBisData&&id in RNBisData?RNBisData[id]:JSON.parse(document.getElementById(id)?.textContent||'null'),
+      c=BisCore.create({catalog:B('catalog'),dutyConfig:B('dutyConfig'),meldData:B('meldData'),stones:B('stones'),teaPresets:B('teaPresets'),extraDutyPresets:B('extraDutyPresets'),marketAlternatives:B('rnMarketAlternatives'),recipeResults:B('rnRecipeResults'),foods:B('rnFoods')||{foods:{},later:{},presets:{}}}).context({duty:d,job:j,meal:null}),
+      t=RNBisOwn.duties[d].jobs[j].tiers[ti],w=r=>c.catalog.find(g=>g.id===r?.p?.find(x=>x[0]===0)?.[1]);
+      const g=w(t.gn),p=w(t.pn);return JSON.stringify({gcd:t.gcd,same:t.p,g:g?.n||'',p:p?.n||'',gClear:!!(g&&c.requiresThisClear(g)),pClear:!!(p&&c.requiresThisClear(p))})}`;
+    const shown = async (d, j, gcd, v) => {
+      await go('bis-sources.html?duty=' + d + '&job=' + j, 1366, 900, false, `!document.getElementById('bisLoad')&&!!document.querySelector('#libResult h2')&&!/讀取中/.test(document.getElementById('libResult').textContent)&&!!window.RNBisOwn?.duties?.${d}`);
+      const ti = await evaluate(`RNBisOwn.duties.${d}.jobs.${j}.tiers.findIndex(t=>t.gcd===${JSON.stringify(gcd)})`);
+      assert.ok(ti >= 0, d + ' ' + j + ': tier ' + gcd + ' in the file');
+      await click(`[data-tab="${v}"]`); await sleep(150);
+      assert.ok(await click(`[data-pick="own:${ti}:${v}"]`), d + ' ' + j + ' ' + gcd + ' ' + v + ': its cell'); await sleep(300);
+      const card = (await read()).secs[0].card;
+      assert.equal(card?.name, 'GCD ' + gcd + '・' + (v === 'p' ? '開荒' : '畢業'), d + ' ' + j + ': the set picked (' + card?.name + ')');
+      return {alt: card.alt, w: JSON.parse(await evaluate(`(${WEAPON})('${d}','${j}',${ti},'')`))};
+    };
+    const said = alt => alt.length === 1 ? alt[0].text.replace(/^不刷光武的話：/, '').split(/[＋，]/)[0] : '(' + alt.length + ' lines)';
+    for (const [d, j, gcd] of [['dsr', 'DRG', '2.50'], ['dsr', 'RPR', '2.50'], ['uwu', 'MNK', '1.93']]) {
+      const g = await shown(d, j, gcd, 'g'), p = await shown(d, j, gcd, 'p'), w = g.w;
+      assert.ok(w.same === 'g' && w.g && w.p && w.g !== w.p && w.gClear && !w.pClear, d + ' ' + j + ' ' + gcd + ': 開荒 is 畢業\'s set; 畢業\'s stand-in needs the clear, 開荒\'s does not (' + JSON.stringify(w) + ')');
+      assert.equal(said(g.alt), w.g, d + ' ' + j + ' ' + gcd + ' 畢業: 不刷光武的話 is gn\'s weapon (' + JSON.stringify(g.alt) + ')');
+      assert.equal(said(p.alt), w.p, d + ' ' + j + ' ' + gcd + ' 開荒: 不刷光武的話 is pn\'s weapon, not one that needs the clear (' + JSON.stringify(p.alt) + ')');
+      assert.match(p.alt[0].sub, /^整套(少 \d+\.\d\d%|單擊相同)$/, d + ' ' + j + ' 開荒: how much less, as 換裝建議 says it (' + p.alt[0].sub + ')');
+      if (d === 'dsr' && j === 'DRG') assert.ok(w.g === '絕境蒼天之戟' && w.p === '改良型綠咬鵑長槍', 'dsr DRG: the names group-qa gave (' + JSON.stringify(w) + ')');
+    }
+    // 開荒 the same as 畢業 with no pn of its own (uwu MNK 1.97): 開荒 reads gn, as 畢業 does.
+    {
+      const g = await shown('uwu', 'MNK', '1.97', 'g'), p = await shown('uwu', 'MNK', '1.97', 'p');
+      assert.ok(g.w.same === 'g' && g.w.g && !g.w.p, 'uwu MNK 1.97: 開荒 is 畢業\'s set, no pn (' + JSON.stringify(g.w) + ')');
+      assert.ok(said(g.alt) === g.w.g && said(p.alt) === g.w.g, 'uwu MNK 1.97: 畢業 and 開荒 both name gn\'s weapon (' + said(g.alt) + '｜' + said(p.alt) + ')');
+    }
+    // A relic set with a 開荒 of its own (dsr DRK 2.50): each kind its own stand-in, said once, under the weapon.
+    {
+      const g = await shown('dsr', 'DRK', '2.50', 'g'), p = await shown('dsr', 'DRK', '2.50', 'p');
+      assert.ok(g.alt.length === 1 && g.alt[0].after === '武器' && said(g.alt) === g.w.g, 'dsr DRK 畢業: one line, gn\'s weapon (' + JSON.stringify(g.alt) + ')');
+      const pw = JSON.parse(await evaluate(`(()=>{const t=RNBisOwn.duties.dsr.jobs.DRK.tiers[0];return JSON.stringify({p:t.p==='g',pn:!!t.pn})})()`));
+      assert.ok(!pw.p && pw.pn && p.alt.length === 1 && said(p.alt) === g.w.p && !g.w.pClear, 'dsr DRK 開荒: one line, pn\'s weapon (' + JSON.stringify(p.alt) + ')');
+    }
+    // No relic (dsr PCT 2.50): no line.
+    {
+      const g = await shown('dsr', 'PCT', '2.50', 'g');
+      assert.deepEqual(g.alt, [], 'dsr PCT: no relic, no 不刷光武的話');
+    }
+  }
 
   await go('bis-sources.html?duty=tea&job=SMN', 375, 812, true);
   s = await read();
@@ -433,7 +488,7 @@ try {
   assert.deepEqual(setOrder, VIEW, '分享的配裝: same order');
   assert.ok(upgraded > 0, '改良型王國傳奇 was seen in a set and checked');
   // ---- 開荒 only where the file has it (站主: a 開荒 that cannot be picked is taken away, or it reads as not out yet).
-  // Judged from the data, never by duty: none at all (絕龍詩's real file), some tiers only, and 開荒 = 畢業 (t.p 'g',
+  // Judged from the data, never by duty: none at all (絕龍詩's file served without its 開荒), some tiers only, and 開荒 = 畢業 (t.p 'g',
   // still a 開荒, shown as 和畢業相同). A pick on a 開荒 that is not there lands on that tier's 畢業, never on nothing.
   {
     const NOT_OUT = /計算中|上線前|還沒算出來|這檔沒有/;
@@ -442,9 +497,13 @@ try {
     // Make a job's file say: tier `none` has no 開荒, tier `same` has 開荒 = 畢業 (both -1: leave as is; 'all': no 開荒 anywhere).
     const PROG = (job, none, same) => `(()=>{const ts=RNBisOwn.duties.tea.jobs.${job}.tiers,drop=t=>{for(const k of ['p','ps','pk','pw','pu','pn'])delete t[k]};
       ts.forEach((t,i)=>{if(${JSON.stringify(none)}==='all'||i===${JSON.stringify(none)})drop(t);if(i===${JSON.stringify(same)}){drop(t);t.p='g'}});return ts.length})()`;
-    // 配裝來源, 絕龍詩 (real file, no 開荒 for any tier): no tab, no word of it.
+    // 配裝來源, 絕龍詩: its real file has 開荒 now (dsr/fru/top since bis-calc engine 5); with 開荒 taken off every
+    // tier there is no tab, no word of it.
     await go('bis-sources.html?duty=dsr&job=WHM', 1366, 900, false);
-    assert.deepEqual(await tabs(), ['畢業', '平衡'], '配裝來源 dsr: no 開荒 tab');
+    assert.deepEqual(await tabs(), ['畢業', '平衡', '開荒'], '配裝來源 dsr (real file): 開荒 tab');
+    noProg = 'dsr';
+    await go('bis-sources.html?duty=dsr&job=WHM', 1366, 900, false);
+    assert.deepEqual(await tabs(), ['畢業', '平衡'], '配裝來源 dsr, no 開荒 in the file: no 開荒 tab');
     let t = await ownText();
     assert.ok(!/開荒/.test(t) && !NOT_OUT.test(t), '配裝來源 dsr: 本站建議 says nothing of 開荒: ' + (t.match(/.{0,20}(開荒|計算中|上線前).{0,20}/) || [''])[0]);
     // 絕亞 白魔 (real file: 開荒 on every tier). Pick a tier's 開荒, then that tier loses it and another becomes 開荒 = 畢業.
@@ -500,6 +559,7 @@ try {
     assert.deepEqual(kindLines(o.text, ['g', 'b']), [1, 1], '配裝比較 dsr: 畢業 and 平衡 each said once (' + kindLines(o.text, ['g', 'b']) + ')');
     assert.deepEqual(o.kinds, ['畢業', '平衡'], '配裝比較 dsr: the kinds above the list are the ones the file has: ' + o.kinds);
     assert.ok(!NOT_OUT.test(o.body), '配裝比較 dsr: no 「not out yet」 words: ' + (o.body.match(NOT_OUT) || [''])[0]);
+    noProg = '';
     await go('bis-compare.html?duty=tea&job=WHM', 1366, 900, false, cmpReady);
     await evaluate(PROG('WHM', k, m));
     o = await ownPanel();

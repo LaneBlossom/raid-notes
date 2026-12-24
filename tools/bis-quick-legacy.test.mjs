@@ -66,8 +66,10 @@ const server = createServer((req, res) => {
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (p === '/bis-data.test.json') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(dataFile); return; }
     const file = resolve(ROOT, '.' + p);
-    if (!file.startsWith(ROOT + sep) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
-    let body = old && changed.has(p.slice(1)) ? gitBuf(p.slice(1)) : readFileSync(file);
+    // The 第 10 批 page asks for its own 本站建議 files (7365092's names, gone from the tree once the sets are repacked).
+    const oldOwn = old && /^\/bis-own\/[a-z0-9]+\.[0-9a-f]+\.json$/.test(p) && !existsSync(file);
+    if (!oldOwn && (!file.startsWith(ROOT + sep) || !existsSync(file) || !statSync(file).isFile())) { res.writeHead(404); res.end(); return; }
+    let body = oldOwn || old && changed.has(p.slice(1)) ? gitBuf(p.slice(1)) : readFileSync(file);
     if (/^\/bis-own\/tea\./.test(p)) { const x = JSON.parse(body); x.jobs.WHM.tiers = TEA[teaList](x.jobs.WHM.tiers); body = Buffer.from(JSON.stringify(x)); }
     if (p === '/bis-compare.html' || p === '/bis-quick.html' || p === '/bis-sources.html') body = Buffer.from(body.toString('utf8').replace('<!--BIS-DATA-->', 'bis-data.test.json').replace('<!--BIS-PAGES-->', ROWS[p.slice(1)]));
     res.writeHead(200, { 'content-type': MIME[extname(file).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store' });

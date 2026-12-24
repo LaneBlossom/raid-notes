@@ -118,7 +118,7 @@ function noRelicLine(c,set){
  if(!wp.length)return null;
  const text='不刷光武的話：'+wp.map(k=>n.pieces[k].gear.n).join('＋')+(fix.length?'，另換'+fix.map(k=>k+'「'+n.pieces[k].gear.n+'」').join('、')+'維持 GCD':'')+(n.gcd&&n.gcd!==set.tier?.gcd?'，GCD 變 '+n.gcd:'');
  const l=Math.abs(n.loss);
- return {text,g:n.pieces[wp[0]].gear,pct:!Number.isFinite(l)?'':l<0.005?'單擊和這套相同':'單擊 −'+l.toFixed(2)+'%（比這套）'};
+ return {text,g:n.pieces[wp[0]].gear,pct:!Number.isFinite(l)?'':l<0.005?'整套單擊相同':'整套少 '+l.toFixed(2)+'%'};
 }
 // set: {name, long, pieces, meal, src, vs, gap, kinds, weeks, from, v, tier, ti, noRelic}
 function setCard(set){
@@ -176,7 +176,7 @@ function ownSet(d,j,own,ti,v){
  if(!h||!Object.keys(h.pieces).length)return null;
  const kv=v==='p'&&t.p==='g'?'g':v,g=v==='g'?null:ownSet(d,j,own,ti,'g');
  return {v,ti,tier:t,name:'GCD '+t.gcd+'・'+OWN_V[v],long:jobName(j)+' '+t.gcd+'・'+OWN_V[v]+'（本站建議）',pieces:h.pieces,meal,src:{k:'rn',tv:root.RNBisOwn.tv},
-  noRelic:noRelicOf(d,j,t,t[kv+'n']),vs:g?{name:'畢業',pieces:g.pieces}:null,gap:v==='p'?(t.p==='g'?'和畢業相同':pct(t.ps)):v==='b'?pct(t.bs):'',kinds:kindsBySlot(c0,p,t[kv+'k']),weeks:Number.isInteger(t[kv+'w'])?t[kv+'w']:null,uncounted:t[kv+'u']||0,from:'own'};
+  noRelic:noRelicOf(d,j,t,M.noRelicPack(t,v)),vs:g?{name:'畢業',pieces:g.pieces}:null,gap:v==='p'?(t.p==='g'?'和畢業相同':pct(t.ps)):v==='b'?pct(t.bs):'',kinds:kindsBySlot(c0,p,t[kv+'k']),weeks:Number.isInteger(t[kv+'w'])?t[kv+'w']:null,uncounted:t[kv+'u']||0,from:'own'};
 }
 function noRelicOf(d,j,t,n){
  if(!n||!Array.isArray(n.p))return null;

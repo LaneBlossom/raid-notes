@@ -458,8 +458,12 @@ function createModel(core,data){
   const ult=core.duties[d]?.[2]!=null;
   return {line:ownWords(d).p.line,note:'開荒只用沒打零式也能湊齊'+(ult?'、不是這個副本獎勵':'')+'的裝備',later:ult?'有些要打零式或通關這個副本才拿得到':'有些要打零式才拿得到'};
  }
+ // 不刷光武 of a 本站建議 tier (pack <v>n = {p, l, c}, tools/bis-own-pack.mjs) for the kind the set is shown as: 開荒 reads
+ // pn, then gn when 開荒 is 畢業's own set (p 'g'); 畢業 gn; 平衡 bn. pn may differ from gn: 開荒's stand-in needs no clear
+ // of this duty (dsr DRG／RPR 2.50, uwu MNK 1.93). One rule for 配裝來源 and 換裝建議.
+ const noRelicPack=(t,kind)=>(kind==='p'?t?.pn||(t?.p==='g'?t?.gn:null):t?.[kind+'n'])||null;
  const lossText=o=>o.loss<.005?'單擊近乎相同':'單擊 −'+o.loss.toFixed(2)+'%';
- return {VERSION,presetSrc,presetMeal,presetMealPick,gcdLabel,ownWords,progWords,equivPiece,codeNameMsg,upgradePlan,nearBis,NEAR_SRC,TOME_WEEK,moreGains,presetPiece,obtainText,hitText,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
+ return {VERSION,presetSrc,presetMeal,presetMealPick,gcdLabel,ownWords,progWords,noRelicPack,equivPiece,codeNameMsg,upgradePlan,nearBis,NEAR_SRC,TOME_WEEK,moreGains,presetPiece,obtainText,hitText,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
 }
 // 下一步 in a worker (bis-compare.js page part, nearWorker): build rows in, plain data out (gear as {id,n,slot}: slot for the
 // icon's fallback character, the card's icons need nothing else; the plan as

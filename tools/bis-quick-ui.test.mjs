@@ -53,6 +53,8 @@ const ROWS = JSON.parse(spawnSync(PY, ['-c', 'import json,gnav;print(json.dumps(
 // ownHold: 'hold' keeps bis-own/*.json back until ownRelease() (the site's own sets arriving late); 'fail' answers 500.
 let ownHold = '', ownHeld = [];
 const ownRelease = () => { const h = ownHeld; ownHeld = []; for (const f of h) f(); };
+// A duty whose 本站建議 file is served with 開荒 taken off every tier (every real file has some since bis-calc engine 5).
+let noProg = '';
 const server = createServer((req, res) => {
   try {
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -62,6 +64,11 @@ const server = createServer((req, res) => {
     const file = resolve(SERVE, '.' + p);
     if (!file.startsWith(SERVE + sep) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
     let body = readFileSync(file);
+    if (noProg && p.startsWith('/bis-own/' + noProg + '.')) {
+      const o = JSON.parse(body.toString('utf8'));
+      for (const j of Object.values(o.jobs || o)) for (const t of j.tiers || []) for (const k of ['p', 'ps', 'pk', 'pw', 'pu', 'pn']) delete t[k];
+      body = Buffer.from(JSON.stringify(o));
+    }
     if (p.startsWith('/bis-own/') && ownHold === 'fail') { res.writeHead(500); res.end(); return; }
     if (p.startsWith('/bis-own/') && ownHold === 'hold') { const b = body; ownHeld.push(() => { res.writeHead(200, { 'content-type': MIME['.json'], 'cache-control': 'no-store' }); res.end(b); }); return; }
     if (p === '/bis-compare.js' && slowNext) { slowNext = false; const b = body; setTimeout(() => { res.writeHead(200, { 'content-type': MIME['.js'], 'cache-control': 'no-store' }); res.end(b); }, 4500); return; }
@@ -752,9 +759,10 @@ try {
     assert.equal(await evaluate(keep), before, '來回之後絕亞騎士的資料一字不差');
   }
   // 15. 開荒 only where the file has it (站主: a 開荒 that cannot be picked is taken away). From the data, not by duty:
-  //     絕龍詩's real file has none; 絕巴哈 白魔 made here: tier 0 開荒 = 畢業 (still a 開荒, the 畢業 card says so), tier 1
+  //     絕龍詩's file served with none (its real one has 開荒 since bis-calc engine 5); 絕巴哈 白魔 made here: tier 0 開荒 = 畢業 (still a 開荒, the 畢業 card says so), tier 1
   //     none, tier 2 its own. A saved 開荒 target that is not there lands on that tier's 畢業 (not another set, not nothing).
   {
+    noProg = 'dsr';
     await fresh(1366, 900, false, 'duty=dsr&job=WHM');
     const PICK = `(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<100&&!BisQuick.state().target?.i;i++)await W(100);
       const b=document.querySelector('[data-bq=goal]');if(b&&b.getAttribute('aria-expanded')!=='true'){b.click();await W(100)}
@@ -763,12 +771,14 @@ try {
     let r = await evaluate(PICK);
     assert.deepEqual(r.legend, ['畢業', '平衡'], '換裝建議 dsr：清單上面只講畢業、平衡：' + JSON.stringify(r.legend));
     assert.ok(r.cards.length && r.cards.every(c => /:[gb]$/.test(c[0]) && !/開荒/.test(c[1])), '換裝建議 dsr：沒有開荒卡，也不提開荒：' + JSON.stringify(r.cards));
-    const R = await evaluate(`BisQuick.rowsOf('dsr','WHM').map(r=>({i:r.i,base:r.base}))`);
+    const R = await evaluate(`BisQuick.rowsOf('dsr','WHM').map(r=>({i:r.i,base:r.base,gcd:r.gcdT}))`);
     const other = R.find(x => /:g$/.test(x.i) && !x.base) || R[0];
-    await evaluate(`localStorage.setItem('rn.bisquick.goal.dsr.WHM',JSON.stringify('${other.i.replace(/g$/, 'p')}'));true`);
+    // Saved as the page saves it now ({i, gcd}): 絕龍詩 白魔's tier list is not 第 10 批's, so a bare 'ti:p' is not used.
+    await evaluate(`localStorage.setItem('rn.bisquick.goal.dsr.WHM',JSON.stringify({i:'${other.i.replace(/g$/, 'p')}',gcd:'${other.gcd}'}));true`);
     await go(1366, 900, false, 'bis-quick.html?duty=dsr&job=WHM', READY);
     r = await evaluate(PICK);
     assert.ok(r.i === other.i && r.auto === false, '存過的開荒目標（這檔沒有開荒）：落在同一檔的畢業 ' + other.i + '：' + JSON.stringify([r.i, r.auto]));
+    noProg = '';
     // 絕巴哈 白魔, made up on the page's own file before the page reads it.
     await evaluate(`(async()=>{await RNBisOwn.load('ucob');const ts=RNBisOwn.duties.ucob.jobs.WHM.tiers,drop=t=>{for(const k of ['p','ps','pk','pw','pu','pn'])delete t[k]};
       drop(ts[0]);ts[0].p='g';drop(ts[1]);localStorage.setItem('rn.bisquick.goal.ucob.WHM',JSON.stringify('1:p'));

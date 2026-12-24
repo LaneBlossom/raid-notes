@@ -71,7 +71,7 @@ const isTableTier=t=>t.why.some(w=>w==='本站預設配裝'||w==='預設配裝�
 const setsCache=new Map();
 // 不刷光武 of a set: its own <v>n; a 畢業 that is also this tier's 開荒 (p 'g') shows 開荒's when the pack kept one (pn
 // differs from gn: 開荒's stand-in needs no clear of this duty, 畢業's may).
-const nrOf=(t,v)=>v==='g'&&t.p==='g'&&t.pn?t.pn:t[v+'n'];
+const nrOf=(t,v)=>M.noRelicPack(t,v==='g'&&t.p==='g'?'p':v);
 function allSets(){
  const key=duty+'|'+job+'|'+!!ownJob();if(setsCache.has(key))return setsCache.get(key);
  const own=ownJob(),m=ownMeal(),c=M.ctx(duty,job,m),rows=[];
