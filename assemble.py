@@ -394,7 +394,7 @@ _i=_p.rindex('</body>'); _p=_p[:_i]+open(W+'theme_body.html',encoding='utf8').re
 _p=_p.replace('<script>/*RNT*/</script>','<script>'+titles.JS+'</script>').replace('<script>/*RNWK*/</script>','<script>'+mywk.JS+'</script>').replace('</style>',titles.CSS+mywk.CSS+'</style>',1)
 _p=gnav.bar(_p,'pool.html')
 open(R+'pool.html','w',encoding='utf8').write(with_week_editor(shared_sched_ui(_p)))
-if os.path.exists(R+'bis-own'): shutil.rmtree(R+'bis-own')  # 舊的雜湊檔不留
+if os.path.exists(R+'bis-own'): shutil.rmtree(R+'bis-own')  # 換成這一版；上一版由 tools/build_site.py 放回（keep_bis_own）
 shutil.copytree(W+'bis-own',R+'bis-own')  # 本站建議配裝: one file per duty, read when that duty is open
 if os.path.exists(R+'img/home'): shutil.rmtree(R+'img/home')
 shutil.copytree(W+'img/home',R+'img/home')
