@@ -1,7 +1,7 @@
 // BiS 配裝三頁最上面那排「換裝建議｜配裝比較｜配裝來源」（gnav.bis_pages）在組裝好的網站上：
 //   node tools/bis_pages_look.mjs <組裝輸出資料夾>
 // 375 和 1366、淺色和深色，三頁那排要在同一個位置、同樣大小、同樣顏色，切頁時才不會左右跳或變色：
-// 外框的 x／y／寬／高；目前這頁、其他頁、滑鼠滑過的字色和底色；鍵盤焦點的外框（目前這頁本身沒有外框，分得出來）。
+// 外框的 x／y／寬／高、大標左緣（也要和那排對齊）；字型、字重、字級；目前這頁、其他頁、滑鼠滑過的字色和底色；鍵盤焦點的外框（目前這頁本身沒有外框，分得出來）。
 // 也看名稱和順序跟導覽列 BiS 配裝選單一樣、只標目前這頁、三格都 44px 以上、不截字、不橫向捲動。
 // 有捲軸（不加 --hide-scrollbars），因為頁面長短不同時捲軸會讓置中的東西移位。
 // 有問題時列出來並以結束碼 1 結束；找不到瀏覽器時結束碼 3（check.py 視為略過）。
@@ -83,10 +83,11 @@ try {
     return waitFor(ready, what);
   };
   const LOOK = `(()=>{const n=document.querySelector('nav.bis-pages');if(!n)return null;const r=n.getBoundingClientRect(),a=[...n.querySelectorAll('a')];
-    const c=e=>{const s=getComputedStyle(e);return s.color+' on '+s.backgroundColor+' outline '+s.outlineStyle+' shadow '+s.boxShadow+' '+s.fontSize+' '+s.fontWeight};
+    const c=e=>{const s=getComputedStyle(e);return s.color+' on '+s.backgroundColor+' outline '+s.outlineStyle+' shadow '+s.boxShadow+' '+s.fontSize+' '+s.fontWeight+' '+s.fontFamily};
     const cur=a.filter(x=>x.getAttribute('aria-current')==='page'),off=a.find(x=>!x.getAttribute('aria-current'));const ob=off.getBoundingClientRect();
     const menu=[...document.querySelectorAll('a.gn-bis-a')].map(x=>x.getAttribute('href')+' '+x.querySelector('b').textContent);
-    return {box:[r.left,r.top+scrollY,r.width,r.height].map(Math.round),cur:cur.length===1?c(cur[0]):'標了 '+cur.length+' 個',off:c(off),at:[ob.left+ob.width/2,ob.top+ob.height/2],
+    const h1=document.querySelector('main h1');
+    return {box:[r.left,r.top+scrollY,r.width,r.height].map(Math.round),h1:h1?Math.round(h1.getBoundingClientRect().left):null,cur:cur.length===1?c(cur[0]):'標了 '+cur.length+' 個',off:c(off),at:[ob.left+ob.width/2,ob.top+ob.height/2],
       order:a.map(x=>x.dataset.page+' '+x.textContent.trim()).join('｜')===menu.join('｜')?'ok':a.map(x=>x.textContent.trim()).join('｜')+' ≠ 選單 '+menu.join('｜'),
       curPage:cur.map(x=>x.dataset.page).join(),
       fit:a.every(x=>{const b=x.getBoundingClientRect();return b.height>=44&&x.scrollWidth<=x.clientWidth+1&&b.left>=0&&b.right<=innerWidth})&&document.documentElement.scrollWidth<=innerWidth+1}})()`;
@@ -103,6 +104,7 @@ try {
       if (!l) { problems.push(`${n} ${pg}：最上面沒有那排`); continue; }
       if (l.order !== 'ok') problems.push(`${n} ${pg}：那排名稱或順序跟導覽列選單不同：${l.order}`);
       if (l.curPage !== pg) problems.push(`${n} ${pg}：標成目前這頁的是「${l.curPage}」`);
+      if (l.h1 !== l.box[0]) problems.push(`${n} ${pg}：大標的左緣（${l.h1}）要和那排（${l.box[0]}）對齊`);
       if (!l.fit) problems.push(`${n} ${pg}：三格要 44px 以上、不截字、不超出畫面、不橫向捲動`);
       await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: l.at[0], y: l.at[1] }); await sleep(200);
       const hover = await evaluate(`(()=>{const s=getComputedStyle(document.elementFromPoint(${l.at[0]},${l.at[1]}).closest('a'));return s.color+' on '+s.backgroundColor})()`);
@@ -118,7 +120,7 @@ try {
       if (/^none|走不到/.test(ring)) problems.push(`${n} ${pg}：鍵盤焦點在目前這頁時看不到外框（${ring}）`);
       if (!/outline none/.test(l.cur)) problems.push(`${n} ${pg}：目前這頁本身不要有外框，才和鍵盤焦點分得出來（${l.cur}）`);
       if (l.cur.split(' outline')[0] === l.off.split(' outline')[0] || hover === l.off.split(' outline')[0]) problems.push(`${n} ${pg}：目前這頁、其他頁、滑過要看得出不同`);
-      seen.push([pg, JSON.stringify({ 位置大小: l.box, 目前這頁: l.cur, 其他頁: l.off, 滑過: hover, 鍵盤焦點: ring })]);
+      seen.push([pg, JSON.stringify({ 位置大小: l.box, 大標左緣: l.h1, 目前這頁: l.cur, 其他頁: l.off, 滑過: hover, 鍵盤焦點: ring })]);
     }
     for (const [pg, s] of seen.slice(1)) if (s !== seen[0][1]) problems.push(`${n}：${pg} 那排和 ${seen[0][0]} 不一樣（切頁會跳或變色）：${s} ≠ ${seen[0][1]}`);
   }

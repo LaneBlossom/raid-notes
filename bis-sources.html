@@ -6,7 +6,7 @@
 *{box-sizing:border-box}
 body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .blib{--link:light-dark(color-mix(in srgb,var(--accent,#176481) 62%,var(--fg,#102134)),var(--accent,#78dfff));--mi:light-dark(#6d28d9,#c9a2ff);--muted2:color-mix(in srgb,var(--muted,GrayText) 85%,var(--fg,CanvasText));
- width:min(100% - 28px,1200px);margin:24px auto 55px;font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+ width:100%;max-width:1280px;box-sizing:border-box;padding:0 24px;margin:24px auto 55px;font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
 .blib h1{font-size:clamp(1.6rem,5vw,2.1rem);margin:0}.blib h2{margin:0;font-size:1.15rem}.blib p{margin:4px 0}.blib a{color:var(--link);text-underline-offset:2px}.blib .quiet,.blib .muted{color:var(--muted2)}.blib .small{font-size:.85rem}
 .blib :focus-visible{outline:2px solid var(--link);outline-offset:2px}
 .lib-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}
@@ -103,10 +103,11 @@ button.trow{cursor:pointer}button.trow:hover{border-color:var(--link)}button.tro
 .bis-load-spin{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--link,var(--accent));border-radius:50%;animation:bisLoadSpin .9s linear infinite;flex:none}
 @keyframes bisLoadSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.bis-load-spin{animation:none;border-top-color:var(--line)}}
-@media(max-width:500px){.blib{width:calc(100% - 20px);margin-top:16px}.lib-head{padding-right:30px}.lib-pickers select{padding-inline:4px}.lib-sec{padding:10px}.gl .n{white-space:normal}}
+@media(max-width:600px){.blib{padding:0 12px}}
+@media(max-width:500px){.blib{margin-top:16px}.lib-head{padding-right:30px}.lib-pickers select{padding-inline:4px}.lib-sec{padding:10px}.gl .n{white-space:normal}}
 </style></head><body>
 <!--BIS-PAGES-->
-<main class="blib"><header class="lib-head"><h1>BiS 配裝來源</h1></header>
+<main class="blib"><header class="lib-head"><h1>配裝來源</h1></header>
 <section class="lib-panel" aria-label="查配裝來源"><div class="lib-pickers" id="libPickers" hidden><label>副本<select id="libDuty"></select></label><label>職業<select id="libJob"></select></label></div><p class="quiet" id="libProgress"></p>
 <p class="bis-load" id="bisLoad" role="status" data-state="loading"><span class="bis-load-spin" aria-hidden="true"></span>讀取裝備資料中…</p></section>
 <div id="libResult" aria-live="polite"></div>
