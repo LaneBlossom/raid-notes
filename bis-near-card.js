@@ -114,7 +114,7 @@ function create(opt){
  function relicAlt(k){
   const a=opt.relicAlt?.(k);if(!a?.gear)return null;
   const s=opt.read(),c=s.ctx,g=c.catalog?.find(v=>v.id===a.gear.id)||a.gear,t=c.itemRoute(g).type;
-  return {name:g.n,loss:a.loss,when:s.cur?.[k]?.gear?.id===g.id?'你身上就是這把':M.NEAR_SRC.today[t]?'今天就能拿':c.requiresThisClear?.(g)?'要打過這個絕本':NEED[t]||'今天拿不到'};
+  return {name:g.n,loss:a.loss,when:s.cur?.[k]?.gear?.id===g.id?'你身上就是這把':M.NEAR_SRC.today[t]?'今天就能拿':c.requiresThisClear?.(g)?'要打過'+(core.duties[s.duty]?.[0]||'這個絕本'):NEED[t]||'今天拿不到'};
  }
  function nearLeftRow(x){
   // The materia the target piece wears, written as in 要做的事 (鑲 2 顆暴擊石＋1 顆信念石), so it does not read as bare.
