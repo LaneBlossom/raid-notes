@@ -382,7 +382,8 @@ try {
       assert.ok(await click(`[data-pick="own:${ti}:${v}"]`), d + ' ' + j + ' ' + gcd + ' ' + v + ': its cell'); await sleep(300);
       const card = (await read()).secs[0].card;
       assert.equal(card?.name, 'GCD ' + gcd + '・' + (v === 'p' ? '開荒' : '畢業'), d + ' ' + j + ': the set picked (' + card?.name + ')');
-      return {alt: card.alt, w: JSON.parse(await evaluate(`(${WEAPON})('${d}','${j}',${ti},'')`))};
+      const tot = JSON.parse(await evaluate(`JSON.stringify({dif:document.querySelectorAll('.set .tot .dif').length,note:document.querySelector('.set .tot-n')?.textContent||'',head:document.querySelector('.set .set-h')?.textContent||''})`));
+      return {alt: card.alt, tot, w: JSON.parse(await evaluate(`(${WEAPON})('${d}','${j}',${ti},'')`))};
     };
     const said = alt => alt.length === 1 ? alt[0].text.replace(/^不刷光武的話：/, '').split(/[＋，]/)[0] : '(' + alt.length + ' lines)';
     for (const [d, j, gcd] of [['dsr', 'DRG', '2.50'], ['dsr', 'RPR', '2.50'], ['uwu', 'MNK', '1.93']]) {
@@ -391,6 +392,8 @@ try {
       assert.equal(said(g.alt), w.g, d + ' ' + j + ' ' + gcd + ' 畢業: 不刷光武的話 is gn\'s weapon (' + JSON.stringify(g.alt) + ')');
       assert.equal(said(p.alt), w.p, d + ' ' + j + ' ' + gcd + ' 開荒: 不刷光武的話 is pn\'s weapon, not one that needs the clear (' + JSON.stringify(p.alt) + ')');
       assert.match(p.alt[0].sub, /^整套(少 \d+\.\d\d%|單擊相同)$/, d + ' ' + j + ' 開荒: how much less, as 換裝建議 says it (' + p.alt[0].sub + ')');
+      // 開荒 is 畢業's own set: the head says 和畢業相同 once; the totals say no row of it, nor the 比畢業 note.
+      assert.ok(/和畢業相同/.test(p.tot.head) && p.tot.dif === 0 && !/比畢業/.test(p.tot.note), d + ' ' + j + ' 開荒 = 畢業: 和畢業相同 once, in the head (' + JSON.stringify(p.tot) + ')');
       if (d === 'dsr' && j === 'DRG') assert.ok(w.g === '絕境蒼天之戟' && w.p === '改良型綠咬鵑長槍', 'dsr DRG: the names group-qa gave (' + JSON.stringify(w) + ')');
     }
     // 開荒 the same as 畢業 with no pn of its own (uwu MNK 1.97): 開荒 reads gn, as 畢業 does.
@@ -404,6 +407,8 @@ try {
       const g = await shown('dsr', 'DRK', '2.50', 'g'), p = await shown('dsr', 'DRK', '2.50', 'p');
       assert.ok(g.alt.length === 1 && g.alt[0].after === '武器' && said(g.alt) === g.w.g, 'dsr DRK 畢業: one line, gn\'s weapon (' + JSON.stringify(g.alt) + ')');
       const pw = JSON.parse(await evaluate(`(()=>{const t=RNBisOwn.duties.dsr.jobs.DRK.tiers[0];return JSON.stringify({p:t.p==='g',pn:!!t.pn})})()`));
+      // A 開荒 not 畢業's set: the totals still say how each stat differs, with the one note on 比畢業.
+      assert.ok(p.tot.dif > 0 && /比畢業/.test(p.tot.note), 'dsr DRK 開荒 (its own set): the totals compare with 畢業 (' + JSON.stringify(p.tot) + ')');
       assert.ok(!pw.p && pw.pn && p.alt.length === 1 && said(p.alt) === g.w.p && !g.w.pClear, 'dsr DRK 開荒: one line, pn\'s weapon (' + JSON.stringify(p.alt) + ')');
     }
     // No relic (dsr PCT 2.50): no line.

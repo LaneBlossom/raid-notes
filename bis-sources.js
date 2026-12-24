@@ -105,6 +105,7 @@ function totalsHTML(c,set,t,base){
  return '<aside class="tot" aria-label="整套總數值"><h5>總數值<small>'+(Number.isFinite(c.dutyCap())?'同步 i'+c.dutyCap()+' 後':'不同步，照裝等')+'</small></h5><table>'+head+body+'</table>'+
   '<p class="tot-n">'+(meal?'食物：'+esc(M.foodName(meal))+'。':'這套是不含食物算的。')+'主屬性不含種族加成。'+(base?'「比畢業」是和同一檔的畢業套比，只在這頁顯示，分享出去的圖片和網址不會有。':'')+'</p></aside>';
 }
+// 和畢業同一套（開荒＝畢業）時標題已寫「和畢業相同」：數值表不再逐列比、也不寫「比畢業」那句（站主：同一件事只講一次）。
 // 單擊：畢業寫分數（同一份食物算的單擊傷害指數）；平衡、開荒寫比同一檔畢業少多少（和配裝比較同一個寫法）。
 const hitLine=(set,m)=>set.v==='g'||!set.v?'單擊分數 '+(m.score?m.score.toFixed(2):'—'):'單擊 '+set.gap+'（比畢業）';
 // 不刷光武的話（站主：「開荒 平衡 也可以有光武 但是多個選項是 沒光武 可以拿哪一把」）：這套用到光武時，武器格下面多一行。
@@ -122,7 +123,7 @@ function noRelicLine(c,set){
 }
 // set: {name, long, pieces, meal, src, vs, gap, kinds, weeks, from, v, tier, ti, noRelic}
 function setCard(set){
- const d=dutySel.value,j=jobSel.value,c=M.ctx(d,j,set.meal),tt=totals(c,j,set.pieces,set.meal),m=tt.m,bt=set.vs&&set.v?totals(c,j,set.vs.pieces,set.meal):null,alt=noRelicLine(c,set);
+ const d=dutySel.value,j=jobSel.value,c=M.ctx(d,j,set.meal),tt=totals(c,j,set.pieces,set.meal),m=tt.m,sameG=!!set.vs&&c.view.every(k=>M.samePiece(set.pieces[k],set.vs.pieces[k])),bt=set.vs&&set.v&&!sameG?totals(c,j,set.vs.pieces,set.meal):null,alt=noRelicLine(c,set);
  const diff=set.vs?c.view.filter(k=>!M.samePiece(set.vs.pieces[k],set.pieces[k])):[];
  const slotKind=k=>set.kinds?.[k]||null;
  const build=M.toBuild(c,set.pieces,set.long||set.name);
