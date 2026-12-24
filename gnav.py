@@ -164,9 +164,9 @@ BIS_PAGES = [
 def bis_pages(cur):
     """The row on top of 換裝建議／配裝比較／配裝來源: three links (not tabs: three addresses), the page open marked.
     BisUI.pageLinks(duty, job) adds the duty and job open on the page, so the next page opens on the same ones."""
-    return ('<nav class="bis-pages" aria-label="BiS 配裝的三頁">'
+    return ('<div class="bis-pages-bar"><nav class="bis-pages" aria-label="BiS 配裝的三頁">'
             + ''.join(f'<a href="{h}" data-page="{h}"' + (' aria-current="page"' if cur in on else '') + f'>{n}</a>' for h, n, _, _, on in BIS_PAGES)
-            + '</nav>')
+            + '</nav></div>')
 
 
 def bar(s, cur, guide=False):

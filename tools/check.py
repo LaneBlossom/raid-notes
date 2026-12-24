@@ -409,6 +409,19 @@ def touch_problems(out):
     return [] if r.returncode == 0 else [l[5:] if l.startswith('FAIL ') else l for l in lines] or ['觸控大小檢查結束碼 %s' % r.returncode]
 
 
+def bis_pages_problems(out):
+    """BiS 三頁最上面那排在三頁同位置、同大小、同顏色（tools/bis_pages_look.mjs）。沒有瀏覽器時回傳 None（略過）。"""
+    try:
+        r = subprocess.run(['node', str(SRC / 'tools' / 'bis_pages_look.mjs'), str(out)], cwd=SRC, capture_output=True, text=True,
+                           encoding='utf-8', errors='replace', timeout=TEST_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        return ['BiS 三頁那排的檢查超過 %d 秒' % TEST_TIMEOUT]
+    if r.returncode == 3:
+        return None
+    lines = (r.stdout + r.stderr).strip().splitlines()
+    return [] if r.returncode == 0 else [l[5:] if l.startswith('FAIL ') else l for l in lines] or ['BiS 三頁那排的檢查結束碼 %s' % r.returncode]
+
+
 def run_build(keep):
     import build_site
     out = Path(tempfile.mkdtemp(prefix='rn-check-'))
@@ -483,7 +496,16 @@ def run_build(keep):
             print('  FAIL  ' + t)
         if not touch:
             print('  PASS  觸控大小與版面、帳號選單不透明與文字對比（tools/touch_targets.mjs）')
-        return not missing and not unbranded and not big and not noimg and not dup and not badver and not badasset and not core_bad and not keep_bad and not words and not touch
+        rows = bis_pages_problems(out)
+        if rows is None:
+            rows = [] if os.environ.get('CI') else ['BiS 三頁那排的檢查找不到 Chrome／Edge（可設 CHROME_PATH）']
+            if not rows:
+                print('  略過  BiS 三頁那排的檢查：CI 上找不到 Chrome／Edge。')
+        for t in rows[:30]:
+            print('  FAIL  ' + t)
+        if not rows:
+            print('  PASS  BiS 三頁最上面那排同位置、同大小、同顏色（tools/bis_pages_look.mjs）')
+        return not rows and not missing and not unbranded and not big and not noimg and not dup and not badver and not badasset and not core_bad and not keep_bad and not words and not touch
     except SystemExit as e:
         print('  FAIL  ' + str(e))
         return False
