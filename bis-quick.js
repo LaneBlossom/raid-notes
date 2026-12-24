@@ -362,9 +362,12 @@ function body(){
   '<p class="muted"><small>截圖只在你的瀏覽器裡辨識，不會上傳。</small></p></div>';
 }
 function cmpHref(withSets){return 'bis-compare.html?'+new URLSearchParams(withSets?{duty,job,from:'quick'}:{duty,job})}
+// What 到配裝比較 takes along: redrawn with the card when a step is marked (the card alone is redrawn then).
+const goNote=()=>'帶著'+(lastPlan.r&&marks(lastPlan.mode).size?'標好已換上的':'目前的')+'裝備和目標過去',
+ syncGo=()=>{const n=$('bqGoNote');if(n)n.textContent=goNote()};
 function go(){
  if(!full()||target().none)return '';
- return '<div class="bq-go"><span class="bq-goq">想看兩套逐格差在哪、自己調配裝？</span><a class="btn" id="bqToCmp" href="'+esc(cmpHref(false))+'">到配裝比較 →</a><small>帶著'+(lastPlan.r&&marks(lastPlan.mode).size?'標好已換上的':'目前的')+'裝備和目標過去</small></div>';
+ return '<div class="bq-go"><span class="bq-goq">想看兩套逐格差在哪、自己調配裝？</span><a class="btn" id="bqToCmp" href="'+esc(cmpHref(false))+'">到配裝比較 →</a><small id="bqGoNote">'+goNote()+'</small></div>';
 }
 function draw(){
  setMobile();
@@ -388,9 +391,9 @@ function draw(){
 // ---- the link to 配裝比較: the same two sets, once, through sessionStorage (not 配裝比較's own storage)
 function handoff(){
  const t=target();if(!full()||t.none)return false;
- const c=ctx(),w=lastPlan.r?wornNow(lastPlan.r,lastPlan.mode):null,cur=M.toBuild(c,w&&w.n?w.pieces:mine.pieces,w&&w.n?'截圖裝備＋已換上':'截圖裝備'),tgt=M.toBuild(c,t.pieces,t.ti!=null?core.profiles[job].name+' '+t.gcdT+'・'+W()[t.v].name+'（本站建議）':t.name);
+ const c=ctx(),w=lastPlan.r?wornNow(lastPlan.r,lastPlan.mode):null,base=fromCmp?fromCmp.name:'截圖裝備',cur=M.toBuild(c,w&&w.n?w.pieces:mine.pieces,w&&w.n?base+'＋已換上':base),tgt=M.toBuild(c,t.pieces,t.ti!=null?core.profiles[job].name+' '+t.gcdT+'・'+W()[t.v].name+'（本站建議）':t.name);
  if(!cur||!tgt)return false;
- try{sessionStorage.setItem(HANDOFF,JSON.stringify({v:1,at:Date.now(),duty,job,cur,tgt,own:t.ti!=null?t.i:null}));return true}catch{return false}
+ try{sessionStorage.setItem(HANDOFF,JSON.stringify({v:1,at:Date.now(),duty,job,cur,tgt,own:t.ti!=null?t.i:null,photo:!fromCmp}));return true}catch{return false}
 }
 
 // ---- events
@@ -407,11 +410,11 @@ doc.addEventListener('click',e=>{
  const mk=e.target.closest?.('[data-bq-mark]');
  if(mk&&lastPlan.r){
   const mode=mk.dataset.mode,m=marks(mode),id=mk.dataset.bqMark,on=!m.has(id);on?m.add(id):m.delete(id);setMarks(mode,m);
-  card.draw();
+  card.draw();syncGo();
   const s=lastPlan.r.steps.find(x=>stepId(x)===id),x=track.now(lastPlan.r,mode);
   say((on?'已換上：':'已取消：')+(s?s.k+' '+s.gear.n:'')+'。'+(x?'目前單擊 '+x.pct.toFixed(2)+'%，GCD '+x.gcd.toFixed(2)+'。':'')+(x&&x.n===lastPlan.r.steps.length?'全部換好了。':''));
   return}
- const cl=e.target.closest?.('[data-bq-clear]');if(cl){setMarks(cl.dataset.bqClear,new Set());card.draw();say('已全部取消，回到截圖時的裝備。');return}
+ const cl=e.target.closest?.('[data-bq-clear]');if(cl){setMarks(cl.dataset.bqClear,new Set());card.draw();syncGo();say('已全部取消，回到截圖時的裝備。');return}
  // To 配裝比較 in this tab: sessionStorage does not follow a link into a new tab, so a plain click hands the two sets
  // over and goes there; a new tab (middle or Ctrl click) opens 配裝比較 on this duty and job, without them.
  const to=e.target.closest?.('#bqToCmp');

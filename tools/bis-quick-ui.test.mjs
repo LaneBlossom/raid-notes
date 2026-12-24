@@ -593,6 +593,39 @@ try {
     const f = await evaluate(`(()=>{const R=BisCompareHost.state().R;return {name:R.name,own:R.own||'',src:R.src}})()`);
     assert.ok(/^\d+:g$/.test(f.own) && /本站建議/.test(f.name), duty + job + '：配裝比較第一次來，右邊是本站建議的畢業：' + JSON.stringify(f));
   }
+  // 12. 配裝比較 → 換裝建議 → 配裝比較 with a set (not a screenshot) on the left: it comes back as itself, not as 截圖裝備
+  //     （截圖辨識）; with a step marked 已換上 it is that set＋已換上, from 換裝建議.
+  {
+    const CMP = '!!window.BisCompareHost&&!document.getElementById("bisLoad")';
+    await go(1366, 900, false, 'bis-compare.html?duty=tea&job=PLD', CMP);
+    await evaluate(`Object.keys(localStorage).filter(k=>k.startsWith('rn.')).forEach(k=>localStorage.removeItem(k));sessionStorage.clear();true`);
+    await go(1366, 900, false, 'bis-compare.html?duty=tea&job=PLD', CMP + '&&!!BisCompareHost.state().R');
+    const L0 = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),vis=e=>e.getClientRects().length;
+      [...document.querySelectorAll('button[data-src=preset][data-sd=L]')].find(vis).click();await W(300);
+      const cards=[...document.querySelectorAll('button[data-preset][data-sd=L]')].filter(vis);
+      (cards.find(b=>/曼武同步裝/.test(b.textContent))||cards[0]).click();
+      for(let i=0;i<300&&!document.getElementById('toQuick');i++)await W(100);
+      const L=BisCompareHost.state().L;return L&&{name:L.name,kind:L.kind,src:L.src,to:!!document.getElementById('toQuick')}})()`);
+    assert.ok(L0 && L0.kind !== 'photo' && L0.to, '配裝比較左邊放一套推薦配裝，有到換裝建議的入口：' + JSON.stringify(L0));
+    const hop = async (id, ready) => { const nav = new Promise(r => on('Page.loadEventFired', r)); await evaluate(`document.getElementById('${id}').click();true`); await Promise.race([nav, sleep(30000)]);
+      let ok = false; for (let i = 0; i < 300 && !ok; i++) { await sleep(100); try { ok = await evaluate(ready); } catch {} } return ok; };
+    const QOK = READY + '&&BisQuick.state().full&&!BisQuick.state().target.deciding&&!!BisQuick.state().near.res.today&&!document.querySelector("#nearPlan .nb-busy")';
+    assert.ok(await hop('toQuick', QOK), '換裝建議打開了');
+    const mine = await evaluate(`document.querySelector('.bq-mine')?.textContent||''`);
+    assert.ok(mine.includes(L0.name), '換裝建議說我的裝備是配裝比較的左邊「' + L0.name + '」：' + mine);
+    assert.ok(await hop('bqToCmp', CMP + '&&!!BisCompareHost.state().L'), '回到配裝比較');
+    const L1 = await evaluate(`(()=>{const L=BisCompareHost.state().L;return {name:L.name,kind:L.kind,src:L.src,msg:document.body.textContent.includes('左邊是截圖裝備')}})()`);
+    assert.ok(L1.name === L0.name && L1.kind === L0.kind && L1.src === L0.src && !L1.msg, '沒換的話左邊還是原本那套，不變成截圖裝備：' + JSON.stringify([L0, L1]));
+    assert.ok(await hop('toQuick', QOK), '再到換裝建議');
+    const marked = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),note=()=>document.getElementById('bqGoNote')?.textContent||'',b=document.querySelector('#nearPlan .nb-todo .nb-mk');if(!b)return false;
+      const n0=note();b.click();await W(300);const n1=note();document.querySelector('#nearPlan .nb-did .nb-mk').click();await W(300);const n2=note();
+      document.querySelector('#nearPlan .nb-todo .nb-mk').click();await W(300);return {did:!!document.querySelector('#nearPlan .nb-did'),n0,n1,n2}})()`);
+    assert.ok(marked && marked.did, '換裝建議有一步可以按換好了');
+    assert.ok(/目前的/.test(marked.n0) && /標好已換上的/.test(marked.n1) && /目前的/.test(marked.n2), '到配裝比較下面那行跟著換好了／取消改：' + JSON.stringify(marked));
+    assert.ok(await hop('bqToCmp', CMP + '&&!!BisCompareHost.state().L'), '帶著已換上回到配裝比較');
+    const L2 = await evaluate(`(()=>{const L=BisCompareHost.state().L;return {name:L.name,kind:L.kind,src:L.src,msg:document.body.textContent.includes('左邊是「'+L.name+'」')}})()`);
+    assert.ok(L2.name === L0.name + '＋已換上' && L2.kind !== 'photo' && L2.src === '從換裝建議帶入' && L2.msg, '換過的話左邊是「原本那套＋已換上」，從換裝建議帶入：' + JSON.stringify(L2));
+  }
   assert.deepEqual(pageErrors, [], '頁面沒有錯誤');
   console.log('bis-quick-ui: ok (1366/375 light/dark: 空白三步、辨識失敗、待確認、朋友兩張截圖（零式、絕亞）、結果和 nearBis 一致、交接到配裝比較同一套並清掉、和目標一樣、已經是最好、已經比目標高、沒有本站建議配裝；目標只有本站套、預設今天能做完的那套、選目標→換好了→取消（絕亞白魔、零式騎士）、來回配裝比較；觸控 44 px、不橫向捲動)');
   await cleanup();

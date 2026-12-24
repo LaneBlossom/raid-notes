@@ -1913,8 +1913,8 @@ $('teamBar')?.addEventListener('click',e=>{if(e.target.closest('[data-act=teamSa
 // pieces), progStart = 試用開荒配裝 (right: that 開荒 set as the target). Any other: the member's own set, on the left.
 // ---- From 換裝建議 (bis-quick.html, ?from=quick): its screenshot set on the left and its target on the right, as one
 // undo step, saved as usual (like the links above: the two sides it replaces come back with 復原 in this visit).
-// The sets come once, in the same tab, through sessionStorage rn.bisquick.handoff {v:1,at,duty,job,cur,tgt,tgtI}
-// (cur, tgt: build codes; tgtI: the built-in set it is): removed on reading, and from=quick off the address. Nothing
+// The sets come once, in the same tab, through sessionStorage rn.bisquick.handoff {v:1,at,duty,job,cur,tgt,tgtI,photo}
+// (cur, tgt: build codes; tgtI: the built-in set it is; photo:false when cur is this page's left side): removed on reading, and from=quick off the address. Nothing
 // older than ten minutes, of another duty or job than the address, or with gear this page does not know is put in.
 // Runs before the first look (LEGACY='quick'). The food is not in it: 換裝建議 reads this page's meal.* and foodOff.*.
 function fromQuick(){
@@ -1930,8 +1930,11 @@ function fromQuick(){
  const [oti,ov]=String(h.own||'').split(':'),ps=h.own&&ownJob()?ownSide(+oti,ov):Number.isInteger(h.tgtI)?presetSide(h.tgtI):null,right=ps&&M.pieceSig(c,ps.pieces)===M.pieceSig(c,b.pieces)?ps:
   {name:h.tgt.n,kind:'code',src:'從換裝建議帶入',edited:0,pieces:b.pieces};
  remember('已帶入換裝建議的那套');
- LEGACY='quick';S.L={name:'截圖裝備',kind:'photo',src:'截圖辨識',edited:0,pieces:a.pieces};S.R=right;side=0;
- status='已帶入換裝建議的那套：左邊是截圖裝備，右邊是「'+right.name+'」。原本的兩邊可以按復原拿回來。';
+ // 換裝建議 used this page's left side (not a screenshot): unchanged, it stays as it was; with steps marked 已換上 it is
+ // that set＋已換上 under its own name. Only a screenshot comes back as 截圖裝備.
+ const photo=h.photo!==false,was=S.L,same=!photo&&was?.pieces&&M.pieceSig(c,was.pieces)===M.pieceSig(c,a.pieces);
+ LEGACY='quick';S.L=same?was:photo?{name:'截圖裝備',kind:'photo',src:'截圖辨識',edited:0,pieces:a.pieces}:{name:String(h.cur.n||'換裝建議帶回').slice(0,48),kind:'code',src:'從換裝建議帶入',edited:0,pieces:a.pieces};S.R=right;side=0;
+ status='已帶入換裝建議的那套：左邊是'+(photo?'截圖裝備':'「'+S.L.name+'」')+'，右邊是「'+right.name+'」。原本的兩邊可以按復原拿回來。';
  persist();
  // The site's sets not read yet: once they are, the right side reads as the 本站建議 set it is (unless changed meanwhile).
  if(h.own&&right.kind==='code'&&ownLoading())root.RNBisOwn.load(duty).then(()=>{
