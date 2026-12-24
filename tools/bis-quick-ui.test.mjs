@@ -247,7 +247,8 @@ try {
         return {bad,n,rows,prog}})()`);
       assert.deepEqual(tg.bad, [], '目標只有本站建議配裝，每檔的畢業／平衡／開荒都在、沒有多的；沒有截圖時是原表 GCD 的畢業：' + tg.bad.slice(0, 8).join(' '));
       assert.ok(tg.n >= 140 && tg.rows > tg.n * 2, '目標檢查有涵蓋每個副本和職業：' + JSON.stringify(tg));
-      assert.ok(['dsr', 'fru', 'top'].every(d => tg.prog[d] === 0) && tg.prog.cruiser > 0, '絕龍詩、絕伊甸、絕歐米茄的開荒還沒算：沒有開荒卡；零式有：' + JSON.stringify(tg.prog));
+      // (Rows match the packed tiers exactly above, so a tier without 開荒 has no 開荒 card.) Engine 5: every duty has 開荒.
+      assert.ok(Object.values(tg.prog).length === 7 && Object.values(tg.prog).every(n => n > 0), '七個副本都有開荒卡：' + JSON.stringify(tg.prog));
     }
     await layout(n + ' 空白'); await shoot('quick-empty-' + w + (dark ? '-dark' : '-light'));
     // 2. A file that is not a character window: 辨識失敗, with the reason, 換一張圖 and the way to 配裝比較.
@@ -552,38 +553,50 @@ try {
     const bk = await evaluate(`({i:BisQuick.state().target.i,tgt:document.getElementById('bqTarget').textContent,url:location.search})`);
     assert.ok(back && bk.i === tq.i && /配裝比較右邊那套/.test(bk.tgt) && bk.url === '?duty=' + duty + '&job=' + job, n + '：從配裝比較回來，目標是同一套：' + JSON.stringify(bk));
   }
-  // 11. 沒有光武的話 (bis-calc engine 5 noRelic, packed as <v>n = {p, l, c}): a target wearing a relic has, on the relic's row
-  //     under 今天換不到, 不刷光武的話：<weapon>（整套少 x%）・<when>. The out files with noRelic are not in yet, so絕亞武士's
-  //     sets get one here: the relic swapped for the job's best market weapon. 我的裝備 wears that weapon (你身上就是這把),
-  //     then an older one (今天就能拿); a set without noRelic has no such line.
+  // 11. 沒有光武的話 (bis-calc engine 5 noRelic, packed as <v>n = {p, l, c}), on the real packed sets: 絕亞武士's target
+  //     wears a relic; on that row under 今天換不到: 不刷光武的話：<the noRelic set's weapon>（整套少 <l>%）・<when>.
+  //     我的裝備 wears that weapon (你身上就是這把), then the job's best market weapon of a lower item level (今天就能拿
+  //     unless it is the same one). 絕亞繪靈法師's sets wear no relic: no such line.
   for (const [w, h] of VIEWS) {
     const n = w + ' 不刷光武';
-    await fresh(w, h, false, 'duty=tea&job=WHM');
-    const r = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),M=BisQuick.M,core=BisQuick.core,c0=M.ctx('tea','SAM',null),J=RNBisOwn.duties.tea.jobs.SAM;
-      const isRelic=id=>{const g=c0.catalog.find(g=>g.id===id);return g&&c0.itemRoute(g).type==='relic'};
-      const mk=c0.catalog.filter(g=>g.slot===c0.catalog.find(x=>isRelic(x.id)&&x.jobs?.includes('SAM'))?.slot&&g.jobs?.includes('SAM')&&core.tcAllowed(g)&&core.verifiedTwGear(g)&&c0.itemRoute(g).type==='market').sort((a,b)=>b.il-a.il||a.id-b.id);
-      const alt=mk[0],old=mk.find(g=>g.il<alt.il);
-      J.tiers.forEach((t,ti)=>{for(const v of ['g','b','p']){const p=t[v];if(!Array.isArray(p)||ti===J.tiers.length-1)continue;t[v+'n']={p:p.map(r=>isRelic(r[1])?[r[0],alt.id,[],null,'']:r),l:1.234,c:t.gcd}}});
-      const sel=document.getElementById('bqJob');sel.value='SAM';sel.dispatchEvent(new Event('change',{bubbles:true}));await W(300);
+    await fresh(w, h, false, 'duty=tea&job=SAM');
+    const r = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),M=BisQuick.M,core=BisQuick.core;
+      const q0=BisQuick.state(),c0=M.ctx('tea','SAM',q0.meal),isRelic=g=>g&&c0.itemRoute(g).type==='relic';
       const wear=async gid=>{const q=BisQuick.state(),c=M.ctx(q.duty,q.job,q.meal),t=q.target.pieces,p={};
-        for(const k of c.slots)p[k]=isRelic(t[k].gear.id)?{gear:c.catalog.find(g=>g.id===gid),choice:'',melds:[]}:t[k];
+        for(const k of c.slots)p[k]=isRelic(t[k].gear)?{gear:c.catalog.find(g=>g.id===gid),choice:'',melds:[]}:t[k];
         BisCompareHost.put('L',c.fillMelds(p,{target:null}).pieces,'截圖裝備');await W(300);
         for(let i=0;i<600&&(BisQuick.state().target.deciding||!BisQuick.state().near.res.today||document.querySelector('#nearPlan .nb-busy'));i++)await W(100);
         document.querySelectorAll('#nearPlan details').forEach(d=>d.open=true);await W(100);
-        return {i:BisQuick.state().target.i,lines:[...document.querySelectorAll('#nearPlan .nb-norelic')].map(e=>({t:e.textContent,relic:/要做光武任務/.test(e.closest('li').textContent)}))}};
-      const o={alt:alt.n,a:await wear(alt.id)};o.b=old?await wear(old.id):null;window.__wear=wear;window.__last=old?old.id:alt.id;
+        const t2=BisQuick.state().target;
+        return {i:t2.i,nr:t2.nr?{p:t2.nr,l:t2.nrl}:null,relicKeys:Object.keys(t2.pieces).filter(k=>isRelic(t2.pieces[k].gear)),
+          lines:[...document.querySelectorAll('#nearPlan .nb-norelic')].map(e=>({t:e.textContent,relic:/要做光武任務/.test(e.closest('li').textContent)}))}};
+      // The weapon of the target's noRelic set: what the line has to name.
+      // Keep this target while 我的裝備 changes (chosen, as a visitor would): else the page picks again.
+      {const t0=BisQuick.state().target;document.querySelector('[data-bq=goal]').click();await W(50);document.querySelectorAll('#bqPick details').forEach(d=>d.open=true);
+       document.querySelector('#bqPick [data-bq-goal="'+t0.i+'"]').click();await W(100)}
+      const t=BisQuick.state().target,d=c0.hydrateBuild({v:1,tv:RNBisOwn.tv,d:'tea',j:'SAM',n:'x',g:'author',c:t.gcdT,p:t.nr}),k=Object.keys(t.pieces).find(k=>isRelic(t.pieces[k].gear));
+      const alt=d?.pieces?.[k]?.gear;if(!alt)return {none:true,i:t.i};
+      const mk=c0.catalog.filter(g=>g.slot===alt.slot&&g.jobs?.includes('SAM')&&g.id!==alt.id&&core.tcAllowed(g)&&core.verifiedTwGear(g)&&c0.itemRoute(g).type==='market').sort((a,b)=>b.il-a.il||a.id-b.id)[0];
+      const o={alt:alt.n,altToday:!!M.NEAR_SRC.today[c0.itemRoute(alt).type],altWhen:c0.requiresThisClear?.(alt)?'要打過'+core.duties.tea[0]:null,a:await wear(alt.id)};o.b=mk?await wear(mk.id):null;window.__wear=wear;window.__mk=mk?.id;
       return o})()`);
+    assert.ok(!r.none, n + '：絕亞武士的目標有光武，也有不刷光武的那套：' + JSON.stringify(r));
+    const want = when => '不刷光武的話：' + r.alt + '（整套少 ' + r.a.nr.l.toFixed(2) + '%）・' + when;
+    assert.ok(r.a.lines.length === r.a.relicKeys.length && r.a.lines.every(x => x.relic) && r.a.lines[0].t === want('你身上就是這把'), n + '：光武那格寫不刷光武的那把（身上就是）：' + JSON.stringify(r.a.lines));
+    assert.ok(r.b, n + '：樣本要有另一把市場武器');
+    // Not worn: when it can be had — today (market / crafted), else what it waits for, as the rows of 今天換不到 say it.
+    assert.ok(r.b.i === r.a.i && r.b.lines.length === 1, n + '：換成別把武器後目標不變、還是一行：' + JSON.stringify([r.a.i, r.b]));
+    assert.equal(r.b.lines[0].t, want(r.altToday ? '今天就能拿' : r.altWhen), n + '：寫今天能不能拿到：' + JSON.stringify(r.b.lines));
     await evaluate(`scrollTo(0,0);true`);
     await layout(n); await shoot('quick-norelic-' + w);
-    // A set without noRelic (the last tier's): no line.
-    r.c = (await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),J=RNBisOwn.duties.tea.jobs.SAM,wear=window.__wear,old={id:window.__last},alt=old,o={};
-      const last=BisQuick.rowsOf('tea','SAM').find(r=>r.ti===J.tiers.length-1);if(last){document.querySelector('[data-bq=goal]').click();await W(50);
-        const b=document.querySelector('#bqPick .bq-more');if(b)b.open=true;document.querySelector('#bqPick [data-bq-goal="'+last.i+'"]')?.click();o.c=await wear(old.id)}
-      return o})()`)).c;
-    assert.ok(r.a.lines.length === 1 && r.a.lines[0].relic && r.a.lines[0].t === '不刷光武的話：' + r.alt + '（整套少 1.23%）・你身上就是這把', n + '：光武那格寫不刷光武的那把（身上就是）：' + JSON.stringify(r.a));
-    if (r.b) assert.ok(r.b.lines.length === 1 && r.b.lines[0].t === '不刷光武的話：' + r.alt + '（整套少 1.23%）・今天就能拿', n + '：寫今天能不能拿到：' + JSON.stringify(r.b));
-    if (r.c) assert.equal(r.c.lines.length, 0, n + '：沒有 noRelic 的套不寫：' + JSON.stringify(r.c));
-    assert.ok(r.b && r.c, n + '：樣本要有較舊的市場武器和沒有 noRelic 的檔：' + JSON.stringify([!!r.b, !!r.c]));
+    // 絕亞繪靈法師 (a job newer than every relic): no relic, no line.
+    await fresh(w, h, false, 'duty=tea&job=PCT');
+    const c = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),q=BisQuick.state(),M=BisQuick.M,c=M.ctx(q.duty,q.job,q.meal);
+      const t=q.target.pieces,p={};c.slots.forEach((k,i)=>p[k]=i%3?t[k]:{gear:c.catalog.filter(g=>g.slot===t[k].gear.slot&&g.jobs?.includes(q.job)&&g.il<t[k].gear.il&&BisQuick.core.tcAllowed(g)).sort((a,b)=>b.il-a.il)[0]||t[k].gear,choice:'',melds:[]});
+      BisCompareHost.put('L',c.fillMelds(p,{target:null}).pieces,'截圖裝備');await W(300);
+      for(let i=0;i<600&&(BisQuick.state().target.deciding||!BisQuick.state().near.res.today||document.querySelector('#nearPlan .nb-busy'));i++)await W(100);
+      document.querySelectorAll('#nearPlan details').forEach(d=>d.open=true);
+      return {nr:!!BisQuick.state().target.nr,lines:document.querySelectorAll('#nearPlan .nb-norelic').length}})()`);
+    assert.ok(!c.nr && c.lines === 0, n + '：沒有光武的套不寫：' + JSON.stringify(c));
   }
   // 配裝比較 on a first visit: its right side is the site's 畢業, not an outside table's set.
   for (const [duty, job] of [['tea', 'WHM'], ['cruiser', 'PLD']]) {
