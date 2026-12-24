@@ -455,6 +455,11 @@ try {
     const all = await progPicks();
     const n = await evaluate(`RNBisOwn.duties.tea.jobs.WHM.tiers.length`);
     assert.equal(all.length, n, '開荒 tab: a row per tier (' + all.join() + ')');
+    // A 開荒 no weaker than 畢業 reads 「單擊相同」, not 「單擊 單擊相同」 (the real file has such tiers for 白魔).
+    const mains = await evaluate(`[...document.querySelectorAll('#libResult .trow')].map(b=>b.querySelector('.tr-m b')?.textContent||'')`);
+    const zero = await evaluate(`RNBisOwn.duties.tea.jobs.WHM.tiers.filter(t=>t.p&&t.p!=='g'&&Math.abs(t.ps)<0.005).length`);
+    assert.ok(zero > 0 && mains.filter(x => x === '單擊相同').length === zero, '開荒 tab: each tier with no gap says 單擊相同 (' + mains.join('｜') + ')');
+    assert.ok(mains.every(x => !/單擊\s*單擊/.test(x)), '開荒 tab: no 「單擊 單擊相同」 (' + mains.join('｜') + ')');
     const k = +all[0].split(':')[1], m = +all.find(x => +x.split(':')[1] !== k).split(':')[1];
     await click(`[data-pick="own:${k}:p"]`); await sleep(200);
     const gcdK = await evaluate(`RNBisOwn.duties.tea.jobs.WHM.tiers[${k}].gcd`);

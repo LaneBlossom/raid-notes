@@ -162,6 +162,8 @@ function ownMeal(d,j,own){
 // 清單上方唯一的一行：每格沒講到的（百分比怎麼算、用哪份食物）；食物的說法也讀 ownWords。
 const ownFoodLine=(d,meal)=>{const f=words(d,meal).food;return '百分比是和同一檔的畢業比單擊傷害'+(f?'，'+f:'')+'。'};
 const pct=x=>Math.abs(x)<0.005?'單擊相同':(x<0?'−':'+')+Math.abs(x).toFixed(2)+'%';
+// 清單格的一行重點：差不到 0.005% 就只寫「單擊相同」，不寫成「單擊 單擊相同」。
+const hit=x=>Math.abs(x)<0.005?pct(x):'單擊 '+pct(x);
 const pick={};  // duty|job -> 'own:ti:v' | 'ref:i': the cell whose set is shown
 function kindsBySlot(c,p,ks){
  if(!Array.isArray(ks)||ks.length!==p.length)return null;
@@ -187,10 +189,10 @@ function tierFacts(d,j,own,ti,v){
  if(v==='g'){const s=ownSet(d,j,own,ti,'g');if(!s)return null;const c=M.ctx(d,j,s.meal),m=M.metrics(c,M.wearable(c,s.pieces),s.meal);return {main:'單擊分數 '+(m.score?m.score.toFixed(2):'—'),sub:''}}
  if(v==='b'){if(!t.b)return {main:'和畢業相同',sub:'畢業就是最好拿的',same:true};
   const s=ownSet(d,j,own,ti,'b');if(!s)return null;const c=M.ctx(d,j,s.meal),n=c.view.filter(k=>!M.samePiece(s.vs.pieces[k],s.pieces[k])&&hardOf(c,s.vs.pieces[k]?.gear)).length,left=c.view.filter(k=>hardOf(c,s.pieces[k]?.gear)).length;
-  return {main:'單擊 '+pct(t.bs),sub:[n?'省掉 '+n+' 件難拿的':'',left?'還有 '+left+' 件難拿的':''].filter(Boolean).join('・')||'沒有難拿的裝備'}}
+  return {main:hit(t.bs),sub:[n?'省掉 '+n+' 件難拿的':'',left?'還有 '+left+' 件難拿的':''].filter(Boolean).join('・')||'沒有難拿的裝備'}}
  const st=progState(t);if(st!=='ok')return {state:st};
  const kv=t.p==='g'?'g':'p',w=t[kv+'w'],u=t[kv+'u']||0;
- return {main:t.p==='g'?'和畢業相同':'單擊 '+pct(t.ps),sub:!Number.isInteger(w)?'':w===0?(u?'神典石不用等；另 '+u+' 格看取得方式':'今天就湊得齊'):'大約 '+w+' 週神典石'};
+ return {main:t.p==='g'?'和畢業相同':hit(t.ps),sub:!Number.isInteger(w)?'':w===0?(u?'神典石不用等；另 '+u+' 格看取得方式':'今天就湊得齊'):'大約 '+w+' 週神典石'};
 }
 function ownSection(d,j,own,checking,key){
  const cur=pick[key],meal=ownMeal(d,j,own);
