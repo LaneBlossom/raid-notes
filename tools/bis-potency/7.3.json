@@ -1,6 +1,290 @@
 {
  "tv": "7.3",
- "note": "繁中服 7.3 的技能威力與規則，供離線計算（tools/）用。依版本另存一份，不在執行時讀外部最新資料。",
- "sources": [],
- "jobs": {}
+ "note": "繁中服 7.3（= 國際服 7.3）的技能威力與循環要素，供 tools/bis-calc/rotation.mjs 的 120 秒循環模型使用。依版本另存一份，不在執行時讀外部最新資料。n = 每個循環用幾次；burst = 其中幾次能放進爆發 buff；with = 緊接著的能力技（接續技、超高速）。",
+ "sources": [
+  "xivgear gear-planner packages/core/src/sims/tank/<job>/<job>_actions.ts at commit 0611472114cbd3d22a40bf4e3225a0f21f21875a (2025-12-07, during global 7.3: 2025-08-05 to 2025-12-15); Lv100 potencies",
+  "Auto-attack: 90 potency per weapon delay x delay/3 = 30 potency per second for any delay (Akhmorning, Auto-attacks)",
+  "Speed multiplier on DoTs and autos: (1000 + floor(130 x speed / div)) / 1000 (Akhmorning; xivgear sksTickMulti)",
+  "Cooldowns, buff lengths: the same xivgear files; No Mercy 20 s x1.20, Fight or Flight 20 s x1.25"
+ ],
+ "jobs": {
+  "GNB": {
+   "name": "絕槍戰士",
+   "buff": {
+    "name": "No Mercy",
+    "mult": 1.2,
+    "duration": 20
+   },
+   "autoPerSecond": 30,
+   "cycle": {
+    "period": 120,
+    "windows": 2,
+    "gcds": [
+     {
+      "name": "Gnashing Fang",
+      "p": 500,
+      "with": 240,
+      "n": 4,
+      "burst": 2,
+      "note": "cd 30 s; with Jugular Rip"
+     },
+     {
+      "name": "Savage Claw",
+      "p": 560,
+      "with": 280,
+      "n": 4,
+      "burst": 2,
+      "note": "with Abdomen Tear"
+     },
+     {
+      "name": "Wicked Talon",
+      "p": 620,
+      "with": 320,
+      "n": 4,
+      "burst": 2,
+      "note": "with Eye Gouge"
+     },
+     {
+      "name": "Double Down",
+      "p": 1200,
+      "n": 2,
+      "burst": 2,
+      "note": "cd 60 s"
+     },
+     {
+      "name": "Sonic Break",
+      "p": 300,
+      "n": 2,
+      "burst": 2,
+      "note": "after No Mercy; DoT in dots"
+     },
+     {
+      "name": "Reign of Beasts",
+      "p": 1000,
+      "n": 1,
+      "burst": 1,
+      "note": "after Bloodfest (120 s)"
+     },
+     {
+      "name": "Noble Blood",
+      "p": 1100,
+      "n": 1,
+      "burst": 1
+     },
+     {
+      "name": "Lion Heart",
+      "p": 1200,
+      "n": 1,
+      "burst": 1
+     },
+     {
+      "name": "Keen Edge (cartridge to GF/DD)",
+      "p": 300,
+      "n": 3,
+      "burst": 0,
+      "note": "3 combos per 120 s whose cartridge goes to Gnashing Fang / Double Down beyond Bloodfest's 3"
+     },
+     {
+      "name": "Brutal Shell (cartridge to GF/DD)",
+      "p": 380,
+      "n": 3,
+      "burst": 0
+     },
+     {
+      "name": "Solid Barrel (cartridge to GF/DD)",
+      "p": 460,
+      "n": 3,
+      "burst": 0
+     }
+    ],
+    "ogcds": [
+     {
+      "name": "Blasting Zone",
+      "p": 800,
+      "n": 4,
+      "burst": 2,
+      "note": "cd 30 s"
+     },
+     {
+      "name": "Bow Shock",
+      "p": 150,
+      "n": 2,
+      "burst": 2,
+      "note": "cd 60 s; DoT in dots"
+     },
+     {
+      "name": "Bloodfest",
+      "p": 0,
+      "n": 1,
+      "burst": 1
+     }
+    ],
+    "dots": [
+     {
+      "name": "Sonic Break",
+      "tick": 60,
+      "ticks": 10,
+      "n": 2,
+      "burst": 2
+     },
+     {
+      "name": "Bow Shock",
+      "tick": 60,
+      "ticks": 5,
+      "n": 2,
+      "burst": 2
+     }
+    ]
+   },
+   "filler": [
+    {
+     "name": "Keen Edge",
+     "p": 300
+    },
+    {
+     "name": "Brutal Shell",
+     "p": 380
+    },
+    {
+     "name": "Solid Barrel",
+     "p": 460
+    },
+    {
+     "name": "Burst Strike",
+     "p": 460,
+     "with": 200,
+     "note": "spends the Solid Barrel cartridge; with Hypervelocity"
+    }
+   ]
+  },
+  "PLD": {
+   "name": "騎士",
+   "buff": {
+    "name": "Fight or Flight",
+    "mult": 1.25,
+    "duration": 20
+   },
+   "magicGcd": 2.5,
+   "note": "騎士沒有詠唱速度：魔法 GCD 固定 2.50，技速不影響",
+   "autoPerSecond": 30,
+   "cycle": {
+    "period": 120,
+    "windows": 2,
+    "gcds": [
+     {
+      "name": "Goring Blade",
+      "p": 700,
+      "n": 2,
+      "burst": 2,
+      "note": "after Fight or Flight"
+     },
+     {
+      "name": "Confiteor",
+      "p": 1000,
+      "magic": true,
+      "n": 2,
+      "burst": 2,
+      "note": "Requiescat / Imperator (60 s)"
+     },
+     {
+      "name": "Blade of Faith",
+      "p": 760,
+      "magic": true,
+      "n": 2,
+      "burst": 2
+     },
+     {
+      "name": "Blade of Truth",
+      "p": 880,
+      "magic": true,
+      "n": 2,
+      "burst": 2
+     },
+     {
+      "name": "Blade of Valor",
+      "p": 1000,
+      "magic": true,
+      "n": 2,
+      "burst": 2
+     }
+    ],
+    "ogcds": [
+     {
+      "name": "Imperator",
+      "p": 580,
+      "n": 2,
+      "burst": 2,
+      "note": "cd 60 s"
+     },
+     {
+      "name": "Blade of Honor",
+      "p": 1000,
+      "n": 2,
+      "burst": 2
+     },
+     {
+      "name": "Expiacion",
+      "p": 450,
+      "n": 4,
+      "burst": 2,
+      "note": "cd 30 s"
+     },
+     {
+      "name": "Circle of Scorn",
+      "p": 140,
+      "n": 4,
+      "burst": 2,
+      "note": "cd 30 s; DoT in dots"
+     },
+     {
+      "name": "Intervene",
+      "p": 150,
+      "n": 8,
+      "burst": 4,
+      "note": "2 charges, 30 s each"
+     }
+    ],
+    "dots": [
+     {
+      "name": "Circle of Scorn",
+      "tick": 30,
+      "ticks": 5,
+      "n": 4,
+      "burst": 2
+     }
+    ]
+   },
+   "filler": [
+    {
+     "name": "Fast Blade",
+     "p": 220
+    },
+    {
+     "name": "Riot Blade",
+     "p": 330
+    },
+    {
+     "name": "Royal Authority",
+     "p": 460
+    },
+    {
+     "name": "Atonement",
+     "p": 460
+    },
+    {
+     "name": "Supplication",
+     "p": 500
+    },
+    {
+     "name": "Sepulchre",
+     "p": 540
+    },
+    {
+     "name": "Holy Spirit (Divine Might)",
+     "p": 500,
+     "magic": true
+    }
+   ]
+  }
+ }
 }
