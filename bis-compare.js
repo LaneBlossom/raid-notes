@@ -895,8 +895,8 @@ function sources(sd){
  const own=ownJob();
  if(own)out.push(['preset','本站建議配裝',own.tiers.length+' 個 GCD 檔位・畢業／開荒／平衡・'+core.duties[duty][0]+'・'+core.profiles[job].name]);
  else if(ownLoading())out.push(['preset','本站建議配裝','讀取中…・'+core.duties[duty][0]+'・'+core.profiles[job].name]);
- else if(ownFailed())out.push(['preset','本站建議配裝','沒有讀到・可以重新讀取，或先看外站原表']);
- else out.push(['preset','BiS 推薦配裝',n||np?(n?n+' 套':'')+(np?(n?'＋':'')+'開荒 '+np+' 套':'')+'・'+core.duties[duty][0]+'・'+core.profiles[job].name:'這個副本和職業還沒有']);
+ else if(ownFailed())out.push(['preset','本站建議配裝','沒有讀到・可以重新讀取，或先看'+UI.WORDS.extTable]);
+ else out.push(['preset',UI.WORDS.extTable,n||np?(n?n+' 套':'')+(np?(n?'＋':'')+'開荒 '+np+' 套':'')+'・'+core.duties[duty][0]+'・'+core.profiles[job].name:'這個副本和職業還沒有']);
  if(B)out.push(['shelf','我的配裝',savedNote()]);
  out.push(['paste','貼配裝碼','RN-BiS: 開頭的碼或分享連結']);
  if(photoLabel)out.push(['photo','截圖辨識','在這台裝置上讀，不會傳出去']);
@@ -940,7 +940,7 @@ function presetInfo(){
  presetCache.set(key,rows);return rows;
 }
 // The line that names a built-in set wherever it is shown: 'BiS 推薦配裝・GCD 2.50・零式武器・繁中原表'.
-const presetLine=r=>['BiS 推薦配裝・繁中服 '+core.TC_PATCH,r.m?.gcd?'GCD '+r.m.gcd.toFixed(2):'',r.weapon?r.weapon+'武器':'',r.src].filter(Boolean).join('・');
+const presetLine=r=>[UI.WORDS.extTable+'・繁中服 '+core.TC_PATCH,r.m?.gcd?'GCD '+r.m.gcd.toFixed(2):'',r.weapon?r.weapon+'武器':'',r.src].filter(Boolean).join('・');
 function useProg(sd,i){
  const r=progRows().find(x=>x.i===i);if(!r)return;presetMenu=null;
  startSide(sd,{name:r.name,kind:'preset',from:{k:'rn',tv:core.TC_PATCH},src:'開荒配裝・繁中服 '+core.TC_PATCH,edited:0,pieces:M.clonePieces(r.pieces)},'已把「'+r.name+'」放到'+SIDE_NAME[sd]+'邊');
@@ -954,7 +954,7 @@ function presetList(sd){
   '<p class="msg" role="alert">本站建議配裝沒有讀到，可能是網路不穩。<button type="button" class="btn sm" data-act="ownReload">重新讀取</button></p>';
  const n=(core.presetsFor(duty)[job]||[]).length+progRows().length;
  return '<div class="panelbox" role="group" aria-label="'+SIDE_NAME[sd]+'邊：選一套本站建議配裝">'+top+msg+
-  (n?'<details class="own-ref"'+(bad?' open':'')+'><summary>對照：外站原表 '+n+' 套</summary>'+tableList(sd,true)+'</details>':'')+'</div>';
+  (n?'<details class="own-ref"'+(bad?' open':'')+'><summary>對照：'+UI.WORDS.extTable+' '+n+' 套</summary>'+tableList(sd,true)+'</details>':'')+'</div>';
 }
 // The original tables of the sets listed, each once, with its link (a link cannot sit inside the set's button).
 function tableLinks(rows){
@@ -975,13 +975,13 @@ const metaGcd=r=>r.m?.gcd&&!/[12]\.\d{2}/.test(r.lab.name)?'GCD '+r.m.gcd.toFixe
 const mealFoot=(rows,lead)=>{const t=lead+(rows.some(r=>M.presetMeal(duty,job,r.i))?'GCD 照那套原表的食物算（繁中服沒有的換同類）；選下去，食物會跟著換。':'');return t?'<p class="muted small">'+t+'</p>':''};
 function tableList(sd,inner){
  const rows=presetInfo();
- const top='<div class="pbh"><b>'+SIDE_NAME[sd]+'邊：選一套 BiS 推薦配裝</b><button type="button" class="lnk sm" data-act="closePanel">關閉</button></div>';
+ const top='<div class="pbh"><b>'+SIDE_NAME[sd]+'邊：選一套'+UI.WORDS.extSet+'</b><button type="button" class="lnk sm" data-act="closePanel">關閉</button></div>';
  const prog=progRows();
  const progHTML=prog.length?'<h4 class="psec">開荒配裝（還沒打完零式時的過渡目標）</h4><div class="plist">'+prog.map(r=>'<button type="button" class="preset" data-prog="'+r.i+'" data-sd="'+sd+'"><span><b>'+esc(r.name)+'</b>'+UI.srcTag({k:'rn',tv:core.TC_PATCH},{link:false})+
   '<small class="pmeta">'+[r.m?.il?'平均 i'+r.m.il:'',r.tome.length&&!r.named?'神典石換：'+r.tome.join('、'):'','繁中服 '+core.TC_PATCH].filter(Boolean).map(esc).join('・')+'</small></span></button>').join('')+'</div>':'';
  if(inner)return '<div class="plist">'+rows.map(r=>presetHead(sd,r)+'<small class="pmeta">'+[metaGcd(r)].filter(Boolean).map(esc).join('・')+'</small></span></button>').join('')+'</div>'+tableLinks(rows)+mealFoot(rows,'')+progHTML;
- if(!rows.length)return '<div class="panelbox">'+top+(prog.length?progHTML:'<p class="muted">這個副本和職業還沒有 BiS 推薦配裝。</p>')+'</div>';
- return '<div class="panelbox" role="group" aria-label="'+SIDE_NAME[sd]+'邊：選一套 BiS 推薦配裝">'+top+'<div class="plist">'+
+ if(!rows.length)return '<div class="panelbox">'+top+(prog.length?progHTML:'<p class="muted">這個副本和職業還沒有'+UI.WORDS.extSet+'。</p>')+'</div>';
+ return '<div class="panelbox" role="group" aria-label="'+SIDE_NAME[sd]+'邊：選一套'+UI.WORDS.extSet+'">'+top+'<div class="plist">'+
   rows.map(r=>presetHead(sd,r)+
    '<small class="pmeta">'+[metaGcd(r),r.weapon?r.weapon+'武器':'',r.m?.il?'平均 i'+r.m.il:''].filter(Boolean).map(esc).join('・')+'</small>'+
    (r.vs?'<small class="pvs">'+esc(r.vs)+'</small>':'')+'</span></button>').join('')+'</div>'+
@@ -1006,7 +1006,7 @@ function ownMeal(){
 // link, a first visit) reads it here, so the list never stays on the outside sets alone. Drawn again when it is in or failed.
 function ownFetch(){const o=root.RNBisOwn,d=duty;if(o&&o.has?.[d]&&!o.duties[d]&&!o.failed[d])o.load(d).then(()=>{if(duty===d)draw()})}
 const ownFailed=()=>{const o=root.RNBisOwn;return !!(o&&o.tv===core.TC_PATCH&&o.has?.[duty]&&o.failed[duty])};
-const presetWord=()=>ownJob()?'本站建議配裝':' BiS 推薦配裝';
+const presetWord=()=>ownJob()?UI.WORDS.own:UI.WORDS.extSet;
 function ownSide(ti,v){
  const own=ownJob(),t=own?.tiers[ti];if(!t)return null;
  const p=v==='p'?(t.p==='g'?t.g:t.p):v==='b'?t.b:t.g;if(!p)return null;
@@ -1296,7 +1296,7 @@ function emptyCol(sd){
   h='<div class="emptycol lead"><h3>先放上你現在身上的裝備</h3><p class="small">'+(S.R?'右邊是目標（'+esc(S.R.name)+'）。':'')+'左邊放上你現在穿的，就會列出還差哪幾件、去哪拿。</p>'+
    '<div class="srcs leadsrcs">'+lead.map((x,i)=>srcBtn([x[0],...(lab[x[0]]||[x[1],x[2]]),x[3]],i?'':'primary')).join('')+'</div>'+
    (rest.length?'<p class="small muted orsrc">或者：</p><div class="srcs restsrcs">'+rest.map(x=>srcBtn(x,'')).join('')+'</div>':'')+sidePanel(sd);
- }else h='<div class="emptycol"><h3>'+SIDE_NAME[sd]+'邊放什麼？</h3><p class="muted small">兩邊各自選來源；例如兩邊都選「BiS 推薦配裝」的不同套，就能直接比。</p><div class="srcs">'+
+ }else h='<div class="emptycol"><h3>'+SIDE_NAME[sd]+'邊放什麼？</h3><p class="muted small">兩邊各自選來源；例如兩邊都選「'+presetWord()+'」的不同套，就能直接比。</p><div class="srcs">'+
   src.map(x=>srcBtn(x,'')).join('')+'</div>'+sidePanel(sd);
  if(from){
   const ok=M.full(c,M.wearable(c,from.pieces))&&!c.slots.some(k=>from.pieces[k]?.gear?.simulated);
@@ -1650,7 +1650,7 @@ function presetSide(i){
  const c=core.context({duty,job,meal:meal(),reference:{kind:'preset',index:i}}),d=c.referenceGearDraft({allowExample:true});
  if(!d||!Object.keys(d.pieces).length)return null;
  const info=presetInfo().find(r=>r.i===i);
- return {name:p.name,kind:'preset',from:M.presetSrc(duty,job,i),src:info?presetLine(info):'BiS 推薦配裝・繁中服 '+core.TC_PATCH,edited:0,pieces:M.clonePieces(d.pieces)};
+ return {name:p.name,kind:'preset',from:M.presetSrc(duty,job,i),src:info?presetLine(info):UI.WORDS.extTable+'・繁中服 '+core.TC_PATCH,edited:0,pieces:M.clonePieces(d.pieces)};
 }
 // Choosing a BiS 推薦配裝 set (its menu, here only) puts that set's meal on, so the set reads as its table worked it out and
 // as the menu showed it (使用者 2026-12-22). The food menu says so with 改回; 復原 takes the food back with the set.
@@ -1658,14 +1658,14 @@ function presetSide(i){
 function usePreset(sd,i){
  const p=core.presetsFor(duty)[job]?.[i];if(!p)return;
  const c=core.context({duty,job,meal:meal(),reference:{kind:'preset',index:i}}),d=c.referenceGearDraft({allowExample:true});
- if(!d||!Object.keys(d.pieces).length){status='這套 BiS 推薦配裝資料不完整，先換別套。';draw();return}
+ if(!d||!Object.keys(d.pieces).length){status='這套'+UI.WORDS.extSet+'資料不完整，先換別套。';draw();return}
  const pk=M.presetMealPick(duty,job,i),was={d:duty,j:job,pick:mealPick,on:foodOn,name:foodOn?M.foodName(meal()):''};
  const swap=pk!==null&&(pk!==mealPick||!foodOn);
  const info=presetInfo().find(r=>r.i===i);
  if(swap){mealPick=pk;foodOn=true;C=null}
  mealNote=swap?{set:p.name,was}:null;
  if(swap)pendingMeal=was;
- startSide(sd,{name:p.name,kind:'preset',from:M.presetSrc(duty,job,i),src:info?presetLine(info):'BiS 推薦配裝・繁中服 '+core.TC_PATCH,edited:0,pieces:M.clonePieces(d.pieces)},'已把「'+p.name+'」放到'+SIDE_NAME[sd]+'邊');
+ startSide(sd,{name:p.name,kind:'preset',from:M.presetSrc(duty,job,i),src:info?presetLine(info):UI.WORDS.extTable+'・繁中服 '+core.TC_PATCH,edited:0,pieces:M.clonePieces(d.pieces)},'已把「'+p.name+'」放到'+SIDE_NAME[sd]+'邊');
 }
 // 清空這一邊: no confirm box; the message and 復原 stay in that side's head (and 復原 is also in the undo list).
 function clearSide(sd){
@@ -2000,7 +2000,7 @@ function receive(){
  const hid=hideUrlName(b),sd=m[1];remember('已把「'+b.n+'」帶入'+SIDE_NAME[sd]+'邊');
  // From 配裝來源: the set keeps its source (本站計算 or the original table), as if picked from the list here.
  const fr=m[4]==='own'?{k:'rn',tv:root.RNBisOwn?.tv||core.TC_PATCH}:m[4]?M.presetSrc(b.d,b.j,+m[4].slice(7)):null;
- S[sd]={name:b.n,kind:'code',src:fr?(fr.k==='rn'?'本站建議配裝・繁中服 '+fr.tv:'BiS 推薦配裝・繁中服 '+core.TC_PATCH)+'・從配裝來源帶入':'從分享的配裝帶入',...(fr?{from:fr}:{}),edited:0,pieces:d.pieces};side=sd==='L'?0:1;
+ S[sd]={name:b.n,kind:'code',src:fr?(fr.k==='rn'?'本站建議配裝・繁中服 '+fr.tv:UI.WORDS.extTable+'・繁中服 '+core.TC_PATCH)+'・從配裝來源帶入':'從分享的配裝帶入',...(fr?{from:fr}:{}),edited:0,pieces:d.pieces};side=sd==='L'?0:1;
  if(m[3]){const r=firstTarget();if(r){S[other(sd)]=r;status='左邊是這套（'+core.buildPatch(b)+' 時存的），右邊是 '+core.TC_PATCH+' 的'+presetWord()}}
  if(hid)status=(status&&status!=='已把「'+b.n+'」帶入'+SIDE_NAME[sd]+'邊'?status+' ':'')+HID_NOTE;
  persist();

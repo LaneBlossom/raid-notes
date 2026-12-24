@@ -109,15 +109,18 @@ function tcLine(core){
 // Where a set comes from, the same tag on every BiS page (配裝來源, 配裝比較, 分享的配裝, 我的配裝): the word and the
 // border tell the two apart (not colour alone). src: {k:'rn', tv} worked out by this site; {k:'ext', host, title, url}
 // an original table elsewhere. link: false inside a button (no link in a link); the link goes next to it there.
+// What the BiS pages call where a set comes from: one list (配裝來源, 配裝比較, 換裝建議, 分享的配裝, 我的配裝).
+// 本站算的是主角，外站的套只拿來對答案（站主 2026-12-23）。
+const WORDS={rn:'本站計算',own:'本站建議配裝',ext:'外站',extTable:'外站原表',extSet:'外站原表的配裝'};
 const SRC_ESC=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 function srcText(src){
- if(src?.k==='rn')return '本站計算・繁中服 '+(src.tv||'');
+ if(src?.k==='rn')return WORDS.rn+'・繁中服 '+(src.tv||'');
  if(src?.k==='ext')return [src.host,src.title].filter(Boolean).join('・');
  return '';
 }
 function srcTag(src,{link=true}={}){
- if(src?.k==='rn')return '<span class="bui-src own"><b>本站計算</b><span>繁中服 '+SRC_ESC(src.tv||'')+'</span></span>'+(link?' <a class="bui-src-a" href="guides.html#bis-calc">怎麼算的</a>':'');
- if(src?.k==='ext')return '<span class="bui-src ext"><b>外站</b><span>'+SRC_ESC([src.host,src.title].filter(Boolean).join('・'))+'</span></span>'+
+ if(src?.k==='rn')return '<span class="bui-src own"><b>'+WORDS.rn+'</b><span>繁中服 '+SRC_ESC(src.tv||'')+'</span></span>'+(link?' <a class="bui-src-a" href="guides.html#bis-calc">怎麼算的</a>':'');
+ if(src?.k==='ext')return '<span class="bui-src ext"><b>'+WORDS.ext+'</b><span>'+SRC_ESC([src.host,src.title].filter(Boolean).join('・'))+'</span></span>'+
   (link&&src.url?' <a class="bui-src-a" href="'+SRC_ESC(src.url)+'" target="_blank" rel="noopener noreferrer">原表 ↗</a>':'');
  return '';
 }
@@ -130,5 +133,5 @@ root.document?.addEventListener('error',e=>{
  const s=root.document.createElement('span');s.className=t.className;s.setAttribute('aria-hidden','true');s.dataset.iconFailed='1';s.textContent=t.dataset.ph;
  t.replaceWith(s);
 },true);
-root.BisUI={VERSION,srcTag,srcText,tcLine,ICON,STATE,TRASH,TO_SIDE,foodSwitch,tag,gcd,tipHTML,withTip,inline,refresh,close,isOpen:()=>!!host};
+root.BisUI={VERSION,WORDS,srcTag,srcText,tcLine,ICON,STATE,TRASH,TO_SIDE,foodSwitch,tag,gcd,tipHTML,withTip,inline,refresh,close,isOpen:()=>!!host};
 })(typeof window!=='undefined'?window:globalThis);

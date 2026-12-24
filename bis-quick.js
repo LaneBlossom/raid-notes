@@ -310,7 +310,7 @@ function drawPick(){
   '<ul class="bq-legend">'+kinds.map(v=>'<li><b>'+esc(w[v].name)+'</b>'+esc(w[v].line)+'</li>').join('')+'</ul>'+
   (cmpRow&&cmpRow.d===duty+'|'+job?pickRow(cmpRow,t,rec):'')+main.map(tierHTML).join('')+
   (rest.length?'<details class="bq-more"'+(cur&&rest.includes(cur.ti)?' open':'')+'><summary>其他 GCD 檔位（'+rest.length+'）</summary>'+rest.map(tierHTML).join('')+'</details>':'')+
-  '<p class="bq-ref"><a href="'+esc('bis-sources.html?'+new URLSearchParams({duty,job}))+'">對照外站原表</a></p></div>';
+  '<p class="bq-ref"><a href="'+esc('bis-sources.html?'+new URLSearchParams({duty,job}))+'">對照'+esc(root.BisUI.WORDS.extTable)+'</a></p></div>';
 }
 function setGoal(i){
  const r=rowsAll().find(x=>x.i===i);if(!r)return;

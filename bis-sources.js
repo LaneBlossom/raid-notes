@@ -216,7 +216,7 @@ function ownSection(d,j,own,checking,key){
  const shown=/^own:\d+:[gbp]$/.test(cur||'')?(([,ti,v])=>ownSet(d,j,own,+ti,v))(cur.split(':')):null;
  return '<section class="lib-sec" aria-labelledby="hOwn"><h3 id="hOwn">本站建議'+(checking?'<span class="lib-chip">核對中</span>':'')+'</h3>'+
   '<p class="lib-line">'+UI.srcTag({k:'rn',tv:root.RNBisOwn.tv})+'</p>'+
-  (checking?'<p class="msg">本站算的和原表還對不上（'+esc(own.why.join('；'))+'），可以和下面的外站原表對照。</p>':'')+list+gone+(shown?setCard(shown):'')+'</section>';
+  (checking?'<p class="msg">本站算的和原表還對不上（'+esc(own.why.join('；'))+'），可以和下面的'+UI.WORDS.extTable+'對照。</p>':'')+list+gone+(shown?setCard(shown):'')+'</section>';
 }
 
 // ---- the original tables elsewhere (對照)
@@ -240,7 +240,7 @@ function versionNote(d,j,sets){
 function tableSection(d,j,rec,lead,key){
  const sets=tableSets(d,j),cur=pick[key],meal=sets[0]?.meal;
  if(!sets.length&&!rec)return '';
- const head=lead?'外站原表':'對照：外站原表';
+ const head=lead?UI.WORDS.extTable:'對照：'+UI.WORDS.extTable;
  // The source tag (with its link) once per original table; a set's own name is on its cell.
  const tags=[...new Map(sets.map(s=>[s.src.url+'|'+s.src.title,s.src])).values()].map(src=>'<p class="lib-line">'+UI.srcTag(src)+'</p>').join('');
  const cells=sets.map(s=>{const c=M.ctx(d,j,s.meal),m=M.metrics(c,M.wearable(c,s.pieces),s.meal),n=s.vs?c.slots.filter(k=>!M.samePiece(s.vs.pieces[k],s.pieces[k])).length:0;
