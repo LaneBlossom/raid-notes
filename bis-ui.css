@@ -220,3 +220,11 @@ body.mobile #nearPlan .nb-cols{grid-template-columns:1fr}
 body.mobile #nearPlan .nb-act .btn{width:100%}
 body.mobile #nearPlan li{grid-template-columns:3.2em 1fr}
 body.mobile #nearPlan li .nb-g{grid-column:2}
+
+/* 換裝建議｜配裝比較｜配裝來源 on top of each of the three (gnav.bis_pages): links to three pages, as one framed row with
+   the page open outlined, so it never reads as the underline tabs 畢業／平衡／開荒 inside 配裝來源, nor as a primary button. */
+.bis-pages{display:flex;gap:2px;width:100%;max-width:460px;box-sizing:border-box;margin:0 0 8px;padding:2px;border:1px solid var(--line);border-radius:12px;background:var(--panel2,var(--panel))}
+.bis-pages a{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 6px;border-radius:9px;font-weight:700;font-size:15px;line-height:1.2;color:var(--muted2);text-decoration:none;white-space:nowrap}
+.bis-pages a:hover{color:var(--fg);background:color-mix(in srgb,var(--link) 9%,transparent)}
+.bis-pages a[aria-current=page]{color:var(--fg);background:var(--panel,transparent);box-shadow:inset 0 0 0 2px var(--link)}
+.bis-pages a:focus-visible{outline:2px solid var(--link);outline-offset:2px}

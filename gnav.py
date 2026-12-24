@@ -152,6 +152,23 @@ def _uc():
     return userchip
 
 
+# BiS 配裝's three pages, in order: the top bar's BiS 配裝 menu (desktop and drawer) and the row on top of each of the three
+# pages (bis_pages, at <!--BIS-PAGES-->) are made from this one list. (href, name, menu line, drawer line, pages it is current on)
+BIS_PAGES = [
+    ('bis-quick.html', '換裝建議', '放一張截圖，直接告訴你換什麼、插什麼', 'BiS 配裝・放截圖，直接告訴你換什麼', ('bis-quick.html',)),
+    ('bis-compare.html', '配裝比較', '自己挑目標、一格一格比，看去哪拿', 'BiS 配裝・自己挑目標、一格一格比', ('bis-compare.html', 'bis-set.html', 'bis-check-legacy.html')),
+    ('bis-sources.html', '配裝來源', '各職業的 BiS 是誰配的、哪個版本', 'BiS 配裝・各職業的配裝從哪來', ('bis-sources.html',)),
+]
+
+
+def bis_pages(cur):
+    """The row on top of 換裝建議／配裝比較／配裝來源: three links (not tabs: three addresses), the page open marked.
+    BisUI.pageLinks(duty, job) adds the duty and job open on the page, so the next page opens on the same ones."""
+    return ('<nav class="bis-pages" aria-label="BiS 配裝的三頁">'
+            + ''.join(f'<a href="{h}" data-page="{h}"' + (' aria-current="page"' if cur in on else '') + f'>{n}</a>' for h, n, _, _, on in BIS_PAGES)
+            + '</nav>')
+
+
 def bar(s, cur, guide=False):
     """把全站選單列插在頁面主體最前面（sitenav 所在的 <body> 之後）。"""
     nav = NAV.replace(f'href="{cur}"', f'href="{cur}" aria-current="page"')
@@ -160,20 +177,17 @@ def bar(s, cur, guide=False):
     # which materia, how close to BiS; for those who do not want to compare), 配裝比較 (your gear against the BiS set: what is missing and where to get
     # it; the shared-set page and the old 配裝健檢 kept two weeks belong to it) and 配裝來源 (where each job's BiS sets come
     # from). 配裝健檢 (bis-check.html) now forwards to 配裝比較. Phones: three rows in the drawer.
-    cur_cmp = cur in ('bis-compare.html', 'bis-set.html', 'bis-check-legacy.html')
-    cur_check = cur == 'bis-sources.html'
-    cur_quick = cur == 'bis-quick.html'
+    if '<!--BIS-PAGES-->' in s:
+        s = s.replace('<!--BIS-PAGES-->', bis_pages(cur), 1)
     ac = lambda on: ' aria-current="page"' if on else ''
+    any_bis = any(cur in on for *_, on in BIS_PAGES)
     check_desktop = ('<li class="gn-ni" data-cat="bis"><button type="button" class="gn-nb gn-team" aria-expanded="false" aria-controls="gn-mm-bis"'
-                     + (' data-current="1"' if cur_check or cur_cmp or cur_quick else '') + '><i class="ic ic-shield"></i><span class="gn-nzh">BiS 配裝</span><span class="gn-car" aria-hidden="true"></span></button>'
+                     + (' data-current="1"' if any_bis else '') + '><i class="ic ic-shield"></i><span class="gn-nzh">BiS 配裝</span><span class="gn-car" aria-hidden="true"></span></button>'
                      '<div class="gn-mm gn-mm-bis" id="gn-mm-bis" role="region" aria-label="BiS 配裝"><div class="gn-mmi">'
-                     f'<a class="gn-bis-a" href="bis-quick.html"{ac(cur_quick)}><b>換裝建議</b><small>放一張截圖，直接告訴你換什麼、插什麼</small></a>'
-                     f'<a class="gn-bis-a" href="bis-compare.html"{ac(cur_cmp)}><b>配裝比較</b><small>自己挑目標、一格一格比，看去哪拿</small></a>'
-                     f'<a class="gn-bis-a" href="bis-sources.html"{ac(cur_check)}><b>配裝來源</b><small>各職業的 BiS 是誰配的、哪個版本</small></a>'
-                     '</div></div></li>')
-    check_mobile = (f'<a class="gn-dteam" href="bis-quick.html"{ac(cur_quick)}><i class="ic ic-shield"></i><b>換裝建議</b><small>BiS 配裝・放截圖，直接告訴你換什麼</small></a>'
-                    f'<a class="gn-dteam gn-dsub" href="bis-compare.html"{ac(cur_cmp)}><i class="ic ic-shield"></i><b>配裝比較</b><small>BiS 配裝・自己挑目標、一格一格比</small></a>'
-                    f'<a class="gn-dteam gn-dsub" href="bis-sources.html"{ac(cur_check)}><i class="ic ic-shield"></i><b>配裝來源</b><small>BiS 配裝・各職業的配裝從哪來</small></a>')
+                     + ''.join(f'<a class="gn-bis-a" href="{h}"{ac(cur in on)}><b>{n}</b><small>{d}</small></a>' for h, n, d, _, on in BIS_PAGES)
+                     + '</div></div></li>')
+    check_mobile = ''.join(f'<a class="gn-dteam{" gn-dsub" if i else ""}" href="{h}"{ac(cur in on)}><i class="ic ic-shield"></i><b>{n}</b><small>{d}</small></a>'
+                           for i, (h, n, _, d, on) in enumerate(BIS_PAGES))
     html = (CSS + f'<header class="gn"><div class="gn-in">'
             '<a class="gn-logo" href="index.html" aria-label="Raid Notes 首頁"><i aria-hidden="true"></i>RAID NOTES</a>'
             f'<ul class="gn-nav" aria-label="副本分類">{nav}<li class="gn-ni" data-cat="team"><a class="gn-nb gn-team" href="sched.html"{' aria-current="page"' if cur=='sched.html' else ''}><i class="ic ic-cal"></i><span class="gn-nzh">固定團</span></a></li><li class="gn-ni" data-cat="pool"><a class="gn-nb gn-team" href="pool.html"{' aria-current="page"' if cur=='pool.html' else ''}><i class="ic ic-users"></i><span class="gn-nzh">揪團</span></a></li>'+check_desktop+_mn().li('gn-').replace('ic ic-book','ic ic-sheet',1)+'</ul>'

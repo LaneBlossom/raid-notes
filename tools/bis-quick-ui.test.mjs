@@ -48,6 +48,8 @@ let hangIcons = false;
 const SERVE = process.env.SITE ? resolve(process.env.SITE) : ROOT;
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 let slowNext = false;
+// The row on top of the three BiS pages, as the build puts it in (gnav.bis_pages at <!--BIS-PAGES-->).
+const ROWS = JSON.parse(spawnSync(PY, ['-c', 'import json,gnav;print(json.dumps({p:gnav.bis_pages(p) for p in ["bis-quick.html","bis-compare.html","bis-sources.html"]}))'], { cwd: ROOT, encoding: 'utf8' }).stdout);
 // ownHold: 'hold' keeps bis-own/*.json back until ownRelease() (the site's own sets arriving late); 'fail' answers 500.
 let ownHold = '', ownHeld = [];
 const ownRelease = () => { const h = ownHeld; ownHeld = []; for (const f of h) f(); };
@@ -63,7 +65,7 @@ const server = createServer((req, res) => {
     if (p.startsWith('/bis-own/') && ownHold === 'fail') { res.writeHead(500); res.end(); return; }
     if (p.startsWith('/bis-own/') && ownHold === 'hold') { const b = body; ownHeld.push(() => { res.writeHead(200, { 'content-type': MIME['.json'], 'cache-control': 'no-store' }); res.end(b); }); return; }
     if (p === '/bis-compare.js' && slowNext) { slowNext = false; const b = body; setTimeout(() => { res.writeHead(200, { 'content-type': MIME['.js'], 'cache-control': 'no-store' }); res.end(b); }, 4500); return; }
-    if (p === '/bis-compare.html' || p === '/bis-quick.html' || p === '/bis-sources.html') body = Buffer.from(body.toString('utf8').replace('<!--BIS-DATA-->', 'bis-data.test.json'));
+    if (p === '/bis-compare.html' || p === '/bis-quick.html' || p === '/bis-sources.html') body = Buffer.from(body.toString('utf8').replace('<!--BIS-DATA-->', 'bis-data.test.json').replace('<!--BIS-PAGES-->', ROWS[p.slice(1)]));
     res.writeHead(200, { 'content-type': MIME[extname(file).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store' });
     res.end(body);
   } catch { res.writeHead(500); res.end(); }
@@ -223,7 +225,7 @@ try {
     const n = w + (dark ? ' 深色' : ' 淺色');
     // 1. Empty: the three steps, one drop zone, 選擇截圖; the target named.
     await fresh(w, h, dark, 'duty=cruiser&job=PLD');
-    const e = await evaluate(`({st:document.querySelector('[data-bq-state]')?.dataset.bqState,steps:document.querySelector('.bq-steps')?.textContent,tgt:document.getElementById('bqTarget').textContent,card:!document.getElementById('nearPlan').hidden,cmp:document.getElementById('bqToCmp')?.getAttribute('href'),cmps:[...document.querySelectorAll('#bisQuick a[href^="bis-compare.html"],.bq-page a[href^="bis-compare.html"]')].filter(a=>a.checkVisibility()).length,
+    const e = await evaluate(`({st:document.querySelector('[data-bq-state]')?.dataset.bqState,steps:document.querySelector('.bq-steps')?.textContent,tgt:document.getElementById('bqTarget').textContent,card:!document.getElementById('nearPlan').hidden,cmp:document.getElementById('bqToCmp')?.getAttribute('href'),cmps:[...document.querySelectorAll('#bisQuick a[href^="bis-compare.html"],.bq-page a[href^="bis-compare.html"]')].filter(a=>a.checkVisibility()&&!a.closest("nav.bis-pages")).length,
       nav:[...document.querySelectorAll('.gn-bis-a b,.gn-dteam b')].map(x=>x.textContent).slice(0,1)})`);
     assert.equal(e.st, 'empty', n + '：一開始是空白狀態');
     assert.equal(e.steps, '1 選副本和職業→2 放截圖→3 看結果', n + '：空白狀態有三步');
@@ -335,7 +337,7 @@ try {
     let arrived = false;for (let i = 0; i < 300 && !arrived; i++) { await sleep(100); try { arrived = await evaluate('!!window.BisCompareHost&&!document.getElementById("bisLoad")'); } catch {} }
     assert.ok(arrived, n + '：配裝比較打開了');
     const after = await evaluate(`(()=>{const s=BisCompareHost.state(),M=BisCompareHost.model;return {duty:s.duty,job:s.job,L:M.pieceSig(s.ctx,s.L.pieces),R:M.pieceSig(s.ctx,s.R.pieces),Lname:s.L.name,Rname:s.R.name,Rkind:s.R.kind,
-      key:sessionStorage.getItem('rn.bisquick.handoff'),url:location.search,quick:document.getElementById('quickLink')?.getAttribute('href'),msg:document.body.textContent.includes('已帶入換裝建議的那套')}})()`);
+      key:sessionStorage.getItem('rn.bisquick.handoff'),url:location.search,quick:document.querySelector('nav.bis-pages a[data-page="bis-quick.html"]')?.getAttribute('href'),msg:document.body.textContent.includes('已帶入換裝建議的那套')}})()`);
     assert.equal(after.duty + after.job, 'teaPLD', n + '：配裝比較是同一個副本和職業');
     assert.equal(after.L, before.L, n + '：左邊是同一套截圖裝備');
     assert.equal(after.R, before.R, n + '：右邊是同一個目標');
@@ -351,7 +353,7 @@ try {
     // 復原 brings back the two sides from before (empty for a first visit: the first look did not run first).
     const undo = await evaluate(`(async()=>{document.querySelector('[data-act=undo]').click();await new Promise(r=>setTimeout(r,200));const s=BisCompareHost.state();return {L:!!s.L,R:!!s.R}})()`);
     assert.deepEqual(undo, { L: false, R: false }, n + '：按復原回到原本（第一次來是空的）的兩邊');
-    assert.equal(after.quick, 'bis-quick.html?duty=tea&job=PLD', n + '：配裝比較的「只想要答案？換裝建議」帶同一個副本和職業');
+    assert.equal(after.quick, 'bis-quick.html?duty=tea&job=PLD', n + '：配裝比較上面那排的「換裝建議」帶同一個副本和職業');
     // A reload of 配裝比較 does not put the sets in again (the key is gone), and an old or other-job key is ignored.
     await evaluate(`sessionStorage.setItem('rn.bisquick.handoff',JSON.stringify({v:1,at:Date.now()-11*60*1000,duty:'tea',job:'PLD',cur:{},tgt:{}}));true`);
     await go(w, h, dark, 'bis-compare.html?duty=tea&job=PLD&from=quick', '!!window.BisCompareHost&&!document.getElementById("bisLoad")');
@@ -618,7 +620,7 @@ try {
     const QOK = READY + '&&BisQuick.state().full&&!BisQuick.state().target.deciding&&!!BisQuick.state().near.res.today&&!document.querySelector("#nearPlan .nb-busy")';
     assert.ok(await hop('toQuick', QOK), '換裝建議打開了');
     const mine = await evaluate(`document.querySelector('.bq-mine')?.textContent||''`);
-    const cmps = await evaluate(`[...document.querySelectorAll('#bisQuick a[href^="bis-compare.html"]')].filter(a=>a.checkVisibility()).map(a=>a.textContent.trim())`);
+    const cmps = await evaluate(`[...document.querySelectorAll('#bisQuick a[href^="bis-compare.html"]')].filter(a=>a.checkVisibility()&&!a.closest("nav.bis-pages")).map(a=>a.textContent.trim())`);
     assert.ok(cmps.length === 1 && /到配裝比較/.test(cmps[0]), '有結果時也只有頁尾一個到配裝比較：' + JSON.stringify(cmps));
     assert.ok(mine.includes(L0.name), '換裝建議說我的裝備是配裝比較的左邊「' + L0.name + '」：' + mine);
     assert.ok(await hop('bqToCmp', CMP + '&&!!BisCompareHost.state().L'), '回到配裝比較');
@@ -654,7 +656,7 @@ try {
       if (mode !== 'hold') await go(1366, 900, false, sets, '!!document.querySelector(".set a[data-go]")');
       await evaluate(`Object.keys(localStorage).filter(k=>k.startsWith('rn.')).forEach(k=>localStorage.removeItem(k));sessionStorage.clear();true`);
       ownHold = mode;
-      await go(1366, 900, false, href, CMP + '&&!!BisCompareHost.state().R');
+      await go(1366, 900, false, href, CMP + '&&!!BisCompareHost.state().R' + (mode === 'fail' ? '&&!!RNBisOwn.failed.tea' : ''));
       const a = await menu();
       if (mode === 'hold') {
         assert.ok(a && /^本站建議配裝 ?讀取中/.test(a.lbl) && a.own === 0 && a.ext === 0 && /讀取中/.test(a.say), '本站資料還沒到：選單說讀取中，不把外站當全部：' + JSON.stringify(a));
@@ -667,6 +669,54 @@ try {
       }
     }
     ownHold = ''; ownRelease();
+  }
+  // 14. The row on top of the three pages (換裝建議｜配裝比較｜配裝來源, gnav.bis_pages): on each, in the menu's order, the
+  //     page open marked; links (back works); 375: all three seen, 44 px, nothing cut, no sideways scroll. Switching
+  //     takes the duty and job open, and leaves what another page keeps for other ones (配裝比較's sides, 換裝建議's
+  //     target and 已換上) as it was.
+  {
+    const PAGES = ['bis-quick.html', 'bis-compare.html', 'bis-sources.html'], NAMES = ['換裝建議', '配裝比較', '配裝來源'];
+    const OK = { 'bis-quick.html': READY, 'bis-compare.html': '!!window.BisCompareHost&&!document.getElementById("bisLoad")&&!!BisCompareHost.state().R', 'bis-sources.html': '!!document.querySelector("#libResult .lib-sec")' };
+    const ROW = `(()=>{const n=document.querySelector('nav.bis-pages');if(!n)return null;const a=[...n.querySelectorAll('a')];
+      return {names:a.map(x=>x.textContent.trim()),cur:a.filter(x=>x.getAttribute('aria-current')==='page').map(x=>x.dataset.page),href:a.map(x=>x.getAttribute('href')),
+        h:a.map(x=>Math.round(x.getBoundingClientRect().height)),cut:a.some(x=>x.scrollWidth>x.clientWidth+1),seen:a.every(x=>{const r=x.getBoundingClientRect();return x.checkVisibility()&&r.left>=0&&r.right<=innerWidth}),
+        hs:document.documentElement.scrollWidth>innerWidth+1,first:n.compareDocumentPosition(document.querySelector('main h1'))&Node.DOCUMENT_POSITION_FOLLOWING}})()`;
+    for (const [w, h] of [[1366, 900], [375, 812]]) for (const [i, pg] of PAGES.entries()) {
+      await go(w, h, false, pg + '?duty=tea&job=PLD', OK[pg]);
+      const r = await evaluate(ROW);
+      assert.ok(r && r.names.join() === NAMES.join() && r.cur.join() === pg && r.first, w + ' ' + pg + '：最上面那排，順序同選單，標目前這頁：' + JSON.stringify(r));
+      assert.deepEqual(r.href, PAGES.map(p => p + '?duty=tea&job=PLD'), w + ' ' + pg + '：每個連結帶目前的副本和職業');
+      assert.ok(r.h.every(x => x >= 44) && !r.cut && r.seen && !r.hs, w + ' ' + pg + '：三個都看得到、44 px、不截字、不橫向捲動：' + JSON.stringify(r));
+    }
+    // What the pages keep for 絕亞・騎士, read before switching to 絕龍詩・白魔 and back.
+    await go(1366, 900, false, 'bis-compare.html?duty=tea&job=PLD', OK['bis-compare.html']);
+    await evaluate(`localStorage.setItem('rn.bisquick.goal.tea.PLD',JSON.stringify('0:b'));localStorage.setItem('rn.bisquick.done.PLD',JSON.stringify({'tea|0:b|today|x':['武器']}));true`);
+    const keep = `JSON.stringify(Object.fromEntries(['rn.biscmp.sets.tea.PLD','rn.bisquick.goal.tea.PLD','rn.bisquick.done.PLD','rn.bisquick.mine.PLD'].map(k=>[k,localStorage.getItem(k)])))`;
+    const SIDES = `(()=>{const s=BisCompareHost.state(),M=BisCompareHost.model;return JSON.stringify(['L','R'].map(k=>s[k]&&[s[k].name,M.pieceSig(s.ctx,s[k].pieces)]))})()`;
+    const sides0 = await evaluate(SIDES);
+    const before = await evaluate(keep);
+    assert.ok(JSON.parse(before)['rn.biscmp.sets.tea.PLD'], '配裝比較存了絕亞騎士的兩邊');
+    const hop = async (page, ready) => { const nav = new Promise(r => on('Page.loadEventFired', r)); await evaluate(`document.querySelector('nav.bis-pages a[data-page="${page}"]').click();true`); await Promise.race([nav, sleep(30000)]);
+      let ok = false; for (let i = 0; i < 300 && !ok; i++) { await sleep(100); try { ok = await evaluate(ready); } catch {} } return ok; };
+    assert.ok(await hop('bis-sources.html', OK['bis-sources.html']), '切到配裝來源');
+    assert.equal(await evaluate('location.search'), '?duty=tea&job=PLD', '配裝來源開在同一個副本和職業');
+    await evaluate(`(()=>{const d=document.getElementById('libDuty')||document.querySelectorAll('main select')[0],j=document.getElementById('libJob')||document.querySelectorAll('main select')[1];d.value='dsr';d.dispatchEvent(new Event('change',{bubbles:true}));j.value='WHM';j.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
+    await sleep(300);
+    assert.deepEqual(await evaluate(`[...document.querySelectorAll('nav.bis-pages a')].map(a=>a.getAttribute('href'))`), PAGES.map(p => p + '?duty=dsr&job=WHM'), '換了副本職業，那排的連結跟著換');
+    assert.ok(await hop('bis-compare.html', OK['bis-compare.html']), '切到配裝比較');
+    const c = await evaluate(`({d:BisCompareHost.state().duty,j:BisCompareHost.state().job})`);
+    assert.equal(c.d + c.j, 'dsrWHM', '配裝比較開在絕龍詩・白魔：' + JSON.stringify(c));
+    assert.ok(await hop('bis-quick.html', READY), '切到換裝建議');
+    assert.equal(await evaluate('BisQuick.state().duty+BisQuick.state().job'), 'dsrWHM', '換裝建議開在絕龍詩・白魔');
+    assert.equal(await evaluate(keep), before, '絕亞騎士的兩邊、目標和已換上都沒被改');
+    // Back: the previous page, as a link should.
+    { const nav = new Promise(r => on('Page.loadEventFired', r)); await evaluate('history.back();true'); await Promise.race([nav, sleep(30000)]); let ok = false; for (let i = 0; i < 300 && !ok; i++) { await sleep(100); try { ok = await evaluate(OK['bis-compare.html']); } catch {} }
+      assert.ok(ok && /bis-compare\.html$/.test(await evaluate('location.pathname')), '上一頁回到配裝比較'); }
+    // Back to 絕亞・騎士 from the row: 配裝比較 shows the two sides kept for it.
+    await go(1366, 900, false, 'bis-sources.html?duty=tea&job=PLD', OK['bis-sources.html']);
+    assert.ok(await hop('bis-compare.html', OK['bis-compare.html']), '再切到配裝比較');
+    assert.equal(await evaluate(SIDES), sides0, '回到絕亞騎士：配裝比較兩邊還是原本那兩套');
+    assert.equal(await evaluate(keep), before, '來回之後絕亞騎士的資料一字不差');
   }
   assert.deepEqual(pageErrors, [], '頁面沒有錯誤');
   console.log('bis-quick-ui: ok (1366/375 light/dark: 空白三步、辨識失敗、待確認、朋友兩張截圖（零式、絕亞）、結果和 nearBis 一致、交接到配裝比較同一套並清掉、和目標一樣、已經是最好、已經比目標高、沒有本站建議配裝；目標只有本站套、預設今天能做完的那套、選目標→換好了→取消（絕亞白魔、零式騎士）、來回配裝比較；觸控 44 px、不橫向捲動)');

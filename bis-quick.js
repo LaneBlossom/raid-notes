@@ -372,7 +372,7 @@ function go(){
  return '<div class="bq-go"><span class="bq-goq">想看兩套逐格差在哪、自己調配裝？</span><a class="btn" id="bqToCmp" href="'+esc(cmpHref(false))+'">到配裝比較 →</a><small id="bqGoNote">'+goNote()+'</small></div>';
 }
 function draw(){
- setMobile();
+ setMobile();root.BisUI.pageLinks(duty,job);
  const t=target();
  $('bqBar').innerHTML=bar();
  const many=!t.none&&rowsAll().length>1,fd=t.none?'':(t.m?'含'+M.foodName(t.m)+'算':'不含食物');

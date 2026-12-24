@@ -277,11 +277,20 @@ def bis_core_problems(out):
                 probs.append(pname + '：導覽列 BiS 配裝選單第一項要是「換裝建議」（bis-quick.html），只在換裝建議頁標目前頁')
             if not re.search(r'<a class="gn-dteam" href="bis-quick.html"[^>]*><i class="ic ic-shield"></i><b>換裝建議</b>', t):
                 probs.append(pname + '：手機選單要有「換裝建議」')
-            # 配裝比較副標旁連到換裝建議；換裝建議只在頁尾有一個「到配裝比較」（#bqGo，站主 2026-12-24：頁首不再重複）。
-            if pname == 'bis-compare.html' and 'id="quickLink" href="bis-quick.html"' not in t:
-                probs.append(pname + '：副標旁要有到換裝建議的連結')
+            # 換裝建議只在頁尾有一個帶裝備過去的「到配裝比較」（#bqGo）；只負責換頁的連結交給上面那排（站主 2026-12-24）。
             if pname == 'bis-quick.html' and ('<div id="bqGo"></div>' not in t or 'id="cmpLink"' in t):
                 probs.append(pname + '：到配裝比較只放頁尾（#bqGo），頁首不要再有一個')
+            if 'id="quickLink"' in t:
+                probs.append(pname + '：頁首不要再有只換頁的「換裝建議」連結（上面那排已經有）')
+        if pname in ('bis-quick.html', 'bis-compare.html', 'bis-sources.html'):
+            # 三頁最上面同一排：換裝建議｜配裝比較｜配裝來源，名稱和順序跟導覽列 BiS 配裝選單一樣（gnav.BIS_PAGES），標出目前這頁。
+            row = re.search(r'<nav class="bis-pages"[^>]*>(.*?)</nav>', t, re.S)
+            links = re.findall(r'<a href="([^"]+)" data-page="\1"( aria-current="page")?>([^<]+)</a>', row.group(1)) if row else []
+            menu = re.findall(r'<a class="gn-bis-a" href="([^"]+)"[^>]*><b>([^<]+)</b>', t)
+            if not links or [(h, n) for h, _, n in links] != menu or [h for h, c, _ in links if c] != [pname]:
+                probs.append(pname + '：最上面要有「換裝建議｜配裝比較｜配裝來源」那排，和導覽列選單同名同順序，只標目前這頁')
+            if '<!--BIS-PAGES-->' in t:
+                probs.append(pname + '：<!--BIS-PAGES--> 沒換成那排')
         if pname != 'bis-check-legacy.html':
             # 資料放在共用檔 bis-data.<內容雜湊>.json，頁面由 bis-data-load.js（?v= 是內容 hash）讀；檔名的雜湊要對得上內容，才不會讀到舊快取。
             loader = re.findall(r'<script src="bis-data-load\.js\?v=[0-9A-Za-z]+" data-src="([^"]+)"></script>', t)

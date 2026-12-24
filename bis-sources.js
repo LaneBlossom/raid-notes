@@ -260,7 +260,7 @@ function draw(){
  // 本站算的配裝是主角，外站原表只拿來對答案（站主 2026-12-23）：有本站建議就先看它（原表那檔 GCD 的畢業），
  // 連還在核對的也一樣；外站原表一律放在下面的「對照」。只有本站完全沒算的副本和職業，才只剩原表可看。
  if(!pick[key]&&!loading)pick[key]=own?'own:'+Math.max(0,own.tiers.findIndex(t=>t.gcd===own.base))+':g':(core.presetsFor(d)[j]||[]).length?'ref:0':'';
- const head='<div class="lib-line lib-title"><h2>'+esc(dutyName(d))+'｜'+esc(jobName(j))+'</h2><a id="libGoCheck" href="bis-compare.html?duty='+d+'&amp;job='+j+'">用這個職業開配裝比較 →</a></div>';
+ const head='<div class="lib-line lib-title"><h2>'+esc(dutyName(d))+'｜'+esc(jobName(j))+'</h2></div>';
  let body='';
  if(loading)body='<p class="muted" role="status">本站建議配裝讀取中…</p>';
  else if(own)body=ownSection(d,j,own,!own.ok,key)+tableSection(d,j,rec,false,key);
@@ -270,7 +270,7 @@ function draw(){
 }
 function changed(){
  root.history?.replaceState?.(null,'',root.location.pathname+'?duty='+dutySel.value+'&job='+jobSel.value);
- draw();
+ UI.pageLinks(dutySel.value,jobSel.value);draw();
 }
 // ---- 分享：網址用現有的分享連結（bis-set.html，打開就是這一套）；圖片自己用 canvas 畫。裝備圖示照頁面上同一個網址
 // （xivapi 的 asset，回 access-control-allow-origin: *）用 crossOrigin 載入，畫布才不會被污染；載不到或逾時就畫字母方塊。
@@ -380,6 +380,6 @@ out.addEventListener('keydown',e=>{
  e.preventDefault();pickTab(tabs[(n+tabs.length)%tabs.length].dataset.tab);
 });
 $('libPickers').hidden=false;
-draw();
+UI.pageLinks(dutySel.value,jobSel.value);draw();
 root.BisSources={VERSION};
 })(typeof window!=='undefined'?window:globalThis);

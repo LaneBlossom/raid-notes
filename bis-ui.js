@@ -133,5 +133,10 @@ root.document?.addEventListener('error',e=>{
  const s=root.document.createElement('span');s.className=t.className;s.setAttribute('aria-hidden','true');s.dataset.iconFailed='1';s.textContent=t.dataset.ph;
  t.replaceWith(s);
 },true);
-root.BisUI={VERSION,WORDS,srcTag,srcText,tcLine,ICON,STATE,TRASH,TO_SIDE,foodSwitch,tag,gcd,tipHTML,withTip,inline,refresh,close,isOpen:()=>!!host};
+// The row on top of the three BiS pages (gnav.bis_pages): each link takes the duty and job open here, so the next page
+// opens on them. Nothing else is carried: each page keeps its own sides, target and 已換上 per duty and job.
+function pageLinks(duty,job){
+ for(const a of root.document?.querySelectorAll?.('nav.bis-pages a[data-page]')||[])a.href=a.dataset.page+(duty&&job?'?'+new URLSearchParams({duty,job}):'');
+}
+root.BisUI={VERSION,WORDS,pageLinks,srcTag,srcText,tcLine,ICON,STATE,TRASH,TO_SIDE,foodSwitch,tag,gcd,tipHTML,withTip,inline,refresh,close,isOpen:()=>!!host};
 })(typeof window!=='undefined'?window:globalThis);

@@ -2306,7 +2306,7 @@ function makeShelf(){
   done:keys=>keys.forEach(k=>B.markWarned(k))});
 }
 $('tcVer').innerHTML=UI.tcLine(core);
-const legacyHref=()=>{const a=$('legacyLink');if(a)a.href='bis-check-legacy.html?'+new URLSearchParams({duty,job});const q=$('quickLink');if(q)q.href='bis-quick.html?'+new URLSearchParams({duty,job})};
+const legacyHref=()=>{const a=$('legacyLink');if(a)a.href='bis-check-legacy.html?'+new URLSearchParams({duty,job});UI.pageLinks(duty,job)};
 makeShelf();
 if(SY){
  SY.start();
