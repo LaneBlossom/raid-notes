@@ -6,3 +6,4 @@ _d.js
 .ocr-runs/
 .previews/
 tools/bis-calc/out/.partial/
+tools/bis-calc/out/.lanes/

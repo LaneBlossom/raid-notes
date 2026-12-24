@@ -11,6 +11,7 @@ import {writeFileSync,mkdirSync,existsSync,readFileSync,renameSync,rmSync} from 
 import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {lanes,STOPPED_EXIT} from './lanes.mjs';
 import {loadSite,search,balanced,toBuild,pageMeal,acquire,setWeeks,noRelic,isField,rowFromBuild,GRAD_FIELD_MAX_LOSS,VERSIONS,ENGINE_VERSION,KEYS} from './engine.mjs';
 
 // The Balance, global 7.3 (2025-08-05 to 2025-12-15), Wayback snapshots: see the shared notes
@@ -43,6 +44,8 @@ const log=s=>process.stderr.write(s+'\n');
 const stamp=createHash('sha1').update(JSON.stringify({engine:ENGINE_VERSION,tv,beam,per,lambdas:LAMBDAS,progressionOnly,reannotate}));
 for(const f of ['./engine.mjs','./run.mjs','../../bis-core.js','../../bis-check.html'])stamp.update(readFileSync(new URL(f,import.meta.url)));
 const STAMP=stamp.digest('hex');
+// Overnight second lane (lanes.mjs): only when <out>/.lanes/ exists.
+const L=lanes({outDir,stamp:STAMP,log});
 const writeAtomic=(url,text)=>{const tmp=new URL(url.href+'.tmp');writeFileSync(tmp,text);renameSync(tmp,url)};
 
 function presetTiers(ctx,duty,job,meal){
@@ -62,6 +65,7 @@ function presetTiers(ctx,duty,job,meal){
 }
 
 for(const duty of duties){
+ if(L&&!await L.claim(duty))continue;
  const ctx0=core.context({duty,job:'PLD',meal:null});
  const jobs=(jobsArg?jobsArg.split(','):Object.keys(core.profiles)).filter(j=>core.supportedJob(j));
  const result={tv,engine:ENGINE_VERSION,model:'bis-core 單擊期望指數（teaHitIndex），含頁面預設食物（各職業的 meal）；同步與魔晶石照 bis-core assess；開荒＝不靠零式，在最佳的 0.5% 內選神典石週數最少的一套',
@@ -85,6 +89,8 @@ for(const duty of duties){
  }
  for(const job of jobs){
   if(done[job]){result.jobs[job]=done[job];continue}
+  const stop=L?.stopDue();
+  if(stop){log(`lane ${L.lane}: ${duty}: ${stop}: no new job; ${Object.keys(done).length} jobs are in .partial`);L.release(duty);process.exit(STOPPED_EXIT)}
   const t0=Date.now();
   const meal=pageMeal(core.context({duty,job,meal:null}));
   const ctx=core.context({duty,job,meal});
@@ -170,5 +176,6 @@ for(const duty of duties){
  }
  writeAtomic(file,JSON.stringify(result,null,1)+'\n');
  rmSync(partial,{force:true});
+ L?.finish(duty);
  log(`wrote ${outArg?file.pathname:'out/'+duty+'.json'}`);
 }
