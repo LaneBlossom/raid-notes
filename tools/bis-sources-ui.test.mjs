@@ -518,6 +518,23 @@ try {
       if (x.h === 'GCD ' + gcdM) assert.equal(x.v[2], '開荒|和畢業相同', '開荒 = 畢業: still a 開荒 cell, 和畢業相同');
     }
     assert.ok(!NOT_OUT.test(o.body), '配裝比較 tea: no 「not out yet」 words: ' + (o.body.match(NOT_OUT) || [''])[0]);
+    // 配裝比較 remembers a side's 本站建議 set by the tier's place in the list ('2:p'); a new file can list the tiers
+    // differently. The cell lit is the one at the side's GCD; with no tier at that GCD none is. What is stored stays as it was.
+    await go('bis-compare.html?duty=tea&job=WHM', 1366, 900, false, cmpReady);
+    const lit = () => evaluate(`(async()=>{const W=t=>new Promise(r=>setTimeout(r,t||300)),vis=s=>[...document.querySelectorAll(s)].filter(e=>e.getClientRects().length);
+      let b=vis('[data-src="preset"][data-sd="L"]')[0];if(!b){vis('[data-menu="L"]')[0]?.click();await W();b=vis('.menu [data-src="preset"]')[0]}b.click();await W();
+      document.querySelectorAll('.panelbox details.own-more').forEach(d=>d.open=true);await W(100);
+      return vis('.panelbox .ov[aria-pressed=true]').map(e=>e.closest('.otier').querySelector('.otier-h b').textContent+' '+e.querySelector('.ov-n').textContent)})()`);
+    await lit();
+    const gP = await evaluate(`(async()=>{document.querySelector('.panelbox [data-own="2:p"]').click();await new Promise(r=>setTimeout(r,300));return RNBisOwn.duties.tea.jobs.WHM.tiers[2].gcd})()`);
+    const kept = await evaluate(`localStorage.getItem('rn.biscmp.sets.tea.WHM')`);
+    assert.equal(JSON.parse(kept).L.own, '2:p', 'the side is stored as it always was (2:p)');
+    assert.deepEqual(await lit(), ['GCD ' + gP + ' 開荒'], 'the tier picked is lit');
+    await evaluate(`RNBisOwn.duties.tea.jobs.WHM.tiers.splice(0,1);1`);
+    assert.deepEqual(await lit(), ['GCD ' + gP + ' 開荒'], '檔位清單變了：亮的還是 GCD ' + gP + ' 的開荒，不是別檔');
+    await evaluate(`(()=>{const ts=RNBisOwn.duties.tea.jobs.WHM.tiers;ts.splice(ts.findIndex(t=>t.gcd===${JSON.stringify(gP)}),1);return 1})()`);
+    assert.deepEqual(await lit(), [], '那個 GCD 的檔位不在了：一格都不亮');
+    assert.equal(await evaluate(`localStorage.getItem('rn.biscmp.sets.tea.WHM')`), kept, '存的內容沒有被改寫');
   }
 
   console.log('bis-sources-ui: ok (開荒 only where the file has it: none／some tiers／= 畢業, a gone 開荒 lands on 畢業; 配裝來源 dsr/tea/cruiser, 1366 and 375; 配裝比較 order, 只看差異, source tag; 分享的配裝 order)');

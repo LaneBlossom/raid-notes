@@ -125,11 +125,19 @@ function cmpTarget(){
  const m=h.foodOn?M.mealFor(duty,job,h.mealPick):null,x=M.metrics(M.ctx(duty,job,m),tgt,m);
  cmpRow={d:duty+'|'+job,i:'-1',p:{name:h.tgt.n},pieces:tgt,m,mealPick:h.mealPick,score:x.score,gcd:x.gcd,name:h.tgt.n};goalTmp='-1';
 }
+// The saved goal: {i,gcd} names its tier by GCD (the tier list can change with a new file; 'ti:v' alone would then
+// point at another tier), found again at that GCD, or null (no tier there: the page picks one, nothing lit). A goal saved
+// before 2026-12-24 is just 'ti:v' and is read as it is.
+function savedGoal(R){
+ const s=store.get(goalKey());if(!s||typeof s!=='object')return s;
+ const v=String(s.i||'').split(':')[1],at=R.find(r=>r.ti!=null&&String(r.gcdT)===String(s.gcd));
+ return at?at.ti+':'+v:null;
+}
 function target(){
  const A=allSets();
  if(!A.rows.length&&!cmpRow)return {none:true,loading:ownLoading()};
  // A saved 開荒 that this tier no longer has (or never had): the same tier's 畢業, not some other set.
- const R=rowsAll(),g=goalTmp??store.get(goalKey()),pick=R.find(r=>r.i===g)||(/^\d+:p$/.test(g||'')?R.find(r=>r.i===g.replace(/p$/,'g')):null);
+ const R=rowsAll(),g=goalTmp??savedGoal(R),pick=R.find(r=>r.i===g)||(/^\d+:p$/.test(g||'')?R.find(r=>r.i===g.replace(/p$/,'g')):null);
  const row=pick||autoGoal();
  if(!row)return {deciding:true,...(R.find(r=>r.base&&r.v==='g')||R[0])};
  return {...row,auto:!pick};
@@ -315,7 +323,7 @@ function drawPick(){
 }
 function setGoal(i){
  const r=rowsAll().find(x=>x.i===i);if(!r)return;
- if(i==='-1')goalTmp='-1';else{goalTmp=null;store.set(goalKey(),i)}C=null;pickOpen=false;draw();
+ if(i==='-1')goalTmp='-1';else{goalTmp=null;store.set(goalKey(),r.ti!=null?{i,gcd:r.gcdT}:i)}C=null;pickOpen=false;draw();
  say('目標換成「'+r.name+'」。下一步重算中。');
  $('bqTarget')?.querySelector('[data-bq="goal"]')?.focus({preventScroll:true});
 }

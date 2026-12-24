@@ -1055,15 +1055,22 @@ function ownMealNote(sd,g){
 // What 開荒 is, in words: the model's (one wording for this page and guides.html#bis-calc).
 const progWords=()=>M.progWords(duty);
 const ownWords=()=>M.ownWords(duty,ownMeal());
-// This slot still holds the piece of the 本站建議 set the side came from (S[sd].own: 'row:version').
+// The 本站建議 set a side came from, as listed now ('tier:version'), or null. S[sd].own is the tier's place in the list
+// when it was picked, and the list can change with a new file; the tier is found again by the GCD the side's source line
+// keeps ('…・GCD 2.43・開荒', ownSide). No tier at that GCD (or no GCD to go by): null, so no cell lights up.
+function ownNow(s){
+ const own=ownJob(),v=String(s?.own||'').split(':')[1],g=/・GCD ([0-9.]+)・/.exec(s?.src||'')?.[1];if(!own||!v||!g)return null;
+ const ti=own.tiers.findIndex(t=>String(t.gcd)===g);return ti<0?null:ti+':'+v;
+}
+// This slot still holds the piece of the 本站建議 set the side came from.
 const ownMemo=new Map();
 function ownPieceOf(sd,k,id){
- const s=S[sd];if(!s?.own||id==null||!ownJob())return false;
- const key=duty+'|'+job+'|'+s.own;if(!ownMemo.has(key)){const [ti,v]=s.own.split(':');ownMemo.set(key,ownSide(+ti,v))}
+ const s=S[sd],at=ownNow(s);if(!at||id==null)return false;
+ const key=duty+'|'+job+'|'+at;if(!ownMemo.has(key)){const [ti,v]=at.split(':');ownMemo.set(key,ownSide(+ti,v))}
  return ownMemo.get(key)?.pieces?.[k]?.gear?.id===id;
 }
 function ownList(sd,own){
- const cur=S[sd]?.own,top='<div class="pbh"><b>'+SIDE_NAME[sd]+'邊：選一套本站建議配裝</b><button type="button" class="lnk sm" data-act="closePanel">關閉</button></div>';
+ const cur=ownNow(S[sd]),top='<div class="pbh"><b>'+SIDE_NAME[sd]+'邊：選一套本站建議配裝</b><button type="button" class="lnk sm" data-act="closePanel">關閉</button></div>';
  // Each version: its name, how far from 畢業, one line on getting it. A version that is the 畢業 set itself is text, not
  // a second button for the same set.
  // What each kind is (W.g/b/p.line) is said once above the list; a cell keeps only what is this tier's own (note).

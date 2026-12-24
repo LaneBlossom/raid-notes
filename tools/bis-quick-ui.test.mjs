@@ -529,7 +529,7 @@ try {
       o.chips=card.querySelectorAll('.nb-chip').length;o.okt=[...card.querySelectorAll('.nb-todo .nb-okt')].map(e=>e.textContent);
       card.querySelector('.nb-did').scrollIntoView({block:'center'});
       return o})()`);
-    assert.ok(m.now === m.id && m.stored === m.id && m.closed && /你選的/.test(m.tgt), n + '：點一張卡就換目標、收起清單、記住：' + JSON.stringify(m).slice(0, 300));
+    assert.ok(m.now === m.id && m.stored?.i === m.id && m.closed && /你選的/.test(m.tgt), n + '：點一張卡就換目標、收起清單、記住：' + JSON.stringify(m).slice(0, 300));
     assert.ok(m.k, n + '：換過的目標今天有能做的步驟（樣本要有）');
     assert.equal(m.btn, '換好了', n + '：每列的按鈕寫「換好了」');
     assert.ok(!m.todo1.includes(m.k) && m.did1.join() === m.k && m.cancel === '取消', n + '：換好了 → 移到下面「已換上」，可以取消：' + JSON.stringify(m));
@@ -748,6 +748,30 @@ try {
     await evaluate(`localStorage.setItem('rn.bisquick.goal.ucob.WHM',JSON.stringify('0:p'));const s=document.getElementById('bqJob');s.dispatchEvent(new Event('change',{bubbles:true}));true`);
     r = await evaluate(PICK);
     assert.ok(r.i === '0:g' && r.auto === false, '存過的開荒目標，這檔開荒＝畢業：就是 0:g 那套：' + JSON.stringify([r.i, r.auto]));
+    // 16. The saved target names its tier by GCD: a new file whose tier list differs keeps it on that GCD; with no tier
+    // at that GCD the page picks one (先幫你挑的), not some other set called 你選的. A goal saved before ('ti:v') still reads.
+    await go(1366, 900, false, 'bis-quick.html?duty=tea&job=WHM', READY);
+    await evaluate(`localStorage.setItem('rn.bisquick.goal.tea.WHM',JSON.stringify('1:p'));true`);
+    await go(1366, 900, false, 'bis-quick.html?duty=tea&job=WHM', READY);
+    r = await evaluate(PICK);
+    assert.ok(r.i === '1:p' && r.auto === false, '舊格式存的目標（1:p）照樣讀得到：' + JSON.stringify([r.i, r.auto]));
+    const g2 = await evaluate(`(async()=>{document.querySelector('[data-bq-goal="2:g"]').click();await new Promise(r=>setTimeout(r,150));return RNBisOwn.duties.tea.jobs.WHM.tiers[2].gcd})()`);
+    const saved = await evaluate(`localStorage.getItem('rn.bisquick.goal.tea.WHM')`);
+    assert.deepEqual(JSON.parse(saved), { i: '2:g', gcd: g2 }, '選的目標記下 GCD：' + saved);
+    // The page's file, changed before it is read: tier 0 gone (every tier moves up one).
+    const shift = drop => `(async()=>{await RNBisOwn.load('tea');const ts=RNBisOwn.duties.tea.jobs.WHM.tiers;${drop};
+      const s=document.getElementById('bqDuty');s.value='tea';s.dispatchEvent(new Event('change',{bubbles:true}));return ts.map(t=>t.gcd).join()})()`;
+    await go(1366, 900, false, 'bis-quick.html?duty=dsr&job=WHM', READY);
+    await evaluate(shift('ts.splice(0,1)'));
+    r = await evaluate(PICK);
+    let tq = await evaluate(`BisQuick.state().target.gcdT`);
+    assert.ok(r.i === '1:g' && r.auto === false && tq === g2, '檔位清單變了：目標還是 GCD ' + g2 + ' 那檔（' + JSON.stringify([r.i, r.auto, tq]) + '）');
+    await go(1366, 900, false, 'bis-quick.html?duty=dsr&job=WHM', READY);
+    await evaluate(shift(`ts.splice(ts.findIndex(t=>t.gcd===${JSON.stringify(g2)}),1)`));
+    r = await evaluate(PICK);
+    tq = await evaluate(`BisQuick.state().target.gcdT`);
+    assert.ok(r.auto === true && tq !== g2, '那個 GCD 的檔位不在了：不把別檔當成「你選的」，改由頁面先挑（' + JSON.stringify([r.i, r.auto, tq]) + '）');
+    assert.equal(await evaluate(`localStorage.getItem('rn.bisquick.goal.tea.WHM')`), saved, '存的內容沒有被改寫');
   }
   assert.deepEqual(pageErrors, [], '頁面沒有錯誤');
   console.log('bis-quick-ui: ok (開荒只在檔裡有的時候出現、存過的開荒目標落在同一檔畢業; 1366/375 light/dark: 空白三步、辨識失敗、待確認、朋友兩張截圖（零式、絕亞）、結果和 nearBis 一致、交接到配裝比較同一套並清掉、和目標一樣、已經是最好、已經比目標高、沒有本站建議配裝；目標只有本站套、預設今天能做完的那套、選目標→換好了→取消（絕亞白魔、零式騎士）、來回配裝比較；觸控 44 px、不橫向捲動)');
