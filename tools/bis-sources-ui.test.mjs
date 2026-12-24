@@ -174,19 +174,21 @@ try {
   assert.match(s.secs[1].tags[0].link, /^https:\/\/fuucdayo\.com\//, 'with the original table\'s link');
   // 畢業／平衡／開荒 are tabs (站主 2026-12-23): one kind at a time, one sentence on who it is for, one row per GCD tier
   // with that kind's own figure (畢業: 單擊分數).
-  assert.deepEqual(s.secs[0].tabs.map(t => t[0].replace(/計算中$/, '')), ['畢業', '平衡', '開荒'], 'three tabs: 畢業／平衡／開荒');
-  assert.deepEqual(s.secs[0].tabs.map(t => t[1]), ['true', 'false', 'false'], 'first look: the 畢業 tab');
+  // 絕龍詩 has no 開荒 in its file: no 開荒 tab (the 開荒 checks are in their own part at the end).
+  assert.deepEqual(s.secs[0].tabs.map(t => t[0]), ['畢業', '平衡'], 'dsr: two tabs, 畢業／平衡 (no 開荒 in the file)');
+  assert.deepEqual(s.secs[0].tabs.map(t => t[1]), ['true', 'false'], 'first look: the 畢業 tab');
   // Each tab's sentence is M.ownWords (bis-compare.js), the one wording 配裝比較 shows too: the page writes none of its own.
   const OWN_WORDS = Object.fromEntries([...readFileSync(join(ROOT, 'bis-compare.js'), 'utf8').matchAll(/([gbp]):\{name:'(畢業|平衡|開荒)',line:'([^']+)'/g)].map(m => [m[1], m[3]]));
   assert.deepEqual(Object.keys(OWN_WORDS).sort(), ['b', 'g', 'p'], 'M.ownWords found in bis-compare.js');
   const pageSrc = readFileSync(join(ROOT, 'bis-sources.js'), 'utf8');
   assert.deepEqual(Object.values(OWN_WORDS).filter(l => pageSrc.includes(l)), [], 'bis-sources.js has no copy of the ownWords sentences');
   for (const v of ['g', 'b', 'p']) {
+    if (v === 'p') await go('bis-sources.html?duty=tea&job=WHM', 1366, 900, false);
     await click(`[data-tab="${v}"]`); await sleep(150);
     const lead = await evaluate(`document.querySelector('.vlead')?.textContent||''`);
     assert.ok(lead === OWN_WORDS[v] || (v === 'p' && lead.startsWith(OWN_WORDS.p + '，')), v + ' tab: its sentence is M.ownWords (' + lead + ' / ' + OWN_WORDS[v] + ')');
   }
-  await click('[data-tab="g"]'); await sleep(150); s = await read();
+  await go('bis-sources.html?duty=dsr&job=WHM', 1366, 900, false); s = await read();
   // Said once: no paragraph repeating what each kind is (the cells say it); one line on how the % is worked out.
   assert.equal(s.secs[0].lines.filter(t => /畢業：|開荒：|平衡：/.test(t)).length, 0, 'no paragraph repeating the three kinds: ' + s.secs[0].lines.join('｜'));
   assert.ok(s.secs[0].lines.some(t => /^百分比是和同一檔的畢業比單擊傷害/.test(t)), 'one line on the % and the meal: ' + s.secs[0].lines.join('｜'));
@@ -430,7 +432,83 @@ try {
   const setOrder = await evaluate(`[...document.querySelectorAll('.gl .slot')].map(e=>e.textContent)`);
   assert.deepEqual(setOrder, VIEW, '分享的配裝: same order');
   assert.ok(upgraded > 0, '改良型王國傳奇 was seen in a set and checked');
-  console.log('bis-sources-ui: ok (配裝來源 dsr/tea/cruiser, 1366 and 375; 配裝比較 order, 只看差異, source tag; 分享的配裝 order)');
+  // ---- 開荒 only where the file has it (站主: a 開荒 that cannot be picked is taken away, or it reads as not out yet).
+  // Judged from the data, never by duty: none at all (絕龍詩's real file), some tiers only, and 開荒 = 畢業 (t.p 'g',
+  // still a 開荒, shown as 和畢業相同). A pick on a 開荒 that is not there lands on that tier's 畢業, never on nothing.
+  {
+    const NOT_OUT = /計算中|上線前|還沒算出來|這檔沒有/;
+    const tabs = () => evaluate(`[...document.querySelectorAll('#libResult [role=tab]')].map(t=>t.textContent)`);
+    const ownText = () => evaluate(`document.querySelector('#libResult .lib-sec')?.textContent||''`);
+    // Make a job's file say: tier `none` has no 開荒, tier `same` has 開荒 = 畢業 (both -1: leave as is; 'all': no 開荒 anywhere).
+    const PROG = (job, none, same) => `(()=>{const ts=RNBisOwn.duties.tea.jobs.${job}.tiers,drop=t=>{for(const k of ['p','ps','pk','pw','pu','pn'])delete t[k]};
+      ts.forEach((t,i)=>{if(${JSON.stringify(none)}==='all'||i===${JSON.stringify(none)})drop(t);if(i===${JSON.stringify(same)}){drop(t);t.p='g'}});return ts.length})()`;
+    // 配裝來源, 絕龍詩 (real file, no 開荒 for any tier): no tab, no word of it.
+    await go('bis-sources.html?duty=dsr&job=WHM', 1366, 900, false);
+    assert.deepEqual(await tabs(), ['畢業', '平衡'], '配裝來源 dsr: no 開荒 tab');
+    let t = await ownText();
+    assert.ok(!/開荒/.test(t) && !NOT_OUT.test(t), '配裝來源 dsr: 本站建議 says nothing of 開荒: ' + (t.match(/.{0,20}(開荒|計算中|上線前).{0,20}/) || [''])[0]);
+    // 絕亞 白魔 (real file: 開荒 on every tier). Pick a tier's 開荒, then that tier loses it and another becomes 開荒 = 畢業.
+    await go('bis-sources.html?duty=tea&job=WHM', 1366, 900, false);
+    assert.deepEqual(await tabs(), ['畢業', '平衡', '開荒'], '配裝來源 tea WHM: 開荒 tab (the file has 開荒)');
+    await click('[data-tab="p"]'); await sleep(150);
+    const progPicks = () => evaluate(`[...document.querySelectorAll('#libResult .trow')].map(b=>b.dataset.pick||'same:'+b.textContent)`);
+    const all = await progPicks();
+    const n = await evaluate(`RNBisOwn.duties.tea.jobs.WHM.tiers.length`);
+    assert.equal(all.length, n, '開荒 tab: a row per tier (' + all.join() + ')');
+    const k = +all[0].split(':')[1], m = +all.find(x => +x.split(':')[1] !== k).split(':')[1];
+    await click(`[data-pick="own:${k}:p"]`); await sleep(200);
+    const gcdK = await evaluate(`RNBisOwn.duties.tea.jobs.WHM.tiers[${k}].gcd`);
+    assert.match((await read()).secs[0].card?.name || '', /・開荒$/, '開荒 of tier ' + k + ' picked');
+    await evaluate(PROG('WHM', k, m)); await evaluate(`document.getElementById('libJob').dispatchEvent(new Event('change'))`); await sleep(400);
+    s = await read();
+    assert.deepEqual(s.secs[0].tabs.map(x => x[0]), ['畢業', '平衡', '開荒'], 'some tiers have 開荒: the tab stays');
+    assert.equal(s.secs[0].card?.name, 'GCD ' + gcdK + '・畢業', 'the 開荒 picked is gone: that tier\'s 畢業 is shown, not nothing (' + s.secs[0].card?.name + ')');
+    await click('[data-tab="p"]'); await sleep(150);
+    const some = await progPicks();
+    assert.ok(!some.includes(`own:${k}:p`) && some.length === n - 1, '開荒 tab: no row for the tier without 開荒 (' + some.join() + ')');
+    const sameRow = await evaluate(`(()=>{const b=document.querySelector('[data-pick="own:${m}:p"]');return b?b.querySelector('.tr-m b').textContent:''})()`);
+    assert.equal(sameRow, '和畢業相同', '開荒 = 畢業 is still a 開荒 row, said 和畢業相同');
+    await click(`[data-pick="own:${m}:p"]`); await sleep(200);
+    assert.match((await read()).secs[0].card?.name || '', /・開荒$/, '開荒 = 畢業 opens as a set');
+    t = await ownText();
+    assert.ok(!NOT_OUT.test(t), '配裝來源: no 「not out yet」 words: ' + (t.match(NOT_OUT) || [''])[0]);
+    // No 開荒 anywhere in the file: no tab; the 開荒 shown before lands on 畢業.
+    await evaluate(PROG('WHM', 'all', -1)); await evaluate(`document.getElementById('libJob').dispatchEvent(new Event('change'))`); await sleep(400);
+    s = await read();
+    assert.deepEqual(s.secs[0].tabs.map(x => x[0]), ['畢業', '平衡'], 'no 開荒 in the file: no 開荒 tab');
+    assert.match(s.secs[0].card?.name || '', /・畢業$/, 'no 開荒 in the file: the 開荒 shown before lands on 畢業');
+    assert.ok(!/開荒/.test(await ownText()), 'no 開荒 in the file: 本站建議 says nothing of 開荒');
+
+    // 配裝比較: the 本站建議配裝 entry and its list.
+    const cmpReady = `!!window.BisCompareHost&&!document.getElementById('bisLoad')&&!!document.querySelector('[data-src="preset"][data-sd="L"]')&&!/讀取中/.test(document.querySelector('[data-src="preset"][data-sd="L"]').textContent)`;
+    const ownPanel = async () => JSON.parse(await evaluate(`(async()=>{const W=t=>new Promise(r=>setTimeout(r,t||300));const b=document.querySelector('[data-src="preset"][data-sd="L"]'),entry=b.textContent;b.click();await W();
+      const p=document.querySelector('.panelbox');return JSON.stringify({entry,text:p?.textContent||'',body:document.body.textContent,
+        tiers:[...p.querySelectorAll('.otier')].map(o=>({h:o.querySelector('.otier-h b').textContent,v:[...o.querySelectorAll('.ov')].map(c=>c.querySelector('.ov-n').textContent+'|'+c.querySelector('.ov-d').textContent),
+          n:getComputedStyle(o.querySelector('.otier-v')).getPropertyValue('--ovn').trim()}))})})()`));
+    await go('bis-compare.html?duty=dsr&job=WHM', 1366, 900, false, cmpReady);
+    let o = await ownPanel();
+    assert.match(o.entry, /個 GCD 檔位・畢業／平衡・/, '配裝比較 dsr: the entry lists only 畢業／平衡: ' + o.entry);
+    assert.ok(o.tiers.length > 0 && o.tiers.every(x => x.v.map(c => c.split('|')[0]).join() === '畢業,平衡' && x.n === '2'), '配裝比較 dsr: every tier 畢業 and 平衡 only, two columns: ' + JSON.stringify(o.tiers));
+    assert.ok(!/開荒/.test(o.entry + o.text), '配裝比較 dsr: no 開荒 in the entry or the list');
+    assert.ok(!NOT_OUT.test(o.body), '配裝比較 dsr: no 「not out yet」 words: ' + (o.body.match(NOT_OUT) || [''])[0]);
+    await go('bis-compare.html?duty=tea&job=WHM', 1366, 900, false, cmpReady);
+    await evaluate(PROG('WHM', k, m));
+    o = await ownPanel();
+    assert.match(o.entry, /個 GCD 檔位・畢業／平衡／開荒・/, '配裝比較 tea: the entry lists 畢業／平衡／開荒: ' + o.entry);
+    // (Listed with the original table's tiers first, so told apart by GCD, not by place.)
+    const gcdM = await evaluate(`RNBisOwn.duties.tea.jobs.WHM.tiers[${m}].gcd`);
+    assert.equal(o.tiers.length, n, 'tea: every tier listed');
+    for (const x of o.tiers) {
+      const kinds = x.v.map(c => c.split('|')[0]).join();
+      assert.equal(x.n, '3', 'tea: three columns');
+      if (x.h === 'GCD ' + gcdK) assert.equal(kinds, '畢業,平衡', 'tier without 開荒: no 開荒 cell (' + x.v.join() + ')');
+      else assert.equal(kinds, '畢業,平衡,開荒', 'tier ' + x.h + ': 畢業／平衡／開荒, 開荒 last (' + x.v.join() + ')');
+      if (x.h === 'GCD ' + gcdM) assert.equal(x.v[2], '開荒|和畢業相同', '開荒 = 畢業: still a 開荒 cell, 和畢業相同');
+    }
+    assert.ok(!NOT_OUT.test(o.body), '配裝比較 tea: no 「not out yet」 words: ' + (o.body.match(NOT_OUT) || [''])[0]);
+  }
+
+  console.log('bis-sources-ui: ok (開荒 only where the file has it: none／some tiers／= 畢業, a gone 開荒 lands on 畢業; 配裝來源 dsr/tea/cruiser, 1366 and 375; 配裝比較 order, 只看差異, source tag; 分享的配裝 order)');
 } catch (e) {
   console.error('bis-sources-ui: FAIL', e?.stack || e);
   process.exitCode = 1;

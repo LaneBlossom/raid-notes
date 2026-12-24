@@ -718,7 +718,38 @@ try {
     assert.equal(await evaluate(SIDES), sides0, '回到絕亞騎士：配裝比較兩邊還是原本那兩套');
     assert.equal(await evaluate(keep), before, '來回之後絕亞騎士的資料一字不差');
   }
+  // 15. 開荒 only where the file has it (站主: a 開荒 that cannot be picked is taken away). From the data, not by duty:
+  //     絕龍詩's real file has none; 絕巴哈 白魔 made here: tier 0 開荒 = 畢業 (still a 開荒, the 畢業 card says so), tier 1
+  //     none, tier 2 its own. A saved 開荒 target that is not there lands on that tier's 畢業 (not another set, not nothing).
+  {
+    await fresh(1366, 900, false, 'duty=dsr&job=WHM');
+    const PICK = `(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<100&&!BisQuick.state().target?.i;i++)await W(100);
+      const b=document.querySelector('[data-bq=goal]');if(b&&b.getAttribute('aria-expanded')!=='true'){b.click();await W(100)}
+      const p=document.getElementById('bqPick');return {i:BisQuick.state().target.i,auto:BisQuick.state().target.auto,
+        legend:[...p.querySelectorAll('.bq-legend li b')].map(e=>e.textContent),cards:[...p.querySelectorAll('.bq-set')].map(e=>[e.dataset.bqGoal,e.querySelector('.bq-line')?.textContent||''])}})()`;
+    let r = await evaluate(PICK);
+    assert.deepEqual(r.legend, ['畢業', '平衡'], '換裝建議 dsr：清單上面只講畢業、平衡：' + JSON.stringify(r.legend));
+    assert.ok(r.cards.length && r.cards.every(c => /:[gb]$/.test(c[0]) && !/開荒/.test(c[1])), '換裝建議 dsr：沒有開荒卡，也不提開荒：' + JSON.stringify(r.cards));
+    const R = await evaluate(`BisQuick.rowsOf('dsr','WHM').map(r=>({i:r.i,base:r.base}))`);
+    const other = R.find(x => /:g$/.test(x.i) && !x.base) || R[0];
+    await evaluate(`localStorage.setItem('rn.bisquick.goal.dsr.WHM',JSON.stringify('${other.i.replace(/g$/, 'p')}'));true`);
+    await go(1366, 900, false, 'bis-quick.html?duty=dsr&job=WHM', READY);
+    r = await evaluate(PICK);
+    assert.ok(r.i === other.i && r.auto === false, '存過的開荒目標（這檔沒有開荒）：落在同一檔的畢業 ' + other.i + '：' + JSON.stringify([r.i, r.auto]));
+    // 絕巴哈 白魔, made up on the page's own file before the page reads it.
+    await evaluate(`(async()=>{await RNBisOwn.load('ucob');const ts=RNBisOwn.duties.ucob.jobs.WHM.tiers,drop=t=>{for(const k of ['p','ps','pk','pw','pu','pn'])delete t[k]};
+      drop(ts[0]);ts[0].p='g';drop(ts[1]);localStorage.setItem('rn.bisquick.goal.ucob.WHM',JSON.stringify('1:p'));
+      const s=document.getElementById('bqDuty');s.value='ucob';s.dispatchEvent(new Event('change',{bubbles:true}));return ts.length})()`);
+    r = await evaluate(PICK);
+    assert.deepEqual(r.legend, ['畢業', '平衡', '開荒'], '換裝建議 有開荒的檔位：清單上面講到開荒');
+    assert.deepEqual(r.cards.filter(c => /:p$/.test(c[0])).map(c => c[0]), ['2:p'], '只有自己有開荒的檔位有開荒卡（開荒＝畢業不另外一張）：' + JSON.stringify(r.cards));
+    assert.equal((r.cards.find(c => c[0] === '0:g') || [])[1], '這檔的開荒也是這套', '開荒＝畢業：畢業那張寫「這檔的開荒也是這套」');
+    assert.ok(r.i === '1:g' && r.auto === false, '存過的開荒目標，這檔沒有開荒：落在 1:g：' + JSON.stringify([r.i, r.auto]));
+    await evaluate(`localStorage.setItem('rn.bisquick.goal.ucob.WHM',JSON.stringify('0:p'));const s=document.getElementById('bqJob');s.dispatchEvent(new Event('change',{bubbles:true}));true`);
+    r = await evaluate(PICK);
+    assert.ok(r.i === '0:g' && r.auto === false, '存過的開荒目標，這檔開荒＝畢業：就是 0:g 那套：' + JSON.stringify([r.i, r.auto]));
+  }
   assert.deepEqual(pageErrors, [], '頁面沒有錯誤');
-  console.log('bis-quick-ui: ok (1366/375 light/dark: 空白三步、辨識失敗、待確認、朋友兩張截圖（零式、絕亞）、結果和 nearBis 一致、交接到配裝比較同一套並清掉、和目標一樣、已經是最好、已經比目標高、沒有本站建議配裝；目標只有本站套、預設今天能做完的那套、選目標→換好了→取消（絕亞白魔、零式騎士）、來回配裝比較；觸控 44 px、不橫向捲動)');
+  console.log('bis-quick-ui: ok (開荒只在檔裡有的時候出現、存過的開荒目標落在同一檔畢業; 1366/375 light/dark: 空白三步、辨識失敗、待確認、朋友兩張截圖（零式、絕亞）、結果和 nearBis 一致、交接到配裝比較同一套並清掉、和目標一樣、已經是最好、已經比目標高、沒有本站建議配裝；目標只有本站套、預設今天能做完的那套、選目標→換好了→取消（絕亞白魔、零式騎士）、來回配裝比較；觸控 44 px、不橫向捲動)');
   await cleanup();
 } catch (e) { console.error('bis-quick-ui: FAIL', e?.stack || e); await cleanup(); process.exitCode = 1; }

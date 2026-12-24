@@ -64,9 +64,9 @@ function gearRow(c,pieces,k,df,kind){
 // ---- 三種套（站主 2026-12-23）：分頁，一次看一種；每種的一句話讀 M.ownWords（bis-compare.js，和配裝比較同一份，這頁不另寫），
 // 各自突顯不同的數字。
 const words=(d,meal)=>M.ownWords(d,meal);
-// 開荒這一檔：有算出來（ok）；檔案已經寫了每件怎麼拿、照規則就是湊不出（none：不顯示，免得以為還沒出）；
-// 檔案還沒寫每件怎麼拿（calc：重算中，上線前補齊）。
-const progState=t=>t.p?'ok':t.gk?'none':'calc';
+// 開荒這一檔：檔裡有開荒（t.p，'g' 是和畢業同一套）才顯示；沒有就整個不出現，不寫「計算中」（站主：不能按的開荒直接拿掉，
+// 不然會以為只是還沒出）。照檔案判斷，之後補上資料就會自己出現。
+const progState=t=>t.p?'ok':'none';
 // 難拿的地圖裝備（平衡要省掉的）：新月島、博茲雅、優雷卡的防具和飾品；光武三種都可以用，不算。
 const HARD=/新月島|博茲雅|優雷卡/;
 function hardOf(c,g){if(!g||g.simulated)return '';const r=c.itemRoute(g);if(r.type==='relic')return '';const s=(r.short||'')+' '+(r.name||'');return HARD.test(s)?(s.match(HARD)[0]):r.type==='field'?'獨立地圖':''}
@@ -194,23 +194,21 @@ function tierFacts(d,j,own,ti,v){
 }
 function ownSection(d,j,own,checking,key){
  const cur=pick[key],meal=ownMeal(d,j,own);
- const states=own.tiers.map(progState),progShown=states.some(s=>s!=='none'),progCalc=states.includes('calc')&&!states.includes('ok');
- const vs=['g','b',...(progShown?['p']:[])];
+ const vs=['g','b',...(own.tiers.some(t=>progState(t)==='ok')?['p']:[])];
  const curV=/^own:/.test(cur||'')?cur.split(':')[2]:'g',curTi=/^own:/.test(cur||'')?+cur.split(':')[1]:-1;
  const main=own.tiers.map((t,ti)=>TABLE_TIER(t)?ti:-1).filter(i=>i>=0),show=main.length?main:own.tiers.map((t,ti)=>ti);
  const rest=own.tiers.map((t,ti)=>ti).filter(ti=>!show.includes(ti));
  const why=t=>[...new Set(t.why.map(w=>OWN_WHY[w]||w))].join('・');
  const foodNote='<p class="muted small">'+esc(ownFoodLine(d,meal))+'</p>',W=words(d,meal);
- const calcNote='<p class="calc" role="note">'+SVG.clock+'開荒套計算中，上線前會補齊。</p>';
  // 分頁：一次看一種，每種一句話（M.ownWords）；清單每列是一個 GCD 檔位，只寫這一種的重點數字。
  const v=vs.includes(curV)?curV:'g';
- const tabs='<div class="vtabs" role="tablist" aria-label="選一種配裝">'+vs.map(x=>'<button type="button" role="tab" class="vtab" id="vt-'+x+'" aria-selected="'+(x===v)+'" aria-controls="vpanel" tabindex="'+(x===v?0:-1)+'" data-tab="'+x+'">'+OWN_V[x]+(x==='p'&&progCalc?'<small>計算中</small>':'')+'</button>').join('')+'</div>';
+ const tabs='<div class="vtabs" role="tablist" aria-label="選一種配裝">'+vs.map(x=>'<button type="button" role="tab" class="vtab" id="vt-'+x+'" aria-selected="'+(x===v)+'" aria-controls="vpanel" tabindex="'+(x===v?0:-1)+'" data-tab="'+x+'">'+OWN_V[x]+'</button>').join('')+'</div>';
  const row=ti=>{const t=own.tiers[ti];if(v==='p'&&progState(t)!=='ok')return '';const f=tierFacts(d,j,own,ti,v);if(!f)return '';
   const inner='<span class="tr-g"><b>GCD '+esc(t.gcd)+'</b>'+(why(t)?'<small>'+esc(why(t))+'</small>':'')+'</span><span class="tr-m"><b>'+esc(f.main)+'</b>'+(f.sub?'<small>'+esc(f.sub)+'</small>':'')+'</span>';
   return f.same?'<div class="trow same">'+inner+'</div>':'<button type="button" class="trow" data-pick="own:'+ti+':'+v+'" aria-pressed="'+(cur==='own:'+ti+':'+v)+'">'+inner+'</button>'};
  const a=show.map(row).filter(Boolean),b=rest.map(row).filter(Boolean);
  const list=tabs+'<div class="vpanel" id="vpanel" role="tabpanel" aria-labelledby="vt-'+v+'"><p class="vlead">'+esc(W[v].line)+'</p>'+
-  (v==='p'&&progCalc?calcNote:'')+(a.length?'<div class="trows">'+a.join('')+'</div>':'')+
+  (a.length?'<div class="trows">'+a.join('')+'</div>':'')+
   (b.length?'<details class="own-more"'+(rest.includes(curTi)?' open':'')+'><summary>其他 GCD 檔位（'+b.length+'）</summary><div class="trows">'+b.join('')+'</div></details>':'')+foodNote+'</div>';
  const gone=own.gone?.length?'<p class="muted small">GCD '+own.gone.map(esc).join('、')+(core.duties[d]?.[2]==null?'：用目前拿得到的裝備配不出來，沒有列出。':'：這個副本同步後到不了，沒有列出。')+'</p>':'';
  const shown=/^own:\d+:[gbp]$/.test(cur||'')?(([,ti,v])=>ownSet(d,j,own,+ti,v))(cur.split(':')):null;
@@ -259,6 +257,8 @@ function draw(){
  if(loading)root.RNBisOwn.load(d).then(()=>{if(dutySel.value===d)draw()});
  // 本站算的配裝是主角，外站原表只拿來對答案（站主 2026-12-23）：有本站建議就先看它（原表那檔 GCD 的畢業），
  // 連還在核對的也一樣；外站原表一律放在下面的「對照」。只有本站完全沒算的副本和職業，才只剩原表可看。
+ // 指向開荒、但這一檔現在沒有開荒時，落在同一檔的畢業（不留空白）。
+ if(own&&/^own:\d+:p/.test(pick[key]||'')){const ti=+pick[key].split(':')[1];if(!own.tiers[ti]||progState(own.tiers[ti])!=='ok')pick[key]='own:'+(own.tiers[ti]?ti:Math.max(0,own.tiers.findIndex(t=>t.gcd===own.base)))+':g'}
  if(!pick[key]&&!loading)pick[key]=own?'own:'+Math.max(0,own.tiers.findIndex(t=>t.gcd===own.base))+':g':(core.presetsFor(d)[j]||[]).length?'ref:0':'';
  const head='<div class="lib-line lib-title"><h2>'+esc(dutyName(d))+'｜'+esc(jobName(j))+'</h2></div>';
  let body='';

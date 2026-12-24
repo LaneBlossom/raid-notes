@@ -56,7 +56,7 @@ function icon(g){
 // ---- the targets: the site's own sets (本站建議配裝, bis-own.js: tools/bis-calc for 繁中服), one row per GCD tier with
 // 畢業 / 平衡 / 開荒 (the words are M.ownWords, the same on 配裝比較 and 配裝來源). Never an outside table's set (站主
 // 2026-12-23: those are for checking our answers): 對照外站原表 is a small link to 配裝來源.
-// A tier without 開荒 (none worked out, or the duty's 開荒 not computed yet) has no 開荒 card; 開荒 or 平衡 that is the
+// A tier without 開荒 in the file has no 開荒 card (and a job with none has no 開荒 in the legend either); 開荒 or 平衡 that is the
 // 畢業 set itself is not a second card (the 畢業 card says so).
 const OWN_V=['g','b','p'];
 const ownJob=()=>{const o=root.RNBisOwn;return o&&o.tv===core.TC_PATCH&&o.duties?.[duty]?.jobs?.[job]?.tiers?.length?o.duties[duty].jobs[job]:null};
@@ -128,7 +128,8 @@ function cmpTarget(){
 function target(){
  const A=allSets();
  if(!A.rows.length&&!cmpRow)return {none:true,loading:ownLoading()};
- const R=rowsAll(),g=goalTmp??store.get(goalKey()),pick=R.find(r=>r.i===g);
+ // A saved 開荒 that this tier no longer has (or never had): the same tier's 畢業, not some other set.
+ const R=rowsAll(),g=goalTmp??store.get(goalKey()),pick=R.find(r=>r.i===g)||(/^\d+:p$/.test(g||'')?R.find(r=>r.i===g.replace(/p$/,'g')):null);
  const row=pick||autoGoal();
  if(!row)return {deciding:true,...(R.find(r=>r.base&&r.v==='g')||R[0])};
  return {...row,auto:!pick};

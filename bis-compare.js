@@ -893,7 +893,8 @@ function sources(sd){
  if(seen){const b=seen.build,elsewhere=b.d!==duty||b.j!==job;out.push(['seen','剛剛看的分享配裝：'+b.n,elsewhere?'會切到 '+core.duties[b.d][0]+'・'+core.profiles[b.j].name:'放到'+SIDE_NAME[sd]+'邊'])}
  const np=duty==='cruiser'?(PROG[job]||[]).length:0;
  const own=ownJob();
- if(own)out.push(['preset','本站建議配裝',own.tiers.length+' 個 GCD 檔位・畢業／開荒／平衡・'+core.duties[duty][0]+'・'+core.profiles[job].name]);
+ // The kinds this job really has (開荒 only where the file has it: 站主, a 開荒 that cannot be picked is not listed at all).
+ if(own)out.push(['preset','本站建議配裝',own.tiers.length+' 個 GCD 檔位・'+ownKinds(own).map(v=>OWN_V[v]).join('／')+'・'+core.duties[duty][0]+'・'+core.profiles[job].name]);
  else if(ownLoading())out.push(['preset','本站建議配裝','讀取中…・'+core.duties[duty][0]+'・'+core.profiles[job].name]);
  else if(ownFailed())out.push(['preset','本站建議配裝','沒有讀到・可以重新讀取，或先看'+UI.WORDS.extTable]);
  else out.push(['preset',UI.WORDS.extTable,n||np?(n?n+' 套':'')+(np?(n?'＋':'')+'開荒 '+np+' 套':'')+'・'+core.duties[duty][0]+'・'+core.profiles[job].name:'這個副本和職業還沒有']);
@@ -988,9 +989,13 @@ function tableList(sd,inner){
   tableLinks(rows)+mealFoot(rows,rows.length>1?'各套照原表作者的配法；差別是和 GCD 相鄰那套比的面板值。':'')+progHTML+'</div>';
 }
 // ---- 本站建議配裝 (prototype): sets the site worked out itself (tools/bis-calc, packed into bis-own.js by
-// tools/bis-own-pack.mjs). One row per GCD tier, 畢業 / 開荒 / 平衡 side by side; the original table stays under 對照.
+// tools/bis-own-pack.mjs). One row per GCD tier, 畢業 / 平衡 / 開荒 side by side; the original table stays under 對照.
+// 開荒 is there only where the file has it (t.p; 'g' = the 畢業 set itself, still a 開荒): no 開荒 cell, column or word
+// when it has none (站主: a 開荒 that cannot be picked is taken away, or it reads as not out yet). From the data, so a
+// duty's 開荒 shows by itself once its file has them.
 // A job whose numbers do not yet match the original table (own.ok false) keeps the table first and says why.
 const OWN_V={g:'畢業',p:'開荒',b:'平衡'};
+const ownKinds=own=>['g','b',...(own.tiers.some(t=>t.p)?['p']:[])];
 const TABLE_TIER=t=>t.why.some(w=>w==='本站預設配裝'||w==='預設配裝名稱標示');
 const OWN_WHY={'最慢檔位':'最慢檔位','本站預設配裝':'原表配裝的檔位','預設配裝名稱標示':'原表名稱寫的檔位','The Balance 7.3':'The Balance 7.3 列的檔位'};
 const ownJob=()=>{const o=root.RNBisOwn;return o&&o.tv===core.TC_PATCH&&o.duties?.[duty]?.jobs?.[job]?.tiers?.length?o.duties[duty].jobs[job]:null};
@@ -1065,12 +1070,12 @@ function ownList(sd,own){
  const btn=(ti,v,diff,note)=>'<button type="button" class="ov" data-own="'+ti+':'+v+'" data-sd="'+sd+'" aria-pressed="'+(cur===ti+':'+v)+'">'+cell(OWN_V[v],diff,note)+'</button>';
  const same=(v,note)=>'<span class="ov same">'+cell(OWN_V[v],'和畢業相同',note)+'</span>';
  const pctTxt=x=>Math.abs(x)<0.005?'單擊相同':(x<0?'−':'+')+Math.abs(x).toFixed(2)+'%';
- const W=ownWords(),rows=own.tiers.map((t,ti)=>{
+ const W=ownWords(),kinds=ownKinds(own),rows=own.tiers.map((t,ti)=>{
   const why=[...new Set(t.why.map(w=>OWN_WHY[w]||w))].join('・');
-  // No 開荒 for this tier (none worked out, or it used gear that needs the savage): say so, and where to look instead.
-  const prog=!t.p?'<span class="ov same">'+cell(OWN_V.p,'這檔沒有',progRows().length?'可看「對照」的開荒配裝':'這一檔還沒算出來')+'</span>':t.p==='g'?same('p',W.p.line):btn(ti,'p',pctTxt(t.ps),W.p.line);
+  // No 開荒 for this tier: no cell (開荒 is last, so the other tiers' 開荒 column just has nothing under it here).
+  const prog=!t.p?'':t.p==='g'?same('p',W.p.line):btn(ti,'p',pctTxt(t.ps),W.p.line);
   const bal=t.b?btn(ti,'b',pctTxt(t.bs),W.b.line):same('b','畢業就是最好拿的');
-  return '<div class="otier"><p class="otier-h"><b>GCD '+esc(t.gcd)+'</b>'+(why?'<small>・'+esc(why)+'</small>':'')+'</p><div class="otier-v">'+btn(ti,'g','基準',W.g.line)+prog+bal+'</div></div>';
+  return '<div class="otier"><p class="otier-h"><b>GCD '+esc(t.gcd)+'</b>'+(why?'<small>・'+esc(why)+'</small>':'')+'</p><div class="otier-v" style="--ovn:'+kinds.length+'">'+btn(ti,'g','基準',W.g.line)+bal+prog+'</div></div>';
  });
  // The original table's tiers open; the rest (slowest tier, The Balance's) under 其他 GCD 檔位, open when the set on
  // this side is one of them. A job whose table tiers are not marked shows them all.
