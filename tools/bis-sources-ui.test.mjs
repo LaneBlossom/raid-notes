@@ -45,9 +45,11 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 const server = createServer((req, res) => {
   try {
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    // Icon failure test: one address is always 404, one answers after 2 s with a real picture (still loading meanwhile).
+    // Icon failure test: one address is always 404; the slow one is held until the test lets it go (slowIcon.send), so
+    // 「still loading」 is checked while it surely is, not after a guessed time (2026-12-23: a 2 s answer and checks at
+    // 0.5 s and 2.7 s left the result to how busy the machine was).
     if (p === '/__icon-404.png') { res.writeHead(404); res.end(); return; }
-    if (p === '/__icon-slow.png') { setTimeout(() => { res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' }); res.end(SLOW_PNG); }, 2000); return; }
+    if (p === '/__icon-slow.png') { slowIcon.asked++; slowIcon.send = () => { res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' }); res.end(SLOW_PNG); }; return; }
     if (p === '/bis-data.test.json') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(dataFile); return; }
     const file = resolve(ROOT, '.' + p);
     if (!file.startsWith(ROOT + sep) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
@@ -70,7 +72,8 @@ const chrome = spawn(chromePath, ['--headless=new', '--remote-debugging-port=0',
   { stdio: 'ignore', windowsHide: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const chromeExited = new Promise(r => chrome.once('exit', r));
-let finished = false;
+let finished = false, upgraded = 0, serveIcons = false;
+const slowIcon = { asked: 0, send: null };
 const cleanup = async () => {
   if (finished) return; finished = true;
   try { chrome.kill(); } catch {}
@@ -97,8 +100,13 @@ try {
   };
   const send = (method, params = {}) => new Promise((res, rej) => { const id = ++seq; pending.set(id, { res, rej }); ws.send(JSON.stringify({ id, method, params })); });
   const on = (method, fn) => { if (!listeners.has(method)) listeners.set(method, []); listeners.get(method).push(fn); };
+  // Gear icons (v2.xivapi.com assets): blocked like any other outside request, unless a check serves them. Served, they
+  // come back as the real ones do, with access-control-allow-origin: * (so the exported picture can draw them).
+  const ICON_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGM4YWMDRwzEcQAREhQBbrqBkwAAAABJRU5ErkJggg==';
   on('Fetch.requestPaused', ({ requestId, request }) => {
     const u = new URL(request.url);
+    if (u.hostname === 'v2.xivapi.com' && serveIcons) return send('Fetch.fulfillRequest', { requestId, responseCode: 200, body: ICON_PNG,
+      responseHeaders: [{ name: 'content-type', value: 'image/png' }, { name: 'access-control-allow-origin', value: '*' }] }).catch(() => {});
     const ok = (u.hostname === '127.0.0.1' && u.port === String(port)) || u.protocol === 'data:' || u.protocol === 'blob:';
     send(ok ? 'Fetch.continueRequest' : 'Fetch.failRequest', ok ? { requestId } : { requestId, errorReason: 'BlockedByClient' }).catch(() => {});
   });
@@ -123,13 +131,15 @@ try {
   const inView = list => VIEW.filter(k => list.includes(k));
   // What 配裝來源 shows, read from the screen.
   const READ = `(()=>{const vis=e=>e&&e.getClientRects().length>0;
-    const card=s=>s&&{name:s.querySelector('.set-n').textContent,meta:s.querySelector('.set-m').textContent,src:s.querySelector('.set-src .bui-src')?.textContent||'',srcCls:s.querySelector('.set-src .bui-src')?.className||'',
-      rows:[...s.querySelectorAll('.gl li')].map(li=>({id:+li.dataset.id||0,slot:li.querySelector('.slot').firstChild.textContent,df:li.classList.contains('df'),dfText:li.querySelector('.df-t')?.textContent||'',
-        img:!!li.querySelector('img.ic'),name:li.querySelector('.n')?.textContent||'',how:li.querySelector('.how')?.textContent||'',sub:li.querySelector('.sub')?.textContent||''})),
+    const card=s=>s&&{name:s.querySelector('.set-n').textContent,meta:(s.querySelector('.set-key')?.textContent||'')+'・'+s.querySelector('.set-m').textContent,src:s.querySelector('.set-src .bui-src')?.textContent||'',srcCls:s.querySelector('.set-src .bui-src')?.className||'',
+      alt:[...s.querySelectorAll('.gl li.alt-wp')].map(li=>({after:li.previousElementSibling?.querySelector('.slot')?.firstChild?.textContent||'',text:li.querySelector('.n')?.textContent||'',sub:li.querySelector('.sub')?.textContent||''})),
+      rows:[...s.querySelectorAll('.gl li:not(.alt-wp)')].map(li=>({id:+li.dataset.id||0,slot:li.querySelector('.slot').firstChild.textContent,df:li.classList.contains('df'),dfText:li.querySelector('.df-t')?.textContent||'',
+        img:!!li.querySelector('img.ic'),name:li.querySelector('.n')?.textContent||'',how:li.querySelector('.how')?.textContent||'',far:li.querySelector('.far')?.textContent||'',sub:li.querySelector('.sub')?.textContent||''})),
       go:s.querySelector('a[data-go]')?.getAttribute('href')||'',goText:s.querySelector('a[data-go]')?.textContent||''};
     const secs=[...document.querySelectorAll('#libResult .lib-sec')].map(x=>({h:x.querySelector('h3').textContent,
       tags:[...x.querySelectorAll(':scope>.lib-line .bui-src')].map(t=>({text:t.textContent,cls:t.className,link:t.nextElementSibling?.matches('a')?t.nextElementSibling.getAttribute('href'):''})),
-      tiers:[...x.querySelectorAll('.otier')].map(t=>({h:t.querySelector('.otier-h b').textContent,cells:[...t.querySelectorAll('.ov')].map(c=>[c.querySelector('.ov-n').textContent,c.tagName,c.getAttribute('aria-pressed')]),shown:vis(t)})),
+      tabs:[...x.querySelectorAll('[role=tab]')].map(t=>[t.textContent,t.getAttribute('aria-selected')]),lead:x.querySelector('.vlead')?.textContent||'',lines:[...x.querySelectorAll(':scope>.lead,:scope .vpanel>p.muted')].map(p=>p.textContent),
+      tiers:[...x.querySelectorAll('.trow')].map(t=>({h:t.querySelector('.tr-g b').textContent,main:t.querySelector('.tr-m b')?.textContent||'',tag:t.tagName,pressed:t.getAttribute('aria-pressed'),shown:vis(t)})),
       refs:[...x.querySelectorAll('.refs .ov')].map(c=>[c.querySelector('.ov-n').textContent,c.querySelector('.ov-d').textContent,c.getAttribute('aria-pressed')]),
       vnote:x.querySelector('.vnote')?.textContent||'',card:card(x.querySelector('.set'))}));
     return JSON.stringify({secs,sw:document.documentElement.scrollWidth,iw:innerWidth})})()`;
@@ -143,6 +153,10 @@ try {
     assert.equal(c.goText, '在配裝比較打開這套', w + ': has 在配裝比較打開這套');
     assert.match(c.go, /bis-compare\.html#put=R&rn-bis=[A-Za-z0-9_-]+&from=(own|preset\.\d+)$/, w + ': opens it on the right of 配裝比較, with its source');
     for (const r of c.rows) assert.ok(r.name && r.how && /^i\d{3}/.test(r.sub), w + ' ' + r.slot + ': name, how it is had, item level (' + r.name + ' / ' + r.how + ' / ' + r.sub + ')');
+    // How it is had says the real route: not the file's coarse kinds (副本掉落 for tome gear upgraded with savage
+    // materials, 舊裝 for any older piece). 改良型王國傳奇 i760 is tome gear upgraded with savage materials.
+    for (const r of c.rows) assert.ok(!/^(副本掉落|舊裝|其他)$/.test(r.how), w + ' ' + r.slot + ' ' + r.name + ': how it is had is the route, not 「' + r.how + '」');
+    for (const r of c.rows.filter(r => /^改良型王國傳奇/.test(r.name))) { upgraded++; assert.equal(r.how, '詩學＋零式素材升級', w + ' ' + r.name); }
     const nd = c.rows.filter(r => r.df).length, m = /不同 (\d+) 格/.exec(c.meta);
     assert.equal(m ? +m[1] : 0, nd, w + ': 不同 N 格 in the head is the number of marked slots (' + c.meta + ')');
     for (const r of c.rows) if (r.df) assert.equal(r.dfText, '不同', w + ' ' + r.slot + ': a marked slot says 不同 in words');
@@ -158,19 +172,78 @@ try {
   assert.ok(/\bown\b/.test(s.secs[0].tags[0].cls) && /\bext\b/.test(s.secs[1].tags[0].cls), 'the two kinds of tag look different (own／ext)');
   assert.match(s.secs[1].tags[0].text, /^外站ふうcだよ・/, 'the table is tagged 外站・its site・its set name: ' + s.secs[1].tags[0].text);
   assert.match(s.secs[1].tags[0].link, /^https:\/\/fuucdayo\.com\//, 'with the original table\'s link');
+  // 畢業／平衡／開荒 are tabs (站主 2026-12-23): one kind at a time, one sentence on who it is for, one row per GCD tier
+  // with that kind's own figure (畢業: 單擊分數).
+  assert.deepEqual(s.secs[0].tabs.map(t => t[0].replace(/計算中$/, '')), ['畢業', '平衡', '開荒'], 'three tabs: 畢業／平衡／開荒');
+  assert.deepEqual(s.secs[0].tabs.map(t => t[1]), ['true', 'false', 'false'], 'first look: the 畢業 tab');
+  // Each tab's sentence is M.ownWords (bis-compare.js), the one wording 配裝比較 shows too: the page writes none of its own.
+  const OWN_WORDS = Object.fromEntries([...readFileSync(join(ROOT, 'bis-compare.js'), 'utf8').matchAll(/([gbp]):\{name:'(畢業|平衡|開荒)',line:'([^']+)'/g)].map(m => [m[1], m[3]]));
+  assert.deepEqual(Object.keys(OWN_WORDS).sort(), ['b', 'g', 'p'], 'M.ownWords found in bis-compare.js');
+  const pageSrc = readFileSync(join(ROOT, 'bis-sources.js'), 'utf8');
+  assert.deepEqual(Object.values(OWN_WORDS).filter(l => pageSrc.includes(l)), [], 'bis-sources.js has no copy of the ownWords sentences');
+  for (const v of ['g', 'b', 'p']) {
+    await click(`[data-tab="${v}"]`); await sleep(150);
+    const lead = await evaluate(`document.querySelector('.vlead')?.textContent||''`);
+    assert.ok(lead === OWN_WORDS[v] || (v === 'p' && lead.startsWith(OWN_WORDS.p + '，')), v + ' tab: its sentence is M.ownWords (' + lead + ' / ' + OWN_WORDS[v] + ')');
+  }
+  await click('[data-tab="g"]'); await sleep(150); s = await read();
+  // Said once: no paragraph repeating what each kind is (the cells say it); one line on how the % is worked out.
+  assert.equal(s.secs[0].lines.filter(t => /畢業：|開荒：|平衡：/.test(t)).length, 0, 'no paragraph repeating the three kinds: ' + s.secs[0].lines.join('｜'));
+  assert.ok(s.secs[0].lines.some(t => /^百分比是和同一檔的畢業比單擊傷害/.test(t)), 'one line on the % and the meal: ' + s.secs[0].lines.join('｜'));
   const shownTiers = s.secs[0].tiers.filter(t => t.shown);
-  assert.ok(shownTiers.length >= 1 && shownTiers.every(t => t.cells.length === 3 && t.cells.map(c => c[0]).join() === '畢業,開荒,平衡'), 'each tier one row: 畢業／開荒／平衡');
-  assert.equal(s.secs[0].tiers.flatMap(t => t.cells).filter(c => c[2] === 'true').length, 1, 'one cell picked');
+  assert.ok(shownTiers.length >= 1 && shownTiers.every(t => /^單擊分數 \d+\.\d\d$/.test(t.main)), '畢業 rows: 單擊分數 (' + shownTiers.map(t => t.main).join() + ')');
+  assert.equal(s.secs[0].tiers.filter(t => t.pressed === 'true').length, 1, 'one row picked');
   assert.match(s.secs[0].card?.name || '', /・畢業$/, 'first look: 畢業 shown in full');
   checkCard('dsr WHM 畢業', s.secs[0].card);
   assert.match(s.secs[0].card.src, /^本站計算/, 'the set shown is tagged 本站計算');
   assert.ok(!s.secs[1].card, 'the table\'s sets are cells until one is picked');
   // 平衡 of the first tier: the cell picked, the set shown, slots that differ from 畢業 marked.
-  const bal = shownTiers[0].cells.findIndex(c => c[0] === '平衡' && c[1] === 'BUTTON');
-  if (bal >= 0) {
-    await click(`.otier .ov[data-pick$=":b"]`); s = await read();
+  await click('[data-tab="b"]'); await sleep(200);
+  const bal = await evaluate(`!!document.querySelector('.trow[data-pick$=":b"]')`);
+  if (bal) {
+    await click(`.trow[data-pick$=":b"]`); s = await read();
     assert.match(s.secs[0].card.name, /・平衡$/, '平衡 picked: shown in full');
     checkCard('dsr WHM 平衡', s.secs[0].card);
+    // 總數值：平衡套每一項寫和同一檔畢業差多少（文字加正負號，不只靠顏色）；畢業套不寫。
+    const tot = await evaluate(`[...document.querySelectorAll('.set .tot tr')].slice(1).map(tr=>[tr.querySelector('th').textContent,tr.querySelector('.dif')?.textContent||''])`);
+    assert.ok(tot.length >= 6 && tot[0][0] === 'GCD', '總數值 lists GCD and the stats (' + tot.map(r => r[0]).join() + ')');
+    assert.ok(tot.every(r => /^(比畢業 [−+][\d,.]+|和畢業相同)$/.test(r[1])), '平衡: every stat says how it differs from 畢業, in words: ' + JSON.stringify(tot));
+    // What is shared carries only the set's own numbers (站主 2026-12-23「匯出的時候不要這樣呈現」): no 比畢業, no ±%.
+    const DIFF = /比畢業|和畢業|（[−+]|[−+]\d+(\.\d+)?%/;
+    // 存成圖片, the real way (the button, toBlob, the download): what is written and which icons are drawn. imgs: the
+    // gear icons drawn on the canvas that toBlob turned into the file (a tainted canvas throws there and is not counted).
+    const exportImage = () => evaluate(`new Promise(res=>{const seen=[],f=CanvasRenderingContext2D.prototype.fillText,d=CanvasRenderingContext2D.prototype.drawImage;let imgs=0;
+      CanvasRenderingContext2D.prototype.fillText=function(t,...a){seen.push(String(t));return f.call(this,t,...a)};
+      CanvasRenderingContext2D.prototype.drawImage=function(...a){this.canvas.__n=(this.canvas.__n||0)+1;return d.apply(this,a)};
+      const tb=HTMLCanvasElement.prototype.toBlob;HTMLCanvasElement.prototype.toBlob=function(...a){const r=tb.apply(this,a);imgs=this.__n||0;return r};
+      const o=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download){CanvasRenderingContext2D.prototype.fillText=f;CanvasRenderingContext2D.prototype.drawImage=d;HTMLCanvasElement.prototype.toBlob=tb;HTMLAnchorElement.prototype.click=o;
+       res({seen,imgs,rows:document.querySelectorAll('.set .gl > li:not(.alt-wp)').length,msg:document.querySelector('.set .set-msg').textContent})}else o.call(this)};
+      document.querySelector('.set [data-share-img]').click()})`);
+    // Icons not to be had (here every outside request is blocked): saved all the same, a letter square in each slot.
+    const off = await exportImage(), imgText = off.seen;
+    assert.equal(off.imgs, 0, '存成圖片 with no icons: none drawn');
+    assert.ok(imgText.filter(t => /^.$/.test(t)).length >= off.rows, '存成圖片 with no icons: a letter square per slot (' + off.rows + ')');
+    // Icons served with access-control-allow-origin: * (as v2.xivapi.com does): each slot's icon drawn, and saved.
+    serveIcons = true;
+    const on_ = await exportImage();
+    serveIcons = false;
+    // (The page's own icons failed here and became letters; the picture loads each icon again, so it is drawn anyway.)
+    const withIc = await evaluate(`document.querySelectorAll('.set .gl > li[data-ic]:not(.alt-wp)').length`);
+    assert.ok(withIc > 0 && on_.imgs === withIc, '存成圖片 with icons: every icon drawn (' + on_.imgs + ' of ' + withIc + '), and saved: ' + on_.msg);
+    assert.ok(imgText.filter(t => /GCD \d\.\d\d/.test(t)).length === 1 && imgText.length > 30, '存成圖片 draws the set, GCD said once (' + imgText.filter(t => /GCD/.test(t)).join('｜') + ')');
+    assert.deepEqual(imgText.filter(t => /單擊分數|127\.0\.0\.1|localhost/.test(t)), [], '存成圖片: no site index (單擊分數) and no local address');
+    assert.ok(imgText.some(t => t.endsWith('Raid Notes laneblossom.github.io/raid-notes')), '存成圖片: signed with the site name and address');
+    assert.deepEqual(imgText.filter(t => DIFF.test(t)), [], '存成圖片: no comparison with 畢業 on the picture');
+    const shareUrl = await evaluate(`document.querySelector('.set').dataset.share`);
+    assert.match(shareUrl, /\/bis-set\.html#/, '複製分享網址 is the shared-set page');
+    await send('Page.navigate', { url: shareUrl });
+    await waitFor(`/GCD/.test(document.body.innerText)&&!/讀取/.test(document.body.innerText)`, 'shared set');
+    const shareText = await evaluate('document.body.innerText');
+    // The shared page has its own 更好拿的平替 (單擊 −x% for one piece swapped): that is not 畢業, so only 畢業 wording is held here.
+    assert.equal((/比畢業|和畢業|（[−+]\d/.exec(shareText) || [''])[0], '', '分享網址: the page shows the set alone, no comparison with 畢業');
+    await go('bis-sources.html?duty=dsr&job=WHM', 1366, 900, false);
+    s = await read();
+    assert.equal(await evaluate(`document.querySelectorAll('.set .tot .dif').length`), 0, '畢業: no 比畢業 in its totals');
   }
   // A set of the original table: shown under 對照, tagged 外站.
   await click(`.refs .ov[data-pick="ref:1"]`); s = await read();
@@ -190,15 +263,22 @@ try {
   // An icon that fails (404) becomes the slot's first character, decorative like the image; one still loading stays as it
   // is; and no icon is left as an empty box (this test blocks the icon site, so every real icon here fails too).
   {
-    const ic = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),o={};
-      const li=k=>[...document.querySelectorAll('#libResult .set .gl li')].find(l=>l.querySelector('.slot')?.firstChild?.textContent===k);
+    // Each step waits for its own condition (up to 15 s, short polls, nothing left running).
+    const until = async (expr, ms = 15000) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(50)) if (await evaluate(expr).catch(() => false)) return true; return false; };
+    await evaluate(`(()=>{const li=k=>[...document.querySelectorAll('#libResult .set .gl li')].find(l=>l.querySelector('.slot')?.firstChild?.textContent===k);window.__li=li;
       const put=(k,src)=>{const s=document.createElement('img');s.className='ic';s.width=s.height=30;s.alt='';s.dataset.ph=k.slice(0,1);li(k).querySelector('.ic').replaceWith(s);s.src=src;return s};
-      put('盾牌','/__icon-404.png');const slow=put('頭','/__icon-slow.png');
-      await W(500);o.loading=li('頭').querySelector('.ic')===slow&&!slow.complete;
-      const f=li('盾牌').querySelector('.ic');o.fail={tag:f.tagName,text:f.textContent,hidden:f.getAttribute('aria-hidden'),failed:f.dataset.iconFailed};
-      await W(2200);o.loaded=li('頭').querySelector('.ic')===slow&&slow.complete&&slow.naturalWidth===1;
-      o.empty=[...document.querySelectorAll('#libResult .ic')].filter(e=>e.tagName==='IMG'?e.complete&&!e.naturalWidth:!e.textContent.trim()).length;
-      return o})()`);
+      put('盾牌','/__icon-404.png');window.__slow=put('頭','/__icon-slow.png');return 1})()`);
+    const failed = await until(`__li('盾牌').querySelector('.ic').tagName==='SPAN'`);
+    for (const end = Date.now() + 15000; !slowIcon.asked && Date.now() < end;) await sleep(50);
+    // The picture is held, so it is surely still loading: watch it for a while (a page that gave up on slow icons after
+    // a moment would show here). Waiting longer only makes this stricter, never flaky.
+    await sleep(800);
+    const ic = await evaluate(`(()=>{const f=__li('盾牌').querySelector('.ic');return {loading:__li('頭').querySelector('.ic')===__slow&&!__slow.complete,
+      fail:{tag:f.tagName,text:f.textContent,hidden:f.getAttribute('aria-hidden'),failed:f.dataset.iconFailed}}})()`);
+    assert.ok(failed && slowIcon.asked, '前提：404 的圖示換掉了、慢的圖示有送出要求（' + failed + '／' + slowIcon.asked + '）');
+    slowIcon.send();
+    ic.loaded = await until(`__li('頭').querySelector('.ic')===__slow&&__slow.complete&&__slow.naturalWidth===1`);
+    ic.empty = await evaluate(`[...document.querySelectorAll('#libResult .ic')].filter(e=>e.tagName==='IMG'?e.complete&&!e.naturalWidth:!e.textContent.trim()).length`);
     assert.deepEqual(ic.fail, { tag: 'SPAN', text: '盾', hidden: 'true', failed: '1' }, '圖示 404：改顯示格子首字「盾」，和圖片一樣是裝飾（' + JSON.stringify(ic.fail) + '）');
     assert.ok(ic.loading, '圖示載入中：維持原樣，不先換成首字');
     assert.ok(ic.loaded, '慢的圖示：載到了就是圖');
@@ -218,7 +298,59 @@ try {
     if (r.slot === '武器') assert.match(r.how, /任務|武器/, '光武 (other in the file): the page names its quest (' + r.how + ')');
     else assert.equal(r.how, '詩學 ' + (100 + i) + ' 石', r.slot + ': its own kind, not a neighbour\'s (' + r.how + ')');
   }
-  assert.equal(await evaluate(`document.querySelector('.set-wk')?.textContent`), '大約 4 週湊齊（詩學每週上限）；另有 1 格算不出時間', 'the set\'s weeks, and what is not counted');
+  assert.equal(await evaluate(`[...document.querySelectorAll('.set-pt')].map(p=>p.textContent).find(t=>/週|詩學/.test(t))`), '大約 4 週湊齊（詩學每週上限）；另有 1 格算不出時間', 'the set\'s weeks, and what is not counted');
+
+  // ---- 獨立地圖（新月島、優雷卡、博茲雅的防具）：取得方式照寫，另加一行「要跑獨立地圖」，和換裝建議的下一步同一個說法
+  // （bis-ocr 3236e42）。檔裡的取得方式 field（engine 5）就算 bis-core 還不認得也要標；其他格不標。
+  await evaluate(`(()=>{const t=RNBisOwn.duties.tea.jobs.PLD.tiers[0];t.gk[1]=['field'];document.getElementById('libJob').dispatchEvent(new Event('change'));})()`);
+  await sleep(400);
+  s = await read();
+  {
+    const rows = s.secs[0].card.rows, head = rows.find(r => r.slot === '頭');
+    assert.equal(head.far, '要跑獨立地圖', '頭 (field in the file): 要跑獨立地圖 (' + JSON.stringify(head) + ')');
+    assert.ok(head.how, '頭: how it is had is still said (' + head.how + ')');
+    const MAP = /新月島|優雷卡|博茲雅/;
+    for (const r of rows) if (r !== head) assert.equal(r.far, MAP.test(r.how) ? '要跑獨立地圖' : '', r.slot + ' ' + r.name + ' (' + r.how + '): 要跑獨立地圖 only on field-zone pieces');
+  }
+
+  // ---- 不刷光武的話（站主：「開荒 平衡 也可以有光武 但是多個選項是 沒光武 可以拿哪一把」）。檔裡每套的 noRelic
+  // （gn／pn／bn = {p, l, c}）：武器格（騎士是盾牌格）下面一行，寫拿哪一把和單擊少多少（比這套）；圖片只寫拿哪一把。
+  const ALT = `(fix,gcd)=>{const t=RNBisOwn.duties.tea.jobs.PLD.tiers[0],B=id=>window.RNBisData&&id in RNBisData?RNBisData[id]:JSON.parse(document.getElementById(id)?.textContent||'null'),
+      c=BisCore.create({catalog:B('catalog'),dutyConfig:B('dutyConfig'),meldData:B('meldData'),stones:B('stones'),teaPresets:B('teaPresets'),extraDutyPresets:B('extraDutyPresets'),marketAlternatives:B('rnMarketAlternatives'),recipeResults:B('rnRecipeResults'),foods:B('rnFoods')||{foods:{},later:{},presets:{}}}).context({duty:'tea',job:'PLD',meal:null}),top=s=>c.catalog.filter(g=>g.slot===s&&c.itemRoute(g).type!=='relic'&&(!g.jobs||g.jobs.includes('PLD'))).sort((a,b)=>b.il-a.il)[0];
+    const w=top('武器'),sh=top('盾牌'),ring=c.catalog.filter(g=>g.slot==='戒指').sort((a,b)=>a.il-b.il)[0];
+    t.gn={p:t.g.map(r=>r[0]===0?[0,w.id,[],null,'']:r[0]===6?[6,sh.id,[],null,'']:fix&&r[0]===10?[10,ring.id,[],null,'']:r),l:1.234,c:gcd||t.gcd};
+    document.getElementById('libJob').dispatchEvent(new Event('change'));return JSON.stringify({w:w.n,sh:sh.n,ring:ring.n,gcd:t.gcd})}`;
+  {
+    const n = JSON.parse(await evaluate(`(${ALT})(false)`));
+    await sleep(400);
+    s = await read();
+    const alt = s.secs[0].card.alt;
+    assert.equal(alt.length, 1, '不刷光武的話: one line (' + JSON.stringify(alt) + ')');
+    assert.equal(alt[0].after, '盾牌', '不刷光武的話: right under the weapon (paladin: under the shield)');
+    assert.equal(alt[0].text, '不刷光武的話：' + n.w + '＋' + n.sh, '不刷光武的話: the weapon and shield to take');
+    assert.equal(alt[0].sub, '單擊 −1.23%（比這套）', '不刷光武的話: how much less, against this set');
+    // The picture: which weapon, never a %.
+    const seen = await evaluate(`new Promise(res=>{const seen=[],f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...a){seen.push(String(t));return f.call(this,t,...a)};
+      const o=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download){CanvasRenderingContext2D.prototype.fillText=f;HTMLAnchorElement.prototype.click=o;res(seen)}else o.call(this)};
+      document.querySelector('.set [data-share-img]').click()})`);
+    const line = seen.filter(t => t.includes('不刷光武的話'));
+    assert.equal(line.length, 1, '存成圖片: 不刷光武的話 once (' + line.join('｜') + ')');
+    assert.ok(line[0].includes('不刷光武的話：' + n.w + '＋' + n.sh) && !/%|單擊|畢業/.test(line[0]), '存成圖片: which weapon only, no % (' + line[0] + ')');
+    // GCD off the tier, won back with another slot: both said.
+    const m = JSON.parse(await evaluate(`(${ALT})(true,'2.40')`));
+    await sleep(400);
+    s = await read();
+    assert.equal(s.secs[0].card.alt[0]?.text, '不刷光武的話：' + m.w + '＋' + m.sh + '，另換左戒「' + m.ring + '」維持 GCD，GCD 變 2.40', '不刷光武的話: the other slot changed, and the GCD');
+  }
+
+  // 本站算的配裝是主角，外站原表只拿來對答案（站主 2026-12-23）: even 本站建議 still being checked against the table
+  // (ok false) comes first and is what is shown; the table stays below, as 對照.
+  await evaluate(`(()=>{RNBisOwn.duties.tea.jobs.WAR.ok=false;RNBisOwn.duties.tea.jobs.WAR.why=['測試'];const j=document.getElementById('libJob');j.value='WAR';j.dispatchEvent(new Event('change'));})()`);
+  await sleep(400);
+  s = await read();
+  assert.match(s.secs[0].h, /^本站建議核對中/, '本站建議 still being checked: first (' + s.secs.map(x => x.h).join('｜') + ')');
+  assert.ok(s.secs[0].card && /・畢業$/.test(s.secs[0].card.name) && !s.secs[1]?.card, '本站建議 still being checked: its 畢業 is what is shown');
+  assert.match(s.secs[1]?.h || '', /^對照：外站原表/, 'the original table below, as 對照');
 
 
   await go('bis-sources.html?duty=tea&job=SMN', 375, 812, true);
@@ -229,7 +361,7 @@ try {
   assert.deepEqual(cut, [], '375: no set name cut off in its cell');
   // Another duty picked here: its own file is read and its tiers shown.
   await evaluate(`(()=>{const d=document.getElementById('libDuty');d.value='cruiser';d.dispatchEvent(new Event('change'));})()`);
-  await waitFor(`!/讀取中/.test(document.getElementById('libResult').textContent)&&!!document.querySelector('.otier')`, 'cruiser tiers');
+  await waitFor(`!/讀取中/.test(document.getElementById('libResult').textContent)&&!!document.querySelector('.trow')`, 'cruiser tiers');
   s = await read();
   assert.match(s.secs[0].h, /^本站建議/, 'cruiser: 本站建議 read and shown');
   assert.match(await evaluate('location.search'), /duty=cruiser&job=SMN/, 'the address follows the pick');
@@ -289,6 +421,7 @@ try {
   await go('bis-set.html#' + share, 1366, 900, false, `!document.getElementById('bisLoad')&&document.querySelectorAll('.gl li').length>0`);
   const setOrder = await evaluate(`[...document.querySelectorAll('.gl .slot')].map(e=>e.textContent)`);
   assert.deepEqual(setOrder, VIEW, '分享的配裝: same order');
+  assert.ok(upgraded > 0, '改良型王國傳奇 was seen in a set and checked');
   console.log('bis-sources-ui: ok (配裝來源 dsr/tea/cruiser, 1366 and 375; 配裝比較 order, 只看差異, source tag; 分享的配裝 order)');
 } catch (e) {
   console.error('bis-sources-ui: FAIL', e?.stack || e);

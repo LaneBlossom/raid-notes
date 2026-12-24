@@ -74,3 +74,31 @@
 - 揪團同步碼提醒：真的 Google 登入畫面、真手機都沒走過（ui-ux 標的），要上線後用 Google 登回、再從揪團邀請加入一次。
 - `bis-quick-ui` 開線上圖示時，「圖示載不到」那張可能讀到快取的圖示。不影響功能，只影響截圖，請 bis-ocr 之後改成每次用新的設定檔。
 - App 內建瀏覽器和一般裝置看起來就是一般瀏覽器，擋不掉。在那裡開正式站還是要加 `?qa=1`。
+
+## 上線紀錄：第 1 步，網站（站主 2026-12-22 本人在規劃 session 打「核准」）
+
+- 上線前只讀確認：main 6d19a81、build-src 036f89e、Worker ea997be1，都和計畫一樣。
+- `build_site.py <main 的資料夾> --release`，來源 b818448。乾跑新增 4、修改 64、刪除 0，和預覽時相同。
+- 推送：build-src 036f89e→**b818448**，main 6d19a81→**928a1f4**（`Source: build-src@b8184483d74d4a5af17c9b90faf660d24a23c65d`）。
+- 約 50 秒後 build-info.json 換成 b818448。
+- post_release（正式站，每個網址都加 `?qa=1`）：**8/8**，55 頁沒有失敗請求、例外或主控台錯誤，整趟沒有送出使用統計。紀錄在 `docs/releases/2026-12-22-b818448.json`。
+- 回退：main 推回 6d19a81。Worker 還是舊版 ea997be1，不用動。
+- **第 2 步 Worker 還沒做**，要站主另外核准。在那之前：
+  - 後台的「揪團群組」和「疑似重複帳號」會顯示讀取失敗，只有管理員看得到。
+  - 揪團邀請不會問同名，照舊建帳號；存同步碼的提醒照常出現。
+
+## 上線紀錄：第 2 步，Worker（站主 2026-12-22 本人打「核准 Worker」）
+
+- 部署前確認：正式站是 ea997be1。
+- 探測：送格式錯誤的統計事件，瀏覽器型號設成無頭 Chrome。這個探測不會寫入任何資料。
+  - 部署前回 400。
+- 06:17 UTC 部署，來源 632b142（`api/` 和 b818448 相同），新版本 **54aa2646-d277-4bcd-ac23-8e1afc58e0b6**。
+  - wrangler.toml 和密鑰都沒改，D1 沒動。排程 `0 19 * * *` 照舊。
+- 部署後：
+  - 同一個探測回 200 `{"ok":true,"ignored":true}`。
+  - 不登入時 duplicates、directory、eligibility、pool 都回 401。
+  - google/config 仍然是 `{"enabled":true}`。
+  - `wrangler tail` 35 秒：3 筆請求，0 個例外。
+- 紀錄在 `docs/releases/2026-12-22-b818448-worker.json`。
+- 回退：`wrangler rollback ea997be1-272d-4e4e-bbad-101520b9df0a`；要連網站一起退時，先退 Worker 再退 main 到 6d19a81。
+- 還沒做：站主登入後台看揪團群組和疑似重複帳號；用 Google 登回、從揪團邀請加入一次；真手機。
