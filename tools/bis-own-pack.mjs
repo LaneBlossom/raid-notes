@@ -9,7 +9,7 @@ import {readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync} from 'node:
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
 import {runInNewContext} from 'node:vm';
-import {needsSavage, progJudgeable} from './bis-own-rule.mjs';
+import {needsSavage, progJudgeable, packKind} from './bis-own-rule.mjs';
 
 const [dir, ...want] = process.argv.slice(2);
 if (!dir) { console.error('usage: node tools/bis-own-pack.mjs <out dir> [duty ...]'); process.exit(2); }
@@ -39,8 +39,7 @@ for (const d of duties) {
   const jobs = {};
   // bis-calc acquire.kind -> the page's kinds: [kind, tomestones?]. 光武 stays 'other' here; the page tells it by its route.
   // A savage piece says so as a third item (needsSavage), for the test to hold 開荒 to the same rule.
-  const acq = a => a.kind === 'tomes' ? ['tome', Number(a.tomes) || 0] : needsSavage(a) ? ['raid', 0, 'savage'] : a.kind === 'ultimate' ? ['raid'] :
-    a.kind === 'craft' || a.kind === 'old' ? [a.kind] : ['other'];
+  const acq = packKind;
   for (const [j, f] of Object.entries(o.jobs)) {
     const tiers = [], gone = [];
     for (const t of f.tiers || []) {
@@ -63,8 +62,12 @@ for (const d of duties) {
       const kv = (k, x) => x && Array.isArray(x.acquire) && x.acquire.length === x.build.p.length ? {[k + 'k']: x.acquire.map(acq)} : {};
       const wv = (k, x) => x && x.weeks && Number.isInteger(x.weeks.weeks) ? {[k + 'w']: x.weeks.weeks, ...(x.weeks.uncounted?.length ? {[k + 'u']: x.weeks.uncounted.length} : {})} : {};
       const pv = pk && pk !== 'g' ? p : null, bv = b && !same(b, g) ? b : null;
+      // 沒有光武的話 (bis-calc engine 5 noRelic; 站主: 開荒、平衡也可以有光武，多一個選項是不刷光武可以拿哪一把): the set
+      // without the relic: <v>n = {p: its build, l: how much less it hits (%), c: its GCD}. 開荒 the same as 畢業 has none of
+      // its own (read gn), as for the set itself. One format for 配裝來源 and 換裝建議.
+      const nv = (k, x) => x && Array.isArray(x.noRelic?.build?.p) ? {[k + 'n']: {p: x.noRelic.build.p, l: +(+x.noRelic.lossPct || 0).toFixed(2), c: x.noRelic.gcd}} : {};
       tiers.push({gcd: t.gcd, why: t.why || [], g: g.build.p, gs: g.score, gc: g.cost,
-        ...kv('g', g), ...wv('g', g), ...kv('p', pv), ...wv('p', pv), ...kv('b', bv), ...wv('b', bv),
+        ...kv('g', g), ...wv('g', g), ...kv('p', pv), ...wv('p', pv), ...kv('b', bv), ...wv('b', bv), ...nv('g', g), ...nv('p', pv), ...nv('b', bv),
         p: pk, ps: pk ? pct(p.score, g.score) : null,
         b: !b || same(b, g) ? null : b.build.p, bs: b && !same(b, g) ? pct(b.score, g.score) : null, bc: b ? b.cost : null});
     }

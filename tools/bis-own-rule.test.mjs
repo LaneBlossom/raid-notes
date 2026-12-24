@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {needsSavage} from './bis-own-rule.mjs';
+import {needsSavage, packKind} from './bis-own-rule.mjs';
 
 const SAMPLE=[ // id, name, item level, engine acquire, engine needsThisClear, page route
  [28447,'改良型中庸強攻項環',460,{kind:'old',label:'舊裝'},false,'upgrade'],
@@ -31,6 +31,13 @@ for(const [id,name,il,acq,engine,route] of SAMPLE){
  assert.equal(c.itemRoute(g).type,route,name+': the page\'s route is still '+route);
  assert.equal(needsSavage(acq),engine,name+' (acquire '+acq.kind+'): the packer says '+(needsSavage(acq)?'needs':'does not need')+' savage; bis-calc says '+(engine?'needs':'does not need'));
 }
+// What the packed files say for each acquire kind (配裝來源 and 換裝建議 read these): field (engine 5) as it is, not other,
+// and never as needing savage; savage wins over anything else.
+for (const [a, want] of [[{kind:'field',label:'獨立地圖（新月島兌換／優雷卡／博茲雅）'},['field']],[{kind:'savage'},['raid',0,'savage']],[{kind:'tomes',tomes:825},['tome',825]],
+  [{kind:'ultimate'},['raid']],[{kind:'craft'},['craft']],[{kind:'old'},['old']],[{kind:'other'},['other']],[{kind:'relic'},['other']],[null,['other']]]) {
+ assert.deepEqual(packKind(a),want,'packKind '+JSON.stringify(a));
+ if(a?.kind==='field')assert.equal(needsSavage(a),false,'field does not need savage: a 開荒 with field gear stays');
+}
 // The two 開荒 that the page's route used to drop are in the packed files again, each with its 中庸 piece.
 const own=readFileSync(new URL('bis-own.js',root),'utf8'),has=JSON.parse(own.match(/has:(\{[^}]*\})/)[1]);
 for(const [d,j,gcd,id] of [['ucob','SAM','2.14',28447],['tea','DNC','2.50',28453]]){
@@ -38,4 +45,4 @@ for(const [d,j,gcd,id] of [['ucob','SAM','2.14',28447],['tea','DNC','2.50',28453
  const p=t?.p==='g'?t.g:t?.p;
  assert.ok(Array.isArray(p)&&p.some(r=>r[1]===id),d+' '+j+' '+gcd+': 開荒 is there with item '+id);
 }
-console.log('bis-own-rule: ok ('+SAMPLE.length+' pieces judged as bis-calc does; ucob SAM 2.14 and tea DNC 2.50 開荒 back)');
+console.log('bis-own-rule: ok ('+SAMPLE.length+' pieces judged as bis-calc does; acquire kinds packed, field as field and not savage; ucob SAM 2.14 and tea DNC 2.50 開荒 back)');
