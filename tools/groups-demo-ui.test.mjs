@@ -75,7 +75,12 @@ try {
     else if (m.method) for (const fn of listeners.get(m.method) || []) fn(m.params);
   };
   const send = (method, params = {}) => new Promise((res, rej) => { const id = ++seq; pending.set(id, { res, rej }); ws.send(JSON.stringify({ id, method, params })); });
-  const on = (method, fn) => { if (!listeners.has(method)) listeners.set(method, []); listeners.get(method).push(fn); };
+  const on = (method, fn) => { if (!listeners.has(method)) listeners.set(method, []); listeners.get(method).push(fn); return () => listeners.set(method, listeners.get(method).filter(f => f !== fn)); };
+  // 等某個事件，最多 ms；計時器一定清掉（2026-12-23 前用 sleep(30000) 賽跑，沒清掉的計時器讓 node 在測完後還多等 30 秒才結束）
+  // 不需要等時用 .cancel() 收掉
+  const event = (method, ms, what) => { let off, t, give; const p = Promise.race([new Promise(r => { off = on(method, r); give = r; }),
+    new Promise((_, j) => { t = setTimeout(() => j(new Error(what + '：等了 ' + ms / 1000 + ' 秒還沒載入完')), ms); })]).finally(() => { off(); clearTimeout(t); });
+    p.cancel = () => give(); return p; };
   on('Fetch.requestPaused', ({ requestId, request }) => {
     const u = new URL(request.url);
     const ok = (u.hostname === '127.0.0.1' && u.port === String(port)) || u.protocol === 'data:' || u.protocol === 'blob:';
@@ -94,13 +99,16 @@ try {
   const open = async (path, width, ready) => {
     const mobile = width < 768;
     await send('Emulation.setDeviceMetricsOverride', { width, height: mobile ? 812 : 900, deviceScaleFactor: 1, mobile });
-    const loaded = new Promise(r => on('Page.loadEventFired', r));
-    await send('Page.navigate', { url: `http://127.0.0.1:${port}/${path}` });
-    await Promise.race([loaded, sleep(30000)]);
+    // 網址跟目前這頁只差 # 後面（或完全一樣）時，瀏覽器在同一頁裡跳，不會有新的「載入完成」：
+    // Page.navigate 這時不回 loaderId，就不等（2026-12-23 前每次都白等滿 30 秒，check.py 負載下因此超過 180 秒）
+    const loaded = event('Page.loadEventFired', 30000, path);
+    const nav = await send('Page.navigate', { url: `http://127.0.0.1:${port}/${path}` });
+    if (!nav.loaderId) loaded.cancel();
+    await loaded;
     await evaluate('localStorage.clear();sessionStorage.clear();true');
-    const again = new Promise(r => on('Page.loadEventFired', r));
+    const again = event('Page.loadEventFired', 30000, path + '（清掉本機資料後重新整理）');
     await send('Page.reload', { ignoreCache: true });
-    await Promise.race([again, sleep(30000)]);
+    await again;
     let ok = false;
     for (let i = 0; i < 150 && !ok; i++) { await sleep(100); try { ok = await evaluate(ready); } catch {} }
     assert.ok(ok, path + ' 沒有載入');

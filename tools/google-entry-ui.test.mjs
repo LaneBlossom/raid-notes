@@ -106,7 +106,10 @@ try {
   await send('Runtime.enable');
   await send('Runtime.addBinding', { name: '__rnPending' });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: "const _set=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='raid-notes-google-pending'&&this===sessionStorage)window.__rnPending(String(v));return _set.call(this,k,v)}" });
-  const open = async (me, width) => {
+  // 打開帳號選單後等「until」成立再量（最多 15 秒），不等固定時間：「綁定 Google 登入」要等選單問完 /api/google/status
+  // 才畫得出來，電腦忙時超過 1 秒（2026-12-23 前固定等 700ms，負載下偶爾量到還沒畫的選單）。
+  const OPEN = `document.querySelector('.rnu-b')?.getAttribute('aria-expanded')==='true'`;
+  const open = async (me, width, until = OPEN) => {
     await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 600 });
     await send('Page.navigate', { url: origin + '/' });
     await sleep(400);
@@ -114,8 +117,8 @@ try {
       + (me ? `localStorage.setItem('raid-notes-sched',JSON.stringify({me:{id:${JSON.stringify(me)},code:${JSON.stringify(me)},prof:{ign:'測試'}},users:{},teams:{}}));` : '') + 'true');
     const loaded = new Promise(r => on('Page.loadEventFired', r));
     await send('Page.reload', { ignoreCache: true });
-    await Promise.race([loaded, sleep(10000)]);
-    return evaluate(`(async()=>{document.querySelector('.rnu-b').click();await new Promise(r=>setTimeout(r,700));
+    let t; await Promise.race([loaded, new Promise(r => { t = setTimeout(r, 10000); })]); clearTimeout(t);  // 計時器要清掉，不然 node 測完還要多等 10 秒才結束
+    return evaluate(`(async()=>{document.querySelector('.rnu-b').click();for(let i=0;i<300&&!(${until});i++)await new Promise(r=>setTimeout(r,50));
       const vis=e=>!!e&&!e.hidden&&e.getClientRects().length>0, box=e=>{const r=e.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)]};
       const g=document.querySelector('.rnu-p .rn-gbtn'), s=document.querySelector('.rnu-p .rnu-way.sync'), l=document.querySelector('.rnu-p .rnu-glink');
       return {g:vis(g)?{text:g.textContent.trim(),box:box(g),logo:!!g.querySelector('svg path[fill="#4285F4"]'),bg:getComputedStyle(g).backgroundColor}:null,
@@ -158,12 +161,13 @@ try {
 
   // 3. Signed in: the small bind entry only when not linked yet.
   for (const w of [1366, 375]) {
-    const r = await open('TESTCODE1234', w);
+    const r = await open('TESTCODE1234', w, `!!document.querySelector('.rnu-p .rnu-glink:not([hidden])')`);
     assert.ok(r.link && r.link.href === 'me.html#googleLoginBox', w + '：同步碼登入、還沒綁時要有「綁定 Google 登入」：' + JSON.stringify(r));
     if (w < 600) assert.ok(r.link.box[1] >= 44, '375：綁定入口點擊高度 ' + r.link.box[1]);
     assert.equal(r.g, null, '已登入時不放登入按鈕');
   }
-  assert.equal((await open('LINKEDCODE12', 1366)).link, null, '已綁 Google 時不顯示綁定入口');
+  // 已綁：等選單問完（頁面把結果記在 sessionStorage）再看，免得在還不知道的時候就當成「沒顯示」
+  assert.equal((await open('LINKEDCODE12', 1366, `!!sessionStorage.getItem('raid-notes-google-linked')`)).link, null, '已綁 Google 時不顯示綁定入口');
   assert.equal((await open('rnG.' + 'a'.repeat(43), 1366)).link, null, '用 Google 登入的裝置不顯示綁定入口');
 
   assert.deepEqual(pageErrors, [], '頁面錯誤：' + pageErrors.join(' / '));
