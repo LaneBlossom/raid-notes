@@ -277,8 +277,11 @@ def bis_core_problems(out):
                 probs.append(pname + '：導覽列 BiS 配裝選單第一項要是「換裝建議」（bis-quick.html），只在換裝建議頁標目前頁')
             if not re.search(r'<a class="gn-dteam" href="bis-quick.html"[^>]*><i class="ic ic-shield"></i><b>換裝建議</b>', t):
                 probs.append(pname + '：手機選單要有「換裝建議」')
-            if ('id="quickLink" href="bis-quick.html"' if pname == 'bis-compare.html' else 'id="cmpLink" href="bis-compare.html"') not in t:
-                probs.append(pname + '：副標旁要有到' + ('換裝建議' if pname == 'bis-compare.html' else '配裝比較') + '的連結')
+            # 配裝比較副標旁連到換裝建議；換裝建議只在頁尾有一個「到配裝比較」（#bqGo，站主 2026-12-24：頁首不再重複）。
+            if pname == 'bis-compare.html' and 'id="quickLink" href="bis-quick.html"' not in t:
+                probs.append(pname + '：副標旁要有到換裝建議的連結')
+            if pname == 'bis-quick.html' and ('<div id="bqGo"></div>' not in t or 'id="cmpLink"' in t):
+                probs.append(pname + '：到配裝比較只放頁尾（#bqGo），頁首不要再有一個')
         if pname != 'bis-check-legacy.html':
             # 資料放在共用檔 bis-data.<內容雜湊>.json，頁面由 bis-data-load.js（?v= 是內容 hash）讀；檔名的雜湊要對得上內容，才不會讀到舊快取。
             loader = re.findall(r'<script src="bis-data-load\.js\?v=[0-9A-Za-z]+" data-src="([^"]+)"></script>', t)
