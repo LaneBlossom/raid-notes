@@ -149,7 +149,7 @@ try {
     assert.ok(c, w + ': a set is shown in full');
     assert.ok(c.rows.length >= 11, w + ': every slot listed (' + c.rows.length + ')');
     assert.deepEqual(c.rows.map(r => r.slot), inView(c.rows.map(r => r.slot)), w + ': slots in the game\'s order (weapon, shield, armour, accessories)');
-    assert.ok(/GCD \d\.\d\d/.test(c.meta), w + ': its GCD (' + c.meta + ')');
+    assert.ok(/GCD \d\.\d\d/.test(c.name + c.meta), w + ': its GCD (' + c.name + c.meta + ')');
     assert.equal(c.goText, '在配裝比較打開這套', w + ': has 在配裝比較打開這套');
     assert.match(c.go, /bis-compare\.html#put=R&rn-bis=[A-Za-z0-9_-]+&from=(own|preset\.\d+)$/, w + ': opens it on the right of 配裝比較, with its source');
     for (const r of c.rows) assert.ok(r.name && r.how && /^i\d{3}/.test(r.sub), w + ' ' + r.slot + ': name, how it is had, item level (' + r.name + ' / ' + r.how + ' / ' + r.sub + ')');
@@ -195,7 +195,10 @@ try {
   assert.equal(s.secs[0].tiers.filter(t => t.pressed === 'true').length, 1, 'one row picked');
   assert.match(s.secs[0].card?.name || '', /・畢業$/, 'first look: 畢業 shown in full');
   checkCard('dsr WHM 畢業', s.secs[0].card);
-  assert.match(s.secs[0].card.src, /^本站計算/, 'the set shown is tagged 本站計算');
+  // GCD, 單擊分數 and 本站計算 once each: the row picked and the section's tag; the set's head keeps its name only.
+  assert.ok(s.secs[0].card.src === '' && !/單擊分數|GCD/.test(s.secs[0].card.meta), 'the 本站 set does not repeat its tag, GCD and 單擊分數: ' + JSON.stringify([s.secs[0].card.src, s.secs[0].card.meta]));
+  assert.equal(s.secs[0].tags.filter(t => /^本站計算/.test(t.text)).length, 1, 'the section is tagged 本站計算 once');
+  assert.equal(await evaluate(`[...document.querySelectorAll('#libResult .lib-sec')][0].textContent.split('本站計算').length-1`), 1, '本站計算 is written once in the section');
   assert.ok(!s.secs[1].card, 'the table\'s sets are cells until one is picked');
   // 平衡 of the first tier: the cell picked, the set shown, slots that differ from 畢業 marked.
   await click('[data-tab="b"]'); await sleep(200);

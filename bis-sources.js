@@ -135,11 +135,13 @@ function setCard(set){
    (still.length?'<p class="set-pt warn">還用到 '+still.length+' 件難拿的：'+list(still)+'</p>':saved.length?'':'<p class="set-pt">'+SVG.check+'沒有用到新月島、博茲雅、優雷卡的裝備</p>')}
  if(set.weeks!=null)point+='<p class="set-pt">'+SVG.clock+(set.weeks?'大約 '+set.weeks+' 週湊齊（詩學每週上限）':'不用等詩學每週上限')+(set.uncounted?'；另有 '+set.uncounted+' 格算不出時間':'')+'</p>';
  const share=M.shareLink(build,root.location.href);
+ // 本站建議的套：GCD、單擊分數和「本站計算」已經在上面的檔位列和區塊開頭，套卡只留名稱（GCD・畢業）認得出是哪一套。
+ const ownCard=set.src?.k==='rn';
  // 圖片只用這一套自己的數字（data-img）：GCD、單擊分數、食物、平均裝等、湊齊要幾週。不放和畢業比的寫法。
  const img={gcd:m.gcd?m.gcd.toFixed(2):'—',score:m.score?m.score.toFixed(2):'—',meal:[set.meal?'用 '+M.foodName(set.meal)+' 算':'不含食物算',m.il?'平均 i'+m.il:''].filter(Boolean).join('・'),
-  wk:set.weeks!=null?(set.weeks?'大約 '+set.weeks+' 週湊齊（詩學每週上限）':'不用等詩學每週上限'):'',nr:alt?alt.text:''};
- return '<section class="set" aria-label="'+esc(set.name)+'" data-share="'+esc(share)+'" data-img="'+esc(JSON.stringify(img))+'"><div class="set-h"><h4 class="set-n">'+esc(set.name)+'</h4><p class="set-src">'+UI.srcTag(set.src)+'</p>'+
-  '<p class="set-key"><span class="k-gcd">GCD <b>'+(m.gcd?m.gcd.toFixed(2):'—')+'</b></span><span class="k-hit">'+esc(hitLine(set,m))+'</span></p>'+
+  wk:set.weeks!=null?(set.weeks?'大約 '+set.weeks+' 週湊齊（詩學每週上限）':'不用等詩學每週上限'):'',nr:alt?alt.text:'',src:ownCard?'本站計算 繁中服 '+root.RNBisOwn.tv:''};
+ return '<section class="set" aria-label="'+esc(set.name)+'" data-share="'+esc(share)+'" data-img="'+esc(JSON.stringify(img))+'"><div class="set-h"><h4 class="set-n">'+esc(set.name)+'</h4>'+(ownCard?'':'<p class="set-src">'+UI.srcTag(set.src)+'</p>'+
+  '<p class="set-key"><span class="k-gcd">GCD <b>'+(m.gcd?m.gcd.toFixed(2):'—')+'</b></span><span class="k-hit">'+esc(hitLine(set,m))+'</span></p>')+
   '<p class="set-m">'+esc([set.meal?'用 '+M.foodName(set.meal)+' 算':'不含食物算'].concat(meta).join('・'))+'</p>'+point+'</div>'+
   '<div class="set-body">'+totalsHTML(c,set,tt,bt)+'<ol class="gl">'+c.view.map(k=>gearRow(c,set.pieces,k,diff.includes(k),slotKind(k))+(k===(c.view.includes('盾牌')?'盾牌':'武器')&&alt?'<li class="alt-wp"><span class="slot">替代</span>'+icon(alt.g)+'<span class="tx"><span class="n">'+esc(alt.text)+'</span>'+(alt.pct?'<span class="sub">'+esc(alt.pct)+'</span>':'')+'</span></li>':'')).join('')+'</ol></div>'+
   '<div class="set-go"><a class="btn primary" data-go href="'+esc(M.compareLink(build,'R',root.location.href)+'&from='+set.from)+'">'+SVG.go+'在配裝比較打開這套</a>'+
@@ -275,7 +277,7 @@ function changed(){
 function setInfo(sec){
  const t=s=>s?.textContent.trim()||'',img=JSON.parse(sec.dataset.img||'{}');
  const name=t(sec.querySelector('.set-n')),m=/^GCD ([\d.]+)・(.+)$/.exec(name);
- return {name,head:m?m[2]+'・GCD '+m[1]:name+(name.includes('GCD '+img.gcd)?'':'・GCD '+img.gcd),meal:img.meal||'',pts:[img.wk,img.nr].filter(Boolean),src:t(sec.querySelector('.set-src')),
+ return {name,head:m?m[2]+'・GCD '+m[1]:name+(name.includes('GCD '+img.gcd)?'':'・GCD '+img.gcd),meal:img.meal||'',pts:[img.wk,img.nr].filter(Boolean),src:img.src||t(sec.querySelector('.set-src')),
   rows:[...sec.querySelectorAll('.gl > li:not(.alt-wp)')].map(li=>({slot:t(li.querySelector('.slot')).replace(/不同$/,''),ic:li.dataset.ic||'',ph:t(li.querySelector('.ic'))||li.querySelector('img.ic')?.dataset.ph||'',name:t(li.querySelector('.n')),how:t(li.querySelector('.how')),far:t(li.querySelector('.far')),il:t(li.querySelector('.il')),ms:t(li.querySelector('.ms'))})),
   tot:{head:[...sec.querySelectorAll('.tot tr:first-child th')].map(t),rows:[...sec.querySelectorAll('.tot tr')].slice(1).map(tr=>[t(tr.querySelector('th')),...[...tr.querySelectorAll('td')].map(td=>t(td.querySelector('.v')))])}};
 }
