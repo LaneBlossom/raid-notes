@@ -365,8 +365,10 @@ function cmpHref(withSets){return 'bis-compare.html?'+new URLSearchParams(withSe
 // What 到配裝比較 takes along: redrawn with the card when a step is marked (the card alone is redrawn then).
 const goNote=()=>'帶著'+(lastPlan.r&&marks(lastPlan.mode).size?'標好已換上的':'目前的')+'裝備和目標過去',
  syncGo=()=>{const n=$('bqGoNote');if(n)n.textContent=goNote()};
+// The one way to 配裝比較 on this page (站主 2026-12-24: not again at the top). Before a screenshot it is a plain link.
 function go(){
- if(!full()||target().none)return '';
+ if(target().none)return '';
+ if(!full())return '<div class="bq-go"><span class="bq-goq">還沒有截圖，想自己挑兩套比？</span><a class="btn" id="bqToCmp" href="'+esc(cmpHref(false))+'">到配裝比較 →</a></div>';
  return '<div class="bq-go"><span class="bq-goq">想看兩套逐格差在哪、自己調配裝？</span><a class="btn" id="bqToCmp" href="'+esc(cmpHref(false))+'">到配裝比較 →</a><small id="bqGoNote">'+goNote()+'</small></div>';
 }
 function draw(){
@@ -384,8 +386,8 @@ function draw(){
  drawPick();
  $('bqBody').innerHTML=body();
  card.draw();vsFill();
- $('bqGo').innerHTML=go();
- const a=$('cmpLink');if(a)a.href=cmpHref(false);
+ // A state that already says where to go on 配裝比較 (辨識失敗: 改到配裝比較手動選) keeps that one link.
+ $('bqGo').innerHTML=$('bqBody').querySelector('a[href^="bis-compare.html"]')?'':go();
 }
 
 // ---- the link to 配裝比較: the same two sets, once, through sessionStorage (not 配裝比較's own storage)

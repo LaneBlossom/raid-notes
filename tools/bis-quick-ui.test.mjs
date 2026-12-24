@@ -223,13 +223,14 @@ try {
     const n = w + (dark ? ' 深色' : ' 淺色');
     // 1. Empty: the three steps, one drop zone, 選擇截圖; the target named.
     await fresh(w, h, dark, 'duty=cruiser&job=PLD');
-    const e = await evaluate(`({st:document.querySelector('[data-bq-state]')?.dataset.bqState,steps:document.querySelector('.bq-steps')?.textContent,tgt:document.getElementById('bqTarget').textContent,card:!document.getElementById('nearPlan').hidden,cmp:document.getElementById('cmpLink').getAttribute('href'),
+    const e = await evaluate(`({st:document.querySelector('[data-bq-state]')?.dataset.bqState,steps:document.querySelector('.bq-steps')?.textContent,tgt:document.getElementById('bqTarget').textContent,card:!document.getElementById('nearPlan').hidden,cmp:document.getElementById('bqToCmp')?.getAttribute('href'),cmps:[...document.querySelectorAll('#bisQuick a[href^="bis-compare.html"],.bq-page a[href^="bis-compare.html"]')].filter(a=>a.checkVisibility()).length,
       nav:[...document.querySelectorAll('.gn-bis-a b,.gn-dteam b')].map(x=>x.textContent).slice(0,1)})`);
     assert.equal(e.st, 'empty', n + '：一開始是空白狀態');
     assert.equal(e.steps, '1 選副本和職業→2 放截圖→3 看結果', n + '：空白狀態有三步');
     assert.ok(/^目標：GCD \d\.\d\d・畢業（本站建議配裝・繁中服 [\d.]+・含.+算）・還沒放截圖，先用原表 GCD 的畢業。/.test(e.tgt), n + '：寫出目標是哪一套：' + e.tgt);
     assert.ok(!e.card, n + '：還沒有截圖就沒有小卡');
-    assert.equal(e.cmp, 'bis-compare.html?duty=cruiser&job=PLD', n + '：到配裝比較的連結帶同一個副本和職業');
+    assert.equal(e.cmp, 'bis-compare.html?duty=cruiser&job=PLD', n + '：還沒放截圖也有到配裝比較，帶同一個副本和職業');
+    assert.equal(e.cmps, 1, n + '：這頁只有一個到配裝比較');
     if (w === 1366 && !dark) {
       // The targets are the site's own sets, all of them and nothing else (站主 2026-12-23: outside tables are for checking
       // our answers): for every duty and job, one row per tier's 畢業, 平衡 when it is not the 畢業, 開荒 when the tier has
@@ -617,6 +618,8 @@ try {
     const QOK = READY + '&&BisQuick.state().full&&!BisQuick.state().target.deciding&&!!BisQuick.state().near.res.today&&!document.querySelector("#nearPlan .nb-busy")';
     assert.ok(await hop('toQuick', QOK), '換裝建議打開了');
     const mine = await evaluate(`document.querySelector('.bq-mine')?.textContent||''`);
+    const cmps = await evaluate(`[...document.querySelectorAll('#bisQuick a[href^="bis-compare.html"]')].filter(a=>a.checkVisibility()).map(a=>a.textContent.trim())`);
+    assert.ok(cmps.length === 1 && /到配裝比較/.test(cmps[0]), '有結果時也只有頁尾一個到配裝比較：' + JSON.stringify(cmps));
     assert.ok(mine.includes(L0.name), '換裝建議說我的裝備是配裝比較的左邊「' + L0.name + '」：' + mine);
     assert.ok(await hop('bqToCmp', CMP + '&&!!BisCompareHost.state().L'), '回到配裝比較');
     const L1 = await evaluate(`(()=>{const L=BisCompareHost.state().L;return {name:L.name,kind:L.kind,src:L.src,msg:document.body.textContent.includes('左邊是截圖裝備')}})()`);
