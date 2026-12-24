@@ -8,8 +8,6 @@
 (function(root){
 'use strict';
 const VERSION='1';
-const NEAR_CHIP={market:['今天','today'],tokens:['神典石','wk'],poetics:['詩學','wk'],dungeon:['副本','wk'],extreme:['極神','wk'],
- raid:['零式','raid'],upgrade:['零式素材','raid'],relic:['光武','raid'],oldraid:['舊零式','raid'],ultimate:['絕本','raid']};
 const NEAR_MIN_ALT=.05,NEAR_SLOW_MS=3000;  // the tomestone plan is offered only when it adds at least this (points of single hit)
 const nearPct=v=>v==null?'—':v.toFixed(2)+'%';
 const escDefault=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -74,7 +72,6 @@ function create(opt){
   if(m.error&&!m.mode){near.res.today=near.res.today||{state:'error'};near.res.weeks=near.res.weeks||{state:'error'}}
   draw(true);
  }
- function nearChip(type){const x=NEAR_CHIP[type]||['其他',''];return '<span class="nb-chip '+x[1]+'">'+esc(x[0])+'</span>'}
  // The last column: what this step alone is worth. A step there to hold the GCD (without it the GCD moves, and the single
  // hit may even be a little higher) says so instead of a signed number.
  function nearStepGain(s,r){
@@ -89,23 +86,47 @@ function create(opt){
  const nearIcon=g=>{const ph=esc((g?.slot||'裝').slice(0,1)),h=icon(g),img=/^<img /.test(h)?h.replace('<img class="ic"','<img class="nb-icimg"').replace(/ data-ph="[^"]*"/,''):'';
   return '<span class="ic nb-ic" aria-hidden="true">'+ph+img+'</span>'};
  const nearPiece=(g,html)=>'<span class="nb-w">'+nearIcon(g)+'<span class="nb-tx">'+html+'</span></span>';
- function nearStep(s,r){
+ // mk (換裝建議 only, opt.track): {cls, tail} — the row's class and its 已換上 control.
+ // The row says once where the piece comes from (✓ 今天就能換 / 存神典石換 …): no second chip with the same word (站主
+ // 2026-12-23: ✓ 今天就能換 and 今天 said one thing twice). 剩下 rows likewise: 🔒 要存詩學, no 詩學 chip after it.
+ function nearStep(s,r,mk){
   const name=esc(s.gear.n),gain=nearStepGain(s,r);
   const what=s.swap?'換裝 '+name:s.relic?name+'：調光武配點':name+'：重鑲';
   // The materia on a line of its own, labelled 魔晶石, as in 剩下: 鑲 for a new piece, the step's own words otherwise.
   const stone=s.stones?(s.swap?s.stones.replace(/^換 /,'鑲 '):s.stones):'';
   const sub=s.swap?esc([s.get?.how,s.get?.cost].filter(Boolean).join('・')):s.relic?esc(s.relic.text):stone?'':'改魔晶石';
-  return '<li><span class="nb-k">'+esc(s.k)+'</span>'+nearPiece(s.gear,'<b>'+what+'</b><br><small>'+nearChip(s.swap?s.get?.type:'market')+sub+'</small>'+
+  const ty=s.swap?s.get?.type:'market',okt={market:'今天就能換',tokens:'存神典石換',poetics:'存詩學換',dungeon:'打副本換',extreme:'打極神換'}[ty]||'';
+ return '<li'+(mk?.cls?' class="'+mk.cls+'"':'')+'><span class="nb-k">'+esc(s.k)+'</span>'+nearPiece(s.gear,(okt?'<span class="nb-okt">'+SVG_OK+okt+'</span><br>':'')+'<b>'+what+'</b>'+(sub?'<br><small>'+sub+'</small>':'')+
    (stone?'<br><small class="nb-st"><span class="nb-stl">魔晶石</span>'+esc(stone)+'</small>':'')+(gain.why?'<br><small class="nb-gw">'+esc(gain.why)+'</small>':''))+
-   gain.html+'</li>';
+   gain.html+(mk?.tail||'')+'</li>';
+ }
+ // Today and out of reach must tell apart at a glance, not by a line of small print (a player read an 絕伊甸 weapon in
+ // 剩下 as something to get today, 2026-12-23): each piece says what it waits for, with an icon and words.
+ const SVG_OK='<svg class="nb-svg" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3.2 3L13 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ const SVG_LOCK='<svg class="nb-svg" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor"/><path d="M5.2 7V5.2a2.8 2.8 0 015.6 0V7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
+ function needText(x){
+  const s=opt.read(),c=s.ctx,g=c.catalog?.find(v=>v.id===x.gear?.id)||x.gear,t=x.get?.type;
+  if(c.requiresThisClear?.(g))return '要打過'+(core.duties[s.duty]?.[0]||'這個絕本');
+  return NEED[t]||'今天換不到';
+ }
+ const NEED={raid:'要打零式',upgrade:'要打零式拿素材',oldraid:'要打舊零式',relic:'要做光武任務',ultimate:'要打過其他絕本',tokens:'要存神典石',poetics:'要存詩學',dungeon:'要打副本',extreme:'要打極神',field:'要跑獨立地圖'};
+ // The relic's stand-in (opt.relicAlt(slot) -> {gear, loss}): its name, how much less the set hits, when it can be had.
+ function relicAlt(k){
+  const a=opt.relicAlt?.(k);if(!a?.gear)return null;
+  const s=opt.read(),c=s.ctx,g=c.catalog?.find(v=>v.id===a.gear.id)||a.gear,t=c.itemRoute(g).type;
+  return {name:g.n,loss:a.loss,when:s.cur?.[k]?.gear?.id===g.id?'你身上就是這把':M.NEAR_SRC.today[t]?'今天就能拿':c.requiresThisClear?.(g)?'要打過這個絕本':NEED[t]||'今天拿不到'};
  }
  function nearLeftRow(x){
   // The materia the target piece wears, written as in 要做的事 (鑲 2 顆暴擊石＋1 顆信念石), so it does not read as bare.
   const st=(x.melds||[]).some(Boolean)?opt.read().ctx.routeStoneText(x.gear,[],x.melds).replace(/^換 /,'鑲 '):'';
   const t=[x.get?.how,x.get?.week||x.get?.cost].filter(Boolean).join('・');
-  return '<li><span class="nb-k">'+esc(x.k)+'</span>'+nearPiece(x.gear,'<b>'+esc(x.gear.n)+'</b><br><small>'+nearChip(x.get?.type)+esc(t)+'</small>'+
+  // A relic the target wears: the weapon the site's set would use without it (opt.relicAlt, 換裝建議), and whether it can
+  // be had today (站主: 不刷光武也要有一個選項).
+  const alt=x.get?.type==='relic'?relicAlt(x.k):null;
+  return '<li><span class="nb-k">'+esc(x.k)+'</span>'+nearPiece(x.gear,'<span class="nb-need">'+SVG_LOCK+esc(needText(x))+'</span><br><b>'+esc(x.gear.n)+'</b>'+(t?'<br><small>'+esc(t)+'</small>':'')+
    // On its own line with a label, not at the end of the long how-to-get text, so 要插什麼 is seen at a glance.
-   (st?'<br><small class="nb-st"><span class="nb-stl">魔晶石</span>'+esc(st)+'</small>':''))+'</li>';
+   (st?'<br><small class="nb-st"><span class="nb-stl">魔晶石</span>'+esc(st)+'</small>':'')+
+   (alt?'<small class="nb-norelic">不刷光武的話：<b>'+esc(alt.name)+'</b>'+(alt.loss!=null?'（整套少 '+alt.loss.toFixed(2)+'%）':'')+'・'+esc(alt.when)+'</small>':''))+'</li>';
  }
  function nearMeter(now,after){
   const lo=Math.max(0,Math.min(90,Math.floor(Math.min(now,after??now)/5)*5-5)),w=v=>Math.max(0,Math.min(100,(v-lo)/(100-lo)*100)).toFixed(1)+'%';
@@ -116,8 +137,22 @@ function create(opt){
   const sw=r.steps.filter(s=>s.swap).length,ml=r.steps.length-sw;
   return [sw?'換 '+sw+' 件':'',ml?'重鑲 '+ml+' 件':''].filter(Boolean).join('＋');
  }
+ // One line instead of the card (配裝比較 preview, opt.line() true): what today's plan comes to, and the page's own
+ // actions (opt.lineAct: 看換裝建議 →, or 展開).
+ function lineHTML(now){
+  const T=near.res.today,act=opt.lineAct?opt.lineAct(T):'';
+  let t;
+  if(!T)t='<span class="bis-load-spin" aria-hidden="true"></span>正在算今天能換幾件…';
+  else if(T.state==='same')t='兩套已經一樣，不用換。';
+  else if(T.state==='ahead')t='左邊已經比右邊高，不用換。';
+  else if(T.state==='plan')t='照這兩套，<b>今天能換 '+T.steps.length+' 件</b>：單擊 '+nearPct(now)+' → <b class="nb-lafter">'+nearPct(T.after)+'</b>・GCD '+(T.gcd.now.toFixed(2)===T.gcd.after.toFixed(2)?T.gcd.now.toFixed(2)+' 不變':T.gcd.now.toFixed(2)+' → '+T.gcd.after.toFixed(2))+(T.left?.length?'・今天換不到 '+T.left.length+' 件':'');
+  else if(T.state==='best')t='今天沒有能換的'+(T.left?.length?'，'+T.left.length+' 件要等之後':'')+'・單擊 '+nearPct(now);
+  else t='這次算不出換法。';
+  return '<div class="nb-line"><h2 id="hNear">下一步</h2><span class="nb-ltx">'+t+'</span>'+act+'</div>';
+ }
  function nearHTML(){
   const s=opt.read(),c=s.ctx,a=M.metrics(c,s.cur,s.meal),b=M.metrics(c,s.tgt,s.meal),now=b.score?100*a.score/b.score:null;
+  if(opt.line?.())return lineHTML(now);
   const T=near.res.today,Wk=near.res.weeks;
   const head=t=>'<h2 id="hNear">'+t+'</h2>';
   const done=opt.done?opt.done(near):'';
@@ -140,17 +175,27 @@ function create(opt){
   const src=mode==='weeks'?'其他格子挑製作、市場、神典石、詩學、副本和極神能拿到的':'其他格子只挑今天就能做、能買的';
   if(r.state==='plan'){
    const gcdA=r.gcd.after.toFixed(2);
+   // 換裝建議 (opt.track): steps marked 已換上 count as worn; 目前 is the screenshot set with them.
+   const TK=opt.track||null,mk=x=>TK?TK.mark(x,r,mode):null,isOn=x=>!!mk(x)?.on,tn=TK?TK.now(r,mode):null,all=!!tn&&tn.n===r.steps.length;
+   if(all)h=head(mode==='weeks'?'存神典石的換法都換好了':'今天的換法都換好了')+done;
    h+='<p class="nb-why">'+esc(lockTxt+src+'，整套一起算，'+(r.near?'GCD '+gcdT+' 用這些裝備到不了，改用最接近的 '+gcdA+'。':'GCD 維持 '+gcdT+'。'))+'</p>';
-   h+='<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(now)+'</span><span class="arr" aria-label="換完">→</span><span class="n after">'+nearPct(r.after)+'</span><small>（目標 = 100%，'+(r.after>=100?'換完比目標高 '+nearPct(r.after-100):'換完還差 '+nearPct(100-r.after))+'）</small></p>'+nearMeter(now,r.after);
+   if(tn)h+='<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(tn.pct)+'</span>'+(all?'':'<span class="arr" aria-label="全部換完">→</span><span class="n after">'+nearPct(r.after)+'</span>')+
+    '<small>（目標 = 100%・原本 '+nearPct(now)+'・已換上 '+tn.n+'／'+r.steps.length+' 件・目前 GCD '+tn.gcd.toFixed(2)+(tn.gcd.toFixed(2)!==gcdA?'，全部換完是 '+gcdA+(tn.gcd>r.gcd.after?'（變快，所以單擊會比現在低一點）':'（變慢）'):'')+'・'+(all?'還差 '+nearPct(Math.max(0,100-tn.pct)):'全部換完還差 '+nearPct(Math.max(0,100-r.after)))+'）</small></p>'+nearMeter(tn.pct,all?null:r.after);
+   else h+='<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(now)+'</span><span class="arr" aria-label="換完">→</span><span class="n after">'+nearPct(r.after)+'</span><small>（目標 = 100%，'+(r.after>=100?'換完比目標高 '+nearPct(r.after-100):'換完還差 '+nearPct(100-r.after))+'）</small></p>'+nearMeter(now,r.after);
    h+=opt.act?opt.act(r,mode):'';
-   h+='<div class="nb-cols"><div class="nb-box"><h3>要做的 '+r.steps.length+' 件事'+(r.tomes?' <small>約 '+r.tomes.toLocaleString()+' 神典石，每週上限 '+M.TOME_WEEK+'，約 '+r.weeks+' 週</small>':'')+'</h3><ul>'+r.steps.map(x=>nearStep(x,r)).join('')+'</ul>'+
+   const todo=r.steps.filter(x=>!isOn(x)),did=r.steps.filter(isOn),apart=TK&&TK.order!=='inline';
+   const list=apart?'<ul>'+todo.map(x=>nearStep(x,r,mk(x))).join('')+'</ul>'+(did.length?'<div class="nb-did"><h4>已換上 '+did.length+' 件</h4><ul>'+did.map(x=>nearStep(x,r,mk(x))).join('')+'</ul></div>':''):
+    '<ul>'+r.steps.map(x=>nearStep(x,r,mk(x))).join('')+'</ul>';
+   h+='<div class="nb-cols"><div class="nb-box nb-todo"><h3>'+SVG_OK+(mode==='weeks'?'存神典石能換的 ':'今天就能換的 ')+r.steps.length+' 件'+(tn?' <small>已換上 '+tn.n+' 件</small>':'')+(r.tomes?' <small>約 '+r.tomes.toLocaleString()+' 神典石，每週上限 '+M.TOME_WEEK+'，約 '+r.weeks+' 週</small>':'')+'</h3>'+list+
+    (TK?TK.foot(r,mode,all):'')+
     '<p class="nb-note">每列的 +% 是只少做這一件會少掉多少，加起來不等於總提升。'+(r.steps.some(x=>nearStepGain(x,r).gcd)?'標「維持 GCD」的是為了守住 GCD '+esc(r.gcd.after.toFixed(2))+' 才做，少做這件 GCD 會跑掉。':'')+'</p></div>';
   }else{
    h+='<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(now)+'</span><small>（目標 = 100%）</small></p>'+nearMeter(now,null);
    h+='<p class="nb-why nb-best">'+(mode==='today'?'目前已經是今天能拿到的最好配置。':'目前已經是不打零式能拿到的最好配置。')+(r.near?esc('（GCD '+gcdT+' 用這些裝備到不了。）'):'')+'</p><div class="nb-cols">';
   }
-  const L=r.left||[],gap=Math.max(0,100-(r.state==='plan'?r.after:now)),isOpen=near.leftOpen??!isMobile();
-  if(L.length)h+='<details class="nb-box nb-left"'+(isOpen?' open':'')+'><summary><h3>剩下 '+nearPct(gap)+' 差在這 '+L.length+' 格</h3> <small>'+(L.every(x=>NEAR_CHIP[x.get?.type]?.[1]==='raid')?'要打零式，今天換不到':'要等之後再換')+'</small></summary><ul>'+L.map(nearLeftRow).join('')+'</ul>'+
+  const L=r.left||[],gap=Math.max(0,100-(r.state==='plan'?r.after:now)),isOpen=near.leftOpen??(!isMobile()||L.length<=3);
+  const why=[...new Set(L.map(needText))];
+  if(L.length)h+='<details class="nb-box nb-left"'+(isOpen?' open':'')+'><summary><h3>'+SVG_LOCK+'今天換不到的 '+L.length+' 件</h3> <span class="nb-leftwhy">'+esc(why.length===1?why[0]:why.join('、'))+'・剩下 '+nearPct(gap)+' 差在這裡</span></summary><ul>'+L.map(nearLeftRow).join('')+'</ul>'+
    (W.leftNote?W.leftNote(isMobile()):'')+'</details>';
   h+='</div>';
   if(weeksBetter&&mode==='today')h+='<div class="nb-alt"><span><b>願意存神典石：</b>'+esc(nearSummary(Wk))+' → <b>'+nearPct(Wk.after)+'</b>'+(Wk.tomes?'，約 '+Wk.tomes.toLocaleString()+' 神典石（每週上限 '+M.TOME_WEEK+'，約 '+Wk.weeks+' 週）':'')+'</span><button type="button" class="btn" data-act="nearMode" data-mode="weeks">改看這套</button></div>';
@@ -182,5 +227,5 @@ function create(opt){
  const setMode=m=>{near.mode=m==='weeks'?'weeks':'today';draw()};
  return {near,draw,setMode,pct:nearPct};
 }
-root.BisNearCard={VERSION,create,NEAR_CHIP};
+root.BisNearCard={VERSION,create};
 })(typeof window!=='undefined'?window:globalThis);
