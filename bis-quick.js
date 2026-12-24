@@ -125,11 +125,21 @@ function cmpTarget(){
  const m=h.foodOn?M.mealFor(duty,job,h.mealPick):null,x=M.metrics(M.ctx(duty,job,m),tgt,m);
  cmpRow={d:duty+'|'+job,i:'-1',p:{name:h.tgt.n},pieces:tgt,m,mealPick:h.mealPick,score:x.score,gcd:x.gcd,name:h.tgt.n};goalTmp='-1';
 }
+// 第 10 批 (launch10, 2026-12-24) saved the target and the 已換上 marks by the tier's place in the list ('ti:v'). Each
+// job's tier list then (its GCDs in order) as a short fingerprint: a record of that form is used only while the job's
+// list is still that one. Otherwise the target is left to the page (with a line saying so) and those marks are not applied;
+// nothing saved is changed or deleted. tools/bis-quick-legacy.test.mjs checks the table against 7365092's bis-own files.
+const LEGACY_TIERS={"ucob":{"PLD":"cay9wk","DNC":"cay9wk","WAR":"enf1sw","WHM":"m3len8","SCH":"1isv2pp","AST":"m3len8","SGE":"alek6h","MNK":"12uzrn6","DRG":"cay9wk","RPR":"1b9nct1","BRD":"enf1sw","MCH":"cay9wk","BLM":"34vgh2","SMN":"131afrd","RDM":"rk874f","PCT":"cay9wk","DRK":"9oz1rc","GNB":"1743n0g","NIN":"19ecx3r","SAM":"11k97cx","VPR":"19ecx3r"},"uwu":{"PLD":"cay9wk","DNC":"cay9wk","WAR":"enf1sw","WHM":"m3len8","SCH":"1isv2pp","AST":"m3len8","SGE":"1o4c1ct","MNK":"1aancgr","DRG":"cay9wk","RPR":"1b9nct1","BRD":"3ssm3g","MCH":"cay9wk","BLM":"34vgh2","SMN":"131afrd","RDM":"rk874f","PCT":"cay9wk","DRK":"9oz1rc","GNB":"1743n0g","NIN":"19ecx3r","SAM":"11a9lny","VPR":"19ecx3r"},"tea":{"PLD":"cay9wk","DNC":"cay9wk","WAR":"so6lwb","WHM":"t4iehd","SCH":"14wk85r","AST":"13v003x","SGE":"1waj3lx","MNK":"14hjwth","DRG":"cay9wk","RPR":"cay9wk","BRD":"rgdkmc","MCH":"cay9wk","BLM":"1wlk3o3","SMN":"1jobn81","RDM":"ra8lfg","PCT":"131afrd","DRK":"6a8ykp","GNB":"ssvpu1","NIN":"15pdbty","SAM":"tvwofn","VPR":"1wjyfqg"},"dsr":{"PLD":"cay9wk","DNC":"cay9wk","WAR":"so6lwb","WHM":"ruv5df","SCH":"68mv6g","AST":"gnphvw","SGE":"1o4c1ct","MNK":"mxmj4z","DRG":"cay9wk","RPR":"oyh5dl","BRD":"1rliofi","MCH":"cay9wk","BLM":"fkbgfx","SMN":"131afrd","RDM":"rk874f","PCT":"rk874f","DRK":"6a8ykp","GNB":"arrh9","NIN":"19ecx3r","SAM":"1vk20oi","VPR":"19ecx3r"},"top":{"PLD":"cay9wk","DNC":"cay9wk","WAR":"so6lwb","WHM":"f2b84h","SCH":"19sg1c3","AST":"gnphvw","SGE":"tfilyu","MNK":"1b5ary1","DRG":"cay9wk","RPR":"oyh5dl","BRD":"rgdkmc","MCH":"cay9wk","BLM":"1wv9fxv","SMN":"1jobn81","RDM":"rk874f","PCT":"rk874f","DRK":"6a8ykp","GNB":"arrh9","NIN":"19ecx3r","SAM":"1vk20oi","VPR":"19ecx3r"},"fru":{"PLD":"cay9wk","DNC":"cay9wk","WAR":"so6lwb","WHM":"ra8lfg","SCH":"1drp5lz","AST":"ra8lfg","SGE":"ra8lfg","MNK":"mxmj4z","DRG":"cay9wk","RPR":"oyh5dl","BRD":"cay9wk","MCH":"cay9wk","BLM":"1earfu4","SMN":"131afrd","RDM":"rk874f","PCT":"ra8lfg","DRK":"sy67la","GNB":"1oq4n93","NIN":"15pdbty","SAM":"mp5n1m","VPR":"19ecx3r"},"cruiser":{"PLD":"cay9wk","DNC":"cay9wk","WAR":"so6lwb","WHM":"oeirj2","SCH":"104fd1u","AST":"3746py","SGE":"oeirj2","MNK":"1hyg21m","DRG":"cay9wk","RPR":"cay9wk","BRD":"cay9wk","MCH":"cay9wk","BLM":"14pa7qr","SMN":"ra8lfg","RDM":"ra8lfg","PCT":"ra8lfg","DRK":"sy67la","GNB":"arrh9","NIN":"15pdbty","SAM":"mp5n1m","VPR":"15ifbw6"}};
+const tierPrint=ts=>{let h=0x811c9dc5;for(const ch of ts.map(t=>t.gcd).join(','))h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;return h.toString(36)};
+const legacyOk=()=>{const ts=ownJob()?.tiers;return !!ts&&LEGACY_TIERS[duty]?.[job]===tierPrint(ts)};
+const legacyGoal=s=>typeof s==='string'&&/^\d+:[gbp]$/.test(s);
+// A 第 10 批 target this list can no longer be sure of: the page picks one, and says the sets were updated.
+const goalStale=()=>goalTmp==null&&legacyGoal(store.get(goalKey()))&&!!ownJob()&&!legacyOk();
 // The saved goal: {i,gcd} names its tier by GCD (the tier list can change with a new file; 'ti:v' alone would then
 // point at another tier), found again at that GCD, or null (no tier there: the page picks one, nothing lit). A goal saved
 // before 2026-12-24 is just 'ti:v' and is read as it is.
 function savedGoal(R){
- const s=store.get(goalKey());if(!s||typeof s!=='object')return s;
+ const s=store.get(goalKey());if(legacyGoal(s))return legacyOk()?s:null;if(!s||typeof s!=='object')return s;
  const v=String(s.i||'').split(':')[1],at=R.find(r=>r.ti!=null&&String(r.gcdT)===String(s.gcd));
  return at?at.ti+':'+v:null;
 }
@@ -187,11 +197,16 @@ const missing=()=>mine?ctx().slots.filter(k=>!mine.pieces[k]?.gear):[];
 // ---- 已換上: steps of the card's plan marked as done in the game, kept per job in rn.bisquick.done.<job> as
 // {key: ['slot:gearId',…]}, key = duty|target|mode|screenshot set: a new screenshot or another target starts clean,
 // going back to one brings its marks back. 我的裝備 (the screenshot set) is not changed by a mark.
-const progKey=mode=>duty+'|'+target().i+'|'+mode+'|'+sigMine();
+// The target in the key is its tier by GCD and kind ('@2.43:p'), so a new tier list keeps each tier's marks its own.
+// A 第 10 批 key has the tier's place ('1:p'): read only while legacyOk(), never written or removed here.
+const tierId=t=>t.ti!=null?'@'+t.gcdT+':'+t.v:t.i;
+const progKey=mode=>duty+'|'+tierId(target())+'|'+mode+'|'+sigMine();
+const oldKey=mode=>{const t=target();return t.ti!=null&&legacyOk()?duty+'|'+t.i+'|'+mode+'|'+sigMine():null};
 const progAll=()=>store.get('done.'+job)||{};
-const marks=mode=>new Set(progAll()[progKey(mode)]||[]);
+const marks=mode=>{const a=progAll(),o=oldKey(mode);return new Set(a[progKey(mode)]||(o&&a[o])||[])};
 function setMarks(mode,set){
- const all=progAll(),k=progKey(mode);delete all[k];if(set.size)all[k]=[...set];
+ // Cleared while an old key still holds marks: kept as an empty list, so the old marks do not come back.
+ const all=progAll(),k=progKey(mode),o=oldKey(mode);delete all[k];if(set.size||(o&&all[o]))all[k]=[...set];
  const keys=Object.keys(all);while(keys.length>6)delete all[keys.shift()];store.set('done.'+job,all);
 }
 const stepId=s=>s.k+':'+s.gear.id;
@@ -389,7 +404,7 @@ function draw(){
   $('bqTarget').innerHTML='<span class="bis-load-spin" aria-hidden="true"></span>正在挑目標：本站建議的 '+R.length+' 套裡，先找今天能做完的那套（'+n+'／'+R.length+'）…';}
  else{
   const why=t.i==='-1'?'從配裝比較帶來的':goalTmp===t.i?'配裝比較右邊那套':!t.auto?'你選的':!full()?'還沒放截圖，先用原表 GCD 的畢業':vsOf(t).today?.fin?'今天能做完的那套（先幫你挑的）':'今天能做到最高的那套（先幫你挑的，沒有今天能做完的）';
-  $('bqTarget').innerHTML=t.none?'':'目標：<b>'+esc(t.name)+'</b>（'+esc(tgtLine(t))+'・'+esc(fd)+'）・'+esc(why)+'。'+
+  $('bqTarget').innerHTML=t.none?'':(goalStale()?'<span class="bq-stale">推薦配裝更新了，請重新選目標。</span>':'')+'目標：<b>'+esc(t.name)+'</b>（'+esc(tgtLine(t))+'・'+esc(fd)+'）・'+esc(why)+'。'+
    (many?' <button type="button" class="lnk" data-bq="goal" aria-expanded="'+pickOpen+'" aria-controls="bqPick">'+(pickOpen?'收起':'換目標（'+rowsAll().length+' 套）')+'</button>':'');
  }
  drawPick();

@@ -48,6 +48,7 @@ NEEDS_BROWSER = {
     # 換裝建議：朋友的兩張截圖不在時略過截圖那段，其他狀態照常驗。
     'tools/bis-quick-ui.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
     'tools/bis-own-keep.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
+    'tools/bis-quick-legacy.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
 }
 # 和 tools/bis-compare-ui.test.mjs 找瀏覽器的順序一致。
 BROWSER_PATHS = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
