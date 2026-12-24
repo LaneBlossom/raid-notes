@@ -14,8 +14,8 @@
 // - Field-zone armor (Occult Crescent, Eureka, Bozja; checked by name) is had as 'field' at route level 5 (as hard as
 //   savage); their weapons are relics (level 4). A graduation set that dropped field armor (withField) is within
 //   GRAD_FIELD_MAX_LOSS of the set that wore it.
-// - 沒有光武的話: every set wearing a relic (checked by name) has noRelic, a set without any relic or field armor that
-//   reads back with its recorded score and GCD; a set without a relic has none.
+// - 沒有光武的話: every set wearing a relic (checked by name) has noRelic: the same set without the relic, no field armor
+//   put in for it (what the set already wears stays), that reads back with its recorded score and GCD; a set without a relic has none.
 // - Rotation model: 60 s cooldowns do not drift at 2.50 / 2.45 / 2.40 and do at 2.46 / 2.42; the burst sizes follow
 //   the rules the potency table cites.
 import assert from 'node:assert/strict';
@@ -73,7 +73,7 @@ const FIELD_NAMES=/^(Arcanaut's |Anemos |Elemental |(Augmented )?(Bozjan|Law's O
 // Eureka Artifact Armor <Set> / +1 / +2 (i335-345): the level-70 artifact set names, bought with Protean Crystal in Eureka Anemos.
 const EUREKA_AF=/^(Chivalrous|Brutal|Pacifist's|Trueblood|Myochin|Kage-kakushi|Constellation|Storyteller's|Seventh Heaven|Seventh Hell|Orator's|Abyss|Channeler's|Duelist's|Gunner's) /;
 const fieldOnly=g=>!!g&&!WEAPON.includes(g.slot)&&(FIELD_NAMES.test(g.en||'')||EUREKA_AF.test(g.en||'')&&g.il>=335&&g.il<=345);
-const RELIC_NAMES=/^(Blade's |Augmented Law's Order |Law's Order |Majestic |Manderville |Phantom |Antiquated |Anemos |Elemental |Pyros |Hydatos |Physeos |Eureka )/;
+const RELIC_NAMES=/^(Blade's |Augmented Law's Order |Law's Order |Majestic |Manderville |Phantom |Antiquated |Anemos |Elemental |Pyros |Hydatos |Physeos |Eureka |Honorbound |Lawman )/;
 const RELIC_SUFFIX=/ (Anemos|Pagos|Pagos \+1|Eureka|Physeos)$/;
 // Eureka weapon stages <Name>, <Name> +1, <Name> +2 share the name of the Pagos stage.
 const EUREKA_WEAPONS=new Set(data.catalog.filter(x=>WEAPON.includes(x.slot)&&/ Pagos$/.test(x.en||'')).map(x=>x.en.replace(/ Pagos$/,'')));
@@ -159,7 +159,9 @@ for(const f of files){
      assert.equal(n.sameGcd,n.gcd===t.gcd,`${where}: noRelic sameGcd`);
      assert.ok(Math.abs(n.lossPct-100*(1-n.score/s.score))<1e-3,`${where}: noRelic lossPct`);
      for(const p of Object.values(alt.pieces))if(p?.gear){
-      assert.ok(!relicOnly(p.gear)&&!fieldOnly(p.gear)&&core.tcAllowed(p.gear),`${where}: noRelic wears ${p.gear.n}`);
+      assert.ok(!relicOnly(p.gear)&&core.tcAllowed(p.gear),`${where}: noRelic wears ${p.gear.n}`);
+      // Only the relic is swapped: field armor the set already wears stays, but none is put in for the relic.
+      assert.ok(!fieldOnly(p.gear)||gear.some(g=>g.id===p.gear.id),`${where}: noRelic puts in field armor ${p.gear.n}`);
       if(version==='progression')assert.ok(!ctx.requiresThisClear(p.gear,duty)&&!savageOnly(p.gear),`${where}: noRelic ${p.gear.n} needs savage or this clear`);
      }
      const ap=n.build.p.map(([i,id])=>({slot:ctx.slots[i],id}));
