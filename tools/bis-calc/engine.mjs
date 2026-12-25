@@ -10,7 +10,7 @@
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
-export const ENGINE_VERSION='5';
+export const ENGINE_VERSION='6';
 export const KEYS=['d','w','c','t','h','n','s','p'];
 const SPEED=KEYS.indexOf('s');
 
@@ -119,8 +119,9 @@ export const weeksCost=(core,ctx,g)=>{const a=acquire(core,ctx,g);return a.kind=
 export const isField=(ctx,g)=>ctx.itemRoute(g).type==='field';
 export const isRelic=(ctx,g)=>['武器','盾牌'].includes(g.slot)&&(!!g.custom||ctx.itemRoute(g).type==='relic');
 // When the best set without any field-zone armor is at most this much weaker than the strongest set of the version,
-// only sets without any are used (avoidField). One value for the three versions (0.05% decided for graduation 2026-12-23).
-export const FIELD_MAX_LOSS=.0005;
+// only sets without any are used (avoidField). One value for the three versions. 0.6%, decided 2026-12-25 by the
+// site owner so that no set wears any: the largest gap found was 0.585% (UwU NIN); bis-calc.test fails if one does.
+export const FIELD_MAX_LOSS=.006;
 
 // The substat assignments of a relic weapon, as bis-core relicConfig inputs. Manderville ('order'): two stats get the
 // large value and one the small. Bozja ('points'): every stat up to max, total points shared. For every skill speed

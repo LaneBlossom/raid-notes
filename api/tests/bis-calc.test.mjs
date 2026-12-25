@@ -145,6 +145,7 @@ for(const c of missed){
 // BIS_CALC_OUT: another folder of out files (a trial run with run.mjs --out).
 const outDir=process.env.BIS_CALC_OUT?pathToFileURL(resolve(process.env.BIS_CALC_OUT)+'/'):new URL('../../tools/bis-calc/out/',import.meta.url);
 const files=existsSync(outDir)?readdirSync(outDir).filter(f=>/^[a-z]+\.json$/.test(f)):[];
+const fieldWorn=[];
 let sets=0,compared=0,skipped=0,relics=0,noRelics=0;
 for(const f of files){
  const out=JSON.parse(readFileSync(new URL(f,outDir),'utf8')),duty=out.duty;
@@ -177,6 +178,10 @@ for(const f of files){
     assert.deepEqual(s.acquire,pieces.map(p=>({slot:p.slot,...acquire(core,ctx,ctx.catalog.find(x=>x.id===p.id))})),`${where}: acquire`);
     assert.deepEqual(s.weeks,setWeeks(core,ctx,pieces),`${where}: weeks`);
     const gear=pieces.map(p=>ctx.catalog.find(x=>x.id===p.id));
+    // No set wears field-zone armor, by name or by how the engine says it is had; nor does what to wear without the relic.
+    const alone=s.noRelic?s.noRelic.build.p.map(p=>ctx.catalog.find(x=>x.id===p[1])):[];
+    for(const [list,what] of [[gear,''],[alone,' noRelic']])for(const g of list)
+     if(fieldOnly(g)||!WEAPON.includes(g.slot)&&acquire(core,ctx,g).kind==='field')fieldWorn.push(`${where}${what}: ${g.n}`);
     if(gear.some(relicOnly)){
      const n=s.noRelic;
      assert.ok(n,`${where}: wears a relic but has no noRelic`);
@@ -237,6 +242,9 @@ for(const f of files){
   }
  }
 }
+
+// Avoided altogether (site owner, 2026-12-25). A set listed here is past FIELD_MAX_LOSS: report it, do not raise the limit.
+assert.equal(fieldWorn.length,0,`${fieldWorn.length} field-zone pieces worn:\n${fieldWorn.join('\n')}`);
 
 // 3. Rotation model.
 for(const g of [2.5,2.45,2.4])assert.ok(drift(g)<.05,`${g} does not drift`);
