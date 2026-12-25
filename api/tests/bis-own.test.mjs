@@ -96,8 +96,8 @@ const cmpSrc0=readFileSync(new URL('bis-compare.js',root),'utf8'),srcPage0=readF
 assert.ok(M.ownWords(kinds.ultimate).p.line.includes('通關獎勵')&&!M.ownWords(kinds.savage).p.line.includes('通關獎勵'),'開荒 names the clear reward for an ultimate only');
 {const m={name:'測試餐'};assert.equal(M.ownWords(kinds.savage,m).food,'含測試餐算');assert.equal(M.ownWords(kinds.savage,null).food,'')}
 const cmpSrc=cmpSrc0,pageSrc=cmpSrc.slice(cmpSrc.indexOf('// ---------------------------------------------------------------- page'));
-for(const x of ['拿得到的都用上','和畢業差 0.5% 內','就能湊齊'])assert.ok(!pageSrc.includes(x),'配裝比較 writes 「'+x+'」 itself: read M.ownWords');
+for(const x of ['拿得到的都用上','和畢業差 0.5% 內','就能湊齊'])assert.ok(!pageSrc.includes(x),'逐格比較 writes 「'+x+'」 itself: read M.ownWords');
 const srcPage=srcPage0;
-assert.ok(!/就能湊齊/.test(srcPage),'配裝來源 writes 就能湊齊: M.ownWords says 也能');
-if(/ownWords/.test(srcPage))for(const x of ['拿得到的都用上','和畢業差 0.5% 內'])assert.ok(!srcPage.includes(x),'配裝來源 reads M.ownWords but still writes 「'+x+'」');
+assert.ok(!/就能湊齊/.test(srcPage),'BiS 推薦 writes 就能湊齊: M.ownWords says 也能');
+if(/ownWords/.test(srcPage))for(const x of ['拿得到的都用上','和畢業差 0.5% 內'])assert.ok(!srcPage.includes(x),'BiS 推薦 reads M.ownWords but still writes 「'+x+'」');
 console.log('bis-own: ok ('+jobs+' jobs, '+sets+' sets read back at their GCD; '+fed+' with a meal; '+progSavage+' 開荒 sets without savage gear; guide and pages say the same about the three kinds)');

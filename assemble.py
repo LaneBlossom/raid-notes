@@ -311,7 +311,7 @@ _check=_check.replace('<head>','<head>'+TH,1).replace('</body>',TB+'</body>',1)
 # new page; only 配裝比較 links to it), and bis-check.html forwards old addresses (query and hash as they were).
 # The source file keeps its name: it is where the BiS data blocks come from (above and below, and the tools).
 _check=_check.replace('<head>','<head><meta name="robots" content="noindex">',1)
-_check=_check.replace('<nav class="sitenav" hidden></nav>','<nav class="sitenav" hidden></nav><p class="rn-legacy-note" role="note" style="margin:10px auto 0;max-width:1100px;padding:8px 14px;border:1px solid currentColor;border-radius:8px;font-size:14px">這是舊版配裝健檢，只保留兩週。新版是<a href="bis-compare.html"><b>配裝比較</b></a>：你的裝備和存的配裝都已經在那邊。</p>',1)
+_check=_check.replace('<nav class="sitenav" hidden></nav>','<nav class="sitenav" hidden></nav><p class="rn-legacy-note" role="note" style="margin:10px auto 0;max-width:1100px;padding:8px 14px;border:1px solid currentColor;border-radius:8px;font-size:14px">這是舊版配裝健檢，只保留兩週。新版是<a href="bis-compare.html"><b>逐格比較</b></a>：你的裝備和存的配裝都已經在那邊。</p>',1)
 Path(R+'bis-check-legacy.html').write_text(gnav.bar(_check,'bis-check-legacy.html'),encoding='utf8')
 Path(R+'bis-check.html').write_bytes(Path(W+'bis-check-forward.html').read_bytes())
 Path(R+'bis-icon-match.js').write_bytes(Path(W+'bis-icon-match.js').read_bytes())

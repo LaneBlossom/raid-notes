@@ -20,7 +20,7 @@ const host=root.BisCompareHost;
 if(!host||!root.RNShotEngine)return;
 // The page's wording: 配裝比較 has two sides (左邊／右邊) and 手動選裝; 換裝建議 (bis-quick.js) has one set (我的裝備) and
 // sends you to 配裝比較 to pick by hand.
-const WORD=Object.assign({side:sd=>SIDE[sd]+'邊',manual:'「手動選裝」',page:'配裝比較',switchNote:j=>'目前這個組合的「復原」紀錄會清空，兩邊的配裝會換成'+j+'存過的。'},host.photoWords||{});
+const WORD=Object.assign({side:sd=>SIDE[sd]+'邊',manual:'「手動選裝」',page:'逐格比較',switchNote:j=>'目前這個組合的「復原」紀錄會清空，兩邊的配裝會換成'+j+'存過的。'},host.photoWords||{});
 let st=null,dlg=null;
 const iconIds=(()=>{try{return root.RNBisData?.rnIconIds||JSON.parse(doc.getElementById('rnIconIds')?.textContent||'{}')}catch{return {}}})();
 // What the panel needs from the page; ctx is kept per screenshot so a redraw does not clone both sides again.

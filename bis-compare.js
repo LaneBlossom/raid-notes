@@ -1498,7 +1498,7 @@ function foodCtl(){
 // After a BiS 推薦配裝 set put its meal on: which set, what was on before, and one 改回 (the set stays).
 function mealNoteHTML(){
  if(!mealNote||!foodOn&&!mealNote.quick)return '';
- return '<span class="cleared mealnote" role="status">'+(mealNote.quick?(foodOn?'已換成換裝建議用的食物':'已照換裝建議不套用食物'):'已換成「'+esc(mealNote.set)+'」原表的食物')+'・原本'+(mealNote.was.on?'：'+esc(mealNote.was.name):'不套用食物')+
+ return '<span class="cleared mealnote" role="status">'+(mealNote.quick?(foodOn?'已換成「我該換什麼」用的食物':'已照「我該換什麼」不套用食物'):'已換成「'+esc(mealNote.set)+'」原表的食物')+'・原本'+(mealNote.was.on?'：'+esc(mealNote.was.name):'不套用食物')+
   ' <button type="button" class="lnk sm" data-act="mealBack">改回</button></span>';
 }
 function drawCond(){
@@ -1876,7 +1876,7 @@ mq?.addEventListener?.('change',()=>{setMobile();draw()});
 function nearOn(){const c=ctx();return !!(S.L&&S.R&&M.full(c,S.L.pieces)&&M.full(c,S.R.pieces)&&!Object.keys(M.unwearable(c,S.L.pieces)).length&&!Object.keys(M.unwearable(c,S.R.pieces)).length)}
 // 下一步 here is one line under the comparison with 看換裝建議 → (站主 2026-12-23, draft X): the card itself, with 換好了
 // and the choice of target, lives on 換裝建議.
-const toQuickA=()=>'<a class="btn" id="toQuick" href="'+esc('bis-quick.html?'+new URLSearchParams({duty,job}))+'">看換裝建議 →</a>';
+const toQuickA=()=>'<a class="btn" id="toQuick" href="'+esc('bis-quick.html?'+new URLSearchParams({duty,job}))+'">看我該換什麼 →</a>';
 // To 換裝建議 with these two sets, once, in this tab (sessionStorage rn.bisquick.fromcmp, read and removed there).
 function toQuick(){
  if(!nearOn())return false;
@@ -1968,10 +1968,10 @@ function fromQuick(){
  const qs=q.toString();root.history?.replaceState?.(null,'',root.location.pathname+(qs?'?'+qs:'')+root.location.hash);
  if(!h||h.v!==1||!(Date.now()-h.at<6e5)||h.at>Date.now()+6e4||h.duty!==duty||h.job!==job)return;
  const c=ctx(),a=c.hydrateBuild(h.cur),b=c.hydrateBuild(h.tgt);
- if(!a||!b){status='換裝建議帶過來的裝備有這一頁不認得的裝備或魔晶石，配裝比較沒有變動。';return}
+ if(!a||!b){status='「我該換什麼」帶過來的裝備有這一頁不認得的裝備或魔晶石，逐格比較沒有變動。';return}
  // The target is shown as the built-in set it names when it is that set, so the right side reads BiS 推薦配裝 with its source.
  const [oti,ov]=String(h.own||'').split(':'),keepR=S.R?.pieces&&M.pieceSig(c,S.R.pieces)===M.pieceSig(c,b.pieces)?S.R:null,ps=h.own&&ownJob()?ownSide(+oti,ov):Number.isInteger(h.tgtI)?presetSide(h.tgtI):null,right=keepR||(ps&&M.pieceSig(c,ps.pieces)===M.pieceSig(c,b.pieces)?ps:null)||
-  {name:h.tgt.n,kind:'code',src:'從換裝建議帶入',edited:0,pieces:b.pieces};
+  {name:h.tgt.n,kind:'code',src:'從「我該換什麼」帶入',edited:0,pieces:b.pieces};
  const fd=typeof h.foodOn==='boolean'&&(h.foodOn!==foodOn||h.foodOn&&String(h.mealPick??'')!==mealPick)?{pick:String(h.mealPick??''),on:h.foodOn}:null;
  // 換裝建議 used this page's left side (not a screenshot): unchanged, it stays as it was; with steps marked 已換上 it is
  // that set＋已換上 under its own name. Only a screenshot comes back as 截圖裝備 (one already here stays).
@@ -1980,10 +1980,10 @@ function fromQuick(){
  if(same&&keepR&&!fd){LEGACY='quick';return}
  const wasMeal={d:duty,j:job,pick:mealPick,on:foodOn,name:foodOn?M.foodName(meal()):''};
  if(fd)pendingMeal=wasMeal;
- remember('已帶入換裝建議的那套');
- if(fd){mealPick=fd.pick;foodOn=fd.on;C=null;mealNote={set:'換裝建議',was:wasMeal,quick:true}}
- LEGACY='quick';S.L=same?was:photo?{name:'截圖裝備',kind:'photo',src:'截圖辨識',edited:0,pieces:a.pieces}:{name:String(h.cur.n||'換裝建議帶回').slice(0,48),kind:'code',src:'從換裝建議帶入',edited:0,pieces:a.pieces};S.R=right;side=0;
- status='已帶入換裝建議的那套：左邊是'+(photo?'截圖裝備':'「'+S.L.name+'」')+'，右邊是「'+right.name+'」。原本的兩邊可以按復原拿回來。';
+ remember('已帶入「我該換什麼」的那套');
+ if(fd){mealPick=fd.pick;foodOn=fd.on;C=null;mealNote={set:'我該換什麼',was:wasMeal,quick:true}}
+ LEGACY='quick';S.L=same?was:photo?{name:'截圖裝備',kind:'photo',src:'截圖辨識',edited:0,pieces:a.pieces}:{name:String(h.cur.n||'「我該換什麼」帶回').slice(0,48),kind:'code',src:'從「我該換什麼」帶入',edited:0,pieces:a.pieces};S.R=right;side=0;
+ status='已帶入「我該換什麼」的那套：左邊是'+(photo?'截圖裝備':'「'+S.L.name+'」')+'，右邊是「'+right.name+'」。原本的兩邊可以按復原拿回來。';
  persist();
  // The site's sets not read yet: once they are, the right side reads as the 本站建議 set it is (unless changed meanwhile).
  if(h.own&&right.kind==='code'&&ownLoading())root.RNBisOwn.load(duty).then(()=>{
@@ -1998,9 +1998,9 @@ function legacyStart(){
  const h=root.location?.hash||'';if(!/^#(?:rn-bis|b)=[A-Za-z0-9_-]+$/.test(h))return;
  root.history?.replaceState?.(null,'',root.location.pathname+root.location.search);
  const b=core.readBuildCode(h);
- if(!b||b.v!==1||!core.supportedDuty(b.d)||!core.supportedJob(b.j)){status='連結裡的配裝碼讀不出來，配裝比較沒有變動。';return}
+ if(!b||b.v!==1||!core.supportedDuty(b.d)||!core.supportedJob(b.j)){status='連結裡的配裝碼讀不出來，逐格比較沒有變動。';return}
  if(b.d!==duty||b.j!==job){duty=b.d;job=b.j;({pick:mealPick,on:foodOn}=readMeal(duty,job));C=null;mealNote=null;restore();}
- const c=ctx(),d=c.hydrateBuild(b);if(!d){status='連結裡的配裝有這一頁不認得的裝備或魔晶石，配裝比較沒有變動。';return}
+ const c=ctx(),d=c.hydrateBuild(b);if(!d){status='連結裡的配裝有這一頁不認得的裝備或魔晶石，逐格比較沒有變動。';return}
  const hid=hideUrlName(b);
  if(askQ.has('progStart')){
   LEGACY='prog';S.R={name:b.n,kind:'code',src:'固定團的開荒配裝',edited:0,pieces:d.pieces};
@@ -2030,13 +2030,13 @@ function receive(){
  const m=/^#put=([LR])&rn-bis=([A-Za-z0-9_-]+)(&vs=preset)?(?:&from=(own|preset\.\d{1,2}))?$/.exec(root.location?.hash||'');if(!m)return;
  root.history?.replaceState?.(null,'',root.location.pathname+root.location.search);
  const b=core.readBuildCode(m[2]);
- if(!b||b.v!==1||!core.supportedDuty(b.d)||!core.supportedJob(b.j)){status='帶過來的配裝碼讀不出來，配裝比較沒有變動。';return}
+ if(!b||b.v!==1||!core.supportedDuty(b.d)||!core.supportedJob(b.j)){status='帶過來的配裝碼讀不出來，逐格比較沒有變動。';return}
  if(b.d!==duty||b.j!==job){duty=b.d;job=b.j;({pick:mealPick,on:foodOn}=readMeal(duty,job));C=null;mealNote=null;restore();}
- const d=ctx().hydrateBuild(b);if(!d){status='帶過來的配裝裡有這一頁不認得的裝備或魔晶石，配裝比較沒有變動。';return}
+ const d=ctx().hydrateBuild(b);if(!d){status='帶過來的配裝裡有這一頁不認得的裝備或魔晶石，逐格比較沒有變動。';return}
  const hid=hideUrlName(b),sd=m[1];remember('已把「'+b.n+'」帶入'+SIDE_NAME[sd]+'邊');
  // From 配裝來源: the set keeps its source (本站計算 or the original table), as if picked from the list here.
  const fr=m[4]==='own'?{k:'rn',tv:root.RNBisOwn?.tv||core.TC_PATCH}:m[4]?M.presetSrc(b.d,b.j,+m[4].slice(7)):null;
- S[sd]={name:b.n,kind:'code',src:fr?(fr.k==='rn'?'本站建議配裝・繁中服 '+fr.tv:UI.WORDS.extTable+'・繁中服 '+core.TC_PATCH)+'・從配裝來源帶入':'從分享的配裝帶入',...(fr?{from:fr}:{}),edited:0,pieces:d.pieces};side=sd==='L'?0:1;
+ S[sd]={name:b.n,kind:'code',src:fr?(fr.k==='rn'?'本站建議配裝・繁中服 '+fr.tv:UI.WORDS.extTable+'・繁中服 '+core.TC_PATCH)+'・從 BiS 推薦帶入':'從分享的配裝帶入',...(fr?{from:fr}:{}),edited:0,pieces:d.pieces};side=sd==='L'?0:1;
  if(m[3]){const r=firstTarget();if(r){S[other(sd)]=r;status='左邊是這套（'+core.buildPatch(b)+' 時存的），右邊是 '+core.TC_PATCH+' 的'+presetWord()}}
  if(hid)status=(status&&status!=='已把「'+b.n+'」帶入'+SIDE_NAME[sd]+'邊'?status+' ':'')+HID_NOTE;
  persist();

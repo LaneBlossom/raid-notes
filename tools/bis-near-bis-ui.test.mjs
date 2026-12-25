@@ -387,18 +387,18 @@ try {
       el().scrollIntoView({block:'center'});
       h.put('L',M.clonePieces(s.R.pieces),'一樣');await W(100);o.same=el().querySelector('.nb-ltx')?.textContent;
       return o})()`);
-    assert.ok(c.busy, w + ' 配裝比較：先寫正在算今天能換幾件');
+    assert.ok(c.busy, w + ' 逐格比較：先寫正在算今天能換幾件');
     const [n, after] = c.want.split('|');
-    assert.ok(c.line.includes('今天能換 ' + n + ' 件') && c.line.includes('→ ' + after), w + ' 配裝比較：那一行的件數和數字和 M.nearBis 一樣：' + c.line + ' / ' + c.want);
-    assert.ok(!c.card, w + ' 配裝比較：沒有完整的下一步卡、沒有照這套換');
-    assert.ok(c.toH >= 44 && c.to === 'bis-quick.html?duty=cruiser&job=WAR', w + ' 配裝比較：看換裝建議 → 44px、帶副本和職業：' + JSON.stringify(c));
-    assert.equal(c.under, w < 768 ? 'msum' : 'deskSum', w + ' 配裝比較：那一行在比較的摘要下面');
-    assert.ok(c.wide, w + ' 配裝比較：沒有比畫面寬的東西');
-    assert.equal(c.same, '兩套已經一樣，不用換。', w + ' 配裝比較：兩邊一樣時那一行說不用換');
+    assert.ok(c.line.includes('今天能換 ' + n + ' 件') && c.line.includes('→ ' + after), w + ' 逐格比較：那一行的件數和數字和 M.nearBis 一樣：' + c.line + ' / ' + c.want);
+    assert.ok(!c.card, w + ' 逐格比較：沒有完整的下一步卡、沒有照這套換');
+    assert.ok(c.toH >= 44 && c.to === 'bis-quick.html?duty=cruiser&job=WAR', w + ' 逐格比較：看我該換什麼 → 44px、帶副本和職業：' + JSON.stringify(c));
+    assert.equal(c.under, w < 768 ? 'msum' : 'deskSum', w + ' 逐格比較：那一行在比較的摘要下面');
+    assert.ok(c.wide, w + ' 逐格比較：沒有比畫面寬的東西');
+    assert.equal(c.same, '兩套已經一樣，不用換。', w + ' 逐格比較：兩邊一樣時那一行說不用換');
     await shoot('compare-line-' + w, '#nearPlan');
   }
   assert.deepEqual(pageErrors, [], '頁面錯誤：' + pageErrors.join(' / '));
-  console.log('bis-near-bis-ui: ok (換裝建議 1366/375: 先出百分比、不搶焦點、和 nearBis 一樣、換好了、都換好再算沒有更多、改看這套; 換目標中的結果、和目標一樣、絕亞、已經比目標高、維持 GCD、剩下、圖示和魔晶石、算得慢; 配裝比較只有一行和入口)');
+  console.log('bis-near-bis-ui: ok (我該換什麼 1366/375: 先出百分比、不搶焦點、和 nearBis 一樣、換好了、都換好再算沒有更多、改看這套; 換目標中的結果、和目標一樣、絕亞、已經比目標高、維持 GCD、剩下、圖示和魔晶石、算得慢; 逐格比較只有一行和入口)');
 } catch (e) {
   console.error(e?.stack || e);
   process.exitCode = 1;

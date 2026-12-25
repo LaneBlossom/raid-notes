@@ -273,25 +273,27 @@ def bis_core_problems(out):
             if n != 1:
                 probs.append('%s 載入 %s %d 次（要剛好 1 次，而且帶 ?v=）' % (pname, name, n))
         if pname in ('bis-compare.html', 'bis-quick.html'):
-            # 導覽列 BiS 配裝選單：第一項是換裝建議，在換裝建議頁標成目前頁；配裝比較和換裝建議互相連到同一個副本、職業。
+            # 導覽列 BiS 配裝選單：第一項是 BiS 推薦（bis-sources.html），點 BiS 配裝本身也到那頁（使用者 2026-12-25）；手機選單有我該換什麼。
             menu = re.search(r'<div class="gn-mm gn-mm-bis".*?</div></div>', t, re.S)
             first = re.search(r'<a class="gn-bis-a" href="([^"]+)"( aria-current="page")?><b>([^<]+)</b>', menu.group(0)) if menu else None
-            if not first or first.group(1) != 'bis-quick.html' or first.group(3) != '換裝建議' or bool(first.group(2)) != (pname == 'bis-quick.html'):
-                probs.append(pname + '：導覽列 BiS 配裝選單第一項要是「換裝建議」（bis-quick.html），只在換裝建議頁標目前頁')
-            if not re.search(r'<a class="gn-dteam" href="bis-quick.html"[^>]*><i class="ic ic-shield"></i><b>換裝建議</b>', t):
-                probs.append(pname + '：手機選單要有「換裝建議」')
-            # 換裝建議只在頁尾有一個帶裝備過去的「到配裝比較」（#bqGo）；只負責換頁的連結交給上面那排（站主 2026-12-24）。
+            if not first or first.group(1) != 'bis-sources.html' or first.group(3) != 'BiS 推薦' or first.group(2):
+                probs.append(pname + '：導覽列 BiS 配裝選單第一項要是「BiS 推薦」（bis-sources.html）')
+            if 'data-href="bis-sources.html"' not in t:
+                probs.append(pname + '：點導覽列「BiS 配裝」本身要到 BiS 推薦')
+            if not re.search(r'<a class="gn-dteam[^"]*" href="bis-quick.html"[^>]*><i class="ic ic-shield"></i><b>我該換什麼</b>', t):
+                probs.append(pname + '：手機選單要有「我該換什麼」')
+            # 我該換什麼只在頁尾有一個帶裝備過去的「逐格比較這兩套」（#bqGo）；只負責換頁的連結交給上面那排（站主 2026-12-24）。
             if pname == 'bis-quick.html' and ('<div id="bqGo"></div>' not in t or 'id="cmpLink"' in t):
-                probs.append(pname + '：到配裝比較只放頁尾（#bqGo），頁首不要再有一個')
+                probs.append(pname + '：到逐格比較只放頁尾（#bqGo），頁首不要再有一個')
             if 'id="quickLink"' in t:
-                probs.append(pname + '：頁首不要再有只換頁的「換裝建議」連結（上面那排已經有）')
+                probs.append(pname + '：頁首不要再有只換頁的「我該換什麼」連結（上面那排已經有）')
         if pname in ('bis-quick.html', 'bis-compare.html', 'bis-sources.html'):
-            # 三頁最上面同一排：換裝建議｜配裝比較｜配裝來源，名稱和順序跟導覽列 BiS 配裝選單一樣（gnav.BIS_PAGES），標出目前這頁。
+            # 三頁最上面同一排：BiS 推薦｜我該換什麼｜逐格比較，名稱和順序跟導覽列 BiS 配裝選單一樣（gnav.BIS_PAGES），標出目前這頁。
             row = re.search(r'<nav class="bis-pages"[^>]*>(.*?)</nav>', t, re.S)
-            links = re.findall(r'<a href="([^"]+)" data-page="\1"( aria-current="page")?>([^<]+)</a>', row.group(1)) if row else []
+            links = re.findall(r'<a href="([^"]+)" data-page="\1"( aria-current="page")?><span class="bp-n">([^<]+)</span>', row.group(1)) if row else []
             menu = re.findall(r'<a class="gn-bis-a" href="([^"]+)"[^>]*><b>([^<]+)</b>', t)
             if not links or [(h, n) for h, _, n in links] != menu or [h for h, c, _ in links if c] != [pname]:
-                probs.append(pname + '：最上面要有「換裝建議｜配裝比較｜配裝來源」那排，和導覽列選單同名同順序，只標目前這頁')
+                probs.append(pname + '：最上面要有「BiS 推薦｜我該換什麼｜逐格比較」那排，和導覽列選單同名同順序，只標目前這頁')
             if '<!--BIS-PAGES-->' in t:
                 probs.append(pname + '：<!--BIS-PAGES--> 沒換成那排')
         if pname != 'bis-check-legacy.html':

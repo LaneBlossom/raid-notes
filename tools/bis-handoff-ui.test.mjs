@@ -160,7 +160,7 @@ try {
   // The % a visitor reads: 換裝建議's card (單擊傷害 x%, the first number: now, with 已換上 counted); 配裝比較's 單擊傷害 row (left).
   const PQ = `(()=>{const m=/單擊傷害(\\d+\\.\\d\\d)%/.exec(document.querySelector('#nearPlan')?.textContent||'');return m?m[1]:''})()`;
   const PC = `(()=>{const e=[...document.querySelectorAll('.mbar.kb.L')].find(x=>/^左 單擊傷害/.test(x.getAttribute('aria-label')||'')&&x.getClientRects().length);const m=e&&/(\\d+\\.\\d\\d)%/.exec(e.querySelector('.sv').textContent);return m?m[1]:''})()`;
-  const pq = () => waitFor(PQ, '換裝建議的 %'), pc = () => waitFor(PC, '配裝比較的 %');
+  const pq = () => waitFor(PQ, '我該換什麼的 %'), pc = () => waitFor(PC, '逐格比較的 %');
   // What each page says the % is against (D): the target's name and the food, on screen.
   const SAYQ = `document.getElementById('bqTarget').textContent`;
   const SAYC = `(()=>{const s=BisCompareHost.state();return JSON.stringify({R:s.R?.name||'',food:s.meal?BisCompareHost.model.foodName(s.meal):'',foodOn:!!s.meal,note:document.querySelector('.mealnote')?.textContent||''})})()`;
@@ -198,56 +198,56 @@ try {
     await go(w, h, false, `bis-quick.html?duty=${D}&job=${J}`, QREADY);
     const savedMine = await evaluate(mineKey);
     const q1 = await pq(), sq1 = await evaluate(SAYQ);
-    assert.ok(/目標：GCD 2\.50・畢業/.test(sq1) && /含.+算/.test(sq1), n + ' 換裝建議：% 旁邊說跟哪一套比、含哪份食物：' + sq1);
+    assert.ok(/目標：GCD 2\.50・畢業/.test(sq1) && /含.+算/.test(sq1), n + ' 我該換什麼：% 旁邊說跟哪一套比、含哪份食物：' + sq1);
     await shoot('quick-' + n);
-    await nav(TAB_C, CREADY + '&&!!BisCompareHost.state().R', n + ' 分頁到配裝比較');
+    await nav(TAB_C, CREADY + '&&!!BisCompareHost.state().R', n + ' 分頁到逐格比較');
     const c1 = await pc(), sc1 = JSON.parse(await evaluate(SAYC));
-    assert.equal(c1, q1, n + ' 分頁：配裝比較的 % 和換裝建議一樣（' + q1 + '）');
-    assert.ok(sc1.foodOn && /換裝建議/.test(sc1.note) && /不套用食物/.test(sc1.note), n + ' 配裝比較：換成換裝建議的食物，說原本不套用、可改回：' + JSON.stringify(sc1));
-    assert.ok(/GCD 2\.50・畢業|2\.50・畢業/.test(sc1.R), n + ' 配裝比較：右邊是 2.50 畢業：' + sc1.R);
+    assert.equal(c1, q1, n + ' 分頁：逐格比較的 % 和我該換什麼一樣（' + q1 + '）');
+    assert.ok(sc1.foodOn && /我該換什麼/.test(sc1.note) && /不套用食物/.test(sc1.note), n + ' 逐格比較：換成我該換什麼的食物，說原本不套用、可改回：' + JSON.stringify(sc1));
+    assert.ok(/GCD 2\.50・畢業|2\.50・畢業/.test(sc1.R), n + ' 逐格比較：右邊是 2.50 畢業：' + sc1.R);
     const vs1 = await evaluate(`[...document.querySelectorAll('.keyvs')].find(e=>e.getClientRects().length)?.textContent||''`);
-    assert.ok(vs1.includes('GCD 2.50・畢業') && vs1.includes(sc1.food), n + ' 配裝比較：% 旁邊說跟哪一套比、含哪份食物：' + vs1);
+    assert.ok(vs1.includes('GCD 2.50・畢業') && vs1.includes(sc1.food), n + ' 逐格比較：% 旁邊說跟哪一套比、含哪份食物：' + vs1);
     await shoot('compare-' + n);
-    await nav(TAB_Q, QREADY, n + ' 分頁回換裝建議');
-    assert.equal(await pq(), q1, n + ' 分頁回來：換裝建議的 % 不變');
+    await nav(TAB_Q, QREADY, n + ' 分頁回我該換什麼');
+    assert.equal(await pq(), q1, n + ' 分頁回來：我該換什麼的 % 不變');
     assert.equal(await evaluate(mineKey), savedMine, n + ' 存的截圖裝備沒有被改寫');
     // 2. By the buttons: 到配裝比較 → 看換裝建議 →.
-    await nav('#bqToCmp', CREADY + '&&!!BisCompareHost.state().R', n + ' 按鈕到配裝比較');
-    assert.equal(await pc(), q1, n + ' 按鈕：配裝比較的 % 和換裝建議一樣');
+    await nav('#bqToCmp', CREADY + '&&!!BisCompareHost.state().R', n + ' 按鈕到逐格比較');
+    assert.equal(await pc(), q1, n + ' 按鈕：逐格比較的 % 和我該換什麼一樣');
     const steps = await evaluate('BisCompareHost.state()&&document.querySelectorAll("[data-act=undo]").length');
-    await waitFor(`!!document.getElementById('toQuick')`, n + ' 看換裝建議');
-    await nav('#toQuick', QREADY, n + ' 按鈕回換裝建議');
+    await waitFor(`!!document.getElementById('toQuick')`, n + ' 看我該換什麼');
+    await nav('#toQuick', QREADY, n + ' 按鈕回我該換什麼');
     assert.equal(await pq(), q1, n + ' 按鈕回來：% 不變');
     // 3. Food off on 配裝比較 → 換裝建議 reads it without food, and back.
     await nav(TAB_C, CREADY + '&&!!BisCompareHost.state().R', n + ' 食物關掉前');
     await evaluate(`document.querySelector('[data-act=food]').click();true`);
     await waitFor(`BisCompareHost.state().meal===null`, n + ' 食物關掉');
     const c3 = await pc();
-    await nav(TAB_Q, QREADY, n + ' 食物關掉 → 換裝建議');
+    await nav(TAB_Q, QREADY, n + ' 食物關掉 → 我該換什麼');
     assert.equal(await pq(), c3, n + ' 食物關掉：兩頁一樣（' + c3 + '）');
 
-    assert.match(await evaluate(SAYQ), /不含食物/, n + ' 換裝建議說不含食物');
-    await nav(TAB_C, CREADY + '&&!!BisCompareHost.state().R', n + ' 食物關掉 → 配裝比較');
-    assert.equal(await pc(), c3, n + ' 食物關掉：回配裝比較一樣');
+    assert.match(await evaluate(SAYQ), /不含食物/, n + ' 我該換什麼說不含食物');
+    await nav(TAB_C, CREADY + '&&!!BisCompareHost.state().R', n + ' 食物關掉 → 逐格比較');
+    assert.equal(await pc(), c3, n + ' 食物關掉：回逐格比較一樣');
     // 4. Another food.
     const other = await evaluate(`(()=>{const s=document.querySelector('[data-act=meal]');const o=[...s.options].find(o=>!o.selected&&o.value);s.value=o.value;s.dispatchEvent(new Event('change',{bubbles:true}));return o.textContent})()`);
     if (!(await evaluate('!!BisCompareHost.state().meal'))) { await evaluate(`document.querySelector('[data-act=food]').click();true`); }
     await waitFor(`!!BisCompareHost.state().meal`, n + ' 換別的食物');
     const c4 = await pc(), f4 = await evaluate('BisCompareHost.model.foodName(BisCompareHost.state().meal)');
-    await nav(TAB_Q, QREADY, n + ' 別的食物 → 換裝建議');
+    await nav(TAB_Q, QREADY, n + ' 別的食物 → 我該換什麼');
     assert.equal(await pq(), c4, n + ' 別的食物（' + f4 + '）：兩頁一樣');
-    assert.ok((await evaluate(SAYQ)).includes(f4), n + ' 換裝建議說含' + f4 + '算');
-    await nav(TAB_C, CREADY + '&&!!BisCompareHost.state().R', n + ' 別的食物 → 配裝比較');
-    assert.equal(await pc(), c4, n + ' 別的食物：回配裝比較一樣');
+    assert.ok((await evaluate(SAYQ)).includes(f4), n + ' 我該換什麼說含' + f4 + '算');
+    await nav(TAB_C, CREADY + '&&!!BisCompareHost.state().R', n + ' 別的食物 → 逐格比較');
+    assert.equal(await pc(), c4, n + ' 別的食物：回逐格比較一樣');
     // 5. A target that is not one of the site's sets: the right side with one ring from the left.
     await evaluate(`(()=>{const s=BisCompareHost.state(),R=BisCompareHost.model.clonePieces(s.R.pieces),k=s.ctx.slots.find(k=>/戒/.test(k)&&s.L.pieces[k]&&s.L.pieces[k].gear.id!==R[k]?.gear.id)||s.ctx.slots.find(k=>s.L.pieces[k]&&s.L.pieces[k].gear.id!==R[k]?.gear.id);R[k]=BisCompareHost.model.clonePieces({x:s.L.pieces[k]}).x;return BisCompareHost.put('R',R,'我改過的目標')})()`);
     await sleep(300);
     const c5 = await pc();
-    await nav(TAB_Q, QREADY, n + ' 非本站目標 → 換裝建議');
-    assert.equal(await evaluate('BisQuick.state().target.i'), '-1', n + ' 非本站目標：換裝建議用它當這次的目標');
+    await nav(TAB_Q, QREADY, n + ' 非本站目標 → 我該換什麼');
+    assert.equal(await evaluate('BisQuick.state().target.i'), '-1', n + ' 非本站目標：我該換什麼用它當這次的目標');
     assert.equal(await pq(), c5, n + ' 非本站目標：兩頁一樣（' + c5 + '）');
-    await nav(TAB_C, CREADY + '&&!!BisCompareHost.state().R', n + ' 非本站目標 → 配裝比較');
-    assert.equal(await pc(), c5, n + ' 非本站目標：回配裝比較一樣');
+    await nav(TAB_C, CREADY + '&&!!BisCompareHost.state().R', n + ' 非本站目標 → 逐格比較');
+    assert.equal(await pc(), c5, n + ' 非本站目標：回逐格比較一樣');
     assert.equal(JSON.parse(await evaluate(SAYC)).R, '我改過的目標', n + ' 右邊沒變，名字留著');
     // 6. Steps marked 換好了 on 換裝建議 → 配裝比較 reads 我的裝備＋已換上 at the same %.
     await setup(w, h);
@@ -256,8 +256,8 @@ try {
     await sleep(300);
     const q6 = await pq();
     assert.notEqual(q6, q1, n + ' 換好了一件：% 跟著變');
-    await nav(TAB_C, CREADY + '&&!!BisCompareHost.state().R', n + ' 換好了 → 配裝比較');
-    assert.equal(await pc(), q6, n + ' 換好了：配裝比較的 % 和換裝建議一樣（' + q6 + '）');
+    await nav(TAB_C, CREADY + '&&!!BisCompareHost.state().R', n + ' 換好了 → 逐格比較');
+    assert.equal(await pc(), q6, n + ' 換好了：逐格比較的 % 和我該換什麼一樣（' + q6 + '）');
     // 復原 on 配裝比較 brings back what it had (first visit: empty) and its own food (off).
     await evaluate(`document.querySelector('[data-act=undo]').click();true`);
     await sleep(300);
@@ -271,18 +271,18 @@ try {
       C.put('L',hy(o[2].g),'左');C.put('R',hy(o[1].g),'右');return true})()`);
     const before7 = await evaluate(sig);
     await go(w, h, false, `bis-quick.html?duty=${D}&job=${J}`, QREADY);
-    await nav(TAB_C, CREADY, n + ' 沒截圖 → 配裝比較');
-    assert.equal(await evaluate(sig), before7, n + ' 換裝建議沒有截圖裝備：配裝比較兩邊不變');
+    await nav(TAB_C, CREADY, n + ' 沒截圖 → 逐格比較');
+    assert.equal(await evaluate(sig), before7, n + ' 我該換什麼沒有截圖裝備：逐格比較兩邊不變');
     await setup(w, h);
     const mine7 = await evaluate(mineKey);
     await go(w, h, false, `bis-compare.html?duty=${D}&job=${J}`, CREADY);
     await evaluate(`(()=>{const C=BisCompareHost,c=C.state().ctx,o=RNBisOwn.duties.${D}.jobs.${J}.tiers;C.put('L',c.hydrateBuild({v:1,tv:RNBisOwn.tv,d:'${D}',j:'${J}',n:'x',g:'author',c:'',p:o[2].g}).pieces,'左');return true})()`);
     // The first look may have put a target on the right: clear it, so only the left side is there.
     await evaluate(`(()=>{const b=document.querySelector('[data-act=clear][data-sd=R]');if(b)b.click();return true})()`); await sleep(200);
-    assert.equal(await evaluate('!!BisCompareHost.state().R'), false, n + ' 配裝比較只剩左邊');
-    await nav(TAB_Q, QREADY, n + ' 只有左邊 → 換裝建議');
+    assert.equal(await evaluate('!!BisCompareHost.state().R'), false, n + ' 逐格比較只剩左邊');
+    await nav(TAB_Q, QREADY, n + ' 只有左邊 → 我該換什麼');
     const q7 = JSON.parse(await evaluate(`JSON.stringify({mine:localStorage.getItem('rn.bisquick.mine.${J}'),i:BisQuick.state().target.i,from:!!document.querySelector('[data-bq="dropcmp"]')})`));
-    assert.ok(q7.mine === mine7 && q7.i === '0:g' && !q7.from, n + ' 配裝比較只有左邊：換裝建議的截圖裝備和目標不變：' + JSON.stringify({ i: q7.i, from: q7.from }));
+    assert.ok(q7.mine === mine7 && q7.i === '0:g' && !q7.from, n + ' 逐格比較只有左邊：我該換什麼的截圖裝備和目標不變：' + JSON.stringify({ i: q7.i, from: q7.from }));
     // 8. 配裝來源 → 在換裝建議用這套當目標 (with and without a screenshot set).
     for (const noMine of [false, true]) {
       await setup(w, h, { noMine });
@@ -291,17 +291,17 @@ try {
       assert.ok(ti >= 0, '2.45 有平衡');
       await evaluate(`(async()=>{document.querySelector('[data-tab="b"]').click();await new Promise(r=>setTimeout(r,200));document.querySelector('[data-pick="own:${ti}:b"]').click();await new Promise(r=>setTimeout(r,400));return 1})()`);
       const btn = await evaluate(`(()=>{const a=document.querySelector('.set a[data-quick]'),g=document.querySelector('.set a[data-go]');return JSON.stringify({t:a?.textContent||'',href:a?.getAttribute('href')||'',primary:a?.classList.contains('primary'),go:!!g,goPrimary:g?.classList.contains('primary')})})()`).then(JSON.parse);
-      assert.ok(btn.t.includes('在換裝建議用這套當目標') && btn.go && btn.primary && !btn.goPrimary, n + ' 配裝來源：多一顆到換裝建議，配裝比較那顆還在：' + JSON.stringify(btn));
+      assert.ok(btn.t.includes('用這套看我該換什麼') && btn.go && btn.primary && !btn.goPrimary, n + ' BiS 推薦：多一顆到我該換什麼，逐格比較那顆還在：' + JSON.stringify(btn));
       if (!noMine) await shoot('sources-' + n);
-      await nav('.set a[data-quick]', '!!window.BisQuick&&!document.getElementById("bisLoad")&&!document.querySelector("[data-bq-state=loading]")', n + ' 配裝來源 → 換裝建議');
+      await nav('.set a[data-quick]', '!!window.BisQuick&&!document.getElementById("bisLoad")&&!document.querySelector("[data-bq-state=loading]")', n + ' BiS 推薦 → 我該換什麼');
       const t = await waitFor(`(()=>{const t=BisQuick.state().target;return !t.deciding&&JSON.stringify({name:t.name,auto:t.auto,url:location.search,st:document.querySelector('[data-bq-state]')?.dataset.bqState||'',say:document.getElementById('bqTarget').textContent})})()`, '目標').then(JSON.parse);
-      assert.ok(t.name === 'GCD 2.45・平衡' && t.auto === false, n + ' 換裝建議的目標是配裝來源選的那套：' + JSON.stringify(t));
+      assert.ok(t.name === 'GCD 2.45・平衡' && t.auto === false, n + ' 我該換什麼的目標是BiS 推薦選的那套：' + JSON.stringify(t));
       assert.ok(!/goal=/.test(t.url), n + ' 網址拿掉 goal');
       if (noMine) assert.equal(t.st, 'empty', n + ' 沒有截圖裝備：提示放截圖，目標留著');
       else assert.ok(await pq(), n + ' 有截圖裝備：直接看到結果');
     }
   }
   assert.deepEqual(pageErrors, [], '頁面沒有錯誤');
-  console.log('bis-handoff-ui: ok (1366/375: 分頁和按鈕兩頁來回 % 相同、食物一起帶（原本的食物可改回、復原）、食物關掉、別的食物、非本站目標、換好了、存的截圖裝備不改寫；配裝來源到換裝建議設目標，有截圖看結果、沒截圖留目標)');
+  console.log('bis-handoff-ui: ok (1366/375: 分頁和按鈕兩頁來回 % 相同、食物一起帶（原本的食物可改回、復原）、食物關掉、別的食物、非本站目標、換好了、存的截圖裝備不改寫；BiS 推薦到我該換什麼設目標，有截圖看結果、沒截圖留目標)');
   await cleanup();
 } catch (e) { console.error('bis-handoff-ui: FAIL', e?.stack || e); await cleanup(); process.exitCode = 1; }

@@ -158,8 +158,8 @@ try {
     assert.ok(c.rows.length >= 11, w + ': every slot listed (' + c.rows.length + ')');
     assert.deepEqual(c.rows.map(r => r.slot), inView(c.rows.map(r => r.slot)), w + ': slots in the game\'s order (weapon, shield, armour, accessories)');
     assert.ok(/GCD \d\.\d\d/.test(c.name + c.meta), w + ': its GCD (' + c.name + c.meta + ')');
-    assert.equal(c.goText, '在配裝比較打開這套', w + ': has 在配裝比較打開這套');
-    assert.match(c.go, /bis-compare\.html#put=R&rn-bis=[A-Za-z0-9_-]+&from=(own|preset\.\d+)$/, w + ': opens it on the right of 配裝比較, with its source');
+    assert.equal(c.goText, '逐格比較這套', w + ': has 逐格比較這套');
+    assert.match(c.go, /bis-compare\.html#put=R&rn-bis=[A-Za-z0-9_-]+&from=(own|preset\.\d+)$/, w + ': opens it on the right of 逐格比較, with its source');
     for (const r of c.rows) assert.ok(r.name && r.how && /^i\d{3}/.test(r.sub), w + ' ' + r.slot + ': name, how it is had, item level (' + r.name + ' / ' + r.how + ' / ' + r.sub + ')');
     // How it is had says the real route: not the file's coarse kinds (副本掉落 for tome gear upgraded with savage
     // materials, 舊裝 for any older piece). 改良型王國傳奇 i760 is tome gear upgraded with savage materials.
@@ -341,7 +341,7 @@ try {
     assert.equal(alt.length, 1, '不刷光武的話: one line (' + JSON.stringify(alt) + ')');
     assert.equal(alt[0].after, '盾牌', '不刷光武的話: right under the weapon (paladin: under the shield)');
     assert.equal(alt[0].text, '不刷光武的話：' + n.w + '＋' + n.sh, '不刷光武的話: the weapon and shield to take');
-    assert.equal(alt[0].sub, '整套少 1.23%', '不刷光武的話: how much less, as 換裝建議 says it');
+    assert.equal(alt[0].sub, '整套少 1.23%', '不刷光武的話: how much less, as 我該換什麼 says it');
     // The picture: which weapon, never a %.
     const seen = await evaluate(`new Promise(res=>{const seen=[],f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...a){seen.push(String(t));return f.call(this,t,...a)};
       const o=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download){CanvasRenderingContext2D.prototype.fillText=f;HTMLAnchorElement.prototype.click=o;res(seen)}else o.call(this)};
@@ -392,7 +392,7 @@ try {
       assert.ok(w.same === 'g' && w.g && w.p && w.g !== w.p && w.gClear && !w.pClear, d + ' ' + j + ' ' + gcd + ': 開荒 is 畢業\'s set; 畢業\'s stand-in needs the clear, 開荒\'s does not (' + JSON.stringify(w) + ')');
       assert.equal(said(g.alt), w.g, d + ' ' + j + ' ' + gcd + ' 畢業: 不刷光武的話 is gn\'s weapon (' + JSON.stringify(g.alt) + ')');
       assert.equal(said(p.alt), w.p, d + ' ' + j + ' ' + gcd + ' 開荒: 不刷光武的話 is pn\'s weapon, not one that needs the clear (' + JSON.stringify(p.alt) + ')');
-      assert.match(p.alt[0].sub, /^整套(少 \d+\.\d\d%|單擊相同)$/, d + ' ' + j + ' 開荒: how much less, as 換裝建議 says it (' + p.alt[0].sub + ')');
+      assert.match(p.alt[0].sub, /^整套(少 \d+\.\d\d%|單擊相同)$/, d + ' ' + j + ' 開荒: how much less, as 我該換什麼 says it (' + p.alt[0].sub + ')');
       // 開荒 is 畢業's own set: the head says 和畢業相同 once; the totals say no row of it, nor the 比畢業 note.
       assert.ok(/和畢業相同/.test(p.tot.head) && p.tot.dif === 0 && !/比畢業/.test(p.tot.note), d + ' ' + j + ' 開荒 = 畢業: 和畢業相同 once, in the head (' + JSON.stringify(p.tot) + ')');
       if (d === 'dsr' && j === 'DRG') assert.ok(w.g === '絕境蒼天之戟' && w.p === '改良型綠咬鵑長槍', 'dsr DRG: the names group-qa gave (' + JSON.stringify(w) + ')');
@@ -433,7 +433,7 @@ try {
   // Duty names as 換裝建議 and 配裝比較 show them (絕亞歷山大, not 絕亞), and the one picked fits its menu at 375.
   const dn = await evaluate(`(()=>{const d=document.getElementById('libDuty'),c=getComputedStyle(d),x=document.createElement('canvas').getContext('2d');x.font=c.font;
     return {names:Object.fromEntries([...d.options].map(o=>[o.value,o.textContent])),fits:x.measureText(d.selectedOptions[0].textContent).width<=d.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight)}})()`);
-  assert.equal(dn.names.tea, '絕亞歷山大', '配裝來源的副本叫法和另外兩頁一樣：' + JSON.stringify(dn.names));
+  assert.equal(dn.names.tea, '絕亞歷山大', 'BiS 推薦的副本叫法和另外兩頁一樣：' + JSON.stringify(dn.names));
   assert.ok(dn.fits, '375：選到的副本名稱沒有被截掉');
   // Another duty picked here: its own file is read and its tiers shown.
   await evaluate(`(()=>{const d=document.getElementById('libDuty');d.value='cruiser';d.dispatchEvent(new Event('change'));})()`);
@@ -447,17 +447,17 @@ try {
   await click(`.refs .ov[data-pick="ref:1"]`); s = await read();
   const pick = s.secs[1].card;
   await evaluate(`location.href=document.querySelector('.set a[data-go]').href`);
-  await waitFor(`!!JSON.parse(localStorage.getItem('rn.biscmp.sets.dsr.WHM')||'null')?.R&&!!document.querySelector('#desk .r1, #desk .r')`, '配裝比較 with the set');
+  await waitFor(`!!JSON.parse(localStorage.getItem('rn.biscmp.sets.dsr.WHM')||'null')?.R&&!!document.querySelector('#desk .r1, #desk .r')`, '逐格比較 with the set');
   const got = await evaluate(`JSON.parse(localStorage.getItem('rn.biscmp.sets.dsr.WHM'))`);
   assert.equal(got.R.name, pick.name, 'the right side is the set picked, by name');
   assert.deepEqual([...got.R.build.p.map(x => x[1])].sort(), pick.rows.map(r => r.id).filter(Boolean).sort(), 'the right side has the same gear');
   assert.equal(got.R.from?.k, 'ext', 'the right side keeps its source (外站)');
   const headTag = await evaluate(`[...document.querySelectorAll('.bui-src')].filter(e=>e.getClientRects().length).map(e=>e.textContent).join('|')`);
-  assert.match(headTag, /外站ふうcだよ・/, '配裝比較 shows the source tag in the side\'s head: ' + headTag);
+  assert.match(headTag, /外站ふうcだよ・/, '逐格比較 shows the source tag in the side\'s head: ' + headTag);
   // Slots in 配裝比較 (one side only) follow the same order.
   const deskOrder = await evaluate(`[...document.querySelectorAll('#desk [data-sel]')].map(e=>e.dataset.sel)`);
-  assert.ok(deskOrder.length >= 11, '配裝比較 lists the slots');
-  assert.deepEqual(deskOrder, inView(deskOrder), '配裝比較: slots in the game\'s order');
+  assert.ok(deskOrder.length >= 11, '逐格比較 lists the slots');
+  assert.deepEqual(deskOrder, inView(deskOrder), '逐格比較: slots in the game\'s order');
 
   // ---- 配裝比較, two paladin sets: every slot shown (只看差異 off), in the game's order; 只看差異 says what it hides.
   await go('bis-compare.html?duty=tea&job=PLD', 1366, 900, false, `!!window.BisCompareHost&&!document.getElementById('bisLoad')`);
@@ -470,7 +470,7 @@ try {
   let c = await cmp();
   assert.equal(c.only, false, '只看差異 is off when a set comes in');
   assert.equal(c.rows.length, 12, 'every slot shown (paladin: 12)');
-  assert.deepEqual(c.rows, VIEW, '配裝比較: weapon, shield, armour, accessories');
+  assert.deepEqual(c.rows, VIEW, '逐格比較: weapon, shield, armour, accessories');
   await evaluate(`(()=>{const b=document.querySelector('input[data-act=only]');b.click()})()`);
   c = await cmp();
   const same = 12 - c.rows.length;
@@ -489,7 +489,7 @@ try {
   // 375: the list on a phone, same order.
   await go('bis-compare.html?duty=tea&job=PLD', 375, 812, true, `!!window.BisCompareHost&&!document.getElementById('bisLoad')&&document.querySelectorAll('#p0 .sb').length>0`);
   const mob = await evaluate(`[...document.querySelectorAll('#p0 .sb')].map(e=>e.dataset.sel)`);
-  assert.deepEqual(mob, VIEW, '配裝比較 375: same order');
+  assert.deepEqual(mob, VIEW, '逐格比較 375: same order');
 
   // ---- 分享的配裝 (bis-set.html): the same order; a built-in set carries its source tag.
   const code = await evaluate(`(()=>{const x=JSON.parse(localStorage.getItem('rn.biscmp.sets.tea.PLD'));return x.L.build})()`);
@@ -511,15 +511,15 @@ try {
     // 配裝來源, 絕龍詩: its real file has 開荒 now (dsr/fru/top since bis-calc engine 5); with 開荒 taken off every
     // tier there is no tab, no word of it.
     await go('bis-sources.html?duty=dsr&job=WHM', 1366, 900, false);
-    assert.deepEqual(await tabs(), ['畢業', '平衡', '開荒'], '配裝來源 dsr (real file): 開荒 tab');
+    assert.deepEqual(await tabs(), ['畢業', '平衡', '開荒'], 'BiS 推薦 dsr (real file): 開荒 tab');
     noProg = 'dsr';
     await go('bis-sources.html?duty=dsr&job=WHM', 1366, 900, false);
-    assert.deepEqual(await tabs(), ['畢業', '平衡'], '配裝來源 dsr, no 開荒 in the file: no 開荒 tab');
+    assert.deepEqual(await tabs(), ['畢業', '平衡'], 'BiS 推薦 dsr, no 開荒 in the file: no 開荒 tab');
     let t = await ownText();
-    assert.ok(!/開荒/.test(t) && !NOT_OUT.test(t), '配裝來源 dsr: 本站建議 says nothing of 開荒: ' + (t.match(/.{0,20}(開荒|計算中|上線前).{0,20}/) || [''])[0]);
+    assert.ok(!/開荒/.test(t) && !NOT_OUT.test(t), 'BiS 推薦 dsr: 本站建議 says nothing of 開荒: ' + (t.match(/.{0,20}(開荒|計算中|上線前).{0,20}/) || [''])[0]);
     // 絕亞 白魔 (real file: 開荒 on every tier). Pick a tier's 開荒, then that tier loses it and another becomes 開荒 = 畢業.
     await go('bis-sources.html?duty=tea&job=WHM', 1366, 900, false);
-    assert.deepEqual(await tabs(), ['畢業', '平衡', '開荒'], '配裝來源 tea WHM: 開荒 tab (the file has 開荒)');
+    assert.deepEqual(await tabs(), ['畢業', '平衡', '開荒'], 'BiS 推薦 tea WHM: 開荒 tab (the file has 開荒)');
     await click('[data-tab="p"]'); await sleep(150);
     const progPicks = () => evaluate(`[...document.querySelectorAll('#libResult .trow')].map(b=>b.dataset.pick||'same:'+b.textContent)`);
     const all = await progPicks();
@@ -546,7 +546,7 @@ try {
     await click(`[data-pick="own:${m}:p"]`); await sleep(200);
     assert.match((await read()).secs[0].card?.name || '', /・開荒$/, '開荒 = 畢業 opens as a set');
     t = await ownText();
-    assert.ok(!NOT_OUT.test(t), '配裝來源: no 「not out yet」 words: ' + (t.match(NOT_OUT) || [''])[0]);
+    assert.ok(!NOT_OUT.test(t), 'BiS 推薦: no 「not out yet」 words: ' + (t.match(NOT_OUT) || [''])[0]);
     // No 開荒 anywhere in the file: no tab; the 開荒 shown before lands on 畢業.
     await evaluate(PROG('WHM', 'all', -1)); await evaluate(`document.getElementById('libJob').dispatchEvent(new Event('change'))`); await sleep(400);
     s = await read();
@@ -562,21 +562,21 @@ try {
           n:getComputedStyle(o.querySelector('.otier-v')).getPropertyValue('--ovn').trim()}))})})()`));
     await go('bis-compare.html?duty=dsr&job=WHM', 1366, 900, false, cmpReady);
     let o = await ownPanel();
-    assert.match(o.entry, /個 GCD 檔位・畢業／平衡・/, '配裝比較 dsr: the entry lists only 畢業／平衡: ' + o.entry);
-    assert.ok(o.tiers.length > 0 && o.tiers.every(x => x.v.map(c => c.split('|')[0]).join() === '畢業,平衡' && x.n === '2'), '配裝比較 dsr: every tier 畢業 and 平衡 only, two columns: ' + JSON.stringify(o.tiers));
-    assert.ok(!/開荒/.test(o.entry + o.text), '配裝比較 dsr: no 開荒 in the entry or the list');
+    assert.match(o.entry, /個 GCD 檔位・畢業／平衡・/, '逐格比較 dsr: the entry lists only 畢業／平衡: ' + o.entry);
+    assert.ok(o.tiers.length > 0 && o.tiers.every(x => x.v.map(c => c.split('|')[0]).join() === '畢業,平衡' && x.n === '2'), '逐格比較 dsr: every tier 畢業 and 平衡 only, two columns: ' + JSON.stringify(o.tiers));
+    assert.ok(!/開荒/.test(o.entry + o.text), '逐格比較 dsr: no 開荒 in the entry or the list');
     // What each kind is: said once above the list (M.ownWords), not again in every tier's cells.
     const kindLines = (txt, vs) => vs.map(v => txt.split(OWN_WORDS[v]).length - 1);
-    assert.deepEqual(kindLines(o.text, ['g', 'b']), [1, 1], '配裝比較 dsr: 畢業 and 平衡 each said once (' + kindLines(o.text, ['g', 'b']) + ')');
-    assert.deepEqual(o.kinds, ['畢業', '平衡'], '配裝比較 dsr: the kinds above the list are the ones the file has: ' + o.kinds);
-    assert.ok(!NOT_OUT.test(o.body), '配裝比較 dsr: no 「not out yet」 words: ' + (o.body.match(NOT_OUT) || [''])[0]);
+    assert.deepEqual(kindLines(o.text, ['g', 'b']), [1, 1], '逐格比較 dsr: 畢業 and 平衡 each said once (' + kindLines(o.text, ['g', 'b']) + ')');
+    assert.deepEqual(o.kinds, ['畢業', '平衡'], '逐格比較 dsr: the kinds above the list are the ones the file has: ' + o.kinds);
+    assert.ok(!NOT_OUT.test(o.body), '逐格比較 dsr: no 「not out yet」 words: ' + (o.body.match(NOT_OUT) || [''])[0]);
     noProg = '';
     await go('bis-compare.html?duty=tea&job=WHM', 1366, 900, false, cmpReady);
     await evaluate(PROG('WHM', k, m));
     o = await ownPanel();
-    assert.match(o.entry, /個 GCD 檔位・畢業／平衡／開荒・/, '配裝比較 tea: the entry lists 畢業／平衡／開荒: ' + o.entry);
-    assert.deepEqual(kindLines(o.text, ['g', 'b', 'p']), [1, 1, 1], '配裝比較 tea: each kind said once above the list (' + kindLines(o.text, ['g', 'b', 'p']) + ')');
-    assert.deepEqual(o.kinds, ['畢業', '平衡', '開荒'], '配裝比較 tea: the kinds above the list: ' + o.kinds);
+    assert.match(o.entry, /個 GCD 檔位・畢業／平衡／開荒・/, '逐格比較 tea: the entry lists 畢業／平衡／開荒: ' + o.entry);
+    assert.deepEqual(kindLines(o.text, ['g', 'b', 'p']), [1, 1, 1], '逐格比較 tea: each kind said once above the list (' + kindLines(o.text, ['g', 'b', 'p']) + ')');
+    assert.deepEqual(o.kinds, ['畢業', '平衡', '開荒'], '逐格比較 tea: the kinds above the list: ' + o.kinds);
     assert.ok(o.notes.every(x => x === '畢業就是最好拿的'), 'cells keep only the tier\'s own words: ' + [...new Set(o.notes)].join('｜'));
     // (Listed with the original table's tiers first, so told apart by GCD, not by place.)
     const gcdM = await evaluate(`RNBisOwn.duties.tea.jobs.WHM.tiers[${m}].gcd`);
@@ -588,7 +588,7 @@ try {
       else assert.equal(kinds, '畢業,平衡,開荒', 'tier ' + x.h + ': 畢業／平衡／開荒, 開荒 last (' + x.v.join() + ')');
       if (x.h === 'GCD ' + gcdM) assert.equal(x.v[2], '開荒|和畢業相同', '開荒 = 畢業: still a 開荒 cell, 和畢業相同');
     }
-    assert.ok(!NOT_OUT.test(o.body), '配裝比較 tea: no 「not out yet」 words: ' + (o.body.match(NOT_OUT) || [''])[0]);
+    assert.ok(!NOT_OUT.test(o.body), '逐格比較 tea: no 「not out yet」 words: ' + (o.body.match(NOT_OUT) || [''])[0]);
     // 配裝比較 remembers a side's 本站建議 set by the tier's place in the list ('2:p'); a new file can list the tiers
     // differently. The cell lit is the one at the side's GCD; with no tier at that GCD none is. What is stored stays as it was.
     await go('bis-compare.html?duty=tea&job=WHM', 1366, 900, false, cmpReady);
@@ -608,7 +608,7 @@ try {
     assert.equal(await evaluate(`localStorage.getItem('rn.biscmp.sets.tea.WHM')`), kept, '存的內容沒有被改寫');
   }
 
-  console.log('bis-sources-ui: ok (開荒 only where the file has it: none／some tiers／= 畢業, a gone 開荒 lands on 畢業; 配裝來源 dsr/tea/cruiser, 1366 and 375; 配裝比較 order, 只看差異, source tag; 分享的配裝 order)');
+  console.log('bis-sources-ui: ok (開荒 only where the file has it: none／some tiers／= 畢業, a gone 開荒 lands on 畢業; BiS 推薦 dsr/tea/cruiser, 1366 and 375; 逐格比較 order, 只看差異, source tag; 分享的配裝 order)');
 } catch (e) {
   console.error('bis-sources-ui: FAIL', e?.stack || e);
   process.exitCode = 1;

@@ -259,7 +259,7 @@ try {
       if(y>=maxY&&y===bottom())break}
     scrollTo(0,0);return [...out]})()`;
   for (const width of [375, 1024, 1366]) for (const theme of ['dark', 'light']) {
-    const pg = `配裝比較（${width}・${theme === 'dark' ? '深色' : '淺色'}）`;
+    const pg = `逐格比較（${width}・${theme === 'dark' ? '深色' : '淺色'}）`;
     await send('Emulation.setDeviceMetricsOverride', { width, height: width < 600 ? 812 : 900, deviceScaleFactor: 1, mobile: width < 600 });
     await send('Emulation.setTouchEmulationEnabled', { enabled: width < 600, maxTouchPoints: 5 });
     if (!(await open(`usage-privacy.html?float=${width}${theme}`, `document.readyState==='complete'`))) continue;
@@ -437,4 +437,4 @@ try {
   await cleanup();
 }
 if (problems.length) { for (const p of problems) console.log('FAIL ' + p); process.exit(1); }
-console.log('PASS 配裝比較（375／1024／1366、深淺色）固定浮動元件不蓋住卡片的字或按鈕、把手 44×44；揪團第一次加入：登回入口、同名先問、建帳號後存碼卡片（遮碼、不擋操作、只有「我已存好」收得起來、帳號選單找得到）；我的配裝「⋯」（375／1024／1366；沒登入 5 顆一排，登入後 6～7 顆整組換行、不超出）44×44；帳號選單（375／1366、三種佈景、深淺色、沒登入／已登入）背景不透明、文字對比 ≥4.5、文字連結點得到 44×44；手機 375：首頁搜尋結果與範例入口、時間軸機制膠囊、功能導覽按鈕都點得到 44×44；功能導覽主按鈕一個規格、次要連結一種樣式；揪團成員標籤不斷行；首頁頁尾有左右留白');
+console.log('PASS 逐格比較（375／1024／1366、深淺色）固定浮動元件不蓋住卡片的字或按鈕、把手 44×44；揪團第一次加入：登回入口、同名先問、建帳號後存碼卡片（遮碼、不擋操作、只有「我已存好」收得起來、帳號選單找得到）；我的配裝「⋯」（375／1024／1366；沒登入 5 顆一排，登入後 6～7 顆整組換行、不超出）44×44；帳號選單（375／1366、三種佈景、深淺色、沒登入／已登入）背景不透明、文字對比 ≥4.5、文字連結點得到 44×44；手機 375：首頁搜尋結果與範例入口、時間軸機制膠囊、功能導覽按鈕都點得到 44×44；功能導覽主按鈕一個規格、次要連結一種樣式；揪團成員標籤不斷行；首頁頁尾有左右留白');

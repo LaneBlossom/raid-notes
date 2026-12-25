@@ -174,7 +174,7 @@ function target(){
  return {...row,auto:!pick};
 }
 const W=()=>{const m=baseMeal();return M.ownWords(duty,m&&{name:M.foodName(m)})};
-const tgtLine=t=>t.i==='-1'?'配裝比較的右邊・GCD '+t.gcd.toFixed(2):'本站建議配裝・繁中服 '+root.RNBisOwn.tv;
+const tgtLine=t=>t.i==='-1'?'逐格比較的右邊・GCD '+t.gcd.toFixed(2):'本站建議配裝・繁中服 '+root.RNBisOwn.tv;
 
 // ---- each set against 我的裝備: how far (single hit with that set's meal) and how many steps today (worked out one
 // set at a time after drawing; the preview does it on the page, the real one would use the card's worker).
@@ -270,7 +270,7 @@ let photoGone=false;  // the panel reported nothing to read last time (its messa
 root.BisCompareHost={version:1,mount:$('photoMount'),core,model:M,
  state:()=>({duty,job,meal:meal(),ctx:ctx(),L:mine?{name:'截圖裝備',kind:'photo',pieces:mine.pieces}:null,R:null}),
  enablePhoto(){},
- photoWords:{side:()=>'我的裝備',manual:'「配裝比較」手動選裝',page:'換裝建議',switchNote:j=>'我的裝備會換成'+j+'的。'},
+ photoWords:{side:()=>'我的裝備',manual:'「逐格比較」手動選裝',page:'我該換什麼',switchNote:j=>'我的裝備會換成'+j+'的。'},
  put(sd,pieces){if(sd!=='L'||!pieces)return false;fromCmp=null;mine={pieces:M.clonePieces(pieces)};done('已讀好截圖：'+Object.keys(pieces).length+' 格');return true},
  setPieces(sd,rows,msg){
   if(sd!=='L'||!rows)return false;
@@ -317,7 +317,7 @@ const card=root.BisNearCard.create({el:()=>$('nearPlan'),core,M,esc,icon,isMobil
  read:()=>{const t=target();const f=food();return {duty,job,meal:meal(),mealPick:f.pick,foodOn:f.on,ctx:ctx(),cur:mine?.pieces||{},tgt:t.pieces||{}}},
  on:()=>{const t=target();return !t.none&&!t.deciding&&full()},
  track,redrawKey:()=>target().i+JSON.stringify(progAll()),
- words:{see:'配裝比較的逐格對照',wait:'，請稍等',more:false}});
+ words:{see:'逐格比較的對照',wait:'，請稍等',more:false}});
 
 // ---- 選目標 (站主 2026-12-23, draft A): under 換目標, every site set of this duty and job by GCD tier, each saying how
 // far 我的裝備 is from it and how far today's steps get; one click makes it the target.
@@ -337,7 +337,7 @@ function pickRow(r,t,rec){
  const tags=(rec&&rec.i===r.i?'<span class="bq-tag rec">推薦</span>':'')+(td?.fin&&!td.ahead&&!td.same?'<span class="bq-tag ok">今天能做完</span>':'')+(on?'<span class="bq-tag on">目前目標</span>':'');
  const also=r.alsoP&&r.alsoB?'這檔的開荒、平衡也是這套':r.alsoP?'這檔的開荒也是這套':r.alsoB?'這檔的平衡也是這套':'';
  const nm=r.i==='-1'?esc(r.name):'<b class="bq-kind">'+esc(w[r.v].name)+'</b>';
- const line=r.i==='-1'?'配裝比較的右邊':also;
+ const line=r.i==='-1'?'逐格比較的右邊':also;
  return '<button type="button" class="bq-set'+(on?' on':'')+'" data-bq-goal="'+esc(r.i)+'" aria-pressed="'+on+'">'+
   '<span class="bq-sn">'+nm+tags+'</span>'+(line?'<small class="bq-line">'+esc(line)+'</small>':'')+'<span class="bq-vs">'+vsText(r)+'</span></button>';
 }
@@ -371,7 +371,7 @@ function bar(){
   '<label>職業<select id="bqJob">'+opt(JOBS,job,k=>core.profiles[k].name)+'</select></label>';
  if(mine){
   const n=Object.keys(mine.pieces).length,all=ctx().slots.length;
-  h+=fromCmp?'<div class="bq-mine"><span>我的裝備：<b>配裝比較的左邊</b>（「'+esc(fromCmp.name)+'」，這次用，沒有存成你的截圖裝備）</span><button type="button" class="btn" data-bq="dropcmp">改用我的截圖裝備</button></div>':
+  h+=fromCmp?'<div class="bq-mine"><span>我的裝備：<b>逐格比較的左邊</b>（「'+esc(fromCmp.name)+'」，這次用，沒有存成你的截圖裝備）</span><button type="button" class="btn" data-bq="dropcmp">改用我的截圖裝備</button></div>':
    '<div class="bq-mine"><span>我的裝備：<b>截圖 '+n+'／'+all+' 格</b></span><button type="button" class="btn" data-bq="pick">換一張截圖</button></div>';
  }
  return h;
@@ -384,15 +384,15 @@ function body(){
  const t=target(),D=core.duties[duty][0],J=core.profiles[job].name;
  if(t.none&&t.loading)return '<div class="bq-box" data-bq-state="loading" role="status"><span class="bis-load-spin" aria-hidden="true" style="display:inline-block;vertical-align:-3px;margin-right:8px"></span>正在讀本站建議配裝…</div>';
  if(t.none)return '<div class="bq-box warn" tabindex="-1" data-bq-state="nopreset"><h2>'+esc(D+'・'+J)+' 還沒有本站建議配裝</h2>'+
-  '<p>換裝建議拿本站照繁中服算的配裝當目標，這個組合目前沒有，所以算不出換法。</p>'+
-  '<p>可以換一個副本或職業，或到配裝比較自己選一套當目標。</p><div class="bq-row"><a class="btn primary" href="'+esc(cmpHref(false))+'">到配裝比較自己選目標</a></div></div>';
+  '<p>「我該換什麼」拿本站照繁中服算的配裝當目標，這個組合目前沒有，所以算不出換法。</p>'+
+  '<p>可以換一個副本或職業，或到逐格比較自己選一套當目標。</p><div class="bq-row"><a class="btn primary" href="'+esc(cmpHref(false))+'">到逐格比較自己選目標</a></div></div>';
  if(reading)return '<div class="bq-box" data-bq-state="reading" role="status"><span class="bis-load-spin" aria-hidden="true" style="display:inline-block;vertical-align:-3px;margin-right:8px"></span><b>正在讀截圖…</b>'+
   '<p class="muted">在跳出的視窗裡逐格確認：每格都列好候選，點對的那件就好。確認完按「帶入我的裝備」。</p></div>';
  if(photoGone&&!mine){
   const msg=root.BisComparePhoto?.state?.()?.msg||'這張圖沒讀出裝備。';
   return '<div class="bq-box err" tabindex="-1" data-bq-state="failed"><h2>沒讀出裝備</h2><p>'+esc(msg)+'</p>'+
    '<p class="muted">在遊戲裡按 C 打開角色視窗，截整個視窗（左右兩排裝備都要拍到）。全螢幕也可以，不用先裁。</p>'+
-   '<div class="bq-row"><button type="button" class="btn primary" data-bq="pick">換一張圖</button><a href="'+esc(cmpHref(false))+'">改到配裝比較手動選</a></div></div>';
+   '<div class="bq-row"><button type="button" class="btn primary" data-bq="pick">換一張圖</button><a href="'+esc(cmpHref(false))+'">改到逐格比較手動選</a></div></div>';
  }
  if(mine&&!full()){
   const miss=missing();
@@ -413,8 +413,8 @@ const goNote=()=>'帶著'+(lastPlan.r&&marks(lastPlan.mode).size?'標好已換�
 // The one way to 配裝比較 on this page (站主 2026-12-24: not again at the top). Before a screenshot it is a plain link.
 function go(){
  if(target().none)return '';
- if(!full())return '<div class="bq-go"><span class="bq-goq">還沒有截圖，想自己挑兩套比？</span><a class="btn" id="bqToCmp" href="'+esc(cmpHref(false))+'">到配裝比較 →</a></div>';
- return '<div class="bq-go"><span class="bq-goq">想看兩套逐格差在哪、自己調配裝？</span><a class="btn" id="bqToCmp" href="'+esc(cmpHref(false))+'">到配裝比較 →</a><small id="bqGoNote">'+goNote()+'</small></div>';
+ if(!full())return '<div class="bq-go"><span class="bq-goq">還沒有截圖，想自己挑兩套比？</span><a class="btn" id="bqToCmp" href="'+esc(cmpHref(false))+'">到逐格比較 →</a></div>';
+ return '<div class="bq-go"><span class="bq-goq">想看兩套逐格差在哪、自己調配裝？</span><a class="btn" id="bqToCmp" href="'+esc(cmpHref(false))+'">逐格比較這兩套 →</a><small id="bqGoNote">'+goNote()+'</small></div>';
 }
 function draw(){
  setMobile();root.BisUI.pageLinks(duty,job);
@@ -424,7 +424,7 @@ function draw(){
  if(t.deciding){const R=allSets().rows,n=R.filter(r=>vsOf(r).today!=null).length;
   $('bqTarget').innerHTML='<span class="bis-load-spin" aria-hidden="true"></span>正在挑目標：本站建議的 '+R.length+' 套裡，先找今天能做完的那套（'+n+'／'+R.length+'）…';}
  else{
-  const why=t.i==='-1'?'從配裝比較帶來的':goalTmp===t.i?'配裝比較右邊那套':!t.auto?'你選的':!full()?'還沒放截圖，先用原表 GCD 的畢業':vsOf(t).today?.fin?'今天能做完的那套（先幫你挑的）':'今天能做到最高的那套（先幫你挑的，沒有今天能做完的）';
+  const why=t.i==='-1'?'從逐格比較帶來的':goalTmp===t.i?'逐格比較右邊那套':!t.auto?'你選的':!full()?'還沒放截圖，先用原表 GCD 的畢業':vsOf(t).today?.fin?'今天能做完的那套（先幫你挑的）':'今天能做到最高的那套（先幫你挑的，沒有今天能做完的）';
   $('bqTarget').innerHTML=t.none?'':(goalStale()?'<span class="bq-stale">推薦配裝更新了，請重新選目標。</span>':'')+'目標：<b>'+esc(t.name)+'</b>（'+esc(tgtLine(t))+'・'+esc(fd)+'）・'+esc(why)+'。'+
    (many?' <button type="button" class="lnk" data-bq="goal" aria-expanded="'+pickOpen+'" aria-controls="bqPick">'+(pickOpen?'收起':'換目標（'+rowsAll().length+' 套）')+'</button>':'');
  }

@@ -125,7 +125,7 @@ function close(ex){items.forEach(function(n){if(n!==ex){n.classList.remove('gn-o
 function open(n){close(n);n.classList.add('gn-open');n.querySelector('.gn-nb').setAttribute('aria-expanded','true')}
 items.forEach(function(n){var b=n.querySelector('.gn-nb');
  if(hover){n.addEventListener('mouseenter',function(){clearTimeout(t);if(!n.classList.contains('gn-open'))n._hov=1;open(n)});n.addEventListener('mouseleave',function(){t=setTimeout(function(){n.classList.remove('gn-open');b.setAttribute('aria-expanded','false')},180)})}
- b.addEventListener('click',function(){if(n._hov){n._hov=0;open(n);return}n.classList.contains('gn-open')?close():open(n)});
+ b.addEventListener('click',function(){if(n._hov&&b.dataset.href){location.href=b.dataset.href;return}if(n._hov){n._hov=0;open(n);return}n.classList.contains('gn-open')?close():open(n)});
  n.addEventListener('focusout',function(e){if(!n.contains(e.relatedTarget)){n.classList.remove('gn-open');b.setAttribute('aria-expanded','false')}})});
 var D=document.querySelector('.gn-drawer'),S=document.querySelector('.gn-scrim'),B=G.querySelector('.gn-burger');
 function dr(o){D.classList.toggle('gn-open',o);S.classList.toggle('gn-open',o);B.setAttribute('aria-expanded',o);if(o)D.querySelector('summary').focus()}
@@ -153,19 +153,23 @@ def _uc():
 
 
 # BiS 配裝's three pages, in order: the top bar's BiS 配裝 menu (desktop and drawer) and the row on top of each of the three
-# pages (bis_pages, at <!--BIS-PAGES-->) are made from this one list. (href, name, menu line, drawer line, pages it is current on)
+# pages (bis_pages, at <!--BIS-PAGES-->) are made from this one list. (href, name, menu line, drawer line, pages it is current on,
+# the row's small line, the row's small line on a phone). Order and names 使用者 2026-12-25: 1 what to wear, 2 what to change
+# (one screenshot, the easy one), 3 two sets side by side (the advanced one). The first is where BiS 配裝 itself goes.
 BIS_PAGES = [
-    ('bis-quick.html', '換裝建議', '放一張截圖，直接告訴你換什麼、插什麼', 'BiS 配裝・放截圖，直接告訴你換什麼', ('bis-quick.html',)),
-    ('bis-compare.html', '配裝比較', '自己挑目標、一格一格比，看去哪拿', 'BiS 配裝・自己挑目標、一格一格比', ('bis-compare.html', 'bis-set.html', 'bis-check-legacy.html')),
-    ('bis-sources.html', '配裝來源', '各職業的 BiS 是誰配的、哪個版本', 'BiS 配裝・各職業的配裝從哪來', ('bis-sources.html',)),
+    ('bis-sources.html', 'BiS 推薦', '看該穿哪一套：每個職業每個 GCD 的推薦配裝', 'BiS 配裝・看該穿哪一套', ('bis-sources.html',), '看該穿哪一套', '穿哪一套'),
+    ('bis-quick.html', '我該換什麼', '放一張截圖，告訴你換哪件、插什麼', 'BiS 配裝・放截圖，告訴你換哪件', ('bis-quick.html',), '放截圖，告訴你換哪件', '放截圖'),
+    ('bis-compare.html', '逐格比較', '進階：兩套並排，一格一格比、自己調', 'BiS 配裝・進階：兩套並排自己調', ('bis-compare.html', 'bis-set.html', 'bis-check-legacy.html'), '進階：兩套並排，自己調', '進階'),
 ]
 
 
 def bis_pages(cur):
-    """The row on top of 換裝建議／配裝比較／配裝來源: three links (not tabs: three addresses), the page open marked.
+    """The row on top of BiS 推薦／我該換什麼／逐格比較: three links (not tabs: three addresses), the page open marked;
+    under each name one small line saying what it is for (a shorter one on a phone, bis-ui.css).
     BisUI.pageLinks(duty, job) adds the duty and job open on the page, so the next page opens on the same ones."""
     return ('<div class="bis-pages-bar"><nav class="bis-pages" aria-label="BiS 配裝的三頁">'
-            + ''.join(f'<a href="{h}" data-page="{h}"' + (' aria-current="page"' if cur in on else '') + f'>{n}</a>' for h, n, _, _, on in BIS_PAGES)
+            + ''.join(f'<a href="{h}" data-page="{h}"' + (' aria-current="page"' if cur in on else '') + f'><span class="bp-n">{n}</span><small class="bp-s"><span class="bp-l">{sl}</span><span class="bp-m">{sm}</span></small></a>'
+                      for h, n, _, _, on, sl, sm in BIS_PAGES)
             + '</nav></div>')
 
 
@@ -180,14 +184,14 @@ def bar(s, cur, guide=False):
     if '<!--BIS-PAGES-->' in s:
         s = s.replace('<!--BIS-PAGES-->', bis_pages(cur), 1)
     ac = lambda on: ' aria-current="page"' if on else ''
-    any_bis = any(cur in on for *_, on in BIS_PAGES)
-    check_desktop = ('<li class="gn-ni" data-cat="bis"><button type="button" class="gn-nb gn-team" aria-expanded="false" aria-controls="gn-mm-bis"'
+    any_bis = any(cur in p[4] for p in BIS_PAGES)
+    check_desktop = ('<li class="gn-ni" data-cat="bis"><button type="button" class="gn-nb gn-team" aria-expanded="false" aria-controls="gn-mm-bis" data-href="' + BIS_PAGES[0][0] + '"'
                      + (' data-current="1"' if any_bis else '') + '><i class="ic ic-shield"></i><span class="gn-nzh">BiS 配裝</span><span class="gn-car" aria-hidden="true"></span></button>'
                      '<div class="gn-mm gn-mm-bis" id="gn-mm-bis" role="region" aria-label="BiS 配裝"><div class="gn-mmi">'
-                     + ''.join(f'<a class="gn-bis-a" href="{h}"{ac(cur in on)}><b>{n}</b><small>{d}</small></a>' for h, n, d, _, on in BIS_PAGES)
+                     + ''.join(f'<a class="gn-bis-a" href="{h}"{ac(cur in on)}><b>{n}</b><small>{d}</small></a>' for h, n, d, _, on, *_ in BIS_PAGES)
                      + '</div></div></li>')
     check_mobile = ''.join(f'<a class="gn-dteam{" gn-dsub" if i else ""}" href="{h}"{ac(cur in on)}><i class="ic ic-shield"></i><b>{n}</b><small>{d}</small></a>'
-                           for i, (h, n, _, d, on) in enumerate(BIS_PAGES))
+                           for i, (h, n, _, d, on, *_) in enumerate(BIS_PAGES))
     html = (CSS + f'<header class="gn"><div class="gn-in">'
             '<a class="gn-logo" href="index.html" aria-label="Raid Notes 首頁"><i aria-hidden="true"></i>RAID NOTES</a>'
             f'<ul class="gn-nav" aria-label="副本分類">{nav}<li class="gn-ni" data-cat="team"><a class="gn-nb gn-team" href="sched.html"{' aria-current="page"' if cur=='sched.html' else ''}><i class="ic ic-cal"></i><span class="gn-nzh">固定團</span></a></li><li class="gn-ni" data-cat="pool"><a class="gn-nb gn-team" href="pool.html"{' aria-current="page"' if cur=='pool.html' else ''}><i class="ic ic-users"></i><span class="gn-nzh">揪團</span></a></li>'+check_desktop+_mn().li('gn-').replace('ic ic-book','ic ic-sheet',1)+'</ul>'

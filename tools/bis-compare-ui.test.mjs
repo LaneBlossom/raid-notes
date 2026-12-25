@@ -535,7 +535,7 @@ try {
       const L=()=>JSON.parse(localStorage.getItem('rn.bischeck.builds.v1')||'[]'),D=()=>Object.keys(JSON.parse(localStorage.getItem('rn.bischeck.drafts.v1')||'{"items":{}}').items).length;
       o.kept=vis('#heads .mod.draft')?.textContent||'';o.btnH=vis('[data-act=saveBack][data-sd=R]')?.getBoundingClientRect().height||0;
       // an in-site link asks once, in place; 留在這頁 stays
-      const link=document.createElement('a');link.href='bis-sources.html';link.textContent='配裝來源說明';document.querySelector('.bc-page').append(link);  // the top bar is added at build time
+      const link=document.createElement('a');link.href='bis-sources.html';link.textContent='BiS 推薦說明';document.querySelector('.bc-page').append(link);  // the top bar is added at build time
       link.click();await w(50);o.card=document.querySelector('.rn-leave')?.innerText.replace(/\\s+/g,' ')||'';o.cardFocus=document.activeElement.textContent;
       [...document.querySelectorAll('.rn-leave button')].find(b=>b.textContent==='留在這頁').click();await w(30);o.stayed=location.pathname.endsWith('bis-compare.html')&&!document.querySelector('.rn-leave');
       // 另存一套: the name box opens in place, filled in and selected; Enter saves

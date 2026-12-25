@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BiS 配裝來源｜Raid Notes</title>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BiS 推薦｜BiS 配裝｜Raid Notes</title>
 <link rel="stylesheet" href="bis-ui.css?v=7">
 <style>
 /* 標準佈景用跟回報頁、使用統計說明同一組顏色，跟網站的深淺色設定走；其他佈景由 rn-theme.css 蓋過 */:root{color-scheme:light dark;--bg:#edf3fb;--panel:#fff;--chip:#f4f8fd;--fg:#172843;--muted:#4c6078;--line:#b5c4d8;--accent:#075d98}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c1323;--panel:#15213a;--chip:#1c2b48;--fg:#edf5ff;--muted:#a6b9d4;--line:#526b8e;--accent:#90d4ff}}:root[data-theme=dark]{color-scheme:dark;--bg:#0c1323;--panel:#15213a;--chip:#1c2b48;--fg:#edf5ff;--muted:#a6b9d4;--line:#526b8e;--accent:#90d4ff}:root[data-theme=light]{color-scheme:light}
@@ -105,8 +105,8 @@ button.trow{cursor:pointer}button.trow:hover{border-color:var(--link)}button.tro
 @media(max-width:500px){.blib{margin-top:16px}.lib-head{padding-right:30px}.lib-pickers select{padding-inline:4px}.lib-sec{padding:10px}.gl .n{white-space:normal}}
 </style></head><body>
 <!--BIS-PAGES-->
-<main class="blib"><header class="lib-head"><h1>配裝來源</h1></header>
-<section class="lib-panel" aria-label="查配裝來源"><div class="lib-pickers" id="libPickers" hidden><label>副本<select id="libDuty"></select></label><label>職業<select id="libJob"></select></label></div><p class="quiet" id="libProgress"></p>
+<main class="blib"><header class="lib-head"><h1>BiS 推薦</h1></header>
+<section class="lib-panel" aria-label="查 BiS 推薦"><div class="lib-pickers" id="libPickers" hidden><label>副本<select id="libDuty"></select></label><label>職業<select id="libJob"></select></label></div><p class="quiet" id="libProgress"></p>
 <p class="bis-load" id="bisLoad" role="status" data-state="loading"><span class="bis-load-spin" aria-hidden="true"></span>讀取裝備資料中…</p></section>
 <div id="libResult" aria-live="polite"></div>
 <p class="quiet">配裝由原作者提供，這頁照原表列出每一格，並核對物品 ID、繁中名稱與裝等範圍。舊版零式不列入。</p>
