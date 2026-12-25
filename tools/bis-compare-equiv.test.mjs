@@ -154,9 +154,13 @@ try {
   assert.equal(v.sum, total + ' 格：' + (total - 1) + ' 格已達目標（含 2 格等效）、1 格還不同', 'the head: ' + v.sum);
   assert.ok(v.rows.every(r => r.find), 'every slot of the left can 找平替');
   // 下一步 lists only what still differs: the 等效 slots are done (neither a step nor left to get).
-  const up = await evaluate(`(async()=>{const el=document.getElementById('nearPlan'),t=Date.now();while(Date.now()-t<60000&&(el.hidden||el.querySelector('.nb-busy')))await new Promise(r=>setTimeout(r,100));
-    return [...el.querySelectorAll('.nb-cols .nb-k')].map(e=>e.textContent)})()`);
-  assert.ok(up.length >= 1 && up.every(k => k === plan.df[0][0]), '下一步: only ' + plan.df[0][0] + ', not the 等效 slots (' + up.join() + ')');
+  // (配裝比較 shows 下一步 as one line: its counts are M.nearBis's, whose steps and pieces to wait for are that slot only.)
+  const up = await evaluate(`(async()=>{const el=document.getElementById('nearPlan'),t=Date.now();while(Date.now()-t<60000&&(el.hidden||el.querySelector('.bis-load-spin')))await new Promise(r=>setTimeout(r,100));
+    const s=BisCompareHost.state(),r=BisCompareHost.model.nearBis(s.duty,s.job,s.meal,s.L.pieces,s.R.pieces,{mode:'today'});
+    return {line:el.querySelector('.nb-ltx')?.textContent||'',steps:(r.steps||[]).map(x=>x.k),left:(r.left||[]).map(x=>x.k)}})()`);
+  const ks = [...up.steps, ...up.left];
+  assert.ok(ks.length >= 1 && ks.every(k => k === plan.df[0][0]), '下一步: only ' + plan.df[0][0] + ', not the 等效 slots (' + ks.join() + ')');
+  assert.ok(up.line.includes('今天能換 ' + up.steps.length + ' 件') && (!up.left.length || up.line.includes('今天換不到 ' + up.left.length + ' 件')), '下一步 line counts them: ' + up.line);
   // 只看差異: only the 不同 slot.
   await evaluate(`document.querySelector('input[data-act=only]').click()`); await sleep(200);
   v = await rows();

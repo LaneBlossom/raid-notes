@@ -33,14 +33,14 @@ function sourceLabel(b){
  // The TC patch the set was made under (tv; sets from before versions were kept read as 7.3), only when it is not the
  // current one: the line under the title (BisUI.tcLine) already names that.
  const tv=core.buildPatch(b)!==core.TC_PATCH?'・繁中服 '+core.buildPatch(b)+' 時存的':'';
- if(/^preset:/.test(b.g||''))return 'BiS 推薦配裝'+tv;
+ if(/^preset:/.test(b.g||''))return UI.WORDS.extTable+tv;
  return '分享的配裝碼'+tv;
 }
 // A built-in set (the code names it): the same source tag as 配裝比較 and 配裝來源 (外站, its table and link).
 function sourceHTML(b){
  const r=b.r?(core.presetsFor(b.d)[b.j]||[]).findIndex(x=>x.key===b.r):-1,m=/^preset:(\d+)$/.exec(b.g||''),i=m?+m[1]:r;
  const src=i>=0?M.presetSrc(b.d,b.j,i):null;
- return src?UI.srcTag(src)+' '+esc(sourceLabel(b).replace(/^BiS 推薦配裝・?/,'')):esc(sourceLabel(b));
+ return src?UI.srcTag(src)+' '+esc(sourceLabel(b).slice(UI.WORDS.extTable.length).replace(/^・/,'')):esc(sourceLabel(b));
 }
 function load(raw,fromPaste){
  status='';

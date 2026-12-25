@@ -193,8 +193,24 @@ button.bui-has-tip{font:inherit;color:inherit;background:none;border:0;padding:0
 /* A step that holds the GCD: not a damage gain, so not in the gain colour. */
 #nearPlan .nb-g.nb-gcd{color:var(--text);font-weight:600}
 #nearPlan .nb-note{margin:6px 0 0;font-size:13px;color:var(--muted2)}
-#nearPlan .nb-chip{display:inline-block;font-size:12px;font-weight:700;line-height:1.5;padding:0 6px;margin-right:6px;border-radius:4px;border:1px solid currentColor;color:var(--muted2)}
-#nearPlan .nb-chip.today{color:var(--ok-text)}#nearPlan .nb-chip.wk{color:var(--link)}#nearPlan .nb-chip.raid{color:var(--down-text)}
+/* 下一步 as one line (配裝比較 preview) */
+#nearPlan:has(>.nb-line){padding:8px 12px;border-width:1px}
+#nearPlan .nb-fold{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 6px}
+#nearPlan .nb-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:14.5px}
+#nearPlan .nb-line h2{font-size:15px;margin:0}
+#nearPlan .nb-line .nb-ltx{flex:1 1 18em;min-width:0}
+#nearPlan .nb-line .nb-lafter{color:var(--ok-text)}
+#nearPlan .nb-line .bis-load-spin{display:inline-block;vertical-align:-3px;margin-right:6px}
+/* 今天就能換 vs 今天換不到: an icon and words on each piece and on each box, not only a colour or small print */
+#nearPlan .nb-svg{width:15px;height:15px;flex:none;vertical-align:-2px;margin-right:4px}
+#nearPlan h3 .nb-svg{width:17px;height:17px;vertical-align:-3px}
+#nearPlan .nb-todo>h3{color:var(--ok-text)}
+#nearPlan .nb-okt{display:inline-flex;align-items:center;font-size:12.5px;font-weight:700;color:var(--ok-text)}
+#nearPlan .nb-norelic{display:block;margin-top:4px;color:var(--text)}
+#nearPlan .nb-need{display:inline-flex;align-items:center;font-size:13px;font-weight:800;color:var(--down-text);padding:1px 8px;border-radius:6px;border:1.5px solid currentColor;margin-bottom:2px}
+#nearPlan .nb-left{border-style:dashed;border-width:2px;background:color-mix(in srgb,var(--down-text) 5%,transparent)}
+#nearPlan .nb-left>summary h3{color:var(--down-text)}
+#nearPlan .nb-leftwhy{font-size:13.5px;font-weight:700}
 #nearPlan .nb-alt{margin-top:12px;padding:8px 12px;border-radius:8px;background:var(--panel2);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px}
 #nearPlan .nb-more{margin-top:10px}
 #nearPlan .nb-more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;color:var(--muted2)}
@@ -204,3 +220,24 @@ body.mobile #nearPlan .nb-cols{grid-template-columns:1fr}
 body.mobile #nearPlan .nb-act .btn{width:100%}
 body.mobile #nearPlan li{grid-template-columns:3.2em 1fr}
 body.mobile #nearPlan li .nb-g{grid-column:2}
+
+/* 換裝建議｜配裝比較｜配裝來源 on top of each of the three (gnav.bis_pages): links to three pages. It sits before <main>, in a
+   box of its own, and takes its colours only from the site's theme (--fg, --muted, --accent), never from a page's own
+   --link or `a` colour: so it is at the same place, the same size and the same colours on all three, and does not jump
+   when you switch. The page open has a light ground and the full text colour (no cyan frame: that is 「左 目前在看」 on
+   配裝比較; no solid cyan: that is a primary button); the keyboard focus is a cyan ring around it, which the page open never has.
+   Not the underline tabs 畢業／平衡／開荒 inside 配裝來源. Its font is named here: outside <main> it would take each page's
+   <body> font, which differs (the three pages set theirs on <main>). The three pages' boxes are all 1280 px with 24 px
+   (12 px on phones) at the sides, as this bar, so the row, the titles and the content start at one left edge. */
+html:has(.bis-pages-bar){scrollbar-gutter:stable}  /* a short page without a scrollbar must not move the row sideways */
+.bis-pages-bar{max-width:1280px;margin:0 auto;padding:12px 24px 0;box-sizing:border-box}
+@media (max-width:600px){.bis-pages-bar{padding:8px 12px 0}}
+.bis-pages{--bp-fg:var(--fg,CanvasText);--bp-off:color-mix(in srgb,var(--muted,GrayText) 85%,var(--bp-fg));
+ --bp-focus:light-dark(color-mix(in srgb,var(--accent,#0e7490) 56%,var(--bp-fg)),var(--accent,#5ee7ff));
+ display:flex;gap:2px;width:100%;max-width:460px;box-sizing:border-box;margin:0;padding:2px;
+ border:1px solid color-mix(in srgb,var(--bp-fg) 16%,transparent);border-radius:12px;background:color-mix(in srgb,var(--bp-fg) 4%,transparent)}
+.bis-pages a,.bis-pages a:visited{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 6px;border-radius:9px;
+ font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;font-weight:700;font-size:15px;line-height:1.2;color:var(--bp-off);background:transparent;text-decoration:none;white-space:nowrap}
+.bis-pages a:hover{color:var(--bp-fg);background:color-mix(in srgb,var(--bp-fg) 7%,transparent)}
+.bis-pages a[aria-current=page]{color:var(--bp-fg);background:color-mix(in srgb,var(--bp-fg) 15%,transparent)}
+.bis-pages a:focus-visible{outline:2px solid var(--bp-focus);outline-offset:2px}

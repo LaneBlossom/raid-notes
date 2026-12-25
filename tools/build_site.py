@@ -9,6 +9,7 @@
   2. 組裝成功後在輸出資料夾寫 build-info.json，並印出 main 提交訊息要帶的來源行。
   3. 刪掉 RETIRED 裡已經停用的舊檔（組裝不會覆蓋它們，輸出資料夾是 main 時會一直留著）。
   4. BiS v2 的共用資料檔 bis-data.<hash>.json：留「這一版＋上一版」兩個，更舊的才刪（prune_bis_data）。
+  5. 本站建議配裝檔 bis-own/<副本>.<hash>.json：同樣留「這一版＋上一版」（keep_bis_own），舊頁切副本才讀得到。
 """
 import argparse, datetime, json, os, re, subprocess, sys
 from pathlib import Path
@@ -83,6 +84,55 @@ def prune_bis_data(out, previous):
     return gone
 
 
+BIS_OWN_DIR = 'bis-own'
+_BIS_OWN_HAS = re.compile(r'\bhas:\{([^{}]*)\}')
+_BIS_OWN_FILE = re.compile(r'"[^"]+":"([0-9A-Za-z_.-]+\.json)"')
+
+
+def bis_own_in_use(out):
+    """輸出資料夾的 bis-own.js 會去讀的 bis-own/ 檔名（has:{副本:檔名}；沒有 bis-own.js 就是空集合）。"""
+    f = out / 'bis-own.js'
+    if not f.is_file():
+        return set()
+    m = _BIS_OWN_HAS.search(f.read_text(encoding='utf-8', errors='replace'))
+    if not m:
+        raise SystemExit('bis-own.js 找不到 has:{…}，不知道哪些本站建議配裝檔要留')
+    return set(_BIS_OWN_FILE.findall(m[1]))
+
+
+def bis_own_before(out):
+    """組裝前：上線中的 bis-own.js 讀的檔，連內容一起記下（assemble.py 會把 bis-own/ 整個換掉）。"""
+    d = out / BIS_OWN_DIR
+    return {n: (d / n).read_bytes() for n in sorted(bis_own_in_use(out)) if (d / n).is_file()}
+
+
+def keep_bis_own(out, previous):
+    """組裝後：本站建議配裝檔（bis-own/<副本>.<hash>.json）留「這一版＋上一版」，和 bis-data 同一個做法。
+
+    還開著舊頁的人，切副本時會照舊頁的 bis-own.js 去讀上一版的檔；那些檔換版時一起刪掉，他們就看不到推薦配裝。
+    previous 是 bis_own_before() 組裝前記下的上一版；放回這一版沒有的，這兩版以外的刪掉（不會越留越多）。
+    回傳 (放回的, 刪掉的)。
+    """
+    d = out / BIS_OWN_DIR
+    current = bis_own_in_use(out)
+    miss = sorted(n for n in current if not (d / n).is_file())
+    if miss:
+        raise SystemExit('bis-own.js 要讀的 ' + '、'.join(miss) + ' 不在輸出資料夾，組裝有問題')
+    back = []
+    for n, body in sorted(previous.items()):
+        if not (d / n).is_file():
+            (d / n).write_bytes(body)
+            back.append(n)
+    keep = current | set(previous)
+    gone = sorted(f.name for f in d.glob('*.json') if f.name not in keep)
+    for n in gone:
+        (d / n).unlink()
+    left = {f.name for f in d.glob('*.json')}
+    if left != keep:
+        raise SystemExit('bis-own 保留出錯：剩下 ' + '、'.join(sorted(left)))
+    return back, gone
+
+
 def git(*args):
     r = subprocess.run(['git', *args], cwd=SRC, capture_output=True, text=True, encoding='utf-8')
     if r.returncode != 0:
@@ -102,6 +152,15 @@ def trailer(info):
     return 'Source: build-src@' + info['source']['commit'] + ('-dirty' if info['source']['dirty'] else '')
 
 
+def assemble(out, quiet=False):
+    r = subprocess.run([sys.executable, str(SRC / 'assemble.py'), str(out)], cwd=SRC,
+                       capture_output=quiet, text=True, encoding='utf-8')
+    if r.returncode != 0:
+        if quiet:
+            sys.stderr.write((r.stdout or '')[-4000:] + (r.stderr or '')[-4000:])
+        raise SystemExit('assemble.py 失敗（結束碼 %d）' % r.returncode)
+
+
 def build(out, release=False, quiet=False):
     out = Path(out).resolve()
     if out == SRC or SRC in out.parents:
@@ -111,14 +170,11 @@ def build(out, release=False, quiet=False):
         listing = '\n  '.join(state['changed'][:20])
         raise SystemExit('發布組裝需要乾淨的工作樹，以下檔案有未提交改動：\n  ' + listing)
     previous_data = bis_data_in_use(out)   # 組裝前：輸出資料夾（main）現在上線的那一版
-    r = subprocess.run([sys.executable, str(SRC / 'assemble.py'), str(out)], cwd=SRC,
-                       capture_output=quiet, text=True, encoding='utf-8')
-    if r.returncode != 0:
-        if quiet:
-            sys.stderr.write((r.stdout or '')[-4000:] + (r.stderr or '')[-4000:])
-        raise SystemExit('assemble.py 失敗（結束碼 %d）' % r.returncode)
+    previous_own = bis_own_before(out)     # 同上，本站建議配裝檔（assemble.py 會整個資料夾換掉）
+    assemble(out, quiet)
     retired = retire(out)
     data_gone = prune_bis_data(out, previous_data)
+    own_back, own_gone = keep_bis_own(out, previous_own)
     info = {
         'format': 1,
         'source': {
@@ -135,6 +191,7 @@ def build(out, release=False, quiet=False):
     if retired:
         info['retired'] = retired
     info['bis_data'] = {'current': bis_data_in_use(out), 'previous': previous_data, 'deleted': data_gone}
+    info['bis_own'] = {'previous': sorted(previous_own), 'kept': own_back, 'deleted': own_gone}
     (out / INFO_NAME).write_text(json.dumps(info, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
     return info
 
@@ -151,6 +208,9 @@ def main():
     d = info.get('bis_data') or {}
     if d.get('current'):
         print('BiS 資料檔：這一版 %s；上一版 %s；刪掉 %s' % (d['current'], d.get('previous') or '（沒有）', '、'.join(d.get('deleted') or []) or '（沒有）'))
+    o = info.get('bis_own') or {}
+    if o.get('kept') or o.get('deleted'):
+        print('本站建議配裝檔：放回上一版 %d 個；刪掉更舊的 %d 個' % (len(o.get('kept') or []), len(o.get('deleted') or [])))
     if info['source']['dirty']:
         print('注意：工作樹有 %d 個未提交改動，這份輸出只能預覽，不能發布。' % info['source']['changed_files'])
     print('main 的提交訊息最後一行請加上：')

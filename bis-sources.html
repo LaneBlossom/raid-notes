@@ -6,7 +6,7 @@
 *{box-sizing:border-box}
 body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .blib{--link:light-dark(color-mix(in srgb,var(--accent,#176481) 62%,var(--fg,#102134)),var(--accent,#78dfff));--mi:light-dark(#6d28d9,#c9a2ff);--muted2:color-mix(in srgb,var(--muted,GrayText) 85%,var(--fg,CanvasText));
- width:min(100% - 28px,1200px);margin:24px auto 55px;font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+ width:100%;max-width:1280px;box-sizing:border-box;padding:0 24px;margin:24px auto 55px;font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
 .blib h1{font-size:clamp(1.6rem,5vw,2.1rem);margin:0}.blib h2{margin:0;font-size:1.15rem}.blib p{margin:4px 0}.blib a{color:var(--link);text-underline-offset:2px}.blib .quiet,.blib .muted{color:var(--muted2)}.blib .small{font-size:.85rem}
 .blib :focus-visible{outline:2px solid var(--link);outline-offset:2px}
 .lib-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}
@@ -62,6 +62,38 @@ button.ov[aria-pressed=true] .ov-n::after{content:"　看整套中";font-weight:
 .set-go small{font-size:.78rem}
 .blib .btn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--chip,Canvas);color:var(--fg,CanvasText);font-weight:700;font-size:.9rem;text-decoration:none}
 .blib .btn:hover{border-color:var(--link)}
+/* 三種套（2026-12-23）：分頁，一次看一種；每種一句話（M.ownWords），突顯自己的數字 */
+.blib .sv{width:18px;height:18px;flex:none;vertical-align:-3px}
+.vtabs{display:flex;gap:4px;margin:10px 0 0;border-bottom:2px solid var(--line)}
+.vtab{font:inherit;font-weight:700;color:var(--muted2);background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;min-height:44px;min-width:72px;padding:0 16px;cursor:pointer}
+.vtab[aria-selected=true]{color:var(--fg);border-bottom-color:var(--link)}
+.vtab:hover{color:var(--fg)}
+.vpanel{padding-top:8px}.vlead{font-weight:600;margin:4px 0 8px!important}
+.trows{display:grid;gap:6px;margin:6px 0}
+.trow{display:flex;justify-content:space-between;align-items:center;gap:6px 14px;flex-wrap:wrap;min-height:52px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--chip,Canvas);color:inherit;font:inherit;text-align:left;font-variant-numeric:tabular-nums}
+button.trow{cursor:pointer}button.trow:hover{border-color:var(--link)}button.trow[aria-pressed=true]{border-color:var(--link);box-shadow:inset 0 0 0 2px var(--link)}
+.trow.same{border-style:dashed;background:transparent}
+.tr-g,.tr-m{display:grid;min-width:0}.tr-m{text-align:right}.tr-g small,.tr-m small{color:var(--muted2);font-size:.8rem}.tr-m b{font-size:1.05rem}
+.set{max-width:980px}
+.set-key{display:flex;flex-wrap:wrap;gap:2px 18px;font-size:1.08rem;margin-top:4px!important;font-variant-numeric:tabular-nums}.set-key b{font-size:1.25rem}.k-hit{font-weight:700}
+.set-pt{display:flex;gap:6px;align-items:flex-start;font-weight:600;font-size:.9rem}.set-pt.warn{color:light-dark(#9a3412,#fdba74)}
+.set-body{display:grid;grid-template-columns:minmax(0,1fr) 260px;grid-template-areas:"gl tot";gap:0 14px;padding-right:12px}
+.set-body .gl{grid-area:gl}.set-body .tot{grid-area:tot}
+.tot{align-self:start;margin:6px 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel,Canvas)}
+.tot h5{margin:0 0 4px;font-size:.95rem}.tot h5 small{margin-left:6px;font-weight:400;color:var(--muted2);font-size:.78rem}
+.tot table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.9rem}
+.tot th,.tot td{padding:3px 0;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);text-align:right;white-space:nowrap}
+.tot th[scope=row],.tot tr:first-child th:first-child{text-align:left;font-weight:600}.tot tr:first-child th{font-weight:400;font-size:.75rem;color:var(--muted2);border-top:0}
+.tot td small{display:block;font-size:.72rem;color:var(--muted2)}
+.tot .dif{display:block;font-size:.75rem;font-weight:600;white-space:normal;color:var(--muted2)}
+.tot-n{font-size:.75rem;color:var(--muted2);margin-top:6px!important}
+.alt-wp .n{font-style:normal;white-space:normal;overflow-wrap:anywhere}.alt-wp{border-top-style:dashed!important}.alt-wp .sub{color:var(--muted2)}
+.gl .far{font-size:.78rem;font-weight:700;line-height:1.4;color:light-dark(#9a3412,#fdba74)}
+.set-go .btn{gap:6px}.blib .btn.primary{background:var(--link);border-color:var(--link);color:var(--panel,#fff)}
+.set-go button.btn{font:inherit;font-weight:700;font-size:.9rem;cursor:pointer}
+.set-msg{flex-basis:100%}.share-url{font:inherit;width:100%;margin-top:4px;padding:6px}
+@media(max-width:700px){.set-body{grid-template-columns:minmax(0,1fr);grid-template-areas:"tot" "gl";padding:0 12px}.set-body .gl{padding:0}.tot{margin:0 0 6px}
+ .set-go .btn{flex:1 1 auto;justify-content:center}}
 /* 共用資料檔（bis-data-load.js）：讀取中、讀取失敗＋重試 */
 .bis-load{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:15px;line-height:1.5}
 .bis-load[data-state=error]{border-color:light-dark(#b91c1c,#f87171);border-inline-start-width:4px}
@@ -69,9 +101,11 @@ button.ov[aria-pressed=true] .ov-n::after{content:"　看整套中";font-weight:
 .bis-load-spin{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--link,var(--accent));border-radius:50%;animation:bisLoadSpin .9s linear infinite;flex:none}
 @keyframes bisLoadSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.bis-load-spin{animation:none;border-top-color:var(--line)}}
-@media(max-width:500px){.blib{width:calc(100% - 20px);margin-top:16px}.lib-head{padding-right:30px}.lib-pickers select{padding-inline:4px}.lib-sec{padding:10px}.gl .n{white-space:normal}}
+@media(max-width:600px){.blib{padding:0 12px}}
+@media(max-width:500px){.blib{margin-top:16px}.lib-head{padding-right:30px}.lib-pickers select{padding-inline:4px}.lib-sec{padding:10px}.gl .n{white-space:normal}}
 </style></head><body>
-<main class="blib"><header class="lib-head"><h1>BiS 配裝來源</h1><a href="bis-compare.html" id="libBack">回配裝比較</a></header>
+<!--BIS-PAGES-->
+<main class="blib"><header class="lib-head"><h1>配裝來源</h1></header>
 <section class="lib-panel" aria-label="查配裝來源"><div class="lib-pickers" id="libPickers" hidden><label>副本<select id="libDuty"></select></label><label>職業<select id="libJob"></select></label></div><p class="quiet" id="libProgress"></p>
 <p class="bis-load" id="bisLoad" role="status" data-state="loading"><span class="bis-load-spin" aria-hidden="true"></span>讀取裝備資料中…</p></section>
 <div id="libResult" aria-live="polite"></div>

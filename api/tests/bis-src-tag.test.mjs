@@ -67,4 +67,13 @@ const pld=core.context({duty:'tea',job:'PLD'}),whm=core.context({duty:'tea',job:
 assert.deepEqual([...pld.view],[...core.SLOT_VIEW],'paladin: weapon, shield, …');
 assert.deepEqual([...whm.view],[...core.SLOT_VIEW].filter(k=>k!=='盾牌'),'no shield: the rest in the same order');
 assert.equal(pld.slots.indexOf('盾牌'),6,'set codes keep the shield at index 6 (old links still open)');
-console.log('bis-src-tag: ok ('+sets+' built-in sets tagged 外站 with their table; '+later+' marked later than 繁中服, every piece checked; 我的配裝 keeps the tag; one slot order)');
+// The words for where a set comes from are written once (BisUI.WORDS, 站主 2026-12-24: 外站 the same on every page):
+// 我的配裝's labels are those words, and no BiS page script writes 外站原表 or the old BiS 推薦配裝 as its own string.
+assert.equal(sandbox.BisBuilds.SRC.rn,UI.WORDS.rn,'我的配裝: 本站計算 as BisUI.WORDS');
+assert.equal(sandbox.BisBuilds.SRC.ext,UI.WORDS.extTable,'我的配裝: 外站原表 as BisUI.WORDS');
+for(const f of ['bis-compare.js','bis-sources.js','bis-quick.js','bis-set.js','bis-near-card.js']){
+ const code=readFileSync(new URL(f,root),'utf8').split('\n').filter(l=>!/^\s*\/\//.test(l)).join('\n').replace(/\/\/[^'"\n]*$/gm,'');
+ const hit=[...code.matchAll(/(['"`])((?:(?!\1).)*?(?:BiS 推薦配裝|外站原表)(?:(?!\1).)*?)\1/g)].map(m=>m[2]);
+ assert.deepEqual(hit,[],f+': 外站 wording from BisUI.WORDS, not its own string: '+JSON.stringify(hit));
+}
+console.log('bis-src-tag: ok (one list of source words; '+sets+' built-in sets tagged 外站 with their table; '+later+' marked later than 繁中服, every piece checked; 我的配裝 keeps the tag; one slot order)');
