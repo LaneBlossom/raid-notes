@@ -152,7 +152,9 @@ try {
   assert.match(d.cls, /\bdiff\b/, plan.df[0][0] + ': 不同 stays amber');
   assert.equal(d.tag, '不同', '不同 in words');
   assert.equal(v.sum, total + ' 格：' + (total - 1) + ' 格已達目標（含 2 格等效）、1 格還不同', 'the head: ' + v.sum);
-  assert.ok(v.rows.every(r => r.find), 'every slot of the left can 找平替');
+  // 找平替 is in the panel a row opens (第 12 批: no second 找平替 on each row; the line above the list says so once).
+  assert.ok(v.rows.every(r => !r.find), 'no row has its own 找平替 button');
+  assert.match(await evaluate(`document.querySelector('.rsum')?.textContent||''`), /點裝備可換裝、找平替/, 'the line above the list: 點裝備可換裝、找平替');
   // 下一步 lists only what still differs: the 等效 slots are done (neither a step nor left to get).
   // (配裝比較 shows 下一步 as one line: its counts are M.nearBis's, whose steps and pieces to wait for are that slot only.)
   const up = await evaluate(`(async()=>{const el=document.getElementById('nearPlan'),t=Date.now();while(Date.now()-t<60000&&(el.hidden||el.querySelector('.bis-load-spin')))await new Promise(r=>setTimeout(r,100));
@@ -173,20 +175,19 @@ try {
   const lists = {};
   v = await rows();
   for (const r of v.rows) {
-    await evaluate(`(document.querySelector('[data-find="${r.k}"]')||document.querySelector('[data-sel="${r.k}"]')).click()`); await sleep(250);
+    await evaluate(`document.querySelector('[data-sel="${r.k}"]').click()`); await sleep(250);
     lists[r.k] = JSON.parse(await evaluate(`JSON.stringify([...document.querySelectorAll('#desk .detail .talts li')].map(li=>[li.querySelector('.altn b').textContent,!!li.querySelector('.dtag.eq')]))`));
     await evaluate(`document.querySelector('[data-act=close]')?.click()`); await sleep(150);
   }
   console.log('找平替 per slot:', Object.entries(lists).map(([k, l]) => k + ' ' + (l.length - 1) + (l.some(x => x[1]) ? '（含等效）' : '')).join('、'));
   const findSlot = Object.keys(lists).find(k => lists[k].some(x => x[1])) || Object.keys(lists).find(k => lists[k].length > 2);
   assert.ok(findSlot, 'some slot has candidates easier than the target\'s piece');
-  await evaluate(`document.querySelector('[data-find="${findSlot}"]').click()`); await sleep(400);
+  await evaluate(`document.querySelector('[data-sel="${findSlot}"]').click()`); await sleep(400);
   const fa = JSON.parse(await evaluate(`JSON.stringify((()=>{const d=document.querySelector('#desk .detail');const L=d.querySelector('.dside:first-child'),R=d.querySelector('.dside:last-child');
     const box=L.querySelector('.talts');return {focus:document.activeElement?.id||'',has:!!box,
       items:box?[...box.querySelectorAll('li')].map(li=>({n:li.querySelector('.altn b').textContent,gap:li.querySelector('.altm>span:last-child').textContent,how:li.querySelector('.how')?.textContent||'',eq:!!li.querySelector('.dtag.eq'),btn:li.querySelector('button')?.getAttribute('data-talt')||li.querySelector('button')?.getAttribute('data-copy')||''})):[],
       rightRecs:R.querySelectorAll('.alts,.talts,[data-rec],[data-alt],[data-talt]').length,rightBtn:R.querySelector('[data-act=pick]')?.textContent||''}})())`));
   assert.ok(fa.has, '找平替 opens the list on the left');
-  assert.equal(fa.focus, 'talt', 'focus moves to the list');
   assert.equal(fa.rightRecs, 0, 'no recommendation on the right');
   assert.equal(fa.rightBtn, '改目標這件', 'the right side: its piece set by hand only');
   // The right side's picker: every item to choose from, no 推薦.

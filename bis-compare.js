@@ -581,9 +581,24 @@ function settle(){
  for(const sd of ['L','R']){const s=S[sd];if(!s)continue;if(!s.base)s.base=M.clonePieces(s.pieces);
   s.edited=s.kind==='manual'?0:ks.filter(k=>!M.samePiece(s.base[k],s.pieces[k])).length;}
 }
+// One side as kept (localStorage for the two sides, sessionStorage for the 上一步 steps) and back.
+function sideOut(c,s){return s?{name:s.name,kind:s.kind,src:s.src,savedId:s.savedId,linked:s.linked||0,edited:s.edited||0,steps:s.steps||null,own:s.own||null,from:s.from||null,build:M.toBuild(c,s.pieces,s.name),base:s.base?M.toBuild(c,s.base,s.name):null}:null}
+function sideIn(c,x){
+ if(!x?.build)return null;
+ // An empty manual set has no pieces; hydrateBuild needs at least one, so keep it as an empty set.
+ const d=x.build.p?.length?c.hydrateBuild(x.build):{pieces:{}};if(!d)return null;
+ const b=x.base?.p?.length?c.hydrateBuild(x.base):x.base?{pieces:{}}:null;
+ return {name:x.name||x.build.n,kind:x.kind||'manual',src:x.src||'',savedId:x.savedId,linked:x.linked||0,edited:x.edited||0,steps:Array.isArray(x.steps)?x.steps:undefined,own:typeof x.own==='string'?x.own:undefined,from:okFrom(x.from),pieces:d.pieces,base:b?b.pieces:null};
+}
+// 上一步 (第 12 批): the last steps of this duty + job survive a reload in the same tab (sessionStorage: this tab only, gone
+// when it closes, like the undo of any page); 10 steps at most there, 50 while the page is open.
+const HIST_KEEP=10,histKey=()=>'rn.biscmp.hist.'+duty+'.'+job;
+function saveHist(){try{const c=ctx();sessionStorage.setItem(histKey(),JSON.stringify(hist.slice(-HIST_KEEP).map(h=>({L:sideOut(c,h.L),R:sideOut(c,h.R),msg:h.msg,meal:h.meal||null}))))}catch{}}
+function loadHist(){try{const c=ctx(),a=JSON.parse(sessionStorage.getItem(histKey())||'[]');hist=Array.isArray(a)?a.map(h=>({L:sideIn(c,h.L),R:sideIn(c,h.R),msg:String(h.msg||''),...(h.meal?{meal:h.meal}:{})})):[]}catch{hist=[]}}
 function persist(){
  const c=ctx(),out={};settle();
- for(const sd of ['L','R']){const s=S[sd];out[sd]=s?{name:s.name,kind:s.kind,src:s.src,savedId:s.savedId,linked:s.linked||0,edited:s.edited||0,steps:s.steps||null,own:s.own||null,from:s.from||null,build:M.toBuild(c,s.pieces,s.name),base:M.toBuild(c,s.base,s.name)}:null;}
+ for(const sd of ['L','R'])out[sd]=sideOut(c,S[sd]);
+ saveHist();
  store.set('sets.'+duty+'.'+job,out);store.set('last',{d:duty,j:job});store.set('meal.'+duty+'.'+job,mealPick);store.set('foodOff.'+duty+'.'+job,!foodOn);
  syncDrafts();
 }
@@ -601,13 +616,10 @@ function restore(){
  only=false;
  const c=ctx(),got=store.get('sets.'+duty+'.'+job)||{};
  for(const sd of ['L','R']){
-  const x=got[sd];S[sd]=null;if(!x?.build)continue;
-  // An empty manual set has no pieces; hydrateBuild needs at least one, so keep it as an empty set.
-  const d=x.build.p?.length?c.hydrateBuild(x.build):{pieces:{}};if(!d)continue;
-  const b=x.base?.p?.length?c.hydrateBuild(x.base):x.base?{pieces:{}}:null;
-  S[sd]={name:x.name||x.build.n,kind:x.kind||'manual',src:x.src||'',savedId:x.savedId,linked:x.linked||0,edited:x.edited||0,steps:Array.isArray(x.steps)?x.steps:undefined,own:typeof x.own==='string'?x.own:undefined,from:okFrom(x.from),pieces:d.pieces,base:b?b.pieces:null};
+  S[sd]=sideIn(c,got[sd]);
  }
  for(const sd of ['L','R'])if(S[sd])S[sd]=linkSaved(S[sd]);
+ loadHist();
 }
 // A side from 我的配裝 (or the old 目前身上裝備, now a set of its own): what was saved is its base, and its unsaved
 // edit, kept for every BiS page, is what it shows. A set deleted meanwhile stays on the side as it is, no longer linked.
@@ -812,11 +824,19 @@ function trashBtn(sd){return '<button type="button" class="hbtn trash" data-act=
 function allBtn(sd){const to=other(sd),lab='把這套全部套到'+SIDE_NAME[to]+'邊',none=!anyDiffs().length;
  return '<button type="button" class="hbtn allto'+(sd==='R'?' bui-flipwrap':'')+'" data-act="all'+to+'" data-sd="'+sd+'" aria-label="'+lab+(none?'（兩邊已經一樣）':'')+'" title="'+lab+(none?'（兩邊已經一樣）':'')+'"'+(none?' disabled':'')+'>'+UI.TO_SIDE+'</button>'}
 function headTools(sd){return '<span class="htools">'+(S[sd]?menuBtn(sd)+setBtn(sd)+(S.L&&S.R?allBtn(sd):'')+trashBtn(sd):'')+'</span>'}
-// Right after 把這套全部套到…, the side it came from says so in place, with 復原 (the bar does not repeat it).
+// Right after 把這套全部套到…, the side it came from says so in place; undoing it is 上一步, like every other step.
 let applied=null;
-function appliedLine(sd){return applied?.sd===sd&&hist.length===applied.n?'<span class="cleared" role="status">已套用到'+SIDE_NAME[other(sd)]+'邊<button type="button" class="lnk sm" data-act="undo">復原</button></span>':''}
-// Right after 清空這一邊: the message and 復原 stay where the set was.
-function clearedLine(sd){return cleared?.sd===sd&&!S[sd]?'<span class="cleared" role="status">已清空'+SIDE_NAME[sd]+'邊（'+esc(cleared.name)+'）<button type="button" class="lnk sm" data-act="unclear" data-sd="'+sd+'">復原</button></span>':''}
+function appliedLine(sd){return applied?.sd===sd&&hist.length===applied.n?'<span class="cleared" role="status">已套用到'+SIDE_NAME[other(sd)]+'邊・按「上一步」可復原</span>':''}
+// Right after 清空這一邊: the message stays where the set was; 上一步 brings it back.
+function clearedLine(sd){return cleared?.sd===sd&&!S[sd]?'<span class="cleared" role="status">已清空'+SIDE_NAME[sd]+'邊（'+esc(cleared.name)+'）・按「上一步」可復原</span>':''}
+// 上一步 (第 12 批, one entry for every undo on this page): always in the same place, whatever is scrolled (desktop: the
+// pinned head of the list; phone: the pinned area on top), with what it will undo beside it. Nothing to undo: the same
+// button, disabled, so nothing moves. 我的配裝's own delete undo (10 s) is apart: it is not a step of the two sides.
+const SVG_UNDO='<svg class="uic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
+function undoBtn(){
+ const m=hist.at(-1)?.msg||'',t=m.replace(/^已/,'');
+ return '<span class="undo1"><button type="button" class="undoB" data-act="undo"'+(m?' aria-label="上一步：復原「'+esc(t)+'」"':' disabled')+'>'+SVG_UNDO+'上一步</button><span class="undo1t" aria-live="polite">'+(m?esc(t):'還沒有可以復原的步驟')+'</span></span>';
+}
 // ---- 魔晶石: 補上推薦 (empty sockets that count, after sync) and 備料 (how many stones to have).
 // The GCD to keep: the other side's when filling the left one and the right one is complete (the target), else this set's own.
 function meldGoal(sd){
@@ -841,7 +861,7 @@ function fillMelds(sd){
  if(!r.changes.length){status=SIDE_NAME[sd]+'邊的空孔沒有能加數值的魔晶石（已到上限，或速度不能再動）。';draw();return}
  remember('已在'+SIDE_NAME[sd]+'邊補上 '+r.changes.length+' 顆推薦魔晶石');
  const next=M.clonePieces(s.pieces);for(const {k,i,id} of r.changes){const ms=next[k].melds=[...(next[k].melds||[])];while(ms.length<i)ms.push(0);ms[i]=id}
- S[sd].pieces=next;const g=mx(S[sd])?.gcd;refocus='[data-act=undo]';
+ S[sd].pieces=next;const g=mx(S[sd])?.gcd;refocus='.undoB';
  changed(hist.at(-1).msg+(g?'・GCD '+g.toFixed(2)+(goal?(g===goal?'（和右邊相同）':'（右邊 '+goal.toFixed(2)+'）'):''):''));
 }
 // 魔晶石備料: every socket of the set that counts, ticked unless the other side already has that stone in the same
@@ -880,7 +900,18 @@ function head(sd){
  if(!s)return '<div class="ch"><span class="hname"><span class="side">'+label+'</span><span class="nm muted">還空著</span>'+clearedLine(sd)+'</span>'+headTools(sd)+'</div>';
  const m=mx(s);
  return '<div class="ch"><span class="hname"><span class="nl"><span class="side">'+label+'</span><span class="nm" title="'+esc(s.name)+'">'+esc(s.name)+'</span></span>'+modTag(sd)+
-  '<span class="src">'+tag+fromTag(s)+esc(s.src)+(m?.il?'・平均 i'+m.il+(Number.isFinite(c.dutyCap())?'（同步後）':''):'')+(lack(sd)?'・'+lack(sd):'')+'</span>'+meldLine(sd)+appliedLine(sd)+'</span>'+headTools(sd)+saveRow(sd)+'</div>';
+  '<span class="src">'+tag+fromTag(s)+esc(s.src)+(m?.il?'・平均 i'+m.il+(Number.isFinite(c.dutyCap())?'（同步後）':''):'')+(lack(sd)?'・'+lack(sd):'')+'</span>'+meldLine(sd)+appliedLine(sd)+staleLine(sd)+'</span>'+headTools(sd)+saveRow(sd)+'</div>';
+}
+// A side holding a 本站建議 set as it was when picked (kept whole, 第 12 批): when the list now has another set at that GCD
+// and kind (a new file), say so and offer the new one in one click. A side changed here (已改 N 件) is the user's: no line.
+function staleNew(sd){
+ const s=S[sd];if(!s||s.kind!=='preset'||!s.own||s.edited)return null;
+ const at=ownNow(s);if(!at)return null;const [ti,v]=at.split(':'),r=ownSide(+ti,v);
+ return r&&M.pieceSig(ctx(),r.pieces)!==M.pieceSig(ctx(),s.pieces)?at:null;
+}
+function staleLine(sd){
+ const at=staleNew(sd);if(!at)return '';
+ return '<span class="stale" role="note"><b>這是更新前的推薦配裝</b>・本站已有新版 <button type="button" class="lnk sm" data-act="ownNew" data-sd="'+sd+'" data-own="'+at+'">換成新版</button></span>';
 }
 // 未儲存 (a 我的配裝 side changed here: kept as its 暫存, not yet saved) or 已改 N 件 on any other set. Always in words,
 // not only the amber colour.
@@ -1380,11 +1411,11 @@ function meldDiffText(k){
 function eqWhy(k){const a=S.L?.pieces[k]?.gear,b=S.R?.pieces[k]?.gear;return a&&b&&a.id===b.id?'魔晶石不同、同步後屬性一樣':'名稱不同、屬性一樣'}
 const eqTag=k=>'<span class="dtag eq">等效</span><small class="eqw">'+eqWhy(k)+'</small>';
 function eqCount(){return S.L&&S.R?ctx().slots.filter(k=>diffKind(k)==='eq').length:0}
-function rowsSummary(ds,total){
+function rowsSummary(ds,total,undo){
  const eq=eqCount(),done=total-ds;
- return '<div class="rsum"><span><b>'+total+' 格：'+done+' 格已達目標'+(eq?'（含 '+eq+' 格等效）':'')+'、'+ds+' 格還不同</b></span><label class="tg"><input type="checkbox" data-act="only" '+(only?'checked':'')+'> 只看差異</label>'+
+ return '<div class="rsum'+(undo?' pin':'')+'">'+(undo?undoBtn():'')+'<span><b>'+total+' 格：'+done+' 格已達目標'+(eq?'（含 '+eq+' 格等效）':'')+'、'+ds+' 格還不同</b></span><label class="tg"><input type="checkbox" data-act="only" '+(only?'checked':'')+'> 只看差異</label>'+
   (only&&total>ds?'<span class="hidn" role="status">已隱藏 '+done+' 格'+(eq?'相同或等效':'相同')+' <button type="button" class="lnk sm" data-act="showAll">顯示全部</button></span>':'')+
-  '<span class="rnote muted">中間寫的是：左邊換成右邊那件的影響</span></div>';
+  '<span class="rhint">點裝備可換裝、找平替</span><span class="rnote muted">中間寫的是：左邊換成右邊那件的影響</span></div>';
 }
 
 // ---- desktop
@@ -1392,13 +1423,13 @@ function genSide(){return S.R?.kind==='gen'&&S.R.steps?S.R:S.L?.kind==='gen'&&S.
 function order(){const ks=ctx().view,st=genSide()?.steps;return st?[...st.filter(k=>ks.includes(k)),...ks.filter(k=>!st.includes(k))]:ks}
 function stepNo(k){const st=genSide()?.steps;return st?st.indexOf(k)+1:0}
 // Right after clearing a side, the 復原 sits in that side's head (where the set was), so the bar does not show a second one.
-const undoable=()=>hist.length&&!(cleared&&!S[cleared.sd]&&hist.at(-1).msg==='已清空'+SIDE_NAME[cleared.sd]+'邊')&&!(applied&&hist.length===applied.n);
-function undoLine(){return undoable()?'<span class="undo">'+esc(hist.at(-1).msg)+' <button type="button" data-act="undo">復原</button></span>':''}
+const undoable=()=>hist.length>0;
 function statusLine(){return status&&!(hist.length&&hist.at(-1).msg===status)?'<span class="stmsg" role="status">'+esc(status)+'</span>':''}
 function drawDesk(){
  const c=ctx(),both=S.L&&S.R,ds=diffs();
- const st=statusLine()+undoLine();
- $('bar').className=both?'bar grid4':'bar';
+ // With both sides the 上一步 sits in the list's pinned head; with one side, in the bar on top (pinned too).
+ const st=statusLine()+(both?'':undoBtn());
+ $('bar').className=both?'bar grid4':'bar'+(st?' bar1':'');
  $('bar').innerHTML=st?'<div class="bs1" aria-live="polite">'+st+'</div>':'';
  if(!both){
   const col=sd=>S[sd]?'<div>'+sidePanel(sd)+'<div class="rows">'+c.view.map(k=>{const on=sel===k;return '<div class="r1" data-sel="'+k+'" aria-current="'+on+'"><div class="r1h"><span class="slot"><b>'+esc(k)+'</b></span>'+item(S[sd].pieces[k])+'</div>'+(on?'<div class="detail">'+detailSide(sd,k,false)+'</div>':'')+'</div>'}).join('')+'</div></div>':emptyCol(sd);
@@ -1407,7 +1438,9 @@ function drawDesk(){
  const gen=genSide();
  let h=sidePanel('L')||sidePanel('R')?'<div class="grid4 panels"><div>'+sidePanel('L')+'</div><div></div><div>'+sidePanel('R')+'</div></div>':'';
  if(gen)h+='<p class="genmsg">'+(gen===S.R?'右':'左')+'邊換 '+gen.steps.length+' 處，照編號換。</p>';
- h+='<div class="rows cmp">'+rowsSummary(ds.length,c.slots.length)+order().map(k=>{
+ // 找平替 is in the panel a row opens (one entry; 第 12 批 took the second one off each row). All slots different: the
+ // heavy fill and 12 「不同」 say nothing the head's 「12 格還不同」 does not (class alldiff, lighter; the edge stays).
+ h+='<div class="rows cmp'+(ds.length===c.slots.length?' alldiff':'')+'">'+rowsSummary(ds.length,c.slots.length,true)+order().map(k=>{
   const kind=diffKind(k),d=isDiff(kind),eq=kind==='eq';if(only&&!d&&sel!==k)return '';const n=stepNo(k),on=sel===k,lb=esc(k),hasL=!!S.L.pieces[k]?.gear,hasR=!!S.R.pieces[k]?.gear;
   const tag=eq?eqTag(k):kind==='meld'?'<span class="dtag">魔晶石不同</span>':kind?'<span class="dtag">不同</span>':'';
   const eff=eq?'<span class="eqt">＝ 等效</span>':!d?'<span class="same">＝ 相同</span>':!hasR?'<span class="muted">右邊這格還沒選</span>':effect(k,S.L,S.R);
@@ -1416,7 +1449,7 @@ function drawDesk(){
   return '<div class="r '+(d?'diff':eq?'eqv':'same')+'" data-sel="'+k+'" aria-current="'+on+'"><div class="grid4">'+cell('L',k,kind)+
    '<div class="mid"><div class="slot">'+(n?'<span class="step">'+n+'</span>':'')+'<b>'+lb+'</b>'+tag+'</div>'+
    '<div class="eff">'+(d?btn('L',hasR,'←','把右邊的'+lb+'套用到左邊'):'')+'<span class="efft">'+eff+'</span>'+(d?btn('R',hasL,'→','這格不換：右邊（目標）的'+lb+'改用左邊這件'):'')+'</div>'+why+
-   (hasR&&!on?'<button type="button" class="lnk sm find" data-find="'+lb+'" aria-label="左邊的'+lb+'：找平替">找平替</button>':'')+'</div>'+
+'</div>'+
    cell('R',k,kind)+'</div>'+
    (on?'<div class="detail grid4">'+detailSide('L',k,false)+'<div class="slot c"><b>'+lb+'</b><br>詳細<br><button type="button" class="lnk sm" data-act="close">收起</button></div>'+detailSide('R',k,false)+'</div>':'')+'</div>'}).join('')+'</div>';
  $('desk').innerHTML=h;
@@ -1429,9 +1462,9 @@ function pane(sd,i){
  // each, and they stay reachable however far the list is scrolled.
  if(!s)return '<div class="paneh"><span class="who">'+nm+'邊（'+(i+1)+'／2）<br><b>還空著</b></span></div>'+emptyCol(sd);
  const ds=both?diffs().length:0;
- return '<div class="paneh"><span class="who">'+nm+'邊（'+(i+1)+'／2）'+modTag(sd)+'<b class="pnm">'+esc(s.name)+'</b><span class="src">'+fromTag(s)+esc(s.src)+'</span>'+meldLine(sd)+saveRow(sd)+'</span></div>'+sidePanel(sd)+
+ return '<div class="paneh"><span class="who">'+nm+'邊（'+(i+1)+'／2）'+modTag(sd)+'<b class="pnm">'+esc(s.name)+'</b><span class="src">'+fromTag(s)+esc(s.src)+'</span>'+meldLine(sd)+staleLine(sd)+saveRow(sd)+'</span></div>'+sidePanel(sd)+
   (both?rowsSummary(ds,c.slots.length).replace('左邊換成右邊那件的影響','換成'+SIDE_NAME[o]+'邊那件的影響'):'')+
-  '<div class="list">'+(both?order():c.view).map(k=>{const kind=both?diffKind(k):'',d=isDiff(kind),eq=kind==='eq';if(both&&only&&!d&&sel!==k)return '';const n=stepNo(k);
+  '<div class="list'+(both&&ds===c.slots.length?' alldiff':'')+'">'+(both?order():c.view).map(k=>{const kind=both?diffKind(k):'',d=isDiff(kind),eq=kind==='eq';if(both&&only&&!d&&sel!==k)return '';const n=stepNo(k);
    const oth=both&&(d||eq)?S[o].pieces[k]:null,og=oth?.gear;
    const otherLine=d?'<span class="oth">'+SIDE_NAME[o]+'邊：'+(og?(kind==='meld'?'同一件・'+esc(meldDiffText(k)):'<span class="hit">'+esc(og.n)+'</span>'):'還沒選')+'</span>':
     eq&&og?'<span class="oth">'+SIDE_NAME[o]+'邊：'+esc(og.n)+'</span>':'';
@@ -1450,7 +1483,7 @@ function drawMobile(){
  $('mtop').innerHTML=summary('line')+'<div class="sw" role="group" aria-label="切換看哪一邊"><button type="button" data-side="0" aria-label="看左邊：'+nm('L')+(side===0?'（目前在看）':'')+(unsaved('L')?'，未儲存':'')+'" aria-pressed="'+(side===0)+'"><b>左'+unsaved('L')+'</b><span>'+nm('L')+'</span></button>'+
   (both?'<button type="button" class="swapm" data-act="swap" aria-label="左右兩套互換">⇄</button>':'')+'<button type="button" data-side="1" aria-label="看右邊：'+nm('R')+(side===1?'（目前在看）':'')+(unsaved('R')?'，未儲存':'')+'" aria-pressed="'+(side===1)+'"><b>右'+(cmp()?'<span class="basetag">目標</span>':'')+unsaved('R')+'</b><span>'+nm('R')+'</span></button></div>'+
   '<div class="swmeta"><span class="pips" aria-hidden="true"><i class="'+(side===0?'on':'')+'"></i><i class="'+(side===1?'on':'')+'"></i></span><span>'+(both?ds.length+'／'+c.slots.length+' 件不同・左右滑動切換':'左右滑動也能切換')+'</span>'+
-  (undoable()?'<button type="button" class="undobig" data-act="undo" aria-label="復原：'+esc(hist.at(-1).msg)+'">↶ 復原</button>':'')+'</div>'+mtools()+(statusLine()?'<div class="mstatus">'+statusLine()+'</div>':'');
+'</div>'+'<div class="mundo">'+undoBtn()+'</div>'+mtools()+(statusLine()?'<div class="mstatus">'+statusLine()+'</div>':'');
  idSfx='M';
  try{drawMobileInner(c,both)}finally{idSfx=''}
  UI.refresh();
@@ -1519,7 +1552,7 @@ function draw(){
  if(/^pickQM?$/.test(keep||'')){const q=$(liveId('pickQ'));if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
  else if(/^pasteBoxM?$/.test(keep||''))$(liveId('pasteBox'))?.focus();
  else if(refocus){const rf=refocus==='#pickQ'||refocus==='#pasteBox'?'#'+liveId(refocus.slice(1)):refocus;
-  const el=onScreen(rf)||(refocus==='#pickQ'?onScreen('.picker [data-pview][aria-pressed=true]'):null)||(refocus.startsWith('[data-copy')?doc.querySelector(isMobile()?'.undobig':'#bar [data-act=undo]'):null);focusVisible(el);}
+  const el=onScreen(rf)||(refocus==='#pickQ'?onScreen('.picker [data-pview][aria-pressed=true]'):null)||(refocus.startsWith('[data-copy')?onScreen('.undoB'):null);focusVisible(el);}
  refocus=null;UI.refresh();
  // The name box opens with the name filled in and selected: typing replaces it, Enter keeps it.
  const nb=doc.activeElement;if(nb?.matches?.('[data-name-input]')&&!nb.dataset.sel){nb.dataset.sel='1';nb.select()}
@@ -1644,7 +1677,7 @@ function saveAct(a,sd){
  if(a==='dropEdits'){
   remember('已捨棄「'+e.build.n+'」的改動');
   B.dropDraft(s.savedId);S[sd]={...s,pieces:M.clonePieces(s.base||{}),edited:0,steps:undefined};conflict=null;naming=null;
-  refocus='#bar [data-act=undo],.undobig';changed(hist.at(-1).msg);
+  refocus='.undoB';changed(hist.at(-1).msg);
  }
 }
 // The row under a side's name: what can be done with its edits (or with a set not saved yet), and the name box.
@@ -1700,7 +1733,7 @@ function clearSide(sd){
  if(!S[sd])return;
  cleared={sd,side:M.cloneSide(S[sd]),name:S[sd].name};
  remember('已清空'+SIDE_NAME[sd]+'邊');S[sd]=null;if(naming?.sd===sd)naming=null;if(conflict?.sd===sd)conflict=null;sel=null;picker=null;menu=null;setMenu=null;
- refocus='[data-act=unclear][data-sd="'+sd+'"]';changed(hist.at(-1).msg);
+ refocus='.undoB';changed(hist.at(-1).msg);
 }
 function unclear(sd){
  if(cleared?.sd!==sd||S[sd])return;
@@ -1816,12 +1849,12 @@ doc.addEventListener('click',e=>{
  if(b){const a=b.dataset.act;
   if(a==='only'){only=b.checked;draw()}
   if(a==='showAll'){only=false;refocus='input[data-act=only]';draw()}
-  if(a==='undo'){const h=hist.pop();if(h){S.L=h.L;S.R=h.R;status='已復原：'+h.msg;if(h.meal&&h.meal.d===duty&&h.meal.j===job){mealPick=h.meal.pick;foodOn=h.meal.on;C=null;mealNote=null;status+='（食物也換回'+(h.meal.on?h.meal.name:'不套用')+'）'}persist();draw()}}
+  if(a==='undo'){const h=hist.pop();if(h){S.L=h.L;S.R=h.R;status='已復原：'+h.msg;refocus='.undoB:not([disabled])';cleared=null;applied=null;if(h.meal&&h.meal.d===duty&&h.meal.j===job){mealPick=h.meal.pick;foodOn=h.meal.on;C=null;mealNote=null;status+='（食物也換回'+(h.meal.on?h.meal.name:'不套用')+'）'}persist();draw()}}
   if(a==='swap'){remember('已把左右互換');[S.L,S.R]=[S.R,S.L];sel=null;changed(hist.at(-1).msg)}
   if(a==='nearApply'){nearApply(b.dataset.mode);return}
   if(a==='nearOpen'){nearOpen=!nearOpen;drawNear();$('nearPlan').querySelector('[data-act=nearOpen]')?.focus({preventScroll:true});return}
   if(a==='nearMode'){nearCard.setMode(b.dataset.mode);return}
- if(a==='allR'||a==='allL'){const to=a.slice(3),from=other(to);if(copyAll(to)){applied={sd:from,n:hist.length};draw();focusVisible(onScreen('.cleared [data-act=undo]'))}}
+ if(a==='allR'||a==='allL'){const to=a.slice(3),from=other(to);if(copyAll(to)){applied={sd:from,n:hist.length};draw();focusVisible(onScreen('.undoB'))}}
   if(a==='ext'){extOn=!extOn;refocus='[data-act=ext]';draw()}
   if(a==='parts'){partsOn=b.checked;draw()}
   if(a==='food'){foodOn=!foodOn;C=null;mealNote=null;persist();refocus='[data-act=food]';draw()}
@@ -1833,6 +1866,7 @@ doc.addEventListener('click',e=>{
   if(a==='pick'){const p=b.dataset;picker=picker&&picker.sd===p.sd&&picker.k===p.k?null:{sd:p.sd,k:p.k,q:''};refocus=picker?'#pickQ':null;draw()}
   if(a==='pasteGo')doPaste(b.dataset.sd,false,b);
   if(a==='pasteSwitch')doPaste(b.dataset.sd,true,b);
+  if(a==='ownNew'){const [ti,v]=b.dataset.own.split(':');useOwn(b.dataset.sd,+ti,v);return}
   if(a==='closePanel'){paste=null;presetMenu=null;savedMenu=null;supply=null;draw()}
   if(a==='ownReload'){root.location.reload();return}
   if(a==='fillMelds'){fillMelds(b.dataset.sd);return}

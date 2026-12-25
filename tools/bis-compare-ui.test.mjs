@@ -175,8 +175,8 @@ try {
     out.foodOff=fs()?.getAttribute('aria-checked');out.foodSelDisabled=!!vis('.food select')[0]?.disabled;fs()?.click();await W();out.foodOn1=fs()?.getAttribute('aria-checked');
     // 清空這一邊 → 已清空右邊 … 復原 in the head → the set is back.
     const rName=side('R');vis('[data-act=clear][data-sd=R]')[0]?.click();await W(300);
-    out.clearedText=vis('.cleared').map(e=>e.innerText).join(' ');out.focusUnclear=document.activeElement?.dataset?.act==='unclear';
-    vis('[data-act=unclear][data-sd=R]')[0]?.click();await W(300);out.restored=side('R')===rName;
+    out.clearedText=vis('.cleared').map(e=>e.innerText).join(' ');out.focusUnclear=document.activeElement?.classList.contains('undoB');
+    vis('.undoB')[0]?.click();await W(300);out.restored=side('R')===rName;
     // 把這套全部套到…: one icon button in each head (the big buttons under the table are gone).
     // Phones show only the viewed side's actions (pinned under the 左／右 switcher): look at each side in turn.
     const lab=b=>b.getAttribute('aria-label').replace(/（.*）/,'');
@@ -229,8 +229,8 @@ try {
      const g=st.R.pieces[k].gear,alt=cx.catalog.find(x=>x.slot===g.slot&&x.id!==g.id&&!x.custom);
      out.editKind=st.R.kind;out.modStart=modR();H.setPieces('R',{[k]:{gear:alt,melds:[],choice:''}},'測試換一件');await W(300);out.modOne=modR();
      const all=vis('[data-act=allR]')[0]||document.querySelector('[data-act=allR]');all.click();await W(400);out.modBack=modR();out.sameAfter=!document.querySelector('[data-act=allR]:not([disabled])');
-     out.appliedUndo=vis('.cleared [data-act=undo], [data-act=undo]').length>0;
-     (document.querySelector('.cleared [data-act=undo]')||document.querySelector('[data-act=undo]')).click();await W(400);out.modUndo=modR()}
+     out.appliedUndo=vis('.undoB:not([disabled])').length>0;
+     vis('.undoB')[0].click();await W(400);out.modUndo=modR()}
     // 食物 stays on one line; the food list and the 套用食物 switch do not overlap.
     {const fl=vis('.food .fl')[0],sel=vis('.food select')[0],sw=vis('.food [role=switch]')[0];
      const fr=fl?.getBoundingClientRect(),a=sel?.getBoundingClientRect(),b=sw?.getBoundingClientRect();
@@ -279,8 +279,8 @@ try {
     assert.ok(r.goalBox && r.goalGot, w + ': 目標 GCD 要用畫面上那一格選的 ' + r.goalWant);
     assert.ok(r.relic > 0, w + ': 武器詳情要有光武配點');
     assert.deepEqual([r.foodOn0, r.foodOff, r.foodSelDisabled, r.foodOn1], ['true', 'false', true, 'true'], w + ': 套用食物開關');
-    assert.match(r.clearedText, /已清空右邊/, w + ': 清空後原地顯示「已清空右邊　復原」');
-    assert.ok(r.focusUnclear, w + ': 清空後焦點要在「復原」');
+    assert.match(r.clearedText, /已清空右邊.*上一步/, w + ': 清空後原地顯示「已清空右邊・按「上一步」可復原」');
+    assert.ok(r.focusUnclear, w + ': 清空後焦點在「上一步」');
     assert.ok(r.restored, w + ': 按「復原」要放回原本那套');
     assert.deepEqual(r.allBtns, ['把這套全部套到右邊', '把這套全部套到左邊'], w + ': 兩邊標題的整套套用按鈕');
     if (!r.mobile) assert.ok(r.headRows.length === 2 && r.headRows.every(n => n === 1), w + ': 標題列的按鈕要在同一行：' + JSON.stringify(r.headRows));

@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>我該換什麼｜BiS 配裝｜Raid Notes</title>
 <meta name="description" content="放一張角色截圖，直接告訴你今天換哪幾件、插什麼魔晶石、換完多接近 BiS。">
-<link rel="stylesheet" href="bis-ui.css?v=7">
+<link rel="stylesheet" href="bis-ui.css?v=8">
 <style>
 /* BiS 換裝建議：一張截圖進來，直接給答案。顏色、按鈕和「下一步」小卡（bis-ui.css）和配裝比較用同一組變數。 */
 :root{color-scheme:light dark}
@@ -35,6 +35,33 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .bq-bar select{min-height:44px;min-width:9em;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:15px;font-weight:700}
 .bq-mine{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;min-height:44px;font-size:14px}
 .bq-target{margin:0 0 10px;font-size:13.5px;color:var(--muted2)}
+/* 我的裝備｜目標, each slot (第 12 批, 使用者：怎麼看自己現在是哪一套): opened from the 我的裝備 row. One row a slot: the slot,
+   my piece, the target's piece, and what to do about it in words (with a mark, never colour alone). Narrow: stacked. */
+#bqGear{margin:0 0 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden}
+#bqGear .bg-h{display:grid;grid-template-columns:56px 1fr 1fr;gap:8px;padding:8px 12px;font-size:12.5px;font-weight:700;color:var(--muted2);border-bottom:1px solid var(--line)}
+#bqGear ol{list-style:none;margin:0;padding:0}
+#bqGear li{display:grid;grid-template-columns:56px 1fr 1fr;gap:4px 8px;align-items:start;padding:8px 12px;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);font-size:14px}
+#bqGear li:first-child{border-top:0}
+#bqGear .bg-k{font-weight:700;padding-top:6px}
+#bqGear .bg-p{display:flex;gap:8px;align-items:flex-start;min-width:0}
+#bqGear .bg-p .ic{flex:none}
+#bqGear .bg-n{min-width:0;overflow-wrap:anywhere;padding-top:5px}
+#bqGear .bg-n small{display:block;color:var(--muted2);font-size:12px}
+#bqGear .bg-s{grid-column:2/4;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--muted2)}
+#bqGear .bg-s b{color:var(--text)}
+#bqGear li.diff .bg-k::before{content:"≠ ";color:var(--warn,#b45309)}
+#bqGear .bg-tag{display:inline-block;padding:1px 7px;border-radius:999px;border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--text)}
+#bqGear .bg-tag.miss{border-color:var(--warn,#b45309);color:var(--warn,#b45309)}
+#bqGear .bg-tag.on{border-color:var(--ok,#0f766e);color:var(--ok,#0f766e)}
+#bqGear .bg-s .lnk{min-height:44px}
+#bqGear .bg-same{color:var(--muted2)}
+body.mobile #bqGear .bg-h{display:none}
+body.mobile #bqGear li{grid-template-columns:1fr}
+body.mobile #bqGear .bg-k{padding-top:0}
+body.mobile #bqGear .bg-s{grid-column:1}
+body.mobile #bqGear .bg-p .lab{flex:none;width:2.6em;font-size:12px;color:var(--muted2);padding-top:7px}
+#bqGear .bg-p .lab{display:none}
+body.mobile #bqGear .bg-p .lab{display:block}
 .bq-target b{color:var(--text)}
 .bq-stale{display:block;margin:0 0 6px;padding:6px 10px;border:1px solid var(--warn-line);border-radius:8px;background:var(--warn-bg);color:var(--text);font-weight:700}
 /* the empty state: one drop zone where the card will be */
@@ -114,6 +141,7 @@ body.mobile .bq-drop .btn{width:100%}
   <div class="bq-bar" id="bqBar"></div>
   <p class="bq-target" id="bqTarget"></p>
   <div id="bqPick" hidden></div>
+  <section id="bqGear" aria-label="我的裝備和目標，每一格" hidden></section>
   <div id="bqBody"></div>
   <section id="nearPlan" aria-labelledby="hNear" hidden></section>
   <div id="bqGo"></div>
@@ -127,12 +155,12 @@ body.mobile .bq-drop .btn{width:100%}
 <template id="rnBisRun">
 <script src="bis-ui.js?v=7"></script>
 <script src="bis-core.js?v=8"></script>
-<script src="bis-compare.js?v=20"></script>
+<script src="bis-compare.js?v=21"></script>
 <script src="bis-own.js?v=1"></script>
 <script src="bis-near-card.js?v=2"></script>
 <script src="bis-shot-engine.js?v=2"></script>
-<script src="bis-quick.js?v=2"></script>
-<script src="bis-compare-photo.js?v=6"></script>
+<script src="bis-quick.js?v=3"></script>
+<script src="bis-compare-photo.js?v=7"></script>
 </template>
 <script src="bis-data-load.js?v=1" data-src="<!--BIS-DATA-->"></script>
 </body></html>

@@ -258,12 +258,62 @@ const track={order:'apart',
   return {n:w.n,pct:100*x.score/b.score,gcd:x.gcd};
  },
  foot(r,mode,all){
+  setTimeout(drawGear);  // 每一格 follows the card's plan (it comes later than the page's own drawing)
   const n=marks(mode).size;
   if(all)return '<div class="nb-fin" role="status"><p><b>都換好了。</b>上面是照清單換完的數字；遊戲裡實際換的有出入（例如魔晶石沒鑲上），用新截圖核對最準。</p>'+
    '<div class="bq-row"><button type="button" class="btn primary" data-bq="pick">用新截圖核對</button><button type="button" class="btn" data-bq="adopt">直接用換好的算下一步</button><button type="button" class="lnk" data-bq-clear="'+mode+'">全部取消</button></div></div>';
   if(n)return '<p class="nb-recheck">遊戲裡換的和這裡不一樣（例如魔晶石鑲不上）？<button type="button" class="lnk sm" data-bq="pick">用新截圖核對</button> <button type="button" class="lnk sm" data-bq-clear="'+mode+'">全部取消</button></p>';
   return '<p class="nb-recheck muted">在遊戲裡換好一件，就按那一列的「換好了」，上面的數字會跟著變；關掉頁面再回來也會記得。</p>';
  }};
+
+// ---- 我的裝備｜目標, each slot (第 12 批; 使用者：怎麼看自己現在是哪一套／好像差一件衣服／魔晶石): closed by default,
+// opened from the 我的裝備 row. Each slot says in words what today's plan does with it: the same, 已換上 (換好了), 今天
+//換 (and when today's piece is not the target's: 今天先換 A，目標是 B), 之後換 (out of reach today), or 和目標幾乎一樣，不用換
+// (differs, but too little to be a step). A piece with empty sockets says 魔晶石沒讀到; 改這格 opens the screenshot panel
+// on that slot (the screenshot of this visit), else asks for the screenshot again.
+let gearOpen=false;
+const missMelds=(c,p)=>!!p?.gear&&c.emptyMeldSockets(p).length>0;
+// 我的裝備 as the % reads it: 截圖裝備 (or 逐格比較's left side), ＋已換上 N 件 when steps are marked.
+function mineName(){
+ const base=fromCmp?'逐格比較的左邊「'+fromCmp.name+'」':'截圖裝備',r=card.near?.res?.[lastPlan.mode],w=r?.steps&&lastPlan.r?wornNow(lastPlan.r,lastPlan.mode):null;
+ return base+(w&&w.n?'＋已換上 '+w.n+' 件':'');
+}
+function gearRows(){
+ const t=target();if(!mine||t.none||t.deciding)return '';
+ const c=ctx(),mode=lastPlan.mode,r=card.near?.res?.[mode],on=marks(mode),ready=!!r&&r.state!=='error';
+ const nm=p=>p?.gear?esc(p.gear.n):'<span class="muted">還沒選</span>';
+ // The materia as stat ＋ value (the stones block has no Chinese names): 暴擊 +54・直擊 +54.
+ const meldTxt=p=>{const t=(p?.melds||[]).filter(Boolean).map(id=>{const s=data.stones?.[id];return s?(M.statName(c,s[0])||s[0])+' +'+s[1]:''}).filter(Boolean).join('・');return t?'<small>魔晶石 '+esc(t)+'</small>':''};
+ const cellP=(p,lab)=>'<div class="bg-p"><span class="lab">'+lab+'</span>'+icon(p?.gear)+'<span class="bg-n">'+nm(p)+meldTxt(p)+'</span></div>';
+ return '<div class="bg-h"><span>部位</span><span>我的裝備</span><span>目標</span></div><ol>'+c.view.map(k=>{
+  const a=mine.pieces[k],b=t.pieces[k],same=M.samePiece(a,b),eq=!same&&M.equivPiece(c,a,b),miss=missMelds(c,a);
+  const s=(r?.steps||[]).find(x=>x.k===k),left=(r?.left||[]).find(x=>x.k===k);
+  let st;
+  if(same)st='<span class="bg-same">＝ 相同</span>';
+  else if(eq)st='<span class="bg-same">＝ 等效（名稱不同、屬性一樣）</span>';
+  else if(s&&on.has(stepId(s)))st='<span class="bg-tag on">✓ 已換上</span> '+esc(s.gear.n)+(s.gear.id!==b?.gear?.id?'，目標是 '+esc(b?.gear?.n||''):'');
+  else if(s)st=s.gear.id===a?.gear?.id?'<b>今天：</b>調整魔晶石或配點':s.gear.id===b?.gear?.id?'<b>今天換：</b>目標這件':'<b>今天先換：</b>'+esc(s.gear.n)+'，之後的目標是 '+esc(b?.gear?.n||'');
+  else if(left)st='<b>之後換：</b>目標這件今天還拿不到';
+  else if(!ready)st='<span class="muted">計算中…</span>';
+  else st='和目標幾乎一樣，不用換';
+  if(miss)st='<span class="bg-tag miss">! 魔晶石沒讀到</span> '+st+' <button type="button" class="lnk sm" data-bq-fix="'+esc(k)+'">補魔晶石</button>';
+  else if(!same&&!eq)st+=' <button type="button" class="lnk sm" data-bq-fix="'+esc(k)+'" aria-label="'+esc(k)+'讀錯了：改這格">讀錯了？改這格</button>';
+  return '<li class="'+(same||eq?'same':'diff')+'"><span class="bg-k">'+esc(k)+'</span>'+cellP(a,'我的')+cellP(b,'目標')+'<div class="bg-s">'+st+'</div></li>';
+ }).join('')+'</ol>';
+}
+function drawGear(){
+ const el=$('bqGear');if(!el)return;
+ const h=gearOpen?gearRows():'';el.hidden=!h;if(h)el.innerHTML=h;
+ clearTimeout(drawGear.t);if(h&&!card.near?.res?.[lastPlan.mode])drawGear.t=setTimeout(drawGear,400);  // the plan still on its way
+ const b=$('bqBar')?.querySelector('[data-bq="gear"]');if(b){b.setAttribute('aria-expanded',String(!!h));b.textContent=h?'收起每一格':'看每一格（我的｜目標）'}
+ const n=$('bqMineName');if(n)n.textContent=mineName();
+}
+// 改這格 / 補魔晶石: the screenshot panel on that slot while this visit still has the screenshot; else pick it again.
+function fixSlot(k){
+ const s=root.BisComparePhoto?.state?.();
+ if(s?.eng&&s.job===job){reading=true;draw();root.BisComparePhoto.open('L',k);watchPanel();return}
+ say('要改「'+k+'」，請再放一次同一張截圖，確認視窗會一格一格列出來。');$('bqFile').click();
+}
 
 // ---- the host the screenshot panel expects (bis-compare-photo.js): one set, on side L
 let photoGone=false;  // the panel reported nothing to read last time (its message is shown on the page)
@@ -371,8 +421,9 @@ function bar(){
   '<label>職業<select id="bqJob">'+opt(JOBS,job,k=>core.profiles[k].name)+'</select></label>';
  if(mine){
   const n=Object.keys(mine.pieces).length,all=ctx().slots.length;
-  h+=fromCmp?'<div class="bq-mine"><span>我的裝備：<b>逐格比較的左邊</b>（「'+esc(fromCmp.name)+'」，這次用，沒有存成你的截圖裝備）</span><button type="button" class="btn" data-bq="dropcmp">改用我的截圖裝備</button></div>':
-   '<div class="bq-mine"><span>我的裝備：<b>截圖 '+n+'／'+all+' 格</b></span><button type="button" class="btn" data-bq="pick">換一張截圖</button></div>';
+  const g=full()&&!target().none?'<button type="button" class="btn" data-bq="gear" aria-controls="bqGear" aria-expanded="'+gearOpen+'">'+(gearOpen?'收起每一格':'看每一格（我的｜目標）')+'</button>':'';
+  h+=fromCmp?'<div class="bq-mine"><span>我的裝備：<b id="bqMineName">'+esc(mineName())+'</b>（這次用，沒有存成你的截圖裝備）</span>'+g+'<button type="button" class="btn" data-bq="dropcmp">改用我的截圖裝備</button></div>':
+   '<div class="bq-mine"><span>我的裝備：<b id="bqMineName">'+esc(mineName())+'</b>（'+n+'／'+all+' 格）</span>'+g+'<button type="button" class="btn" data-bq="pick">換一張截圖</button></div>';
  }
  return h;
 }
@@ -409,7 +460,7 @@ function body(){
 function cmpHref(withSets){return 'bis-compare.html?'+new URLSearchParams(withSets?{duty,job,from:'quick'}:{duty,job})}
 // What 到配裝比較 takes along: redrawn with the card when a step is marked (the card alone is redrawn then).
 const goNote=()=>'帶著'+(lastPlan.r&&marks(lastPlan.mode).size?'標好已換上的':'目前的')+'裝備和目標過去',
- syncGo=()=>{const n=$('bqGoNote');if(n)n.textContent=goNote()};
+ syncGo=()=>{const n=$('bqGoNote');if(n)n.textContent=goNote();drawGear()};
 // The one way to 配裝比較 on this page (站主 2026-12-24: not again at the top). Before a screenshot it is a plain link.
 function go(){
  if(target().none)return '';
@@ -430,7 +481,7 @@ function draw(){
  }
  drawPick();
  $('bqBody').innerHTML=body();
- card.draw();vsFill();
+ card.draw();vsFill();drawGear();
  // A state that already says where to go on 配裝比較 (辨識失敗: 改到配裝比較手動選) keeps that one link.
  $('bqGo').innerHTML=$('bqBody').querySelector('a[href^="bis-compare.html"]')?'':go();
 }
@@ -451,10 +502,12 @@ doc.addEventListener('click',e=>{
   if(a==='pick')$('bqFile').click();
   if(a==='check'){reading=true;draw();root.BisComparePhoto?.open('L');watchPanel()}
   if(a==='dropcmp'){fromCmp=null;cmpRow=null;goalTmp=null;C=null;loadMine();draw();say(mine?'改用你的截圖裝備':'改用你的截圖裝備：還沒有，放一張截圖進來')}
+  if(a==='gear'){gearOpen=!gearOpen;drawGear();if(gearOpen)$('bqGear').querySelector('li')?.scrollIntoView?.({block:'nearest'});return}
   if(a==='goal'){pickOpen=!pickOpen;draw();$('bqTarget').querySelector('[data-bq="goal"]')?.focus({preventScroll:true});if(pickOpen)$('bqPick').querySelector('.bq-set.on')?.focus({preventScroll:true})}
   if(a==='adopt'&&lastPlan.r){const w=wornNow(lastPlan.r,lastPlan.mode);if(w){setMarks(lastPlan.mode,new Set());mine={pieces:w.pieces};done('已把換好的 '+w.n+' 件當成我的裝備，重新算下一步。')}}
   return}
  const g=e.target.closest?.('[data-bq-goal]');if(g){setGoal(g.dataset.bqGoal);return}
+ const fx=e.target.closest?.('[data-bq-fix]');if(fx){fixSlot(fx.dataset.bqFix);return}
  const mk=e.target.closest?.('[data-bq-mark]');
  if(mk&&lastPlan.r){
   const mode=mk.dataset.mode,m=marks(mode),id=mk.dataset.bqMark,on=!m.has(id);on?m.add(id):m.delete(id);setMarks(mode,m);

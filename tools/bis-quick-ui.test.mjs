@@ -359,7 +359,7 @@ try {
     assert.equal(pcts(after.big), pcts(before.big), n + '：逐格比較那一行的數字和我該換什麼一樣（同一套、同樣不算食物）：' + JSON.stringify([before.big, after.big]));
     await evaluate('scrollTo(0,0);true'); await shoot('compare-from-quick-' + w + (dark ? '-dark' : '-light'));
     // 復原 brings back the two sides from before (empty for a first visit: the first look did not run first).
-    const undo = await evaluate(`(async()=>{document.querySelector('[data-act=undo]').click();await new Promise(r=>setTimeout(r,200));const s=BisCompareHost.state();return {L:!!s.L,R:!!s.R}})()`);
+    const undo = await evaluate(`(async()=>{[...document.querySelectorAll('.undoB')].find(b=>b.checkVisibility()).click();await new Promise(r=>setTimeout(r,200));const s=BisCompareHost.state();return {L:!!s.L,R:!!s.R}})()`);
     assert.deepEqual(undo, { L: false, R: false }, n + '：按復原回到原本（第一次來是空的）的兩邊');
     assert.equal(after.quick, 'bis-quick.html?duty=tea&job=PLD', n + '：逐格比較上面那排的「我該換什麼」帶同一個副本和職業');
     // A reload of 配裝比較 does not put the sets in again (the key is gone), and an old or other-job key is ignored.
@@ -715,10 +715,10 @@ try {
   //     takes the duty and job open, and leaves what another page keeps for other ones (配裝比較's sides, 換裝建議's
   //     target and 已換上) as it was.
   {
-    const PAGES = ['bis-quick.html', 'bis-compare.html', 'bis-sources.html'], NAMES = ['我該換什麼', '逐格比較', 'BiS 推薦'];
+    const PAGES = ['bis-sources.html', 'bis-quick.html', 'bis-compare.html'], NAMES = ['BiS 推薦', '我該換什麼', '逐格比較'];
     const OK = { 'bis-quick.html': READY, 'bis-compare.html': '!!window.BisCompareHost&&!document.getElementById("bisLoad")&&!!BisCompareHost.state().R', 'bis-sources.html': '!!document.querySelector("#libResult .lib-sec")' };
     const ROW = `(()=>{const n=document.querySelector('nav.bis-pages');if(!n)return null;const a=[...n.querySelectorAll('a')];
-      return {names:a.map(x=>x.textContent.trim()),cur:a.filter(x=>x.getAttribute('aria-current')==='page').map(x=>x.dataset.page),href:a.map(x=>x.getAttribute('href')),
+      return {names:a.map(x=>x.querySelector('.bp-n')?.textContent.trim()),cur:a.filter(x=>x.getAttribute('aria-current')==='page').map(x=>x.dataset.page),href:a.map(x=>x.getAttribute('href')),
         h:a.map(x=>Math.round(x.getBoundingClientRect().height)),cut:a.some(x=>x.scrollWidth>x.clientWidth+1),seen:a.every(x=>{const r=x.getBoundingClientRect();return x.checkVisibility()&&r.left>=0&&r.right<=innerWidth}),
         hs:document.documentElement.scrollWidth>innerWidth+1,first:n.compareDocumentPosition(document.querySelector('main h1'))&Node.DOCUMENT_POSITION_FOLLOWING}})()`;
     for (const [w, h] of [[1366, 900], [375, 812]]) for (const [i, pg] of PAGES.entries()) {

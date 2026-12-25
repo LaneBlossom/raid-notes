@@ -186,7 +186,9 @@ try {
     await go(w, h, false, `bis-quick.html?duty=${D}&job=${J}`, QREADY);
   };
   const mineKey = `localStorage.getItem('rn.bisquick.mine.${J}')`;
-  const VIEWS = process.env.QUICK_ONE ? [[1366, 900]] : [[1366, 900], [375, 812]];
+  // SECT=9,11: only those of the sections 9–11 (to look at one quickly); the full run has all.
+  const want = k => !process.env.SECT || process.env.SECT.split(',').includes(k);
+  const VIEWS = process.env.QUICK_ONE ? [[1366, 900]] : process.env.PHONE_ONE ? [[375, 812]] : [[1366, 900], [375, 812]];
   for (const [w, h] of VIEWS) {
     const n = String(w);
     // 1. By the tabs: 換裝建議 → 配裝比較 → 換裝建議, the same % each way; the food goes along.
@@ -259,7 +261,7 @@ try {
     await nav(TAB_C, CREADY + '&&!!BisCompareHost.state().R', n + ' 換好了 → 逐格比較');
     assert.equal(await pc(), q6, n + ' 換好了：逐格比較的 % 和我該換什麼一樣（' + q6 + '）');
     // 復原 on 配裝比較 brings back what it had (first visit: empty) and its own food (off).
-    await evaluate(`document.querySelector('[data-act=undo]').click();true`);
+    await evaluate(`[...document.querySelectorAll('.undoB')].find(b=>b.checkVisibility()).click();true`);
     await sleep(300);
     assert.deepEqual(JSON.parse(await evaluate(`JSON.stringify({L:!!BisCompareHost.state().L,R:!!BisCompareHost.state().R,meal:BisCompareHost.state().meal})`)), { L: false, R: false, meal: null }, n + ' 復原：兩邊和食物都回到原本');
     // 7. One side only: nothing is cleared. 換裝建議 without a screenshot set → 配裝比較 keeps both its sides; 配裝比較 with
@@ -283,6 +285,120 @@ try {
     await nav(TAB_Q, QREADY, n + ' 只有左邊 → 我該換什麼');
     const q7 = JSON.parse(await evaluate(`JSON.stringify({mine:localStorage.getItem('rn.bisquick.mine.${J}'),i:BisQuick.state().target.i,from:!!document.querySelector('[data-bq="dropcmp"]')})`));
     assert.ok(q7.mine === mine7 && q7.i === '0:g' && !q7.from, n + ' 逐格比較只有左邊：我該換什麼的截圖裝備和目標不變：' + JSON.stringify({ i: q7.i, from: q7.from }));
+    // 9. The user's own set (fru 騎士, target the site's 2.50 畢業; 企劃 reproduced 96.50% with the default meal): the same %
+    // on both pages; 每一格 (我的｜目標) closed by default, opened from the 我的裝備 row; the weapon without its materia says
+    // 魔晶石沒讀到 (95.99%); 換好了 shows in the row and in 我的裝備's name.
+    if (want('9')) {
+      const NAMES = { 武器: '黑馬冠軍之劍', 盾牌: '典禮輕盾', 頭: '天選冠軍禦敵頭戴設備', 身體: '改良型王國傳奇禦敵胸甲', 手: '天選冠軍禦敵手套', 腿: '天選冠軍禦敵襯褲', 腳: '改良型王國傳奇禦敵鎖甲靴', 耳環: '天選冠軍禦敵耳墜', 項鍊: '改良型王國傳奇禦敵項環', 手鐲: '改良型王國傳奇禦敵手環', 左戒: '改良型王國傳奇禦敵指環', 右戒: '王國傳奇禦敵指環' };
+      const put = async (noWeaponMelds) => {
+        await go(w, h, false, 'bis-quick.html?duty=fru&job=PLD', '!!window.BisQuick&&!document.getElementById("bisLoad")&&BisQuick.rowsOf("fru","PLD").length>0');
+        await evaluate(`Object.keys(localStorage).filter(k=>k.startsWith('rn.')).forEach(k=>localStorage.removeItem(k));sessionStorage.clear();true`);
+        await go(w, h, false, 'bis-quick.html?duty=fru&job=PLD', '!!window.BisQuick&&!document.getElementById("bisLoad")&&BisQuick.rowsOf("fru","PLD").length>0');
+        return evaluate(`(()=>{const M=BisQuick.M,c=M.ctx('fru','PLD',null),R=BisQuick.rowsOf('fru','PLD'),t=R.find(r=>r.gcdT==='2.50'&&r.v==='g'),N=${JSON.stringify(NAMES)},p={};
+          for(const k of c.slots){const g=c.catalog.find(x=>x.n===N[k]&&(x.slot===k||k.endsWith('戒')&&/戒/.test(x.slot)));if(!g)return 'missing '+k;const T=t.pieces[k];p[k]={gear:g,melds:T.gear.id===g.id?T.melds.slice():T.melds.slice(0,2),choice:''}}
+          ${noWeaponMelds ? "p['武器'].melds=[];" : ''}
+          localStorage.setItem('rn.bisquick.mine.PLD',JSON.stringify(M.toBuild(c,p,'截圖裝備')));localStorage.setItem('rn.bisquick.goal.fru.PLD',JSON.stringify({i:t.i,gcd:'2.50'}));return 'ok'})()`);
+      };
+      assert.equal(await put(false), 'ok', n + ' 使用者那套：每一件都找得到');
+      await go(w, h, false, 'bis-quick.html?duty=fru&job=PLD', QREADY);
+      assert.equal(await pq(), '96.50', n + ' 使用者那套：我該換什麼 96.50%（和企劃用 M.metrics 算的一樣）');
+      assert.match(await evaluate(`document.getElementById('bqMineName').textContent`), /^截圖裝備$/, n + ' 我的裝備寫是哪一套');
+      await nav(TAB_C, CREADY + '&&!!BisCompareHost.state().R', n + ' 使用者那套 → 逐格比較');
+      assert.equal(await pc(), '96.50', n + ' 使用者那套：逐格比較也是 96.50%');
+      // The rows with all 12 different (第 12 批 N): desktop rows 56–76 px, no row has a second 找平替, the hint is said once
+      // above; 「不同」 is not repeated 12 times (the head says 12 格還不同 in words); phone: no name cut.
+      await shoot('compare-user-' + n);
+      const rv = await evaluate(`(()=>{const R=[...document.querySelectorAll('.rows.cmp .r, .pane .r1, .rows .r1')].filter(r=>r.checkVisibility());
+        return {n:R.length,h:R.map(r=>Math.round(r.getBoundingClientRect().height)),find:document.querySelectorAll('[data-find]').length,
+          hint:[...document.querySelectorAll('.rhint')].filter(e=>{const r=e.getBoundingClientRect();return e.checkVisibility()&&r.left>=0&&r.right<=innerWidth}).length,alld:!!document.querySelector('.rows.cmp.alldiff,.list.alldiff'),
+          tags:[...document.querySelectorAll('.rows.cmp .dtag,.list .dtag')].filter(t=>{const r=t.getBoundingClientRect();return t.checkVisibility()&&r.left>=0&&r.right<=innerWidth&&!t.classList.contains('eq')}).length,
+          head:document.querySelector('.rsum')?.textContent||'',
+          cut:[...document.querySelectorAll('.r .n, .r1 .n')].filter(e=>e.checkVisibility()&&e.scrollWidth>e.clientWidth+1).map(e=>e.textContent)}})()`);
+      assert.equal(rv.find, 0, n + ' 逐格比較：每列沒有第二個找平替');
+      assert.equal(rv.hint, 1, n + ' 逐格比較：上面一行說點裝備可換裝、找平替');
+      assert.ok(/12 格還不同/.test(rv.head), n + ' 逐格比較：12 格都不同，頁首用字說：' + rv.head);
+      if (w > 800) {
+        assert.ok(rv.n === 12 && rv.h.every(x => x >= 56 && x <= 76), n + ' 逐格比較：每列 56–76 px：' + JSON.stringify(rv.h));
+      }
+      assert.ok(rv.alld && rv.tags === 0, n + ' 逐格比較：12 格都不同時不再每列標「不同」：' + JSON.stringify(rv));
+      assert.deepEqual(rv.cut, [], n + ' 逐格比較：長名稱沒被截掉');
+      assert.equal(await put(true), 'ok', n + ' 使用者那套（武器沒有魔晶石）');
+      await go(w, h, false, 'bis-quick.html?duty=fru&job=PLD', QREADY);
+      assert.equal(await pq(), '95.99', n + ' 武器沒讀到魔晶石：95.99%');
+      assert.equal(await evaluate(`document.getElementById('bqGear').hidden`), true, n + ' 每一格預設收起');
+      await evaluate(`document.querySelector('[data-bq="gear"]').click();true`);
+      const rows = await waitFor(`(()=>{const L=[...document.querySelectorAll('#bqGear li')];if(!L.length||L.some(l=>/計算中/.test(l.textContent)))return '';return JSON.stringify(L.map(l=>({k:l.querySelector('.bg-k').textContent,t:l.querySelector('.bg-s').textContent,diff:l.classList.contains('diff')})))})()`, '每一格').then(JSON.parse);
+      assert.equal(rows.length, 12, n + ' 每一格：12 格');
+      const R = k => rows.find(r => r.k === k);
+      assert.ok(/魔晶石沒讀到/.test(R('武器').t) && /補魔晶石/.test(R('武器').t), n + ' 武器：魔晶石沒讀到，可以補：' + R('武器').t);
+      assert.ok(R('身體').diff && /(今天|之後|幾乎一樣)/.test(R('身體').t), n + ' 身體和目標不同，寫清楚怎麼處理：' + R('身體').t);
+      assert.ok(rows.every(r => !r.diff || /(今天|之後|幾乎一樣|已換上|魔晶石沒讀到)/.test(r.t)), n + ' 每個不同的格都說怎麼處理：' + JSON.stringify(rows.filter(r => r.diff)));
+      await shoot('quick-gear-' + n);
+      // 換好了 on the first step: its row says 已換上, and 我的裝備 says ＋已換上 1 件.
+      const k1 = await evaluate(`(()=>{const b=document.querySelector('#nearPlan [data-bq-mark]');if(!b)return '';b.click();return b.dataset.bqMark.split(':')[0]})()`);
+      if (k1) {
+        await waitFor(`/已換上 1 件/.test(document.getElementById('bqMineName').textContent)`, n + ' 我的裝備：截圖裝備＋已換上 1 件');
+        await waitFor(`[...document.querySelectorAll('#bqGear li')].some(l=>l.querySelector('.bg-k').textContent===${JSON.stringify(k1)}&&/已換上/.test(l.textContent))`, n + ' 那一格寫已換上');
+      }
+      // 補魔晶石 without this visit's screenshot asks for it again (the panel lists the slots from the screenshot).
+      await evaluate(`document.querySelector('#bqGear [data-bq-fix="武器"]').click();true`);
+      await waitFor(`/再放一次同一張截圖/.test(document.getElementById('bqLive').textContent)`, n + ' 補魔晶石：請再放一次同一張截圖');
+    }
+    // 10. 逐格比較 keeps a 本站建議 set whole: when the list has a newer set at that GCD and kind, the side says
+    // 這是更新前的推薦配裝 and 換成新版 puts the new one in (one 上一步 step); a side changed here (已改 N 件) gets no line.
+    if (want('10')) {
+      await setup(w, h);
+      await nav(TAB_C, CREADY + '&&!!BisCompareHost.state().R', n + ' 舊版推薦配裝：到逐格比較');
+      const old = (edited) => evaluate(`(()=>{const k='rn.biscmp.sets.${D}.${J}',o=JSON.parse(localStorage.getItem(k)),H=BisCompareHost,c=H.state().ctx,M=H.model;
+        const R=c.hydrateBuild(o.R.build).pieces,L=H.state().L.pieces,k1=c.slots.find(x=>!M.samePiece(R[x],L[x]));R[k1]=L[k1];
+        o.R.build=M.toBuild(c,R,o.R.name);if(!${edited})o.R.base=o.R.build;else o.R.edited=1;localStorage.setItem(k,JSON.stringify(o));return k1})()`);
+      const k1 = await old(false);
+      await go(w, h, false, `bis-compare.html?duty=${D}&job=${J}`, CREADY + '&&!!BisCompareHost.state().R');
+      const st = await waitFor(`document.querySelector('.stale')?.textContent||''`, '這是更新前的推薦配裝');
+      assert.match(st, /這是更新前的推薦配裝/, n + ' 舊版推薦配裝：說這是更新前的');
+      await evaluate(`document.querySelector('.stale [data-act="ownNew"]').click();true`);
+      await waitFor(`!document.querySelector('.stale')`, '換成新版後提示消失');
+      const back = await evaluate(`(()=>{const s=BisCompareHost.state();return s.R.pieces[${JSON.stringify(k1)}]?.gear?.id!==s.L.pieces[${JSON.stringify(k1)}]?.gear?.id})()`);
+      assert.ok(back, n + ' 換成新版：' + k1 + ' 回到新版那件');
+      await old(true);
+      await go(w, h, false, `bis-compare.html?duty=${D}&job=${J}`, CREADY + '&&!!BisCompareHost.state().R');
+      await sleep(800);
+      assert.equal(await evaluate(`!!document.querySelector('.stale')`), false, n + ' 自己改過的那套：不提示換新版');
+    }
+    // 11. 上一步: one button, pinned (seen after scrolling to the bottom), says what it undoes; a mis-press on the last slot
+    // and 上一步 gives both sides exactly as before; after a reload in the same tab, 上一步 again goes one more step back.
+    if (want('11')) {
+      await setup(w, h);
+      await nav(TAB_C, CREADY + '&&!!BisCompareHost.state().R&&!!BisCompareHost.state().L', n + ' 上一步：到逐格比較');
+      const SIG = `(()=>{const s=BisCompareHost.state(),f=p=>Object.entries(p||{}).map(([k,r])=>k+':'+(r?.gear?.id||'')+':'+(r?.melds||[]).join('/')).sort().join('|');return f(s.L.pieces)+'#'+f(s.R.pieces)})()`;
+      // Slots that differ, not a ring (the two rings may be one unique ring twice, which the page refuses on purpose).
+      // Desktop: the row's ←; phone: open the slot, then 「← 用右邊的」.
+      const diffK = `(()=>{const s=BisCompareHost.state();return s.ctx.slots.filter(k=>!/戒$/.test(k)&&s.L.pieces[k]?.gear?.id!==s.R.pieces[k]?.gear?.id)})()`;
+      const press = async k => { await evaluate(`(async()=>{const vis=()=>[...document.querySelectorAll('[data-copy="${k}"][data-to="L"]')].find(b=>b.checkVisibility());
+        if(!vis()){document.querySelector('[data-sel="${k}"]')?.click();await new Promise(r=>setTimeout(r,250))}vis()?.click();return true})()`); await sleep(300); };
+      const sig0 = await evaluate(SIG), ks = await evaluate(diffK);
+      assert.ok(ks.length >= 2, n + ' 上一步：至少兩格可以套用：' + JSON.stringify(ks));
+      await press(ks[0]);
+      const sig1 = await evaluate(SIG);
+      assert.notEqual(sig1, sig0, n + ' 上一步：第一格套用了');
+      const last = ks[ks.length - 1];
+      await press(last);
+      assert.notEqual(await evaluate(SIG), sig1, n + ' 上一步：最後一格按錯了（' + last + '）');
+      await evaluate(`document.querySelector('[data-act="close"]')?.click();true`);
+      const ub = await evaluate(`(()=>{const b=[...document.querySelectorAll('.undoB')].find(x=>x.checkVisibility());return b&&{n:document.querySelectorAll('.undoB').length,dis:b.disabled,t:b.parentElement.querySelector('.undo1t').textContent,h:Math.round(b.getBoundingClientRect().height)}})()`);
+      assert.ok(ub && !ub.dis && ub.t.includes(last) && ub.h >= 44, n + ' 上一步：一顆、44px、寫要復原哪一格（' + last + '）：' + JSON.stringify(ub));
+      assert.equal(await evaluate(`[...document.querySelectorAll('button')].filter(b=>b.checkVisibility()&&/復原$/.test(b.textContent.trim())&&!b.closest('#nearPlan')).length`), 0, n + ' 上一步：沒有其他「復原」按鈕');
+      await evaluate(`scrollTo(0,document.documentElement.scrollHeight);true`); await sleep(300);
+      const pinned = await evaluate(`(()=>{const b=[...document.querySelectorAll('.undoB')].find(x=>x.checkVisibility());const r=b.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('.undoB')===b})()`);
+      assert.ok(pinned, n + ' 上一步：捲到最下面還看得到、按得到');
+      await evaluate(`[...document.querySelectorAll('.undoB')].find(x=>x.checkVisibility()).click();true`); await sleep(300);
+      assert.equal(await evaluate(SIG), sig1, n + ' 上一步：按錯的那格復原，兩邊和按錯前完全一樣');
+      await go(w, h, false, `bis-compare.html?duty=${D}&job=${J}`, CREADY + '&&!!BisCompareHost.state().R');
+      assert.equal(await evaluate(SIG), sig1, n + ' 上一步：重新整理後兩邊不變');
+      await evaluate(`[...document.querySelectorAll('.undoB')].find(x=>x.checkVisibility()).click();true`); await sleep(300);
+      assert.equal(await evaluate(SIG), sig0, n + ' 上一步：重新整理後再按一次，回到最早的兩邊');
+      await shoot('compare-undo-' + n);
+    }
     // 8. 配裝來源 → 在換裝建議用這套當目標 (with and without a screenshot set).
     for (const noMine of [false, true]) {
       await setup(w, h, { noMine });

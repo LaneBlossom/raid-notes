@@ -285,9 +285,12 @@ function ensure(){
 function openWith(sd,file){open(sd);load(file)}
 // Opened from 換來源 ▾ or an empty side's source card. The last screenshot stays for the same duty and job, so
 // closing and reopening (or switching to the other side) does not lose the checked slots.
-function open(sd){
+// slot (我該換什麼's 每一格, 第 12 批): open on that slot of the screenshot still here, to change it.
+function open(sd,slot){
  if(!st||st.job!==api.job()||st.duty!==api.duty())st=fresh();
- st.sd=sd;ensure();render();
+ st.sd=sd;ensure();
+ if(slot&&shot()?.frames?.[slot]){shot().active=slot;st.editing=false;st.q=''}
+ render();
  if(!dlg.open)dlg.showModal();
  (dlg.querySelector('[data-ph-head]')||dlg.querySelector('[data-ph=file]'))?.focus();
 }
