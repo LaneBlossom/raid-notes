@@ -113,3 +113,17 @@ BiS 三頁改版：
 - 回退後存的配裝應該照樣讀得到：左右兩套的存法（`persist`）兩版欄位相同，「我的配裝」的程式（bis-builds.js）這批沒改。只驗了「舊存→新讀」，「新存→舊讀」沒有實測。
 
 **需要站主本人在規劃 session 打「核准」才會推送。**
+
+## 上線紀錄（2026-12-24 21:4x，站主本人在規劃 session 核准）
+
+- 上線前只讀確認：main 928a1f4、build-src 5288ae0、Worker 54aa2646（`wrangler deployments list`），都和計畫相同。
+- 用乾淨的 origin/main（928a1f4）在 7365092 上 `build_site.py --release` 重組：新增 8、修改 15、刪除 7，檔案清單和每個檔的內容都和乾跑（c07621a）相同，只差 build-info 的時間。
+- 推送：build-src 5288ae0 → **7365092**；main 928a1f4 → **cacf5e0**（`Source: build-src@7365092158a3b1125ae0191b39e3a12eb1a86c35`）。
+  - 第一次被辦公室睡覺模式、第二次被掛網模式擋下，站主切回一般模式（mode.json `normal`，21:40）後才推。
+- 約 1 分鐘後正式站 build-info.json 換成 7365092。
+- post_release（正式站，每個網址都加 `?qa=1`）：**8/8**，55 頁沒有失敗請求、例外或主控台錯誤，整趟沒有送出使用統計。紀錄在 `docs/releases/2026-12-24-7365092.json`。
+- 正式站抽驗：
+  - bis-own 七個新檔和 bis-data.cf1e2a8f35e6.json 都是 200。
+  - 無頭瀏覽器走三頁（配裝來源／配裝比較打開本站建議／換裝建議打開換目標）× dsr、fru、top、tea、cruiser × 375／1366：dsr、fru、top 整頁 0 個「開荒」、沒有「計算中」「上線前會補齊」；tea、cruiser 照常有開荒。沒有 4xx、例外、undefined、橫向捲動。結果和本機 release 組裝那次逐項相同。
+- Worker 和 D1 沒動。
+- 回退：main `git revert cacf5e0` 後推送，網站回到 928a1f4 的內容。

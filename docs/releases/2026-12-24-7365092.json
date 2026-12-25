@@ -1,0 +1,51 @@
+{
+ "format": 1,
+ "site": "https://laneblossom.github.io/raid-notes/",
+ "checkedAt": "2026-12-24T13:45:20.193Z",
+ "commit": "7365092158a3b1125ae0191b39e3a12eb1a86c35",
+ "builtAt": "2026-12-24T12:58:57Z",
+ "pass": 8,
+ "total": 8,
+ "items": [
+  {
+   "name": "build-info.json 的 commit 等於這次組裝的來源，而且不是 dirty",
+   "pass": true,
+   "detail": "{\"repo\":\"LaneBlossom/raid-notes\",\"commit\":\"7365092158a3b1125ae0191b39e3a12eb1a86c35\",\"branch\":\"work/launch10-20261224\",\"dirty\":false,\"changed_files\":0}"
+  },
+  {
+   "name": "對照：多一條規則時計數會 +1",
+   "pass": true,
+   "detail": "{\"rules\":362,\"plusOne\":363}"
+  },
+  {
+   "name": "55 頁沒有失敗請求、例外或主控台錯誤",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "32 個時間軸頁載入 rn-timeline.css?v=ed55fb22（362 條規則）",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "m8s：7 張看圖截圖都載入",
+   "pass": true,
+   "detail": "{\"srcs\":7,\"ok\":7}"
+  },
+  {
+   "name": "沒有頁面請求已停用的 rn-share-timeline.css、rn-direct-guide.*",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "necronx.html 轉到 necronx-blank.html?qa=1#st",
+   "pass": true,
+   "detail": "necronx-blank.html?qa=1#st"
+  },
+  {
+   "name": "整趟檢查沒有送出使用統計（不算進功能用量）",
+   "pass": true,
+   "detail": ""
+  }
+ ]
+}
