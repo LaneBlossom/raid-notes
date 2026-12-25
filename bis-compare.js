@@ -5,7 +5,7 @@
 // Saves use the rn.biscmp.* prefix; build codes stay format v:1, the same as bis-check.html (which is not changed).
 (function(root){
 'use strict';
-const VERSION='20';
+const VERSION='21';
 
 // ---------------------------------------------------------------- model (no DOM)
 function createModel(core,data){
@@ -2017,7 +2017,7 @@ function fromQuick(){
  remember('已帶入「我該換什麼」的那套');
  if(fd){mealPick=fd.pick;foodOn=fd.on;C=null;mealNote={set:'我該換什麼',was:wasMeal,quick:true}}
  LEGACY='quick';S.L=same?was:photo?{name:'截圖裝備',kind:'photo',src:'截圖辨識',edited:0,pieces:a.pieces}:{name:String(h.cur.n||'「我該換什麼」帶回').slice(0,48),kind:'code',src:'從「我該換什麼」帶入',edited:0,pieces:a.pieces};S.R=right;side=0;
- status='已帶入「我該換什麼」的那套：左邊是'+(photo?'截圖裝備':'「'+S.L.name+'」')+'，右邊是「'+right.name+'」。原本的兩邊可以按復原拿回來。';
+ status='已帶入「我該換什麼」的那套：左邊是'+(photo?'截圖裝備':'「'+S.L.name+'」')+'，右邊是「'+right.name+'」。原本的兩邊可以按「上一步」拿回來。';
  persist();
  // The site's sets not read yet: once they are, the right side reads as the 本站建議 set it is (unless changed meanwhile).
  if(h.own&&right.kind==='code'&&ownLoading())root.RNBisOwn.load(duty).then(()=>{

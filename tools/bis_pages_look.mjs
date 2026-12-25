@@ -88,9 +88,11 @@ try {
     const menu=[...document.querySelectorAll('a.gn-bis-a')].map(x=>x.getAttribute('href')+' '+x.querySelector('b').textContent);
     const h1=document.querySelector('main h1');
     return {box:[r.left,r.top+scrollY,r.width,r.height].map(Math.round),h1:h1?Math.round(h1.getBoundingClientRect().left):null,cur:cur.length===1?c(cur[0]):'標了 '+cur.length+' 個',off:c(off),at:[ob.left+ob.width/2,ob.top+ob.height/2],
-      order:a.map(x=>x.dataset.page+' '+x.textContent.trim()).join('｜')===menu.join('｜')?'ok':a.map(x=>x.textContent.trim()).join('｜')+' ≠ 選單 '+menu.join('｜'),
+      order:a.map(x=>x.dataset.page+' '+(x.querySelector('.bp-n')||x).textContent.trim()).join('｜')===menu.join('｜')?'ok':a.map(x=>(x.querySelector('.bp-n')||x).textContent.trim()).join('｜')+' ≠ 選單 '+menu.join('｜'),
       curPage:cur.map(x=>x.dataset.page).join(),
-      fit:a.every(x=>{const b=x.getBoundingClientRect();return b.height>=44&&x.scrollWidth<=x.clientWidth+1&&b.left>=0&&b.right<=innerWidth})&&document.documentElement.scrollWidth<=innerWidth+1}})()`;
+      fit:a.every(x=>{const b=x.getBoundingClientRect(),nm=x.querySelector('.bp-n'),sm=x.querySelector('.bp-s');
+        // 第 12 批: the name on one line, the small line at least 12 px
+        return b.height>=44&&x.scrollWidth<=x.clientWidth+1&&b.left>=0&&b.right<=innerWidth&&(!nm||nm.getClientRects().length===1&&nm.getBoundingClientRect().height<(parseFloat(getComputedStyle(nm).lineHeight)||parseFloat(getComputedStyle(nm).fontSize)*1.3)*1.5+2)&&(!sm||parseFloat(getComputedStyle(sm).fontSize)>=12)})&&document.documentElement.scrollWidth<=innerWidth+1}})()`;
   for (const [w, h] of [[1366, 900], [375, 812]]) for (const theme of ['light', 'dark']) {
     const n = w + (theme === 'dark' ? ' 深色' : ' 淺色');
     await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 600 });

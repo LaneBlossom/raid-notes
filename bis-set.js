@@ -3,7 +3,7 @@
 // 這頁唯一會寫的存檔是「存進我的配裝」（bis-builds.js，按了才寫）。
 (function(root){
 'use strict';
-const VERSION='10';
+const VERSION='11';
 const doc=root.document,$=id=>doc.getElementById(id);
 if(!doc||!$('bisSet'))return;
 // Data: the shared file bis-data-load.js read (window.RNBisData), else a <script type="application/json"> block of that id.

@@ -6,7 +6,7 @@
 // #photoMount; this file writes a side only through BisCompareHost.put / setPiece, so 復原 and saving work as for any source.
 (function(root){
 'use strict';
-const VERSION='6';
+const VERSION='7';
 const doc=root.document;
 if(!doc)return;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);

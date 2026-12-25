@@ -10,7 +10,7 @@
 // Nothing is written to 配裝比較's rn.biscmp.*.
 (function(root){
 'use strict';
-const VERSION='1';
+const VERSION='3';
 const doc=root.document;
 if(!doc||!doc.getElementById('bisQuick'))return;
 const block=id=>root.RNBisData&&id in root.RNBisData?root.RNBisData[id]:JSON.parse(doc.getElementById(id)?.textContent||'null');

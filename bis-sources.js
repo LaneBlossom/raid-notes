@@ -4,7 +4,7 @@
 // 計算全用 bis-compare.js 的 BisCompareModel（和配裝比較同一份資料、同一套算法）；這頁不寫任何存檔。
 (function(root){
 'use strict';
-const VERSION='1';
+const VERSION='2';
 const doc=root.document,$=id=>doc.getElementById(id);
 if(!doc||!$('libResult'))return;
 // Data: the shared file bis-data-load.js read (window.RNBisData), else a <script type="application/json"> block of that id.
