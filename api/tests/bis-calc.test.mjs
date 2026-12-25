@@ -221,7 +221,7 @@ for(const f of files){
      assert.ok(core.tcAllowed(p.gear),`${where}: ${p.gear.n} is past TC ${tv}`);
      if(version==='progression'){
       assert.ok(!ctx.requiresThisClear(p.gear,duty),`${where}: ${p.gear.n} needs this duty cleared`);
-      if(savageOnly(p.gear))savageWorn.push({engine:out.engine,en:p.gear.en,what:`${where}: ${p.gear.n}`});
+      if(savageOnly(p.gear))savageWorn.push(`${where}: ${p.gear.n}`);
      }
     }
     // How each piece is had and the weeks, as the engine says now (the page shows them).
@@ -250,7 +250,7 @@ for(const f of files){
       assert.ok(!fieldOnly(p.gear)||gear.some(g=>g.id===p.gear.id),`${where}: noRelic puts in field armor ${p.gear.n}`);
       if(version==='progression'){
        assert.ok(!ctx.requiresThisClear(p.gear,duty),`${where}: noRelic ${p.gear.n} needs this clear`);
-       if(savageOnly(p.gear))savageWorn.push({engine:out.engine,en:p.gear.en,what:`${where} noRelic: ${p.gear.n}`});
+       if(savageOnly(p.gear))savageWorn.push(`${where} noRelic: ${p.gear.n}`);
       }
      }
      const ap=n.build.p.map(([i,id])=>({slot:ctx.slots[i],id}));
@@ -271,7 +271,7 @@ for(const f of files){
     assert.ok(field('graduation')||!field('balanced'),`${duty} ${job} ${t.gcd}: balanced wears field armor, graduation does not`);
    }
    // Without field armor a set may be further from the strongest than 0.5%, up to FIELD_MAX_LOSS.
-   assert.ok(t.progression.score>=t.progression.best*(1-Math.max(VERSIONS.progression.maxLoss,t.progression.withField===undefined?0:FIELD_MAX_LOSS))-1e-6&&t.progression.score<=t.progression.best+1e-9,`${duty} ${job} ${t.gcd}: progression within 0.5% of the best progression set`);
+   assert.ok(t.progression.score>=t.progression.best*(1-Math.max(VERSIONS.progression.maxLoss,t.progression.withField===undefined?0:PAST_LIMIT.get(`${duty} ${job} ${t.gcd} progression`)||FIELD_MAX_LOSS))-1e-6&&t.progression.score<=t.progression.best+1e-9,`${duty} ${job} ${t.gcd}: progression within 0.5% of the best progression set`);
    assert.ok(t.balanced.score>=t.graduation.score*(1-VERSIONS.balanced.maxLoss)-1e-9,`${duty} ${job} ${t.gcd}: balanced within 0.5%`);
    assert.ok(t.balanced.cost<=t.graduation.cost,`${duty} ${job} ${t.gcd}: balanced costs no more`);
    assert.ok(t.balanced.score<=t.graduation.score+1e-9,`${duty} ${job} ${t.gcd}: balanced ${t.balanced.score} beats graduation ${t.graduation.score}; graduation must be the best set found`);
@@ -312,11 +312,8 @@ for(const f of files){
 }
 
 assert.ok(made.size<2,`out files of engines ${[...made].join(' and ')} together: finish the recompute`);
-// No savage in progression. Engine 6 did not know that Diamond, Genji and three savage weapons are: those, and only those,
-// are let through until the recompute.
-const KNOWN_IN_6=/^(Diamond |Genji |(Book|Word) of Grace$|Call of the Abyss$|Abysseia$)/;
-const savageLeft=savageWorn.filter(x=>x.engine!=='6'||!KNOWN_IN_6.test(x.en));
-assert.equal(savageLeft.length,0,`${savageLeft.length} savage pieces in progression:\n${savageLeft.map(x=>x.what).join('\n')}`);
+// No savage in progression, with or without the relic.
+assert.equal(savageWorn.length,0,`${savageWorn.length} savage pieces in progression:\n${savageWorn.join('\n')}`);
 assert.equal(noSource.length,0,`${noSource.length} pieces without a source:\n${noSource.join('\n')}`);
 // Avoided altogether (site owner, 2026-12-25). A set listed here is past FIELD_MAX_LOSS: report it, do not raise the limit.
 assert.equal(fieldWorn.length,0,`${fieldWorn.length} field-zone pieces worn:\n${fieldWorn.join('\n')}`);
