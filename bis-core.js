@@ -72,6 +72,58 @@ function create(data){
  const stoneStats=['n','h','c','t','s','p'],roman=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
  // v1 :2047
  const verifiedDungeonGear=[["Shadowless ",475,30617,"漆黑決戰諾弗蘭特"],["Heirloom ",485,32579,"魔術工坊瑪托雅工作室"],["YoRHa Type-53 ",490,30680,"人偶軍事基地"],["YoRHa Type-55 ",520,33563,"希望之砲臺：塔"],["Ktiseos ",542,34626,"創造環境極北造物院"],["The Last ",560,34830,"末世終跡等 Lv.90 初期副本"],["Troian ",595,38157,"異界孤城特羅亞宮廷"],["Manalis ",605,38958,"雪山奧窟冥魂石洞"],["Distance ",625,40241,"間歇靈泉哈姆島"],["Voidmoon ",635,40766,"異界深淵月面地下溪谷"],["Riversbreath ",650,41936,"叢林激流生息河岸"],["Skydeep ",666,42244,"神聖禁地深空天坑"],["Vanguard ",672,42398,"前哨基地先鋒營"],["Origenics ",678,42529,"魂魄工廠創生設施"],["Yuweyawata ",705,44551,"廢棄據點玉韋亞瓦塔實驗站"],["Ark Angel",720,44515,"朱諾：第一巡行"],["Underkeep ",725,46345,"王城遺跡永護塔底"]];
+ // Where older gear without a shared rule above comes from: [game id ranges, type, short, name, cost]. Checked 2026-12-25
+ // item by item range (first and last armor / accessory of every range) at https://www.garlandtools.org/db/#item/<id>;
+ // Mistic Memory (i735, dungeon The Meso Terminal) and the unaugmented tomestone sets (no longer obtainable) at
+ // https://ffxiv.consolegameswiki.com/wiki/Mistic_Memory_Sallet_of_Fending and .../wiki/Credendum_Circlet_of_Fending .
+ // Savage has 零式 in `short` (bis-calc keeps it out of the progression sets). type 'unknown' = never suggested.
+ // They label the piece and count in tools/bis-calc. The page's own swap suggestions (route, easier alternatives) skip
+ // them, as they did before the sources were known.
+ const oldRouteRanges=[
+   ['20819-20880,21633-21694,22748-22809,23706-23767,24368-24429','dungeon','副本寶箱','Lv.70 副本','對應裝備寶箱'],
+   ['25708-25725,25726-25787,25868-25885,25886-25947,26028-26045,26046-26107,26188-26205,26206-26267,26348-26365,26366-26427,35762,35764,35766,35768,35770,35780,35782,35784,35786,35788','dungeon','副本寶箱','Lv.71～79 副本','對應裝備寶箱'],
+   ['26915-26934,28209-28270,29339-29400,33500-33561','dungeon','副本寶箱','Lv.80 副本','對應裝備寶箱'],
+   ['34155-34174,34175-34229,34305-34324,34325-34379,34455-34474,34475-34529,34810-34829,43622,43624,43626,43643,43645,43647','dungeon','副本寶箱','Lv.81～89 副本','對應裝備寶箱'],
+   ['37166-37227','dungeon','副本寶箱','Lv.90 副本','對應裝備寶箱'],
+   ['42067-42088,42089-42143','dungeon','副本寶箱','Lv.91～99 副本','對應裝備寶箱'],
+   ['42549-42568,47108-47162','dungeon','副本寶箱','Lv.100 副本','對應裝備寶箱'],
+   ['20881-20921,22810-22850,24430-24470','oldraid','24 人副本','Lv.70 24 人副本','副本寶箱'],
+   ['33572-33596','oldraid','24 人副本','Lv.80 24 人副本','副本寶箱'],
+   ['37131-37165,39089-39123,40897-40931','oldraid','24 人副本','Lv.90 24 人副本','副本寶箱'],
+   ['46860-46894','oldraid','24 人副本','Lv.100 24 人副本・第二巡行','副本寶箱'],
+   ['19437-19498','oldraid','歐米茄普通','Lv.70 歐米茄・第 1 期普通難度','普通難度代幣兌換'],
+   ['21571-21632','oldraid','歐米茄普通','Lv.70 歐米茄・第 2 期普通難度','普通難度代幣兌換'],
+   ['23644-23705','oldraid','歐米茄普通','Lv.70 歐米茄・第 3 期普通難度','普通難度代幣兌換'],
+   ['34965-35019','oldraid','萬魔殿邊境普通','萬魔殿邊境之獄普通難度','普通難度代幣兌換'],
+   ['37876-37930','oldraid','萬魔殿煉獄普通','萬魔殿煉獄篇普通難度','普通難度代幣兌換'],
+   ['19359-19374,19375-19436','oldraid','歐米茄零式','Lv.70 歐米茄零式・第 1 期','寶箱或對應斷章'],
+   ['21493-21508,21509-21570','oldraid','歐米茄零式','Lv.70 歐米茄零式・第 2 期','寶箱或對應斷章'],
+   ['23573,23566-23572,23574-23643,27387-27388,39568-39569','oldraid','歐米茄零式','Lv.70 歐米茄零式・第 3 期','寶箱或對應斷章'],
+   ['26945-26946','oldraid','伊甸覺醒零式','伊甸覺醒篇零式','寶箱或對應斷章'],
+   ['38091-38092','oldraid','萬魔殿零式','萬魔殿煉獄篇零式','寶箱或對應斷章'],
+   ['40165-40184,43662','oldraid','萬魔殿零式','萬魔殿天獄篇零式','寶箱或對應斷章'],
+   ['41679-41698,44243-44244','oldraid','異聞零式','詩學武器＋異聞迷宮零式的強化材料','強化材料要用異聞迷宮零式的獎勵兌換'],
+   ['19771-19786,19787-19806,20943-20958,21477-21492,22852-22867,23550-23565,24472-24487,27597-27611,27614-27633,28271-28288,29002-29019,30086-30087,30597-30614,32258-32275,33482-33499,34925-34944,34945-34964,36923-36942,37856-37875,39124-39143,39940-39959,41033-41052,42773-42794,44696-44717,46454-46475','extreme','極本兌換','對應的極本','武器箱或圖騰兌換，數量依部位'],
+   ['30142-30226','extreme','極本兌換','對應的極本','通關獎勵 ×3 兌換'],
+   ['39960-40014','oldraid','萬魔殿天獄普通','萬魔殿天獄篇普通難度','普通難度代幣兌換'],
+   ['20959-20974,39164-39183,43642,43663,44721-44742','ultimate','絕本通關後','對應的絕本','通關圖騰 ×1'],
+   ['22868-22883','ultimate','絕神兵通關後','絕神兵破壞作戰','通關圖騰 ×1'],
+   ['21399-21414,21415-21476,23472-23487,23488-23549,27385-27386,27389-27390,29259-29276,29277-29338,32498-32515,32516-32577,35761,35771,35779,35789,36613-36614,38006-38025,38026-38080,40090-40109,40110-40164,43630,43631,43632,43651,43652,43653','poetics','詩學','舊神典石裝備・詩學兌換','詩學數量依部位，請看物品的取得資訊'],
+   ['19281-19296,19297-19358','poetics','狩獵／詩學','舊神典石裝備・詩學／狩獵兌換','數量依部位，請看物品的取得資訊'],
+   ['25388-25405,25406-25467,34850-34869,34870-34924,42696-42717,42718-42772','poetics','狩獵兌換','狩獵任務的戰利品兌換','數量依部位，請看物品的取得資訊'],
+   ['23231-23246,23247-23308,24910-24925,24926-24987,28381-28398,30508-30525,30526-30587,33359-33376,33377-33438,36718-36737,36738-36792,39012-39031,39032-39086,40820-40839,40840-40894','upgrade','強化兌換','製作裝強化','原本的製作裝換成票據，再加強化材料兌換'],
+   ['25218-25235,25236-25320,33947-34041,34042-34061,36015-36024,36643,36644-36648,36649,36650-36654,41808-41809,42569-42590,42591-42695,43178-43187,43188,43189-43193,43194,43195-43199','tokens','職業裝','職業任務裝','解完職業任務後可向 NPC 購買'],
+   ['24675-24690','relic','優雷卡武器','禁地優雷卡・武器任務','依武器階段；要在優雷卡收集素材'],
+   ['30228-30245,30767-30802','relic','義武任務','博茲雅・義軍武器（未完成階段）','依目前任務進度'],
+   ['22977-22992,27379-27380,35759,35777,39184-39203,39204-39223,43635,43636,43637,43656,43657,43658','field','深層迷宮','深層迷宮・武器兌換','要反覆打深層迷宮才換得到'],
+   ['19203-19218,19219-19280,21321-21336,21337-21398,23394-23409,23410-23471,25468-25485,25486-25547,27381-27382,27383-27384,29179-29196,29197-29258,32418-32435,32436-32497,35095-35114,35115-35169,37931-37950,37951-38005,40015-40034,40035-40089','unknown','已換不到','舊神典石裝・未強化版','遊戲內已經沒有兌換，只剩以前換到的；直接換強化版'],
+   ['41081','unknown','限定贈品','限定贈品','不是遊戲內可以固定取得的裝備'],
+ ].flatMap(([ids,type,short,name,cost])=>{const r={type,short,name,cost};return ids.split(',').map(x=>{const [a,b]=x.split('-').map(Number);return [a,b||a,r]})}).sort((a,b)=>a[0]-b[0]);
+ function oldRangeRoute(id){
+  id=Number(id);let lo=0,hi=oldRouteRanges.length-1;
+  while(lo<=hi){const m=lo+hi>>1,x=oldRouteRanges[m];if(id<x[0])hi=m-1;else if(id>x[1])lo=m+1;else return {...x[2]}}
+  return null;
+ }
  // v1 :2095
  const recipeResultJobs=data.recipeResults||{};
  // v1 :2689
@@ -128,6 +180,7 @@ function create(data){
  // v1 :3528
  const routeLevelNames=['已持有','容易','每週','副本','做新光武','絕本・零式・地圖'];
  // v1 :3529
+ const ROUTE_NEED={'24 人副本':'要打 24 人副本',滅暗雲:'要打滅暗雲',強化兌換:'要換強化材料',職業裝:'要解職業任務',狩獵兌換:'要打狩獵',深層迷宮:'要打深層迷宮',已換不到:'已經換不到',限定贈品:'不能固定取得'};
  const routeLevelByType={market:1,tokens:2,poetics:2,upgrade:2,dungeon:3,extreme:3,relic:4,oldraid:5,raid:5,ultimate:5,field:5};
  // v1 :3538
  function routeVector(v){return comparedGearStats.map(k=>v?.[k]||0)}
@@ -547,6 +600,7 @@ function create(data){
    if(['武器','盾牌'].includes(g.slot)&&/^(?:Antiquated|Anemos|Elemental|Pyros|Hydatos|Physeos|Eureka) /.test(en))return {type:'relic',short:'優雷卡武器',name:'禁地優雷卡・武器任務',cost:'依武器階段；要在優雷卡收集素材'};
    if(['武器','盾牌'].includes(g.slot)&&/^(?:Honorbound|Lawman|Law's Order|Augmented Law's Order|Resistance|Augmented Resistance|Recollection) /.test(en))return {type:'relic',short:'義武任務',name:'博茲雅・義軍武器（未完成階段）',cost:'依目前任務進度'};
    if(['武器','盾牌'].includes(g.slot)&&/^(?:Amazing )?Manderville /.test(en))return {type:'relic',short:'曼武任務',name:'曼德維爾武器任務（未完成階段）',cost:'依已完成的階段；請核對任務素材'};
+   const range=oldRangeRoute(g.id);if(range)return range;
    return {type:'unknown',short:'來源待核對',name:'取得方式待核對',cost:''};
   }
   // v1 :2132-2145
@@ -1021,6 +1075,14 @@ function create(data){
    return [...states].filter(([d])=>d&&allowed(now+d)).map(([d,row])=>({...row,speed:now+d})).sort(rank)[0]||null;
   }
   // v1 :3537
+  // For the page's own swap suggestions: the ranges above stay out of them.
+  function suggestLevel(g){return oldRangeRoute(g.id)?null:routeLevelOf(g)}
+  // What getting it takes, in a few words (要打普通難度), for the sources whose type alone says something else (an old crafted
+  // piece's upgrade needs no savage material, a 24-man raid is no savage). '' where the type says it right.
+  function routeNeed(g){
+   const s=itemRoute(g).short||'';
+   return /普通$/.test(s)?'要打普通難度':ROUTE_NEED[s]||'';
+  }
   function routeLevelOf(g){return routeLevelByType[itemRoute(g).type]??null}
   // v1 :3541
   function routeRelicSlots(pieces){return (gearJob==='PLD'?['武器','盾牌']:['武器']).filter(k=>relicRules(pieces[k]?.gear))}
@@ -1180,7 +1242,9 @@ function create(data){
   // Candidate states for one slot. Level 0 keep, 1 for materia / relic re-allocation, otherwise the item's source.
   // base: set totals the slot sits in (to pre-screen under-cap gear); speedDir: +1 / -1 when the target needs more / less
   // speed than now, 0 when the speed is right. Under-cap gear with speed materia is only listed toward that direction.
-  function routeSlotOptions(k,row,{levelOk,excluded,flexRelic,noSwap,base=null,speedDir=0}){
+  // sourceOk: the caller's own rule on where a piece may come from (route's optionFilter, 下一步). It is asked before the
+  // best few are kept, and then every source the page knows counts, not only those of the page's own suggestions.
+  function routeSlotOptions(k,row,{levelOk,excluded,flexRelic,noSwap,base=null,speedDir=0,sourceOk=null}){
    const g=row?.gear;if(!g)return [];
    const relic=flexRelic&&relicRules(g),baseGear=relic?routeRelicBase(g):g;
    const keepStats=assess(baseGear,row.melds||[]).synced;if(!keepStats)return [];
@@ -1203,7 +1267,8 @@ function create(data){
      const p0=assess(x).synced;if(!p0||(p0.w||0)<(orig.w||0))continue;
      if((p0.d||0)<(orig.d||0)&&!(base&&x.il<=dutyCap()&&meldData[x.id]?.[0]&&(p0.d||0)>=(orig.d||0)*ROUTE_MELD_MAIN&&(speedDir||routeMeldCeiling(x,p0,base,orig)>baseScore*(1+ROUTE_TIE))))continue;
     }
-    const level=routeLevelOf(x);if(level===null||!levelOk(level)||excluded.has('swap:'+k+':'+x.id))continue;
+    if(sourceOk&&!sourceOk({k,kind:'swap',gear:x}))continue;
+    const level=sourceOk?routeLevelOf(x):suggestLevel(x);if(level===null||!levelOk(level)||excluded.has('swap:'+k+':'+x.id))continue;
     if(relicRules(x)&&(excluded.has('relic')||!flexRelic))continue;
     if(x.custom&&!relicRules(x))continue;
     const gear=relicRules(x)?routeRelicBase(x):x;
@@ -1267,7 +1332,7 @@ function create(data){
   function easierAlternatives(k,{pieces=plan.pieces,maxLoss=ALT_MAX_LOSS,limit=ALT_PER_SLOT}={}){
    const row=pieces[k],g=row?.gear;
    if(!g||keptGear(row)||g.simulated)return [];
-   const own=routeLevelOf(g);if(own===null||own<=1)return [];
+   const own=suggestLevel(g);if(own===null||own<=1)return [];
    const z=gearTotals(pieces);if(z.afterN!==slotOrder.length||slotOrder.some(s=>pieces[s]?.gear?.simulated))return [];
    const orig=assess(g,row.melds||[]).synced;if(!orig)return [];
    const base=z.after,start=setMetrics(base);if(!start.score)return [];
@@ -1276,7 +1341,7 @@ function create(data){
    for(const x of C){
     if(x.id===g.id||x.slot!==kind||!tcAllowed(x)||x.custom||relicRules(x)||!verifiedTwGear(x)||requiresThisClear(x)||blockedAsUpgrade(x))continue;
     if(uniqueRingConflict(k,x,pieces))continue;
-    const level=routeLevelOf(x);if(level===null||level>=own)continue;
+    const level=suggestLevel(x);if(level===null||level>=own)continue;
     const plain=assess(x).synced;if(!plain)continue;
     // Normal sockets only: overmelding (禁斷) costs materia and is not "easier".
     const sockets=x.il<=dutyCap()?meldData[x.id]?.[0]||0:0;
@@ -1456,7 +1521,7 @@ function create(data){
   }
   // v1 :3654-3821
   // One full search under a source rule. Returns {reached, pieces, steps, metrics} or a closest result with why.
-  function* routeSearch({target=replacementTargetGcd(),levelOk=()=>true,noSwap=false,excluded=routeExcluded(),pieces=plan.pieces,nearest=true,optionCache=new Map(),optionFilter=null,again=ROUTE_AGAIN}={}){
+  function* routeSearch({target=replacementTargetGcd(),levelOk=()=>true,noSwap=false,excluded=routeExcluded(),pieces=plan.pieces,nearest=true,optionCache=new Map(),optionFilter=null,sourceOk=null,again=ROUTE_AGAIN}={}){
    const actual=gearTotals(pieces);
    if(actual.afterN!==slotOrder.length||slotOrder.some(k=>pieces[k]?.gear?.simulated))return {error:'先補齊整套裝備，再配速度。'};
    const range=routeSpeedRange(target);if(!range)return {error:'這個目標速度算不出來。'};
@@ -1464,7 +1529,7 @@ function create(data){
    const flexSlots=(gearJob==='PLD'?['武器','盾牌']:['武器']).filter(k=>!keptGear(pieces[k])&&!(excluded.has('relic')&&relicRules(pieces[k]?.gear)));
    const startCs=Math.round(start.gcd*100),speedDir=startCs>Math.round(target*100)?1:startCs<Math.round(target*100)?-1:0;
    // The nearest-target retries below search the same pieces again; their slot options only differ by speed direction.
-   if(!optionCache.has(speedDir))optionCache.set(speedDir,slotOrder.map(k=>routeSlotOptions(k,pieces[k],{levelOk,excluded,flexRelic:flexSlots.includes(k),noSwap,base:actual.after,speedDir})));
+   if(!optionCache.has(speedDir))optionCache.set(speedDir,slotOrder.map(k=>routeSlotOptions(k,pieces[k],{levelOk,excluded,flexRelic:flexSlots.includes(k),noSwap,base:actual.after,speedDir,sourceOk})));
    // A cached list was built with every source and swap allowed; the easy-only and materia-only passes filter it.
    const options=optionFilter?optionCache.get(speedDir).map(list=>list.filter(optionFilter)):optionCache.get(speedDir);
    if(options.some(o=>!o.length))return {error:'有部位讀不到同步後屬性。'};
@@ -1486,7 +1551,7 @@ function create(data){
     if(nearest){
      const edge=Math.round((range[0]>fastS?fastest:slowest)*100),dir=Math.sign(Math.round(start.gcd*100)-edge);
      for(let g=edge;dir&&g!==Math.round(start.gcd*100);g+=dir){
-      const r=yield* routeSearch({target:g/100,levelOk,noSwap,excluded,pieces,nearest:false,optionCache,optionFilter});
+      const r=yield* routeSearch({target:g/100,levelOk,noSwap,excluded,pieces,nearest:false,optionCache,optionFilter,sourceOk});
       if(r.reached){closest=r;break;}
      }
     }
@@ -1653,7 +1718,7 @@ function create(data){
     let picked=routeTidy(routePick(results),{pieces,options,flexSlots,range});
     // One more search from the tidied result (off, see ROUTE_AGAIN).
     if(again&&picked.steps.length){
-     const more=yield* routeSearch({target,levelOk,noSwap,excluded,pieces:picked.pieces,nearest:false,optionFilter,again:false});
+     const more=yield* routeSearch({target,levelOk,noSwap,excluded,pieces:picked.pieces,nearest:false,optionFilter,sourceOk,again:false});
      if(more.reached&&more.steps?.length&&more.metrics.score>picked.metrics.score*(1+ROUTE_TIE)){
       const steps=routeSteps(pieces,more.pieces);
       picked={...picked,pieces:more.pieces,metrics:more.metrics,steps,maxLevel:Math.max(0,...steps.map(s=>s.level))};
@@ -1981,9 +2046,9 @@ function create(data){
    assess,canMeld,meldInfo,meldedValues,candidateStones,gearTotals,relicKnown,relicAttrs,relicRules,relicConfig,withRelic,optimizeRelic,
    teaGcd,townGcd,teaHitIndex,setMetrics,mealDelta,mealAdjusted,mealFill,mealGain,mealCounts,mealStatName,topMealsBySig,presetSourceMeal,dutyDefaultMeal,resolveDefaultMeal,
    subStatRates,statBase,statTierValue,statTierSteps,statRateText,statTierText,
-   itemRoute,requiresThisClear,savageFinalWeapon,blockedAsUpgrade,syncRepresentative,referenceGearDraft,validReferenceGear,getPresets,presetPiece,sourcePiece,slotReference,selectedGoal,replacementTargetGcd,trackedSavageTarget,
+   itemRoute,routeNeed,requiresThisClear,savageFinalWeapon,blockedAsUpgrade,syncRepresentative,referenceGearDraft,validReferenceGear,getPresets,presetPiece,sourcePiece,slotReference,selectedGoal,replacementTargetGcd,trackedSavageTarget,
    fitGcdOptions,findGcdFit,easierAlternatives,slotPicks,emptyMeldSockets,fillMelds,supplySockets,routeLevelOf,routeScorer,routeSlotOptions,routeMeldStates,routeSpeedRange,routeSteps,routeSearch,finishRoute,routeStoneText,gcdGemName,
-   route:opts=>routeDrain(routeSearch(opts)),routeBundle:()=>routeDrain(routeBundleGen()),routeBundleGen,
+   route:opts=>routeDrain(routeSearch({...opts,sourceOk:opts?.optionFilter||null})),routeBundle:()=>routeDrain(routeBundleGen()),routeBundleGen,
    hydrateBuild,suggIlvl,routeDamageText,uniqueRingConflict,
    weaponCaps,dutyInfo,savageFinalWeapon,alongSavageRoute,slotGear,
   };

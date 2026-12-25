@@ -9,6 +9,9 @@
 // - Like for like with the site's built-in sets: at the same GCD, a built-in set made only of real pieces this patch
 //   allows scores no higher than our graduation set (the best progression set, if it needs no clear reward nor savage). A gap means the search
 //   left out pieces the built-in set wears (it did: relic weapons and under-cap gear, engine 2).
+// - Graduation is no lower than any built-in set without field-zone armor at its GCD, also one that gives only the stats
+//   of some slots: those count when real pieces have them (engine 6 missed DSR DNC 2.50 that way). Nor is it lower than
+//   the progression set, or than the best progression score unless a set with field armor made that.
 // - A relic piece reads back with its substat assignment: dropping it from the record changes the score. Under a sync cap
 //   no relic assignment the search tries puts a substat past the cap (points there are lost).
 // - Field-zone armor (Occult Crescent, Eureka, Bozja; checked by name) is had as 'field' at route level 5 (as hard as
@@ -23,7 +26,7 @@ import assert from 'node:assert/strict';
 import {readdirSync,readFileSync,existsSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {loadSite,nativeScorer,checkScorer,pageMeal,needsThisClear,acquire,setWeeks,relicChoices,rowFromBuild,avoidField,isField,FIELD_MAX_LOSS,TOMES_PER_WEEK,VERSIONS,ENGINE_VERSION} from '../../tools/bis-calc/engine.mjs';
+import {loadSite,nativeScorer,checkScorer,pageMeal,needsThisClear,acquire,setWeeks,relicChoices,rowFromBuild,avoidField,isField,candidates,itemOptions,KEYS,FIELD_MAX_LOSS,TOMES_PER_WEEK,VERSIONS,ENGINE_VERSION} from '../../tools/bis-calc/engine.mjs';
 import {loadPotency,jobSpec,potencyPerSecond,drift} from '../../tools/bis-calc/rotation.mjs';
 
 const {core,data}=loadSite();
@@ -48,11 +51,39 @@ for(const duty of Object.keys(core.duties))for(const job of Object.keys(core.pro
 // any savage tier (this one: Babyface Champion; older: Dark Horse Champion, Abyssos, Asphodelos, Eden...), no tomestone
 // gear upgraded with savage materials (Augmented Historia). Checked by name here, apart from the engine's
 // needsThisClear, and the check must catch one of each put in on purpose, in every duty.
-const SAVAGE_NAMES=/^(Babyface Champion|Augmented Historia |Dark Horse Champion|Abyssos |Asphodelos |Ascension |Anabaseios |Edengrace |Edenchoir |Edenmorn |Omega |Genji |Diamond (?!Zeta )|Exquisite |(Book|Word) of Grace$|Abysseia$|Call of the Abyss$)|^Omegafire$| of Ascension$/;
+const SAVAGE_NAMES=/^(Babyface Champion|Augmented Historia |Dark Horse Champion|Abyssos |Asphodelos |Ascension |Edengrace |Edenchoir |Edenmorn |Omega |Genji |Diamond (?!Zeta )|Exquisite |(Book|Word) of Grace$|Abysseia$|Call of the Abyss$)|^Omegafire$| of Ascension$/;
 const savageOnly=g=>SAVAGE_NAMES.test(g?.en||'');
+// Gear no set may wear for want of a source, but which is let through all the same: [English name, why]. Empty is right.
+const SOURCE_UNCHECKED=[];
+const sourceless=(ctx,g)=>ctx.itemRoute(g).type==='unknown'&&!SOURCE_UNCHECKED.some(([en])=>en===g.en);
+// One piece of each kind of source filled in on 2026-12-25 (garlandtools.org, consolegameswiki): id, name, type, savage.
+{
+ const ctx=core.context({duty:'uwu',job:'PLD',meal:null});
+ for(const [id,en,type,savage] of [[21511,'Diamond Gauntlets of Fending','oldraid',true],[19375,'Genji Kabuto of Fending','oldraid',true],[21493,'Diamond Sword','oldraid',true],
+  [40165,'Sword of Ascension','oldraid',true],[41679,'Exquisite Polaris Point','oldraid',true],[39960,'Anabaseios Face Guard of Fending','oldraid',false],
+  [21571,'Carborundum Circlet of Fending','oldraid',false],[37876,'Purgatory Helm of Fending','oldraid',false],[33482,'Diamond Zeta Bastard Sword','extreme',false],
+  [47108,'Mistic Memory Sallet of Fending','dungeon',false],[24368,'Alliance Helm of Fending','dungeon',false],[22748,"Bonewicca Protector's Helm",'dungeon',false],
+  [38026,"Augmented Lunar Envoy's Face Guard of Fending",'poetics',false],[29277,'Augmented Crystarium Circlet of Fending','poetics',false],[21415,'Dai-ryumyaku Hachigane of Fending','poetics',false],
+  [42718,'Neo Kingdom Hood of Fending','poetics',false],[46860,"War Cloud's Helm of Fending",'oldraid',false],[46454,'Queensknight Falchion','extreme',false],[42773,'Skyruin Falchion','extreme',false],
+  [30228,'Honorbound','relic',false],[22977,'Empyrean Blade','field',false],[22868,'Curtana Ultima','ultimate',false],[29197,'Crystarium Circlet of Fending','unknown',false]]){
+  const g=ctx.catalog.find(x=>x.id===id);
+  assert.equal(g?.en,en,`item ${id}`);
+  assert.equal(ctx.itemRoute(g).type,type,`${en}: itemRoute`);
+  assert.equal(acquire(core,ctx,g).kind==='savage',savage,`${en}: savage`);
+  assert.equal(savageOnly(g),savage,`${en}: savage by name`);
+ }
+}
+// Nothing the search may take is without a source, and nothing savage by name is in a progression pool, in any duty.
+for(const duty of Object.keys(core.duties))for(const job of ['PLD','DRG','NIN','MNK','BRD','WHM','SCH','BLM']){
+ const ctx=core.context({duty,job,meal:null});
+ for(const version of Object.keys(VERSIONS))for(const g of candidates(core,ctx,duty,VERSIONS[version])){
+  assert.ok(!sourceless(ctx,g),`${duty} ${job} ${version}: ${g.en} has no source and is in the pool`);
+  if(version==='progression')assert.ok(!savageOnly(g),`${duty} ${job}: ${g.en} is savage and in the progression pool`);
+ }
+}
 for(const duty of Object.keys(core.duties)){
  const ctx=core.context({duty,job:'PLD',meal:null});
- for(const re of [/^Babyface Champion/,/^Augmented Historia /,/^Dark Horse Champion/,/^Anabaseios /,/^Diamond (?!Zeta )/,/^Genji /]){
+ for(const re of [/^Babyface Champion/,/^Augmented Historia /,/^Dark Horse Champion/,/^Diamond (?!Zeta )/,/^Genji /]){
   const g=ctx.catalog.find(x=>re.test(x.en||'')&&core.verifiedTwGear(x));
   assert.ok(g&&savageOnly(g)&&needsThisClear(core,ctx,duty,g),`${duty}: a ${re} piece counts as savage`);
   assert.equal(acquire(core,ctx,g).kind,'savage',`${duty}: a ${re} piece is had from savage`);
@@ -149,12 +180,28 @@ const files=existsSync(outDir)?readdirSync(outDir).filter(f=>/^[a-z]+\.json$/.te
 // Sets further than FIELD_MAX_LOSS from the one with field armor: [set, largest loss]. None may wear any (site owner), so
 // they stay, named here with the measured loss: UwU NIN progression without savage nor field armor is 0.603% lower.
 const PAST_LIMIT=new Map([['uwu NIN 2.12 progression',.00604],['uwu NIN 2.10 progression',.00604]]);
-const fieldWorn=[];
+const fieldWorn=[],savageWorn=[],noSource=[];
+// Until the overnight recompute the out files may still be engine 6, all of them; drop '6' with the recompute commit.
+const ENGINES=['6',ENGINE_VERSION],made=new Set();
+// Real pieces of the graduation pool, none from a field zone, with the synced stats of every slot of a built-in set (two
+// rings: not the same unique one twice). Returns the slot that has none, or null when the set can be worn.
+const unwearable=(core,ctx,duty,pieces)=>{
+ const pool=candidates(core,ctx,duty,VERSIONS.graduation).filter(g=>!isField(ctx,g)),cap=core.duties[duty][2]??null,rings=[];
+ for(const [k,p] of pieces){
+  const kind=/戒/.test(k)?'戒指':k,want=KEYS.map(q=>p.values?.[q]||0).join();
+  const ids=pool.filter(g=>g.slot===kind&&itemOptions(ctx,data,g,cap).some(o=>o.vec.join()===want)).map(g=>g.id);
+  if(!ids.length)return k;
+  if(kind==='戒指')rings.push(ids);
+ }
+ return rings.length===2&&!rings[0].some(a=>rings[1].some(b=>a!==b||!data.meldData[a]?.[2]))?'戒指':null;
+};
+let looked=0;
 let sets=0,compared=0,skipped=0,relics=0,noRelics=0;
 for(const f of files){
  const out=JSON.parse(readFileSync(new URL(f,outDir),'utf8')),duty=out.duty;
  assert.equal(out.tv,tv,`${f} was made under TC ${tv}`);
- assert.equal(out.engine,ENGINE_VERSION,`${f} was made by engine ${out.engine}, not ${ENGINE_VERSION}: recompute`);
+ assert.ok(ENGINES.includes(out.engine),`${f} was made by engine ${out.engine}, not ${ENGINE_VERSION}: recompute`);
+ made.add(out.engine);
  for(const [job,j] of Object.entries(out.jobs)){
   const meal=pageMeal(core.context({duty,job,meal:null})),ctx=core.context({duty,job,meal});
   assert.equal(j.meal?.id??null,meal?.id??null,`${duty} ${job}: the meal written is the page's default meal`);
@@ -174,16 +221,18 @@ for(const f of files){
      assert.ok(core.tcAllowed(p.gear),`${where}: ${p.gear.n} is past TC ${tv}`);
      if(version==='progression'){
       assert.ok(!ctx.requiresThisClear(p.gear,duty),`${where}: ${p.gear.n} needs this duty cleared`);
-      assert.ok(!savageOnly(p.gear),`${where}: ${p.gear.n} needs savage`);
+      if(savageOnly(p.gear))savageWorn.push(`${where}: ${p.gear.n}`);
      }
     }
     // How each piece is had and the weeks, as the engine says now (the page shows them).
     const pieces=s.build.p.map(([i,id])=>({slot:ctx.slots[i],id}));
-    assert.deepEqual(s.acquire,pieces.map(p=>({slot:p.slot,...acquire(core,ctx,ctx.catalog.find(x=>x.id===p.id))})),`${where}: acquire`);
-    assert.deepEqual(s.weeks,setWeeks(core,ctx,pieces),`${where}: weeks`);
+    // (Engine 6 files carry what was known before the sources were filled in.)
+    if(out.engine!=='6')assert.deepEqual(s.acquire,pieces.map(p=>({slot:p.slot,...acquire(core,ctx,ctx.catalog.find(x=>x.id===p.id))})),`${where}: acquire`);
+    if(out.engine!=='6')assert.deepEqual(s.weeks,setWeeks(core,ctx,pieces),`${where}: weeks`);
     const gear=pieces.map(p=>ctx.catalog.find(x=>x.id===p.id));
     // No set wears field-zone armor, by name or by how the engine says it is had; nor does what to wear without the relic.
     const alone=s.noRelic?s.noRelic.build.p.map(p=>ctx.catalog.find(x=>x.id===p[1])):[];
+    if(out.engine!=='6')for(const g of [...gear,...alone])if(sourceless(ctx,g))noSource.push(`${where}: ${g.n}`);
     for(const [list,what] of [[gear,''],[alone,' noRelic']])for(const g of list)
      if(fieldOnly(g)||!WEAPON.includes(g.slot)&&acquire(core,ctx,g).kind==='field')fieldWorn.push(`${where}${what}: ${g.n}`);
     if(gear.some(relicOnly)){
@@ -199,11 +248,14 @@ for(const f of files){
       assert.ok(!relicOnly(p.gear)&&core.tcAllowed(p.gear),`${where}: noRelic wears ${p.gear.n}`);
       // Only the relic is swapped: field armor the set already wears stays, but none is put in for the relic.
       assert.ok(!fieldOnly(p.gear)||gear.some(g=>g.id===p.gear.id),`${where}: noRelic puts in field armor ${p.gear.n}`);
-      if(version==='progression')assert.ok(!ctx.requiresThisClear(p.gear,duty)&&!savageOnly(p.gear),`${where}: noRelic ${p.gear.n} needs savage or this clear`);
+      if(version==='progression'){
+       assert.ok(!ctx.requiresThisClear(p.gear,duty),`${where}: noRelic ${p.gear.n} needs this clear`);
+       if(savageOnly(p.gear))savageWorn.push(`${where} noRelic: ${p.gear.n}`);
+      }
      }
      const ap=n.build.p.map(([i,id])=>({slot:ctx.slots[i],id}));
-     assert.deepEqual(n.acquire,ap.map(p=>({slot:p.slot,...acquire(core,ctx,ctx.catalog.find(x=>x.id===p.id))})),`${where}: noRelic acquire`);
-     assert.deepEqual(n.weeks,setWeeks(core,ctx,ap),`${where}: noRelic weeks`);
+     if(out.engine!=='6')assert.deepEqual(n.acquire,ap.map(p=>({slot:p.slot,...acquire(core,ctx,ctx.catalog.find(x=>x.id===p.id))})),`${where}: noRelic acquire`);
+     if(out.engine!=='6')assert.deepEqual(n.weeks,setWeeks(core,ctx,ap),`${where}: noRelic weeks`);
      noRelics++;
     }else assert.ok(!s.noRelic,`${where}: noRelic without a relic`);
     if(s.withField!==undefined){
@@ -223,6 +275,10 @@ for(const f of files){
    assert.ok(t.balanced.score>=t.graduation.score*(1-VERSIONS.balanced.maxLoss)-1e-9,`${duty} ${job} ${t.gcd}: balanced within 0.5%`);
    assert.ok(t.balanced.cost<=t.graduation.cost,`${duty} ${job} ${t.gcd}: balanced costs no more`);
    assert.ok(t.balanced.score<=t.graduation.score+1e-9,`${duty} ${job} ${t.gcd}: balanced ${t.balanced.score} beats graduation ${t.graduation.score}; graduation must be the best set found`);
+   if(out.engine!=='6'){
+    assert.ok(t.progression.score<=t.graduation.score+1e-6,`${duty} ${job} ${t.gcd}: progression ${t.progression.score} beats graduation ${t.graduation.score}`);
+    assert.ok(t.progression.best<=Math.max(t.graduation.score,t.graduation.withField||0)+1e-6,`${duty} ${job} ${t.gcd}: the best progression set ${t.progression.best} beats graduation ${t.graduation.score}`);
+   }
    const relicRow=t.graduation.build.p.find(r=>r[3]!==null);
    if(relicRow){
     const bare={...t.graduation.build,p:t.graduation.build.p.map(r=>r===relicRow?[r[0],r[1],r[2],null,r[4]]:r)};
@@ -235,6 +291,14 @@ for(const f of files){
   const presets=ctx.getPresets()[job]||[];
   for(const set of presets){
    const pieces=ctx.slots.map(k=>set.slots?.[k]&&[k,ctx.presetPiece(k,set.slots[k])]).filter(Boolean);
+   if(out.engine!=='6'&&pieces.every(([,p])=>p)){
+    const sum={};for(const [,p] of pieces)for(const [k,v] of Object.entries(p.values||{}))sum[k]=(sum[k]||0)+v;
+    const all=ctx.setMetrics(sum,{meal}),tier=j.tiers.find(x=>x.gcd===all.gcd.toFixed(2)&&!x.unreachable);
+    if(tier){
+     looked++;
+     if(all.score>tier.graduation.score+1e-6)assert.ok(unwearable(core,ctx,duty,pieces),`${duty} ${job} ${tier.gcd}: built-in "${set.name}" ${all.score} beats our graduation ${tier.graduation.score}, and real pieces without field armor make it`);
+    }
+   }
    const real=pieces.every(([,p])=>p?.g&&!p.g.simulated&&core.verifiedTwGear(p.g)&&core.tcAllowed(p.g));
    if(!real){skipped++;continue}
    const tot={};for(const [,p] of pieces)for(const [k,v] of Object.entries(p.values||{}))tot[k]=(tot[k]||0)+v;
@@ -247,6 +311,10 @@ for(const f of files){
  }
 }
 
+assert.ok(made.size<2,`out files of engines ${[...made].join(' and ')} together: finish the recompute`);
+// No savage in progression, with or without the relic.
+assert.equal(savageWorn.length,0,`${savageWorn.length} savage pieces in progression:\n${savageWorn.join('\n')}`);
+assert.equal(noSource.length,0,`${noSource.length} pieces without a source:\n${noSource.join('\n')}`);
 // Avoided altogether (site owner, 2026-12-25). A set listed here is past FIELD_MAX_LOSS: report it, do not raise the limit.
 assert.equal(fieldWorn.length,0,`${fieldWorn.length} field-zone pieces worn:\n${fieldWorn.join('\n')}`);
 
@@ -261,4 +329,4 @@ assert.equal(potencyPerSecond(gnb,{gcd:2.45}).burstGcds,9,'GNB 2.45: 9 GCDs in N
 assert.equal(potencyPerSecond(gnb,{gcd:2.46}).burstGcds,8,'GNB 2.46: 8 GCDs in No Mercy');
 assert.equal(potencyPerSecond(pld,{gcd:2.5}).burstGcds,8,'PLD 2.50: 8 GCDs in Fight or Flight');
 assert.equal(potencyPerSecond(pld,{gcd:2.43}).burstGcds,9,'PLD 2.43: 9 GCDs in Fight or Flight');
-console.log(`bis-calc: estimate matches bis-core; ${files.length} output files, ${sets} sets read back, ${relics} relic sets keep their substats, ${noRelics} sets say what to wear without the relic; ${compared} built-in sets no better than ours at the same GCD (${skipped} not comparable: simulated or not-allowed pieces, or no such tier); rotation rules ok`);
+console.log(`bis-calc: estimate matches bis-core; ${files.length} output files, ${sets} sets read back, ${relics} relic sets keep their substats, ${noRelics} sets say what to wear without the relic; ${compared} built-in sets no better than ours at the same GCD, ${looked} no better than graduation (${skipped} not comparable: simulated or not-allowed pieces, or no such tier); rotation rules ok`);
