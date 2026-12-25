@@ -1,7 +1,7 @@
 // node tools/bis-calc/run.mjs [duty ...] [--jobs PLD,GNB] [--beam 120] [--per 24] [--out DIR] [--progression-only]
 // （給 --jobs 時只重算這些職業，其他保留舊檔）
 // --progression-only：只重算開荒，畢業和平衡沿用舊檔（engine 3 起畢業、平衡的算法沒變）；舊檔沒有的職業整個算。
-// --crit-only：沿用 engine 6 的舊檔，每個檔位只補「高暴擊起點」的搜尋（critStart），有更好的才換。
+// --crit-only：沿用 engine 6 的舊檔，每個檔位補「高暴擊起點」的搜尋；取得方式改過，開荒、平衡還可能更便宜的檔位再補找（critStart），有更好的才換。
 // --plain-rows FILE：完全不用獨立地圖裝的搜尋結果（每行一筆 {duty,job,gcd,pool,beam,per,rows}），有的就不再搜；每套都重新計分。
 // 斷點續跑：每算完一個職業就存到 <out>/.partial/<duty>.json；中斷後下同一個指令，已算完的職業直接沿用。
 // 引擎、程式、頁面資料或搜尋參數有變，舊斷點就不用（會印一行說明）。整個副本寫完後刪掉斷點。
@@ -14,7 +14,7 @@ import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {lanes,STOPPED_EXIT} from './lanes.mjs';
-import {loadSite,search,toBuild,pageMeal,acquire,setWeeks,noRelic,isField,rowFromBuild,avoidField,VERSIONS,ENGINE_VERSION,KEYS} from './engine.mjs';
+import {loadSite,search,toBuild,pageMeal,acquire,setWeeks,noRelic,isField,rowFromBuild,avoidField,candidates,routeCost,weeksCost,VERSIONS,ENGINE_VERSION,KEYS} from './engine.mjs';
 
 // The Balance, global 7.3 (2025-08-05 to 2025-12-15), Wayback snapshots: see the shared notes
 // bis-calc-validation-20261219/04-坦克GCD依據-7.3時期.md for every URL.
@@ -155,8 +155,10 @@ for(const duty of duties){
   const kept=reuse?.jobs[job];
   // A second search from the crit side for every tier (engine 7), added to what the tier already has:
   // - progression and graduation take the better of the two; a progression set is a candidate for graduation too.
-  // - a set stays as it is unless a better pick turned up. When the strongest set rose so far that the old cheap pick is
-  //   out of maxLoss, both starts are searched with every weight to find a cheap one again.
+  // - a set stays as it is unless a better pick turned up. What each piece costs is read anew (the sources of 5000 old
+  //   pieces were filled in after engine 6), so an old set may no longer be allowed (savage in progression: not read).
+  // - balanced and progression: when some armor piece of the pick is not the cheapest its slot has, a cheaper set is
+  //   looked for (cheaper); from both starts when the old pick is gone or out of maxLoss.
   // Only sets without field-zone armor are searched and kept.
   const critStart=t=>{
    if(t.unreachable)return t;
@@ -164,27 +166,50 @@ for(const duty of duties){
    const read=(pool,build)=>rowFromBuild({core,ctx,duty,version:pool,build,gcd,meal,cost:pool==='progression'?'weeks':'route',exclude:isField});
    const strongest=list=>list.reduce((a,b)=>b.score>a.score?b:a);
    const have=pool=>['graduation','balanced','progression'].map(v=>read(pool,t[v].build)).filter(Boolean);
-   const wide=pool=>[...plain(gcd,pool),...plain(gcd,pool,LAMBDAS,'crit')];
-   const choose=(version,pool,rows,top)=>{
-    const mine=read(pool,t[version].build);if(!mine)throw new Error(`${duty} ${job} ${gcd} ${version}: the old set does not read back`);
-    const maxLoss=VERSIONS[version].maxLoss,pick=()=>avoidField({rows,wears,top,maxLoss,plain:()=>[]}).row;
-    let got=pick();
-    const floor=Math.max(top,strongest(rows).score)*(1-(maxLoss||0));
-    if(maxLoss&&mine.score<floor&&got.score>=floor){rows.push(...wide(pool));got=pick()}
-    return Math.abs(got.score-mine.score)<1e-6&&got.cost===mine.cost?null:got;
+   // Armor pieces of a set that are not the cheapest of their slot (the weapon is left out: a relic is worth its cost).
+   const costOf=pool=>pool==='progression'?g=>weeksCost(core,ctx,g):g=>routeCost(ctx,g);
+   const overFloor=(pool,row)=>{
+    const cost=costOf(pool),low=cheapest(pool,cost);
+    return row.pieces.some(p=>{const g=ctx.catalog.find(x=>x.id===p.id);return !['武器','盾牌'].includes(g.slot)&&cost(g)>low[g.slot]+1e-9});
    };
-   const put=(version,row)=>{if(!row)return t[version];changed++;const w=t[version].withField;return packed(version,gcd,{row,withField:w>row.score?w:null})};
+   // A heavier weight gives a cheaper and weaker set: go up while the set stays above `floor`, down while it does not.
+   const cheaper=(pool,floor,start)=>{
+    const run=l=>plain(gcd,pool,[l],start),fits=rows=>rows.some(r=>r.score>=floor),out=run(.002);
+    if(fits(out))return [...out,...run(.004)];
+    const light=run(.001);
+    return [...out,...light,...(fits(light)?[]:run(.0005))];
+   };
+   const choose=(version,pool,rows,top)=>{
+    const mine=read(pool,t[version].build),maxLoss=VERSIONS[version].maxLoss,pick=()=>avoidField({rows,wears,top,maxLoss,plain:()=>[]}).row;
+    if(maxLoss){
+     const floor=Math.max(top,strongest(rows).score)*(1-maxLoss),lost=!mine||mine.score<floor;
+     if(overFloor(pool,pick()))for(const start of lost?[null,'crit']:[null])rows.push(...cheaper(pool,floor,start));
+    }
+    const got=pick();
+    return mine&&Math.abs(got.score-mine.score)<1e-6&&got.cost===mine.cost?{row:mine,same:true}:{row:got,gone:!mine};
+   };
+   const put=(version,{row,same,gone})=>{
+    if(same)return annotate({...t[version],cost:row.cost},version);
+    changed++;let w=t[version].withField;
+    // The old set may not be worn any more, so neither may the one with field-zone armor behind withField: look again.
+    if(gone&&w)w=Math.max(0,...search({core,data,duty,job,version,beam,per,lambda:0,tier:gcd,meal,cost:version==='progression'?'weeks':'route'}).rows.map(r=>r.score));
+    return packed(version,gcd,{row,withField:w>row.score?w:null});
+   };
    const P=[...have('progression'),...plain(gcd,'progression',[0],'crit')],stronger=Math.max(t.graduation.score,t.graduation.withField||0);
-   // The best progression set is not in the file, only its score: find it again when graduation is below it.
-   if(t.progression.best>stronger+1e-6)P.push(...plain(gcd,'progression',[0]));
-   let progression=put('progression',choose('progression','progression',P,t.progression.best));
-   const best=Math.max(t.progression.best,+strongest(P).score.toFixed(6));
-   if(best!==progression.best)progression={...progression,best};
+   // The best progression set is not in the file, only its score, and it may have worn what is savage now: find it again.
+   if(!P.length||strongest(P).score<t.progression.best-1e-6)P.push(...plain(gcd,'progression',[0]));
+   const progression=put('progression',choose('progression','progression',P,0));
+   progression.best=Math.max(+strongest(P).score.toFixed(6),progression.score);
    const G=[...have('graduation'),...plain(gcd,'graduation',[0],'crit'),...P.map(r=>read('graduation',asBuild(r))).filter(Boolean)];
    const cheap=choose('balanced','graduation',G,stronger),grad=choose('graduation','graduation',G,0);
    return {...t,graduation:put('graduation',grad),progression,balanced:put('balanced',cheap)};
   };
   let changed=0;
+  const lows=new Map();
+  const cheapest=(pool,cost)=>{
+   if(!lows.has(pool)){const low={};for(const g of candidates(core,ctx,duty,VERSIONS[pool])){if(isField(ctx,g))continue;const c=cost(g);if(!(low[g.slot]<=c))low[g.slot]=c}lows.set(pool,low)}
+   return lows.get(pool);
+  };
   if(critOnly){
    if(!kept||(kept.meal?.id??null)!==(meal?.id??null))throw new Error(`${duty} ${job}: not in the old file with this meal`);
    result.jobs[job]={...kept,tiers:kept.tiers.map(critStart)};

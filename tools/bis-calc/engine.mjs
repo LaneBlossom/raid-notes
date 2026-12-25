@@ -53,7 +53,7 @@ export const UNDER_CAP=30;
 export function candidates(core,ctx,duty,{clearReward}){
  const cap=core.duties[duty][2]??core.tcInfo.maxItemLevel;
  const low=Math.min(cap,core.tcInfo.maxItemLevel)-(core.duties[duty][2]||!clearReward?UNDER_CAP:10);
- return ctx.catalog.filter(g=>core.verifiedTwGear(g)&&(!g.custom||ctx.relicRules(g))&&!g.simulated&&g.il>=low&&(clearReward||!needsThisClear(core,ctx,duty,g)));
+ return ctx.catalog.filter(g=>core.verifiedTwGear(g)&&(!g.custom||ctx.relicRules(g))&&!g.simulated&&g.il>=low&&ctx.itemRoute(g).type!=='unknown'&&(clearReward||!needsThisClear(core,ctx,duty,g)));
 }
 // What the progression set may not use (decided 2026-12-20 by the site owner, who may change it): the duty's own clear
 // reward (bis-core requiresThisClear: an ultimate's weapon), and for a savage tier and an ultimate alike anything that
@@ -75,10 +75,7 @@ export function needsThisClear(core,ctx,duty,g){
 export const CURRENT_TOMES=/(\d+)\s*(?:亞拉戈)?數理神典石/;
 export const TOMES_PER_WEEK=450;
 export const CURRENT_TIER_BELOW=25;
-// Old savage and ultimate gear bis-core has no route for yet (itemRoute 'unknown'), by English name: Pandæmonium
-// Anabaseios savage (i640), Alphascape savage (Omega, i400 / i405), and every ultimate weapon (Ultimate ...). Other
-// unknown series stay unknown: allowed in progression, not counted in weeks, listed as 來源待核對.
-export const UNROUTED_SAVAGE=/^(Anabaseios|Omega) /,UNROUTED_ULTIMATE=/^Ultimate /;
+// Gear bis-core has no route for (itemRoute 'unknown': not checked yet, or no longer handed out) is in no set (candidates).
 export const ACQUIRE_LABELS={craft:'生產／市場',old:'舊裝',tomes:'詩學',savage:'零式',ultimate:'絕本獎勵',field:'獨立地圖',other:'其他',unknown:'來源待核對'};
 export function acquire(core,ctx,g){
  const r=ctx.itemRoute(g),cost=r.cost||'',current=g.il>=core.tcInfo.maxItemLevel-CURRENT_TIER_BELOW;
@@ -96,7 +93,7 @@ export function acquire(core,ctx,g){
    return {kind:'tomes',label:`詩學 ${+m[1]} 石`+(pair?'（劍盾整組）':'')+(extra?`＋${extra}`:''),tomes:pair?+m[1]/2:+m[1],...(extra?{extra}:{})};
   }
  }
- if(r.type==='unknown')return out(UNROUTED_SAVAGE.test(g.en||'')?'savage':UNROUTED_ULTIMATE.test(g.en||'')?'ultimate':'unknown');
+ if(r.type==='unknown')return out('unknown');
  if(!current&&['dungeon','poetics','oldraid','tokens','upgrade','extreme'].includes(r.type))return out('old');
  return out('other');
 }
