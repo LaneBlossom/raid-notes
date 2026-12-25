@@ -53,7 +53,7 @@
 - 騎士的劍和盾在 `tomes` 各算一半（「劍盾整組共 500」）。
 - 詩學武器另外要「通用規格神典石」，記在 `extra`，不算進週數。
 - 從零開始算，不扣掉已經存的神典石。
-- 本站資料還沒標來源的舊零式裝（荒天 Anabaseios、歐米茄 Omega）和各絕本武器，用英文名認出來（`UNROUTED_SAVAGE`／`UNROUTED_ULTIMATE`）。
+- 本站資料還沒標來源的舊零式裝（荒天 Anabaseios、歐米茄 Omega、源氏 Genji、鑽石 Diamond 等）和各絕本武器，用英文名認出來（`UNROUTED_SAVAGE`／`UNROUTED_ULTIMATE`）。
 - 其他沒標來源的系列照樣可用，但標「來源待核對」，例如 Genji、Diamond、Scaevan。
 - 開荒搜尋的成本用週數（`weeksCost`）：生產和舊裝 0，詩學是石數 ÷ 450，其他種類算 1 週，所以開荒版不會靠算不出時間的來源省週數。
   - 開荒的 `cost` 欄位是週數；畢業、平衡的 `cost` 照舊是取得難度加總。

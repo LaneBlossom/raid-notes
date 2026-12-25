@@ -1380,8 +1380,8 @@
        },
        {
         "slot": "腳",
-        "kind": "unknown",
-        "label": "來源待核對"
+        "kind": "savage",
+        "label": "零式"
        },
        {
         "slot": "耳環",
@@ -1571,8 +1571,8 @@
         },
         {
          "slot": "腳",
-         "kind": "unknown",
-         "label": "來源待核對"
+         "kind": "savage",
+         "label": "零式"
         },
         {
          "slot": "耳環",
@@ -3995,10 +3995,10 @@
        ]
       },
       "noRelic": {
-       "score": 11.801871,
+       "score": 11.691675,
        "gcd": "2.47",
        "sameGcd": true,
-       "lossPct": 3.3599,
+       "lossPct": 4.2622,
        "swapped": [
         "武器"
        ],
@@ -4014,9 +4014,9 @@
         "p": [
          [
           0,
-          19361,
+          19283,
           [
-           18020,
+           18019,
            5718
           ],
           null,
@@ -5809,8 +5809,8 @@
        },
        {
         "slot": "頭",
-        "kind": "unknown",
-        "label": "來源待核對"
+        "kind": "savage",
+        "label": "零式"
        },
        {
         "slot": "身體",
@@ -5980,8 +5980,8 @@
         },
         {
          "slot": "頭",
-         "kind": "unknown",
-         "label": "來源待核對"
+         "kind": "savage",
+         "label": "零式"
         },
         {
          "slot": "身體",
@@ -6877,8 +6877,8 @@
        },
        {
         "slot": "頭",
-        "kind": "unknown",
-        "label": "來源待核對"
+        "kind": "savage",
+        "label": "零式"
        },
        {
         "slot": "身體",
@@ -7048,8 +7048,8 @@
         },
         {
          "slot": "頭",
-         "kind": "unknown",
-         "label": "來源待核對"
+         "kind": "savage",
+         "label": "零式"
         },
         {
          "slot": "身體",
@@ -9136,8 +9136,8 @@
        },
        {
         "slot": "頭",
-        "kind": "unknown",
-        "label": "來源待核對"
+        "kind": "savage",
+        "label": "零式"
        },
        {
         "slot": "身體",
@@ -9307,8 +9307,8 @@
         },
         {
          "slot": "頭",
-         "kind": "unknown",
-         "label": "來源待核對"
+         "kind": "savage",
+         "label": "零式"
         },
         {
          "slot": "身體",
@@ -12477,8 +12477,8 @@
        },
        {
         "slot": "頭",
-        "kind": "unknown",
-        "label": "來源待核對"
+        "kind": "savage",
+        "label": "零式"
        },
        {
         "slot": "身體",
@@ -12648,8 +12648,8 @@
         },
         {
          "slot": "頭",
-         "kind": "unknown",
-         "label": "來源待核對"
+         "kind": "savage",
+         "label": "零式"
         },
         {
          "slot": "身體",
@@ -13549,8 +13549,8 @@
        },
        {
         "slot": "頭",
-        "kind": "unknown",
-        "label": "來源待核對"
+        "kind": "savage",
+        "label": "零式"
        },
        {
         "slot": "身體",
@@ -13720,8 +13720,8 @@
         },
         {
          "slot": "頭",
-         "kind": "unknown",
-         "label": "來源待核對"
+         "kind": "savage",
+         "label": "零式"
         },
         {
          "slot": "身體",
@@ -15787,8 +15787,8 @@
        },
        {
         "slot": "頭",
-        "kind": "unknown",
-        "label": "來源待核對"
+        "kind": "savage",
+        "label": "零式"
        },
        {
         "slot": "身體",
@@ -15958,8 +15958,8 @@
         },
         {
          "slot": "頭",
-         "kind": "unknown",
-         "label": "來源待核對"
+         "kind": "savage",
+         "label": "零式"
         },
         {
          "slot": "身體",
@@ -20631,10 +20631,10 @@
        ]
       },
       "noRelic": {
-       "score": 7.537089,
+       "score": 7.518809,
        "gcd": "1.94",
        "sameGcd": true,
-       "lossPct": 3.3778,
+       "lossPct": 3.6121,
        "swapped": [
         "武器"
        ],
@@ -20650,11 +20650,8 @@
         "p": [
          [
           0,
-          19360,
-          [
-           18018,
-           5717
-          ],
+          22853,
+          [],
           null,
           ""
          ],
@@ -21318,8 +21315,8 @@
        },
        {
         "slot": "頭",
-        "kind": "unknown",
-        "label": "來源待核對"
+        "kind": "savage",
+        "label": "零式"
        },
        {
         "slot": "身體",
@@ -21496,8 +21493,8 @@
         },
         {
          "slot": "頭",
-         "kind": "unknown",
-         "label": "來源待核對"
+         "kind": "savage",
+         "label": "零式"
         },
         {
          "slot": "身體",
@@ -22483,8 +22480,8 @@
        },
        {
         "slot": "腳",
-        "kind": "unknown",
-        "label": "來源待核對"
+        "kind": "savage",
+        "label": "零式"
        },
        {
         "slot": "耳環",
@@ -22660,8 +22657,8 @@
         },
         {
          "slot": "腳",
-         "kind": "unknown",
-         "label": "來源待核對"
+         "kind": "savage",
+         "label": "零式"
         },
         {
          "slot": "耳環",
@@ -23612,8 +23609,8 @@
        },
        {
         "slot": "腳",
-        "kind": "unknown",
-        "label": "來源待核對"
+        "kind": "savage",
+        "label": "零式"
        },
        {
         "slot": "耳環",
@@ -23785,8 +23782,8 @@
         },
         {
          "slot": "腳",
-         "kind": "unknown",
-         "label": "來源待核對"
+         "kind": "savage",
+         "label": "零式"
         },
         {
          "slot": "耳環",
@@ -24715,8 +24712,8 @@
        },
        {
         "slot": "腳",
-        "kind": "unknown",
-        "label": "來源待核對"
+        "kind": "savage",
+        "label": "零式"
        },
        {
         "slot": "耳環",
@@ -24906,8 +24903,8 @@
         },
         {
          "slot": "腳",
-         "kind": "unknown",
-         "label": "來源待核對"
+         "kind": "savage",
+         "label": "零式"
         },
         {
          "slot": "耳環",
@@ -25847,8 +25844,8 @@
        },
        {
         "slot": "腳",
-        "kind": "unknown",
-        "label": "來源待核對"
+        "kind": "savage",
+        "label": "零式"
        },
        {
         "slot": "耳環",
@@ -26042,8 +26039,8 @@
         },
         {
          "slot": "腳",
-         "kind": "unknown",
-         "label": "來源待核對"
+         "kind": "savage",
+         "label": "零式"
         },
         {
          "slot": "耳環",
@@ -26272,10 +26269,10 @@
        ]
       },
       "noRelic": {
-       "score": 8.222882,
+       "score": 7.941992,
        "gcd": "2.47",
        "sameGcd": true,
-       "lossPct": 3.2563,
+       "lossPct": 6.561,
        "swapped": [
         "武器"
        ],
@@ -26291,7 +26288,7 @@
         "p": [
          [
           0,
-          19363,
+          19775,
           [
            18018,
            18020
@@ -26996,8 +26993,8 @@
        },
        {
         "slot": "腳",
-        "kind": "unknown",
-        "label": "來源待核對"
+        "kind": "savage",
+        "label": "零式"
        },
        {
         "slot": "耳環",
@@ -27191,8 +27188,8 @@
         },
         {
          "slot": "腳",
-         "kind": "unknown",
-         "label": "來源待核對"
+         "kind": "savage",
+         "label": "零式"
         },
         {
          "slot": "耳環",
@@ -27421,10 +27418,10 @@
        ]
       },
       "noRelic": {
-       "score": 8.168907,
+       "score": 8.130898,
        "gcd": "2.45",
        "sameGcd": true,
-       "lossPct": 3.4774,
+       "lossPct": 3.9265,
        "swapped": [
         "武器"
        ],
@@ -27440,11 +27437,8 @@
         "p": [
          [
           0,
-          19363,
-          [
-           18020,
-           5714
-          ],
+          25712,
+          [],
           null,
           ""
          ],
@@ -28179,8 +28173,8 @@
        },
        {
         "slot": "腳",
-        "kind": "unknown",
-        "label": "來源待核對"
+        "kind": "savage",
+        "label": "零式"
        },
        {
         "slot": "耳環",
@@ -28374,8 +28368,8 @@
         },
         {
          "slot": "腳",
-         "kind": "unknown",
-         "label": "來源待核對"
+         "kind": "savage",
+         "label": "零式"
         },
         {
          "slot": "耳環",
@@ -29342,8 +29336,8 @@
        },
        {
         "slot": "腳",
-        "kind": "unknown",
-        "label": "來源待核對"
+        "kind": "savage",
+        "label": "零式"
        },
        {
         "slot": "耳環",
@@ -29515,8 +29509,8 @@
         },
         {
          "slot": "腳",
-         "kind": "unknown",
-         "label": "來源待核對"
+         "kind": "savage",
+         "label": "零式"
         },
         {
          "slot": "耳環",
@@ -30399,8 +30393,8 @@
        },
        {
         "slot": "腳",
-        "kind": "unknown",
-        "label": "來源待核對"
+        "kind": "savage",
+        "label": "零式"
        },
        {
         "slot": "耳環",
@@ -30574,8 +30568,8 @@
         },
         {
          "slot": "腳",
-         "kind": "unknown",
-         "label": "來源待核對"
+         "kind": "savage",
+         "label": "零式"
         },
         {
          "slot": "耳環",
@@ -31502,8 +31496,8 @@
        },
        {
         "slot": "腳",
-        "kind": "unknown",
-        "label": "來源待核對"
+        "kind": "savage",
+        "label": "零式"
        },
        {
         "slot": "耳環",
@@ -31677,8 +31671,8 @@
         },
         {
          "slot": "腳",
-         "kind": "unknown",
-         "label": "來源待核對"
+         "kind": "savage",
+         "label": "零式"
         },
         {
          "slot": "耳環",
@@ -32609,8 +32603,8 @@
        },
        {
         "slot": "腳",
-        "kind": "unknown",
-        "label": "來源待核對"
+        "kind": "savage",
+        "label": "零式"
        },
        {
         "slot": "耳環",
@@ -32784,8 +32778,8 @@
         },
         {
          "slot": "腳",
-         "kind": "unknown",
-         "label": "來源待核對"
+         "kind": "savage",
+         "label": "零式"
         },
         {
          "slot": "耳環",
@@ -33760,8 +33754,8 @@
        },
        {
         "slot": "腳",
-        "kind": "unknown",
-        "label": "來源待核對"
+        "kind": "savage",
+        "label": "零式"
        },
        {
         "slot": "耳環",
@@ -33935,8 +33929,8 @@
         },
         {
          "slot": "腳",
-         "kind": "unknown",
-         "label": "來源待核對"
+         "kind": "savage",
+         "label": "零式"
         },
         {
          "slot": "耳環",
@@ -34813,8 +34807,8 @@
        },
        {
         "slot": "腳",
-        "kind": "unknown",
-        "label": "來源待核對"
+        "kind": "savage",
+        "label": "零式"
        },
        {
         "slot": "耳環",
@@ -34992,8 +34986,8 @@
         },
         {
          "slot": "腳",
-         "kind": "unknown",
-         "label": "來源待核對"
+         "kind": "savage",
+         "label": "零式"
         },
         {
          "slot": "耳環",
@@ -35884,8 +35878,8 @@
        },
        {
         "slot": "腳",
-        "kind": "unknown",
-        "label": "來源待核對"
+        "kind": "savage",
+        "label": "零式"
        },
        {
         "slot": "耳環",
@@ -36062,8 +36056,8 @@
         },
         {
          "slot": "腳",
-         "kind": "unknown",
-         "label": "來源待核對"
+         "kind": "savage",
+         "label": "零式"
         },
         {
          "slot": "耳環",
@@ -36993,8 +36987,8 @@
        },
        {
         "slot": "腳",
-        "kind": "unknown",
-        "label": "來源待核對"
+        "kind": "savage",
+        "label": "零式"
        },
        {
         "slot": "耳環",
@@ -37172,8 +37166,8 @@
         },
         {
          "slot": "腳",
-         "kind": "unknown",
-         "label": "來源待核對"
+         "kind": "savage",
+         "label": "零式"
         },
         {
          "slot": "耳環",
@@ -38056,8 +38050,8 @@
        },
        {
         "slot": "腳",
-        "kind": "unknown",
-        "label": "來源待核對"
+        "kind": "savage",
+        "label": "零式"
        },
        {
         "slot": "耳環",
@@ -38235,8 +38229,8 @@
         },
         {
          "slot": "腳",
-         "kind": "unknown",
-         "label": "來源待核對"
+         "kind": "savage",
+         "label": "零式"
         },
         {
          "slot": "耳環",
@@ -38453,10 +38447,10 @@
        ]
       },
       "noRelic": {
-       "score": 8.300891,
+       "score": 8.209182,
        "gcd": "2.49",
        "sameGcd": true,
-       "lossPct": 2.2244,
+       "lossPct": 3.3046,
        "swapped": [
         "武器"
        ],
@@ -38472,7 +38466,7 @@
         "p": [
          [
           0,
-          19373,
+          19295,
           [
            18020,
            18029
@@ -39142,8 +39136,8 @@
        },
        {
         "slot": "腳",
-        "kind": "unknown",
-        "label": "來源待核對"
+        "kind": "savage",
+        "label": "零式"
        },
        {
         "slot": "耳環",
@@ -41141,10 +41135,10 @@
        ]
       },
       "noRelic": {
-       "score": 6.784353,
+       "score": 6.727598,
        "gcd": "2.47",
        "sameGcd": true,
-       "lossPct": 3.8381,
+       "lossPct": 4.6425,
        "swapped": [
         "武器"
        ],
@@ -41160,9 +41154,9 @@
         "p": [
          [
           0,
-          19365,
+          19287,
           [
-           18019,
+           18020,
            5718
           ],
           null,

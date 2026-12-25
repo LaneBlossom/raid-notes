@@ -46509,10 +46509,10 @@
        ]
       },
       "noRelic": {
-       "score": 14.316344,
+       "score": 14.161754,
        "gcd": "2.48",
        "sameGcd": true,
-       "lossPct": 1.2123,
+       "lossPct": 2.279,
        "swapped": [
         "武器"
        ],
@@ -46528,9 +46528,9 @@
         "p": [
          [
           0,
-          26945,
+          25558,
           [
-           26730,
+           26728,
            26739
           ],
           null,
@@ -46638,8 +46638,8 @@
        "acquire": [
         {
          "slot": "武器",
-         "kind": "unknown",
-         "label": "來源待核對"
+         "kind": "old",
+         "label": "舊裝"
         },
         {
          "slot": "頭",
@@ -46695,9 +46695,7 @@
        "weeks": {
         "weeks": 0,
         "tomes": 0,
-        "uncounted": [
-         "武器"
-        ]
+        "uncounted": []
        }
       },
       "best": 14.492027
@@ -47662,10 +47660,10 @@
        ]
       },
       "noRelic": {
-       "score": 14.242194,
+       "score": 14.106876,
        "gcd": "2.47",
        "sameGcd": true,
-       "lossPct": 1.354,
+       "lossPct": 2.2912,
        "swapped": [
         "武器"
        ],
@@ -47681,9 +47679,9 @@
         "p": [
          [
           0,
-          26945,
+          25558,
           [
-           26730,
+           26729,
            5723
           ],
           null,
@@ -47791,8 +47789,8 @@
        "acquire": [
         {
          "slot": "武器",
-         "kind": "unknown",
-         "label": "來源待核對"
+         "kind": "old",
+         "label": "舊裝"
         },
         {
          "slot": "頭",
@@ -47848,9 +47846,7 @@
        "weeks": {
         "weeks": 0,
         "tomes": 0,
-        "uncounted": [
-         "武器"
-        ]
+        "uncounted": []
        }
       },
       "best": 14.437673
@@ -48819,10 +48815,10 @@
        ]
       },
       "noRelic": {
-       "score": 14.207931,
+       "score": 14.075257,
        "gcd": "2.46",
        "sameGcd": true,
-       "lossPct": 1.21,
+       "lossPct": 2.1325,
        "swapped": [
         "武器"
        ],
@@ -48838,7 +48834,7 @@
         "p": [
          [
           0,
-          26945,
+          25558,
           [
            26739,
            26739
@@ -48942,8 +48938,8 @@
        "acquire": [
         {
          "slot": "武器",
-         "kind": "unknown",
-         "label": "來源待核對"
+         "kind": "old",
+         "label": "舊裝"
         },
         {
          "slot": "頭",
@@ -48999,9 +48995,7 @@
        "weeks": {
         "weeks": 0,
         "tomes": 0,
-        "uncounted": [
-         "武器"
-        ]
+        "uncounted": []
        }
       },
       "best": 14.381953

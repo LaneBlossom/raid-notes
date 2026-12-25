@@ -78,7 +78,9 @@ export const CURRENT_TIER_BELOW=25;
 // Old savage and ultimate gear bis-core has no route for yet (itemRoute 'unknown'), by English name: Pandæmonium
 // Anabaseios savage (i640), Alphascape savage (Omega, i400 / i405), and every ultimate weapon (Ultimate ...). Other
 // unknown series stay unknown: allowed in progression, not counted in weeks, listed as 來源待核對.
-export const UNROUTED_SAVAGE=/^(Anabaseios|Omega) /,UNROUTED_ULTIMATE=/^Ultimate /;
+// Deltascape (Genji i340 / i345) and Sigmascape (Diamond i370 / i375; Diamond Zeta i525 is an extreme weapon), the savage
+// weapons of Eden's Gate, Abyssos and Anabaseios, and Exquisite (Another Aloalo Savage): garlandtools.org, 2026-12-25.
+export const UNROUTED_SAVAGE=/^(Anabaseios|Omega|Genji|Diamond(?! Zeta)|Exquisite) |^(Book|Word) of Grace$|^Abysseia$|^Call of the Abyss$|^Omegafire$| of Ascension$/,UNROUTED_ULTIMATE=/^Ultimate /;
 export const ACQUIRE_LABELS={craft:'生產／市場',old:'舊裝',tomes:'詩學',savage:'零式',ultimate:'絕本獎勵',field:'獨立地圖',other:'其他',unknown:'來源待核對'};
 export function acquire(core,ctx,g){
  const r=ctx.itemRoute(g),cost=r.cost||'',current=g.il>=core.tcInfo.maxItemLevel-CURRENT_TIER_BELOW;
