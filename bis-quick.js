@@ -36,12 +36,19 @@ let C=null;
 // The food is the one the site's sets were worked out with (bis-own: the job's meal), so the number shown for a set is
 // the one 配裝比較 and 配裝來源 show for it.
 // The target brought from 配裝比較 (not one of the site's sets) keeps the food it had there.
+// Brought from 配裝比較 (?from=compare, 第 12 批): the food chosen there, for this visit and this duty and job, so the same
+// two sets read the same % on both pages (it is in the hand-over both ways; see handoff() here and fromQuick() there).
 const cmpGoal=()=>goalTmp==='-1'&&cmpRow&&cmpRow.d===duty+'|'+job?cmpRow:null;
+let visitFood=null;  // {d:'duty|job',pick,on}
+const visit=()=>visitFood&&visitFood.d===duty+'|'+job?visitFood:null;
+// The meal the sets are read with: 配裝比較's for this visit, else the one the site's sets were worked out with.
+function baseMeal(){const v=visit();return v?(v.on?M.mealFor(duty,job,v.pick):null):ownMeal()}
 function food(){
  const g=cmpGoal();if(g)return {pick:g.mealPick??'',on:!!g.m};
+ const v=visit();if(v)return {pick:v.pick,on:v.on};
  const m=ownMeal();if(!m)return {pick:'',on:false};const o=M.mealOptions(duty,job);return {pick:o.def&&o.def.id===m.id?'':String(m.id),on:true};
 }
-const meal=()=>cmpGoal()?.m??ownMeal();
+const meal=()=>cmpGoal()?.m??baseMeal();
 const ctxKey=()=>duty+'|'+job+'|'+(meal()?.id||0);
 const ctx=()=>C&&C.k===ctxKey()?C.c:(C={k:ctxKey(),c:M.ctx(duty,job,meal())}).c;
 const mq=root.matchMedia?root.matchMedia('(max-width: 720px)'):null;
@@ -61,7 +68,7 @@ function icon(g){
 const OWN_V=['g','b','p'];
 const ownJob=()=>{const o=root.RNBisOwn;return o&&o.tv===core.TC_PATCH&&o.duties?.[duty]?.jobs?.[job]?.tiers?.length?o.duties[duty].jobs[job]:null};
 const ownLoading=()=>{const o=root.RNBisOwn;return !!(o&&o.tv===core.TC_PATCH&&o.has?.[duty]&&!o.duties[duty]&&!o.failed[duty])};
-function ownFetch(){const o=root.RNBisOwn,d=duty;if(ownLoading())o.load(d).then(()=>{if(duty===d){setsCache.clear();C=null;cmpTarget();draw()}})}
+function ownFetch(){const o=root.RNBisOwn,d=duty;if(ownLoading())o.load(d).then(()=>{if(duty===d){setsCache.clear();C=null;linkGoal();cmpTarget();draw()}})}
 // The meal the sets were worked out with, as the food menu of 配裝比較 has it; none: without food.
 function ownMeal(){
  const m=ownJob()?.meal;if(!m)return null;
@@ -73,8 +80,8 @@ const setsCache=new Map();
 // differs from gn: 開荒's stand-in needs no clear of this duty, 畢業's may).
 const nrOf=(t,v)=>M.noRelicPack(t,v==='g'&&t.p==='g'?'p':v);
 function allSets(){
- const key=duty+'|'+job+'|'+!!ownJob();if(setsCache.has(key))return setsCache.get(key);
- const own=ownJob(),m=ownMeal(),c=M.ctx(duty,job,m),rows=[];
+ const m=baseMeal(),key=duty+'|'+job+'|'+!!ownJob()+'|'+(m?.id??0)+'|'+(m?.name||'');if(setsCache.has(key))return setsCache.get(key);
+ const own=ownJob(),c=M.ctx(duty,job,m),rows=[];
  if(own){
   const main=own.tiers.some(isTableTier);
   own.tiers.forEach((t,ti)=>{
@@ -118,6 +125,17 @@ function fromCompare(){
  if(!h||h.v!==1||!(Date.now()-h.at<6e5)||h.duty!==duty||h.job!==job)return;
  const c0=M.ctx(duty,job,null),a=c0.hydrateBuild(h.cur),b=c0.hydrateBuild(h.tgt);if(!a||!b)return;
  mine={pieces:a.pieces};fromCmp={name:h.cur.n,tgt:b.pieces,h};
+ if(typeof h.foodOn==='boolean')visitFood={d:duty+'|'+job,pick:String(h.mealPick??''),on:h.foodOn};
+}
+// From 配裝來源 (第 12 批): ?goal=<GCD>:<g|b|p> makes that 本站建議 set the target, saved as if chosen here (a plain link,
+// so a new tab works too). Taken off the address at once; applied once the site's sets are in. No such set: nothing changes.
+let askGoal=/^\d\.\d\d:[gbp]$/.test(askQ.get('goal')||'')?askQ.get('goal'):null;
+if(askQ.has('goal')){const q=new URLSearchParams(root.location.search);q.delete('goal');root.history?.replaceState?.(null,'',root.location.pathname+'?'+q)}
+function linkGoal(){
+ if(!askGoal||ownLoading())return;
+ const [gcd,v]=askGoal.split(':');askGoal=null;
+ const r=allSets().rows.find(x=>String(x.gcdT)===gcd&&x.v===v)||(v==='p'||v==='b'?allSets().rows.find(x=>String(x.gcdT)===gcd&&x.v==='g'&&(v==='p'?x.alsoP:x.alsoB)):null);
+ if(r){goalTmp=null;store.set(goalKey(),{i:r.i,gcd:r.gcdT})}
 }
 // The right side of 配裝比較, once the site's sets are in: one of them, else its own row.
 function cmpTarget(){
@@ -155,7 +173,7 @@ function target(){
  if(!row)return {deciding:true,...(R.find(r=>r.base&&r.v==='g')||R[0])};
  return {...row,auto:!pick};
 }
-const W=()=>{const m=ownMeal();return M.ownWords(duty,m&&{name:M.foodName(m)})};
+const W=()=>{const m=baseMeal();return M.ownWords(duty,m&&{name:M.foodName(m)})};
 const tgtLine=t=>t.i==='-1'?'配裝比較的右邊・GCD '+t.gcd.toFixed(2):'本站建議配裝・繁中服 '+root.RNBisOwn.tv;
 
 // ---- each set against 我的裝備: how far (single hit with that set's meal) and how many steps today (worked out one
@@ -419,10 +437,11 @@ function draw(){
 
 // ---- the link to 配裝比較: the same two sets, once, through sessionStorage (not 配裝比較's own storage)
 function handoff(){
- const t=target();if(!full()||t.none)return false;
+ const t=target();if(!full()||t.none||t.deciding)return false;
  const c=ctx(),w=lastPlan.r?wornNow(lastPlan.r,lastPlan.mode):null,base=fromCmp?fromCmp.name:'截圖裝備',cur=M.toBuild(c,w&&w.n?w.pieces:mine.pieces,w&&w.n?base+'＋已換上':base),tgt=M.toBuild(c,t.pieces,t.ti!=null?core.profiles[job].name+' '+t.gcdT+'・'+W()[t.v].name+'（本站建議）':t.name);
  if(!cur||!tgt)return false;
- try{sessionStorage.setItem(HANDOFF,JSON.stringify({v:1,at:Date.now(),duty,job,cur,tgt,own:t.ti!=null?t.i:null,photo:!fromCmp}));return true}catch{return false}
+ const f=food();
+ try{sessionStorage.setItem(HANDOFF,JSON.stringify({v:1,at:Date.now(),duty,job,cur,tgt,own:t.ti!=null?t.i:null,photo:!fromCmp,mealPick:f.pick,foodOn:f.on}));return true}catch{return false}
 }
 
 // ---- events
@@ -446,7 +465,8 @@ doc.addEventListener('click',e=>{
  const cl=e.target.closest?.('[data-bq-clear]');if(cl){setMarks(cl.dataset.bqClear,new Set());card.draw();syncGo();say('已全部取消，回到截圖時的裝備。');return}
  // To 配裝比較 in this tab: sessionStorage does not follow a link into a new tab, so a plain click hands the two sets
  // over and goes there; a new tab (middle or Ctrl click) opens 配裝比較 on this duty and job, without them.
- const to=e.target.closest?.('#bqToCmp');
+ // The 配裝比較 tab on top (nav.bis-pages) does the same (第 12 批): both pages then show the same two sets and food.
+ const to=e.target.closest?.('#bqToCmp,nav.bis-pages a[data-page="bis-compare.html"]');
  if(to&&e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&handoff()){e.preventDefault();root.location.assign(cmpHref(true))}
  const n=e.target.closest?.('#nearPlan [data-act="nearMode"]');if(n)card.setMode(n.dataset.mode);
 });
@@ -466,7 +486,7 @@ doc.addEventListener('paste',e=>{
 mq?.addEventListener?.('change',draw);
 root.addEventListener('pageshow',e=>{if(e.persisted){C=null;draw()}});
 
-loadMine();fromCompare();ownFetch();cmpTarget();remember();draw();
+loadMine();fromCompare();ownFetch();linkGoal();cmpTarget();remember();draw();
 root.BisQuick={VERSION,state:()=>({duty,job,meal:meal(),food:food(),mine:mine&&M.clonePieces(mine.pieces),full:full(),missing:missing(),target:target(),reading,photoGone,near:card.near,marks:progAll()}),
  targetOf:(d,j)=>{const o=[duty,job];duty=d;job=j;C=null;const t=target();[duty,job]=o;C=null;return t},
  rowsOf:(d,j)=>{const o=[duty,job];duty=d;job=j;C=null;const r=allSets().rows;[duty,job]=o;C=null;return r},core,M};

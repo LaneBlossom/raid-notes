@@ -526,8 +526,8 @@ let duty=DUTY_KEYS.includes(askD)?askD:DUTY_KEYS.includes(last.d)?last.d:'cruise
 // menu item) reads as the default meal with the switch off, so turning it back on gives the default meal.
 const readMeal=(d,j)=>{const v=store.get('meal.'+d+'.'+j)||'',off=store.get('foodOff.'+d+'.'+j);return {pick:v==='none'?'':String(v),on:v==='none'?false:off!==true}};
 let {pick:mealPick,on:foodOn}=readMeal(duty,job);
-// mealNote {set, was}: choosing a BiS 推薦配裝 set put its meal on (the food menu says so, with 改回). pendingMeal: the food
-// before that, kept on the 復原 entry the choice makes.
+// mealNote {set, was, quick}: choosing a BiS 推薦配裝 set put its meal on (the food menu says so, with 改回); quick: 換裝建議's
+// hand-over did (its food, so both pages read the same %). pendingMeal: the food before that, kept on the 復原 entry.
 let mealNote=null,pendingMeal=null;
 let shownSel=null;  // the slot whose sheet was last drawn on a phone (scroll its row into sight only when it changes)
 // only: 只看差異. Off whenever a set or a duty/job comes in (站主: all slots by default, or it looks like gear is missing);
@@ -774,7 +774,11 @@ function summary(mob){
  let body;
  if(b){
   const hit=a.score/b.score*100,spd=b.gcd/a.gcd*100,gfast=a.gcd<=b.gcd+1e-9;
-  const scaleRow='<tr class="sub keyscale"><th colspan="4">細線刻度<span class="scale">單擊傷害、出手速度 ±'+KEY_PCT+'%，GCD ±'+KEY_GCD+' 秒；目標在一半，超出就畫到底加箭頭。GCD 越短越快</span></th></tr>';
+  // What the % is against, by the numbers (第 12 批, 使用者：兩頁 % 不一樣): the right side's set (a 本站建議 set by its GCD
+  // and kind, as 換裝建議 names its target) and the food; 換裝建議 says the same above its %.
+  const ro=String(S.R?.own||'').split(':'),rt=S.R?.own&&ownJob()?.tiers[+ro[0]],vsName=rt&&OWN_V[ro[1]]?'GCD '+rt.gcd+'・'+OWN_V[ro[1]]:S.R?.name||'右邊',mm=meal();
+  const vsRow='<tr class="sub keyscale keyvs"><th colspan="4">百分比對照<span class="scale">右邊「'+esc(vsName)+'」＝ 100%，'+esc(mm?'含'+M.foodName(mm)+'算':'不含食物')+'</span></th></tr>';
+  const scaleRow=vsRow+'<tr class="sub keyscale"><th colspan="4">細線刻度<span class="scale">單擊傷害、出手速度 ±'+KEY_PCT+'%，GCD ±'+KEY_GCD+' 秒；目標在一半，超出就畫到底加箭頭。GCD 越短越快</span></th></tr>';
   body=scaleRow+row('單擊傷害',kbar('L',P(a,a.score/b.score),hit,100,KEY_PCT,hit>=100-1e-9,'左 單擊傷害 '+hit.toFixed(2)+'%'),kbar('R',P(b,1),100,100,KEY_PCT,true,'目標 100%'),ddz(M.hitDiff(a,b)),'key')+
    row('GCD',kbar('L',gcdText(A,false),a.gcd,b.gcd,KEY_GCD,gfast,'左 GCD '+a.gcd.toFixed(2)),kbar('R',gcdText(B,true),b.gcd,b.gcd,KEY_GCD,true,'目標 GCD '+b.gcd.toFixed(2)),dd(a.gcd,b.gcd,'down',x=>x.toFixed(2),'g'),'key gcdrow')+
    row('出手速度',kbar('L',P(a,b.gcd/a.gcd),spd,100,KEY_PCT,spd>=100-1e-9,'左 出手速度 '+spd.toFixed(2)+'%'),kbar('R',P(b,1),100,100,KEY_PCT,true,'目標 100%'),ddz(M.speedDiff(a,b)),'key')+ext;
@@ -1493,8 +1497,8 @@ function foodCtl(){
 }
 // After a BiS 推薦配裝 set put its meal on: which set, what was on before, and one 改回 (the set stays).
 function mealNoteHTML(){
- if(!mealNote||!foodOn)return '';
- return '<span class="cleared mealnote" role="status">已換成「'+esc(mealNote.set)+'」原表的食物・原本'+(mealNote.was.on?'：'+esc(mealNote.was.name):'不套用食物')+
+ if(!mealNote||!foodOn&&!mealNote.quick)return '';
+ return '<span class="cleared mealnote" role="status">'+(mealNote.quick?(foodOn?'已換成換裝建議用的食物':'已照換裝建議不套用食物'):'已換成「'+esc(mealNote.set)+'」原表的食物')+'・原本'+(mealNote.was.on?'：'+esc(mealNote.was.name):'不套用食物')+
   ' <button type="button" class="lnk sm" data-act="mealBack">改回</button></span>';
 }
 function drawCond(){
@@ -1879,7 +1883,8 @@ function toQuick(){
  const c=ctx(),cur=M.toBuild(c,S.L.pieces,S.L.name||'左邊'),tgt=M.toBuild(c,S.R.pieces,S.R.name||'右邊');
  try{sessionStorage.setItem('rn.bisquick.fromcmp',JSON.stringify({v:1,at:Date.now(),duty,job,cur,tgt,mealPick,foodOn}));return true}catch{return false}
 }
-doc.addEventListener('click',e=>{const a=e.target.closest?.('#toQuick');
+// The 換裝建議 tab on top (nav.bis-pages) takes the same two sets and food (第 12 批); without both sides it is a plain link.
+doc.addEventListener('click',e=>{const a=e.target.closest?.('#toQuick,nav.bis-pages a[data-page="bis-quick.html"]');
  if(a&&e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&toQuick()){e.preventDefault();root.location.assign('bis-quick.html?'+new URLSearchParams({duty,job,from:'compare'}))}});
 const nearCard=root.BisNearCard.create({el:()=>$('nearPlan'),core,M,esc,icon,isMobile,modelSrc:doc.currentScript?.src||'',
  read:()=>({duty,job,meal:meal(),mealPick,foodOn,ctx:ctx(),cur:S.L.pieces,tgt:S.R.pieces}),on:nearOn,redrawKey:()=>String(hist.length),
@@ -1953,7 +1958,8 @@ $('teamBar')?.addEventListener('click',e=>{if(e.target.closest('[data-act=teamSa
 // The sets come once, in the same tab, through sessionStorage rn.bisquick.handoff {v:1,at,duty,job,cur,tgt,tgtI,photo}
 // (cur, tgt: build codes; tgtI: the built-in set it is; photo:false when cur is this page's left side): removed on reading, and from=quick off the address. Nothing
 // older than ten minutes, of another duty or job than the address, or with gear this page does not know is put in.
-// Runs before the first look (LEGACY='quick'). The food is not in it: 換裝建議 reads this page's meal.* and foodOff.*.
+// Runs before the first look (LEGACY='quick'). The food comes too (mealPick, foodOn; 第 12 批): put on here, with the food
+// menu's 改回 and 復原 taking it back, so the % reads as it did there. A side that is already that set stays as it is.
 function fromQuick(){
  if(askQ.get('from')!=='quick')return;
  let h=null;try{h=JSON.parse(sessionStorage.getItem('rn.bisquick.handoff')||'null')}catch{}
@@ -1964,12 +1970,18 @@ function fromQuick(){
  const c=ctx(),a=c.hydrateBuild(h.cur),b=c.hydrateBuild(h.tgt);
  if(!a||!b){status='換裝建議帶過來的裝備有這一頁不認得的裝備或魔晶石，配裝比較沒有變動。';return}
  // The target is shown as the built-in set it names when it is that set, so the right side reads BiS 推薦配裝 with its source.
- const [oti,ov]=String(h.own||'').split(':'),ps=h.own&&ownJob()?ownSide(+oti,ov):Number.isInteger(h.tgtI)?presetSide(h.tgtI):null,right=ps&&M.pieceSig(c,ps.pieces)===M.pieceSig(c,b.pieces)?ps:
+ const [oti,ov]=String(h.own||'').split(':'),keepR=S.R?.pieces&&M.pieceSig(c,S.R.pieces)===M.pieceSig(c,b.pieces)?S.R:null,ps=h.own&&ownJob()?ownSide(+oti,ov):Number.isInteger(h.tgtI)?presetSide(h.tgtI):null,right=keepR||(ps&&M.pieceSig(c,ps.pieces)===M.pieceSig(c,b.pieces)?ps:null)||
   {name:h.tgt.n,kind:'code',src:'從換裝建議帶入',edited:0,pieces:b.pieces};
- remember('已帶入換裝建議的那套');
+ const fd=typeof h.foodOn==='boolean'&&(h.foodOn!==foodOn||h.foodOn&&String(h.mealPick??'')!==mealPick)?{pick:String(h.mealPick??''),on:h.foodOn}:null;
  // 換裝建議 used this page's left side (not a screenshot): unchanged, it stays as it was; with steps marked 已換上 it is
- // that set＋已換上 under its own name. Only a screenshot comes back as 截圖裝備.
- const photo=h.photo!==false,was=S.L,same=!photo&&was?.pieces&&M.pieceSig(c,was.pieces)===M.pieceSig(c,a.pieces);
+ // that set＋已換上 under its own name. Only a screenshot comes back as 截圖裝備 (one already here stays).
+ const photo=h.photo!==false,was=S.L,same=!!was?.pieces&&(!photo||was.kind==='photo')&&M.pieceSig(c,was.pieces)===M.pieceSig(c,a.pieces);
+ // Both sides and the food already as 換裝建議 had them (back and forth by the tabs): nothing to change, no 復原 step.
+ if(same&&keepR&&!fd){LEGACY='quick';return}
+ const wasMeal={d:duty,j:job,pick:mealPick,on:foodOn,name:foodOn?M.foodName(meal()):''};
+ if(fd)pendingMeal=wasMeal;
+ remember('已帶入換裝建議的那套');
+ if(fd){mealPick=fd.pick;foodOn=fd.on;C=null;mealNote={set:'換裝建議',was:wasMeal,quick:true}}
  LEGACY='quick';S.L=same?was:photo?{name:'截圖裝備',kind:'photo',src:'截圖辨識',edited:0,pieces:a.pieces}:{name:String(h.cur.n||'換裝建議帶回').slice(0,48),kind:'code',src:'從換裝建議帶入',edited:0,pieces:a.pieces};S.R=right;side=0;
  status='已帶入換裝建議的那套：左邊是'+(photo?'截圖裝備':'「'+S.L.name+'」')+'，右邊是「'+right.name+'」。原本的兩邊可以按復原拿回來。';
  persist();

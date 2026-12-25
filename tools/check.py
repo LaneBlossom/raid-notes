@@ -47,6 +47,7 @@ NEEDS_BROWSER = {
     'tools/bis-ocr-friend.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
     # 換裝建議：朋友的兩張截圖不在時略過截圖那段，其他狀態照常驗。
     'tools/bis-quick-ui.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
+    'tools/bis-handoff-ui.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
     'tools/bis-own-keep.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
     'tools/bis-quick-legacy.test.mjs': 'CI 上找不到 Chrome／Edge（可設 CHROME_PATH）。本機照常跑。',
 }
