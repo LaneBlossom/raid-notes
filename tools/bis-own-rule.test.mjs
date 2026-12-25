@@ -58,6 +58,27 @@ for(const [d,f] of Object.entries(has)){
   p.forEach(r=>{const g=items.find(x=>x.id===r[1]);if(g&&['upgrade','raid'].includes(cj.itemRoute(g).type)){kept++;keptAt.add(d)}});
  }
 }
+// Engine 6 (站主 2026-12-25: 全部避開): no set the site packs — 畢業, 平衡, 開荒 or a 不刷光武 stand-in — wears armor or
+// accessories from a field zone (優雷卡／博茲雅／新月島; the route says 'field', which never covers a weapon or shield,
+// so a field 光武 stays). Field gear a player already wears is still told 要跑獨立地圖 by the card; that is not packed here.
+const fieldBad=[];let packedSets=0;
+for(const [d,f] of Object.entries(has)){
+ const jobs=JSON.parse(readFileSync(new URL('bis-own/'+f,root),'utf8')).jobs;
+ for(const [j,x] of Object.entries(jobs)){const cj=core.context({duty:d,job:j});
+  for(const t of x.tiers)for(const [k,s] of [['畢業',t.g],['開荒',t.p],['平衡',t.b],['畢業不刷光武',t.gn?.p],['開荒不刷光武',t.pn?.p],['平衡不刷光武',t.bn?.p]]){
+   if(!Array.isArray(s))continue;packedSets++;
+   for(const r of s){const g=items.find(x=>x.id===r[1]);if(g&&cj.itemRoute(g).type==='field')fieldBad.push(d+' '+j+' '+t.gcd+' '+k+' '+g.n)}
+  }}
+}
+// …and the original table never goes first (站主: the site's own sets are every page's default, target and
+// recommendation; the table only checks them). Not when it wears field gear the site leaves out, not when it scores more
+// without any (the packer prints those for group-qa), so no job says "ok: false" or carries a 原表 note.
+const tableFirst=[];
+for(const [d,f] of Object.entries(has))for(const [j,x] of Object.entries(JSON.parse(readFileSync(new URL('bis-own/'+f,root),'utf8')).jobs))
+ if(x.tiers.length&&(x.ok!==true||x.why.length))tableFirst.push(d+' '+j+(x.why.length?'（'+x.why.join('；')+'）':''));
+assert.deepEqual(tableFirst,[],'原表分數較高也不能讓原表排在本站前面：'+tableFirst.join('；'));
+assert.ok(packedSets>1000,'packed sets read: '+packedSets);
+assert.deepEqual(fieldBad,[],'本站建議配裝不能有獨立地圖的防具飾品：'+fieldBad.join('；'));
 assert.deepEqual(nrBad,[],'開荒的不刷光武不能是要先通關的裝備：'+nrBad.join('；'));
 assert.ok(progs>0&&kept>0,'開荒 keep pieces the page route calls upgrade / raid but need no savage: '+kept+' in '+progs+' 開荒');
-console.log('bis-own-rule: ok ('+SAMPLE.length+' pieces judged as bis-calc does; acquire kinds packed, field as field and not savage; '+progs+' 開荒 without savage pieces, '+kept+' route upgrade/raid pieces kept in '+[...keptAt].join('/')+')');
+console.log('bis-own-rule: ok ('+packedSets+' packed sets without field armor; '+SAMPLE.length+' pieces judged as bis-calc does; acquire kinds packed, field as field and not savage; '+progs+' 開荒 without savage pieces, '+kept+' route upgrade/raid pieces kept in '+[...keptAt].join('/')+')');

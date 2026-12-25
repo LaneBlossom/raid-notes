@@ -368,7 +368,7 @@ try {
 
   // ---- 不刷光武的話 on the real file, by the kind the set is shown as (one rule, M.noRelicPack, shared with 換裝建議):
   // 開荒 reads pn, then gn when 開荒 is 畢業's own set (p 'g'); 畢業 reads gn. pn differs from gn only where 畢業's stand-in
-  // needs this duty's clear (dsr DRG／RPR 2.50, uwu MNK 1.93); 開荒 may never name a weapon that needs it.
+  // needs this duty's clear (dsr DRG／RPR 2.50; engine 6 dropped uwu MNK 1.93); 開荒 may never name a weapon that needs it.
   {
     const WEAPON = `(d,j,ti,key)=>{const B=id=>window.RNBisData&&id in RNBisData?RNBisData[id]:JSON.parse(document.getElementById(id)?.textContent||'null'),
       c=BisCore.create({catalog:B('catalog'),dutyConfig:B('dutyConfig'),meldData:B('meldData'),stones:B('stones'),teaPresets:B('teaPresets'),extraDutyPresets:B('extraDutyPresets'),marketAlternatives:B('rnMarketAlternatives'),recipeResults:B('rnRecipeResults'),foods:B('rnFoods')||{foods:{},later:{},presets:{}}}).context({duty:d,job:j,meal:null}),
@@ -386,7 +386,7 @@ try {
       return {alt: card.alt, tot, w: JSON.parse(await evaluate(`(${WEAPON})('${d}','${j}',${ti},'')`))};
     };
     const said = alt => alt.length === 1 ? alt[0].text.replace(/^不刷光武的話：/, '').split(/[＋，]/)[0] : '(' + alt.length + ' lines)';
-    for (const [d, j, gcd] of [['dsr', 'DRG', '2.50'], ['dsr', 'RPR', '2.50'], ['uwu', 'MNK', '1.93']]) {
+    for (const [d, j, gcd] of [['dsr', 'DRG', '2.50'], ['dsr', 'RPR', '2.50']]) {
       const g = await shown(d, j, gcd, 'g'), p = await shown(d, j, gcd, 'p'), w = g.w;
       assert.ok(w.same === 'g' && w.g && w.p && w.g !== w.p && w.gClear && !w.pClear, d + ' ' + j + ' ' + gcd + ': 開荒 is 畢業\'s set; 畢業\'s stand-in needs the clear, 開荒\'s does not (' + JSON.stringify(w) + ')');
       assert.equal(said(g.alt), w.g, d + ' ' + j + ' ' + gcd + ' 畢業: 不刷光武的話 is gn\'s weapon (' + JSON.stringify(g.alt) + ')');
@@ -396,11 +396,11 @@ try {
       assert.ok(/和畢業相同/.test(p.tot.head) && p.tot.dif === 0 && !/比畢業/.test(p.tot.note), d + ' ' + j + ' 開荒 = 畢業: 和畢業相同 once, in the head (' + JSON.stringify(p.tot) + ')');
       if (d === 'dsr' && j === 'DRG') assert.ok(w.g === '絕境蒼天之戟' && w.p === '改良型綠咬鵑長槍', 'dsr DRG: the names group-qa gave (' + JSON.stringify(w) + ')');
     }
-    // 開荒 the same as 畢業 with no pn of its own (uwu MNK 1.97): 開荒 reads gn, as 畢業 does.
+    // 開荒 the same as 畢業 with no pn of its own (uwu MNK 1.94; 1.97 before engine 6): 開荒 reads gn, as 畢業 does.
     {
-      const g = await shown('uwu', 'MNK', '1.97', 'g'), p = await shown('uwu', 'MNK', '1.97', 'p');
-      assert.ok(g.w.same === 'g' && g.w.g && !g.w.p, 'uwu MNK 1.97: 開荒 is 畢業\'s set, no pn (' + JSON.stringify(g.w) + ')');
-      assert.ok(said(g.alt) === g.w.g && said(p.alt) === g.w.g, 'uwu MNK 1.97: 畢業 and 開荒 both name gn\'s weapon (' + said(g.alt) + '｜' + said(p.alt) + ')');
+      const g = await shown('uwu', 'MNK', '1.94', 'g'), p = await shown('uwu', 'MNK', '1.94', 'p');
+      assert.ok(g.w.same === 'g' && g.w.g && !g.w.p, 'uwu MNK 1.94: 開荒 is 畢業\'s set, no pn (' + JSON.stringify(g.w) + ')');
+      assert.ok(said(g.alt) === g.w.g && said(p.alt) === g.w.g, 'uwu MNK 1.94: 畢業 and 開荒 both name gn\'s weapon (' + said(g.alt) + '｜' + said(p.alt) + ')');
     }
     // A relic set with a 開荒 of its own (dsr DRK 2.50): each kind its own stand-in, said once, under the weapon.
     {

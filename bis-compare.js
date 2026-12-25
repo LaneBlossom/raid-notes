@@ -207,13 +207,17 @@ function createModel(core,data){
  const shareLink=(build,href)=>new URL('bis-set.html#'+core.shareHash(build),href).href;
  const compareLink=(build,sd,href)=>new URL('bis-compare.html#put='+sd+'&rn-bis='+(core.shortCode(build,{name:true})||core.buildCode(build)),href).href;
  const iconSrc=id=>{const p=n=>String(n).padStart(6,'0');return 'https://v2.xivapi.com/api/asset?path=ui/icon/'+p(Math.floor(id/1000)*1000)+'/'+p(id)+'.tex&format=png'};
+ // 站主 2026-12-25 (全部避開): what the site puts forward on its own — 推薦 in the picker, 更好拿的平替, 可再提高 — is never
+ // field-zone armor or accessories (優雷卡／博茲雅／新月島; route 'field', never a weapon, so a field 光武 stays). A piece
+ // the player already wears or picks from the full list is still theirs and still told 要跑獨立地圖.
+ const notField=o=>o.route?.type!=='field';
  // Easier alternatives (更好拿的平替) for one slot of a complete set: bis-core easierAlternatives, easiest first.
  // Each one keeps the in-duty GCD and loses at most ALT_MAX_LOSS of single-hit damage. [] while the set is not complete.
  // eq: the same stats after sync as the piece it replaces. limit: how many (bis-core's default ALT_PER_SLOT).
  function alternatives(duty,job,meal,pieces,k,limit){
   const c=core.context({duty,job,meal,pieces,reference:{kind:'author'}});
   if(!full(c,pieces))return [];
-  return c.easierAlternatives(k,limit?{limit}:{}).map(o=>({g:o.g,melds:[...o.melds],level:o.level,levelName:core.routeLevelNames[o.level],
+  return c.easierAlternatives(k,{limit:(limit||core.ALT_PER_SLOT)+4}).filter(notField).slice(0,limit||core.ALT_PER_SLOT).map(o=>({g:o.g,melds:[...o.melds],level:o.level,levelName:core.routeLevelNames[o.level],
    source:o.route?.short||'',loss:Math.max(0,-o.gain),gcd:o.gcdAfter,eq:core.equalGearStats(o.sync,o.prior),stones:c.routeStoneText(o.g,[],o.melds).replace(/^換 /,'鑲 ')}));
  }
  // Recommended pieces for the picker's 推薦 list: bis-core slotPicks (keeps the in-duty GCD, more single-hit damage,
@@ -221,7 +225,7 @@ function createModel(core,data){
  function picks(duty,job,meal,pieces,k){
   const c=core.context({duty,job,meal,pieces,reference:{kind:'author'}});
   if(!full(c,pieces))return null;
-  return c.slotPicks(k).map(o=>({g:o.g,melds:[...o.melds],gain:o.gain,gcd:o.gcd,source:o.route?.short||'',
+  return c.slotPicks(k,{limit:12}).filter(notField).slice(0,8).map(o=>({g:o.g,melds:[...o.melds],gain:o.gain,gcd:o.gcd,source:o.route?.short||'',
    stones:o.melds.some(Boolean)?c.routeStoneText(o.g,[],o.melds).replace(/^換 /,'鑲 '):''}));
  }
  // ---- 照差異升級: going from one side (from) to the other (to), slot by slot.

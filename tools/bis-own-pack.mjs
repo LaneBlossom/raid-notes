@@ -2,8 +2,10 @@
 // file per duty that bis-compare.html reads only when that duty is open, and bis-own.js: the list of those files and the
 // loader (a few hundred bytes, read with the page; it starts the open duty's file next to the equipment data). Per duty x job: one row per GCD tier with its 畢業 / 開荒 / 平衡 builds (the site's build
 // format, as hydrateBuild reads it). 開荒 equal to 畢業 is stored as 'g' (shown as one line, not a second button).
-// A job is "ok" only when, at the GCD of every original-table set, the site's 畢業 is at least as good as that set
-// (0.05% slack); otherwise the page keeps the original table first and says why.
+// Every job with a tier is "ok": the site's own sets are the default, target and recommendation on every page (站主);
+// the original table is only there to check against. Where an original-table set without field-zone armor scores more
+// than the site's 畢業 at its GCD (0.05% slack), or its GCD was not worked out, the packer prints it for group-qa (the
+// search may have missed a set) and the page still shows the site's sets first, with no note in the way.
 // Usage: node tools/bis-own-pack.mjs <dir of out/*.json> [duty ...]   (default: ucob uwu tea)
 import {readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -18,7 +20,7 @@ const SLACK = 0.0005;
 const same = (a, b) => JSON.stringify(a?.build?.p) === JSON.stringify(b?.build?.p);
 const pct = (a, b) => +((a / b - 1) * 100).toFixed(2);
 const out = {tv: null, made: new Date().toISOString().slice(0, 10), duties: {}};
-const report = [], fixed = [], noProg = [];
+const report = [], fixed = [], noProg = [], skippedField = [], lower = [];
 // The page's own model (bis-core with the data bis-check.html carries), to read sets back the way the page does.
 const html = readFileSync(new URL('../bis-check.html', import.meta.url), 'utf8'), raw = {};
 for (const m of html.matchAll(/<script (?:type="application\/json" id="([A-Za-z]+)"|id="([A-Za-z]+)" type="application\/json")>([\s\S]*?)<\/script>/g)) raw[m[1] || m[2]] = m[3];
@@ -29,8 +31,16 @@ const core = sb.BisCore.create({catalog: P('catalog'), dutyConfig: P('dutyConfig
   extraDutyPresets: P('extraDutyPresets'), marketAlternatives: P('rnMarketAlternatives'), recipeResults: P('rnRecipeResults'), foods: P('rnFoods')});
 // 開荒 (站主 2026-12-20, savage and ultimate alike) is what can be had before any savage clear: bis-calc's acquire kinds
 // decide (tools/bis-own-rule.mjs). A 開荒 that needs savage, or whose file does not say how each piece is had, is not shown.
-const CAT = P('catalog'), NAMES = new Map((Array.isArray(CAT) ? CAT : CAT.items || Object.values(CAT)).map(g => [g.id, g.n]));
+const CAT = P('catalog'), CAT_ITEMS = Array.isArray(CAT) ? CAT : CAT.items || Object.values(CAT), NAMES = new Map(CAT_ITEMS.map(g => [g.id, g.n]));
 const nameOf = id => NAMES.get(id) || String(id);
+// 站主 2026-12-25 (全部避開): the site's sets wear no field-zone armor or accessories. An original-table set that does
+// (route 'field': 優雷卡／博茲雅／新月島, never a weapon) is not held against them, so it cannot put the original table
+// first and bring that gear back. Read by name from the page's own presets, as the page lists them.
+const fieldIn = (d, j, name) => {
+  const c = core.context({duty: d, job: j}), p = (c.getPresets(d)[j] || []).find(x => x.name === name);
+  if (!p) throw new Error(d + ' ' + j + ': original-table set 「' + name + '」 is not in the page');
+  return Object.values(p.slots || {}).map(s => CAT_ITEMS.find(g => g.id === s?.id)).filter(g => g && c.itemRoute(g).type === 'field').map(g => g.n);
+};
 
 for (const d of duties) {
   const o = JSON.parse(readFileSync(join(dir, d + '.json'), 'utf8'));
@@ -75,6 +85,8 @@ for (const d of duties) {
     }
     const miss = [];
     for (const s of f.presets || []) {
+      const fld = fieldIn(d, j, s.name);
+      if (fld.length) { skippedField.push(d + ' ' + j + ' 「' + s.name + '」 (' + fld.join('、') + ')'); continue; }
       const t = tiers.find(x => x.gcd === s.gcd);
       if (!t) miss.push('原表「' + s.name + '」的 GCD ' + s.gcd + ' 本站沒有算出來');
       else if (t.gs < s.score * (1 - SLACK)) miss.push('GCD ' + s.gcd + ' 本站畢業比原表「' + s.name + '」低 ' + Math.abs(pct(t.gs, s.score)) + '%');
@@ -82,9 +94,10 @@ for (const d of duties) {
     // The meal the search scored with (group-qa: per job, else one for the duty): a food id or {id, name}; none = without food.
     const m = f.meal !== undefined ? f.meal : o.meal, meal = m == null ? null : typeof m === 'object' ? {id: m.id, name: m.name || null} : {id: m, name: null};
     if (meal && meal.id == null) throw new Error(d + ' ' + j + ': meal without an id');
-    jobs[j] = {ok: !miss.length && tiers.length > 0, why: miss, gone, tiers, ...(meal ? {meal} : {}),
+    if (miss.length) lower.push(d + ' ' + j + ': ' + miss.join('; '));
+    jobs[j] = {ok: tiers.length > 0, why: [], gone, tiers, ...(meal ? {meal} : {}),
       base: (f.presets || [])[0]?.gcd || null};
-    report.push(d + ' ' + j + ': ' + tiers.length + ' tiers' + (meal ? ' with meal ' + meal.id : '') + (gone.length ? ' (unreachable ' + gone.join(',') + ')' : '') + (miss.length ? ' NOT OK: ' + miss.join('; ') : ''));
+    report.push(d + ' ' + j + ': ' + tiers.length + ' tiers' + (meal ? ' with meal ' + meal.id : '') + (gone.length ? ' (unreachable ' + gone.join(',') + ')' : '') + (miss.length ? ' original table higher: ' + miss.join('; ') : ''));
   }
   out.duties[d] = {name: o.dutyName, sync: o.syncItemLevel, jobs};
 }
@@ -111,4 +124,6 @@ writeFileSync(new URL('../bis-own.js', import.meta.url), text);
 console.log(report.join('\n'));
 if (noProg.length) console.log('開荒 not shown (uses gear that needs the savage): ' + noProg.length + '\n  ' + noProg.slice(0, 5).join('\n  ') + (noProg.length > 5 ? '\n  …' : ''));
 if (fixed.length) console.log('畢業 replaced (search missed a better set):\n  ' + fixed.join('\n  '));
+if (lower.length) console.log('original table higher than the site (no field armor; search may have missed a set, site sets still first): ' + lower.length + '\n  ' + lower.join('\n  '));
+if (skippedField.length) console.log('original-table sets with field armor, not compared (site sets avoid it): ' + skippedField.length + '\n  ' + skippedField.join('\n  '));
 console.log('bis-own.js: ' + text.length + ' bytes; bis-own/*.json: ' + (bytes / 1024).toFixed(1) + ' KB in ' + Object.keys(has).length + ' files');
