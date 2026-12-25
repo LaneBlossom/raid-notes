@@ -245,8 +245,10 @@ function createModel(core,data){
  function obtainText(c,k,g){
   const r=c.itemRoute(g);
   let week='';
-  // raid = this tier's savage gear (itemRoute), so the floor holds in any duty the piece is worn in.
-  if(r.type==='raid')week='每週首次通關 '+SAVAGE_FLOOR[k]+' 才有資格分配；也能存斷章兌換';
+  // routeNeed: the type's usual saying is wrong for this source (an old crafted upgrade, a 24-man raid), so is its weekly
+  // limit: no week then. raid = this tier's savage gear (itemRoute), so the floor holds in any duty the piece is worn in.
+  if(c.routeNeed?.(g));
+  else if(r.type==='raid')week='每週首次通關 '+SAVAGE_FLOOR[k]+' 才有資格分配；也能存斷章兌換';
   else if(r.type==='tokens')week='神典石每週最多 450';
   else if(r.type==='upgrade'){const [floor,mat]=ARMOR_UP(k);week=mat+'：每週首次通關 '+floor+'，或用斷章換';}
   return {how:r.short||'',name:r.name||'',cost:r.cost||'',week,type:r.type};
