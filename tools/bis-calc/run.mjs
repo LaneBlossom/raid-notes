@@ -142,12 +142,13 @@ for(const duty of duties){
   // The balanced set from the rows of the runs, never above the graduation set taken (grad, a score).
   const pickBalanced=(gcd,rows,grad,top=0)=>avoidField({rows,wears,top,maxLoss:VERSIONS.balanced.maxLoss,
    plain:()=>[...plain(gcd,'graduation'),...plain(gcd,'graduation',FINE_LAMBDAS)].filter(r=>r.score<=grad+1e-6)});
-  const progression=gcd=>{
+  // limit: how far below a set with field-zone armor the set without any may be (avoidField).
+  const progression=(gcd,limit)=>{
    const runs=[0,...LAMBDAS].map(lambda=>search({core,data,duty,job,version:'progression',beam,per,lambda,tier:gcd,meal,cost:'weeks'}).rows);
    runs.push(seeds(gcd,'progression',{cost:'weeks'}));
    const all=runs.flat();if(!all.length)return null;
    const best=all.reduce((a,b)=>b.score>a.score?b:a);
-   const out=packed('progression',gcd,avoidField({rows:all,wears,maxLoss:VERSIONS.progression.maxLoss,plain:()=>plain(gcd,'progression')}));
+   const out=packed('progression',gcd,avoidField({rows:all,wears,maxLoss:VERSIONS.progression.maxLoss,limit,plain:()=>plain(gcd,'progression')}));
    out.best=Math.max(+best.score.toFixed(6),out.score);
    return out;
   };
@@ -176,7 +177,13 @@ for(const duty of duties){
    continue;
   }
   if(reannotate&&kept){
-   const rows=kept.tiers.map(t=>t.unreachable?t:{...t,graduation:annotate(t.graduation,'graduation'),progression:annotate(t.progression,'progression'),balanced:annotate(t.balanced,'balanced')});
+   // A progression set that may not be worn any more (a piece turned out to be savage) is searched again, without
+   // field-zone armor whatever it costs (none may wear any: site owner, 2026-12-25).
+   const redo=t=>{
+    if(rowFromBuild({core,ctx,duty,version:'progression',build:t.progression.build,gcd:t.gcd,meal}))return annotate(t.progression,'progression');
+    const p=progression(t.gcd,1);log(`${duty} ${job} ${t.gcd}: progression searched again, ${t.progression.score} -> ${p?.score}`);return p;
+   };
+   const rows=kept.tiers.map(t=>t.unreachable?t:{...t,graduation:annotate(t.graduation,'graduation'),progression:redo(t),balanced:annotate(t.balanced,'balanced')});
    result.jobs[job]={...kept,tiers:rows};
    done[job]=result.jobs[job];
    writeAtomic(partial,JSON.stringify({stamp:STAMP,duty,jobs:done}));
