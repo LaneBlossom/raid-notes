@@ -10,7 +10,7 @@
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
-export const ENGINE_VERSION='6';
+export const ENGINE_VERSION='7';
 export const KEYS=['d','w','c','t','h','n','s','p'];
 const SPEED=KEYS.indexOf('s');
 
@@ -257,7 +257,10 @@ function prune(list,weights,per){
 // tier: one GCD ('2.50'): only sets at exactly that GCD (a narrower, faster search, used to refine the common tiers).
 // cost: 'route' (route levels, bis-core routeLevelOf) or 'weeks' (weeksCost, for the progression version).
 // exclude: a predicate (ctx, g) for pieces this run may not use (graduation without field-zone armor).
-export function search({core,data,duty,job,version='graduation',beam=2000,per=40,lambda=0,minGcd=null,tier=null,meal=null,cost='route',exclude=null,log=()=>{}}){
+// start: 'crit' ranks from a set with the most crit in every slot. Crit raises both its rate and its damage, so sets with
+// almost none and sets with a lot can both be peaks; the default start leads to one of them only (DSR DNC 2.50 ended
+// 0.14% low, 2026-12-25). It is a second run, not a better one: it can end lower too (DSR BLM 2.31).
+export function search({core,data,duty,job,version='graduation',beam=2000,per=40,lambda=0,minGcd=null,tier=null,meal=null,cost='route',exclude=null,start=null,log=()=>{}}){
  const rules=VERSIONS[version];if(!rules)throw new Error('unknown version '+version);
  const ctx=core.context({duty,job,meal});
  const pool=candidates(core,ctx,duty,rules).filter(g=>!exclude?.(ctx,g));
@@ -269,11 +272,14 @@ export function search({core,data,duty,job,version='graduation',beam=2000,per=40
  const raw=slots.map(k=>k==='左戒'?[]:pool.filter(g=>g.slot===kindOf(k)).flatMap(g=>itemOptions(ctx,data,g,cap,costOf)));
  const ringRaw=pool.filter(g=>g.slot==='戒指').map(g=>({g,o:itemOptions(ctx,data,g,cap,costOf)}));
  // Gradient weights at a typical full set (each slot's best by score, speed ignored).
- const bestOf=list=>list.reduce((b,o)=>!b||score(o.vec)>score(b.vec)?o:b,null);
+ const CRIT=KEYS.indexOf('c');
+ let value=start==='crit'?v=>v[CRIT]*1e6+score(v):score;
+ const bestOf=list=>list.reduce((b,o)=>!b||value(o.vec)>value(b.vec)?o:b,null);
  const ringBest=bestOf(ringRaw.flatMap(r=>r.o));
  const typical=KEYS.map((_,i)=>raw.reduce((a,list,si)=>{const b=slots[si]==='左戒'?ringBest:bestOf(list);return a+(b?b.vec[i]*(slots[si]==='左戒'?2:1):0)},0));
  const base=score(typical);
  const weights=KEYS.map((k,i)=>i===SPEED?0:(score(typical.map((x,j)=>j===i?x+100:x))-base)/100);
+ if(start)value=v=>v.reduce((a,x,i)=>a+x*weights[i],0);
  const opts=slots.map((k,si)=>{
   if(k!=='左戒')return prune(raw[si],weights,per);
   // Two rings as one slot: the same unique ring cannot be worn twice.

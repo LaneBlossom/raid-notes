@@ -9,6 +9,9 @@
 // - Like for like with the site's built-in sets: at the same GCD, a built-in set made only of real pieces this patch
 //   allows scores no higher than our graduation set (the best progression set, if it needs no clear reward nor savage). A gap means the search
 //   left out pieces the built-in set wears (it did: relic weapons and under-cap gear, engine 2).
+// - Graduation is no lower than any built-in set without field-zone armor at its GCD, also one that gives only the stats
+//   of some slots: those count when real pieces have them (engine 6 missed DSR DNC 2.50 that way). Nor is it lower than
+//   the progression set, or than the best progression score unless a set with field armor made that.
 // - A relic piece reads back with its substat assignment: dropping it from the record changes the score. Under a sync cap
 //   no relic assignment the search tries puts a substat past the cap (points there are lost).
 // - Field-zone armor (Occult Crescent, Eureka, Bozja; checked by name) is had as 'field' at route level 5 (as hard as
@@ -23,7 +26,7 @@ import assert from 'node:assert/strict';
 import {readdirSync,readFileSync,existsSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {loadSite,nativeScorer,checkScorer,pageMeal,needsThisClear,acquire,setWeeks,relicChoices,rowFromBuild,avoidField,isField,FIELD_MAX_LOSS,TOMES_PER_WEEK,VERSIONS,ENGINE_VERSION} from '../../tools/bis-calc/engine.mjs';
+import {loadSite,nativeScorer,checkScorer,pageMeal,needsThisClear,acquire,setWeeks,relicChoices,rowFromBuild,avoidField,isField,candidates,itemOptions,KEYS,FIELD_MAX_LOSS,TOMES_PER_WEEK,VERSIONS,ENGINE_VERSION} from '../../tools/bis-calc/engine.mjs';
 import {loadPotency,jobSpec,potencyPerSecond,drift} from '../../tools/bis-calc/rotation.mjs';
 
 const {core,data}=loadSite();
@@ -146,11 +149,27 @@ for(const c of missed){
 const outDir=process.env.BIS_CALC_OUT?pathToFileURL(resolve(process.env.BIS_CALC_OUT)+'/'):new URL('../../tools/bis-calc/out/',import.meta.url);
 const files=existsSync(outDir)?readdirSync(outDir).filter(f=>/^[a-z]+\.json$/.test(f)):[];
 const fieldWorn=[];
+// Until the overnight recompute the out files may still be engine 6, all of them; drop '6' with the recompute commit.
+const ENGINES=['6',ENGINE_VERSION],made=new Set();
+// Real pieces of the graduation pool, none from a field zone, with the synced stats of every slot of a built-in set (two
+// rings: not the same unique one twice). Returns the slot that has none, or null when the set can be worn.
+const unwearable=(core,ctx,duty,pieces)=>{
+ const pool=candidates(core,ctx,duty,VERSIONS.graduation).filter(g=>!isField(ctx,g)),cap=core.duties[duty][2]??null,rings=[];
+ for(const [k,p] of pieces){
+  const kind=/戒/.test(k)?'戒指':k,want=KEYS.map(q=>p.values?.[q]||0).join();
+  const ids=pool.filter(g=>g.slot===kind&&itemOptions(ctx,data,g,cap).some(o=>o.vec.join()===want)).map(g=>g.id);
+  if(!ids.length)return k;
+  if(kind==='戒指')rings.push(ids);
+ }
+ return rings.length===2&&!rings[0].some(a=>rings[1].some(b=>a!==b||!data.meldData[a]?.[2]))?'戒指':null;
+};
+let looked=0;
 let sets=0,compared=0,skipped=0,relics=0,noRelics=0;
 for(const f of files){
  const out=JSON.parse(readFileSync(new URL(f,outDir),'utf8')),duty=out.duty;
  assert.equal(out.tv,tv,`${f} was made under TC ${tv}`);
- assert.equal(out.engine,ENGINE_VERSION,`${f} was made by engine ${out.engine}, not ${ENGINE_VERSION}: recompute`);
+ assert.ok(ENGINES.includes(out.engine),`${f} was made by engine ${out.engine}, not ${ENGINE_VERSION}: recompute`);
+ made.add(out.engine);
  for(const [job,j] of Object.entries(out.jobs)){
   const meal=pageMeal(core.context({duty,job,meal:null})),ctx=core.context({duty,job,meal});
   assert.equal(j.meal?.id??null,meal?.id??null,`${duty} ${job}: the meal written is the page's default meal`);
@@ -219,6 +238,10 @@ for(const f of files){
    assert.ok(t.balanced.score>=t.graduation.score*(1-VERSIONS.balanced.maxLoss)-1e-9,`${duty} ${job} ${t.gcd}: balanced within 0.5%`);
    assert.ok(t.balanced.cost<=t.graduation.cost,`${duty} ${job} ${t.gcd}: balanced costs no more`);
    assert.ok(t.balanced.score<=t.graduation.score+1e-9,`${duty} ${job} ${t.gcd}: balanced ${t.balanced.score} beats graduation ${t.graduation.score}; graduation must be the best set found`);
+   if(out.engine!=='6'){
+    assert.ok(t.progression.score<=t.graduation.score+1e-6,`${duty} ${job} ${t.gcd}: progression ${t.progression.score} beats graduation ${t.graduation.score}`);
+    assert.ok(t.progression.best<=Math.max(t.graduation.score,t.graduation.withField||0)+1e-6,`${duty} ${job} ${t.gcd}: the best progression set ${t.progression.best} beats graduation ${t.graduation.score}`);
+   }
    const relicRow=t.graduation.build.p.find(r=>r[3]!==null);
    if(relicRow){
     const bare={...t.graduation.build,p:t.graduation.build.p.map(r=>r===relicRow?[r[0],r[1],r[2],null,r[4]]:r)};
@@ -231,6 +254,14 @@ for(const f of files){
   const presets=ctx.getPresets()[job]||[];
   for(const set of presets){
    const pieces=ctx.slots.map(k=>set.slots?.[k]&&[k,ctx.presetPiece(k,set.slots[k])]).filter(Boolean);
+   if(out.engine!=='6'&&pieces.every(([,p])=>p)){
+    const sum={};for(const [,p] of pieces)for(const [k,v] of Object.entries(p.values||{}))sum[k]=(sum[k]||0)+v;
+    const all=ctx.setMetrics(sum,{meal}),tier=j.tiers.find(x=>x.gcd===all.gcd.toFixed(2)&&!x.unreachable);
+    if(tier){
+     looked++;
+     if(all.score>tier.graduation.score+1e-6)assert.ok(unwearable(core,ctx,duty,pieces),`${duty} ${job} ${tier.gcd}: built-in "${set.name}" ${all.score} beats our graduation ${tier.graduation.score}, and real pieces without field armor make it`);
+    }
+   }
    const real=pieces.every(([,p])=>p?.g&&!p.g.simulated&&core.verifiedTwGear(p.g)&&core.tcAllowed(p.g));
    if(!real){skipped++;continue}
    const tot={};for(const [,p] of pieces)for(const [k,v] of Object.entries(p.values||{}))tot[k]=(tot[k]||0)+v;
@@ -243,6 +274,7 @@ for(const f of files){
  }
 }
 
+assert.ok(made.size<2,`out files of engines ${[...made].join(' and ')} together: finish the recompute`);
 // Avoided altogether (site owner, 2026-12-25). A set listed here is past FIELD_MAX_LOSS: report it, do not raise the limit.
 assert.equal(fieldWorn.length,0,`${fieldWorn.length} field-zone pieces worn:\n${fieldWorn.join('\n')}`);
 
@@ -257,4 +289,4 @@ assert.equal(potencyPerSecond(gnb,{gcd:2.45}).burstGcds,9,'GNB 2.45: 9 GCDs in N
 assert.equal(potencyPerSecond(gnb,{gcd:2.46}).burstGcds,8,'GNB 2.46: 8 GCDs in No Mercy');
 assert.equal(potencyPerSecond(pld,{gcd:2.5}).burstGcds,8,'PLD 2.50: 8 GCDs in Fight or Flight');
 assert.equal(potencyPerSecond(pld,{gcd:2.43}).burstGcds,9,'PLD 2.43: 9 GCDs in Fight or Flight');
-console.log(`bis-calc: estimate matches bis-core; ${files.length} output files, ${sets} sets read back, ${relics} relic sets keep their substats, ${noRelics} sets say what to wear without the relic; ${compared} built-in sets no better than ours at the same GCD (${skipped} not comparable: simulated or not-allowed pieces, or no such tier); rotation rules ok`);
+console.log(`bis-calc: estimate matches bis-core; ${files.length} output files, ${sets} sets read back, ${relics} relic sets keep their substats, ${noRelics} sets say what to wear without the relic; ${compared} built-in sets no better than ours at the same GCD, ${looked} no better than graduation (${skipped} not comparable: simulated or not-allowed pieces, or no such tier); rotation rules ok`);
