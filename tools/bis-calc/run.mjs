@@ -130,9 +130,10 @@ for(const duty of duties){
    // 平衡: the fewest savage pieces within reach, then the easiest set with no more of them.
    const reach=uTop.score>=grad.score*near('balanced'),floor=(reach?grad:uTop).score*near('balanced'),B=[...U];
    const fewest=()=>take('balanced',B,floor).savage;
-   if(fewest())B.push(...both('balanced',{maxSavage:fewest()-1}));
+   // Down three counts at a time, on only while the lowest of them was within reach.
+   for(let max=fewest()-1;max>=0;){const min=Math.max(0,max-2);B.push(...both('balanced',{maxSavage:max,minSavage:min}));if(fewest()>min||!min)break;max=min-1}
    const k=fewest();
-   B.push(...LAMBDAS.flatMap(lambda=>k?S('balanced',{lambda,maxSavage:k}):S({...R('balanced'),savage:false},{lambda})));
+   B.push(...LAMBDAS.flatMap(lambda=>k?S('balanced',{lambda,maxSavage:k,minSavage:k}):S({...R('balanced'),savage:false},{lambda})));
    const bal=polish({core,data,ctx,duty,job,version:'balanced',pool:R('balanced'),row:take('balanced',B,floor),floor,meal});
    return {graduation:grad,progression:prog,balanced:bal,best:pTop.score,noUltimate:uTop.score};
   };

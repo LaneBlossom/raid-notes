@@ -288,13 +288,14 @@ function prune(list,weights,per){
 // tier: one GCD ('2.50'): only sets at exactly that GCD (a narrower, faster search).
 // version: a key of VERSIONS, or rules for candidates. cost: 'level' (pieceLevel) or 'weeks' (weeksCost, progression).
 // maxSavage: at most that many savage pieces, and the best set of every count is returned (row.savage), not only the
-// best of all: partial sets of different counts do not push each other out.
+// best of all: partial sets of different counts do not push each other out. minSavage: partial sets that cannot come to
+// that many any more are dropped (much faster when most pieces are savage).
 // beam, per: how many partial sets per speed total and options per speed; [least, most] shares a fixed amount of work out
 // among the speeds, so a tier with few of them is searched wide and one with many is not (it needs it less).
 // start: 'crit' ranks from a set with the most crit in every slot. Crit raises both its rate and its damage, so sets with
 // almost none and sets with a lot can both be peaks; the default start leads to one of them only (DSR DNC 2.50 ended
 // 0.14% low, 2026-12-25). It is a second run, not a better one: it can end lower too (DSR BLM 2.31).
-export function search({core,data,duty,job,version='graduation',beam:width=2000,per=40,lambda=0,minGcd=null,tier=null,meal=null,cost='level',maxSavage=null,start=null,log=()=>{}}){
+export function search({core,data,duty,job,version='graduation',beam:width=2000,per=40,lambda=0,minGcd=null,tier=null,meal=null,cost='level',maxSavage=null,minSavage=0,start=null,log=()=>{}}){
  const rules=typeof version==='string'?VERSIONS[version]:version;if(!rules)throw new Error('unknown version '+version);
  const ctx=core.context({duty,job,meal});
  const pool=candidates(core,ctx,duty,rules);
@@ -341,6 +342,7 @@ export function search({core,data,duty,job,version='graduation',beam:width=2000,
  let states=[{vec:KEYS.map(()=>0),cost:0,sv:0,link:null}];
  // The most speed the slots still to come can add: a set of one tier that cannot reach its speed any more is dropped.
  const sMin=range?range[0]:-Infinity,most=opts.map((_,si)=>opts.slice(si+1).reduce((a,list)=>a+list.reduce((m,o)=>Math.max(m,o.vec[SPEED]),0),0));
+ const svLeft=opts.map((_,si)=>opts.slice(si+1).reduce((a,list)=>a+list.reduce((m,o)=>Math.max(m,o.sv||0),0),0));
  const tmp=new Array(KEYS.length);
  for(let si=0;si<slots.length;si++){
   // Per speed total, a min-heap of the best `beam` extensions by rank (no array per candidate: most are dropped).
@@ -355,7 +357,7 @@ export function search({core,data,duty,job,version='graduation',beam:width=2000,
    const sv=st.vec;for(let i=0;i<sr.length;i++)sr[i]=sv[i]+R[i];
    for(const list of lists){
     const {vec,step,sv:s=0}=list[0],sp=sv[SPEED]+vec[SPEED],n=st.sv+s;
-    if(sp>sMax||sp+most[si]<sMin||track&&n>maxSavage||step&&shield&&step!==st.link.o.step)continue;
+    if(sp>sMax||sp+most[si]<sMin||track&&(n>maxSavage||n+svLeft[si]<minSavage)||step&&shield&&step!==st.link.o.step)continue;
     const at=step&&sword?sp*16+n+step:sp*16+n;let h=heaps.get(at);if(!h)heaps.set(at,h=[]);
     for(const o of list){
      const ov=o.vec;for(let i=0;i<tmp.length;i++)tmp[i]=sr[i]+ov[i];
