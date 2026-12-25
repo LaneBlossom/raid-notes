@@ -207,13 +207,17 @@ function createModel(core,data){
  const shareLink=(build,href)=>new URL('bis-set.html#'+core.shareHash(build),href).href;
  const compareLink=(build,sd,href)=>new URL('bis-compare.html#put='+sd+'&rn-bis='+(core.shortCode(build,{name:true})||core.buildCode(build)),href).href;
  const iconSrc=id=>{const p=n=>String(n).padStart(6,'0');return 'https://v2.xivapi.com/api/asset?path=ui/icon/'+p(Math.floor(id/1000)*1000)+'/'+p(id)+'.tex&format=png'};
+ // 站主 2026-12-25 (全部避開): what the site puts forward on its own — 推薦 in the picker, 更好拿的平替, 可再提高 — is never
+ // field-zone armor or accessories (優雷卡／博茲雅／新月島; route 'field', never a weapon, so a field 光武 stays). A piece
+ // the player already wears or picks from the full list is still theirs and still told 要跑獨立地圖.
+ const notField=o=>o.route?.type!=='field';
  // Easier alternatives (更好拿的平替) for one slot of a complete set: bis-core easierAlternatives, easiest first.
  // Each one keeps the in-duty GCD and loses at most ALT_MAX_LOSS of single-hit damage. [] while the set is not complete.
  // eq: the same stats after sync as the piece it replaces. limit: how many (bis-core's default ALT_PER_SLOT).
  function alternatives(duty,job,meal,pieces,k,limit){
   const c=core.context({duty,job,meal,pieces,reference:{kind:'author'}});
   if(!full(c,pieces))return [];
-  return c.easierAlternatives(k,limit?{limit}:{}).map(o=>({g:o.g,melds:[...o.melds],level:o.level,levelName:core.routeLevelNames[o.level],
+  return c.easierAlternatives(k,{limit:(limit||core.ALT_PER_SLOT)+4}).filter(notField).slice(0,limit||core.ALT_PER_SLOT).map(o=>({g:o.g,melds:[...o.melds],level:o.level,levelName:core.routeLevelNames[o.level],
    source:o.route?.short||'',loss:Math.max(0,-o.gain),gcd:o.gcdAfter,eq:core.equalGearStats(o.sync,o.prior),stones:c.routeStoneText(o.g,[],o.melds).replace(/^換 /,'鑲 ')}));
  }
  // Recommended pieces for the picker's 推薦 list: bis-core slotPicks (keeps the in-duty GCD, more single-hit damage,
@@ -221,7 +225,7 @@ function createModel(core,data){
  function picks(duty,job,meal,pieces,k){
   const c=core.context({duty,job,meal,pieces,reference:{kind:'author'}});
   if(!full(c,pieces))return null;
-  return c.slotPicks(k).map(o=>({g:o.g,melds:[...o.melds],gain:o.gain,gcd:o.gcd,source:o.route?.short||'',
+  return c.slotPicks(k,{limit:12}).filter(notField).slice(0,8).map(o=>({g:o.g,melds:[...o.melds],gain:o.gain,gcd:o.gcd,source:o.route?.short||'',
    stones:o.melds.some(Boolean)?c.routeStoneText(o.g,[],o.melds).replace(/^換 /,'鑲 '):''}));
  }
  // ---- 照差異升級: going from one side (from) to the other (to), slot by slot.
@@ -449,7 +453,7 @@ function createModel(core,data){
  // guides.html#bis-calc (api/tests/bis-own.test.mjs holds them together). meal: the meal the sets were worked out with.
  function ownWords(d,meal){
   const ult=core.duties[d]?.[2]!=null;
-  return {g:{name:'畢業',line:'理論上素質最強，光武照用'},
+  return {g:{name:'畢業',line:'同 GCD 單擊最高；不用獨立地圖裝，光武照用'},
    b:{name:'平衡',line:'跟畢業差 0.5% 內，最好拿的組合'},
    p:{name:'開荒',line:'沒打零式也能湊齊'+(ult?'，絕本另外不用這個副本的通關獎勵':'')},
    food:meal?.name?'含'+meal.name+'算':''};
@@ -458,8 +462,12 @@ function createModel(core,data){
   const ult=core.duties[d]?.[2]!=null;
   return {line:ownWords(d).p.line,note:'開荒只用沒打零式也能湊齊'+(ult?'、不是這個副本獎勵':'')+'的裝備',later:ult?'有些要打零式或通關這個副本才拿得到':'有些要打零式才拿得到'};
  }
+ // 不刷光武 of a 本站建議 tier (pack <v>n = {p, l, c}, tools/bis-own-pack.mjs) for the kind the set is shown as: 開荒 reads
+ // pn, then gn when 開荒 is 畢業's own set (p 'g'); 畢業 gn; 平衡 bn. pn may differ from gn: 開荒's stand-in needs no clear
+ // of this duty (dsr DRG／RPR 2.50, uwu MNK 1.93). One rule for 配裝來源 and 換裝建議.
+ const noRelicPack=(t,kind)=>(kind==='p'?t?.pn||(t?.p==='g'?t?.gn:null):t?.[kind+'n'])||null;
  const lossText=o=>o.loss<.005?'單擊近乎相同':'單擊 −'+o.loss.toFixed(2)+'%';
- return {VERSION,presetSrc,presetMeal,presetMealPick,gcdLabel,ownWords,progWords,equivPiece,codeNameMsg,upgradePlan,nearBis,NEAR_SRC,TOME_WEEK,moreGains,presetPiece,obtainText,hitText,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
+ return {VERSION,presetSrc,presetMeal,presetMealPick,gcdLabel,ownWords,progWords,noRelicPack,equivPiece,codeNameMsg,upgradePlan,nearBis,NEAR_SRC,TOME_WEEK,moreGains,presetPiece,obtainText,hitText,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
 }
 // 下一步 in a worker (bis-compare.js page part, nearWorker): build rows in, plain data out (gear as {id,n,slot}: slot for the
 // icon's fallback character, the card's icons need nothing else; the plan as
@@ -1055,34 +1063,43 @@ function ownMealNote(sd,g){
 // What 開荒 is, in words: the model's (one wording for this page and guides.html#bis-calc).
 const progWords=()=>M.progWords(duty);
 const ownWords=()=>M.ownWords(duty,ownMeal());
-// This slot still holds the piece of the 本站建議 set the side came from (S[sd].own: 'row:version').
+// The 本站建議 set a side came from, as listed now ('tier:version'), or null. S[sd].own is the tier's place in the list
+// when it was picked, and the list can change with a new file; the tier is found again by the GCD the side's source line
+// keeps ('…・GCD 2.43・開荒', ownSide). No tier at that GCD (or no GCD to go by): null, so no cell lights up.
+function ownNow(s){
+ const own=ownJob(),v=String(s?.own||'').split(':')[1],g=/・GCD ([0-9.]+)・/.exec(s?.src||'')?.[1];if(!own||!v||!g)return null;
+ const ti=own.tiers.findIndex(t=>String(t.gcd)===g);return ti<0?null:ti+':'+v;
+}
+// This slot still holds the piece of the 本站建議 set the side came from.
 const ownMemo=new Map();
 function ownPieceOf(sd,k,id){
- const s=S[sd];if(!s?.own||id==null||!ownJob())return false;
- const key=duty+'|'+job+'|'+s.own;if(!ownMemo.has(key)){const [ti,v]=s.own.split(':');ownMemo.set(key,ownSide(+ti,v))}
+ const s=S[sd],at=ownNow(s);if(!at||id==null)return false;
+ const key=duty+'|'+job+'|'+at;if(!ownMemo.has(key)){const [ti,v]=at.split(':');ownMemo.set(key,ownSide(+ti,v))}
  return ownMemo.get(key)?.pieces?.[k]?.gear?.id===id;
 }
 function ownList(sd,own){
- const cur=S[sd]?.own,top='<div class="pbh"><b>'+SIDE_NAME[sd]+'邊：選一套本站建議配裝</b><button type="button" class="lnk sm" data-act="closePanel">關閉</button></div>';
+ const cur=ownNow(S[sd]),top='<div class="pbh"><b>'+SIDE_NAME[sd]+'邊：選一套本站建議配裝</b><button type="button" class="lnk sm" data-act="closePanel">關閉</button></div>';
  // Each version: its name, how far from 畢業, one line on getting it. A version that is the 畢業 set itself is text, not
  // a second button for the same set.
- const cell=(name,diff,note)=>'<b class="ov-n">'+name+'</b><span class="ov-d">'+esc(diff)+'</span><small class="ov-t">'+esc(note)+'</small>';
+ // What each kind is (W.g/b/p.line) is said once above the list; a cell keeps only what is this tier's own (note).
+ const cell=(name,diff,note)=>'<b class="ov-n">'+name+'</b><span class="ov-d">'+esc(diff)+'</span>'+(note?'<small class="ov-t">'+esc(note)+'</small>':'');
  const btn=(ti,v,diff,note)=>'<button type="button" class="ov" data-own="'+ti+':'+v+'" data-sd="'+sd+'" aria-pressed="'+(cur===ti+':'+v)+'">'+cell(OWN_V[v],diff,note)+'</button>';
  const same=(v,note)=>'<span class="ov same">'+cell(OWN_V[v],'和畢業相同',note)+'</span>';
  const pctTxt=x=>Math.abs(x)<0.005?'單擊相同':(x<0?'−':'+')+Math.abs(x).toFixed(2)+'%';
  const W=ownWords(),kinds=ownKinds(own),rows=own.tiers.map((t,ti)=>{
   const why=[...new Set(t.why.map(w=>OWN_WHY[w]||w))].join('・');
   // No 開荒 for this tier: no cell (開荒 is last, so the other tiers' 開荒 column just has nothing under it here).
-  const prog=!t.p?'':t.p==='g'?same('p',W.p.line):btn(ti,'p',pctTxt(t.ps),W.p.line);
-  const bal=t.b?btn(ti,'b',pctTxt(t.bs),W.b.line):same('b','畢業就是最好拿的');
-  return '<div class="otier"><p class="otier-h"><b>GCD '+esc(t.gcd)+'</b>'+(why?'<small>・'+esc(why)+'</small>':'')+'</p><div class="otier-v" style="--ovn:'+kinds.length+'">'+btn(ti,'g','基準',W.g.line)+bal+prog+'</div></div>';
+  const prog=!t.p?'':t.p==='g'?same('p',''):btn(ti,'p',pctTxt(t.ps),'');
+  const bal=t.b?btn(ti,'b',pctTxt(t.bs),''):same('b','畢業就是最好拿的');
+  return '<div class="otier"><p class="otier-h"><b>GCD '+esc(t.gcd)+'</b>'+(why?'<small>・'+esc(why)+'</small>':'')+'</p><div class="otier-v" style="--ovn:'+kinds.length+'">'+btn(ti,'g','基準','')+bal+prog+'</div></div>';
  });
  // The original table's tiers open; the rest (slowest tier, The Balance's) under 其他 GCD 檔位, open when the set on
  // this side is one of them. A job whose table tiers are not marked shows them all.
  const main=own.tiers.map((t,ti)=>TABLE_TIER(t)?ti:-1).filter(i=>i>=0),show=main.length?main:own.tiers.map((t,ti)=>ti);
  const rest=own.tiers.map((t,ti)=>ti).filter(ti=>!show.includes(ti)),curTi=cur?+cur.split(':')[0]:-1;
  const tiers=show.map(ti=>rows[ti]).join('')+(rest.length?'<details class="own-more"'+(rest.includes(curTi)?' open':'')+'><summary>其他 GCD 檔位（'+rest.length+'）</summary><div class="otiers">'+rest.map(ti=>rows[ti]).join('')+'</div></details>':'');
- const lead='<p class="own-lead">'+UI.srcTag({k:'rn',tv:root.RNBisOwn.tv},{link:false})+' 照繁中服 '+esc(root.RNBisOwn.tv)+' 的裝備自己算。百分比是和同一檔的畢業比單擊傷害'+(W.food?'，'+esc(W.food):'')+'。<a href="guides.html#bis-calc">怎麼算的</a></p>';
+ const lead='<p class="own-lead">'+UI.srcTag({k:'rn',tv:root.RNBisOwn.tv},{link:false})+' 照繁中服 '+esc(root.RNBisOwn.tv)+' 的裝備自己算。百分比是和同一檔的畢業比單擊傷害'+(W.food?'，'+esc(W.food):'')+'。<a href="guides.html#bis-calc">怎麼算的</a></p>'+
+  '<ul class="own-kinds">'+kinds.map(v=>'<li><b>'+W[v].name+'</b>'+esc(W[v].line)+'</li>').join('')+'</ul>';
  const gone=own.gone?.length?'<p class="muted small">GCD '+own.gone.map(esc).join('、')+(core.duties[duty]?.[2]==null?'：用目前拿得到的裝備配不出來，沒有列出。':'：這個副本同步後到不了，沒有列出。')+'</p>':'';
  // 對照: the original table, and the hand-made 開荒配裝 (savage) when the duty has them.
  const n=(core.presetsFor(duty)[job]||[]).length,np=progRows().length;

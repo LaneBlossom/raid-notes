@@ -68,6 +68,7 @@ const words=(d,meal)=>M.ownWords(d,meal);
 // 不然會以為只是還沒出）。照檔案判斷，之後補上資料就會自己出現。
 const progState=t=>t.p?'ok':'none';
 // 難拿的地圖裝備（平衡要省掉的）：新月島、博茲雅、優雷卡的防具和飾品；光武三種都可以用，不算。
+// engine 6 起三種配裝都不用這些（站主 2026-12-25），平衡卡不再寫「沒有用到…」：說明頁講過一次就好；真的省掉或還用到才寫。
 const HARD=/新月島|博茲雅|優雷卡/;
 function hardOf(c,g){if(!g||g.simulated)return '';const r=c.itemRoute(g);if(r.type==='relic')return '';const s=(r.short||'')+' '+(r.name||'');return HARD.test(s)?(s.match(HARD)[0]):r.type==='field'?'獨立地圖':''}
 // 獨立地圖的裝備另外標一句，和換裝建議「下一步」同一個說法（bis-near-card.js needText 的 field，bis-ocr 3236e42）。
@@ -105,6 +106,7 @@ function totalsHTML(c,set,t,base){
  return '<aside class="tot" aria-label="整套總數值"><h5>總數值<small>'+(Number.isFinite(c.dutyCap())?'同步 i'+c.dutyCap()+' 後':'不同步，照裝等')+'</small></h5><table>'+head+body+'</table>'+
   '<p class="tot-n">'+(meal?'食物：'+esc(M.foodName(meal))+'。':'這套是不含食物算的。')+'主屬性不含種族加成。'+(base?'「比畢業」是和同一檔的畢業套比，只在這頁顯示，分享出去的圖片和網址不會有。':'')+'</p></aside>';
 }
+// 和畢業同一套（開荒＝畢業）時標題已寫「和畢業相同」：數值表不再逐列比、也不寫「比畢業」那句（站主：同一件事只講一次）。
 // 單擊：畢業寫分數（同一份食物算的單擊傷害指數）；平衡、開荒寫比同一檔畢業少多少（和配裝比較同一個寫法）。
 const hitLine=(set,m)=>set.v==='g'||!set.v?'單擊分數 '+(m.score?m.score.toFixed(2):'—'):'單擊 '+set.gap+'（比畢業）';
 // 不刷光武的話（站主：「開荒 平衡 也可以有光武 但是多個選項是 沒光武 可以拿哪一把」）：這套用到光武時，武器格下面多一行。
@@ -118,11 +120,11 @@ function noRelicLine(c,set){
  if(!wp.length)return null;
  const text='不刷光武的話：'+wp.map(k=>n.pieces[k].gear.n).join('＋')+(fix.length?'，另換'+fix.map(k=>k+'「'+n.pieces[k].gear.n+'」').join('、')+'維持 GCD':'')+(n.gcd&&n.gcd!==set.tier?.gcd?'，GCD 變 '+n.gcd:'');
  const l=Math.abs(n.loss);
- return {text,g:n.pieces[wp[0]].gear,pct:!Number.isFinite(l)?'':l<0.005?'單擊和這套相同':'單擊 −'+l.toFixed(2)+'%（比這套）'};
+ return {text,g:n.pieces[wp[0]].gear,pct:!Number.isFinite(l)?'':l<0.005?'整套單擊相同':'整套少 '+l.toFixed(2)+'%'};
 }
 // set: {name, long, pieces, meal, src, vs, gap, kinds, weeks, from, v, tier, ti, noRelic}
 function setCard(set){
- const d=dutySel.value,j=jobSel.value,c=M.ctx(d,j,set.meal),tt=totals(c,j,set.pieces,set.meal),m=tt.m,bt=set.vs&&set.v?totals(c,j,set.vs.pieces,set.meal):null,alt=noRelicLine(c,set);
+ const d=dutySel.value,j=jobSel.value,c=M.ctx(d,j,set.meal),tt=totals(c,j,set.pieces,set.meal),m=tt.m,sameG=!!set.vs&&c.view.every(k=>M.samePiece(set.pieces[k],set.vs.pieces[k])),bt=set.vs&&set.v&&!sameG?totals(c,j,set.vs.pieces,set.meal):null,alt=noRelicLine(c,set);
  const diff=set.vs?c.view.filter(k=>!M.samePiece(set.vs.pieces[k],set.pieces[k])):[];
  const slotKind=k=>set.kinds?.[k]||null;
  const build=M.toBuild(c,set.pieces,set.long||set.name);
@@ -132,7 +134,7 @@ function setCard(set){
  if(set.v==='b'&&set.vs){const saved=diff.map(k=>({k,h:hardOf(c,set.vs.pieces[k]?.gear)})).filter(x=>x.h);
   const still=c.view.map(k=>({k,h:hardOf(c,set.pieces[k]?.gear)})).filter(x=>x.h),list=a=>esc(a.map(x=>x.k+'（'+x.h+'）').join('、'));
   point=(saved.length?'<p class="set-pt">'+SVG.check+'省掉 '+saved.length+' 件難拿的：'+list(saved)+'</p>':'')+
-   (still.length?'<p class="set-pt warn">還用到 '+still.length+' 件難拿的：'+list(still)+'</p>':saved.length?'':'<p class="set-pt">'+SVG.check+'沒有用到新月島、博茲雅、優雷卡的裝備</p>')}
+   (still.length?'<p class="set-pt warn">還用到 '+still.length+' 件難拿的：'+list(still)+'</p>':'')}
  if(set.weeks!=null)point+='<p class="set-pt">'+SVG.clock+(set.weeks?'大約 '+set.weeks+' 週湊齊（詩學每週上限）':'不用等詩學每週上限')+(set.uncounted?'；另有 '+set.uncounted+' 格算不出時間':'')+'</p>';
  const share=M.shareLink(build,root.location.href);
  // 本站建議的套：GCD、單擊分數和「本站計算」已經在上面的檔位列和區塊開頭，套卡只留名稱（GCD・畢業）認得出是哪一套。
@@ -162,6 +164,8 @@ function ownMeal(d,j,own){
 // 清單上方唯一的一行：每格沒講到的（百分比怎麼算、用哪份食物）；食物的說法也讀 ownWords。
 const ownFoodLine=(d,meal)=>{const f=words(d,meal).food;return '百分比是和同一檔的畢業比單擊傷害'+(f?'，'+f:'')+'。'};
 const pct=x=>Math.abs(x)<0.005?'單擊相同':(x<0?'−':'+')+Math.abs(x).toFixed(2)+'%';
+// 清單格的一行重點：差不到 0.005% 就只寫「單擊相同」，不寫成「單擊 單擊相同」。
+const hit=x=>Math.abs(x)<0.005?pct(x):'單擊 '+pct(x);
 const pick={};  // duty|job -> 'own:ti:v' | 'ref:i': the cell whose set is shown
 function kindsBySlot(c,p,ks){
  if(!Array.isArray(ks)||ks.length!==p.length)return null;
@@ -174,7 +178,7 @@ function ownSet(d,j,own,ti,v){
  if(!h||!Object.keys(h.pieces).length)return null;
  const kv=v==='p'&&t.p==='g'?'g':v,g=v==='g'?null:ownSet(d,j,own,ti,'g');
  return {v,ti,tier:t,name:'GCD '+t.gcd+'・'+OWN_V[v],long:jobName(j)+' '+t.gcd+'・'+OWN_V[v]+'（本站建議）',pieces:h.pieces,meal,src:{k:'rn',tv:root.RNBisOwn.tv},
-  noRelic:noRelicOf(d,j,t,t[kv+'n']),vs:g?{name:'畢業',pieces:g.pieces}:null,gap:v==='p'?(t.p==='g'?'和畢業相同':pct(t.ps)):v==='b'?pct(t.bs):'',kinds:kindsBySlot(c0,p,t[kv+'k']),weeks:Number.isInteger(t[kv+'w'])?t[kv+'w']:null,uncounted:t[kv+'u']||0,from:'own'};
+  noRelic:noRelicOf(d,j,t,M.noRelicPack(t,v)),vs:g?{name:'畢業',pieces:g.pieces}:null,gap:v==='p'?(t.p==='g'?'和畢業相同':pct(t.ps)):v==='b'?pct(t.bs):'',kinds:kindsBySlot(c0,p,t[kv+'k']),weeks:Number.isInteger(t[kv+'w'])?t[kv+'w']:null,uncounted:t[kv+'u']||0,from:'own'};
 }
 function noRelicOf(d,j,t,n){
  if(!n||!Array.isArray(n.p))return null;
@@ -187,10 +191,10 @@ function tierFacts(d,j,own,ti,v){
  if(v==='g'){const s=ownSet(d,j,own,ti,'g');if(!s)return null;const c=M.ctx(d,j,s.meal),m=M.metrics(c,M.wearable(c,s.pieces),s.meal);return {main:'單擊分數 '+(m.score?m.score.toFixed(2):'—'),sub:''}}
  if(v==='b'){if(!t.b)return {main:'和畢業相同',sub:'畢業就是最好拿的',same:true};
   const s=ownSet(d,j,own,ti,'b');if(!s)return null;const c=M.ctx(d,j,s.meal),n=c.view.filter(k=>!M.samePiece(s.vs.pieces[k],s.pieces[k])&&hardOf(c,s.vs.pieces[k]?.gear)).length,left=c.view.filter(k=>hardOf(c,s.pieces[k]?.gear)).length;
-  return {main:'單擊 '+pct(t.bs),sub:[n?'省掉 '+n+' 件難拿的':'',left?'還有 '+left+' 件難拿的':''].filter(Boolean).join('・')||'沒有難拿的裝備'}}
+  return {main:hit(t.bs),sub:[n?'省掉 '+n+' 件難拿的':'',left?'還有 '+left+' 件難拿的':''].filter(Boolean).join('・')||'沒有難拿的裝備'}}
  const st=progState(t);if(st!=='ok')return {state:st};
  const kv=t.p==='g'?'g':'p',w=t[kv+'w'],u=t[kv+'u']||0;
- return {main:t.p==='g'?'和畢業相同':'單擊 '+pct(t.ps),sub:!Number.isInteger(w)?'':w===0?(u?'神典石不用等；另 '+u+' 格看取得方式':'今天就湊得齊'):'大約 '+w+' 週神典石'};
+ return {main:t.p==='g'?'和畢業相同':hit(t.ps),sub:!Number.isInteger(w)?'':w===0?(u?'神典石不用等；另 '+u+' 格看取得方式':'今天就湊得齊'):'大約 '+w+' 週神典石'};
 }
 function ownSection(d,j,own,checking,key){
  const cur=pick[key],meal=ownMeal(d,j,own);
