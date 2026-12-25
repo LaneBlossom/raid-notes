@@ -381,9 +381,10 @@ try {
       await click(`[data-tab="${v}"]`); await sleep(150);
       assert.ok(await click(`[data-pick="own:${ti}:${v}"]`), d + ' ' + j + ' ' + gcd + ' ' + v + ': its cell'); await sleep(300);
       const card = (await read()).secs[0].card;
-      assert.equal(card?.name, 'GCD ' + gcd + '・' + (v === 'p' ? '開荒' : '畢業'), d + ' ' + j + ': the set picked (' + card?.name + ')');
+      assert.equal(card?.name, 'GCD ' + gcd + '・' + ({p:'開荒',b:'平衡'}[v] || '畢業'), d + ' ' + j + ': the set picked (' + card?.name + ')');
+      const pts = JSON.parse(await evaluate(`JSON.stringify([...document.querySelectorAll('.set .set-pt')].map(e=>e.textContent))`));
       const tot = JSON.parse(await evaluate(`JSON.stringify({dif:document.querySelectorAll('.set .tot .dif').length,note:document.querySelector('.set .tot-n')?.textContent||'',head:document.querySelector('.set .set-h')?.textContent||''})`));
-      return {alt: card.alt, tot, w: JSON.parse(await evaluate(`(${WEAPON})('${d}','${j}',${ti},'')`))};
+      return {alt: card.alt, tot, pts, w: JSON.parse(await evaluate(`(${WEAPON})('${d}','${j}',${ti},'')`))};
     };
     const said = alt => alt.length === 1 ? alt[0].text.replace(/^不刷光武的話：/, '').split(/[＋，]/)[0] : '(' + alt.length + ' lines)';
     for (const [d, j, gcd] of [['dsr', 'DRG', '2.50'], ['dsr', 'RPR', '2.50']]) {
@@ -410,6 +411,11 @@ try {
       // A 開荒 not 畢業's set: the totals still say how each stat differs, with the one note on 比畢業.
       assert.ok(p.tot.dif > 0 && /比畢業/.test(p.tot.note), 'dsr DRK 開荒 (its own set): the totals compare with 畢業 (' + JSON.stringify(p.tot) + ')');
       assert.ok(!pw.p && pw.pn && p.alt.length === 1 && said(p.alt) === g.w.p && !g.w.pClear, 'dsr DRK 開荒: one line, pn\'s weapon (' + JSON.stringify(p.alt) + ')');
+    }
+    // 平衡 (engine 6): no set wears field-map gear, so the card does not say 「沒有用到新月島…」 (the guide says it once).
+    for (const [d, j, gcd] of [['dsr', 'DRK', '2.50'], ['ucob', 'MNK', '2.11']]) {
+      const b = await shown(d, j, gcd, 'b');
+      assert.ok(!b.pts.some(t => /沒有用到/.test(t)), d + ' ' + j + ' ' + gcd + ' 平衡: no 「沒有用到…」 line (' + JSON.stringify(b.pts) + ')');
     }
     // No relic (dsr PCT 2.50): no line.
     {

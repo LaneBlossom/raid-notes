@@ -68,6 +68,7 @@ const words=(d,meal)=>M.ownWords(d,meal);
 // 不然會以為只是還沒出）。照檔案判斷，之後補上資料就會自己出現。
 const progState=t=>t.p?'ok':'none';
 // 難拿的地圖裝備（平衡要省掉的）：新月島、博茲雅、優雷卡的防具和飾品；光武三種都可以用，不算。
+// engine 6 起三種配裝都不用這些（站主 2026-12-25），平衡卡不再寫「沒有用到…」：說明頁講過一次就好；真的省掉或還用到才寫。
 const HARD=/新月島|博茲雅|優雷卡/;
 function hardOf(c,g){if(!g||g.simulated)return '';const r=c.itemRoute(g);if(r.type==='relic')return '';const s=(r.short||'')+' '+(r.name||'');return HARD.test(s)?(s.match(HARD)[0]):r.type==='field'?'獨立地圖':''}
 // 獨立地圖的裝備另外標一句，和換裝建議「下一步」同一個說法（bis-near-card.js needText 的 field，bis-ocr 3236e42）。
@@ -133,7 +134,7 @@ function setCard(set){
  if(set.v==='b'&&set.vs){const saved=diff.map(k=>({k,h:hardOf(c,set.vs.pieces[k]?.gear)})).filter(x=>x.h);
   const still=c.view.map(k=>({k,h:hardOf(c,set.pieces[k]?.gear)})).filter(x=>x.h),list=a=>esc(a.map(x=>x.k+'（'+x.h+'）').join('、'));
   point=(saved.length?'<p class="set-pt">'+SVG.check+'省掉 '+saved.length+' 件難拿的：'+list(saved)+'</p>':'')+
-   (still.length?'<p class="set-pt warn">還用到 '+still.length+' 件難拿的：'+list(still)+'</p>':saved.length?'':'<p class="set-pt">'+SVG.check+'沒有用到新月島、博茲雅、優雷卡的裝備</p>')}
+   (still.length?'<p class="set-pt warn">還用到 '+still.length+' 件難拿的：'+list(still)+'</p>':'')}
  if(set.weeks!=null)point+='<p class="set-pt">'+SVG.clock+(set.weeks?'大約 '+set.weeks+' 週湊齊（詩學每週上限）':'不用等詩學每週上限')+(set.uncounted?'；另有 '+set.uncounted+' 格算不出時間':'')+'</p>';
  const share=M.shareLink(build,root.location.href);
  // 本站建議的套：GCD、單擊分數和「本站計算」已經在上面的檔位列和區塊開頭，套卡只留名稱（GCD・畢業）認得出是哪一套。
