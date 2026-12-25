@@ -180,6 +180,7 @@ function create(data){
  // v1 :3528
  const routeLevelNames=['已持有','容易','每週','副本','做新光武','絕本・零式・地圖'];
  // v1 :3529
+ const ROUTE_NEED={'24 人副本':'要打 24 人副本',滅暗雲:'要打滅暗雲',強化兌換:'要換強化材料',職業裝:'要解職業任務',狩獵兌換:'要打狩獵',深層迷宮:'要打深層迷宮',已換不到:'已經換不到',限定贈品:'不能固定取得'};
  const routeLevelByType={market:1,tokens:2,poetics:2,upgrade:2,dungeon:3,extreme:3,relic:4,oldraid:5,raid:5,ultimate:5,field:5};
  // v1 :3538
  function routeVector(v){return comparedGearStats.map(k=>v?.[k]||0)}
@@ -1076,6 +1077,12 @@ function create(data){
   // v1 :3537
   // For the page's own swap suggestions: the ranges above stay out of them.
   function suggestLevel(g){return oldRangeRoute(g.id)?null:routeLevelOf(g)}
+  // What getting it takes, in a few words (要打普通難度), for the sources whose type alone says something else (an old crafted
+  // piece's upgrade needs no savage material, a 24-man raid is no savage). '' where the type says it right.
+  function routeNeed(g){
+   const s=itemRoute(g).short||'';
+   return /普通$/.test(s)?'要打普通難度':ROUTE_NEED[s]||'';
+  }
   function routeLevelOf(g){return routeLevelByType[itemRoute(g).type]??null}
   // v1 :3541
   function routeRelicSlots(pieces){return (gearJob==='PLD'?['武器','盾牌']:['武器']).filter(k=>relicRules(pieces[k]?.gear))}
@@ -1235,7 +1242,9 @@ function create(data){
   // Candidate states for one slot. Level 0 keep, 1 for materia / relic re-allocation, otherwise the item's source.
   // base: set totals the slot sits in (to pre-screen under-cap gear); speedDir: +1 / -1 when the target needs more / less
   // speed than now, 0 when the speed is right. Under-cap gear with speed materia is only listed toward that direction.
-  function routeSlotOptions(k,row,{levelOk,excluded,flexRelic,noSwap,base=null,speedDir=0}){
+  // sourceOk: the caller's own rule on where a piece may come from (route's optionFilter, 下一步). It is asked before the
+  // best few are kept, and then every source the page knows counts, not only those of the page's own suggestions.
+  function routeSlotOptions(k,row,{levelOk,excluded,flexRelic,noSwap,base=null,speedDir=0,sourceOk=null}){
    const g=row?.gear;if(!g)return [];
    const relic=flexRelic&&relicRules(g),baseGear=relic?routeRelicBase(g):g;
    const keepStats=assess(baseGear,row.melds||[]).synced;if(!keepStats)return [];
@@ -1258,7 +1267,8 @@ function create(data){
      const p0=assess(x).synced;if(!p0||(p0.w||0)<(orig.w||0))continue;
      if((p0.d||0)<(orig.d||0)&&!(base&&x.il<=dutyCap()&&meldData[x.id]?.[0]&&(p0.d||0)>=(orig.d||0)*ROUTE_MELD_MAIN&&(speedDir||routeMeldCeiling(x,p0,base,orig)>baseScore*(1+ROUTE_TIE))))continue;
     }
-    const level=suggestLevel(x);if(level===null||!levelOk(level)||excluded.has('swap:'+k+':'+x.id))continue;
+    if(sourceOk&&!sourceOk({k,kind:'swap',gear:x}))continue;
+    const level=sourceOk?routeLevelOf(x):suggestLevel(x);if(level===null||!levelOk(level)||excluded.has('swap:'+k+':'+x.id))continue;
     if(relicRules(x)&&(excluded.has('relic')||!flexRelic))continue;
     if(x.custom&&!relicRules(x))continue;
     const gear=relicRules(x)?routeRelicBase(x):x;
@@ -1511,7 +1521,7 @@ function create(data){
   }
   // v1 :3654-3821
   // One full search under a source rule. Returns {reached, pieces, steps, metrics} or a closest result with why.
-  function* routeSearch({target=replacementTargetGcd(),levelOk=()=>true,noSwap=false,excluded=routeExcluded(),pieces=plan.pieces,nearest=true,optionCache=new Map(),optionFilter=null,again=ROUTE_AGAIN}={}){
+  function* routeSearch({target=replacementTargetGcd(),levelOk=()=>true,noSwap=false,excluded=routeExcluded(),pieces=plan.pieces,nearest=true,optionCache=new Map(),optionFilter=null,sourceOk=null,again=ROUTE_AGAIN}={}){
    const actual=gearTotals(pieces);
    if(actual.afterN!==slotOrder.length||slotOrder.some(k=>pieces[k]?.gear?.simulated))return {error:'先補齊整套裝備，再配速度。'};
    const range=routeSpeedRange(target);if(!range)return {error:'這個目標速度算不出來。'};
@@ -1519,7 +1529,7 @@ function create(data){
    const flexSlots=(gearJob==='PLD'?['武器','盾牌']:['武器']).filter(k=>!keptGear(pieces[k])&&!(excluded.has('relic')&&relicRules(pieces[k]?.gear)));
    const startCs=Math.round(start.gcd*100),speedDir=startCs>Math.round(target*100)?1:startCs<Math.round(target*100)?-1:0;
    // The nearest-target retries below search the same pieces again; their slot options only differ by speed direction.
-   if(!optionCache.has(speedDir))optionCache.set(speedDir,slotOrder.map(k=>routeSlotOptions(k,pieces[k],{levelOk,excluded,flexRelic:flexSlots.includes(k),noSwap,base:actual.after,speedDir})));
+   if(!optionCache.has(speedDir))optionCache.set(speedDir,slotOrder.map(k=>routeSlotOptions(k,pieces[k],{levelOk,excluded,flexRelic:flexSlots.includes(k),noSwap,base:actual.after,speedDir,sourceOk})));
    // A cached list was built with every source and swap allowed; the easy-only and materia-only passes filter it.
    const options=optionFilter?optionCache.get(speedDir).map(list=>list.filter(optionFilter)):optionCache.get(speedDir);
    if(options.some(o=>!o.length))return {error:'有部位讀不到同步後屬性。'};
@@ -1541,7 +1551,7 @@ function create(data){
     if(nearest){
      const edge=Math.round((range[0]>fastS?fastest:slowest)*100),dir=Math.sign(Math.round(start.gcd*100)-edge);
      for(let g=edge;dir&&g!==Math.round(start.gcd*100);g+=dir){
-      const r=yield* routeSearch({target:g/100,levelOk,noSwap,excluded,pieces,nearest:false,optionCache,optionFilter});
+      const r=yield* routeSearch({target:g/100,levelOk,noSwap,excluded,pieces,nearest:false,optionCache,optionFilter,sourceOk});
       if(r.reached){closest=r;break;}
      }
     }
@@ -1708,7 +1718,7 @@ function create(data){
     let picked=routeTidy(routePick(results),{pieces,options,flexSlots,range});
     // One more search from the tidied result (off, see ROUTE_AGAIN).
     if(again&&picked.steps.length){
-     const more=yield* routeSearch({target,levelOk,noSwap,excluded,pieces:picked.pieces,nearest:false,optionFilter,again:false});
+     const more=yield* routeSearch({target,levelOk,noSwap,excluded,pieces:picked.pieces,nearest:false,optionFilter,sourceOk,again:false});
      if(more.reached&&more.steps?.length&&more.metrics.score>picked.metrics.score*(1+ROUTE_TIE)){
       const steps=routeSteps(pieces,more.pieces);
       picked={...picked,pieces:more.pieces,metrics:more.metrics,steps,maxLevel:Math.max(0,...steps.map(s=>s.level))};
@@ -2036,9 +2046,9 @@ function create(data){
    assess,canMeld,meldInfo,meldedValues,candidateStones,gearTotals,relicKnown,relicAttrs,relicRules,relicConfig,withRelic,optimizeRelic,
    teaGcd,townGcd,teaHitIndex,setMetrics,mealDelta,mealAdjusted,mealFill,mealGain,mealCounts,mealStatName,topMealsBySig,presetSourceMeal,dutyDefaultMeal,resolveDefaultMeal,
    subStatRates,statBase,statTierValue,statTierSteps,statRateText,statTierText,
-   itemRoute,requiresThisClear,savageFinalWeapon,blockedAsUpgrade,syncRepresentative,referenceGearDraft,validReferenceGear,getPresets,presetPiece,sourcePiece,slotReference,selectedGoal,replacementTargetGcd,trackedSavageTarget,
+   itemRoute,routeNeed,requiresThisClear,savageFinalWeapon,blockedAsUpgrade,syncRepresentative,referenceGearDraft,validReferenceGear,getPresets,presetPiece,sourcePiece,slotReference,selectedGoal,replacementTargetGcd,trackedSavageTarget,
    fitGcdOptions,findGcdFit,easierAlternatives,slotPicks,emptyMeldSockets,fillMelds,supplySockets,routeLevelOf,routeScorer,routeSlotOptions,routeMeldStates,routeSpeedRange,routeSteps,routeSearch,finishRoute,routeStoneText,gcdGemName,
-   route:opts=>routeDrain(routeSearch(opts)),routeBundle:()=>routeDrain(routeBundleGen()),routeBundleGen,
+   route:opts=>routeDrain(routeSearch({...opts,sourceOk:opts?.optionFilter||null})),routeBundle:()=>routeDrain(routeBundleGen()),routeBundleGen,
    hydrateBuild,suggIlvl,routeDamageText,uniqueRingConflict,
    weaponCaps,dutyInfo,savageFinalWeapon,alongSavageRoute,slotGear,
   };
