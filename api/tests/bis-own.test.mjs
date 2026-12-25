@@ -88,11 +88,16 @@ for(const [kind,d] of Object.entries(kinds)){
   assert.ok(li.includes(w[v].line),'guides.html#bis-calc '+w[v].name+' says 「'+w[v].line+'」 as M.ownWords does for '+kind+' ('+d+'): '+li.replace(/<[^>]+>/g,''));
  }
 }
+const cmpSrc0=readFileSync(new URL('bis-compare.js',root),'utf8'),srcPage0=readFileSync(new URL('bis-sources.js',root),'utf8');
+// 畢業 leaves out field-map armour and accessories (站主 2026-12-25): its line says so, and single hits are compared at
+// the same GCD — never called the strongest or the highest DPS, on the pages or in the guide.
+{const g=M.ownWords(kinds.savage).g.line;assert.ok(/獨立地圖/.test(g)&&/同 GCD 單擊/.test(g),'畢業 says 同 GCD 單擊 and that field-map gear is left out: '+g);
+ for(const [n,t] of [['guides.html',guide],['bis-compare.js',cmpSrc0],['bis-sources.js',srcPage0]])assert.ok(!/素質最強|DPS ?最高/.test(t),n+' calls a set the strongest or the highest DPS')}
 assert.ok(M.ownWords(kinds.ultimate).p.line.includes('通關獎勵')&&!M.ownWords(kinds.savage).p.line.includes('通關獎勵'),'開荒 names the clear reward for an ultimate only');
 {const m={name:'測試餐'};assert.equal(M.ownWords(kinds.savage,m).food,'含測試餐算');assert.equal(M.ownWords(kinds.savage,null).food,'')}
-const cmpSrc=readFileSync(new URL('bis-compare.js',root),'utf8'),pageSrc=cmpSrc.slice(cmpSrc.indexOf('// ---------------------------------------------------------------- page'));
+const cmpSrc=cmpSrc0,pageSrc=cmpSrc.slice(cmpSrc.indexOf('// ---------------------------------------------------------------- page'));
 for(const x of ['拿得到的都用上','和畢業差 0.5% 內','就能湊齊'])assert.ok(!pageSrc.includes(x),'配裝比較 writes 「'+x+'」 itself: read M.ownWords');
-const srcPage=readFileSync(new URL('bis-sources.js',root),'utf8');
+const srcPage=srcPage0;
 assert.ok(!/就能湊齊/.test(srcPage),'配裝來源 writes 就能湊齊: M.ownWords says 也能');
 if(/ownWords/.test(srcPage))for(const x of ['拿得到的都用上','和畢業差 0.5% 內'])assert.ok(!srcPage.includes(x),'配裝來源 reads M.ownWords but still writes 「'+x+'」');
 console.log('bis-own: ok ('+jobs+' jobs, '+sets+' sets read back at their GCD; '+fed+' with a meal; '+progSavage+' 開荒 sets without savage gear; guide and pages say the same about the three kinds)');
