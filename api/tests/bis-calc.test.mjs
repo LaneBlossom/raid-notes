@@ -3,30 +3,28 @@
 // - Every set in out/<duty>.json reads back through bis-core (hydrateBuild) and, recomputed by bis-core (gearTotals,
 //   setMetrics, with the page's default meal for the job, written as its meal), has the recorded score and GCD; it is made under the pinned TC patch (tv), uses only items
 //   obtainable on that patch, the progression set never needs the duty's own clear reward nor savage (no savage drop or
-//   book gear of any tier, no tomestone gear upgraded with savage materials) and is within 0.5% of the best such set,
-//   and the balanced set is within 0.5% of graduation at no higher cost, and never above it (graduation is the best set
-//   any run found). Every piece says how it is had (acquire) and every set the weeks of tomestones it needs.
+//   book gear of any tier, no tomestone gear upgraded with savage materials),
+//   and no set beats graduation (the best set any run found). Every piece says how it is had (acquire) and every set the
+//   weeks of tomestones it needs. What each version may wear and how it is chosen: bis-calc-rules.test.mjs.
 // - Like for like with the site's built-in sets: at the same GCD, a built-in set made only of real pieces this patch
 //   allows scores no higher than our graduation set (the best progression set, if it needs no clear reward nor savage). A gap means the search
 //   left out pieces the built-in set wears (it did: relic weapons and under-cap gear, engine 2).
 // - Graduation is no lower than any built-in set without field-zone armor at its GCD, also one that gives only the stats
 //   of some slots: those count when real pieces have them (engine 6 missed DSR DNC 2.50 that way). Nor is it lower than
-//   the progression set, or than the best progression score unless a set with field armor made that.
+//   the best progression score.
 // - A relic piece reads back with its substat assignment: dropping it from the record changes the score. Under a sync cap
 //   no relic assignment the search tries puts a substat past the cap (points there are lost).
 // - Field-zone armor (Occult Crescent, Eureka, Bozja; checked by name) is had as 'field' at route level 5 (as hard as
-//   savage); their weapons are relics (level 4). A set that dropped field armor (withField) is within
-//   FIELD_MAX_LOSS (or the version's own maxLoss) of the set that wore it. The choice itself (avoidField) is checked on
-//   made-up rows and on the real sets of fixtures/bis-calc-field.json, which the first runs of engine 5 missed.
-// - 沒有光武的話: every set wearing a relic (checked by name) has noRelic: the same set without the relic, no field armor
-//   put in for it (what the set already wears stays), that reads back with its recorded score and GCD; a set without a relic has none.
+//   savage); their weapons are relics (level 4). withField, where given, is the stronger set that would wear some.
+// - 沒有光武的話: every set wearing a relic (checked by name) has noRelic: a set at the same GCD without any relic or field
+//   armor that reads back with its recorded score; a set without a relic has none.
 // - Rotation model: 60 s cooldowns do not drift at 2.50 / 2.45 / 2.40 and do at 2.46 / 2.42; the burst sizes follow
 //   the rules the potency table cites.
 import assert from 'node:assert/strict';
 import {readdirSync,readFileSync,existsSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {loadSite,nativeScorer,checkScorer,pageMeal,needsThisClear,acquire,setWeeks,relicChoices,rowFromBuild,avoidField,isField,candidates,itemOptions,KEYS,FIELD_MAX_LOSS,TOMES_PER_WEEK,VERSIONS,ENGINE_VERSION} from '../../tools/bis-calc/engine.mjs';
+import {loadSite,nativeScorer,checkScorer,pageMeal,needsThisClear,acquire,setWeeks,relicChoices,isField,candidates,itemOptions,KEYS,TOMES_PER_WEEK,VERSIONS,ENGINE_VERSION} from '../../tools/bis-calc/engine.mjs';
 import {loadPotency,jobSpec,potencyPerSecond,drift} from '../../tools/bis-calc/rotation.mjs';
 
 const {core,data}=loadSite();
@@ -145,41 +143,10 @@ const relicOnly=g=>!!g&&WEAPON.includes(g.slot)&&(!!g.custom||RELIC_NAMES.test(g
  assert.deepEqual(w,{weeks:Math.ceil(2*tome.a.tomes/TOMES_PER_WEEK),tomes:2*tome.a.tomes,uncounted:[]},'weeks of a set');
 }
 
-// Field-zone armor is left out where the rule asks for it (avoidField), on made-up rows: score, cost, wears field armor.
-{
- const R=(score,cost,field=false)=>({score,cost,field}),wears=r=>r.field;
- const pick=(rows,plain,maxLoss,limit,top)=>avoidField({rows,wears,plain:()=>plain,maxLoss,limit,top});
- const is=(got,score,withField,what)=>assert.deepEqual([got.row.score,got.withField],[score,withField],'avoidField: '+what);
- is(pick([R(100,40,true)],[R(99.96,40)],0,.0005),99.96,100,'graduation takes the plain set within the limit and keeps the score given up');
- is(pick([R(100,40,true)],[R(99.9,40)],0,.0005),100,null,'graduation keeps field armor past the limit');
- is(pick([R(100,40,true),R(99.8,11,true)],[R(99.55,3)],.005,.0005),99.55,99.8,'past the limit, a cheaper plain set within maxLoss still wins');
- is(pick([R(100,40),R(99.6,27,true)],[R(99.77,28),R(99.4,20)],.005,.0005),99.77,null,'the strongest wears none: the cheapest plain set within maxLoss, even one cost dearer');
- is(pick([R(100,40,true)],[R(99.7,30),R(99.52,14),R(99.4,3)],.005,.006),99.52,100,'the total stays within maxLoss of the strongest, not of the best plain set');
- is(pick([R(100,40,true)],[R(99.42,30),R(99.2,3)],.005,.006),99.42,100,'best plain set itself past maxLoss: that very set');
- is(pick([R(99.8,11,true)],[R(99.42,30),R(99.35,3)],.005,.006,100),99.42,99.8,'a stronger set known from elsewhere counts');
- let asked=0;avoidField({rows:[R(100,40,true),R(99.7,9)],wears,maxLoss:.005,plain:()=>{asked++;return []}});
- assert.equal(asked,0,'avoidField: no second search when the set taken wears no field armor');
-}
-// The real sets: engine 5 wore field armor here though a set without any was there to be found.
-const missed=JSON.parse(readFileSync(new URL('./fixtures/bis-calc-field.json',import.meta.url),'utf8'));
-for(const c of missed){
- const {duty,job,gcd,version}=c,where=`${duty} ${job} ${gcd} ${version}`,meal=pageMeal(core.context({duty,job,meal:null})),ctx=core.context({duty,job,meal});
- // (Read in the graduation pool: some progression sets of engine 5 wear Diamond, known as savage since.)
- const read=(build,exclude=null)=>rowFromBuild({core,ctx,duty,version:'graduation',build,gcd,meal,cost:version==='progression'?'weeks':'route',exclude});
- const wears=r=>r.pieces.some(p=>isField(ctx,ctx.catalog.find(x=>x.id===p.id)));
- const wore=read(c.wore),plain=c.plain.map(b=>read(b,isField));
- assert.ok(wore&&wears(wore)&&plain.every(Boolean),`${where}: the fixture sets read back`);
- const got=avoidField({rows:[wore],wears,top:c.best,maxLoss:VERSIONS[version].maxLoss,plain:()=>plain});
- assert.ok(!wears(got.row)&&got.row.score>=c.best*(1-VERSIONS[version].maxLoss)-1e-6,`${where}: a set without field armor is taken`);
-}
-
 // 2. The written sets.
 // BIS_CALC_OUT: another folder of out files (a trial run with run.mjs --out).
 const outDir=process.env.BIS_CALC_OUT?pathToFileURL(resolve(process.env.BIS_CALC_OUT)+'/'):new URL('../../tools/bis-calc/out/',import.meta.url);
 const files=existsSync(outDir)?readdirSync(outDir).filter(f=>/^[a-z]+\.json$/.test(f)):[];
-// Sets further than FIELD_MAX_LOSS from the one with field armor: [set, largest loss]. None may wear any (site owner), so
-// they stay, named here with the measured loss: UwU NIN progression without savage nor field armor is 0.603% lower.
-const PAST_LIMIT=new Map([['uwu NIN 2.12 progression',.00604],['uwu NIN 2.10 progression',.00604]]);
 const fieldWorn=[],savageWorn=[],noSource=[];
 // Until the overnight recompute the out files may still be engine 6, all of them; drop '6' with the recompute commit.
 const ENGINES=['6',ENGINE_VERSION],made=new Set();
@@ -231,13 +198,13 @@ for(const f of files){
     if(out.engine!=='6')assert.deepEqual(s.weeks,setWeeks(core,ctx,pieces),`${where}: weeks`);
     const gear=pieces.map(p=>ctx.catalog.find(x=>x.id===p.id));
     // No set wears field-zone armor, by name or by how the engine says it is had; nor does what to wear without the relic.
-    const alone=s.noRelic?s.noRelic.build.p.map(p=>ctx.catalog.find(x=>x.id===p[1])):[];
+    const alone=s.noRelic?.build?s.noRelic.build.p.map(p=>ctx.catalog.find(x=>x.id===p[1])):[];
     if(out.engine!=='6')for(const g of [...gear,...alone])if(sourceless(ctx,g))noSource.push(`${where}: ${g.n}`);
     for(const [list,what] of [[gear,''],[alone,' noRelic']])for(const g of list)
      if(fieldOnly(g)||!WEAPON.includes(g.slot)&&acquire(core,ctx,g).kind==='field')fieldWorn.push(`${where}${what}: ${g.n}`);
     if(gear.some(relicOnly)){
      const n=s.noRelic;
-     assert.ok(n,`${where}: wears a relic but has no noRelic`);
+     assert.ok(n?.build,`${where}: wears a relic but has no noRelic`);
      const alt=ctx.hydrateBuild(n.build);
      assert.ok(alt,`${where}: noRelic reads back`);
      const am=ctx.setMetrics(ctx.gearTotals(alt.pieces).after,{meal});
@@ -246,8 +213,7 @@ for(const f of files){
      assert.ok(Math.abs(n.lossPct-100*(1-n.score/s.score))<1e-3,`${where}: noRelic lossPct`);
      for(const p of Object.values(alt.pieces))if(p?.gear){
       assert.ok(!relicOnly(p.gear)&&core.tcAllowed(p.gear),`${where}: noRelic wears ${p.gear.n}`);
-      // Only the relic is swapped: field armor the set already wears stays, but none is put in for the relic.
-      assert.ok(!fieldOnly(p.gear)||gear.some(g=>g.id===p.gear.id),`${where}: noRelic puts in field armor ${p.gear.n}`);
+      assert.ok(!fieldOnly(p.gear),`${where}: noRelic puts in field armor ${p.gear.n}`);
       if(version==='progression'){
        assert.ok(!ctx.requiresThisClear(p.gear,duty),`${where}: noRelic ${p.gear.n} needs this clear`);
        if(savageOnly(p.gear))savageWorn.push(`${where} noRelic: ${p.gear.n}`);
@@ -258,26 +224,13 @@ for(const f of files){
      if(out.engine!=='6')assert.deepEqual(n.weeks,setWeeks(core,ctx,ap),`${where}: noRelic weeks`);
      noRelics++;
     }else assert.ok(!s.noRelic,`${where}: noRelic without a relic`);
-    if(s.withField!==undefined){
-     assert.ok(!gear.some(fieldOnly)&&s.withField>s.score&&s.score>=s.withField*(1-Math.max(PAST_LIMIT.get(where)||FIELD_MAX_LOSS,VERSIONS[version].maxLoss||0))-1e-6,`${where}: dropped field armor at ${s.withField} for ${s.score}`);
-    }
+    if(s.withField!==undefined)assert.ok(s.withField>s.score,`${where}: withField is a stronger set`);
     sets++;
    }
-   // From engine 6 on, the sets engine 5 missed must not come back, and a graduation set without field armor means a
-   // balanced one without any.
-   if(out.engine!=='5'){
-    const field=v=>t[v].build.p.some(p=>fieldOnly(ctx.catalog.find(x=>x.id===p[1])));
-    for(const c of missed)if(c.duty===duty&&c.job===job&&c.gcd===t.gcd)assert.ok(!field(c.version),`${duty} ${job} ${t.gcd} ${c.version}: wears field armor again`);
-    assert.ok(field('graduation')||!field('balanced'),`${duty} ${job} ${t.gcd}: balanced wears field armor, graduation does not`);
-   }
-   // Without field armor a set may be further from the strongest than 0.5%, up to FIELD_MAX_LOSS.
-   assert.ok(t.progression.score>=t.progression.best*(1-Math.max(VERSIONS.progression.maxLoss,t.progression.withField===undefined?0:PAST_LIMIT.get(`${duty} ${job} ${t.gcd} progression`)||FIELD_MAX_LOSS))-1e-6&&t.progression.score<=t.progression.best+1e-9,`${duty} ${job} ${t.gcd}: progression within 0.5% of the best progression set`);
-   assert.ok(t.balanced.score>=t.graduation.score*(1-VERSIONS.balanced.maxLoss)-1e-9,`${duty} ${job} ${t.gcd}: balanced within 0.5%`);
-   assert.ok(t.balanced.cost<=t.graduation.cost,`${duty} ${job} ${t.gcd}: balanced costs no more`);
    assert.ok(t.balanced.score<=t.graduation.score+1e-9,`${duty} ${job} ${t.gcd}: balanced ${t.balanced.score} beats graduation ${t.graduation.score}; graduation must be the best set found`);
    if(out.engine!=='6'){
     assert.ok(t.progression.score<=t.graduation.score+1e-6,`${duty} ${job} ${t.gcd}: progression ${t.progression.score} beats graduation ${t.graduation.score}`);
-    assert.ok(t.progression.best<=Math.max(t.graduation.score,t.graduation.withField||0)+1e-6,`${duty} ${job} ${t.gcd}: the best progression set ${t.progression.best} beats graduation ${t.graduation.score}`);
+    assert.ok(t.progression.best<=t.graduation.score+1e-6,`${duty} ${job} ${t.gcd}: the best progression set ${t.progression.best} beats graduation ${t.graduation.score}`);
    }
    const relicRow=t.graduation.build.p.find(r=>r[3]!==null);
    if(relicRow){
@@ -315,7 +268,7 @@ assert.ok(made.size<2,`out files of engines ${[...made].join(' and ')} together:
 // No savage in progression, with or without the relic.
 assert.equal(savageWorn.length,0,`${savageWorn.length} savage pieces in progression:\n${savageWorn.join('\n')}`);
 assert.equal(noSource.length,0,`${noSource.length} pieces without a source:\n${noSource.join('\n')}`);
-// Avoided altogether (site owner, 2026-12-25). A set listed here is past FIELD_MAX_LOSS: report it, do not raise the limit.
+// Avoided altogether (site owner, 2026-12-25).
 assert.equal(fieldWorn.length,0,`${fieldWorn.length} field-zone pieces worn:\n${fieldWorn.join('\n')}`);
 
 // 3. Rotation model.
