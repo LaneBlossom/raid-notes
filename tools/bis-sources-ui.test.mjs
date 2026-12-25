@@ -397,11 +397,11 @@ try {
       assert.ok(/和畢業相同/.test(p.tot.head) && p.tot.dif === 0 && !/比畢業/.test(p.tot.note), d + ' ' + j + ' 開荒 = 畢業: 和畢業相同 once, in the head (' + JSON.stringify(p.tot) + ')');
       if (d === 'dsr' && j === 'DRG') assert.ok(w.g === '絕境蒼天之戟' && w.p === '改良型綠咬鵑長槍', 'dsr DRG: the names group-qa gave (' + JSON.stringify(w) + ')');
     }
-    // 開荒 the same as 畢業 with no pn of its own (uwu MNK 1.94; 1.97 before engine 6): 開荒 reads gn, as 畢業 does.
+    // 開荒 the same as 畢業 with no pn of its own (uwu SCH 2.40; MNK 1.94 before the 2026-12-25 savage fix, 1.97 before engine 6): 開荒 reads gn, as 畢業 does.
     {
-      const g = await shown('uwu', 'MNK', '1.94', 'g'), p = await shown('uwu', 'MNK', '1.94', 'p');
-      assert.ok(g.w.same === 'g' && g.w.g && !g.w.p, 'uwu MNK 1.94: 開荒 is 畢業\'s set, no pn (' + JSON.stringify(g.w) + ')');
-      assert.ok(said(g.alt) === g.w.g && said(p.alt) === g.w.g, 'uwu MNK 1.94: 畢業 and 開荒 both name gn\'s weapon (' + said(g.alt) + '｜' + said(p.alt) + ')');
+      const g = await shown('uwu', 'SCH', '2.40', 'g'), p = await shown('uwu', 'SCH', '2.40', 'p');
+      assert.ok(g.w.same === 'g' && g.w.g && !g.w.p, 'uwu SCH 2.40: 開荒 is 畢業\'s set, no pn (' + JSON.stringify(g.w) + ')');
+      assert.ok(said(g.alt) === g.w.g && said(p.alt) === g.w.g, 'uwu SCH 2.40: 畢業 and 開荒 both name gn\'s weapon (' + said(g.alt) + '｜' + said(p.alt) + ')');
     }
     // A relic set with a 開荒 of its own (dsr DRK 2.50): each kind its own stand-in, said once, under the weapon.
     {

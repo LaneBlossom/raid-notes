@@ -181,7 +181,7 @@ function create(opt){
    h+='<p class="nb-why">'+esc(lockTxt+src+'，整套一起算，'+(r.near?'GCD '+gcdT+' 用這些裝備到不了，改用最接近的 '+gcdA+'。':'GCD 維持 '+gcdT+'。'))+'</p>';
    if(tn)h+='<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(tn.pct)+'</span>'+(all?'':'<span class="arr" aria-label="全部換完">→</span><span class="n after">'+nearPct(r.after)+'</span>')+
     '<small>（目標 = 100%・原本 '+nearPct(now)+'・已換上 '+tn.n+'／'+r.steps.length+' 件・目前 GCD '+tn.gcd.toFixed(2)+(tn.gcd.toFixed(2)!==gcdA?'，全部換完是 '+gcdA+(tn.gcd>r.gcd.after?'（變快，所以單擊會比現在低一點）':'（變慢）'):'')+'・'+(all?'還差 '+nearPct(Math.max(0,100-tn.pct)):'全部換完還差 '+nearPct(Math.max(0,100-r.after)))+'）</small></p>'+nearMeter(tn.pct,all?null:r.after);
-   else h+='<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(now)+'</span><span class="arr" aria-label="換完">→</span><span class="n after">'+nearPct(r.after)+'</span><small>（目標 = 100%，'+(r.after>=100?'換完比目標高 '+nearPct(r.after-100):'換完還差 '+nearPct(100-r.after))+'）</small></p>'+nearMeter(now,r.after);
+   else h+='<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(now)+'</span><span class="arr" aria-label="換完">→</span><span class="n after">'+nearPct(r.after)+'</span><small>（目標 = 100%，'+(Math.abs(r.after-100)<.005?'換完和目標一樣':r.after>100?'換完比目標高 '+nearPct(r.after-100):'換完還差 '+nearPct(100-r.after))+'）</small></p>'+nearMeter(now,r.after);
    h+=opt.act?opt.act(r,mode):'';
    const todo=r.steps.filter(x=>!isOn(x)),did=r.steps.filter(isOn),apart=TK&&TK.order!=='inline';
    const list=apart?'<ul>'+todo.map(x=>nearStep(x,r,mk(x))).join('')+'</ul>'+(did.length?'<div class="nb-did"><h4>已換上 '+did.length+' 件</h4><ul>'+did.map(x=>nearStep(x,r,mk(x))).join('')+'</ul></div>':''):
