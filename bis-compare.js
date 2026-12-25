@@ -449,7 +449,7 @@ function createModel(core,data){
  // guides.html#bis-calc (api/tests/bis-own.test.mjs holds them together). meal: the meal the sets were worked out with.
  function ownWords(d,meal){
   const ult=core.duties[d]?.[2]!=null;
-  return {g:{name:'畢業',line:'同 GCD 單擊最高；獨立地圖裝不算，光武照用'},
+  return {g:{name:'畢業',line:'同 GCD 單擊最高；不用獨立地圖裝，光武照用'},
    b:{name:'平衡',line:'跟畢業差 0.5% 內，最好拿的組合'},
    p:{name:'開荒',line:'沒打零式也能湊齊'+(ult?'，絕本另外不用這個副本的通關獎勵':'')},
    food:meal?.name?'含'+meal.name+'算':''};
