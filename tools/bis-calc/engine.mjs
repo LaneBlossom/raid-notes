@@ -118,9 +118,9 @@ export const weeksCost=(core,ctx,g)=>{const a=acquire(core,ctx,g);return a.kind=
 // Field-zone armor (route 'field') and relic weapons (光武: route 'relic' or a custom relic) as the page names them.
 export const isField=(ctx,g)=>ctx.itemRoute(g).type==='field';
 export const isRelic=(ctx,g)=>['武器','盾牌'].includes(g.slot)&&(!!g.custom||ctx.itemRoute(g).type==='relic');
-// Graduation is the strongest set, but when it wears field-zone armor and a set without any is at most this much
-// weaker, that set is taken instead (decided 2026-12-23: 0.05%, a tenth of the balanced tolerance).
-export const GRAD_FIELD_MAX_LOSS=.0005;
+// When the best set without any field-zone armor is at most this much weaker than the strongest set of the version,
+// only sets without any are used (avoidField). One value for the three versions (0.05% decided for graduation 2026-12-23).
+export const FIELD_MAX_LOSS=.0005;
 
 // The substat assignments of a relic weapon, as bis-core relicConfig inputs. Manderville ('order'): two stats get the
 // large value and one the small. Bozja ('points'): every stat up to max, total points shared. For every skill speed
@@ -344,14 +344,26 @@ function placePieces(slots,picks){
  return out;
 }
 
-// Balanced: for each GCD, the cheapest set within maxLoss of the graduation set, among the rows of several runs.
-// The progression version uses it too, with the best progression set as the top and costs in weeks.
-export function balanced({graduation,runs,maxLoss=VERSIONS.balanced.maxLoss}){
- return graduation.map(top=>{
-  const pool=runs.flatMap(r=>r.filter(x=>x.gcd===top.gcd)).filter(x=>x.score>=top.score*(1-maxLoss)&&x.score<=top.score+1e-12);
-  pool.sort((a,b)=>a.cost-b.cost||b.score-a.score);
-  return pool[0]||top;
- });
+// The set of a version, without field-zone armor where the rule asks for it.
+// rows: what the runs found. wears(row): it has field-zone armor. plain(): the rows of a search that may not use any,
+// asked for only when the set the version would take wears some. maxLoss 0 = the strongest set (graduation), else the
+// cheapest within maxLoss of the strongest (balanced, progression). top: the score of a stronger set known from elsewhere.
+// - The best plain set is within `limit` of the strongest: only plain sets count, and the cheapest is taken no further
+//   from the strongest than maxLoss, or than the best plain set itself when that is further (the two never add up).
+// - It is not: the plain rows still compete under the version's normal rule (the first runs can miss a cheap plain set).
+// Returns {row, withField}: withField = the score of the set given up, when that was the stronger one.
+export function avoidField({rows,wears,plain,maxLoss=0,top=0,limit=FIELD_MAX_LOSS}){
+ const best=list=>list.reduce((a,b)=>!a||b.score>a.score?b:a,null);
+ const take=(list,floor)=>maxLoss?list.filter(r=>r.score>=floor).sort((a,b)=>a.cost-b.cost||b.score-a.score)[0]:best(list);
+ const first=best(rows);if(!first)return {row:null,withField:null};
+ let high=Math.max(top,first.score);
+ const pick=take(rows,high*(1-maxLoss))||first;
+ if(!wears(pick))return {row:pick,withField:null};
+ const without=[...rows.filter(r=>!wears(r)),...plain()],bare=best(without);
+ if(!bare)return {row:pick,withField:null};
+ high=Math.max(high,bare.score);
+ const row=bare.score>=high*(1-limit)?take(without,Math.min(high*(1-maxLoss),bare.score)):take([...rows,...without],high*(1-maxLoss))||pick;
+ return {row,withField:!wears(row)&&pick.score>row.score?pick.score:null};
 }
 
 // A set from an earlier out file as a search row of `version` at `gcd` (a warm start: the beam can lose a set an
