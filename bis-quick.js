@@ -10,7 +10,7 @@
 // Nothing is written to 配裝比較's rn.biscmp.*.
 (function(root){
 'use strict';
-const VERSION='3';
+const VERSION='4';
 const doc=root.document;
 if(!doc||!doc.getElementById('bisQuick'))return;
 const block=id=>root.RNBisData&&id in root.RNBisData?root.RNBisData[id]:JSON.parse(doc.getElementById(id)?.textContent||'null');
@@ -320,7 +320,7 @@ let photoGone=false;  // the panel reported nothing to read last time (its messa
 root.BisCompareHost={version:1,mount:$('photoMount'),core,model:M,
  state:()=>({duty,job,meal:meal(),ctx:ctx(),L:mine?{name:'截圖裝備',kind:'photo',pieces:mine.pieces}:null,R:null}),
  enablePhoto(){},
- photoWords:{side:()=>'我的裝備',manual:'「逐格比較」手動選裝',page:'我該換什麼',switchNote:j=>'我的裝備會換成'+j+'的。'},
+ photoWords:{undo:'',side:()=>'我的裝備',manual:'「逐格比較」手動選裝',page:'我該換什麼',switchNote:j=>'我的裝備會換成'+j+'的。'},
  put(sd,pieces){if(sd!=='L'||!pieces)return false;fromCmp=null;mine={pieces:M.clonePieces(pieces)};done('已讀好截圖：'+Object.keys(pieces).length+' 格');return true},
  setPieces(sd,rows,msg){
   if(sd!=='L'||!rows)return false;

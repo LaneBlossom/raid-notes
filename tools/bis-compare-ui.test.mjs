@@ -281,7 +281,7 @@ try {
     assert.deepEqual([r.foodOn0, r.foodOff, r.foodSelDisabled, r.foodOn1], ['true', 'false', true, 'true'], w + ': 套用食物開關');
     assert.match(r.clearedText, /已清空右邊.*上一步/, w + ': 清空後原地顯示「已清空右邊・按「上一步」可復原」');
     assert.ok(r.focusUnclear, w + ': 清空後焦點在「上一步」');
-    assert.ok(r.restored, w + ': 按「復原」要放回原本那套');
+    assert.ok(r.restored, w + ': 按「上一步」要放回原本那套');
     assert.deepEqual(r.allBtns, ['把這套全部套到右邊', '把這套全部套到左邊'], w + ': 兩邊標題的整套套用按鈕');
     if (!r.mobile) assert.ok(r.headRows.length === 2 && r.headRows.every(n => n === 1), w + ': 標題列的按鈕要在同一行：' + JSON.stringify(r.headRows));
     if (r.mobile) {
@@ -314,7 +314,7 @@ try {
     assert.match(r.modOne, /已改 1 件/, w + ': 換一件後要顯示「已改 1 件」：' + r.modOne);
     assert.equal(r.modBack, '', w + ': 用 ⇥ 套回去、兩邊一樣後，「已改」要消失，現在是「' + r.modBack + '」');
     assert.ok(r.sameAfter, w + ': 套回去後兩邊一樣，⇥ 要變成不能按');
-    assert.match(r.modUndo, /已改 1 件/, w + ': 按「復原」後回到換過一件的狀態：' + r.modUndo);
+    assert.match(r.modUndo, /已改 1 件/, w + ': 按「上一步」後回到換過一件的狀態：' + r.modUndo);
     assert.ok(r.foodLabel && r.foodLabel.h <= 24, w + ': 「食物」標籤要一行：' + JSON.stringify(r.foodLabel));
     assert.ok(!r.foodOverlap && r.foodSelW >= 120 && r.foodSwW >= 80, w + ': 食物選單和開關不能互相擠壓：選單 ' + r.foodSelW + 'px、開關 ' + r.foodSwW + 'px');
     for (const [k, v] of Object.entries(r.lineContrast)) assert.ok(v >= 3, w + ': 細線 ' + k + ' 對底色只有 ' + v + ':1');

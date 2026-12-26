@@ -253,9 +253,9 @@ body.mobile .srcs.leadsrcs{grid-template-columns:1fr}
 .undobig{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--link);background:var(--panel2);font-size:14px;font-weight:700;cursor:pointer}
 /* 上一步 (第 12 批): one button for every undo, pinned; what it undoes beside it, one line; disabled in place when empty. */
 .undo1{display:flex;align-items:center;gap:8px;min-width:0;flex:0 1 auto}
-.undoB{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--link);background:var(--panel);color:var(--text);font-size:14px;font-weight:700;cursor:pointer}
-.undoB:hover:not([disabled]){background:var(--panel2)}
-.undoB[disabled]{border-color:var(--line);color:var(--muted2);cursor:default;opacity:.7}
+.undoB{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:44px;padding:0 14px;border-radius:8px;border:1.5px solid var(--link);background:color-mix(in srgb,var(--link) 12%,var(--panel,Canvas));color:var(--text);font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 1px 2px rgb(0 0 0/.12)}
+.undoB:hover:not([disabled]){background:color-mix(in srgb,var(--link) 22%,var(--panel,Canvas))}
+.undoB[disabled]{border:1.5px dashed var(--line);background:var(--panel2,transparent);color:var(--muted2);cursor:default;box-shadow:none}
 .undo1t{min-width:0;font-size:12.5px;color:var(--muted2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34em}
 .rsum.pin{position:sticky;top:var(--gn-off,0px);z-index:6}
 .rows.cmp{overflow:clip}  /* clip, not hidden: hidden would make .rows the scroller and the pinned head would not pin */
@@ -548,10 +548,10 @@ body:not(.mobile) .ch .nl .nm{min-width:0;white-space:nowrap;overflow:hidden;tex
 <script src="bis-builds.js?v=1"></script>
 <script src="bis-sync.js?v=1"></script>
 <script src="rn-shelf.js?v=1"></script>
-<script src="bis-near-card.js?v=2"></script>
-<script src="bis-compare.js?v=21"></script>
+<script src="bis-near-card.js?v=3"></script>
+<script src="bis-compare.js?v=22"></script>
 <script src="bis-shot-engine.js?v=2"></script>
-<script src="bis-compare-photo.js?v=7"></script>
+<script src="bis-compare-photo.js?v=8"></script>
 </template>
 <script src="bis-own.js?v=1"></script>
 <script src="bis-data-load.js?v=1" data-src="<!--BIS-DATA-->"></script>

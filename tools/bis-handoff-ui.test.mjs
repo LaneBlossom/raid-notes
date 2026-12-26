@@ -334,6 +334,10 @@ try {
       assert.ok(R('身體').diff && /(今天|之後|幾乎一樣)/.test(R('身體').t), n + ' 身體和目標不同，寫清楚怎麼處理：' + R('身體').t);
       assert.ok(rows.every(r => !r.diff || /(今天|之後|幾乎一樣|已換上|魔晶石沒讀到)/.test(r.t)), n + ' 每個不同的格都說怎麼處理：' + JSON.stringify(rows.filter(r => r.diff)));
       await shoot('quick-gear-' + n);
+      // 改良型綠咬鵑 (i730): since 7.1 its materials are sold for hunt and 24-man raid tokens too, so it says 要素材強化 and
+      // the ways, not 要打零式拿素材 or this tier's M6S material.
+      const qz = await evaluate(`[...document.querySelectorAll('#nearPlan li')].filter(l=>/改良型綠咬鵑/.test(l.textContent)).map(l=>l.textContent)`);
+      assert.ok(qz.length && qz.every(t => /要素材強化/.test(t) && /狩獵、24 人團本/.test(t) && !/拿素材|M6S/.test(t)), n + ' 改良型綠咬鵑：要素材強化，列出換法：' + JSON.stringify(qz));
       // 換好了 on the first step: its row says 已換上, and 我的裝備 says ＋已換上 1 件.
       const k1 = await evaluate(`(()=>{const b=document.querySelector('#nearPlan [data-bq-mark]');if(!b)return '';b.click();return b.dataset.bqMark.split(':')[0]})()`);
       if (k1) {

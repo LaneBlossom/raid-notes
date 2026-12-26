@@ -360,7 +360,7 @@ try {
     await evaluate('scrollTo(0,0);true'); await shoot('compare-from-quick-' + w + (dark ? '-dark' : '-light'));
     // 復原 brings back the two sides from before (empty for a first visit: the first look did not run first).
     const undo = await evaluate(`(async()=>{[...document.querySelectorAll('.undoB')].find(b=>b.checkVisibility()).click();await new Promise(r=>setTimeout(r,200));const s=BisCompareHost.state();return {L:!!s.L,R:!!s.R}})()`);
-    assert.deepEqual(undo, { L: false, R: false }, n + '：按復原回到原本（第一次來是空的）的兩邊');
+    assert.deepEqual(undo, { L: false, R: false }, n + '：按「上一步」回到原本（第一次來是空的）的兩邊');
     assert.equal(after.quick, 'bis-quick.html?duty=tea&job=PLD', n + '：逐格比較上面那排的「我該換什麼」帶同一個副本和職業');
     // A reload of 配裝比較 does not put the sets in again (the key is gone), and an old or other-job key is ignored.
     await evaluate(`sessionStorage.setItem('rn.bisquick.handoff',JSON.stringify({v:1,at:Date.now()-11*60*1000,duty:'tea',job:'PLD',cur:{},tgt:{}}));true`);

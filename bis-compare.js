@@ -5,7 +5,7 @@
 // Saves use the rn.biscmp.* prefix; build codes stay format v:1, the same as bis-check.html (which is not changed).
 (function(root){
 'use strict';
-const VERSION='21';
+const VERSION='22';
 
 // ---------------------------------------------------------------- model (no DOM)
 function createModel(core,data){
@@ -244,14 +244,18 @@ function createModel(core,data){
  // Where to get it, and the weekly limit that decides how fast: {how, cost, week}.
  function obtainText(c,k,g){
   const r=c.itemRoute(g);
-  let week='';
+  let week='',need='';
   // routeNeed: the type's usual saying is wrong for this source (an old crafted upgrade, a 24-man raid), so is its weekly
   // limit: no week then. raid = this tier's savage gear (itemRoute), so the floor holds in any duty the piece is worn in.
   if(c.routeNeed?.(g));
   else if(r.type==='raid')week='每週首次通關 '+SAVAGE_FLOOR[k]+' 才有資格分配；也能存斷章兌換';
   else if(r.type==='tokens')week='神典石每週最多 450';
+  // 改良型綠咬鵑 (i730, the 7.0 tome gear): its materials are not this tier's 疾雷 ones, and since 7.1 they are sold for hunt
+  // and 24-man alliance raid tokens as well (official patch notes 7.1; tools/bis-calc/engine.mjs isSavage), so it does not
+  // need savage: 要素材強化, with the ways to get them. Words only: the route and its weekly count stay as they were.
+  else if(r.type==='upgrade'&&/綠咬鵑/.test(r.cost||'')){week='強化材料：7.1 起也能用狩獵、24 人團本的代幣換，不一定要打零式';need='要素材強化';}
   else if(r.type==='upgrade'){const [floor,mat]=ARMOR_UP(k);week=mat+'：每週首次通關 '+floor+'，或用斷章換';}
-  return {how:r.short||'',name:r.name||'',cost:r.cost||'',week,type:r.type};
+  return {how:r.short||'',name:r.name||'',cost:r.cost||'',week,type:r.type,...(need?{need}:{})};
  }
  function upgradePlan(c,from,to,meal){
   const ks=c.slots;from=from||{};to=to||{};
