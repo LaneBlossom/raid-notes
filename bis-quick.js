@@ -10,7 +10,7 @@
 // Nothing is written to 配裝比較's rn.biscmp.*.
 (function(root){
 'use strict';
-const VERSION='5';
+const VERSION='6';
 const doc=root.document;
 if(!doc||!doc.getElementById('bisQuick'))return;
 const block=id=>root.RNBisData&&id in root.RNBisData?root.RNBisData[id]:JSON.parse(doc.getElementById(id)?.textContent||'null');
@@ -496,12 +496,13 @@ function draw(){
 }
 
 // ---- the link to 配裝比較: the same two sets, once, through sessionStorage (not 配裝比較's own storage)
-function handoff(){
+// via: 'tab' (the tab row on top) or 'button' (逐格比較這兩套): back by the tab, 逐格比較 keeps a left side not saved.
+function handoff(via){
  const t=target();if(!full()||t.none||t.deciding)return false;
  const c=ctx(),w=lastPlan.r?wornNow(lastPlan.r,lastPlan.mode):null,base=fromCmp?fromCmp.name:'截圖裝備',cur=M.toBuild(c,w&&w.n?w.pieces:mine.pieces,w&&w.n?base+'＋已換上':base),tgt=M.toBuild(c,t.pieces,t.ti!=null?core.profiles[job].name+' '+t.gcdT+'・'+W()[t.v].name+'（本站建議）':t.name);
  if(!cur||!tgt)return false;
  const f=food();
- try{sessionStorage.setItem(HANDOFF,JSON.stringify({v:1,at:Date.now(),duty,job,cur,tgt,own:t.ti!=null?t.i:null,photo:!fromCmp,mealPick:f.pick,foodOn:f.on}));return true}catch{return false}
+ try{sessionStorage.setItem(HANDOFF,JSON.stringify({v:1,at:Date.now(),duty,job,cur,tgt,own:t.ti!=null?t.i:null,photo:!fromCmp,via,mealPick:f.pick,foodOn:f.on}));return true}catch{return false}
 }
 
 // ---- events
@@ -531,7 +532,7 @@ doc.addEventListener('click',e=>{
  // over and goes there; a new tab (middle or Ctrl click) opens 配裝比較 on this duty and job, without them.
  // The 配裝比較 tab on top (nav.bis-pages) does the same (第 12 批): both pages then show the same two sets and food.
  const to=e.target.closest?.('#bqToCmp,nav.bis-pages a[data-page="bis-compare.html"]');
- if(to&&e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&handoff()){e.preventDefault();root.location.assign(cmpHref(true))}
+ if(to&&e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&handoff(to.id==='bqToCmp'?'button':'tab')){e.preventDefault();root.location.assign(cmpHref(true))}
  const n=e.target.closest?.('#nearPlan [data-act="nearMode"]');if(n)card.setMode(n.dataset.mode);
 });
 doc.addEventListener('change',e=>{
