@@ -10,7 +10,7 @@
 // Nothing is written to 配裝比較's rn.biscmp.*.
 (function(root){
 'use strict';
-const VERSION='4';
+const VERSION='5';
 const doc=root.document;
 if(!doc||!doc.getElementById('bisQuick'))return;
 const block=id=>root.RNBisData&&id in root.RNBisData?root.RNBisData[id]:JSON.parse(doc.getElementById(id)?.textContent||'null');
@@ -202,16 +202,25 @@ function vsFill(){
 }
 
 // ---- 我的裝備: kept per job (the gear is the job's; another duty syncs the same set)
+// One save for both pages (M.mineGet / mineSave, 第 12 批 甲), with the day of the screenshot (mineAt; old saves: none).
+// A new screenshot replaces the old one; the one before stays in this tab (sessionStorage) for 拿回上一張, as 刪除 does.
+let mineAt=null;
+const prevKey=()=>'rn.bisquick.prevmine.'+job;
+const prevRaw=()=>{try{return sessionStorage.getItem(prevKey())}catch{return null}};
+const setPrev=raw=>{try{if(raw)sessionStorage.setItem(prevKey(),raw);else sessionStorage.removeItem(prevKey())}catch{}};
 function loadMine(){
- const b=store.get('mine.'+job);mine=null;
- if(b){const d=ctx().hydrateBuild(b);if(d&&Object.keys(d.pieces).length)mine={pieces:d.pieces}}
+ const m=M.mineGet(ctx(),job);mine=m?{pieces:m.pieces}:null;mineAt=m?.at??null;
 }
-function saveMine(){
+// fresh: a new screenshot (today's day; the old save kept for 拿回上一張); else a fixed slot of the same one.
+function saveMine(fresh){
  if(fromCmp)return;
- const c=ctx();
- if(!mine||!Object.keys(mine.pieces).length){store.del('mine.'+job);return}
- const b=M.toBuild(c,mine.pieces,'截圖裝備');if(b)store.set('mine.'+job,b);
+ const c=ctx(),old=M.mineRaw(job);
+ if(!mine||!Object.keys(mine.pieces).length){M.mineSetRaw(job,null);mineAt=null;return}
+ if(fresh&&old)setPrev(old);
+ M.mineSave(c,job,mine.pieces,!fresh);mineAt=M.mineGet(c,job)?.at??null;
 }
+function dropMine(){const old=M.mineRaw(job);if(old)setPrev(old);M.mineSetRaw(job,null);loadMine();draw();say('已刪除這台裝置上的截圖裝備；按「拿回上一張」可以拿回來。')}
+function backMine(){const p=prevRaw();if(!p)return;const now=M.mineRaw(job);M.mineSetRaw(job,p);setPrev(now);loadMine();photoGone=false;draw();say('已拿回上一張截圖'+(mine?'：'+M.mineWhen(mineAt):''))}
 const full=()=>!!mine&&M.full(ctx(),mine.pieces)&&!Object.keys(M.unwearable(ctx(),mine.pieces)).length;
 const missing=()=>mine?ctx().slots.filter(k=>!mine.pieces[k]?.gear):[];
 
@@ -321,7 +330,7 @@ root.BisCompareHost={version:1,mount:$('photoMount'),core,model:M,
  state:()=>({duty,job,meal:meal(),ctx:ctx(),L:mine?{name:'截圖裝備',kind:'photo',pieces:mine.pieces}:null,R:null}),
  enablePhoto(){},
  photoWords:{undo:'',side:()=>'我的裝備',manual:'「逐格比較」手動選裝',page:'我該換什麼',switchNote:j=>'我的裝備會換成'+j+'的。'},
- put(sd,pieces){if(sd!=='L'||!pieces)return false;fromCmp=null;mine={pieces:M.clonePieces(pieces)};done('已讀好截圖：'+Object.keys(pieces).length+' 格');return true},
+ put(sd,pieces){if(sd!=='L'||!pieces)return false;fromCmp=null;mine={pieces:M.clonePieces(pieces)};done('已讀好截圖：'+Object.keys(pieces).length+' 格，已自動存在這台裝置',true);return true},
  setPieces(sd,rows,msg){
   if(sd!=='L'||!rows)return false;
   const next=M.clonePieces(mine?.pieces||{});let n=0;
@@ -335,7 +344,7 @@ root.BisCompareHost={version:1,mount:$('photoMount'),core,model:M,
   $('photoMount').dispatchEvent(new CustomEvent('bis-compare:context',{detail:{duty,job}}));
   return true;
  }};
-function done(msg){photoGone=false;saveMine();draw();say(msg)}
+function done(msg,fresh){photoGone=false;saveMine(!!fresh);draw();say(msg)}
 function say(t){const l=$('bqLive');if(l){l.textContent='';setTimeout(()=>{l.textContent=t||''},30)}}
 function remember(){store.set('last',{d:duty,j:job})}
 
@@ -423,8 +432,8 @@ function bar(){
   const n=Object.keys(mine.pieces).length,all=ctx().slots.length;
   const g=full()&&!target().none?'<button type="button" class="btn" data-bq="gear" aria-controls="bqGear" aria-expanded="'+gearOpen+'">'+(gearOpen?'收起每一格':'看每一格（我的｜目標）')+'</button>':'';
   h+=fromCmp?'<div class="bq-mine"><span>我的裝備：<b id="bqMineName">'+esc(mineName())+'</b>（這次用，沒有存成你的截圖裝備）</span>'+g+'<button type="button" class="btn" data-bq="dropcmp">改用我的截圖裝備</button></div>':
-   '<div class="bq-mine"><span>我的裝備：<b id="bqMineName">'+esc(mineName())+'</b>（'+n+'／'+all+' 格）</span>'+g+'<button type="button" class="btn" data-bq="pick">換一張截圖</button></div>';
- }
+   '<div class="bq-mine"><span>我的裝備：<b id="bqMineName">'+esc(mineName())+'</b>（'+n+'／'+all+' 格）<small class="bq-saved">已自動存在這台裝置・'+esc(M.mineWhen(mineAt))+'</small></span>'+g+'<button type="button" class="btn" data-bq="pick">換一張截圖</button><button type="button" class="btn" data-bq="dropmine">刪除</button>'+(prevRaw()?'<button type="button" class="btn" data-bq="backmine">拿回上一張</button>':'')+'</div>';
+ }else if(prevRaw())h+='<div class="bq-mine"><span class="muted">剛刪除了截圖裝備</span><button type="button" class="btn" data-bq="backmine">拿回上一張</button></div>';
  return h;
 }
 function steps(at){
@@ -500,6 +509,8 @@ doc.addEventListener('click',e=>{
  const b=e.target.closest?.('[data-bq]');
  if(b){const a=b.dataset.bq;
   if(a==='pick')$('bqFile').click();
+  if(a==='dropmine'){dropMine();return}
+  if(a==='backmine'){backMine();return}
   if(a==='check'){reading=true;draw();root.BisComparePhoto?.open('L');watchPanel()}
   if(a==='dropcmp'){fromCmp=null;cmpRow=null;goalTmp=null;C=null;loadMine();draw();say(mine?'改用你的截圖裝備':'改用你的截圖裝備：還沒有，放一張截圖進來')}
   if(a==='gear'){gearOpen=!gearOpen;drawGear();if(gearOpen)$('bqGear').querySelector('li')?.scrollIntoView?.({block:'nearest'});return}

@@ -3,7 +3,7 @@
 // 這頁唯一會寫的存檔是「存進我的配裝」（bis-builds.js，按了才寫）。
 (function(root){
 'use strict';
-const VERSION='11';
+const VERSION='12';
 const doc=root.document,$=id=>doc.getElementById(id);
 if(!doc||!$('bisSet'))return;
 // Data: the shared file bis-data-load.js read (window.RNBisData), else a <script type="application/json"> block of that id.
@@ -116,9 +116,10 @@ function draw(){
  doc.title=b.n+'｜分享的配裝｜BiS 配裝｜Raid Notes';
  page.innerHTML='<div class="hd"><p class="kicker">'+esc(core.profiles[b.j].name)+'・'+esc(core.duties[b.d][0])+'</p><h1>'+esc(b.n)+'</h1>'+
   '<p class="meta">'+sourceHTML(b)+(m.il?'・平均 i'+m.il:'')+(Number.isFinite(cap)?'・'+UI.ICON.duty.replace('class="bui-ic"','class="bui-ic bui-inline"')+'同步 i'+cap:'')+(m.n<c.slots.length?'・缺 '+(c.slots.length-m.n)+' 件':'')+'</p>'+UI.tcLine(core)+
-  '<div class="acts"><button type="button" class="btn primary" data-put="L">帶入逐格比較左邊</button><button type="button" class="btn primary" data-put="R">帶入逐格比較右邊</button>'+
+  // 第 12 批 乙: a set looked at here is a target: one main button puts it on the right; the left (我的裝備) is the minor one.
+  '<div class="acts"><button type="button" class="btn primary" data-put="R">拿來當目標比較</button><button type="button" class="lnkb" data-put="L">放左邊（當成我的裝備）</button>'+
    '<button type="button" class="lnkb" data-act="link">複製分享連結</button></div>'+
-  '<p class="acts-note">另一邊保留你原本的那套。</p>'+saveRow(b)+tvRow(b)+
+  '<p class="acts-note">在逐格比較放右邊當目標；左邊放你的裝備。</p>'+saveRow(b)+tvRow(b)+
   (status?'<p class="status" role="status">'+esc(status)+'</p>':'')+'</div>'+
   '<div class="grid"><section class="card gear" aria-labelledby="hGear"><h2 id="hGear">裝備與魔晶石</h2><ol class="gl">'+c.view.map(k=>gearRow(c,k)).join('')+'</ol></section>'+
   statsCard(c,m)+'</div>'+

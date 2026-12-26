@@ -5,7 +5,7 @@
 // Saves use the rn.biscmp.* prefix; build codes stay format v:1, the same as bis-check.html (which is not changed).
 (function(root){
 'use strict';
-const VERSION='22';
+const VERSION='23';
 
 // ---------------------------------------------------------------- model (no DOM)
 function createModel(core,data){
@@ -85,6 +85,25 @@ function createModel(core,data){
    return [[i,g.simulated?0:g.id,(r.melds||[]).map(Number),g.relicConfig?.order||g.relicConfig?.stats||null,r.choice||'']];
   })};
  }
+ // 我的裝備 (第 12 批 甲, 使用者: 截圖辨識過的裝備要自己存起來): one screenshot set per job on this device, in
+ // rn.bisquick.mine.<job> (我該換什麼's own key, so there is one save, not two), written by both pages when a screenshot is
+ // read into it (逐格比較: the left side only) or a slot of it is fixed. at: when the screenshot was read (old saves: none).
+ // Local only: nothing here is synced.
+ const MINE_KEY=j=>'rn.bisquick.mine.'+j;
+ function mineRaw(j){try{return localStorage.getItem(MINE_KEY(j))}catch{return null}}
+ function mineSetRaw(j,raw){try{if(raw==null)localStorage.removeItem(MINE_KEY(j));else localStorage.setItem(MINE_KEY(j),raw)}catch{}}
+ function mineGet(c,j){
+  const raw=mineRaw(j);if(!raw)return null;let b;try{b=JSON.parse(raw)}catch{return null}
+  const d=c.hydrateBuild(b);if(!d||!Object.keys(d.pieces).length)return null;
+  return {pieces:d.pieces,at:Number.isFinite(b?.at)?b.at:null,raw};
+ }
+ // keepAt: a fixed slot is still the same screenshot (its day stays); a new screenshot gets today.
+ function mineSave(c,j,pieces,keepAt){
+  const b=toBuild(c,pieces,'截圖裝備');if(!b.p.length){mineSetRaw(j,null);return false}
+  const old=keepAt?mineGet(c,j):null;b.at=old?.at??(keepAt?null:Date.now());if(b.at==null)delete b.at;
+  mineSetRaw(j,JSON.stringify(b));return true;
+ }
+ const mineWhen=at=>{if(!at)return '上次的截圖';const d=new Date(at);return (d.getMonth()+1)+'月'+d.getDate()+'日的截圖'};
  // A code whose set name has a web address is not taken in (站主 2026-12-19: no adverts or phishing in set names).
  const codeNameMsg=(m,done)=>m+(m===core.NAME_URL_MSG?'：這段配裝碼的配裝名稱含有網址':'：這段配裝碼的配裝名稱太長')+'，所以沒有'+done+'。';
  // A pasted code: {build, pieces} when it fits this duty and job, {other:{d,j}} when it is for another one, {error} otherwise.
@@ -473,7 +492,7 @@ function createModel(core,data){
  // of this duty (dsr DRG／RPR 2.50, uwu MNK 1.93). One rule for 配裝來源 and 換裝建議.
  const noRelicPack=(t,kind)=>(kind==='p'?t?.pn||(t?.p==='g'?t?.gn:null):t?.[kind+'n'])||null;
  const lossText=o=>o.loss<.005?'單擊近乎相同':'單擊 −'+o.loss.toFixed(2)+'%';
- return {VERSION,presetSrc,presetMeal,presetMealPick,gcdLabel,ownWords,progWords,noRelicPack,equivPiece,codeNameMsg,upgradePlan,nearBis,NEAR_SRC,TOME_WEEK,moreGains,presetPiece,obtainText,hitText,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
+ return {VERSION,mineRaw,mineSetRaw,mineGet,mineSave,mineWhen,presetSrc,presetMeal,presetMealPick,gcdLabel,ownWords,progWords,noRelicPack,equivPiece,codeNameMsg,upgradePlan,nearBis,NEAR_SRC,TOME_WEEK,moreGains,presetPiece,obtainText,hitText,unwearable,wearable,mineKey,readMine,writeMine,pieceSig,describeChange,SAVED_KEY,SAVED_MAX,savedList,savedFor,freeName,addSaved,alternatives,picks,gainText,rateText,rateDiff,pctDiff,hitDiff,speedDiff,shareText,altTip,lossText,tierTip,mealOptions,mealFor,foodStats,foodName,shareLink,compareLink,iconSrc,ctx,statKeys,statName,full,meldParts,composition,metrics,tierText,clonePieces,cloneSide,copyPiece,samePiece,toBuild,readCode,meldData};
 }
 // 下一步 in a worker (bis-compare.js page part, nearWorker): build rows in, plain data out (gear as {id,n,slot}: slot for the
 // icon's fallback character, the card's icons need nothing else; the plan as
@@ -532,7 +551,7 @@ const readMeal=(d,j)=>{const v=store.get('meal.'+d+'.'+j)||'',off=store.get('foo
 let {pick:mealPick,on:foodOn}=readMeal(duty,job);
 // mealNote {set, was, quick}: choosing a BiS 推薦配裝 set put its meal on (the food menu says so, with 改回); quick: 換裝建議's
 // hand-over did (its food, so both pages read the same %). pendingMeal: the food before that, kept on the 復原 entry.
-let mealNote=null,pendingMeal=null;
+let mealNote=null,pendingMeal=null,pendingMine=null;  // pendingMine: {j, raw} the 我的裝備 save before this step (上一步 puts it back)
 let shownSel=null;  // the slot whose sheet was last drawn on a phone (scroll its row into sight only when it changes)
 // only: 只看差異. Off whenever a set or a duty/job comes in (站主: all slots by default, or it looks like gear is missing);
 // never stored, so a reload starts with every slot shown.
@@ -586,19 +605,19 @@ function settle(){
   s.edited=s.kind==='manual'?0:ks.filter(k=>!M.samePiece(s.base[k],s.pieces[k])).length;}
 }
 // One side as kept (localStorage for the two sides, sessionStorage for the 上一步 steps) and back.
-function sideOut(c,s){return s?{name:s.name,kind:s.kind,src:s.src,savedId:s.savedId,linked:s.linked||0,edited:s.edited||0,steps:s.steps||null,own:s.own||null,from:s.from||null,build:M.toBuild(c,s.pieces,s.name),base:s.base?M.toBuild(c,s.base,s.name):null}:null}
+function sideOut(c,s){return s?{name:s.name,kind:s.kind,src:s.src,savedId:s.savedId,linked:s.linked||0,edited:s.edited||0,steps:s.steps||null,own:s.own||null,from:s.from||null,mine:s.mine||0,auto:s.auto||0,build:M.toBuild(c,s.pieces,s.name),base:s.base?M.toBuild(c,s.base,s.name):null}:null}
 function sideIn(c,x){
  if(!x?.build)return null;
  // An empty manual set has no pieces; hydrateBuild needs at least one, so keep it as an empty set.
  const d=x.build.p?.length?c.hydrateBuild(x.build):{pieces:{}};if(!d)return null;
  const b=x.base?.p?.length?c.hydrateBuild(x.base):x.base?{pieces:{}}:null;
- return {name:x.name||x.build.n,kind:x.kind||'manual',src:x.src||'',savedId:x.savedId,linked:x.linked||0,edited:x.edited||0,steps:Array.isArray(x.steps)?x.steps:undefined,own:typeof x.own==='string'?x.own:undefined,from:okFrom(x.from),pieces:d.pieces,base:b?b.pieces:null};
+ return {name:x.name||x.build.n,kind:x.kind||'manual',src:x.src||'',savedId:x.savedId,linked:x.linked||0,edited:x.edited||0,steps:Array.isArray(x.steps)?x.steps:undefined,own:typeof x.own==='string'?x.own:undefined,from:okFrom(x.from),mine:x.mine?1:0,auto:x.auto?1:0,pieces:d.pieces,base:b?b.pieces:null};
 }
 // 上一步 (第 12 批): the last steps of this duty + job survive a reload in the same tab (sessionStorage: this tab only, gone
 // when it closes, like the undo of any page); 10 steps at most there, 50 while the page is open.
 const HIST_KEEP=10,histKey=()=>'rn.biscmp.hist.'+duty+'.'+job;
-function saveHist(){try{const c=ctx();sessionStorage.setItem(histKey(),JSON.stringify(hist.slice(-HIST_KEEP).map(h=>({L:sideOut(c,h.L),R:sideOut(c,h.R),msg:h.msg,meal:h.meal||null}))))}catch{}}
-function loadHist(){try{const c=ctx(),a=JSON.parse(sessionStorage.getItem(histKey())||'[]');hist=Array.isArray(a)?a.map(h=>({L:sideIn(c,h.L),R:sideIn(c,h.R),msg:String(h.msg||''),...(h.meal?{meal:h.meal}:{})})):[]}catch{hist=[]}}
+function saveHist(){try{const c=ctx();sessionStorage.setItem(histKey(),JSON.stringify(hist.slice(-HIST_KEEP).map(h=>({L:sideOut(c,h.L),R:sideOut(c,h.R),msg:h.msg,meal:h.meal||null,mine:h.mine||null}))))}catch{}}
+function loadHist(){try{const c=ctx(),a=JSON.parse(sessionStorage.getItem(histKey())||'[]');hist=Array.isArray(a)?a.map(h=>({L:sideIn(c,h.L),R:sideIn(c,h.R),msg:String(h.msg||''),...(h.meal?{meal:h.meal}:{}),...(h.mine?{mine:h.mine}:{})})):[]}catch{hist=[]}}
 function persist(){
  const c=ctx(),out={};settle();
  for(const sd of ['L','R'])out[sd]=sideOut(c,S[sd]);
@@ -616,13 +635,21 @@ function okFrom(v){
  return undefined;
 }
 const fromTag=s=>{const f=s?.from||(s?.kind==='saved'?okFrom(B?.entry(s.savedId)?.src):null);return f?UI.srcTag(f)+' ':''};
-function restore(){
+const mineCut=()=>store.set('minecut.'+duty+'.'+job,Date.now());
+function restore({park=false}={}){
  only=false;
  const c=ctx(),got=store.get('sets.'+duty+'.'+job)||{};
  for(const sd of ['L','R']){
   S[sd]=sideIn(c,got[sd]);
  }
  for(const sd of ['L','R'])if(S[sd])S[sd]=linkSaved(S[sd]);
+ // 我的裝備 read again since (a new screenshot on either page, or deleted there): the left side follows the save.
+ // An empty left side takes it too when the screenshot was read after the left side was left empty here (minecut: when;
+ // 我該換什麼 read one after this page was left).
+ {const m=mineSide(),c=ctx();
+  if(S.L?.mine){if(!m)S.L=null;else if(M.pieceSig(c,m.pieces)!==M.pieceSig(c,S.L.base||S.L.pieces))S.L=m;else S.L.src=m.src}
+  else if(!S.L&&m&&(M.mineGet(c,job)?.at||0)>(store.get('minecut.'+duty+'.'+job)||0)&&store.get('sets.'+duty+'.'+job)!=null)S.L=m;}
+ if(park)parkOld();
  loadHist();
 }
 // A side from 我的配裝 (or the old 目前身上裝備, now a set of its own): what was saved is its base, and its unsaved
@@ -656,18 +683,51 @@ let photoLabel='';  // set by bis-compare-photo.js through BisCompareHost.enable
 function photoEvent(type,detail){$('photoMount')?.dispatchEvent(new CustomEvent(type,{bubbles:true,detail}))}
 function switchContext(d,j){
  persist();duty=d;job=j;ownFetch();({pick:mealPick,on:foodOn}=readMeal(d,j));C=null;hist=[];mealNote=null;sel=null;OPEN=null;picker=null;paste=null;presetMenu=null;savedMenu=null;supply=null;goal={t:'',msg:'',busy:false,closest:null};status='';genRun++;
- naming=null;conflict=null;shotToShelf=null;restore();firstLook();store.set('last',{d,j});shelf?.refreshTab();legacyHref?.();
+ naming=null;conflict=null;shotToShelf=null;restore({park:true});firstLook();store.set('last',{d,j});shelf?.refreshTab();legacyHref?.();
  photoEvent('bis-compare:context',{duty:d,job:j});
 }
-// First look at a duty + job on this device (nothing kept for it yet): the left side is the set looked at last from 我的配裝
-// (none: empty, leading with 匯入目前身上裝備) and the right side, the target, is the first BiS set of this duty and job.
+// First look at a duty + job on this device (nothing kept for it yet; 第 12 批 乙, 使用者: 第一次切到比較就有兩邊的裝備，
+// 不是只選了一種參考目標嗎): the left side is 我的裝備 only — the stored screenshot set of this job, or empty (leading with
+// 放我的裝備截圖) — never a set from 我的配裝 put there unasked; the right side is the first BiS set, said to be one put
+// there for you (auto: 先幫你放的目標，可以換).
 function firstLook({target=true}={}){
  if(store.get('sets.'+duty+'.'+job)!=null||S.L||S.R)return;
- const id=B?.last(duty,job);if(id)useSaved('L',id);
- const r=target&&firstTarget();if(r)S.R=r;
+ const m=mineSide();if(m)S.L=m;else mineCut();
+ const r=target&&firstTarget();if(r)S.R={...r,auto:1};
  hist=[];status='';if(S.L||S.R)persist();
 }
-function remember(msg){hist.push({L:M.cloneSide(S.L),R:M.cloneSide(S.R),msg,...(pendingMeal?{meal:pendingMeal}:{})});pendingMeal=null;if(hist.length>50)hist.shift();}
+// 我的裝備 as a side: the stored screenshot set of this job (M.mineGet), named so, with the day it was read.
+function mineOf(pieces,at){return {name:'我的裝備',kind:'photo',src:M.mineWhen(at)+'・已自動存在這台裝置',mine:1,edited:0,pieces}}
+function mineSide(){const m=M.mineGet(ctx(),job);return m?mineOf(m.pieces,m.at):null}
+// A new visit (this tab has not opened this duty + job yet): the left side kept from last time is 我的裝備 again; a left
+// side that was something else is not lost but kept aside (parked, in localStorage) with 上次留下的：… 繼續用. Refreshing,
+// the same visit, 我該換什麼's hand-over, links and the team page go on as before (they set their own sides after this).
+let parkedFor=null;  // the left side put in place of the parked one (the line shows only while it is still there)
+const seenKey=()=>'rn.biscmp.seen.'+duty+'.'+job;
+function parkOld(){
+ let seen=false;try{seen=!!sessionStorage.getItem(seenKey());sessionStorage.setItem(seenKey(),'1')}catch{}
+ if(seen||!S.R&&!S.L)return;
+ const c=ctx(),L=S.L;let m=mineSide();
+ // A screenshot left from before 我的裝備 was kept per job: it becomes 我的裝備 (no day known: 上次的截圖).
+ if(L?.kind==='photo'&&!m){M.mineSave(c,job,L.base||L.pieces,true);m=mineSide()}
+ if(L&&!(m&&L.kind==='photo'&&M.pieceSig(c,L.pieces)===M.pieceSig(c,m.pieces)))store.set('parked.'+duty+'.'+job,sideOut(c,L));
+ S.L=m;parkedFor=S.L;
+}
+function parked(){
+ const x=store.get('parked.'+duty+'.'+job);if(!x)return null;
+ if(S.L&&S.L!==parkedFor&&!S.L.mine)return null;
+ return x;
+}
+function parkedLine(){
+ const x=parked();if(!x)return '';
+ return '<span class="parked" role="note">上次留下的：<b>'+esc(x.name||x.build?.n||'配裝')+'</b> <button type="button" class="lnk sm" data-act="unpark">繼續用</button><button type="button" class="lnk sm" data-act="dropPark">不用了</button></span>';
+}
+function unpark(){
+ const x=store.get('parked.'+duty+'.'+job),s=x&&sideIn(ctx(),x);store.set('parked.'+duty+'.'+job,null);
+ if(!s){draw();return}
+ startSide('L',linkSaved(s),'已放回上次留下的「'+s.name+'」');persist();draw();
+}
+function remember(msg){hist.push({L:M.cloneSide(S.L),R:M.cloneSide(S.R),msg,...(pendingMeal?{meal:pendingMeal}:{}),...(pendingMine?{mine:pendingMine}:{})});pendingMeal=null;pendingMine=null;if(hist.length>50)hist.shift();}
 function changed(msg){status=msg||'';persist();draw();}
 
 // ---- numbers
@@ -904,7 +964,15 @@ function head(sd){
  if(!s)return '<div class="ch"><span class="hname"><span class="side">'+label+'</span><span class="nm muted">還空著</span>'+clearedLine(sd)+'</span>'+headTools(sd)+'</div>';
  const m=mx(s);
  return '<div class="ch"><span class="hname"><span class="nl"><span class="side">'+label+'</span><span class="nm" title="'+esc(s.name)+'">'+esc(s.name)+'</span></span>'+modTag(sd)+
-  '<span class="src">'+tag+fromTag(s)+esc(s.src)+(m?.il?'・平均 i'+m.il+(Number.isFinite(c.dutyCap())?'（同步後）':''):'')+(lack(sd)?'・'+lack(sd):'')+'</span>'+meldLine(sd)+appliedLine(sd)+staleLine(sd)+'</span>'+headTools(sd)+saveRow(sd)+'</div>';
+  '<span class="src">'+tag+fromTag(s)+esc(s.src)+(m?.il?'・平均 i'+m.il+(Number.isFinite(c.dutyCap())?'（同步後）':''):'')+(lack(sd)?'・'+lack(sd):'')+'</span>'+whoLine(sd)+meldLine(sd)+appliedLine(sd)+staleLine(sd)+(sd==='L'?parkedLine():'')+'</span>'+headTools(sd)+saveRow(sd)+'</div>';
+}
+// 第 12 批 甲／乙: the left side is 我的裝備 (换一張截圖, 刪除; the save is this device's), the right side the target, said
+// to be the one you picked or one put there for you.
+function whoLine(sd){
+ const s=S[sd];if(!s)return '';
+ if(sd==='L'&&s.mine)return '<span class="who2"><button type="button" class="btn sm" data-act="minePick">換一張截圖</button><button type="button" class="btn sm" data-act="mineDel">刪除</button></span>';
+ if(sd==='R')return '<span class="who2 tgtwho">'+(s.auto?'先幫你放的目標，可以換':'你選的目標')+'</span>';
+ return '';
 }
 // A side holding a 本站建議 set as it was when picked (kept whole, 第 12 批): when the list now has another set at that GCD
 // and kind (a new file), say so and offer the new one in one click. A side changed here (已改 N 件) is the user's: no line.
@@ -1078,7 +1146,7 @@ const ownLoading=()=>{const o=root.RNBisOwn;return !!(o&&o.tv===core.TC_PATCH&&o
 function firstTarget(){
  if(ownLoading()){
   const key=duty+'|'+job;ownPending=key;
-  root.RNBisOwn.load(duty).then(()=>{if(ownPending!==key||duty+'|'+job!==key)return;ownPending='';if(S.R)return;const r=firstTarget();if(r){S.R=r;persist();draw()}});
+  root.RNBisOwn.load(duty).then(()=>{if(ownPending!==key||duty+'|'+job!==key)return;ownPending='';if(S.R)return;const r=firstTarget();if(r){S.R={...r,auto:1};persist();draw()}});
   return null;
  }
  const own=ownJob();
@@ -1349,19 +1417,22 @@ function pickerHTML(sd,k){
 // ---- empty side: sources, or generate it from the other side with a target GCD
 // The left side is "what I wear now": empty, it leads with bringing that in (a screenshot of the game's gear window, or
 // a code from the old 配裝健檢 or a share link); every other source is still there, one entry each, below it.
-const LEAD=['photo','paste'];
+const LEAD=['photo','shelf','manual'];
 function emptyCol(sd){
  const o=other(sd),from=S[o],c=ctx(),src=sources(sd),srcBtn=([a,t,note,off],cls)=>'<button type="button"'+(cls?' class="'+cls+'"':'')+' data-src="'+a+'" data-sd="'+sd+'"'+(off?' disabled':'')+'>'+esc(t)+(note?'<small>'+esc(note)+'</small>':'')+'</button>';
  let h;
  if(sd==='L'){
+  // The left side is 我的裝備 (第 12 批 乙): one main way in (the screenshot, kept on this device), then 我的配裝 and
+  // picking by hand; the rest (pasting a code, a site set …) under 或者.
   const lead=src.filter(x=>LEAD.includes(x[0])).sort((a,b)=>LEAD.indexOf(a[0])-LEAD.indexOf(b[0])),rest=src.filter(x=>!LEAD.includes(x[0]));
-  const lab={photo:['匯入目前身上裝備：截圖','遊戲裡打開裝備畫面截圖；在這台裝置上讀，不會傳出去'],paste:['匯入目前身上裝備：貼碼','舊版配裝健檢、分享連結的配裝碼']};
-  h='<div class="emptycol lead"><h3>先放上你現在身上的裝備</h3><p class="small">'+(S.R?'右邊是目標（'+esc(S.R.name)+'）。':'')+'左邊放上你現在穿的，就會列出還差哪幾件、去哪拿。</p>'+
+  const lab={photo:['放我的裝備截圖','遊戲裡打開裝備畫面截圖；在這台裝置上讀，讀好會自動存在這台裝置'],shelf:['從我的配裝選',''],manual:['自己選','一格一格選']};
+  h='<div class="emptycol lead"><h3>左邊放你的裝備</h3>'+parkedLine()+'<p class="small">'+(S.R?'右邊是目標（'+esc(S.R.name)+'）。':'')+'放上你現在穿的，就會列出還差哪幾件、去哪拿。</p>'+
    '<div class="srcs leadsrcs">'+lead.map((x,i)=>srcBtn([x[0],...(lab[x[0]]||[x[1],x[2]]),x[3]],i?'':'primary')).join('')+'</div>'+
    (rest.length?'<p class="small muted orsrc">或者：</p><div class="srcs restsrcs">'+rest.map(x=>srcBtn(x,'')).join('')+'</div>':'')+sidePanel(sd);
  }else h='<div class="emptycol"><h3>'+SIDE_NAME[sd]+'邊放什麼？</h3><p class="muted small">兩邊各自選來源；例如兩邊都選「'+presetWord()+'」的不同套，就能直接比。</p><div class="srcs">'+
   src.map(x=>srcBtn(x,'')).join('')+'</div>'+sidePanel(sd);
- if(from){
+ // 設目標 GCD 從另一邊配出來 makes a set, not your gear: offered on the right side only (the left is 我的裝備).
+ if(from&&sd==='R'){
   const ok=M.full(c,M.wearable(c,from.pieces))&&!c.slots.some(k=>from.pieces[k]?.gear?.simulated);
   const top=Math.round(c.teaGcd({})*100),opts=Array.from({length:21},(_,i)=>((top-i)/100).toFixed(2));
   const cur=ok?mx(from).gcd.toFixed(2):'',ref=(()=>{try{return c.teaGcd(c.selectedGoal().values).toFixed(2)}catch{return ''}})();
@@ -1466,7 +1537,7 @@ function pane(sd,i){
  // each, and they stay reachable however far the list is scrolled.
  if(!s)return '<div class="paneh"><span class="who">'+nm+'邊（'+(i+1)+'／2）<br><b>還空著</b></span></div>'+emptyCol(sd);
  const ds=both?diffs().length:0;
- return '<div class="paneh"><span class="who">'+nm+'邊（'+(i+1)+'／2）'+modTag(sd)+'<b class="pnm">'+esc(s.name)+'</b><span class="src">'+fromTag(s)+esc(s.src)+'</span>'+meldLine(sd)+staleLine(sd)+saveRow(sd)+'</span></div>'+sidePanel(sd)+
+ return '<div class="paneh"><span class="who">'+nm+'邊（'+(i+1)+'／2）'+modTag(sd)+'<b class="pnm">'+esc(s.name)+'</b><span class="src">'+fromTag(s)+esc(s.src)+'</span>'+whoLine(sd)+meldLine(sd)+staleLine(sd)+(sd==='L'?parkedLine():'')+saveRow(sd)+'</span></div>'+sidePanel(sd)+
   (both?rowsSummary(ds,c.slots.length).replace('左邊換成右邊那件的影響','換成'+SIDE_NAME[o]+'邊那件的影響'):'')+
   '<div class="list'+(both&&ds===c.slots.length?' alldiff':'')+'">'+(both?order():c.view).map(k=>{const kind=both?diffKind(k):'',d=isDiff(kind),eq=kind==='eq';if(both&&only&&!d&&sel!==k)return '';const n=stepNo(k);
    const oth=both&&(d||eq)?S[o].pieces[k]:null,og=oth?.gear;
@@ -1694,7 +1765,7 @@ function saveRow(sd){
  const e=s.kind==='saved'&&s.savedId?B.entry(s.savedId):null;
  let out='';
  if(e&&s.edited)out='<span class="saverow">'+btn('saveBack','存回這套','primary')+btn('saveAsk','另存一套')+btn('dropEdits','捨棄改動')+'</span>';
- else if(!e&&s.kind!=='preset'&&ctx().slots.some(k=>s.pieces[k]?.gear))out='<span class="saverow">'+btn('saveNew','存成一套','primary')+'<small class="muted">存進「我的配裝」，之後在任何 BiS 頁都叫得出來</small></span>';
+ else if(!e&&s.kind!=='preset'&&ctx().slots.some(k=>s.pieces[k]?.gear))out='<span class="saverow">'+btn('saveNew','存成一套',s.mine?'':'primary')+'<small class="muted">'+(s.mine?'截圖裝備已自動存著；要另外留一份才存進「我的配裝」':'存進「我的配裝」，之後在任何 BiS 頁都叫得出來')+'</small></span>';
  else if(!e&&s.kind==='preset'&&s.edited)out='<span class="saverow">'+btn('saveNew','存成一套')+'<small class="muted">改過的推薦配裝，存起來才會留在「我的配裝」</small></span>';
  // C: a set saved under an older 繁中服 version.
  const tv=e?core.buildPatch(e.build):null;
@@ -1736,7 +1807,7 @@ function usePreset(sd,i){
 function clearSide(sd){
  if(!S[sd])return;
  cleared={sd,side:M.cloneSide(S[sd]),name:S[sd].name};
- remember('已清空'+SIDE_NAME[sd]+'邊');S[sd]=null;if(naming?.sd===sd)naming=null;if(conflict?.sd===sd)conflict=null;sel=null;picker=null;menu=null;setMenu=null;
+ remember('已清空'+SIDE_NAME[sd]+'邊');S[sd]=null;if(sd==='L')mineCut();if(naming?.sd===sd)naming=null;if(conflict?.sd===sd)conflict=null;sel=null;picker=null;menu=null;setMenu=null;
  refocus='.undoB';changed(hist.at(-1).msg);
 }
 function unclear(sd){
@@ -1853,7 +1924,7 @@ doc.addEventListener('click',e=>{
  if(b){const a=b.dataset.act;
   if(a==='only'){only=b.checked;draw()}
   if(a==='showAll'){only=false;refocus='input[data-act=only]';draw()}
-  if(a==='undo'){const h=hist.pop();if(h){S.L=h.L;S.R=h.R;status='已復原：'+h.msg;refocus='.undoB:not([disabled])';cleared=null;applied=null;if(h.meal&&h.meal.d===duty&&h.meal.j===job){mealPick=h.meal.pick;foodOn=h.meal.on;C=null;mealNote=null;status+='（食物也換回'+(h.meal.on?h.meal.name:'不套用')+'）'}persist();draw()}}
+  if(a==='undo'){const h=hist.pop();if(h){S.L=h.L;S.R=h.R;if(h.mine&&h.mine.j===job)M.mineSetRaw(job,h.mine.raw);status='已復原：'+h.msg;refocus='.undoB:not([disabled])';cleared=null;applied=null;if(h.meal&&h.meal.d===duty&&h.meal.j===job){mealPick=h.meal.pick;foodOn=h.meal.on;C=null;mealNote=null;status+='（食物也換回'+(h.meal.on?h.meal.name:'不套用')+'）'}persist();draw()}}
   if(a==='swap'){remember('已把左右互換');[S.L,S.R]=[S.R,S.L];sel=null;changed(hist.at(-1).msg)}
   if(a==='nearApply'){nearApply(b.dataset.mode);return}
   if(a==='nearOpen'){nearOpen=!nearOpen;drawNear();$('nearPlan').querySelector('[data-act=nearOpen]')?.focus({preventScroll:true});return}
@@ -1870,6 +1941,10 @@ doc.addEventListener('click',e=>{
   if(a==='pick'){const p=b.dataset;picker=picker&&picker.sd===p.sd&&picker.k===p.k?null:{sd:p.sd,k:p.k,q:''};refocus=picker?'#pickQ':null;draw()}
   if(a==='pasteGo')doPaste(b.dataset.sd,false,b);
   if(a==='pasteSwitch')doPaste(b.dataset.sd,true,b);
+  if(a==='minePick'){photoEvent('bis-compare:photo',{sd:'L'});return}
+  if(a==='mineDel'){pendingMine={j:job,raw:M.mineRaw(job)};remember('已刪除截圖裝備（我的裝備）');M.mineSetRaw(job,null);S.L=null;mineCut();refocus='.undoB';changed('已刪除這台裝置上的截圖裝備，按「上一步」可以拿回來');return}
+  if(a==='unpark'){unpark();return}
+  if(a==='dropPark'){store.set('parked.'+duty+'.'+job,null);draw();return}
   if(a==='ownNew'){const [ti,v]=b.dataset.own.split(':');useOwn(b.dataset.sd,+ti,v);return}
   if(a==='closePanel'){paste=null;presetMenu=null;savedMenu=null;supply=null;draw()}
   if(a==='ownReload'){root.location.reload();return}
@@ -2096,7 +2171,9 @@ root.BisCompareHost={version:1,mount:$('photoMount'),core,model:M,
  // A whole set on one side (one 復原 step). pieces: {slot:{gear, melds, choice}} with gear from ctx().catalog.
  put(sd,pieces,name){
   if(sd!=='L'&&sd!=='R'||!pieces||typeof pieces!=='object')return false;
-  startSide(sd,{name:String(name||'截圖辨識').slice(0,48),kind:'photo',src:'截圖辨識',edited:0,pieces:M.clonePieces(pieces)},'已把截圖讀出的裝備放到'+SIDE_NAME[sd]+'邊');
+  // The left side is 我的裝備: the screenshot is also stored (one save per job, 我該換什麼 reads it too); the right side not.
+  if(sd==='L'){pendingMine={j:job,raw:M.mineRaw(job)};startSide('L',mineOf(M.clonePieces(pieces),Date.now()),'已讀好截圖，放在左邊（我的裝備），已自動存在這台裝置');M.mineSave(ctx(),job,S.L.pieces,false)}
+  else startSide(sd,{name:String(name||'截圖辨識').slice(0,48),kind:'photo',src:'截圖辨識',edited:0,pieces:M.clonePieces(pieces)},'已把截圖讀出的裝備放到'+SIDE_NAME[sd]+'邊');
   if(shotToShelf?.sd===sd&&B){
    shotToShelf=null;const r=B.add(M.toBuild(ctx(),S[sd].pieces,todayName()),{src:{k:'shot'}});
    const e=r.entry||r.dup;
@@ -2114,9 +2191,13 @@ root.BisCompareHost={version:1,mount:$('photoMount'),core,model:M,
   const next=M.clonePieces(s.pieces);
   for(const k of ks){const row=rows[k];if(row?.gear)next[k]={gear:row.gear,choice:row.choice||'',melds:[...(row.melds||[])].map(Number)};else delete next[k];}
   const n=ks.filter(k=>!M.samePiece(s.pieces[k],next[k])).length;if(!n)return false;
+  // 我的裝備 fixed in the photo panel: the save takes those slots (only those: what was tried on here stays out of it).
+  const mineFix=sd==='L'&&s.kind==='photo';
+  if(mineFix)pendingMine={j:job,raw:M.mineRaw(job)};
   remember(msg||'已改'+SIDE_NAME[sd]+'邊 '+n+' 件');
   // A photo side is the screenshot as fixed in the photo panel: that is still the set as it came in.
   s.pieces=next;if(s.kind==='photo')s.base=null;
+  if(mineFix){const c=ctx(),kept=M.mineGet(c,job),base=M.clonePieces(kept?.pieces||s.pieces);for(const k of ks){if(next[k]?.gear)base[k]=M.clonePieces({x:next[k]}).x;else delete base[k]}M.mineSave(c,job,base,!!kept);s.mine=1;s.name='我的裝備';s.src='截圖・'+M.mineWhen(M.mineGet(c,job)?.at)}
   changed(hist.at(-1).msg);return true;
  },
  setPiece(sd,k,row,msg){return root.BisCompareHost.setPieces(sd,{[k]:row||null},msg||'已改'+SIDE_NAME[sd]+'邊的'+k)},
@@ -2388,7 +2469,7 @@ if(SY){
  for(const ev of ['rn-user-changed','focus','online'])addEventListener(ev,()=>SY.start());
  addEventListener('storage',e=>{if(e.key==='raid-notes-sched'){SH.moved=null;SH.later=false;SH.links=null;SH.alsoMsg='';SY.start();shelf?.redraw()}});
 }
-setMobile();restore();
+setMobile();restore({park:true});
 const FIRST=store.get('sets.'+duty+'.'+job)==null&&!S.L&&!S.R;
 legacyStart();fromQuick();if(FIRST&&!S.L&&!S.R&&!LEGACY)firstLook({target:!(TEAM&&askQ.get('teamGoal'))});  // the team's target goes on the right instead
 teamStart();receive();ownFetch();openGear();legacyHref();draw();

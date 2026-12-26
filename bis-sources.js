@@ -4,7 +4,7 @@
 // 計算全用 bis-compare.js 的 BisCompareModel（和配裝比較同一份資料、同一套算法）；這頁不寫任何存檔。
 (function(root){
 'use strict';
-const VERSION='2';
+const VERSION='3';
 const doc=root.document,$=id=>doc.getElementById(id);
 if(!doc||!$('libResult'))return;
 // Data: the shared file bis-data-load.js read (window.RNBisData), else a <script type="application/json"> block of that id.
@@ -149,7 +149,7 @@ function setCard(set){
   // 本站建議的套另有「在換裝建議用這套當目標」（第 12 批，使用者：選完只能去配裝比較）：換裝建議的目標只用本站建議，
   // 外站原表只當對照，所以原表的套沒有這顆。一般連結（?goal=GCD:種類），新分頁也能用。
   '<div class="set-go">'+(set.from==='own'?'<a class="btn primary" data-quick href="'+esc('bis-quick.html?'+new URLSearchParams({duty:d,job:j,goal:set.tier.gcd+':'+set.v}))+'">'+SVG.go+'用這套看我該換什麼</a>':'')+
-  '<a class="btn'+(set.from==='own'?'':' primary')+'" data-go href="'+esc(M.compareLink(build,'R',root.location.href)+'&from='+set.from)+'">'+SVG.go+'逐格比較這套</a>'+
+  '<a class="btn'+(set.from==='own'?'':' primary')+'" data-go href="'+esc(M.compareLink(build,'R',root.location.href)+'&from='+set.from)+'">'+SVG.go+'拿來當目標比較</a>'+
   '<button type="button" class="btn" data-share-copy>'+SVG.link+'複製分享網址</button><button type="button" class="btn" data-share-img>'+SVG.image+'存成圖片</button>'+
   '<small class="muted set-msg" role="status"></small></div></section>';
 }

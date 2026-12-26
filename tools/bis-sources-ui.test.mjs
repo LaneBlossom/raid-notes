@@ -158,7 +158,7 @@ try {
     assert.ok(c.rows.length >= 11, w + ': every slot listed (' + c.rows.length + ')');
     assert.deepEqual(c.rows.map(r => r.slot), inView(c.rows.map(r => r.slot)), w + ': slots in the game\'s order (weapon, shield, armour, accessories)');
     assert.ok(/GCD \d\.\d\d/.test(c.name + c.meta), w + ': its GCD (' + c.name + c.meta + ')');
-    assert.equal(c.goText, '逐格比較這套', w + ': has 逐格比較這套');
+    assert.equal(c.goText, '拿來當目標比較', w + ': has 拿來當目標比較');
     assert.match(c.go, /bis-compare\.html#put=R&rn-bis=[A-Za-z0-9_-]+&from=(own|preset\.\d+)$/, w + ': opens it on the right of 逐格比較, with its source');
     for (const r of c.rows) assert.ok(r.name && r.how && /^i\d{3}/.test(r.sub), w + ' ' + r.slot + ': name, how it is had, item level (' + r.name + ' / ' + r.how + ' / ' + r.sub + ')');
     // How it is had says the real route: not the file's coarse kinds (副本掉落 for tome gear upgraded with savage

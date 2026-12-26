@@ -271,14 +271,18 @@ try {
     const sig = `(()=>{const s=BisCompareHost.state(),M=BisCompareHost.model;return (s.L?M.pieceSig(s.ctx,s.L.pieces):'-')+'|'+(s.R?M.pieceSig(s.ctx,s.R.pieces):'-')})()`;
     await evaluate(`(()=>{const C=BisCompareHost,M=C.model,c=C.state().ctx,o=RNBisOwn.duties.${D}.jobs.${J}.tiers,hy=p=>c.hydrateBuild({v:1,tv:RNBisOwn.tv,d:'${D}',j:'${J}',n:'x',g:'author',c:'',p}).pieces;
       C.put('L',hy(o[2].g),'左');C.put('R',hy(o[1].g),'右');return true})()`);
+    // (a screenshot on the left is 我的裝備 now and is kept for 我該換什麼 too: this case is a left side that is not one)
+    await evaluate(`(()=>{const k='rn.biscmp.sets.${D}.${J}',o=JSON.parse(localStorage.getItem(k));o.L.kind='manual';o.L.mine=0;o.L.name='左';localStorage.setItem(k,JSON.stringify(o));localStorage.removeItem('rn.bisquick.mine.${J}');return true})()`);
+    await go(w, h, false, `bis-compare.html?duty=${D}&job=${J}`, CREADY + '&&!!BisCompareHost.state().L');
     const before7 = await evaluate(sig);
     await go(w, h, false, `bis-quick.html?duty=${D}&job=${J}`, QREADY);
     await nav(TAB_C, CREADY, n + ' 沒截圖 → 逐格比較');
     assert.equal(await evaluate(sig), before7, n + ' 我該換什麼沒有截圖裝備：逐格比較兩邊不變');
     await setup(w, h);
-    const mine7 = await evaluate(mineKey);
     await go(w, h, false, `bis-compare.html?duty=${D}&job=${J}`, CREADY);
     await evaluate(`(()=>{const C=BisCompareHost,c=C.state().ctx,o=RNBisOwn.duties.${D}.jobs.${J}.tiers;C.put('L',c.hydrateBuild({v:1,tv:RNBisOwn.tv,d:'${D}',j:'${J}',n:'x',g:'author',c:'',p:o[2].g}).pieces,'左');return true})()`);
+    // (第 12 批 甲: a screenshot read on the left here is 我的裝備, kept for 我該換什麼 too: that is the save it reads)
+    const mine7 = await evaluate(mineKey);
     // The first look may have put a target on the right: clear it, so only the left side is there.
     await evaluate(`(()=>{const b=document.querySelector('[data-act=clear][data-sd=R]');if(b)b.click();return true})()`); await sleep(200);
     assert.equal(await evaluate('!!BisCompareHost.state().R'), false, n + ' 逐格比較只剩左邊');
@@ -404,6 +408,92 @@ try {
       await evaluate(`[...document.querySelectorAll('.undoB')].find(x=>x.checkVisibility()).click();true`); await sleep(300);
       assert.equal(await evaluate(SIG), sig0, n + ' 上一步：重新整理後再按一次，回到最早的兩邊');
       await shoot('compare-undo-' + n);
+    }
+    // 12. 我的裝備 (第 12 批 甲) and the first look at 逐格比較 (乙). 使用者：第一次切到比較就有兩邊的裝備，不是只選了一種目標嗎；
+    // 截圖辨識過的裝備要自己存起來，不然每次都要重傳。
+    if (want('12')) {
+      const clean = `Object.keys(localStorage).filter(k=>k.startsWith('rn.')).forEach(k=>localStorage.removeItem(k));sessionStorage.clear();true`;
+      const MK = `localStorage.getItem('rn.bisquick.mine.${J}')`;
+      const LS = `(()=>{const s=BisCompareHost.state(),f=p=>Object.entries(p||{}).map(([k,r])=>k+':'+(r?.gear?.id||'')+':'+(r?.melds||[]).join('/')).sort().join('|');return JSON.stringify({L:s.L?{name:s.L.name,sig:f(s.L.pieces)}:null,R:s.R?{name:s.R.name,sig:f(s.R.pieces)}:null})})()`;
+      const sigOf = `p=>Object.entries(p||{}).map(([k,r])=>k+':'+(r?.gear?.id||'')+':'+(r?.melds||[]).join('/')).sort().join('|')`;
+      // a. A fresh browser picks a target on BiS 推薦: 逐格比較 has it on the right (你選的目標), the left empty, no % yet.
+      await go(w, h, false, `bis-sources.html?duty=${D}&job=${J}`, '!!document.querySelector("#libResult .lib-sec")');
+      await evaluate(clean);
+      await go(w, h, false, `bis-sources.html?duty=${D}&job=${J}`, '!!document.querySelector("#libResult [data-go]")');
+      await nav('#libResult [data-go]', CREADY + '&&!!BisCompareHost.state().R', n + ' 全新：BiS 推薦「拿來當目標比較」');
+      const a = await evaluate(`(()=>{const s=BisCompareHost.state(),vis=e=>e&&e.checkVisibility();return {L:!!s.L,R:s.R?.name||'',who:[...document.querySelectorAll('.tgtwho')].filter(vis).map(e=>e.textContent)[0]||'',
+        rows:!!document.querySelector('.rows.cmp')||[...document.querySelectorAll('.list')].some(l=>l.querySelector('.sb.diff')),diffs:/格還不同/.test(document.body.innerText),pct:[...document.querySelectorAll('.mbar.kb.L')].some(vis),
+        lead:[...document.querySelectorAll('.leadsrcs .primary')].filter(vis).map(b=>b.firstChild.textContent)[0]||''}})()`);
+      assert.ok(!a.L && a.R && /你選的目標/.test(a.who), n + ' 全新：右邊是你選的目標，左邊空著：' + JSON.stringify(a));
+      assert.ok(!a.rows && !a.diffs && !a.pct, n + ' 全新：只有目標時不顯示 % 和幾格不同：' + JSON.stringify(a));
+      assert.equal(a.lead, '放我的裝備截圖', n + ' 全新：左邊的主要動作是放我的裝備截圖');
+      await shoot('first-target-' + n);
+      // Straight to 逐格比較 (no target picked): the one put there says so; the left still empty.
+      await evaluate(clean);
+      await go(w, h, false, `bis-compare.html?duty=${D}&job=${J}`, CREADY + '&&!!BisCompareHost.state().R');
+      assert.ok(await evaluate(`!BisCompareHost.state().L&&[...document.querySelectorAll('.tgtwho')].some(e=>e.checkVisibility()&&/先幫你放的目標，可以換/.test(e.textContent))`), n + ' 直接進來：右邊寫先幫你放的目標，左邊空著');
+      // a2. 我的配裝 has a set looked at last (the case the user's wife met): the first look still puts nothing on the left.
+      await evaluate(`(()=>{const h=BisCompareHost,B=BisBuilds.create({core:h.core,model:h.model}),s=h.state(),r=B.add(h.model.toBuild(s.ctx,s.R.pieces,'我存的一套'),{force:true});
+        B.setLast('${D}','${J}',r.id||r.entry?.id||B.list()[0].id);Object.keys(localStorage).filter(k=>k.startsWith('rn.biscmp.')).forEach(k=>localStorage.removeItem(k));sessionStorage.clear();return true})()`);
+      await go(w, h, false, `bis-compare.html?duty=${D}&job=${J}`, CREADY + '&&!!BisCompareHost.state().R');
+      assert.ok(await evaluate(`!!BisBuilds.create({core:BisCompareHost.core,model:BisCompareHost.model}).last('${D}','${J}')`), n + ' 我的配裝有上次看的那套（前提）');
+      assert.equal(await evaluate(`BisCompareHost.state().L?.name||''`), '', n + ' 我的配裝有一套：第一次來左邊仍然空著，不會出現兩套');
+            // b. A screenshot read on 我該換什麼 (the panel's put) is kept, with its day; another duty, 逐格比較, a reload: still there.
+      await go(w, h, false, `bis-quick.html?duty=${D}&job=${J}`, '!!window.BisQuick&&!document.getElementById("bisLoad")&&BisQuick.rowsOf("' + D + '","' + J + '").length>2');
+      const shotSig = await evaluate(`(()=>{const R=BisQuick.rowsOf('${D}','${J}'),p=R.find(r=>r.gcdT==='2.46'&&r.v==='g').pieces;BisCompareHost.put('L',p);return (${sigOf})(p)})()`);
+      const saved = await evaluate(`JSON.parse(${MK})`);
+      assert.ok(saved && Number.isFinite(saved.at), n + ' 我該換什麼讀截圖：自動存起來，記下日期');
+      const day = (d => (d.getMonth() + 1) + '月' + d.getDate() + '日的截圖')(new Date(saved.at));
+      await waitFor(`/已自動存在這台裝置・${day}/.test(document.querySelector('.bq-mine')?.textContent||'')`, n + ' 我該換什麼：寫已自動存在這台裝置・' + day);
+      assert.ok(await evaluate(`!!document.querySelector('[data-bq="dropmine"]')&&!!document.querySelector('[data-bq="pick"]')`), n + ' 我該換什麼：有換一張截圖和刪除');
+      await go(w, h, false, `bis-quick.html?duty=tea&job=${J}`, QREADY);
+      assert.equal(await evaluate(`(${sigOf})(BisQuick.state().mine)`), shotSig, n + ' 換副本：截圖裝備還在');
+      await go(w, h, false, `bis-compare.html?duty=${D}&job=${J}`, CREADY + '&&!!BisCompareHost.state().L');
+      const c1 = JSON.parse(await evaluate(LS));
+      assert.ok(c1.L.name === '我的裝備' && c1.L.sig === shotSig, n + ' 逐格比較：左邊是我的裝備（同一份截圖）：' + c1.L.name);
+      assert.match(await evaluate(`[...document.querySelectorAll('.src')].filter(e=>e.checkVisibility()).map(e=>e.textContent).join(' ')`), new RegExp(day + '・已自動存在這台裝置'), n + ' 逐格比較：寫是哪天的截圖');
+      await shoot('mine-saved-' + n);
+      await go(w, h, false, `bis-compare.html?duty=${D}&job=${J}`, CREADY + '&&!!BisCompareHost.state().L');
+      assert.equal(JSON.parse(await evaluate(LS)).L.sig, shotSig, n + ' 重新整理：還在');
+      await evaluate(`sessionStorage.clear();true`);
+      await go(w, h, false, `bis-compare.html?duty=${D}&job=${J}`, CREADY + '&&!!BisCompareHost.state().L');
+      assert.equal(JSON.parse(await evaluate(LS)).L.sig, shotSig, n + ' 重開：還在');
+      // Another job does not use this one's.
+      await go(w, h, false, `bis-compare.html?duty=${D}&job=WAR`, CREADY + '&&!!BisCompareHost.state().R');
+      assert.equal(await evaluate(`BisCompareHost.state().L?.name||''`), '', n + ' 換職業：不拿別的職業的截圖裝備');
+      // c. Trying a piece on 逐格比較 does not touch the save; fixing a slot read wrong (the panel's setPieces) does.
+      await go(w, h, false, `bis-compare.html?duty=${D}&job=${J}`, CREADY + '&&!!BisCompareHost.state().L&&!!BisCompareHost.state().R');
+      const before = await evaluate(MK);
+      const tryK = await evaluate(`(()=>{const s=BisCompareHost.state();const k=s.ctx.slots.find(k=>!/戒$/.test(k)&&s.L.pieces[k]?.gear?.id!==s.R.pieces[k]?.gear?.id);
+        const b=[...document.querySelectorAll('[data-copy="'+k+'"][data-to="L"]')].find(x=>x.checkVisibility());if(b)b.click();else{document.querySelector('[data-sel="'+k+'"]').click()}return k})()`);
+      await sleep(400);
+      await evaluate(`(()=>{const b=[...document.querySelectorAll('[data-copy="${tryK}"][data-to="L"]')].find(x=>x.checkVisibility());b&&b.click();return true})()`); await sleep(300);
+      assert.notEqual(JSON.parse(await evaluate(LS)).L.sig, shotSig, n + ' 試換：左邊換了一件');
+      assert.equal(await evaluate(MK), before, n + ' 試換：存的截圖裝備沒變');
+      const fixed = await evaluate(`(()=>{const s=BisCompareHost.state(),k='頭',g=s.ctx.catalog.find(x=>x.slot===k&&x.id!==s.L.pieces[k]?.gear?.id&&x.il>=600);BisCompareHost.setPieces('L',{[k]:{gear:g,melds:[],choice:''}},'改頭');return g.id})()`);
+      const afterFix = await evaluate(`JSON.parse(${MK})`);
+      assert.ok(afterFix.p.some(r => r[1] === fixed) && afterFix.at === saved.at, n + ' 修正辨識錯的那格：只改那格，日期不變');
+      // d. A new screenshot replaces the save; 上一步 brings the old one back.
+      const beforeNew = await evaluate(MK);
+      await evaluate(`(()=>{const p=BisCompareHost.state().R.pieces;BisCompareHost.put('L',p);return true})()`); await sleep(300);
+      assert.notEqual(await evaluate(MK), beforeNew, n + ' 新截圖：取代存的');
+      await evaluate(`[...document.querySelectorAll('.undoB')].find(b=>b.checkVisibility()).click();true`); await sleep(300);
+      assert.equal(await evaluate(MK), beforeNew, n + ' 新截圖後按上一步：存的拿回來');
+      // e. An old save (no day): 上次的截圖 on both pages.
+      await evaluate(`(()=>{const o=JSON.parse(${MK});delete o.at;localStorage.setItem('rn.bisquick.mine.${J}',JSON.stringify(o));return true})()`);
+      await go(w, h, false, `bis-quick.html?duty=${D}&job=${J}`, QREADY);
+      await waitFor(`/已自動存在這台裝置・上次的截圖/.test(document.querySelector('.bq-mine')?.textContent||'')`, n + ' 舊存檔：我該換什麼寫上次的截圖');
+      await go(w, h, false, `bis-compare.html?duty=${D}&job=${J}`, CREADY + '&&!!BisCompareHost.state().L');
+      assert.match(await evaluate(`[...document.querySelectorAll('.src')].filter(e=>e.checkVisibility()).map(e=>e.textContent).join(' ')`), /上次的截圖/, n + ' 舊存檔：逐格比較寫上次的截圖');
+      // f. A left side from last time that is not the screenshot: kept aside, 上次留下的：… 繼續用 puts it back exactly.
+      await evaluate(`(()=>{const k='rn.biscmp.sets.${D}.${J}',o=JSON.parse(localStorage.getItem(k));o.L=JSON.parse(JSON.stringify(o.R));o.L.name='我上次比的那套';o.L.auto=0;localStorage.setItem(k,JSON.stringify(o));sessionStorage.clear();return true})()`);
+      const oldL = await evaluate(`(()=>{const o=JSON.parse(localStorage.getItem('rn.biscmp.sets.${D}.${J}'));return JSON.stringify(o.L.build.p)})()`);
+      await go(w, h, false, `bis-compare.html?duty=${D}&job=${J}`, CREADY + '&&!!BisCompareHost.state().R');
+      const pk = await evaluate(`(()=>{const s=BisCompareHost.state();return {L:s.L?.name||'',line:[...document.querySelectorAll('.parked')].filter(e=>e.checkVisibility()).map(e=>e.textContent)[0]||''}})()`);
+      assert.ok(pk.L === '我的裝備' && /上次留下的：我上次比的那套/.test(pk.line), n + ' 舊左邊：先放我的裝備，寫上次留下的：' + JSON.stringify(pk));
+      await evaluate(`[...document.querySelectorAll('.parked [data-act="unpark"]')].find(b=>b.checkVisibility()).click();true`); await sleep(300);
+      const back = await evaluate(`(()=>{const s=BisCompareHost.state();return JSON.stringify(BisCompareHost.model.toBuild(s.ctx,s.L.pieces,'x').p)+'|'+s.L.name})()`);
+      assert.equal(back, oldL + '|我上次比的那套', n + ' 繼續用：和上次留下的完全一樣');
     }
     // 8. 配裝來源 → 在換裝建議用這套當目標 (with and without a screenshot set).
     for (const noMine of [false, true]) {

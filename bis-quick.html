@@ -34,6 +34,7 @@ body{margin:0;background-color:var(--bg,Canvas);color:var(--fg,CanvasText)}
 .bq-bar label{display:grid;gap:2px;font-size:13px;color:var(--muted2)}
 .bq-bar select{min-height:44px;min-width:9em;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:15px;font-weight:700}
 .bq-mine{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;min-height:44px;font-size:14px}
+.bq-mine .bq-saved{display:block;font-size:12.5px;color:var(--muted2)}
 .bq-target{margin:0 0 10px;font-size:13.5px;color:var(--muted2)}
 /* 我的裝備｜目標, each slot (第 12 批, 使用者：怎麼看自己現在是哪一套): opened from the 我的裝備 row. One row a slot: the slot,
    my piece, the target's piece, and what to do about it in words (with a mark, never colour alone). Narrow: stacked. */
@@ -155,11 +156,11 @@ body.mobile .bq-drop .btn{width:100%}
 <template id="rnBisRun">
 <script src="bis-ui.js?v=8"></script>
 <script src="bis-core.js?v=8"></script>
-<script src="bis-compare.js?v=22"></script>
+<script src="bis-compare.js?v=23"></script>
 <script src="bis-own.js?v=1"></script>
 <script src="bis-near-card.js?v=3"></script>
 <script src="bis-shot-engine.js?v=2"></script>
-<script src="bis-quick.js?v=4"></script>
+<script src="bis-quick.js?v=5"></script>
 <script src="bis-compare-photo.js?v=8"></script>
 </template>
 <script src="bis-data-load.js?v=1" data-src="<!--BIS-DATA-->"></script>

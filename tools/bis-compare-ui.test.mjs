@@ -513,15 +513,16 @@ try {
       document.activeElement.click();await w(400);
       o.right=h.state().R?.name;o.closed=!sh.classList.contains('is-open');
       // a change on the right: 未儲存, kept as 暫存
-      const k=h.state().ctx.slots.find(k=>h.state().L.pieces[k]&&h.state().R.pieces[k]&&h.state().L.pieces[k].gear.id!==h.state().R.pieces[k].gear.id);
-      h.setPiece('R',k,h.state().L.pieces[k]);await w(50);
+      // (the left side is 我的裝備 only, 第 12 批: empty here, so another piece of the catalog)
+      const k=h.state().ctx.slots[0],g=h.state().ctx.catalog.find(x=>x.slot===k&&x.id!==h.state().R.pieces[k]?.gear?.id&&x.jobs?.includes?.('WHM'))||h.state().ctx.catalog.find(x=>x.slot===k&&x.id!==h.state().R.pieces[k]?.gear?.id);
+      h.setPiece('R',k,{gear:g,melds:[],choice:''});await w(50);
       o.mod=vis('#heads .mod.draft')?.textContent||'';o.badge=document.querySelector('.rn-shelf-badge').textContent;
       o.drafts=Object.keys(JSON.parse(localStorage.getItem('rn.bischeck.drafts.v1')||'{"items":{}}').items).length;
       return o;
     })()`);
     assert.deepEqual(a.moved, [['我的裝備（中重量級零式・白魔法師）', 'legacy']], '第 3 批：舊的我的裝備搬成一套：' + JSON.stringify(a.moved));
     assert.equal(a.gcd, '2.45', '第 3 批：目標 GCD 存成副本×職業的偏好');
-    assert.equal(a.left, '我的裝備（中重量級零式・白魔法師）', '第 3 批：第一次打開，左邊是上次看的那套');
+    assert.equal(a.left, undefined, '第 3 批（第 12 批改）：第一次打開，左邊只放截圖存的我的裝備，沒有就空著；搬來的那套在「我的配裝」裡');
     assert.match(a.tab, /^我的配裝，1 套$/, '第 3 批：書籤寫出幾套：' + a.tab);
     assert.deepEqual([a.title, a.focusIn], ['我的配裝：放到右邊', true], '第 3 批：從右邊打開抽屜，標題寫要放哪邊，焦點在抽屜裡');
     assert.deepEqual(a.imported, ['朋友的白魔', '我的裝備（中重量級零式・白魔法師）'], '第 3 批：匯入的存進清單');
@@ -599,10 +600,11 @@ try {
         legacy:document.getElementById('legacyLink')?.getAttribute('href')}})()`);
     assert.equal(f.L, null, '第 5 批：第一次來，左邊空著');
     assert.match(f.R, /^學者 \d\.\d\d・畢業（本站建議）$/, '第 5 批：第一次來，右邊放這個副本、職業的本站建議畢業：' + f.R);
-    assert.equal(f.title, '先放上你現在身上的裝備', '第 5 批：左邊引導匯入目前裝備');
-    assert.deepEqual(f.lead, ['photo*', 'paste'], '第 5 批：主要按鈕是截圖，其次貼碼：' + JSON.stringify(f.lead));
+    // (第 12 批 乙: the left side is 我的裝備 only: 放我的裝備截圖 first, then 從我的配裝選 and 自己選; a code under 或者)
+    assert.equal(f.title, '左邊放你的裝備', '第 5 批：左邊引導放你的裝備');
+    assert.deepEqual(f.lead, ['photo*', 'shelf', 'manual'], '第 5 批（第 12 批改）：主要按鈕是截圖，其次從我的配裝選、自己選：' + JSON.stringify(f.lead));
     assert.ok(f.h.every(x => x >= 44), '第 5 批：匯入按鈕至少 44px 高');
-    assert.ok(f.rest.includes('preset') && f.rest.includes('manual') && !f.rest.includes('photo'), '第 5 批：其他來源都還在、不重複：' + JSON.stringify(f.rest));
+    assert.ok(f.rest.includes('preset') && f.rest.includes('paste') && !f.rest.includes('photo') && !f.rest.includes('manual'), '第 5 批：其他來源都還在、不重複：' + JSON.stringify(f.rest));
     assert.equal(f.legacy, 'bis-check-legacy.html?duty=cruiser&job=SCH', '第 5 批：回舊版小連結帶副本和職業');
     // 這格不換: the diff row's → says so; 下一步's line counts one piece fewer that waits (no second button there)
     const k = await evaluate(`(async()=>{const h=window.BisCompareHost,p=i=>h.core.context({duty:'cruiser',job:'WHM',reference:{kind:'preset',index:i}}).referenceGearDraft({allowExample:false}).pieces;
