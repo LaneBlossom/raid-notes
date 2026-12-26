@@ -427,6 +427,10 @@ try {
       assert.ok(!a.L && a.R && /你選的目標/.test(a.who), n + ' 全新：右邊是你選的目標，左邊空著：' + JSON.stringify(a));
       assert.ok(!a.rows && !a.diffs && !a.pct, n + ' 全新：只有目標時不顯示 % 和幾格不同：' + JSON.stringify(a));
       assert.equal(a.lead, '放我的裝備截圖', n + ' 全新：左邊的主要動作是放我的裝備截圖');
+      // On a phone the side in view is the left one (the next step), not the target just picked.
+      await sleep(800);
+      assert.ok(await evaluate(`(()=>{const b=[...document.querySelectorAll('.leadsrcs .primary')].find(e=>e.checkVisibility());if(!b)return false;const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1})()`), n + ' 全新：畫面上看得到放我的裝備截圖（手機停在左邊）');
+      assert.equal(await evaluate(`[...document.querySelectorAll('[data-act=saveNew][data-sd=R]')].some(b=>b.classList.contains('primary'))`), false, n + ' 全新：右邊目標的存成一套不是主要按鈕（主要動作只有放我的裝備截圖）');
       await shoot('first-target-' + n);
       // Straight to 逐格比較 (no target picked): the one put there says so; the left still empty.
       await evaluate(clean);

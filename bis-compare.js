@@ -5,7 +5,7 @@
 // Saves use the rn.biscmp.* prefix; build codes stay format v:1, the same as bis-check.html (which is not changed).
 (function(root){
 'use strict';
-const VERSION='23';
+const VERSION='24';
 
 // ---------------------------------------------------------------- model (no DOM)
 function createModel(core,data){
@@ -1765,7 +1765,7 @@ function saveRow(sd){
  const e=s.kind==='saved'&&s.savedId?B.entry(s.savedId):null;
  let out='';
  if(e&&s.edited)out='<span class="saverow">'+btn('saveBack','存回這套','primary')+btn('saveAsk','另存一套')+btn('dropEdits','捨棄改動')+'</span>';
- else if(!e&&s.kind!=='preset'&&ctx().slots.some(k=>s.pieces[k]?.gear))out='<span class="saverow">'+btn('saveNew','存成一套',s.mine?'':'primary')+'<small class="muted">'+(s.mine?'截圖裝備已自動存著；要另外留一份才存進「我的配裝」':'存進「我的配裝」，之後在任何 BiS 頁都叫得出來')+'</small></span>';
+ else if(!e&&s.kind!=='preset'&&ctx().slots.some(k=>s.pieces[k]?.gear))out='<span class="saverow">'+btn('saveNew','存成一套',s.mine||s.from?'':'primary')+'<small class="muted">'+(s.mine?'截圖裝備已自動存著；要另外留一份才存進「我的配裝」':'存進「我的配裝」，之後在任何 BiS 頁都叫得出來')+'</small></span>';
  else if(!e&&s.kind==='preset'&&s.edited)out='<span class="saverow">'+btn('saveNew','存成一套')+'<small class="muted">改過的推薦配裝，存起來才會留在「我的配裝」</small></span>';
  // C: a set saved under an older 繁中服 version.
  const tv=e?core.buildPatch(e.build):null;
@@ -2149,7 +2149,10 @@ function receive(){
  const hid=hideUrlName(b),sd=m[1];remember('已把「'+b.n+'」帶入'+SIDE_NAME[sd]+'邊');
  // From 配裝來源: the set keeps its source (本站計算 or the original table), as if picked from the list here.
  const fr=m[4]==='own'?{k:'rn',tv:root.RNBisOwn?.tv||core.TC_PATCH}:m[4]?M.presetSrc(b.d,b.j,+m[4].slice(7)):null;
- S[sd]={name:b.n,kind:'code',src:fr?(fr.k==='rn'?'本站建議配裝・繁中服 '+fr.tv:UI.WORDS.extTable+'・繁中服 '+core.TC_PATCH)+'・從 BiS 推薦帶入':'從分享的配裝帶入',...(fr?{from:fr}:{}),edited:0,pieces:d.pieces};side=sd==='L'?0:1;
+ S[sd]={name:b.n,kind:'code',src:fr?(fr.k==='rn'?'本站建議配裝・繁中服 '+fr.tv:UI.WORDS.extTable+'・繁中服 '+core.TC_PATCH)+'・從 BiS 推薦帶入':'從分享的配裝帶入',...(fr?{from:fr}:{}),edited:0,pieces:d.pieces};
+ // On a phone the side shown is the one it went to, unless that is the target with nothing on the left yet: then the
+ // left, where 放我的裝備截圖 is the next step (第 12 批 乙).
+ side=sd==='L'||!S.L?0:1;
  if(m[3]){const r=firstTarget();if(r){S[other(sd)]=r;status='左邊是這套（'+core.buildPatch(b)+' 時存的），右邊是 '+core.TC_PATCH+' 的'+presetWord()}}
  if(hid)status=(status&&status!=='已把「'+b.n+'」帶入'+SIDE_NAME[sd]+'邊'?status+' ':'')+HID_NOTE;
  persist();
