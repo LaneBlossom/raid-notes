@@ -347,6 +347,8 @@ try {
       // 補魔晶石 without this visit's screenshot asks for it again (the panel lists the slots from the screenshot).
       await evaluate(`document.querySelector('#bqGear [data-bq-fix="武器"]').click();true`);
       await waitFor(`/再放一次同一張截圖/.test(document.getElementById('bqLive').textContent)`, n + ' 補魔晶石：請再放一次同一張截圖');
+      await go(w, h, false, 'bis-sources.html?duty=fru&job=PLD', '!!document.querySelector("#libResult .lib-sec")');
+      await shoot('sources-user-' + n);
     }
     // 10. 逐格比較 keeps a 本站建議 set whole: when the list has a newer set at that GCD and kind, the side says
     // 這是更新前的推薦配裝 and 換成新版 puts the new one in (one 上一步 step); a side changed here (已改 N 件) gets no line.
