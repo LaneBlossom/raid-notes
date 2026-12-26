@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {needsSavage, packKind} from './bis-own-rule.mjs';
+import {needsSavage, packKind, savagePiece as savageOf, altBad} from './bis-own-rule.mjs';
 
 const SAMPLE=[ // id, name, item level, engine acquire, engine needsThisClear, page route
  [28447,'改良型中庸強攻項環',460,{kind:'old',label:'舊裝'},false,'upgrade'],
@@ -47,15 +47,8 @@ let progs=0,kept=0;const nrBad=[];const keptAt=new Set();
 // bis-calc had as 來源待核對). The page's route where it knows the piece (a savage tier's coffers and books, a savage
 // upgrade paid in 斷章); old savage series it has no route for, by English name and item level (weapons +5): Deltascape
 // Genji, Sigmascape Diamond (not Diamond Zeta, the i525 extreme weapons), Alphascape Omega, Anabaseios.
-// Savage gear bis-core cannot route (it shows 來源待核對), named here on its own so a wrong engine label cannot hide it:
-// Deltascape Genji i340/345, Sigmascape Diamond i370/375 (not Diamond Zeta i525), Alphascape Omega i400/405, and the savage
-// weapons Book/Word of Grace, Abysseia, Call of the Abyss, Omegafire, … of Ascension, Exquisite. Anabaseios i640 is the normal
-// tier (Unsung tokens), so it is not here.
-const OLD_SAVAGE=[[/^Genji /,340],[/^Diamond (?!Zeta)/,370],[/^Omega /,400]];
-const SAVAGE_WEAPON=/^(Book|Word) of Grace$|^Abysseia$|^Call of the Abyss$|^Omegafire$| of Ascension$|^Exquisite /;
-const savagePiece=(c,g)=>{const r=c.itemRoute(g);
- return ['raid','oldraid'].includes(r.type)&&/零式/.test(r.short||'')||r.type==='upgrade'&&/斷章/.test(r.cost||'')||
-  OLD_SAVAGE.some(([re,il])=>re.test(g.en||'')&&(g.il===il||g.il===il+5))||SAVAGE_WEAPON.test(g.en||'')};
+// The savage families bis-core cannot route are listed in tools/bis-own-rule.mjs (savagePiece), with the stand-in rule.
+const savagePiece=savageOf;
 const progSavage=[];
 for(const [d,f] of Object.entries(has)){
  const jobs=JSON.parse(readFileSync(new URL('bis-own/'+f,root),'utf8')).jobs;
@@ -91,10 +84,21 @@ for(const [d,f] of Object.entries(has)){
 const tableFirst=[];
 for(const [d,f] of Object.entries(has))for(const [j,x] of Object.entries(JSON.parse(readFileSync(new URL('bis-own/'+f,root),'utf8')).jobs))
  if(x.tiers.length&&(x.ok!==true||x.why.length))tableFirst.push(d+' '+j+(x.why.length?'（'+x.why.join('；')+'）':''));
+// 不刷光武 stand-ins (企劃 第 12 批): none the page would show has a piece altBad names — gone or unknown, the deep
+// dungeons, still a relic, an ultimate weapon in 平衡／開荒, savage in 開荒. 開荒 is judged on what the page shows for it:
+// pn, else gn when 開荒 is 畢業's own set (bis-compare noRelicPack), so a dropped pn never falls back to a wrong gn.
+const altWrong=[];let altSets=0;
+for(const [d,f] of Object.entries(has))for(const [j,x] of Object.entries(JSON.parse(readFileSync(new URL('bis-own/'+f,root),'utf8')).jobs)){
+ const cj=core.context({duty:d,job:j});
+ for(const t of x.tiers)for(const [k,n,name] of [['g',t.gn,'畢業'],['b',t.bn,'平衡'],['p',t.pn||(t.p==='g'?t.gn:null),'開荒']]){
+  if(!n)continue;altSets++;
+  for(const r of n.p){const g=items.find(v=>v.id===r[1]);const w=g?altBad(cj,g,k):['不在裝備表'];if(w.length)altWrong.push(d+' '+j+' '+t.gcd+' '+name+'不刷光武 '+(g?.n||r[1])+'（'+w.join('、')+'）')}
+ }}
+assert.deepEqual(altWrong,[],'不刷光武的替代不能有拿不到、深層迷宮、光武、平衡／開荒的絕本武器、開荒的零式：'+altWrong.length+' 件：'+altWrong.slice(0,12).join('；'));
 assert.deepEqual(tableFirst,[],'原表分數較高也不能讓原表排在本站前面：'+tableFirst.join('；'));
 assert.ok(packedSets>1000,'packed sets read: '+packedSets);
 assert.deepEqual(fieldBad,[],'本站建議配裝不能有獨立地圖的防具飾品：'+fieldBad.join('；'));
 assert.deepEqual(progSavage,[],'開荒（含和畢業同一套、不刷光武）不能有零式裝：'+progSavage.length+' 件：'+progSavage.join('；'));
 assert.deepEqual(nrBad,[],'開荒的不刷光武不能是要先通關的裝備：'+nrBad.join('；'));
 assert.ok(progs>0&&kept>0,'開荒 keep pieces the page route calls upgrade / raid but need no savage: '+kept+' in '+progs+' 開荒');
-console.log('bis-own-rule: ok ('+packedSets+' packed sets without field armor; '+SAMPLE.length+' pieces judged as bis-calc does; acquire kinds packed, field as field and not savage; '+progs+' 開荒 without savage pieces, '+kept+' route upgrade/raid pieces kept in '+[...keptAt].join('/')+')');
+console.log('bis-own-rule: ok ('+packedSets+' packed sets without field armor; '+altSets+' 不刷光武 stand-ins as the page shows them, none gone, deep-dungeon, relic, ultimate (平衡／開荒) or savage (開荒); '+SAMPLE.length+' pieces judged as bis-calc does; acquire kinds packed, field as field and not savage; '+progs+' 開荒 without savage pieces, '+kept+' route upgrade/raid pieces kept in '+[...keptAt].join('/')+')');
