@@ -397,11 +397,18 @@ try {
       assert.ok(/和畢業相同/.test(p.tot.head) && p.tot.dif === 0 && !/比畢業/.test(p.tot.note), d + ' ' + j + ' 開荒 = 畢業: 和畢業相同 once, in the head (' + JSON.stringify(p.tot) + ')');
       if (d === 'dsr' && j === 'DRG') assert.ok(w.g === '絕境蒼天之戟' && w.p === '改良型綠咬鵑長槍', 'dsr DRG: the names group-qa gave (' + JSON.stringify(w) + ')');
     }
-    // 開荒 the same as 畢業 with no pn of its own (uwu SCH 2.40; MNK 1.94 before the 2026-12-25 savage fix, 1.97 before engine 6): 開荒 reads gn, as 畢業 does.
+    // 開荒 the same as 畢業 with no pn of its own (ucob SCH 2.40; uwu SCH 2.40 before 第 12 批 dropped its deep-dungeon gn, uwu MNK 1.94
+    // before the 2026-12-25 savage fix, 1.97 before engine 6): 開荒 reads gn, as 畢業 does.
+    {
+      const g = await shown('ucob', 'SCH', '2.40', 'g'), p = await shown('ucob', 'SCH', '2.40', 'p');
+      assert.ok(g.w.same === 'g' && g.w.g && !g.w.p, 'ucob SCH 2.40: 開荒 is 畢業\'s set, no pn (' + JSON.stringify(g.w) + ')');
+      assert.ok(said(g.alt) === g.w.g && said(p.alt) === g.w.g, 'ucob SCH 2.40: 畢業 and 開荒 both name gn\'s weapon (' + said(g.alt) + '｜' + said(p.alt) + ')');
+    }
+    // A relic set whose stand-in was dropped (uwu SCH 2.40: its only one was a deep-dungeon book, 第 12 批): neither 畢業 nor
+    // 開荒 says 不刷光武, and 開荒 does not fall back to another set's.
     {
       const g = await shown('uwu', 'SCH', '2.40', 'g'), p = await shown('uwu', 'SCH', '2.40', 'p');
-      assert.ok(g.w.same === 'g' && g.w.g && !g.w.p, 'uwu SCH 2.40: 開荒 is 畢業\'s set, no pn (' + JSON.stringify(g.w) + ')');
-      assert.ok(said(g.alt) === g.w.g && said(p.alt) === g.w.g, 'uwu SCH 2.40: 畢業 and 開荒 both name gn\'s weapon (' + said(g.alt) + '｜' + said(p.alt) + ')');
+      assert.ok(!g.w.g && !g.w.p && !g.alt.length && !p.alt.length, 'uwu SCH 2.40: no 不刷光武 line (' + JSON.stringify(g.w) + '｜' + said(g.alt) + '｜' + said(p.alt) + ')');
     }
     // A relic set with a 開荒 of its own (dsr DRK 2.50): each kind its own stand-in, said once, under the weapon.
     {

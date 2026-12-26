@@ -11,7 +11,7 @@ import {readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync} from 'node:
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
 import {runInNewContext} from 'node:vm';
-import {needsSavage, progJudgeable, packKind} from './bis-own-rule.mjs';
+import {needsSavage, progJudgeable, packKind, pruneAlts} from './bis-own-rule.mjs';
 
 const [dir, ...want] = process.argv.slice(2);
 if (!dir) { console.error('usage: node tools/bis-own-pack.mjs <out dir> [duty ...]'); process.exit(2); }
@@ -42,6 +42,7 @@ const fieldIn = (d, j, name) => {
   return Object.values(p.slots || {}).map(s => CAT_ITEMS.find(g => g.id === s?.id)).filter(g => g && c.itemRoute(g).type === 'field').map(g => g.n);
 };
 
+const altDropped = [];
 for (const d of duties) {
   const o = JSON.parse(readFileSync(join(dir, d + '.json'), 'utf8'));
   if (out.tv && out.tv !== o.tv) throw new Error(d + ': tv ' + o.tv + ' is not ' + out.tv);
@@ -83,6 +84,9 @@ for (const d of duties) {
         p: pk, ps: pk ? pct(p.score, g.score) : null,
         b: !b || same(b, g) ? null : b.build.p, bs: b && !same(b, g) ? pct(b.score, g.score) : null, bc: b ? b.cost : null});
     }
+    // 不刷光武 stand-ins with a piece the rule says no to are dropped (tools/bis-own-rule.mjs pruneAlts, 企劃 第 12 批).
+    const byId = new Map(CAT_ITEMS.map(g => [g.id, g])), cj = core.context({duty: d, job: j});
+    for (const t of tiers) for (const [key, name, why] of pruneAlts(cj, t, id => byId.get(id))) altDropped.push(d + ' ' + j + ' ' + t.gcd + ' ' + key + ': ' + name + '（' + why.join('、') + '）');
     const miss = [];
     for (const s of f.presets || []) {
       const fld = fieldIn(d, j, s.name);
@@ -125,5 +129,6 @@ console.log(report.join('\n'));
 if (noProg.length) console.log('開荒 not shown (uses gear that needs the savage): ' + noProg.length + '\n  ' + noProg.slice(0, 5).join('\n  ') + (noProg.length > 5 ? '\n  …' : ''));
 if (fixed.length) console.log('畢業 replaced (search missed a better set):\n  ' + fixed.join('\n  '));
 if (lower.length) console.log('original table higher than the site (no field armor; search may have missed a set, site sets still first): ' + lower.length + '\n  ' + lower.join('\n  '));
+if (altDropped.length) console.log('不刷光武 stand-ins dropped: ' + altDropped.filter(x => !/ gn→p:/.test(x)).length + (altDropped.some(x => / gn→p:/.test(x)) ? '; 開荒 would show a wrong gn: ' + altDropped.filter(x => / gn→p:/.test(x)).join('; ') : ''));
 if (skippedField.length) console.log('original-table sets with field armor, not compared (site sets avoid it): ' + skippedField.length + '\n  ' + skippedField.join('\n  '));
 console.log('bis-own.js: ' + text.length + ' bytes; bis-own/*.json: ' + (bytes / 1024).toFixed(1) + ' KB in ' + Object.keys(has).length + ' files');
