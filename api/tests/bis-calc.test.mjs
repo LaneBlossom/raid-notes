@@ -47,10 +47,10 @@ for(const duty of Object.keys(core.duties))for(const job of Object.keys(core.pro
 
 // Progression (開荒), savage tier and ultimate alike, is what can be had before savage: no coffer drop or book gear of
 // any savage tier (this one: Babyface Champion; older: Dark Horse Champion, Abyssos, Asphodelos, Eden...), no tomestone
-// gear upgraded with savage materials (Augmented Historia). Checked by name here, apart from the engine's
+// gear upgraded with a material only savage gives (the Augmented Historia weapon and shield). Checked by name here, apart from the engine's
 // needsThisClear, and the check must catch one of each put in on purpose, in every duty.
-const SAVAGE_NAMES=/^(Babyface Champion|Augmented Historia |Dark Horse Champion|Abyssos |Asphodelos |Ascension |Edengrace |Edenchoir |Edenmorn |Omega |Genji |Diamond (?!Zeta )|Exquisite |(Book|Word) of Grace$|Abysseia$|Call of the Abyss$)|^Omegafire$| of Ascension$/;
-const savageOnly=g=>SAVAGE_NAMES.test(g?.en||'');
+const SAVAGE_NAMES=/^(Babyface Champion|Dark Horse Champion|Abyssos |Asphodelos |Ascension |Edengrace |Edenchoir |Edenmorn |Omega |Genji |Diamond (?!Zeta )|Exquisite |(Book|Word) of Grace$|Abysseia$|Call of the Abyss$)|^Omegafire$| of Ascension$/;
+const savageOnly=g=>SAVAGE_NAMES.test(g?.en||'')||['武器','盾牌'].includes(g?.slot)&&/^Augmented Historia /.test(g.en||'');
 // Gear no set may wear for want of a source, but which is let through all the same: [English name, why]. Empty is right.
 const SOURCE_UNCHECKED=[];
 const sourceless=(ctx,g)=>ctx.itemRoute(g).type==='unknown'&&!SOURCE_UNCHECKED.some(([en])=>en===g.en);
@@ -81,10 +81,15 @@ for(const duty of Object.keys(core.duties))for(const job of ['PLD','DRG','NIN','
 }
 for(const duty of Object.keys(core.duties)){
  const ctx=core.context({duty,job:'PLD',meal:null});
- for(const re of [/^Babyface Champion/,/^Augmented Historia /,/^Dark Horse Champion/,/^Diamond (?!Zeta )/,/^Genji /]){
+ for(const re of [/^Babyface Champion/,/^Augmented Historia (Sword|Hoplon)$/,/^Dark Horse Champion/,/^Diamond (?!Zeta )/,/^Genji /]){
   const g=ctx.catalog.find(x=>re.test(x.en||'')&&core.verifiedTwGear(x));
   assert.ok(g&&savageOnly(g)&&needsThisClear(core,ctx,duty,g),`${duty}: a ${re} piece counts as savage`);
   assert.equal(acquire(core,ctx,g).kind,'savage',`${duty}: a ${re} piece is had from savage`);
+ }
+ for(const [slot,tomes,mat] of [['頭',495,'疾雷強化纖維'],['身體',825,'疾雷強化纖維'],['耳環',375,'疾雷硬化藥'],['戒指',375,'疾雷硬化藥']]){
+  const g=ctx.catalog.find(x=>/^Augmented Historia /.test(x.en||'')&&x.slot===slot);
+  assert.ok(!savageOnly(g)&&!needsThisClear(core,ctx,duty,g),`${duty}: ${g.en} is had without savage`);
+  assert.deepEqual(acquire(core,ctx,g),{kind:'tomes',label:`詩學 ${tomes} 石＋${mat}`,tomes,extra:mat},`${duty}: ${g.en}: the tomestones of its i750 piece and the material`);
  }
  const plain=ctx.catalog.find(x=>/^Historia /.test(x.en||'')&&x.il===750&&x.slot==='頭');
  assert.ok(plain&&!needsThisClear(core,ctx,duty,plain),`${duty}: plain tomestone gear stays in progression`);

@@ -8,15 +8,17 @@
 //   without an ultimate weapon comes that close, within 0.5% of the strongest without one. 開荒: no savage piece, no
 //   ultimate weapon, within 0.5% of the strongest such set.
 // 平衡 and 開荒: a relic shield only with the sword of the same relic step (they are had together).
-// A savage piece: a savage drop or book piece, or gear upgraded with a savage material, of any tier. Augmented Quetzalli
-//   (i730) is not: since patch 7.1 its materials are sold for hunt and alliance raid tokens too (official patch notes 7.1).
+//   And 平衡 is never weaker than 開荒 of the same tier (2026-12-27).
+// A savage piece: a savage drop or book piece, or gear upgraded with a material only savage gives, of any tier. On the TC
+//   server that is the Augmented Historia weapon (and shield): its armor and accessories, and all of Augmented Quetzalli,
+//   take materials also sold for hunt rewards and alliance raid coins (official TC notes 7.1, 7.15, 7.3).
 import {readdirSync,readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 
 const ids=text=>{const r=text.split(',').map(x=>x.split('-').map(Number));return id=>r.some(([a,b])=>id>=a&&id<=(b??a))};
 const WEAPON=['武器','盾牌'];
-const SAVAGE=/^(Babyface Champion|Augmented Historia |Dark Horse Champion|Abyssos |Asphodelos |Ascension |Edengrace |Edenchoir |Edenmorn |Omega |Genji |Diamond (?!Zeta )|Exquisite |(Book|Word) of Grace$|Abysseia$|Call of the Abyss$)|^Omegafire$| of Ascension$/;
+const SAVAGE=/^(Babyface Champion|Dark Horse Champion|Abyssos |Asphodelos |Ascension |Edengrace |Edenchoir |Edenmorn |Omega |Genji |Diamond (?!Zeta )|Exquisite |(Book|Word) of Grace$|Abysseia$|Call of the Abyss$)|^Omegafire$| of Ascension$/;
 const ULTIMATE=ids('20959-20974,22868-22883,28289-28306,36943-36962,39164-39183,43642,43663,44721-44742');
 const DEEP=ids('22977-22992,27379-27380,35759,35777,39184-39223,43635-43637,43656-43658');
 const RELIC=ids('17817-17832,21942-22005,22925-22972,24039-24086,24643-24722,30228-30245,30767-30802,32651-32686,33462-33479,38400-38419,39144-39163,39920-39939,40932-40951,47006-47027,47869-47890');
@@ -24,7 +26,7 @@ const FIELD=/^(Arcanaut's |Anemos |Elemental |(Augmented )?(Bozjan|Law's Order|B
 // Eureka Artifact Armor (i335-345) has the names of the level 70 artifact sets.
 const EUREKA=/^(Chivalrous|Brutal|Pacifist's|Trueblood|Myochin|Kage-kakushi|Constellation|Storyteller's|Seventh Heaven|Seventh Hell|Orator's|Abyss|Channeler's|Duelist's|Gunner's) /;
 const GONE=ids('19203-19280,21321-21398,23394-23471,25468-25547,27381-27384,29179-29258,32418-32497,35095-35169,37931-38005,40015-40089,41081');
-export const isSavage=g=>SAVAGE.test(g.en||'');
+export const isSavage=g=>SAVAGE.test(g.en||'')||WEAPON.includes(g.slot)&&/^Augmented Historia /.test(g.en||'');
 export const isUltimate=g=>WEAPON.includes(g.slot)&&ULTIMATE(g.id);
 export const isRelicWeapon=g=>WEAPON.includes(g.slot)&&(!!g.custom||RELIC(g.id));
 export const isFieldGear=g=>WEAPON.includes(g.slot)?DEEP(g.id):FIELD.test(g.en||'')||EUREKA.test(g.en||'')&&g.il>=335&&g.il<=345;
@@ -69,7 +71,8 @@ export function breaches(core,out){
     if(P.best&&P.score<P.best*(1-LOSS)-E)bad('開荒離最強開荒超過 0.5%',L('progression'),`${P.score} / ${P.best}`);
     // The floor of 平衡: 畢業, or the strongest set without an ultimate weapon when that one is itself too far from it.
     const top=P.best||P.score,noUltimate=Math.max(B.noUltimate||0,top,...[G,B,P].filter(clean).map(s=>s.score));
-    const floor=(noUltimate>=G.score*(1-LOSS)-E?G.score:noUltimate)*(1-LOSS)-E;
+    const floor=Math.max((noUltimate>=G.score*(1-LOSS)-E?G.score:noUltimate)*(1-LOSS),P.score)-E;
+    if(B.score<P.score-E)bad('平衡比開荒弱',L('balanced'),`${B.score} < ${P.score}`);
     if(B.score<floor)bad('平衡離得太遠',L('balanced'),`${B.score} < ${floor.toFixed(6)}`);
     // Fewest savage pieces, then the easiest, as far as the other sets of the tier can tell: 開荒 has no savage piece.
     if(savage(B)&&top>=floor)bad('平衡的零式可以更少',L('balanced'),`${savage(B)} 件；0 件就有 ${top}`);

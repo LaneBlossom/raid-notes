@@ -33,7 +33,8 @@ export function loadSite(root=new URL('../../',import.meta.url)){
 // known source (candidates). savage / ultimate: whether such pieces may be used (isSavage, isUltimate).
 // - graduation 畢業: the strongest set at the GCD; savage, ultimate weapons (the duty's own too) and relics allowed.
 // - balanced 平衡: within maxLoss of graduation, the fewest savage pieces, then the easiest to get (sum of pieceLevel). No
-//   ultimate weapon; when no set without one comes within maxLoss, within maxLoss of the strongest without one.
+//   ultimate weapon; when no set without one comes within maxLoss, within maxLoss of the strongest without one. Never
+//   weaker than progression of the same tier (balancedFloor; site owner, 2026-12-27).
 // - progression 開荒: no savage, no ultimate weapon; within maxLoss of the strongest such set, the fewest weeks of tomestones.
 export const VERSIONS={
  graduation:{label:'畢業',savage:true,ultimate:true},
@@ -57,8 +58,12 @@ export function candidates(core,ctx,duty,{savage=true,ultimate=true,relic=true,f
  return ctx.catalog.filter(g=>core.verifiedTwGear(g)&&(!g.custom||ctx.relicRules(g))&&!g.simulated&&g.il>=low&&ctx.itemRoute(g).type!=='unknown'&&
   (field||!isField(ctx,g))&&(savage||!isSavage(core,ctx,g))&&(ultimate||!isUltimate(ctx,duty,g))&&(relic||!isRelic(ctx,g)));
 }
-// A savage piece: drops and book gear of any savage tier, and gear upgraded with a savage material. Augmented Quetzalli
-// (i730) is none: since 7.1 its materials are sold for hunt and alliance raid tokens as well (official patch notes 7.1).
+// The upgrade materials of this tier's tomestone gear that the TC server also sells for hunt rewards and alliance raid
+// coins (official TC patch notes 7.3): armor and accessories. The weapon material, 疾雷強化藥, is there for savage books only.
+// All three of the tier before (界雷…, Augmented Quetzalli i730) are sold that way too (TC notes 7.1, the weapon's 7.15).
+// https://www.ffxiv.com.tw/web/special/patchnote_log/patch_7.3_notes.html  patch_7.1_notes.html  patch_7.15_notes.html
+export const FREE_MATERIAL=/疾雷強化纖維|疾雷硬化藥/;
+// A savage piece: drops and book gear of any savage tier, and gear upgraded with a material only savage gives.
 export const isSavage=(core,ctx,g)=>acquire(core,ctx,g).kind==='savage';
 // A weapon had for clearing an ultimate, this duty (its own reward) or another.
 export const isUltimate=(ctx,duty,g)=>ctx.itemRoute(g).type==='ultimate'||!!ctx.requiresThisClear(g,duty);
@@ -82,7 +87,10 @@ export function acquire(core,ctx,g){
  const r=ctx.itemRoute(g),cost=r.cost||'',current=g.il>=core.tcInfo.maxItemLevel-CURRENT_TIER_BELOW;
  const out=kind=>({kind,label:ACQUIRE_LABELS[kind]});
  if(r.type==='market')return out('craft');
- if(r.type==='raid'&&/零式/.test(r.short||'')||r.type==='oldraid'&&/零式/.test(r.short||'')||r.type==='upgrade'&&/斷章/.test(cost))return out('savage');
+ if(r.type==='raid'&&/零式/.test(r.short||'')||r.type==='oldraid'&&/零式/.test(r.short||'')||r.type==='upgrade'&&/斷章/.test(cost)&&!FREE_MATERIAL.test(cost))return out('savage');
+ // Upgraded without savage: the tomestones of the piece it is made from, and the material (not counted, as extra).
+ const free=r.type==='upgrade'&&FREE_MATERIAL.exec(cost);
+ if(free){const tomes=+CURRENT_TOMES.exec(core.tomeCost[g.slot])[1];return {kind:'tomes',label:`詩學 ${tomes} 石＋${free[0]}`,tomes,extra:free[0]}}
  if(r.type==='ultimate')return out('ultimate');
  // Armor of the field zones (bis-core route 'field': Occult Crescent, Eureka, Bozja): farmed on a map of their own.
  if(r.type==='field')return {kind:'field',label:`${ACQUIRE_LABELS.field}（${r.short}）`};
@@ -414,6 +422,13 @@ export const better=version=>(a,b)=>{
  return (version==='balanced'?a.savage-b.savage:0)||(Math.abs(a.cost-b.cost)>1e-9?a.cost-b.cost:0)||strong||level;
 };
 export const take=(version,rows,floor=0)=>rows.filter(r=>r.score>=floor-1e-9).sort(better(version))[0]||null;
+
+// The least a balanced set may score, before the fewest savage pieces are looked for: within maxLoss of the strongest set,
+// or of the strongest without an ultimate weapon when that one is itself out of reach; and never under progression.
+export function balancedFloor(top,noUltimate,progression){
+ const near=1-VERSIONS.balanced.maxLoss;
+ return Math.max((noUltimate>=top*near?top:noUltimate)*near,progression??0);
+}
 
 // The materia mixes of one item with what `better` compares.
 const slotOptions=(core,data,ctx,g,cap,costOf)=>{

@@ -12,7 +12,7 @@ import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {lanes,STOPPED_EXIT} from './lanes.mjs';
-import {loadSite,search,polish,take,toBuild,pageMeal,acquire,setWeeks,isRelic,isField,rowFromBuild,candidates,VERSIONS,ENGINE_VERSION,KEYS} from './engine.mjs';
+import {balancedFloor,loadSite,search,polish,take,toBuild,pageMeal,acquire,setWeeks,isRelic,isField,rowFromBuild,candidates,VERSIONS,ENGINE_VERSION,KEYS} from './engine.mjs';
 
 // The Balance, global 7.3 (2025-08-05 to 2025-12-15), Wayback snapshots: see the shared notes
 // bis-calc-validation-20261219/04-坦克GCD依據-7.3時期.md for every URL.
@@ -127,8 +127,8 @@ for(const duty of duties){
    if(!read('balanced',[asBuild(grad)]).length)U.push(...both('balanced'));
    const uTop=strongest('balanced',U);U.push(uTop);
    if(uTop.score>grad.score+1e-9)grad=strongest('graduation',read('graduation',[asBuild(uTop)]));
-   // 平衡: the fewest savage pieces within reach, then the easiest set with no more of them.
-   const reach=uTop.score>=grad.score*near('balanced'),floor=(reach?grad:uTop).score*near('balanced'),B=[...U];
+   // 平衡: no weaker than 開荒; the fewest savage pieces within reach, then the easiest set with no more of them.
+   const floor=balancedFloor(grad.score,uTop.score,prog.score),B=[...U];
    const fewest=()=>take('balanced',B,floor).savage;
    // Down three counts at a time, on only while the lowest of them was within reach.
    for(let max=fewest()-1;max>=0;){const min=Math.max(0,max-2);B.push(...both('balanced',{maxSavage:max,minSavage:min}));if(fewest()>min||!min)break;max=min-1}

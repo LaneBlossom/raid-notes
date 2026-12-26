@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import {existsSync,readdirSync,readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {loadSite,acquire,candidates,isUltimate as engineUltimate,pieceLevel,take,VERSIONS} from '../../tools/bis-calc/engine.mjs';
+import {balancedFloor,loadSite,acquire,candidates,isUltimate as engineUltimate,pieceLevel,take,VERSIONS} from '../../tools/bis-calc/engine.mjs';
 import {breaches,isSavage,isUltimate,isRelicWeapon,isFieldGear,isGone} from '../../tools/bis-calc/rules.mjs';
 
 const {core}=loadSite();
@@ -39,8 +39,10 @@ for(const [what,n] of Object.entries(seen))assert.ok(n>50,`${what}: only ${n} se
  assert.equal(got('balanced',[R(100,4,30),R(99.8,1,29),R(99.7,2,20)],99.5),99.8,'平衡: fewer savage pieces before easier ones');
  assert.equal(got('balanced',[R(99.9,1,29),R(99.6,1,25),R(99.4,0,10)],99.5),99.6,'平衡: the same count, the easier; none under the floor');
  assert.equal(got('progression',[R(99.9,0,3),R(99.6,0,2),R(99.7,0,2)],99.5),99.7,'開荒: the fewest weeks, then the stronger');
+ // 平衡: the floor is 0.5% under 畢業 (or the strongest without an ultimate weapon), or 開荒 when that is higher.
+ assert.deepEqual([balancedFloor(100,100,99),balancedFloor(100,100,99.8),balancedFloor(100,98,97),balancedFloor(100,98,97.9),balancedFloor(100,100,null)].map(x=>+x.toFixed(4)),[99.5,99.8,97.51,97.9,99.5]);
  const ctx=core.context({duty:'top',job:'PLD',meal:null}),level=en=>{const g=ctx.catalog.find(x=>x.en===en);assert.ok(g,en);return pieceLevel(core,ctx,g)};
- for(const [en,n] of [['Augmented Historia Helm of Fending',5],['Augmented Quetzalli Helm of Fending',2],['Anabaseios Face Guard of Fending',3],["War Cloud's Helm of Fending",3],['Clouddark Helm of Fending',4]])
+ for(const [en,n] of [['Augmented Historia Helm of Fending',2],['Augmented Historia Ring of Fending',2],['Augmented Historia Sword',5],['Augmented Historia Hoplon',5],['Augmented Quetzalli Longsword',2],['Augmented Quetzalli Helm of Fending',2],['Anabaseios Face Guard of Fending',3],["War Cloud's Helm of Fending",3],['Clouddark Helm of Fending',4]])
   assert.equal(level(en),n,`${en}: level`);
  const kinds=new Set(ctx.catalog.filter(g=>core.verifiedTwGear(g)).map(g=>ctx.itemRoute(g).type+(isSavage(g)?' savage ':' ')+pieceLevel(core,ctx,g)));
  assert.ok(kinds.has('upgrade savage 5')&&kinds.has('upgrade 2')&&kinds.has('oldraid savage 5')&&kinds.has('oldraid 3')&&!kinds.has('oldraid 5'),[...kinds].join());
@@ -74,6 +76,8 @@ broken('畢業不是最強','uwu',t=>{t.graduation.noRelic.score=t.balanced.noRe
 broken('平衡離得太遠','uwu',t=>{t.balanced.noRelic.score=t.graduation.noRelic.score*.98;t.balanced.noRelic.noUltimate=t.graduation.noRelic.score*.999});
 broken('平衡的零式可以更少','uwu',(t,c)=>wear(c,t.balanced.noRelic.build,isSavage));
 broken('開荒離最強開荒超過 0.5%','uwu',t=>{t.progression.noRelic.best=t.progression.noRelic.score*1.006});
+broken('平衡比開荒弱','uwu',t=>{t.balanced.score=t.progression.score-.001});
+broken('平衡比開荒弱','uwu',t=>{t.balanced.noRelic.score=t.progression.noRelic.score-.001});
 broken('零式件數記錯','uwu',t=>{t.balanced.savage++});
 
 // 4. The written sets.
