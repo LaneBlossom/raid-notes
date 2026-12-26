@@ -5,7 +5,7 @@
 // Saves use the rn.biscmp.* prefix; build codes stay format v:1, the same as bis-check.html (which is not changed).
 (function(root){
 'use strict';
-const VERSION='25';
+const VERSION='26';
 
 // ---------------------------------------------------------------- model (no DOM)
 function createModel(core,data){
@@ -551,7 +551,7 @@ const readMeal=(d,j)=>{const v=store.get('meal.'+d+'.'+j)||'',off=store.get('foo
 let {pick:mealPick,on:foodOn}=readMeal(duty,job);
 // mealNote {set, was, quick}: choosing a BiS 推薦配裝 set put its meal on (the food menu says so, with 改回); quick: 換裝建議's
 // hand-over did (its food, so both pages read the same %). pendingMeal: the food before that, kept on the 復原 entry.
-let mealNote=null,pendingMeal=null,pendingMine=null;  // pendingMine: {j, raw} the 我的裝備 save before this step (上一步 puts it back)
+let mealNote=null,pendingMeal=null,pendingMine=null,pendingPark=null;  // pendingPark: {k, x} a set taken off the kept-aside list (上一步 puts it back)  // pendingMine: {j, raw} the 我的裝備 save before this step (上一步 puts it back)
 let shownSel=null;  // the slot whose sheet was last drawn on a phone (scroll its row into sight only when it changes)
 // only: 只看差異. Off whenever a set or a duty/job comes in (站主: all slots by default, or it looks like gear is missing);
 // never stored, so a reload starts with every slot shown.
@@ -616,8 +616,8 @@ function sideIn(c,x){
 // 上一步 (第 12 批): the last steps of this duty + job survive a reload in the same tab (sessionStorage: this tab only, gone
 // when it closes, like the undo of any page); 10 steps at most there, 50 while the page is open.
 const HIST_KEEP=10,histKey=()=>'rn.biscmp.hist.'+duty+'.'+job;
-function saveHist(){try{const c=ctx();sessionStorage.setItem(histKey(),JSON.stringify(hist.slice(-HIST_KEEP).map(h=>({L:sideOut(c,h.L),R:sideOut(c,h.R),msg:h.msg,meal:h.meal||null,mine:h.mine||null}))))}catch{}}
-function loadHist(){try{const c=ctx(),a=JSON.parse(sessionStorage.getItem(histKey())||'[]');hist=Array.isArray(a)?a.map(h=>({L:sideIn(c,h.L),R:sideIn(c,h.R),msg:String(h.msg||''),...(h.meal?{meal:h.meal}:{}),...(h.mine?{mine:h.mine}:{})})):[]}catch{hist=[]}}
+function saveHist(){try{const c=ctx();sessionStorage.setItem(histKey(),JSON.stringify(hist.slice(-HIST_KEEP).map(h=>({L:sideOut(c,h.L),R:sideOut(c,h.R),msg:h.msg,meal:h.meal||null,mine:h.mine||null,park:h.park||null}))))}catch{}}
+function loadHist(){try{const c=ctx(),a=JSON.parse(sessionStorage.getItem(histKey())||'[]');hist=Array.isArray(a)?a.map(h=>({L:sideIn(c,h.L),R:sideIn(c,h.R),msg:String(h.msg||''),...(h.meal?{meal:h.meal}:{}),...(h.mine?{mine:h.mine}:{}),...(h.park?{park:h.park}:{})})):[]}catch{hist=[]}}
 function persist(){
  const c=ctx(),out={};settle();
  for(const sd of ['L','R'])out[sd]=sideOut(c,S[sd]);
@@ -711,6 +711,9 @@ const seenKey=()=>'rn.biscmp.seen.'+duty+'.'+job;
 const parkKey=()=>'parked.'+duty+'.'+job;
 function parkList(){const x=store.get(parkKey());return (Array.isArray(x)?x:x?[x]:[]).filter(e=>e?.build)}
 const parkSig=x=>JSON.stringify(x?.build?.p||[]);
+const hasGear=s=>!!s&&ctx().slots.some(k=>s.pieces?.[k]?.gear);
+// Adds a side to the list (once). false: not written (the caller then leaves the left side as it is).
+function parkSide(s){const out=sideOut(ctx(),s),list=parkList();return list.some(e=>parkSig(e)===parkSig(out))||store.set(parkKey(),[...list,out])}
 function parkOld(){
  let seen=false;try{seen=!!sessionStorage.getItem(seenKey());sessionStorage.setItem(seenKey(),'1')}catch{}
  if(seen||!S.R&&!S.L||TEAM)return;
@@ -718,17 +721,14 @@ function parkOld(){
  // A screenshot left from before 我的裝備 was kept per job: it becomes 我的裝備 (no day known: 上次的截圖).
  if(L?.kind==='photo'&&!m){M.mineSave(c,job,L.base||L.pieces,true);m=mineSide()}
  if(L&&m&&L.kind==='photo'&&M.pieceSig(c,L.pieces)===M.pieceSig(c,m.pieces)){S.L=m;parkedFor=S.L;return}
- if(L&&c.slots.some(k=>L.pieces[k]?.gear)){
-  const out=sideOut(c,L),list=parkList();
-  if(!list.some(e=>parkSig(e)===parkSig(out))&&!store.set(parkKey(),[...list,out]))return;  // not written: the left side stays
- }
+ if(hasGear(L)&&!parkSide(L))return;  // not written: the left side stays
  const got=store.get('sets.'+duty+'.'+job);
  S.L=m;parkedFor=S.L;
  if(got){got.L=sideOut(c,S.L);store.set('sets.'+duty+'.'+job,got)}
 }
 function parked(){
  const list=parkList();if(!list.length)return null;
- if(S.L&&S.L!==parkedFor&&!S.L.mine)return null;
+ if(S.L&&S.L!==parkedFor&&!S.L.mine&&hasGear(S.L))return null;
  return list.at(-1);
 }
 function parkedLine(){
@@ -741,9 +741,9 @@ function unparkTake(){const list=parkList(),x=list.at(-1);if(!x)return null;stor
 function unpark(){
  const x=parked(),s=x&&sideIn(ctx(),x);
  if(!s){draw();return}
- unparkTake();startSide('L',linkSaved(s),'已放回上次留下的「'+s.name+'」');persist();draw();
+ unparkTake();pendingPark={k:parkKey(),x};startSide('L',linkSaved(s),'已放回上次留下的「'+s.name+'」');persist();draw();
 }
-function remember(msg){hist.push({L:M.cloneSide(S.L),R:M.cloneSide(S.R),msg,...(pendingMeal?{meal:pendingMeal}:{}),...(pendingMine?{mine:pendingMine}:{})});pendingMeal=null;pendingMine=null;if(hist.length>50)hist.shift();}
+function remember(msg){hist.push({L:M.cloneSide(S.L),R:M.cloneSide(S.R),msg,...(pendingMeal?{meal:pendingMeal}:{}),...(pendingMine?{mine:pendingMine}:{}),...(pendingPark?{park:pendingPark}:{})});pendingMeal=null;pendingMine=null;pendingPark=null;if(hist.length>50)hist.shift();}
 function changed(msg){status=msg||'';persist();draw();}
 
 // ---- numbers
@@ -1940,7 +1940,7 @@ doc.addEventListener('click',e=>{
  if(b){const a=b.dataset.act;
   if(a==='only'){only=b.checked;draw()}
   if(a==='showAll'){only=false;refocus='input[data-act=only]';draw()}
-  if(a==='undo'){const h=hist.pop();if(h){S.L=h.L;S.R=h.R;if(h.mine&&h.mine.j===job)M.mineSetRaw(job,h.mine.raw);status='已復原：'+h.msg;refocus='.undoB:not([disabled])';cleared=null;applied=null;if(h.meal&&h.meal.d===duty&&h.meal.j===job){mealPick=h.meal.pick;foodOn=h.meal.on;C=null;mealNote=null;status+='（食物也換回'+(h.meal.on?h.meal.name:'不套用')+'）'}persist();draw()}}
+  if(a==='undo'){const h=hist.pop();if(h){S.L=h.L;S.R=h.R;if(h.mine&&h.mine.j===job)M.mineSetRaw(job,h.mine.raw);if(h.park&&h.park.k===parkKey()&&h.park.x?.build){const l=parkList();if(!l.some(e=>parkSig(e)===parkSig(h.park.x)))store.set(parkKey(),[...l,h.park.x])}status='已復原：'+h.msg;refocus='.undoB:not([disabled])';cleared=null;applied=null;if(h.meal&&h.meal.d===duty&&h.meal.j===job){mealPick=h.meal.pick;foodOn=h.meal.on;C=null;mealNote=null;status+='（食物也換回'+(h.meal.on?h.meal.name:'不套用')+'）'}persist();draw()}}
   if(a==='swap'){remember('已把左右互換');[S.L,S.R]=[S.R,S.L];sel=null;changed(hist.at(-1).msg)}
   if(a==='nearApply'){nearApply(b.dataset.mode);return}
   if(a==='nearOpen'){nearOpen=!nearOpen;drawNear();$('nearPlan').querySelector('[data-act=nearOpen]')?.focus({preventScroll:true});return}
@@ -2048,6 +2048,7 @@ function teamStart(){
  if(duty!=='cruiser'||job!==TEAM_JOB){duty='cruiser';job=TEAM_JOB;({pick:mealPick,on:foodOn}=readMeal(duty,job));C=null;mealNote=null;restore();}
  const ts=teamSide();
  // The member's own set: the one looked at last from 我的配裝; nothing saved yet: an empty side to fill in, one slot at a time.
+ if(!S[ts]&&ts==='L'&&parkList().length){const x=parkList().at(-1),s=sideIn(ctx(),x);if(s){S.L=linkSaved(s);unparkTake();persist()}}
  if(!S[ts]){const id=B?.last('cruiser',job)||B?.forJob('cruiser',job)[0]?.id;if(!id||!useSaved(ts,id)){S[ts]={name:'我現在穿的',kind:'manual',src:'手動選裝・改好可以「存成一套」',edited:0,pieces:{}};persist()}}
  let rows=null;try{rows=JSON.parse(askQ.get('teamGoal')||'null')}catch{}
  if(!Array.isArray(rows)||!rows.length)return;
@@ -2111,7 +2112,11 @@ function fromQuick(){
  if(fd)pendingMeal=wasMeal;
  remember('已帶入「我該換什麼」的那套');
  if(fd){mealPick=fd.pick;foodOn=fd.on;C=null;mealNote={set:'我該換什麼',was:wasMeal,quick:true}}
- LEGACY='quick';S.L=same?was:photo?{name:'截圖裝備',kind:'photo',src:'截圖辨識',edited:0,pieces:a.pieces}:{name:String(h.cur.n||'「我該換什麼」帶回').slice(0,48),kind:'code',src:'從「我該換什麼」帶入',edited:0,pieces:a.pieces};S.R=right;side=0;
+ // The left side it replaces (not 我的裝備, not empty) goes on the kept-aside list first, as on a new visit (arch launch12):
+ // 上一步 is this tab only. Not written: the left side stays.
+ const keepL=!same&&hasGear(was)&&!was.mine&&!parkSide(was);
+ LEGACY='quick';S.L=same||keepL?was:photo?{name:'截圖裝備',kind:'photo',src:'截圖辨識',edited:0,pieces:a.pieces}:{name:String(h.cur.n||'「我該換什麼」帶回').slice(0,48),kind:'code',src:'從「我該換什麼」帶入',edited:0,pieces:a.pieces};S.R=right;side=0;
+ if(!same&&!keepL&&hasGear(was)&&!was.mine)parkedFor=S.L;
  status='已帶入「我該換什麼」的那套：左邊是'+(photo?'截圖裝備':'「'+S.L.name+'」')+'，右邊是「'+right.name+'」。原本的兩邊可以按「上一步」拿回來。';
  persist();
  // The site's sets not read yet: once they are, the right side reads as the 本站建議 set it is (unless changed meanwhile).

@@ -574,6 +574,66 @@ try {
       await newTab(link, CR);
       assert.ok(await evaluate(LP) === S1 || JSON.parse(await evaluate(parkedPs(D, J))).includes(S1), n + ' 分享連結：原本的左邊還在（左邊或留下的）');
     }
+    // 14. More ways a left side not saved could be lost (arch launch12 重新演練): 我該換什麼 bringing its screenshot set back in
+    // the same tab; 繼續用 then 上一步; the team page after 逐格比較 was opened the ordinary way.
+    if (want('14')) {
+      const clean = `Object.keys(localStorage).filter(k=>k.startsWith('rn.')).forEach(k=>localStorage.removeItem(k));sessionStorage.clear();true`;
+      const P = `(s=>s?JSON.stringify(BisCompareHost.model.toBuild(BisCompareHost.state().ctx,s.pieces,'x').p):'')`;
+      const LP = `${P}(BisCompareHost.state().L)`;
+      const parkedPs = (d, j) => `(()=>{const x=JSON.parse(localStorage.getItem('rn.biscmp.parked.${d}.${j}')||'null');return JSON.stringify((Array.isArray(x)?x:x?[x]:[]).map(e=>JSON.stringify(e.build.p)))})()`;
+      const line = `[...document.querySelectorAll('.parked')].filter(e=>e.checkVisibility()).map(e=>e.textContent)[0]||''`;
+      const newTab = async (url, ready) => { await evaluate(`sessionStorage.clear();true`); await go(w, h, false, url, ready); };
+      const click = async sel => { assert.ok(await evaluate(`(()=>{const b=[...document.querySelectorAll(${JSON.stringify(sel)})].find(e=>e.checkVisibility());if(!b)return false;b.click();return true})()`), n + '：找得到 ' + sel); await sleep(400); };
+      const sideOf = (d, j, i, name) => `(()=>{const h=BisCompareHost,c=h.core.context({duty:'${d}',job:'${j}',reference:{kind:'preset',index:0}}),o=RNBisOwn.duties['${d}'].jobs['${j}'].tiers,
+        b=c.hydrateBuild({v:1,tv:RNBisOwn.tv,d:'${d}',j:'${j}',n:'${name}',g:'author',c:'',p:o[${i}].g});return {name:'${name}',kind:'manual',src:'手動選裝',edited:1,build:h.model.toBuild(c,b.pieces,'${name}')}})()`;
+      const setL = (d, j, i, name) => `(()=>{const k='rn.biscmp.sets.${d}.${j}',o=JSON.parse(localStorage.getItem(k)||'{}');o.L=${sideOf(d, j, i, name)};localStorage.setItem(k,JSON.stringify(o));return JSON.stringify(o.L.build.p)})()`;
+      const CU = `bis-compare.html?duty=${D}&job=${J}`, CR = CREADY + '&&!!BisCompareHost.state().R';
+      const inList = async (d, j, p) => JSON.parse(await evaluate(parkedPs(d, j))).includes(p);
+      // a. Same tab: a left side not saved, then 我該換什麼 (tab) → 改用我的截圖裝備 → 逐格比較 (tab): it is kept aside.
+      await go(w, h, false, CU, CREADY);
+      await evaluate(clean);
+      await go(w, h, false, CU, CR);
+      await evaluate(`(()=>{const h=BisCompareHost,s=h.state(),M=h.model,c=s.ctx,o=RNBisOwn.duties['${D}'].jobs['${J}'].tiers,b=c.hydrateBuild({v:1,tv:RNBisOwn.tv,d:'${D}',j:'${J}',n:'x',g:'author',c:'',p:o[2].g});
+        localStorage.setItem('rn.bisquick.mine.${J}',JSON.stringify({...M.toBuild(c,b.pieces,'截圖裝備'),at:Date.now()}));return true})()`);
+      const X = await evaluate(setL(D, J, 1, '沒存的A'));
+      await go(w, h, false, CU, CR);   // same tab (already seen): the left side is that set
+      assert.equal(await evaluate(LP), X, n + ' 同分頁：左邊是沒存的那套（前提）');
+      await nav(TAB_Q, QREADY, n + ' 逐格比較 → 我該換什麼');
+      await click('[data-bq="dropcmp"]');
+      await pq();   // its plan is worked out (what it hands over)
+      await nav(TAB_C, CR, n + ' 我該換什麼 → 逐格比較');
+      assert.notEqual(await evaluate(LP), X, n + ' 帶回截圖裝備：左邊換了（前提）');
+      assert.ok(await inList(D, J, X), n + ' 同分頁從我該換什麼帶回：原本的左邊進了留下的清單');
+      await newTab(CU, CR);
+      assert.ok(await evaluate(LP) === X || await inList(D, J, X), n + ' 再開新分頁：那套還在');
+      // b. 繼續用 then 上一步: the set goes back on the list (and the line shows).
+      await evaluate(clean);
+      await go(w, h, false, CU, CR);
+      await evaluate(`localStorage.setItem('rn.biscmp.parked.${D}.${J}',JSON.stringify([${sideOf(D, J, 2, '留下的B')}]));true`);
+      const Y = await evaluate(`JSON.stringify(JSON.parse(localStorage.getItem('rn.biscmp.parked.${D}.${J}'))[0].build.p)`);
+      await newTab(CU, CR);
+      await click('.parked [data-act="unpark"]');
+      assert.equal(await evaluate(LP), Y, n + ' 繼續用：左邊是那套');
+      await click('.undoB');
+      assert.ok(await inList(D, J, Y), n + ' 繼續用後按上一步：那套回到留下的清單');
+      assert.match(await evaluate(line), /上次留下的：留下的B/, n + ' 繼續用後按上一步：那一行回來');
+      await newTab(CU, CR);
+      assert.ok(await evaluate(LP) === Y || await inList(D, J, Y), n + ' 上一步後再開新分頁：那套還在');
+      // c. Team page: 編輯我的實穿 with a set, then 逐格比較 the ordinary way (kept aside), then the team page again.
+      await evaluate(clean);
+      await go(w, h, false, CU, CREADY);
+      await evaluate(`RNBisOwn.load('cruiser')`);
+      const rows = await evaluate(`(()=>{const h=BisCompareHost,c=h.core.context({duty:'cruiser',job:'WAR',reference:{kind:'preset',index:0}});return h.model.toBuild(c,c.referenceGearDraft({allowExample:false}).pieces,'x').p})()`);
+      const TU = `bis-compare.html?` + new URLSearchParams({ duty: 'cruiser', job: 'WAR', teamGear: 't14', teamGoal: JSON.stringify(rows) });
+      const TR = CREADY + '&&!!document.querySelector("#teamBar [data-act=teamSave]")';
+      await newTab(TU, TR);
+      const teamP = await evaluate(`(()=>{const h=BisCompareHost,ps=[1,2,3,0].map(i=>h.core.context({duty:'cruiser',job:'WAR',reference:{kind:'preset',index:i}}).referenceGearDraft({allowExample:false})).filter(Boolean),p=ps[0].pieces;
+        const rows={};for(const [k,r] of Object.entries(p))if(r?.gear)rows[k]=r;h.setPieces('L',rows,'我的實穿');return ${LP}})()`);
+      await newTab('bis-compare.html?duty=cruiser&job=WAR', CREADY + '&&!!BisCompareHost.state().R');
+      assert.ok(await inList('cruiser', 'WAR', teamP), n + ' 一般方式開：固定團那套收進留下的（前提）');
+      await newTab(TU, TR);
+      assert.equal(await evaluate(LP), teamP, n + ' 再從固定團開：左邊是原本那套（第 11 批）');
+    }
     // 8. 配裝來源 → 在換裝建議用這套當目標 (with and without a screenshot set).
     for (const noMine of [false, true]) {
       await setup(w, h, { noMine });
