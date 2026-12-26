@@ -175,8 +175,8 @@ try {
     out.foodOff=fs()?.getAttribute('aria-checked');out.foodSelDisabled=!!vis('.food select')[0]?.disabled;fs()?.click();await W();out.foodOn1=fs()?.getAttribute('aria-checked');
     // 清空這一邊 → 已清空右邊 … 復原 in the head → the set is back.
     const rName=side('R');vis('[data-act=clear][data-sd=R]')[0]?.click();await W(300);
-    out.clearedText=vis('.cleared').map(e=>e.innerText).join(' ');out.focusUnclear=document.activeElement?.dataset?.act==='unclear';
-    vis('[data-act=unclear][data-sd=R]')[0]?.click();await W(300);out.restored=side('R')===rName;
+    out.clearedText=vis('.cleared').map(e=>e.innerText).join(' ');out.focusUnclear=document.activeElement?.classList.contains('undoB');
+    vis('.undoB')[0]?.click();await W(300);out.restored=side('R')===rName;
     // 把這套全部套到…: one icon button in each head (the big buttons under the table are gone).
     // Phones show only the viewed side's actions (pinned under the 左／右 switcher): look at each side in turn.
     const lab=b=>b.getAttribute('aria-label').replace(/（.*）/,'');
@@ -229,8 +229,8 @@ try {
      const g=st.R.pieces[k].gear,alt=cx.catalog.find(x=>x.slot===g.slot&&x.id!==g.id&&!x.custom);
      out.editKind=st.R.kind;out.modStart=modR();H.setPieces('R',{[k]:{gear:alt,melds:[],choice:''}},'測試換一件');await W(300);out.modOne=modR();
      const all=vis('[data-act=allR]')[0]||document.querySelector('[data-act=allR]');all.click();await W(400);out.modBack=modR();out.sameAfter=!document.querySelector('[data-act=allR]:not([disabled])');
-     out.appliedUndo=vis('.cleared [data-act=undo], [data-act=undo]').length>0;
-     (document.querySelector('.cleared [data-act=undo]')||document.querySelector('[data-act=undo]')).click();await W(400);out.modUndo=modR()}
+     out.appliedUndo=vis('.undoB:not([disabled])').length>0;
+     vis('.undoB')[0].click();await W(400);out.modUndo=modR()}
     // 食物 stays on one line; the food list and the 套用食物 switch do not overlap.
     {const fl=vis('.food .fl')[0],sel=vis('.food select')[0],sw=vis('.food [role=switch]')[0];
      const fr=fl?.getBoundingClientRect(),a=sel?.getBoundingClientRect(),b=sw?.getBoundingClientRect();
@@ -279,9 +279,9 @@ try {
     assert.ok(r.goalBox && r.goalGot, w + ': 目標 GCD 要用畫面上那一格選的 ' + r.goalWant);
     assert.ok(r.relic > 0, w + ': 武器詳情要有光武配點');
     assert.deepEqual([r.foodOn0, r.foodOff, r.foodSelDisabled, r.foodOn1], ['true', 'false', true, 'true'], w + ': 套用食物開關');
-    assert.match(r.clearedText, /已清空右邊/, w + ': 清空後原地顯示「已清空右邊　復原」');
-    assert.ok(r.focusUnclear, w + ': 清空後焦點要在「復原」');
-    assert.ok(r.restored, w + ': 按「復原」要放回原本那套');
+    assert.match(r.clearedText, /已清空右邊.*上一步/, w + ': 清空後原地顯示「已清空右邊・按「上一步」可復原」');
+    assert.ok(r.focusUnclear, w + ': 清空後焦點在「上一步」');
+    assert.ok(r.restored, w + ': 按「上一步」要放回原本那套');
     assert.deepEqual(r.allBtns, ['把這套全部套到右邊', '把這套全部套到左邊'], w + ': 兩邊標題的整套套用按鈕');
     if (!r.mobile) assert.ok(r.headRows.length === 2 && r.headRows.every(n => n === 1), w + ': 標題列的按鈕要在同一行：' + JSON.stringify(r.headRows));
     if (r.mobile) {
@@ -314,7 +314,7 @@ try {
     assert.match(r.modOne, /已改 1 件/, w + ': 換一件後要顯示「已改 1 件」：' + r.modOne);
     assert.equal(r.modBack, '', w + ': 用 ⇥ 套回去、兩邊一樣後，「已改」要消失，現在是「' + r.modBack + '」');
     assert.ok(r.sameAfter, w + ': 套回去後兩邊一樣，⇥ 要變成不能按');
-    assert.match(r.modUndo, /已改 1 件/, w + ': 按「復原」後回到換過一件的狀態：' + r.modUndo);
+    assert.match(r.modUndo, /已改 1 件/, w + ': 按「上一步」後回到換過一件的狀態：' + r.modUndo);
     assert.ok(r.foodLabel && r.foodLabel.h <= 24, w + ': 「食物」標籤要一行：' + JSON.stringify(r.foodLabel));
     assert.ok(!r.foodOverlap && r.foodSelW >= 120 && r.foodSwW >= 80, w + ': 食物選單和開關不能互相擠壓：選單 ' + r.foodSelW + 'px、開關 ' + r.foodSwW + 'px');
     for (const [k, v] of Object.entries(r.lineContrast)) assert.ok(v >= 3, w + ': 細線 ' + k + ' 對底色只有 ' + v + ':1');
@@ -513,15 +513,16 @@ try {
       document.activeElement.click();await w(400);
       o.right=h.state().R?.name;o.closed=!sh.classList.contains('is-open');
       // a change on the right: 未儲存, kept as 暫存
-      const k=h.state().ctx.slots.find(k=>h.state().L.pieces[k]&&h.state().R.pieces[k]&&h.state().L.pieces[k].gear.id!==h.state().R.pieces[k].gear.id);
-      h.setPiece('R',k,h.state().L.pieces[k]);await w(50);
+      // (the left side is 我的裝備 only, 第 12 批: empty here, so another piece of the catalog)
+      const k=h.state().ctx.slots[0],g=h.state().ctx.catalog.find(x=>x.slot===k&&x.id!==h.state().R.pieces[k]?.gear?.id&&x.jobs?.includes?.('WHM'))||h.state().ctx.catalog.find(x=>x.slot===k&&x.id!==h.state().R.pieces[k]?.gear?.id);
+      h.setPiece('R',k,{gear:g,melds:[],choice:''});await w(50);
       o.mod=vis('#heads .mod.draft')?.textContent||'';o.badge=document.querySelector('.rn-shelf-badge').textContent;
       o.drafts=Object.keys(JSON.parse(localStorage.getItem('rn.bischeck.drafts.v1')||'{"items":{}}').items).length;
       return o;
     })()`);
     assert.deepEqual(a.moved, [['我的裝備（中重量級零式・白魔法師）', 'legacy']], '第 3 批：舊的我的裝備搬成一套：' + JSON.stringify(a.moved));
     assert.equal(a.gcd, '2.45', '第 3 批：目標 GCD 存成副本×職業的偏好');
-    assert.equal(a.left, '我的裝備（中重量級零式・白魔法師）', '第 3 批：第一次打開，左邊是上次看的那套');
+    assert.equal(a.left, undefined, '第 3 批（第 12 批改）：第一次打開，左邊只放截圖存的我的裝備，沒有就空著；搬來的那套在「我的配裝」裡');
     assert.match(a.tab, /^我的配裝，1 套$/, '第 3 批：書籤寫出幾套：' + a.tab);
     assert.deepEqual([a.title, a.focusIn], ['我的配裝：放到右邊', true], '第 3 批：從右邊打開抽屜，標題寫要放哪邊，焦點在抽屜裡');
     assert.deepEqual(a.imported, ['朋友的白魔', '我的裝備（中重量級零式・白魔法師）'], '第 3 批：匯入的存進清單');
@@ -535,7 +536,7 @@ try {
       const L=()=>JSON.parse(localStorage.getItem('rn.bischeck.builds.v1')||'[]'),D=()=>Object.keys(JSON.parse(localStorage.getItem('rn.bischeck.drafts.v1')||'{"items":{}}').items).length;
       o.kept=vis('#heads .mod.draft')?.textContent||'';o.btnH=vis('[data-act=saveBack][data-sd=R]')?.getBoundingClientRect().height||0;
       // an in-site link asks once, in place; 留在這頁 stays
-      const link=document.createElement('a');link.href='bis-sources.html';link.textContent='配裝來源說明';document.querySelector('.bc-page').append(link);  // the top bar is added at build time
+      const link=document.createElement('a');link.href='bis-sources.html';link.textContent='BiS 推薦說明';document.querySelector('.bc-page').append(link);  // the top bar is added at build time
       link.click();await w(50);o.card=document.querySelector('.rn-leave')?.innerText.replace(/\\s+/g,' ')||'';o.cardFocus=document.activeElement.textContent;
       [...document.querySelectorAll('.rn-leave button')].find(b=>b.textContent==='留在這頁').click();await w(30);o.stayed=location.pathname.endsWith('bis-compare.html')&&!document.querySelector('.rn-leave');
       // 另存一套: the name box opens in place, filled in and selected; Enter saves
@@ -599,10 +600,11 @@ try {
         legacy:document.getElementById('legacyLink')?.getAttribute('href')}})()`);
     assert.equal(f.L, null, '第 5 批：第一次來，左邊空著');
     assert.match(f.R, /^學者 \d\.\d\d・畢業（本站建議）$/, '第 5 批：第一次來，右邊放這個副本、職業的本站建議畢業：' + f.R);
-    assert.equal(f.title, '先放上你現在身上的裝備', '第 5 批：左邊引導匯入目前裝備');
-    assert.deepEqual(f.lead, ['photo*', 'paste'], '第 5 批：主要按鈕是截圖，其次貼碼：' + JSON.stringify(f.lead));
+    // (第 12 批 乙: the left side is 我的裝備 only: 放我的裝備截圖 first, then 從我的配裝選 and 自己選; a code under 或者)
+    assert.equal(f.title, '左邊放你的裝備', '第 5 批：左邊引導放你的裝備');
+    assert.deepEqual(f.lead, ['photo*', 'shelf', 'manual'], '第 5 批（第 12 批改）：主要按鈕是截圖，其次從我的配裝選、自己選：' + JSON.stringify(f.lead));
     assert.ok(f.h.every(x => x >= 44), '第 5 批：匯入按鈕至少 44px 高');
-    assert.ok(f.rest.includes('preset') && f.rest.includes('manual') && !f.rest.includes('photo'), '第 5 批：其他來源都還在、不重複：' + JSON.stringify(f.rest));
+    assert.ok(f.rest.includes('preset') && f.rest.includes('paste') && !f.rest.includes('photo') && !f.rest.includes('manual'), '第 5 批：其他來源都還在、不重複：' + JSON.stringify(f.rest));
     assert.equal(f.legacy, 'bis-check-legacy.html?duty=cruiser&job=SCH', '第 5 批：回舊版小連結帶副本和職業');
     // 這格不換: the diff row's → says so; 下一步's line counts one piece fewer that waits (no second button there)
     const k = await evaluate(`(async()=>{const h=window.BisCompareHost,p=i=>h.core.context({duty:'cruiser',job:'WHM',reference:{kind:'preset',index:i}}).referenceGearDraft({allowExample:false}).pieces;

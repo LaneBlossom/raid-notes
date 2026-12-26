@@ -6,7 +6,7 @@
 // #photoMount; this file writes a side only through BisCompareHost.put / setPiece, so 復原 and saving work as for any source.
 (function(root){
 'use strict';
-const VERSION='6';
+const VERSION='8';
 const doc=root.document;
 if(!doc)return;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -20,7 +20,7 @@ const host=root.BisCompareHost;
 if(!host||!root.RNShotEngine)return;
 // The page's wording: 配裝比較 has two sides (左邊／右邊) and 手動選裝; 換裝建議 (bis-quick.js) has one set (我的裝備) and
 // sends you to 配裝比較 to pick by hand.
-const WORD=Object.assign({side:sd=>SIDE[sd]+'邊',manual:'「手動選裝」',page:'配裝比較',switchNote:j=>'目前這個組合的「復原」紀錄會清空，兩邊的配裝會換成'+j+'存過的。'},host.photoWords||{});
+const WORD=Object.assign({side:sd=>SIDE[sd]+'邊',manual:'「手動選裝」',page:'逐格比較',undo:'帶入後可以按「上一步」。',switchNote:j=>'目前這個組合的「上一步」紀錄會清空，兩邊的配裝會換成'+j+'存過的。'},host.photoWords||{});
 let st=null,dlg=null;
 const iconIds=(()=>{try{return root.RNBisData?.rnIconIds||JSON.parse(doc.getElementById('rnIconIds')?.textContent||'{}')}catch{return {}}})();
 // What the panel needs from the page; ctx is kept per screenshot so a redraw does not clone both sides again.
@@ -181,7 +181,7 @@ function body(){
   h+='<div class="bcp-work">'+stage()+slotPanel()+'</div>';
   const kept=slots().filter(k=>!confirmed(k)&&api.side(sd)?.pieces?.[k]?.gear).length;
   h+='<div class="bcp-foot"><button type="button" class="bcp-btn primary" data-ph="apply"'+(done?'':' disabled')+'>帶入'+WORD.side(sd)+'（'+done+' 件）</button>'+
-   '<span class="bcp-muted">'+(done?(done<slots().length?'沒核對的 '+(slots().length-done)+' 格'+(kept?'維持'+WORD.side(sd)+'原本的裝備':'先空著')+'。':'')+(done<slots().length&&api.side(sd)?'和原本同一件的格子保留魔晶石。':'')+'帶入後可以按「復原」。':'先核對至少一格。')+'魔晶石要另外填。</span></div>';
+   '<span class="bcp-muted">'+(done?(done<slots().length?'沒核對的 '+(slots().length-done)+' 格'+(kept?'維持'+WORD.side(sd)+'原本的裝備':'先空著')+'。':'')+(done<slots().length&&api.side(sd)?'和原本同一件的格子保留魔晶石。':'')+(WORD.undo||''):'先核對至少一格。')+'魔晶石要另外填。</span></div>';
  }
  return h;
 }
@@ -285,9 +285,12 @@ function ensure(){
 function openWith(sd,file){open(sd);load(file)}
 // Opened from 換來源 ▾ or an empty side's source card. The last screenshot stays for the same duty and job, so
 // closing and reopening (or switching to the other side) does not lose the checked slots.
-function open(sd){
+// slot (我該換什麼's 每一格, 第 12 批): open on that slot of the screenshot still here, to change it.
+function open(sd,slot){
  if(!st||st.job!==api.job()||st.duty!==api.duty())st=fresh();
- st.sd=sd;ensure();render();
+ st.sd=sd;ensure();
+ if(slot&&shot()?.frames?.[slot]){shot().active=slot;st.editing=false;st.q=''}
+ render();
  if(!dlg.open)dlg.showModal();
  (dlg.querySelector('[data-ph-head]')||dlg.querySelector('[data-ph=file]'))?.focus();
 }

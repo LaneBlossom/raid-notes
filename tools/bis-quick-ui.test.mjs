@@ -238,8 +238,8 @@ try {
     assert.equal(e.steps, '1 選副本和職業→2 放截圖→3 看結果', n + '：空白狀態有三步');
     assert.ok(/^目標：GCD \d\.\d\d・畢業（本站建議配裝・繁中服 [\d.]+・含.+算）・還沒放截圖，先用原表 GCD 的畢業。/.test(e.tgt), n + '：寫出目標是哪一套：' + e.tgt);
     assert.ok(!e.card, n + '：還沒有截圖就沒有小卡');
-    assert.equal(e.cmp, 'bis-compare.html?duty=cruiser&job=PLD', n + '：還沒放截圖也有到配裝比較，帶同一個副本和職業');
-    assert.equal(e.cmps, 1, n + '：這頁只有一個到配裝比較');
+    assert.equal(e.cmp, 'bis-compare.html?duty=cruiser&job=PLD', n + '：還沒放截圖也有到逐格比較，帶同一個副本和職業');
+    assert.equal(e.cmps, 1, n + '：這頁只有一個到逐格比較');
     if (w === 1366 && !dark) {
       // The targets are the site's own sets, all of them and nothing else (站主 2026-12-23: outside tables are for checking
       // our answers): for every duty and job, one row per tier's 畢業, 平衡 when it is not the 畢業, 開荒 when the tier has
@@ -272,7 +272,7 @@ try {
     writeFileSync(blank, Buffer.from(await evaluate(`(()=>{const c=document.createElement('canvas');c.width=640;c.height=480;const x=c.getContext('2d');x.fillStyle='#345';x.fillRect(0,0,640,480);return c.toDataURL('image/png').split(',')[1]})()`), 'base64'));
     const f = await shot(blank);
     assert.ok(f.open && /沒找到裝備視窗/.test(f.msg), n + '：空白圖在面板裡說沒找到裝備視窗：' + JSON.stringify(f));
-    assert.ok(/配裝比較/.test(f.msg) && !/「手動選裝」。$/.test(f.msg), n + '：面板指到配裝比較（這頁沒有手動選裝）：' + f.msg);
+    assert.ok(/逐格比較/.test(f.msg) && !/「手動選裝」。$/.test(f.msg), n + '：面板指到逐格比較（這頁沒有手動選裝）：' + f.msg);
     await evaluate(`(async()=>{document.querySelector('#photoMount dialog').close();await new Promise(r=>setTimeout(r,150));return true})()`);
     const fl = await evaluate(`({st:document.querySelector('[data-bq-state]')?.dataset.bqState,text:document.querySelector('[data-bq-state]')?.textContent,focus:document.activeElement?.dataset?.bqState||''})`);
     assert.equal(fl.st, 'failed', n + '：關掉面板後頁面是辨識失敗狀態');
@@ -330,23 +330,23 @@ try {
     await evaluate(`(()=>{const s=document.getElementById('bqDuty');s.value='tea';s.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
     const t = await evaluate(`({tgt:document.getElementById('bqTarget').textContent,full:BisQuick.state().full,duty:BisQuick.state().duty})`);
     assert.ok(t.full && t.duty === 'tea' && /^目標：/.test(t.tgt), n + '：換到絕亞：同一套裝備，目標換成絕亞的：' + JSON.stringify(t));
-    assert.equal(await evaluate('BisQuick.state().meal'), null, n + '：配裝比較關了食物，這頁也不算食物');
+    assert.equal(await evaluate('BisQuick.state().meal'), null, n + '：逐格比較關了食物，這頁也不算食物');
     await cardMatches(n + ' 絕亞 朋友完整視窗');
     await shoot('quick-result-tea-' + w + (dark ? '-dark' : '-light'));
     // 5. To 配裝比較: the same two sets, once; nothing of this page in 配裝比較's storage before it arrives.
     const before = await evaluate(`(()=>{const q=BisQuick.state(),M=BisQuick.M,c=M.ctx(q.duty,q.job,q.meal);
       return {L:M.pieceSig(c,q.mine),R:M.pieceSig(c,q.target.pieces),name:BisQuick.core.profiles[q.job].name+' '+q.target.gcdT+'・'+M.ownWords(q.duty)[q.target.v].name+'（本站建議）',cmpKeys:Object.keys(localStorage).filter(k=>k.startsWith('rn.biscmp.')&&!/^rn\.biscmp\.(meal|foodOff)\./.test(k)).length,key:sessionStorage.getItem('rn.bisquick.handoff'),big:document.querySelector('#nearPlan .nb-big')?.textContent,href:document.getElementById('bqToCmp').getAttribute('href')}})()`);
-    assert.equal(before.cmpKeys, 0, n + '：換裝建議沒有寫進配裝比較的 rn.biscmp.*');
-    assert.equal(before.href, 'bis-compare.html?duty=tea&job=PLD', n + '：連結帶副本、職業（新分頁打開時就是一般的配裝比較）');
+    assert.equal(before.cmpKeys, 0, n + '：我該換什麼沒有寫進逐格比較的 rn.biscmp.*');
+    assert.equal(before.href, 'bis-compare.html?duty=tea&job=PLD', n + '：連結帶副本、職業（新分頁打開時就是一般的逐格比較）');
     assert.equal(before.key, null, n + '：按之前不寫交接資料');
     const nav = new Promise(r => on('Page.loadEventFired', r));
     await evaluate(`document.getElementById('bqToCmp').click();true`);
     await Promise.race([nav, sleep(30000)]);
     let arrived = false;for (let i = 0; i < 300 && !arrived; i++) { await sleep(100); try { arrived = await evaluate('!!window.BisCompareHost&&!document.getElementById("bisLoad")'); } catch {} }
-    assert.ok(arrived, n + '：配裝比較打開了');
+    assert.ok(arrived, n + '：逐格比較打開了');
     const after = await evaluate(`(()=>{const s=BisCompareHost.state(),M=BisCompareHost.model;return {duty:s.duty,job:s.job,L:M.pieceSig(s.ctx,s.L.pieces),R:M.pieceSig(s.ctx,s.R.pieces),Lname:s.L.name,Rname:s.R.name,Rkind:s.R.kind,
-      key:sessionStorage.getItem('rn.bisquick.handoff'),url:location.search,quick:document.querySelector('nav.bis-pages a[data-page="bis-quick.html"]')?.getAttribute('href'),msg:document.body.textContent.includes('已帶入換裝建議的那套')}})()`);
-    assert.equal(after.duty + after.job, 'teaPLD', n + '：配裝比較是同一個副本和職業');
+      key:sessionStorage.getItem('rn.bisquick.handoff'),url:location.search,quick:document.querySelector('nav.bis-pages a[data-page="bis-quick.html"]')?.getAttribute('href'),msg:document.body.textContent.includes('已帶入「我該換什麼」的那套')}})()`);
+    assert.equal(after.duty + after.job, 'teaPLD', n + '：逐格比較是同一個副本和職業');
     assert.equal(after.L, before.L, n + '：左邊是同一套截圖裝備');
     assert.equal(after.R, before.R, n + '：右邊是同一個目標');
     assert.ok(after.Rname === before.name && after.Rkind === 'preset', n + '：右邊顯示成本站建議「' + before.name + '」：' + after.Rname + ' ' + after.Rkind);
@@ -356,16 +356,16 @@ try {
     after.big = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),x=()=>document.querySelector('#nearPlan .nb-line')?.textContent||'';
       for(let i=0;i<300&&!/→/.test(x());i++)await W(100);return x()})()`);
     const pcts = t => (t.match(/\d+\.\d\d%/g) || []).slice(0, 2).join(' → ');
-    assert.equal(pcts(after.big), pcts(before.big), n + '：配裝比較那一行的數字和換裝建議一樣（同一套、同樣不算食物）：' + JSON.stringify([before.big, after.big]));
+    assert.equal(pcts(after.big), pcts(before.big), n + '：逐格比較那一行的數字和我該換什麼一樣（同一套、同樣不算食物）：' + JSON.stringify([before.big, after.big]));
     await evaluate('scrollTo(0,0);true'); await shoot('compare-from-quick-' + w + (dark ? '-dark' : '-light'));
     // 復原 brings back the two sides from before (empty for a first visit: the first look did not run first).
-    const undo = await evaluate(`(async()=>{document.querySelector('[data-act=undo]').click();await new Promise(r=>setTimeout(r,200));const s=BisCompareHost.state();return {L:!!s.L,R:!!s.R}})()`);
-    assert.deepEqual(undo, { L: false, R: false }, n + '：按復原回到原本（第一次來是空的）的兩邊');
-    assert.equal(after.quick, 'bis-quick.html?duty=tea&job=PLD', n + '：配裝比較上面那排的「換裝建議」帶同一個副本和職業');
+    const undo = await evaluate(`(async()=>{[...document.querySelectorAll('.undoB')].find(b=>b.checkVisibility()).click();await new Promise(r=>setTimeout(r,200));const s=BisCompareHost.state();return {L:!!s.L,R:!!s.R}})()`);
+    assert.deepEqual(undo, { L: false, R: false }, n + '：按「上一步」回到原本（第一次來是空的）的兩邊');
+    assert.equal(after.quick, 'bis-quick.html?duty=tea&job=PLD', n + '：逐格比較上面那排的「我該換什麼」帶同一個副本和職業');
     // A reload of 配裝比較 does not put the sets in again (the key is gone), and an old or other-job key is ignored.
     await evaluate(`sessionStorage.setItem('rn.bisquick.handoff',JSON.stringify({v:1,at:Date.now()-11*60*1000,duty:'tea',job:'PLD',cur:{},tgt:{}}));true`);
     await go(w, h, dark, 'bis-compare.html?duty=tea&job=PLD&from=quick', '!!window.BisCompareHost&&!document.getElementById("bisLoad")');
-    const old = await evaluate(`({key:sessionStorage.getItem('rn.bisquick.handoff'),msg:document.body.textContent.includes('已帶入換裝建議的那套')||document.body.textContent.includes('換裝建議帶過來的裝備讀不出來')})`);
+    const old = await evaluate(`({key:sessionStorage.getItem('rn.bisquick.handoff'),msg:document.body.textContent.includes('已帶入「我該換什麼」的那套')||document.body.textContent.includes('「我該換什麼」帶過來的裝備讀不出來')})`);
     assert.ok(old.key === null && !old.msg, n + '：超過十分鐘的交接資料不帶入，也清掉');
     if (w === 375 || dark) continue;
     // 6. The friend's cropped screenshot, through the drop zone (drag and drop), cruiser PLD.
@@ -393,7 +393,7 @@ try {
         for(let i=0;i<600&&(!BisQuick.state().near.res.today||document.querySelector('#nearPlan .nb-busy'));i++)await W(100);await W(200);scrollTo(0,0);
         return {h2:document.querySelector('#nearPlan h2')?.textContent,why:document.querySelector('#nearPlan .nb-why')?.textContent||'',go:!!document.getElementById('bqToCmp')}})()`);
       assert.ok(want.test(r.h2 + '｜' + r.why), n + ' ' + label + '：' + JSON.stringify(r));
-      assert.ok(r.go, n + ' ' + label + '：還是可以到配裝比較看細節');
+      assert.ok(r.go, n + ' ' + label + '：還是可以到逐格比較看細節');
       await layout(n + ' ' + label);
     };
     const all = `const q=BisQuick.state(),M=BisQuick.M,core=BisQuick.core,c=M.ctx(q.duty,q.job,q.meal),sets=(core.presetsFor(q.duty)[q.job]||[]).map((x,i)=>core.context({duty:q.duty,job:q.job,reference:{kind:'preset',index:i}}).referenceGearDraft({allowExample:true})?.pieces).filter(x=>x&&M.full(c,x));`;
@@ -403,9 +403,9 @@ try {
     await evaluate(`(async()=>{await RNBisOwn.load('ucob');delete RNBisOwn.duties.ucob.jobs.PLD;const s=document.getElementById('bqDuty');s.value='ucob';s.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
     const np = await evaluate(`({st:document.querySelector('[data-bq-state]')?.dataset.bqState,text:document.querySelector('[data-bq-state]')?.textContent,card:!document.getElementById('nearPlan').hidden,tgt:document.getElementById('bqTarget').textContent,go:!!document.getElementById('bqToCmp'),link:document.querySelector('[data-bq-state] a')?.getAttribute('href')})`);
     assert.equal(np.st, 'nopreset', n + '：沒有內建 BiS 的副本：說明狀態');
-    assert.ok(/絕巴哈・騎士 還沒有本站建議配裝/.test(np.text) && /到配裝比較自己選目標/.test(np.text), n + '：說清楚是哪個組合、怎麼辦：' + np.text);
+    assert.ok(/絕巴哈・騎士 還沒有本站建議配裝/.test(np.text) && /到逐格比較自己選目標/.test(np.text), n + '：說清楚是哪個組合、怎麼辦：' + np.text);
     assert.ok(!np.card && !np.go && !np.tgt, n + '：沒有目標就沒有小卡、沒有目標說明、沒有帶到比較頁的按鈕');
-    assert.equal(np.link, 'bis-compare.html?duty=ucob&job=PLD', n + '：連到配裝比較同一個副本和職業');
+    assert.equal(np.link, 'bis-compare.html?duty=ucob&job=PLD', n + '：連到逐格比較同一個副本和職業');
     await layout(n + ' 沒有本站建議配裝'); await shoot('quick-nopreset' + sfx);
   }
   // 8. Above the target: the target is the site's weakest set of tea SAM, 我的裝備 its strongest at another GCD (one example
@@ -418,7 +418,7 @@ try {
       for(let i=0;i<600&&!BisQuick.state().near.res.today;i++)await W(100);await W(200);
       return {h2:document.querySelector('#nearPlan h2')?.textContent,why:document.querySelector('#nearPlan .nb-why')?.textContent||''}})()`);
     assert.equal(r.h2, '已經比目標高', '1366 已經比目標高：標題');
-    assert.ok(/你目前已經比目標高 \d+\.\d\d%，不用換。/.test(r.why) && !/下面的逐格對照/.test(r.why), '1366 已經比目標高：一句說明，指到配裝比較：' + r.why);
+    assert.ok(/你目前已經比目標高 \d+\.\d\d%，不用換。/.test(r.why) && !/下面的逐格對照/.test(r.why), '1366 已經比目標高：一句說明，指到逐格比較：' + r.why);
     await shoot('quick-ahead-1366-light');
   }
   // 8b. Icons that never answer (stay loading): every box of the card still shows the slot's first character, at 375
@@ -554,19 +554,19 @@ try {
     await evaluate(`document.getElementById('bqToCmp').click();true`);
     await Promise.race([nav, sleep(30000)]);
     let arrived = false;for (let i = 0; i < 300 && !arrived; i++) { await sleep(100); try { arrived = await evaluate('!!window.BisCompareHost&&!document.getElementById("bisLoad")'); } catch {} }
-    assert.ok(arrived, n + '：配裝比較打開了');
+    assert.ok(arrived, n + '：逐格比較打開了');
     const cp = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<100&&BisCompareHost.state().R?.kind!=='preset';i++)await W(100);
       const s=BisCompareHost.state(),M=BisCompareHost.model,x=()=>document.querySelector('#nearPlan .nb-line')?.textContent||'';
       for(let i=0;i<600&&!/→ /.test(x())&&!/不用換|今天沒有/.test(x());i++)await W(100);
       return {R:M.pieceSig(s.ctx,s.R.pieces),name:s.R.name,kind:s.R.kind,own:s.R.own,line:x(),card:!!document.querySelector('#nearPlan .nb-cols,#nearPlan [data-act=nearApply]'),to:document.getElementById('toQuick')?.getAttribute('href')}})()`);
-    assert.ok(cp.R === tq.R && cp.name === tq.name && cp.kind === 'preset' && cp.own === tq.i, n + '：配裝比較右邊是同一套本站建議：' + JSON.stringify([cp.name, cp.kind, cp.own, tq]));
-    assert.ok(/^下一步/.test(cp.line) && !cp.card && cp.to === 'bis-quick.html?duty=' + duty + '&job=' + job, n + '：配裝比較只有一行下一步和到換裝建議的入口：' + JSON.stringify(cp));
+    assert.ok(cp.R === tq.R && cp.name === tq.name && cp.kind === 'preset' && cp.own === tq.i, n + '：逐格比較右邊是同一套本站建議：' + JSON.stringify([cp.name, cp.kind, cp.own, tq]));
+    assert.ok(/^下一步/.test(cp.line) && !cp.card && cp.to === 'bis-quick.html?duty=' + duty + '&job=' + job, n + '：逐格比較只有一行下一步和到我該換什麼的入口：' + JSON.stringify(cp));
     const nav2 = new Promise(r => on('Page.loadEventFired', r));
     await evaluate(`document.getElementById('toQuick').click();true`);
     await Promise.race([nav2, sleep(30000)]);
     let back = false;for (let i = 0; i < 300 && !back; i++) { await sleep(100); try { back = await evaluate(READY + '&&BisQuick.state().full&&!BisQuick.state().target.deciding'); } catch {} }
     const bk = await evaluate(`({i:BisQuick.state().target.i,tgt:document.getElementById('bqTarget').textContent,url:location.search})`);
-    assert.ok(back && bk.i === tq.i && /配裝比較右邊那套/.test(bk.tgt) && bk.url === '?duty=' + duty + '&job=' + job, n + '：從配裝比較回來，目標是同一套：' + JSON.stringify(bk));
+    assert.ok(back && bk.i === tq.i && /逐格比較右邊那套/.test(bk.tgt) && bk.url === '?duty=' + duty + '&job=' + job, n + '：從逐格比較回來，目標是同一套：' + JSON.stringify(bk));
   }
   // 11. 沒有光武的話 (bis-calc engine 5 noRelic, packed as <v>n = {p, l, c}), on the real packed sets: 絕亞武士's target
   //     wears a relic; on that row under 今天換不到: 不刷光武的話：<the noRelic set's weapon>（整套少 <l>%）・<when>.
@@ -639,7 +639,7 @@ try {
     await evaluate(`Object.keys(localStorage).filter(k=>k.startsWith('rn.')).forEach(k=>localStorage.removeItem(k));sessionStorage.clear();true`);
     await go(1366, 900, false, 'bis-compare.html?duty=' + duty + '&job=' + job, '!!window.BisCompareHost&&!document.getElementById("bisLoad")&&!!BisCompareHost.state().R');
     const f = await evaluate(`(()=>{const R=BisCompareHost.state().R;return {name:R.name,own:R.own||'',src:R.src}})()`);
-    assert.ok(/^\d+:g$/.test(f.own) && /本站建議/.test(f.name), duty + job + '：配裝比較第一次來，右邊是本站建議的畢業：' + JSON.stringify(f));
+    assert.ok(/^\d+:g$/.test(f.own) && /本站建議/.test(f.name), duty + job + '：逐格比較第一次來，右邊是本站建議的畢業：' + JSON.stringify(f));
   }
   // 12. 配裝比較 → 換裝建議 → 配裝比較 with a set (not a screenshot) on the left: it comes back as itself, not as 截圖裝備
   //     （截圖辨識）; with a step marked 已換上 it is that set＋已換上, from 換裝建議.
@@ -654,27 +654,27 @@ try {
       (cards.find(b=>/曼武同步裝/.test(b.textContent))||cards[0]).click();
       for(let i=0;i<300&&!document.getElementById('toQuick');i++)await W(100);
       const L=BisCompareHost.state().L;return L&&{name:L.name,kind:L.kind,src:L.src,to:!!document.getElementById('toQuick')}})()`);
-    assert.ok(L0 && L0.kind !== 'photo' && L0.to, '配裝比較左邊放一套推薦配裝，有到換裝建議的入口：' + JSON.stringify(L0));
+    assert.ok(L0 && L0.kind !== 'photo' && L0.to, '逐格比較左邊放一套推薦配裝，有到我該換什麼的入口：' + JSON.stringify(L0));
     const hop = async (id, ready) => { const nav = new Promise(r => on('Page.loadEventFired', r)); await evaluate(`document.getElementById('${id}').click();true`); await Promise.race([nav, sleep(30000)]);
       let ok = false; for (let i = 0; i < 300 && !ok; i++) { await sleep(100); try { ok = await evaluate(ready); } catch {} } return ok; };
     const QOK = READY + '&&BisQuick.state().full&&!BisQuick.state().target.deciding&&!!BisQuick.state().near.res.today&&!document.querySelector("#nearPlan .nb-busy")';
-    assert.ok(await hop('toQuick', QOK), '換裝建議打開了');
+    assert.ok(await hop('toQuick', QOK), '我該換什麼打開了');
     const mine = await evaluate(`document.querySelector('.bq-mine')?.textContent||''`);
     const cmps = await evaluate(`[...document.querySelectorAll('#bisQuick a[href^="bis-compare.html"]')].filter(a=>a.checkVisibility()&&!a.closest("nav.bis-pages")).map(a=>a.textContent.trim())`);
-    assert.ok(cmps.length === 1 && /到配裝比較/.test(cmps[0]), '有結果時也只有頁尾一個到配裝比較：' + JSON.stringify(cmps));
-    assert.ok(mine.includes(L0.name), '換裝建議說我的裝備是配裝比較的左邊「' + L0.name + '」：' + mine);
-    assert.ok(await hop('bqToCmp', CMP + '&&!!BisCompareHost.state().L'), '回到配裝比較');
+    assert.ok(cmps.length === 1 && /逐格比較/.test(cmps[0]), '有結果時也只有頁尾一個到逐格比較：' + JSON.stringify(cmps));
+    assert.ok(mine.includes(L0.name), '我該換什麼說我的裝備是逐格比較的左邊「' + L0.name + '」：' + mine);
+    assert.ok(await hop('bqToCmp', CMP + '&&!!BisCompareHost.state().L'), '回到逐格比較');
     const L1 = await evaluate(`(()=>{const L=BisCompareHost.state().L;return {name:L.name,kind:L.kind,src:L.src,msg:document.body.textContent.includes('左邊是截圖裝備')}})()`);
     assert.ok(L1.name === L0.name && L1.kind === L0.kind && L1.src === L0.src && !L1.msg, '沒換的話左邊還是原本那套，不變成截圖裝備：' + JSON.stringify([L0, L1]));
-    assert.ok(await hop('toQuick', QOK), '再到換裝建議');
+    assert.ok(await hop('toQuick', QOK), '再到我該換什麼');
     const marked = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),note=()=>document.getElementById('bqGoNote')?.textContent||'',b=document.querySelector('#nearPlan .nb-todo .nb-mk');if(!b)return false;
       const n0=note();b.click();await W(300);const n1=note();document.querySelector('#nearPlan .nb-did .nb-mk').click();await W(300);const n2=note();
       document.querySelector('#nearPlan .nb-todo .nb-mk').click();await W(300);return {did:!!document.querySelector('#nearPlan .nb-did'),n0,n1,n2}})()`);
-    assert.ok(marked && marked.did, '換裝建議有一步可以按換好了');
-    assert.ok(/目前的/.test(marked.n0) && /標好已換上的/.test(marked.n1) && /目前的/.test(marked.n2), '到配裝比較下面那行跟著換好了／取消改：' + JSON.stringify(marked));
-    assert.ok(await hop('bqToCmp', CMP + '&&!!BisCompareHost.state().L'), '帶著已換上回到配裝比較');
+    assert.ok(marked && marked.did, '我該換什麼有一步可以按換好了');
+    assert.ok(/目前的/.test(marked.n0) && /標好已換上的/.test(marked.n1) && /目前的/.test(marked.n2), '到逐格比較下面那行跟著換好了／取消改：' + JSON.stringify(marked));
+    assert.ok(await hop('bqToCmp', CMP + '&&!!BisCompareHost.state().L'), '帶著已換上回到逐格比較');
     const L2 = await evaluate(`(()=>{const L=BisCompareHost.state().L;return {name:L.name,kind:L.kind,src:L.src,msg:document.body.textContent.includes('左邊是「'+L.name+'」')}})()`);
-    assert.ok(L2.name === L0.name + '＋已換上' && L2.kind !== 'photo' && L2.src === '從換裝建議帶入' && L2.msg, '換過的話左邊是「原本那套＋已換上」，從換裝建議帶入：' + JSON.stringify(L2));
+    assert.ok(L2.name === L0.name + '＋已換上' && L2.kind !== 'photo' && L2.src === '從「我該換什麼」帶入' && L2.msg, '換過的話左邊是「原本那套＋已換上」，從「我該換什麼」帶入：' + JSON.stringify(L2));
   }
   // 13. 配裝比較 opened from 配裝來源's link (#put=R, no ?duty=, a first visit): the site's own sets are read even so. Until
   //     they are in, the left menu says 讀取中 and the outside sets are not offered as the whole list; when the file
@@ -690,7 +690,7 @@ try {
     const sets = 'bis-sources.html?duty=tea&job=PLD';
     await go(1366, 900, false, sets, '!!document.querySelector(".set a[data-go]")');
     const href = (await evaluate(`document.querySelector('.set a[data-go]').getAttribute('href')`)).replace(/^https?:\/\/[^/]+\//, '');
-    assert.ok(/^bis-compare\.html#put=R/.test(href) && !/[?&]duty=/.test(href), '配裝來源的連結沒有 ?duty=：' + href);
+    assert.ok(/^bis-compare\.html#put=R/.test(href) && !/[?&]duty=/.test(href), 'BiS 推薦的連結沒有 ?duty=：' + href);
     for (const mode of ['hold', 'fail']) {
       // a new document each time (配裝比較 → 配裝比較#… would stay in the same one, with the file already read)
       if (mode !== 'hold') await go(1366, 900, false, sets, '!!document.querySelector(".set a[data-go]")');
@@ -715,10 +715,10 @@ try {
   //     takes the duty and job open, and leaves what another page keeps for other ones (配裝比較's sides, 換裝建議's
   //     target and 已換上) as it was.
   {
-    const PAGES = ['bis-quick.html', 'bis-compare.html', 'bis-sources.html'], NAMES = ['換裝建議', '配裝比較', '配裝來源'];
+    const PAGES = ['bis-sources.html', 'bis-quick.html', 'bis-compare.html'], NAMES = ['BiS 推薦', '我該換什麼', '逐格比較'];
     const OK = { 'bis-quick.html': READY, 'bis-compare.html': '!!window.BisCompareHost&&!document.getElementById("bisLoad")&&!!BisCompareHost.state().R', 'bis-sources.html': '!!document.querySelector("#libResult .lib-sec")' };
     const ROW = `(()=>{const n=document.querySelector('nav.bis-pages');if(!n)return null;const a=[...n.querySelectorAll('a')];
-      return {names:a.map(x=>x.textContent.trim()),cur:a.filter(x=>x.getAttribute('aria-current')==='page').map(x=>x.dataset.page),href:a.map(x=>x.getAttribute('href')),
+      return {names:a.map(x=>x.querySelector('.bp-n')?.textContent.trim()),cur:a.filter(x=>x.getAttribute('aria-current')==='page').map(x=>x.dataset.page),href:a.map(x=>x.getAttribute('href')),
         h:a.map(x=>Math.round(x.getBoundingClientRect().height)),cut:a.some(x=>x.scrollWidth>x.clientWidth+1),seen:a.every(x=>{const r=x.getBoundingClientRect();return x.checkVisibility()&&r.left>=0&&r.right<=innerWidth}),
         hs:document.documentElement.scrollWidth>innerWidth+1,first:n.compareDocumentPosition(document.querySelector('main h1'))&Node.DOCUMENT_POSITION_FOLLOWING}})()`;
     for (const [w, h] of [[1366, 900], [375, 812]]) for (const [i, pg] of PAGES.entries()) {
@@ -735,27 +735,27 @@ try {
     const SIDES = `(()=>{const s=BisCompareHost.state(),M=BisCompareHost.model;return JSON.stringify(['L','R'].map(k=>s[k]&&[s[k].name,M.pieceSig(s.ctx,s[k].pieces)]))})()`;
     const sides0 = await evaluate(SIDES);
     const before = await evaluate(keep);
-    assert.ok(JSON.parse(before)['rn.biscmp.sets.tea.PLD'], '配裝比較存了絕亞騎士的兩邊');
+    assert.ok(JSON.parse(before)['rn.biscmp.sets.tea.PLD'], '逐格比較存了絕亞騎士的兩邊');
     const hop = async (page, ready) => { const nav = new Promise(r => on('Page.loadEventFired', r)); await evaluate(`document.querySelector('nav.bis-pages a[data-page="${page}"]').click();true`); await Promise.race([nav, sleep(30000)]);
       let ok = false; for (let i = 0; i < 300 && !ok; i++) { await sleep(100); try { ok = await evaluate(ready); } catch {} } return ok; };
-    assert.ok(await hop('bis-sources.html', OK['bis-sources.html']), '切到配裝來源');
-    assert.equal(await evaluate('location.search'), '?duty=tea&job=PLD', '配裝來源開在同一個副本和職業');
+    assert.ok(await hop('bis-sources.html', OK['bis-sources.html']), '切到BiS 推薦');
+    assert.equal(await evaluate('location.search'), '?duty=tea&job=PLD', 'BiS 推薦開在同一個副本和職業');
     await evaluate(`(()=>{const d=document.getElementById('libDuty')||document.querySelectorAll('main select')[0],j=document.getElementById('libJob')||document.querySelectorAll('main select')[1];d.value='dsr';d.dispatchEvent(new Event('change',{bubbles:true}));j.value='WHM';j.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
     await sleep(300);
     assert.deepEqual(await evaluate(`[...document.querySelectorAll('nav.bis-pages a')].map(a=>a.getAttribute('href'))`), PAGES.map(p => p + '?duty=dsr&job=WHM'), '換了副本職業，那排的連結跟著換');
-    assert.ok(await hop('bis-compare.html', OK['bis-compare.html']), '切到配裝比較');
+    assert.ok(await hop('bis-compare.html', OK['bis-compare.html']), '切到逐格比較');
     const c = await evaluate(`({d:BisCompareHost.state().duty,j:BisCompareHost.state().job})`);
-    assert.equal(c.d + c.j, 'dsrWHM', '配裝比較開在絕龍詩・白魔：' + JSON.stringify(c));
-    assert.ok(await hop('bis-quick.html', READY), '切到換裝建議');
-    assert.equal(await evaluate('BisQuick.state().duty+BisQuick.state().job'), 'dsrWHM', '換裝建議開在絕龍詩・白魔');
+    assert.equal(c.d + c.j, 'dsrWHM', '逐格比較開在絕龍詩・白魔：' + JSON.stringify(c));
+    assert.ok(await hop('bis-quick.html', READY), '切到我該換什麼');
+    assert.equal(await evaluate('BisQuick.state().duty+BisQuick.state().job'), 'dsrWHM', '我該換什麼開在絕龍詩・白魔');
     assert.equal(await evaluate(keep), before, '絕亞騎士的兩邊、目標和已換上都沒被改');
     // Back: the previous page, as a link should.
     { const nav = new Promise(r => on('Page.loadEventFired', r)); await evaluate('history.back();true'); await Promise.race([nav, sleep(30000)]); let ok = false; for (let i = 0; i < 300 && !ok; i++) { await sleep(100); try { ok = await evaluate(OK['bis-compare.html']); } catch {} }
-      assert.ok(ok && /bis-compare\.html$/.test(await evaluate('location.pathname')), '上一頁回到配裝比較'); }
+      assert.ok(ok && /bis-compare\.html$/.test(await evaluate('location.pathname')), '上一頁回到逐格比較'); }
     // Back to 絕亞・騎士 from the row: 配裝比較 shows the two sides kept for it.
     await go(1366, 900, false, 'bis-sources.html?duty=tea&job=PLD', OK['bis-sources.html']);
-    assert.ok(await hop('bis-compare.html', OK['bis-compare.html']), '再切到配裝比較');
-    assert.equal(await evaluate(SIDES), sides0, '回到絕亞騎士：配裝比較兩邊還是原本那兩套');
+    assert.ok(await hop('bis-compare.html', OK['bis-compare.html']), '再切到逐格比較');
+    assert.equal(await evaluate(SIDES), sides0, '回到絕亞騎士：逐格比較兩邊還是原本那兩套');
     assert.equal(await evaluate(keep), before, '來回之後絕亞騎士的資料一字不差');
   }
   // 15. 開荒 only where the file has it (站主: a 開荒 that cannot be picked is taken away). From the data, not by duty:
@@ -769,8 +769,8 @@ try {
       const p=document.getElementById('bqPick');return {i:BisQuick.state().target.i,auto:BisQuick.state().target.auto,
         legend:[...p.querySelectorAll('.bq-legend li b')].map(e=>e.textContent),cards:[...p.querySelectorAll('.bq-set')].map(e=>[e.dataset.bqGoal,e.querySelector('.bq-line')?.textContent||''])}})()`;
     let r = await evaluate(PICK);
-    assert.deepEqual(r.legend, ['畢業', '平衡'], '換裝建議 dsr：清單上面只講畢業、平衡：' + JSON.stringify(r.legend));
-    assert.ok(r.cards.length && r.cards.every(c => /:[gb]$/.test(c[0]) && !/開荒/.test(c[1])), '換裝建議 dsr：沒有開荒卡，也不提開荒：' + JSON.stringify(r.cards));
+    assert.deepEqual(r.legend, ['畢業', '平衡'], '我該換什麼 dsr：清單上面只講畢業、平衡：' + JSON.stringify(r.legend));
+    assert.ok(r.cards.length && r.cards.every(c => /:[gb]$/.test(c[0]) && !/開荒/.test(c[1])), '我該換什麼 dsr：沒有開荒卡，也不提開荒：' + JSON.stringify(r.cards));
     const R = await evaluate(`BisQuick.rowsOf('dsr','WHM').map(r=>({i:r.i,base:r.base,gcd:r.gcdT}))`);
     const other = R.find(x => /:g$/.test(x.i) && !x.base) || R[0];
     // Saved as the page saves it now ({i, gcd}): 絕龍詩 白魔's tier list is not 第 10 批's, so a bare 'ti:p' is not used.
@@ -784,7 +784,7 @@ try {
       drop(ts[0]);ts[0].p='g';drop(ts[1]);localStorage.setItem('rn.bisquick.goal.ucob.WHM',JSON.stringify('1:p'));
       const s=document.getElementById('bqDuty');s.value='ucob';s.dispatchEvent(new Event('change',{bubbles:true}));return ts.length})()`);
     r = await evaluate(PICK);
-    assert.deepEqual(r.legend, ['畢業', '平衡', '開荒'], '換裝建議 有開荒的檔位：清單上面講到開荒');
+    assert.deepEqual(r.legend, ['畢業', '平衡', '開荒'], '我該換什麼 有開荒的檔位：清單上面講到開荒');
     assert.deepEqual(r.cards.filter(c => /:p$/.test(c[0])).map(c => c[0]), ['2:p'], '只有自己有開荒的檔位有開荒卡（開荒＝畢業不另外一張）：' + JSON.stringify(r.cards));
     assert.equal((r.cards.find(c => c[0] === '0:g') || [])[1], '這檔的開荒也是這套', '開荒＝畢業：畢業那張寫「這檔的開荒也是這套」');
     assert.ok(r.i === '1:g' && r.auto === false, '存過的開荒目標，這檔沒有開荒：落在 1:g：' + JSON.stringify([r.i, r.auto]));
@@ -817,6 +817,6 @@ try {
     assert.equal(await evaluate(`localStorage.getItem('rn.bisquick.goal.tea.WHM')`), saved, '存的內容沒有被改寫');
   }
   assert.deepEqual(pageErrors, [], '頁面沒有錯誤');
-  console.log('bis-quick-ui: ok (開荒只在檔裡有的時候出現、存過的開荒目標落在同一檔畢業; 1366/375 light/dark: 空白三步、辨識失敗、待確認、朋友兩張截圖（零式、絕亞）、結果和 nearBis 一致、交接到配裝比較同一套並清掉、和目標一樣、已經是最好、已經比目標高、沒有本站建議配裝；目標只有本站套、預設今天能做完的那套、選目標→換好了→取消（絕亞白魔、零式騎士）、來回配裝比較；觸控 44 px、不橫向捲動)');
+  console.log('bis-quick-ui: ok (開荒只在檔裡有的時候出現、存過的開荒目標落在同一檔畢業; 1366/375 light/dark: 空白三步、辨識失敗、待確認、朋友兩張截圖（零式、絕亞）、結果和 nearBis 一致、交接到逐格比較同一套並清掉、和目標一樣、已經是最好、已經比目標高、沒有本站建議配裝；目標只有本站套、預設今天能做完的那套、選目標→換好了→取消（絕亞白魔、零式騎士）、來回逐格比較；觸控 44 px、不橫向捲動)');
   await cleanup();
 } catch (e) { console.error('bis-quick-ui: FAIL', e?.stack || e); await cleanup(); process.exitCode = 1; }

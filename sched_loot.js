@@ -770,7 +770,7 @@ const bisCheckHref=(scope,job)=>{
   const code=bisJobCode(job);
   return 'bis-compare.html?duty='+encodeURIComponent(scope==='m5'?'cruiser':scope)+(code?'&job='+encodeURIComponent(code):'');
 };
-const bisCheckLink=(scope,job)=>'<a class="pri" href="'+esc(bisCheckHref(scope,job))+'">開啟這個職業的配裝比較 →</a>';
+const bisCheckLink=(scope,job)=>'<a class="pri" href="'+esc(bisCheckHref(scope,job))+'">逐格比較這個職業的配裝 →</a>';
 
 const teamHasBis=t=>!!t&&(bisScope(t)==='m5'||!!BIS_RAID_REFERENCE[bisScope(t)]?.href||
   Object.values(BIS_RAID_REFERENCE[bisScope(t)]||{}).some(x=>!!x?.href));
@@ -856,7 +856,7 @@ function myTeamGear(mine,d,c,teamHash){
  const check='bis-compare.html?'+new URLSearchParams({duty:'cruiser',job:code,teamGear:tid,...(variant!==null?{teamGoal:teamGoalQuery(mine.job,variant)}:{})});
  return '<section class="bis-self-plan"><h3>我的出戰配裝</h3><form id="bisSelfForm"><label>畢業目標 <select name="goal">'+
   lootOption('','尚未選擇',variant??'')+LOOT_M5_BIS[mine.job].map((_,i)=>lootOption(i,bisPlanLabel(mine.job,i,LOOT_M5_BIS[mine.job]),variant??'')).join('')+
-  '</select></label> <button type="submit" class="pri">儲存目標</button></form><div class="bis-controls"><a href="'+esc(check)+'" target="_blank" rel="noopener">在配裝比較編輯我的實穿 ↗</a>'+
+  '</select></label> <button type="submit" class="pri">儲存目標</button></form><div class="bis-controls"><a href="'+esc(check)+'" target="_blank" rel="noopener">在逐格比較編輯我的實穿 ↗</a>'+
   (pending?'<button type="button" data-bis-share-worn>同步 '+pending.p.length+' 件到本團</button>':'')+
   (build?'<small>本團已同步 '+build.p.length+' 件</small> <button type="button" data-bis-revoke-worn>取消分享</button>':'')+
   '</div>'+ (pending?'<small>只有這個團隊的成員看得到。</small>':'')+'<p role="status" id="bisSelfStatus"></p></section>';

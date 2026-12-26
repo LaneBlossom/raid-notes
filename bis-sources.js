@@ -4,7 +4,7 @@
 // 計算全用 bis-compare.js 的 BisCompareModel（和配裝比較同一份資料、同一套算法）；這頁不寫任何存檔。
 (function(root){
 'use strict';
-const VERSION='1';
+const VERSION='3';
 const doc=root.document,$=id=>doc.getElementById(id);
 if(!doc||!$('libResult'))return;
 // Data: the shared file bis-data-load.js read (window.RNBisData), else a <script type="application/json"> block of that id.
@@ -146,7 +146,10 @@ function setCard(set){
   '<p class="set-key"><span class="k-gcd">GCD <b>'+(m.gcd?m.gcd.toFixed(2):'—')+'</b></span><span class="k-hit">'+esc(hitLine(set,m))+'</span></p>')+
   '<p class="set-m">'+esc([set.meal?'用 '+M.foodName(set.meal)+' 算':'不含食物算'].concat(meta).join('・'))+'</p>'+point+'</div>'+
   '<div class="set-body">'+totalsHTML(c,set,tt,bt)+'<ol class="gl">'+c.view.map(k=>gearRow(c,set.pieces,k,diff.includes(k),slotKind(k))+(k===(c.view.includes('盾牌')?'盾牌':'武器')&&alt?'<li class="alt-wp"><span class="slot">替代</span>'+icon(alt.g)+'<span class="tx"><span class="n">'+esc(alt.text)+'</span>'+(alt.pct?'<span class="sub">'+esc(alt.pct)+'</span>':'')+'</span></li>':'')).join('')+'</ol></div>'+
-  '<div class="set-go"><a class="btn primary" data-go href="'+esc(M.compareLink(build,'R',root.location.href)+'&from='+set.from)+'">'+SVG.go+'在配裝比較打開這套</a>'+
+  // 本站建議的套另有「在換裝建議用這套當目標」（第 12 批，使用者：選完只能去配裝比較）：換裝建議的目標只用本站建議，
+  // 外站原表只當對照，所以原表的套沒有這顆。一般連結（?goal=GCD:種類），新分頁也能用。
+  '<div class="set-go">'+(set.from==='own'?'<a class="btn primary" data-quick href="'+esc('bis-quick.html?'+new URLSearchParams({duty:d,job:j,goal:set.tier.gcd+':'+set.v}))+'">'+SVG.go+'用這套看我該換什麼</a>':'')+
+  '<a class="btn'+(set.from==='own'?'':' primary')+'" data-go href="'+esc(M.compareLink(build,'R',root.location.href)+'&from='+set.from)+'">'+SVG.go+'拿來當目標比較</a>'+
   '<button type="button" class="btn" data-share-copy>'+SVG.link+'複製分享網址</button><button type="button" class="btn" data-share-img>'+SVG.image+'存成圖片</button>'+
   '<small class="muted set-msg" role="status"></small></div></section>';
 }
@@ -250,7 +253,7 @@ function tableSection(d,j,rec,lead,key){
  const shown=/^ref:/.test(cur||'')?sets.find(s=>'ref:'+s.i===cur):null;
  const noTable=!sets.length?'<p class="lib-line">'+esc(rec.host)+' <a href="'+esc(rec.page)+'" target="_blank" rel="noopener noreferrer">原表 ↗</a></p><p class="muted small">這個職業的原表還沒整理成整套，先看原表。</p>':'';
  return '<section class="lib-sec" aria-labelledby="hRef"><h3 id="hRef">'+esc(head)+(sets.length?'<small>'+sets.length+' 套</small>':'')+'</h3>'+tags+noTable+versionNote(d,j,sets)+
-  (sets.length?'<p class="muted small">照原作者的配法；GCD 是'+esc(meal?'含'+M.foodName(meal):'不含食物')+'算的（配裝比較打開時的預設食物）。點一格看整套。</p><div class="refs">'+cells+'</div>':'')+(shown?setCard(shown):'')+'</section>';
+  (sets.length?'<p class="muted small">照原作者的配法；GCD 是'+esc(meal?'含'+M.foodName(meal):'不含食物')+'算的（逐格比較打開時的預設食物）。點一格看整套。</p><div class="refs">'+cells+'</div>':'')+(shown?setCard(shown):'')+'</section>';
 }
 
 // ---- the page
