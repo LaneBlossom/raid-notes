@@ -5,7 +5,7 @@
 // Saves use the rn.biscmp.* prefix; build codes stay format v:1, the same as bis-check.html (which is not changed).
 (function(root){
 'use strict';
-const VERSION='24';
+const VERSION='25';
 
 // ---------------------------------------------------------------- model (no DOM)
 function createModel(core,data){
@@ -704,28 +704,44 @@ function mineSide(){const m=M.mineGet(ctx(),job);return m?mineOf(m.pieces,m.at):
 // the same visit, 我該換什麼's hand-over, links and the team page go on as before (they set their own sides after this).
 let parkedFor=null;  // the left side put in place of the parked one (the line shows only while it is still there)
 const seenKey=()=>'rn.biscmp.seen.'+duty+'.'+job;
+// Kept aside: a list (rn.biscmp.parked.<duty>.<job>; one object before), so a second set kept aside never covers the first
+// (arch launch12). Each stays until 繼續用 or 不用了; the line offers the latest. The team page (編輯我的實穿) keeps its left
+// side as in 第 11 批. An empty left side is not kept. The left side changes only once its copy is written, and the stored
+// sides follow at once, so a reload shows the same.
+const parkKey=()=>'parked.'+duty+'.'+job;
+function parkList(){const x=store.get(parkKey());return (Array.isArray(x)?x:x?[x]:[]).filter(e=>e?.build)}
+const parkSig=x=>JSON.stringify(x?.build?.p||[]);
 function parkOld(){
  let seen=false;try{seen=!!sessionStorage.getItem(seenKey());sessionStorage.setItem(seenKey(),'1')}catch{}
- if(seen||!S.R&&!S.L)return;
+ if(seen||!S.R&&!S.L||TEAM)return;
  const c=ctx(),L=S.L;let m=mineSide();
  // A screenshot left from before 我的裝備 was kept per job: it becomes 我的裝備 (no day known: 上次的截圖).
  if(L?.kind==='photo'&&!m){M.mineSave(c,job,L.base||L.pieces,true);m=mineSide()}
- if(L&&!(m&&L.kind==='photo'&&M.pieceSig(c,L.pieces)===M.pieceSig(c,m.pieces)))store.set('parked.'+duty+'.'+job,sideOut(c,L));
+ if(L&&m&&L.kind==='photo'&&M.pieceSig(c,L.pieces)===M.pieceSig(c,m.pieces)){S.L=m;parkedFor=S.L;return}
+ if(L&&c.slots.some(k=>L.pieces[k]?.gear)){
+  const out=sideOut(c,L),list=parkList();
+  if(!list.some(e=>parkSig(e)===parkSig(out))&&!store.set(parkKey(),[...list,out]))return;  // not written: the left side stays
+ }
+ const got=store.get('sets.'+duty+'.'+job);
  S.L=m;parkedFor=S.L;
+ if(got){got.L=sideOut(c,S.L);store.set('sets.'+duty+'.'+job,got)}
 }
 function parked(){
- const x=store.get('parked.'+duty+'.'+job);if(!x)return null;
+ const list=parkList();if(!list.length)return null;
  if(S.L&&S.L!==parkedFor&&!S.L.mine)return null;
- return x;
+ return list.at(-1);
 }
 function parkedLine(){
  const x=parked();if(!x)return '';
- return '<span class="parked" role="note">上次留下的：<b>'+esc(x.name||x.build?.n||'配裝')+'</b> <button type="button" class="lnk sm" data-act="unpark">繼續用</button><button type="button" class="lnk sm" data-act="dropPark">不用了</button></span>';
+ const more=parkList().length-1;
+ return '<span class="parked" role="note">上次留下的：<b>'+esc(x.name||x.build?.n||'配裝')+'</b>'+(more>0?'（還有 '+more+' 套）':'')+' <button type="button" class="lnk sm" data-act="unpark">繼續用</button><button type="button" class="lnk sm" data-act="dropPark">不用了</button></span>';
 }
+// Takes the set the line offers off the list (only that one).
+function unparkTake(){const list=parkList(),x=list.at(-1);if(!x)return null;store.set(parkKey(),list.slice(0,-1));return x}
 function unpark(){
- const x=store.get('parked.'+duty+'.'+job),s=x&&sideIn(ctx(),x);store.set('parked.'+duty+'.'+job,null);
+ const x=parked(),s=x&&sideIn(ctx(),x);
  if(!s){draw();return}
- startSide('L',linkSaved(s),'已放回上次留下的「'+s.name+'」');persist();draw();
+ unparkTake();startSide('L',linkSaved(s),'已放回上次留下的「'+s.name+'」');persist();draw();
 }
 function remember(msg){hist.push({L:M.cloneSide(S.L),R:M.cloneSide(S.R),msg,...(pendingMeal?{meal:pendingMeal}:{}),...(pendingMine?{mine:pendingMine}:{})});pendingMeal=null;pendingMine=null;if(hist.length>50)hist.shift();}
 function changed(msg){status=msg||'';persist();draw();}
@@ -1944,7 +1960,7 @@ doc.addEventListener('click',e=>{
   if(a==='minePick'){photoEvent('bis-compare:photo',{sd:'L'});return}
   if(a==='mineDel'){pendingMine={j:job,raw:M.mineRaw(job)};remember('已刪除截圖裝備（我的裝備）');M.mineSetRaw(job,null);S.L=null;mineCut();refocus='.undoB';changed('已刪除這台裝置上的截圖裝備，按「上一步」可以拿回來');return}
   if(a==='unpark'){unpark();return}
-  if(a==='dropPark'){store.set('parked.'+duty+'.'+job,null);draw();return}
+  if(a==='dropPark'){unparkTake();draw();return}
   if(a==='ownNew'){const [ti,v]=b.dataset.own.split(':');useOwn(b.dataset.sd,+ti,v);return}
   if(a==='closePanel'){paste=null;presetMenu=null;savedMenu=null;supply=null;draw()}
   if(a==='ownReload'){root.location.reload();return}
