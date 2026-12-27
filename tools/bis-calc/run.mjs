@@ -1,8 +1,6 @@
-// node tools/bis-calc/run.mjs [duty ...] [--jobs PLD,GNB] [--beam 120] [--per 24] [--out DIR] [--progression-only]
-// （給 --jobs 時只重算這些職業，其他保留舊檔）
-// --progression-only：只重算開荒，畢業和平衡沿用舊檔（engine 3 起畢業、平衡的算法沒變）；舊檔沒有的職業整個算。
-// --crit-only：沿用 engine 6 的舊檔，每個檔位補「高暴擊起點」的搜尋；取得方式改過，開荒、平衡還可能更便宜的檔位再補找（critStart），有更好的才換。
-// --plain-rows FILE：完全不用獨立地圖裝的搜尋結果（每行一筆 {duty,job,gcd,pool,beam,per,rows}），有的就不再搜；每套都重新計分。
+// node tools/bis-calc/run.mjs [duty ...] [--jobs PLD,GNB] [--beam 800] [--per 60] [--out DIR]
+// （給 --jobs 時只重算這些職業；舊檔是同一版引擎的話，其他職業保留）
+// 三種配裝的規則在 engine.mjs VERSIONS；寫出來的檔案用 rules.mjs 檢查。舊檔（不分引擎）的配裝照新規則還能用的，當候選一起比。
 // 斷點續跑：每算完一個職業就存到 <out>/.partial/<duty>.json；中斷後下同一個指令，已算完的職業直接沿用。
 // 引擎、程式、頁面資料或搜尋參數有變，舊斷點就不用（會印一行說明）。整個副本寫完後刪掉斷點。
 // Writes tools/bis-calc/out/<duty>.json: per job, per common GCD tier, the graduation / progression / balanced sets
@@ -14,7 +12,7 @@ import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {lanes,STOPPED_EXIT} from './lanes.mjs';
-import {loadSite,search,toBuild,pageMeal,acquire,setWeeks,noRelic,isField,rowFromBuild,avoidField,candidates,routeCost,weeksCost,VERSIONS,ENGINE_VERSION,KEYS} from './engine.mjs';
+import {balancedFloor,loadSite,search,polish,take,toBuild,pageMeal,acquire,setWeeks,isRelic,isField,rowFromBuild,candidates,VERSIONS,ENGINE_VERSION,KEYS} from './engine.mjs';
 
 // The Balance, global 7.3 (2025-08-05 to 2025-12-15), Wayback snapshots: see the shared notes
 // bis-calc-validation-20261219/04-坦克GCD依據-7.3時期.md for every URL.
@@ -24,34 +22,24 @@ const TIER_HINTS={
  WAR:{tiers:['2.50','2.45'],source:'The Balance WAR（7.3 時期）：2.50 和 2.45 兩套'},
  DRK:{tiers:['2.50','2.46'],source:'The Balance DRK（7.3 時期）：2.50 和 2.46，模擬結果很接近'},
 };
-// Cost weights tried for the balanced version (rank = log score - lambda * summed route level).
-const LAMBDAS=[.0005,.001,.002,.004];
-// Added for a balanced set that would wear field-zone armor: between 0 and .0005 lie the sets a little cheaper than
-// graduation (top PCT 2.49 and DRK 2.50 were missed, 2026-12-25).
-const FINE_LAMBDAS=[.00015,.00025,.00035];
+// Cost weights tried for the cheapest set within maxLoss (rank = log score - lambda * summed cost).
+const LAMBDAS=[.00025,.0005,.001,.002,.004];
+
+// How wide the search is, [beam, options per speed] as engine.mjs search takes them, by the duty's sync cap. Under a low
+// cap very many old pieces give nearly the same stats, and at a tier with few speeds a narrow search stops short (TEA PLD
+// 2.50 畢業: 9.9749 at 120/24, 9.9846 from 800/60 on; UwU NIN 2.12: 9.2185 and 9.2227).
+const WIDTHS={low:[[60,800],[16,60]],high:[[60,120],[16,24]]},LOW_CAP=475;
 
 const args=process.argv.slice(2);
-const flag=name=>{const i=args.indexOf('--'+name);if(i<0)return false;args.splice(i,1);return true};
-const progressionOnly=flag('progression-only');
-// --reannotate: keep every set of an older out file, only recompute acquire / weeks / noRelic (for jobs whose sets the
-// new engine would find the same way; the others are run with --jobs).
-const reannotate=flag('reannotate');
-const critOnly=flag('crit-only');
-// The engine whose sets only lack the search from the crit side.
-const CRIT_ONLY_FROM=['6'];
-// The engines whose graduation and balanced sets this engine would find the same way (--progression-only reuses them).
-const SAME_GRADUATION=[ENGINE_VERSION];
 const opt=(name,def)=>{const i=args.indexOf('--'+name);return i<0?def:args.splice(i,2)[1]};
-const jobsArg=opt('jobs',''),beam=+opt('beam',120),per=+opt('per',24),outArg=opt('out',''),plainArg=opt('plain-rows','');
-const plainText=plainArg?readFileSync(plainArg,'utf8'):'';
-const plainFile=plainText.split('\n').filter(l=>l.trim()).map(l=>JSON.parse(l));
+const jobsArg=opt('jobs',''),beamArg=+opt('beam',0),perArg=+opt('per',0),outArg=opt('out','');
 const outDir=outArg?pathToFileURL(resolve(outArg)+'/'):new URL('./out/',import.meta.url);
 const {core,data}=loadSite();
 const duties=args.length?args:Object.keys(core.duties);
 const tv=core.tcInfo.patch;
 const log=s=>process.stderr.write(s+'\n');
 // 斷點的身分：程式、頁面資料、搜尋參數任何一個變了，舊斷點就不能混進來
-const stamp=createHash('sha1').update(JSON.stringify({engine:ENGINE_VERSION,tv,beam,per,lambdas:LAMBDAS,fine:FINE_LAMBDAS,progressionOnly,reannotate,critOnly,plainText}));
+const stamp=createHash('sha1').update(JSON.stringify({engine:ENGINE_VERSION,tv,widths:WIDTHS,beamArg,perArg,lambdas:LAMBDAS}));
 for(const f of ['./engine.mjs','./run.mjs','../../bis-core.js','../../bis-check.html'])stamp.update(readFileSync(new URL(f,import.meta.url)));
 const STAMP=stamp.digest('hex');
 // Overnight second lane (lanes.mjs): only when <out>/.lanes/ exists.
@@ -76,10 +64,10 @@ function presetTiers(ctx,duty,job,meal){
 
 for(const duty of duties){
  if(L&&!await L.claim(duty))continue;
- const ctx0=core.context({duty,job:'PLD',meal:null});
+ const cap=core.duties[duty][2],wide=WIDTHS[cap&&cap<=LOW_CAP?'low':'high'],beam=beamArg||wide[0],per=perArg||wide[1];
  const jobs=(jobsArg?jobsArg.split(','):Object.keys(core.profiles)).filter(j=>core.supportedJob(j));
- const result={tv,engine:ENGINE_VERSION,model:'bis-core 單擊期望指數（teaHitIndex），含頁面預設食物（各職業的 meal）；同步與魔晶石照 bis-core assess；開荒＝不靠零式，在最佳的 0.5% 內選神典石週數最少的一套',
-  search:{beam,per,lambdas:LAMBDAS,fineLambdas:FINE_LAMBDAS,starts:['default','crit']},duty,dutyName:core.duties[duty][0],syncItemLevel:core.duties[duty][2],
+ const result={tv,engine:ENGINE_VERSION,model:'bis-core 單擊期望指數（teaHitIndex），含頁面預設食物（各職業的 meal）；同步與魔晶石照 bis-core assess；三種都不用獨立地圖和深層迷宮的裝備。畢業＝最強；平衡＝畢業 0.5% 內零式最少、再選最好拿的，不用絕本武器；開荒＝不用零式和絕本武器，最佳的 0.5% 內選神典石週數最少的一套',
+  search:{beam,per,lambdas:LAMBDAS,starts:['default','crit']},duty,dutyName:core.duties[duty][0],syncItemLevel:core.duties[duty][2],
   versions:Object.fromEntries(Object.entries(VERSIONS).map(([k,v])=>[k,v.label])),jobs:{}};
  // --jobs 只重算指定職業：其他職業保留舊檔的結果，順序照原本
  mkdirSync(new URL('.partial/',outDir),{recursive:true});
@@ -87,11 +75,6 @@ for(const duty of duties){
  // （舊檔是別版引擎算的就不保留，免得同一個檔混了兩種算法）
  const old=existsSync(file)?JSON.parse(readFileSync(file,'utf8')):null;
  if(jobsArg&&old){if(old.engine===ENGINE_VERSION)result.jobs=old.jobs;else log(`out/${duty}.json is engine ${old.engine}: only the jobs given are written`)}
- if(critOnly&&!jobsArg&&old?.engine===ENGINE_VERSION&&jobs.every(j=>old.jobs[j])){log(`${duty}: already on engine ${ENGINE_VERSION}: skipped`);L?.finish(duty);continue}
- const reuse=(progressionOnly&&old&&SAME_GRADUATION.includes(old.engine)||reannotate&&old||critOnly&&old&&CRIT_ONLY_FROM.includes(old.engine))&&old.tv===tv?old:null;
- if(critOnly&&!reuse)throw new Error(`${duty}: --crit-only needs an out file of engine ${CRIT_ONLY_FROM.join('/')} and TC ${tv}`);
- if(reannotate&&!reuse)throw new Error(`${duty}: --reannotate needs an out file of TC ${tv}`);
- if(progressionOnly&&!reuse)log(`${duty}: no out file of engine ${SAME_GRADUATION.join('/')} to reuse: every version is searched`);
  let done={};
  if(existsSync(partial)){
   try{const p=JSON.parse(readFileSync(partial,'utf8'));
@@ -107,134 +90,79 @@ for(const duty of duties){
   const meal=pageMeal(core.context({duty,job,meal:null}));
   const ctx=core.context({duty,job,meal});
   const name=v=>`${core.duties[duty][0]}・${core.profiles[job].name}・${v.gcd}・${VERSIONS[v.version].label}`;
-  // A packed set, with how each piece is had and the weeks of tomestones the set needs (for the page).
-  const annotate=(packed,version)=>{
-   if(!packed)return packed;
-   const pieces=packed.build.p.map(([i,id,melds,relic])=>({slot:ctx.slots[i],id,melds,relic}));
-   packed.acquire=pieces.map(p=>({slot:p.slot,...acquire(core,ctx,ctx.catalog.find(x=>x.id===p.id))}));
-   packed.weeks=setWeeks(core,ctx,pieces);
-   // 沒有光武的話: the set with a non-relic weapon instead (engine noRelic), as a build the page can apply.
-   const alt=noRelic({core,data,ctx,duty,version,pieces,gcd:packed.build.c,meal});
-   if(alt)packed.noRelic={score:+alt.score.toFixed(6),gcd:alt.gcd,sameGcd:alt.sameGcd,lossPct:+alt.lossPct.toFixed(4),swapped:alt.swapped,fix:alt.fix,
-    build:toBuild({ctx,duty,job,tv,name:name({gcd:alt.gcd,version})+'・沒有光武',row:{gcd:alt.gcd,pieces:alt.pieces}}),
-    acquire:alt.pieces.map(p=>({slot:p.slot,...acquire(core,ctx,ctx.catalog.find(x=>x.id===p.id))})),weeks:setWeeks(core,ctx,alt.pieces)};
-   else delete packed.noRelic;
-   return packed;
+  // A packed set, with its savage count, how each piece is had and the weeks of tomestones it needs (for the page).
+  const pack=(row,label)=>{
+   const pieces=row.pieces.map(({slot,id,melds,relic})=>({slot,id,melds:melds||[],relic:relic??null}));
+   return {score:+row.score.toFixed(6),savage:row.savage,cost:row.cost,totals:row.totals,build:toBuild({ctx,duty,job,tv,name:label,row}),
+    acquire:pieces.map(p=>({slot:p.slot,...acquire(core,ctx,gearOf(p.id))})),weeks:setWeeks(core,ctx,pieces)};
   };
-  const pack=(version,gcd,row)=>row&&annotate({score:+row.score.toFixed(6),cost:row.cost,totals:row.totals,build:toBuild({ctx,duty,job,tv,name:name({gcd,version}),row})},version);
-  // Progression: the best set without savage, then the one within maxLoss of it that needs the fewest weeks.
-  // Warm start: the sets of the old out file at this GCD, as rows of a version (rowFromBuild keeps only valid ones).
+  const gearOf=id=>ctx.catalog.find(x=>x.id===id),wearsRelic=row=>row.pieces.some(p=>isRelic(ctx,gearOf(p.id)));
   const oldTier=gcd=>old?.tv===tv?old.jobs?.[job]?.tiers?.find(t=>t.gcd===gcd&&!t.unreachable):null;
-  const seeds=(gcd,version,opts={})=>{const t=oldTier(gcd);if(!t)return [];
-   return ['graduation','progression','balanced'].map(v=>rowFromBuild({core,ctx,duty,version,build:t[v]?.build,gcd,meal,...opts})).filter(Boolean)};
-  const wears=row=>row.pieces.some(p=>isField(ctx,ctx.catalog.find(x=>x.id===p.id)));
-  // The search without field-zone armor (or its rows from --plain-rows), once per GCD, pool and set of weights.
-  const plainRuns=new Map();
-  const plain=(gcd,version,lambdas=[0,...LAMBDAS],start=null)=>{
-   const cost=version==='progression'?'weeks':'route',key=[gcd,version,lambdas,start].join();
-   if(!plainRuns.has(key)){
-    const saved=!start&&plainFile.find(r=>r.duty===duty&&r.job===job&&r.gcd===gcd&&r.pool===version&&r.beam===beam&&r.per===per&&lambdas.every(l=>r.rows.some(x=>x.lambda===l)));
-    plainRuns.set(key,saved?saved.rows.map(x=>rowFromBuild({core,ctx,duty,version,build:x,gcd,meal,cost,exclude:isField})).filter(Boolean)
-     :[...lambdas.flatMap(lambda=>search({core,data,duty,job,version,beam,per,lambda,tier:gcd,meal,cost,exclude:isField,start}).rows),...(start?[]:seeds(gcd,version,{cost,exclude:isField}))]);
-   }
-   return plainRuns.get(key);
+  const noField=!candidates(core,ctx,duty,{field:true}).some(g=>isField(ctx,g));
+  // The three sets of one GCD tier (engine.mjs VERSIONS) as rows, or null when no set reaches it. relic:false: the same
+  // rules with no relic weapon at all (沒有光武的話); its sets are candidates of the other. Every pool is searched from both
+  // starts; the sets of the old file still allowed are candidates too; the ones taken are improved one slot at a time.
+  const tierRows=(gcd,seeds,relic,more=[])=>{
+   const R=v=>({...VERSIONS[v],relic});
+   const S=(version,o={})=>search({core,data,duty,job,version:typeof version==='string'?R(version):version,beam,per,tier:gcd,meal,...o}).rows;
+   const both=(version,o={})=>[...S(version,o),...S(version,{...o,start:'crit'})];
+   const asBuild=x=>({p:x.pieces.map(p=>[ctx.slots.indexOf(p.slot),p.id,p.melds,p.relic??null])});
+   const read=(version,builds,cost='level')=>builds.map(build=>rowFromBuild({core,ctx,duty,version:R(version),build,gcd,meal,cost})).filter(Boolean);
+   const strongest=(pool,rows,cost)=>polish({core,data,ctx,duty,job,version:'graduation',pool:R(pool),row:take('graduation',rows),meal,cost});
+   seeds=[...seeds,...more.map(asBuild)];
+   const near=version=>1-VERSIONS[version].maxLoss;
+   // 開荒.
+   const P=[...both('progression',{cost:'weeks'}),...read('progression',seeds,'weeks')];
+   if(!P.length)return null;
+   const pTop=strongest('progression',P,'weeks');P.push(pTop);
+   const pFloor=pTop.score*near('progression');
+   // (A relic weapon counts 1; sets without one, which may count 0, are among the seeds. At the least already: one search,
+   // for a stronger set at that count.)
+   const soon=take('progression',P,pFloor);
+   P.push(...(soon.cost>(wearsRelic(soon)?1:0)+1e-9?LAMBDAS:[.001]).flatMap(lambda=>S('progression',{cost:'weeks',lambda})));
+   const prog=polish({core,data,ctx,duty,job,version:'progression',pool:R('progression'),row:take('progression',P,pFloor),floor:pFloor,meal,cost:'weeks'});
+   // 畢業, and the strongest without an ultimate weapon: the same one when 畢業 wears none.
+   const G=[...both('graduation'),...read('graduation',[...seeds,...P.map(asBuild)])];let grad=strongest('graduation',G);
+   const U=read('balanced',[...seeds,...P.map(asBuild),...G.map(asBuild),asBuild(grad)]);
+   if(!read('balanced',[asBuild(grad)]).length)U.push(...both('balanced'));
+   const uTop=strongest('balanced',U);U.push(uTop);
+   if(uTop.score>grad.score+1e-9)grad=strongest('graduation',read('graduation',[asBuild(uTop)]));
+   // 平衡: no weaker than 開荒; the fewest savage pieces within reach, then the easiest set with no more of them.
+   const floor=balancedFloor(grad.score,uTop.score,prog.score),B=[...U];
+   const fewest=()=>take('balanced',B,floor).savage;
+   // Down three counts at a time, on only while the lowest of them was within reach.
+   for(let max=fewest()-1;max>=0;){const min=Math.max(0,max-2);B.push(...both('balanced',{maxSavage:max,minSavage:min}));if(fewest()>min||!min)break;max=min-1}
+   const k=fewest();
+   B.push(...LAMBDAS.flatMap(lambda=>k?S('balanced',{lambda,maxSavage:k,minSavage:k}):S({...R('balanced'),savage:false},{lambda})));
+   const bal=polish({core,data,ctx,duty,job,version:'balanced',pool:R('balanced'),row:take('balanced',B,floor),floor,meal});
+   // The last searches can come on a set stronger than 畢業: the tier is chosen again with it among the candidates
+   // (UwU MNK 1.94 without a relic: 8.3825 beside a 平衡 of 8.3833, 2026-12-28).
+   const late=take('graduation',[...B,bal]);
+   if(late.score>grad.score+1e-9)return tierRows(gcd,seeds,relic,[late]);
+   return {graduation:grad,progression:prog,balanced:bal,best:pTop.score,noUltimate:uTop.score};
   };
-  const packed=(version,gcd,{row,withField})=>{const p=pack(version,gcd,row);if(withField!==null)p.withField=+withField.toFixed(6);return p};
-  // The balanced set from the rows of the runs, never above the graduation set taken (grad, a score).
-  const pickBalanced=(gcd,rows,grad,top=0)=>avoidField({rows,wears,top,maxLoss:VERSIONS.balanced.maxLoss,
-   plain:()=>[...plain(gcd,'graduation'),...plain(gcd,'graduation',FINE_LAMBDAS)].filter(r=>r.score<=grad+1e-6)});
-  const progression=gcd=>{
-   const runs=[0,...LAMBDAS].map(lambda=>search({core,data,duty,job,version:'progression',beam,per,lambda,tier:gcd,meal,cost:'weeks'}).rows);
-   runs.push(seeds(gcd,'progression',{cost:'weeks'}));
-   const all=runs.flat();if(!all.length)return null;
-   const best=all.reduce((a,b)=>b.score>a.score?b:a);
-   const out=packed('progression',gcd,avoidField({rows:all,wears,maxLoss:VERSIONS.progression.maxLoss,plain:()=>plain(gcd,'progression')}));
-   out.best=Math.max(+best.score.toFixed(6),out.score);
+  const tierSets=gcd=>{
+   const olds=oldTier(gcd)?['graduation','progression','balanced'].map(v=>oldTier(gcd)[v]).filter(Boolean):[];
+   const alone=tierRows(gcd,olds.map(x=>x.noRelic?.build).filter(Boolean),false);
+   const R=tierRows(gcd,olds.map(x=>x.build).filter(Boolean),true,alone?['graduation','balanced','progression'].map(v=>alone[v]):[]);if(!R)return null;
+   const vs=['graduation','progression','balanced'],out={};
+   for(const v of vs){
+    out[v]=pack(R[v],name({gcd,version:v}));
+    if(!wearsRelic(R[v]))continue;
+    const a=alone?.[v];out[v].noRelic=a?{gcd,sameGcd:true,lossPct:+(100*(1-a.score/R[v].score)).toFixed(4),...pack(a,name({gcd,version:v})+'・沒有光武')}:{none:true};
+   }
+   for(const v of ['progression','balanced'])out[v].lossPct=+(100*(1-out[v].score/out.graduation.score)).toFixed(4);
+   // What each is measured against: the strongest 開荒 set, the strongest without an ultimate weapon.
+   for(const [p,b,r] of [[out.progression,out.balanced,R],[out.progression.noRelic,out.balanced.noRelic,alone]]){
+    if(r&&p?.build)p.best=Math.max(+r.best.toFixed(6),p.score);
+    if(r&&b?.build)b.noUltimate=Math.max(+r.noUltimate.toFixed(6),b.score);
+   }
+   // How strong a set with field-zone or deep dungeon gear would be, where that is stronger: none is worn, the gap is told.
+   if(!noField)for(const [v,top] of [['graduation',R.graduation.score],['progression',R.best]]){
+    const w=Math.max(0,...search({core,data,duty,job,version:{...VERSIONS[v],field:true},beam,per,tier:gcd,meal}).rows.map(x=>x.score));if(w>top+1e-6)out[v].withField=+w.toFixed(6);
+   }
    return out;
   };
-  const kept=reuse?.jobs[job];
-  // A second search from the crit side for every tier (engine 7), added to what the tier already has:
-  // - progression and graduation take the better of the two; a progression set is a candidate for graduation too.
-  // - a set stays as it is unless a better pick turned up. What each piece costs is read anew (the sources of 5000 old
-  //   pieces were filled in after engine 6), so an old set may no longer be allowed (savage in progression: not read).
-  // - balanced and progression: when some armor piece of the pick is not the cheapest its slot has, a cheaper set is
-  //   looked for (cheaper); from both starts when the old pick is gone or out of maxLoss.
-  // Only sets without field-zone armor are searched and kept.
-  const critStart=t=>{
-   if(t.unreachable)return t;
-   const gcd=t.gcd,asBuild=r=>({p:r.pieces.map(p=>[ctx.slots.indexOf(p.slot),p.id,p.melds,p.relic??null])});
-   const read=(pool,build)=>rowFromBuild({core,ctx,duty,version:pool,build,gcd,meal,cost:pool==='progression'?'weeks':'route',exclude:isField});
-   const strongest=list=>list.reduce((a,b)=>b.score>a.score?b:a);
-   const have=pool=>['graduation','balanced','progression'].map(v=>read(pool,t[v].build)).filter(Boolean);
-   // Armor pieces of a set that are not the cheapest of their slot (the weapon is left out: a relic is worth its cost).
-   const costOf=pool=>pool==='progression'?g=>weeksCost(core,ctx,g):g=>routeCost(ctx,g);
-   const overFloor=(pool,row)=>{
-    const cost=costOf(pool),low=cheapest(pool,cost);
-    return row.pieces.some(p=>{const g=ctx.catalog.find(x=>x.id===p.id);return !['武器','盾牌'].includes(g.slot)&&cost(g)>low[g.slot]+1e-9});
-   };
-   // A heavier weight gives a cheaper and weaker set: go up while the set stays above `floor`, down while it does not.
-   const cheaper=(pool,floor,start)=>{
-    const run=l=>plain(gcd,pool,[l],start),fits=rows=>rows.some(r=>r.score>=floor),out=run(.002);
-    if(fits(out))return [...out,...run(.004)];
-    const light=run(.001);
-    return [...out,...light,...(fits(light)?[]:run(.0005))];
-   };
-   const choose=(version,pool,rows,top)=>{
-    const mine=read(pool,t[version].build),maxLoss=VERSIONS[version].maxLoss,pick=()=>avoidField({rows,wears,top,maxLoss,plain:()=>[]}).row;
-    if(maxLoss){
-     const floor=Math.max(top,strongest(rows).score)*(1-maxLoss),lost=!mine||mine.score<floor;
-     if(overFloor(pool,pick()))for(const start of lost?[null,'crit']:[null])rows.push(...cheaper(pool,floor,start));
-    }
-    const got=pick();
-    return mine&&Math.abs(got.score-mine.score)<1e-6&&got.cost===mine.cost?{row:mine,same:true}:{row:got,gone:!mine};
-   };
-   const put=(version,{row,same,gone})=>{
-    if(same)return annotate({...t[version],cost:row.cost},version);
-    changed++;let w=t[version].withField;
-    // The old set may not be worn any more, so neither may the one with field-zone armor behind withField: look again.
-    if(gone&&w)w=Math.max(0,...search({core,data,duty,job,version,beam,per,lambda:0,tier:gcd,meal,cost:version==='progression'?'weeks':'route'}).rows.map(r=>r.score));
-    return packed(version,gcd,{row,withField:w>row.score?w:null});
-   };
-   const P=[...have('progression'),...plain(gcd,'progression',[0],'crit')],stronger=Math.max(t.graduation.score,t.graduation.withField||0);
-   // The best progression set is not in the file, only its score, and it may have worn what is savage now: find it again.
-   if(!P.length||strongest(P).score<t.progression.best-1e-6)P.push(...plain(gcd,'progression',[0]));
-   const progression=put('progression',choose('progression','progression',P,0));
-   progression.best=Math.max(+strongest(P).score.toFixed(6),progression.score);
-   const G=[...have('graduation'),...plain(gcd,'graduation',[0],'crit'),...P.map(r=>read('graduation',asBuild(r))).filter(Boolean)];
-   const cheap=choose('balanced','graduation',G,stronger),grad=choose('graduation','graduation',G,0);
-   return {...t,graduation:put('graduation',grad),progression,balanced:put('balanced',cheap)};
-  };
-  let changed=0;
-  const lows=new Map();
-  const cheapest=(pool,cost)=>{
-   if(!lows.has(pool)){const low={};for(const g of candidates(core,ctx,duty,VERSIONS[pool])){if(isField(ctx,g))continue;const c=cost(g);if(!(low[g.slot]<=c))low[g.slot]=c}lows.set(pool,low)}
-   return lows.get(pool);
-  };
-  if(critOnly){
-   if(!kept||(kept.meal?.id??null)!==(meal?.id??null))throw new Error(`${duty} ${job}: not in the old file with this meal`);
-   result.jobs[job]={...kept,tiers:kept.tiers.map(critStart)};
-   done[job]=result.jobs[job];
-   writeAtomic(partial,JSON.stringify({stamp:STAMP,duty,jobs:done}));
-   log(`${duty} ${job}: ${changed} sets changed in ${kept.tiers.length} tiers, ${((Date.now()-t0)/1000).toFixed(0)}s`);
-   continue;
-  }
-  if(reannotate&&kept){
-   const rows=kept.tiers.map(t=>t.unreachable?t:{...t,graduation:annotate(t.graduation,'graduation'),progression:annotate(t.progression,'progression'),balanced:annotate(t.balanced,'balanced')});
-   result.jobs[job]={...kept,tiers:rows};
-   done[job]=result.jobs[job];
-   writeAtomic(partial,JSON.stringify({stamp:STAMP,duty,jobs:done}));
-   log(`${duty} ${job}: reannotated ${rows.length} tiers, ${((Date.now()-t0)/1000).toFixed(0)}s`);
-   continue;
-  }
-  if(kept&&(kept.meal?.id??null)===(meal?.id??null)){
-   const rows=kept.tiers.map(t=>t.unreachable?t:{...t,graduation:annotate(t.graduation,'graduation'),progression:progression(t.gcd),balanced:annotate(t.balanced,'balanced')});
-   result.jobs[job]={...kept,tiers:rows};
-   done[job]=result.jobs[job];
-   writeAtomic(partial,JSON.stringify({stamp:STAMP,duty,jobs:done}));
-   log(`${duty} ${job}: progression of ${rows.length} tiers, ${((Date.now()-t0)/1000).toFixed(0)}s`);
-   continue;
-  }
-  if(reuse)log(`${duty} ${job}: not in the old file with this meal: every version is searched`);
   const presets=presetTiers(ctx,duty,job,meal);
   const gcd0=ctx.setMetrics(Object.fromEntries(KEYS.map(k=>[k,0])),{meal}).gcd.toFixed(2);
   const tiers=new Map();
@@ -244,15 +172,8 @@ for(const duty of duties){
   for(const g of TIER_HINTS[job]?.tiers||[])add(g,'The Balance 7.3');
   const rows=[];
   for(const [gcd,why] of [...tiers].sort((a,b)=>b[0]-a[0])){
-   const run=(version,lambda=0)=>search({core,data,duty,job,version,beam,per,lambda,tier:gcd,meal}).rows;
-   const first=run('graduation');
-   if(!first.length){rows.push({gcd,why,unreachable:true});continue}
-   // The beam keeps only part of each slot's partial sets, so it can miss the best set. The cost-weighted runs keep a
-   // different part and sometimes end higher (UCoB SGE 2.44: 8.0209 vs 8.0162). Graduation is the best of all runs.
-   const runs=[first,...LAMBDAS.map(l=>run('graduation',l)),seeds(gcd,'graduation')];
-   // Field-zone armor only when nothing without it comes within FIELD_MAX_LOSS (avoidField).
-   const all=runs.flat(),grad=avoidField({rows:all,wears,plain:()=>plain(gcd,'graduation')});
-   rows.push(critStart({gcd,why,graduation:packed('graduation',gcd,grad),progression:progression(gcd),balanced:packed('balanced',gcd,pickBalanced(gcd,all,grad.row.score))}));
+   const sets=tierSets(gcd);
+   rows.push(sets?{gcd,why,...sets}:{gcd,why,unreachable:true});
   }
   result.jobs[job]={name:core.profiles[job].name,meal:meal&&{id:meal.id,name:meal.name},slowestGcd:gcd0,hints:TIER_HINTS[job]?.source||null,
    presets:presets.map(p=>({key:p.key,name:p.name,gcd:p.gcd,named:p.named,score:+p.score.toFixed(6)})),tiers:rows};
