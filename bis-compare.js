@@ -273,6 +273,10 @@ function createModel(core,data){
   // and 24-man alliance raid tokens as well (official patch notes 7.1; tools/bis-calc/engine.mjs isSavage), so it does not
   // need savage: 要素材強化, with the ways to get them. Words only: the route and its weekly count stay as they were.
   else if(r.type==='upgrade'&&/綠咬鵑/.test(r.cost||'')){week='強化材料：7.1 起也能用狩獵、24 人團本的代幣換，不一定要打零式';need='要素材強化';}
+  // 第 13 批: 改良型王國傳奇 (i760) armor and accessories likewise: on the TC server their materials are also sold for hunt
+  // and 24-man alliance raid tokens (official notes 7.1, 7.15, 7.3; tools/bis-calc/rules.mjs isSavage), so 要素材強化 with
+  // the ways; only the weapon's (and shield's) material waits on savage.
+  else if(r.type==='upgrade'&&!['武器','盾牌'].includes(k)&&/瑟歐涅/.test(r.name||'')){const [floor,mat]=ARMOR_UP(k);week=mat+'：每週首次通關 '+floor+'、斷章，或狩獵、24 人團本的代幣都能換，不一定要打零式';need='要素材強化';}
   else if(r.type==='upgrade'){const [floor,mat]=ARMOR_UP(k);week=mat+'：每週首次通關 '+floor+'，或用斷章換';}
   return {how:r.short||'',name:r.name||'',cost:r.cost||'',week,type:r.type,...(need?{need}:{})};
  }

@@ -92,7 +92,7 @@ for(const [d,f] of Object.entries(has))for(const [j,x] of Object.entries(JSON.pa
  const cj=core.context({duty:d,job:j});
  for(const t of x.tiers)for(const [k,n,name] of [['g',t.gn,'畢業'],['b',t.bn,'平衡'],['p',t.pn||(t.p==='g'?t.gn:null),'開荒']]){
   if(!n)continue;altSets++;
-  for(const r of n.p){const g=items.find(v=>v.id===r[1]);const w=g?altBad(cj,g,k):['不在裝備表'];if(w.length)altWrong.push(d+' '+j+' '+t.gcd+' '+name+'不刷光武 '+(g?.n||r[1])+'（'+w.join('、')+'）')}
+  for(const r of n.p){const g=items.find(v=>v.id===r[1]);const w=g?altBad(cj,g,k,d):['不在裝備表'];if(w.length)altWrong.push(d+' '+j+' '+t.gcd+' '+name+'不刷光武 '+(g?.n||r[1])+'（'+w.join('、')+'）')}
  }}
 assert.deepEqual(altWrong,[],'不刷光武的替代不能有拿不到、深層迷宮、光武、平衡／開荒的絕本武器、開荒的零式：'+altWrong.length+' 件：'+altWrong.slice(0,12).join('；'));
 assert.deepEqual(tableFirst,[],'原表分數較高也不能讓原表排在本站前面：'+tableFirst.join('；'));

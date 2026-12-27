@@ -110,6 +110,9 @@ function create(opt){
   return c.routeNeed?.(g)||x.get?.need||NEED[t]||'今天換不到';  // get.need: obtainText's own words for this piece
  }
  const NEED={raid:'要打零式',upgrade:'要打零式拿素材',oldraid:'要打舊零式',relic:'要做光武任務',ultimate:'要打過其他絕本',tokens:'要存神典石',poetics:'要存詩學',dungeon:'要打副本',extreme:'要打極神',field:'要跑獨立地圖'};
+ // A stand-in's loss is against the set it stands in for, and can be negative (第 13 批: a 平衡's stand-in may hit harder):
+ // never 「整套少 -0.10%」.
+ const altLoss=l=>Math.abs(l)<.005?'整套單擊相同':l>0?'整套少 '+l.toFixed(2)+'%':'整套單擊高 '+(-l).toFixed(2)+'%';
  // The relic's stand-in (opt.relicAlt(slot) -> {gear, loss}): its name, how much less the set hits, when it can be had.
  function relicAlt(k){
   const a=opt.relicAlt?.(k);if(!a?.gear)return null;
@@ -126,7 +129,7 @@ function create(opt){
   return '<li><span class="nb-k">'+esc(x.k)+'</span>'+nearPiece(x.gear,'<span class="nb-need">'+SVG_LOCK+esc(needText(x))+'</span><br><b>'+esc(x.gear.n)+'</b>'+(t?'<br><small>'+esc(t)+'</small>':'')+
    // On its own line with a label, not at the end of the long how-to-get text, so 要插什麼 is seen at a glance.
    (st?'<br><small class="nb-st"><span class="nb-stl">魔晶石</span>'+esc(st)+'</small>':'')+
-   (alt?'<small class="nb-norelic">不刷光武的話：<b>'+esc(alt.name)+'</b>'+(alt.loss!=null?'（整套少 '+alt.loss.toFixed(2)+'%）':'')+'・'+esc(alt.when)+'</small>':''))+'</li>';
+   (alt?'<small class="nb-norelic">不刷光武的話：<b>'+esc(alt.name)+'</b>'+(alt.loss!=null&&Number.isFinite(+alt.loss)?'（'+altLoss(+alt.loss)+'）':'')+'・'+esc(alt.when)+'</small>':''))+'</li>';
  }
  function nearMeter(now,after){
   const lo=Math.max(0,Math.min(90,Math.floor(Math.min(now,after??now)/5)*5-5)),w=v=>Math.max(0,Math.min(100,(v-lo)/(100-lo)*100)).toFixed(1)+'%';

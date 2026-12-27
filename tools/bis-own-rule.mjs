@@ -13,32 +13,28 @@ export const needsSavage = a => a?.kind === 'savage';
 export const packKind = a => a?.kind === 'tomes' ? ['tome', Number(a.tomes) || 0] : needsSavage(a) ? ['raid', 0, 'savage'] : a?.kind === 'ultimate' ? ['raid'] :
   a?.kind === 'craft' || a?.kind === 'old' || a?.kind === 'field' ? [a.kind] : ['other'];
 export const progJudgeable = (x, n) => Array.isArray(x?.acquire) && x.acquire.length === n;
-// 不刷光武 stand-ins (gn／bn／pn, 企劃 第 12 批 2026-12-27): a stand-in is dropped, not shown wrong, when a piece in it is
-// one of these — judged by the piece (bis-core's route of it, c = a bis-core context), never by a label in the file:
-// gone or unknown (route 'unknown' / 已換不到; a known savage piece bis-core cannot route is not unknown here), the deep
-// dungeons (深層迷宮), still a relic, any ultimate weapon for 平衡 or 開荒 ('b' / 'p'), savage gear for 開荒.
-// The page's 不刷光武 line just does not show for that set (配裝來源 noRelicLine, 換裝建議 relicAlt).
-const OLD_SAVAGE = [[/^Genji /, 340], [/^Diamond (?!Zeta)/, 370], [/^Omega /, 400]];
-const SAVAGE_WEAPON = /^(Book|Word) of Grace$|^Abysseia$|^Call of the Abyss$|^Omegafire$| of Ascension$|^Exquisite /;
-export const savagePiece = (c, g) => {
-  const r = c.itemRoute(g);
-  return ['raid', 'oldraid'].includes(r.type) && /零式/.test(r.short || '') || r.type === 'upgrade' && /斷章/.test(r.cost || '') ||
-    OLD_SAVAGE.some(([re, il]) => re.test(g.en || '') && (g.il === il || g.il === il + 5)) || SAVAGE_WEAPON.test(g.en || '');
-};
-export const altBad = (c, g, kind) => {
-  const r = c.itemRoute(g), s = r.short || '', why = [];
-  if (s === '已換不到' || r.type === 'unknown' && !savagePiece(c, g)) why.push('拿不到或來源不明');
-  if (s === '深層迷宮') why.push('深層迷宮');
-  if (r.type === 'relic') why.push('仍是光武');
-  if (kind !== 'g' && r.type === 'ultimate') why.push('絕本武器');
-  if (kind === 'p' && savagePiece(c, g)) why.push('零式');
+// 不刷光武 stand-ins (gn／bn／pn, 企劃 第 12 批 2026-12-27) and savage gear, judged by the piece as bis-calc's rules judge
+// it (tools/bis-calc/rules.mjs, by name and item id; 第 13 批: one rule, so the packer never drops what the search kept):
+// a stand-in is dropped, not shown wrong, when a piece in it is gone or without a known source, field gear (the deep
+// dungeons for a weapon), still a relic, any ultimate weapon for 平衡 or 開荒 ('b' / 'p'), savage gear for 開荒, or for
+// 開荒 of a savage duty its own tier's upgraded tomestone gear. The page's 不刷光武 line then just does not show.
+import {isSavage, isUltimate, isRelicWeapon, isFieldGear, isGone, isTierUpgrade} from './bis-calc/rules.mjs';
+export const savagePiece = (c, g) => isSavage(g);
+export const altBad = (c, g, kind, duty) => {
+  const why = [];
+  if (isGone(c, g)) why.push('拿不到或來源不明');
+  if (isFieldGear(g)) why.push(['武器', '盾牌'].includes(g.slot) ? '深層迷宮' : '獨立地圖');
+  if (isRelicWeapon(g)) why.push('仍是光武');
+  if (kind !== 'g' && isUltimate(g)) why.push('絕本武器');
+  if (kind === 'p' && isSavage(g)) why.push('零式');
+  if (kind === 'p' && duty && isTierUpgrade(duty, g)) why.push('本期強化裝');
   return why;
 };
 // Drops from a packed tier (in place) each stand-in altBad names a piece of; find(id) -> catalog item. Returns what was
 // dropped, as [key, piece name, reasons]. 開荒 that is 畢業's own set shows gn when it has no pn: if that gn is wrong for
 // 開荒 it is reported as ['gn→p', …] and left (the page has no way to show it for 畢業 and not 開荒).
-export const pruneAlts = (c, t, find) => {
-  const out = [], bad = (n, k) => { for (const r of n.p) { const g = find(r[1]), w = g ? altBad(c, g, k) : ['不在裝備表']; if (w.length) return [g?.n || r[1], w]; } return null; };
+export const pruneAlts = (c, t, find, duty) => {
+  const out = [], bad = (n, k) => { for (const r of n.p) { const g = find(r[1]), w = g ? altBad(c, g, k, duty) : ['不在裝備表']; if (w.length) return [g?.n || r[1], w]; } return null; };
   for (const [key, k] of [['gn', 'g'], ['bn', 'b'], ['pn', 'p']]) if (t[key]) { const b = bad(t[key], k); if (b) { out.push([key, ...b]); delete t[key]; } }
   if (t.p === 'g' && !t.pn && t.gn) { const b = bad(t.gn, 'p'); if (b) out.push(['gn→p', ...b]); }
   return out;

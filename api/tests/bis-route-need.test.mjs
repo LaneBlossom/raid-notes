@@ -60,4 +60,17 @@ const relic=items.find(g=>c.itemRoute(g).type==='relic'&&(g.slot==='武器'||g.k
 const altG=byNeed.get('要打 24 人副本');
 const r=card([{k:'武器',gear:relic,melds:[],get:{type:'relic',how:'',week:'',cost:''}}],()=>({gear:altG,loss:1.5}));
 assert.match(r,new RegExp('不刷光武的話：\\s*'+altG.n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'[^・]*・要打 24 人副本'),'the relic\'s stand-in says 要打 24 人副本 ('+r.slice(0,400)+')');
+// A stand-in that hits harder than the set it stands in for (第 13 批: a 平衡's lossPct may be negative) says so, never
+// 「整套少 -0.10%」; one that hits the same says 整套單擊相同.
+for(const [loss,want] of [[-0.1,/整套單擊高 0\.10%/],[0.001,/整套單擊相同/],[1.5,/整套少 1\.50%/]]){
+ const t=card([{k:'武器',gear:relic,melds:[],get:{type:'relic',how:'',week:'',cost:''}}],()=>({gear:altG,loss}));
+ assert.match(t,want,'stand-in loss '+loss+' ('+t.slice(0,300)+')');assert.doesNotMatch(t,/少 -/,'no 少 -x%');
+}
+// 第 13 批: 改良型王國傳奇 (i760) armor and accessories are tome gear whose materials are also sold for hunt and 24-man
+// raid tokens: 要素材強化 with the ways, never 要打零式拿素材; its sword still needs savage material.
+{const cc=core.context({duty:'cruiser',job:'PLD',meal:null});
+ for(const [e,k] of [['Augmented Historia Cuirass of Fending','身體'],['Augmented Historia Choker of Fending','項鍊']]){const g=en(e),o=M.obtainText(cc,k,g);
+  assert.equal(o.need,'要素材強化',e+': 要素材強化 ('+JSON.stringify(o)+')');assert.match(o.week,/狩獵、24 人團本/,e+': says the hunt and 24-man ways');
+  const t=card([{k,gear:g,melds:[],get:o}]);assert.ok(/要素材強化/.test(t)&&!/要打零式拿素材/.test(t),e+': 下一步 says 要素材強化 ('+t.slice(0,200)+')')}
+ const sw=en('Augmented Historia Sword'),o=M.obtainText(cc,'武器',sw);assert.ok(!o.need&&/M7S/.test(o.week),'the sword keeps its savage material ('+JSON.stringify(o)+')');}
 console.log('bis-route-need: ok ('+byNeed.size+' sayings: '+[...byNeed.keys()].join('、')+'; no type weekly limit with them; 下一步 says them, the relic stand-in too)');

@@ -40,12 +40,15 @@ function meldText(c,ids){
 // but they are coarse: 'raid' covers savage drops and tome gear upgraded with savage materials alike, 'old' any older
 // piece. So the words come from the page's own route (bis-core itemRoute), which knows each family; the file's kind only
 // adds the tomestone count, and names the piece when the route does not know it.
-const UPGRADE=r=>/瑟歐涅/.test(r.name)?'詩學＋零式素材升級':/神典石/.test(r.name)?'詩學＋素材升級':'製作裝＋素材升級';
+// 第 13 批: the i760 armor and accessories take materials also sold for hunt and 24-man raid tokens (rules.mjs);
+// only the weapon's material is savage-only.
+const UPGRADE=(r,g)=>/瑟歐涅/.test(r.name)?(['武器','盾牌'].includes(g?.slot)?'詩學＋零式素材升級':'詩學＋強化材料升級'):/神典石/.test(r.name)?'詩學＋素材升級':'製作裝＋素材升級';
 const KIND={craft:'生產／市場',old:'舊裝',relic:'武器任務'};
 function howText(c,g,k){
- if(k&&k[0]==='tome')return '詩學'+(k[1]?' '+k[1]+' 石':'');
  const r=c.itemRoute(g);
- if(r.type==='upgrade')return UPGRADE(r);
+ // Tome gear upgraded with a material: the tomestones and the material (詩學 825 石＋疾雷強化纖維), as bis-calc says it.
+ if(k&&k[0]==='tome')return '詩學'+(k[1]?' '+k[1]+' 石':'')+(r.type==='upgrade'&&/＋([^；]+)；/.exec(r.cost||'')?'＋'+/＋([^；]+)；/.exec(r.cost)[1]:'');
+ if(r.type==='upgrade')return UPGRADE(r,g);
  if(r.type!=='unknown'&&r.short)return r.short;
  if(k&&k[0]==='raid')return k[2]==='savage'?'零式':'絕本';
  return k&&KIND[k[0]]||r.short||'';
@@ -119,8 +122,11 @@ function noRelicLine(c,set){
  const ch=c.view.filter(k=>n.pieces[k]?.gear&&!M.samePiece(set.pieces[k],n.pieces[k])),wp=ch.filter(k=>k==='武器'||k==='盾牌'),fix=ch.filter(k=>!wp.includes(k));
  if(!wp.length)return null;
  const text='不刷光武的話：'+wp.map(k=>n.pieces[k].gear.n).join('＋')+(fix.length?'，另換'+fix.map(k=>k+'「'+n.pieces[k].gear.n+'」').join('、')+'維持 GCD':'')+(n.gcd&&n.gcd!==set.tier?.gcd?'，GCD 變 '+n.gcd:'');
- const l=Math.abs(n.loss);
- return {text,g:n.pieces[wp[0]].gear,pct:!Number.isFinite(l)?'':l<0.005?'整套單擊相同':'整套少 '+l.toFixed(2)+'%'};
+ // 第 13 批: loss is against this set (平衡's stand-in may hit harder: never 少 -x% nor a 少 that is really 多). 開荒 and
+ // 平衡 say it against 畢業 too (toG, packed), with the weeks the stand-in takes, so 少 1.47% is not read as 比畢業.
+ const l=n.loss,said=v=>Math.abs(v)<0.005?'單擊相同':v>0?'少 '+v.toFixed(2)+'%':'單擊高 '+(-v).toFixed(2)+'%';
+ const pct=!Number.isFinite(l)?'':'整套'+said(l)+(set.v&&set.v!=='g'&&n.toG!=null?'，比畢業'+said(-n.toG):'')+(n.weeks>0?'・大約 '+n.weeks+' 週神典石':'');
+ return {text,g:n.pieces[wp[0]].gear,pct};
 }
 // set: {name, long, pieces, meal, src, vs, gap, kinds, weeks, from, v, tier, ti, noRelic}
 function setCard(set){
@@ -186,7 +192,7 @@ function ownSet(d,j,own,ti,v){
 function noRelicOf(d,j,t,n){
  if(!n||!Array.isArray(n.p))return null;
  const h=core.context({duty:d,job:j,meal:null}).hydrateBuild({v:1,tv:root.RNBisOwn.tv,d,j,n:'t',g:'author',c:n.c||t.gcd,p:n.p});
- return h&&Object.keys(h.pieces).length?{pieces:h.pieces,loss:Number(n.l),gcd:n.c||t.gcd}:null;
+ return h&&Object.keys(h.pieces).length?{pieces:h.pieces,loss:Number(n.l),gcd:n.c||t.gcd,toG:Number.isFinite(n.g)?n.g:null,weeks:Number.isInteger(n.w)?n.w:null}:null;
 }
 // 每種套在清單上突顯的數字（一行重點＋一行補充）。
 function tierFacts(d,j,own,ti,v){

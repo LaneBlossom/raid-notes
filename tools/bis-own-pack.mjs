@@ -78,7 +78,10 @@ for (const d of duties) {
       // 開荒 the same as 畢業 (p 'g') still keeps its own pn when it differs from gn: 開荒's stand-in may not need this
       // clear where 畢業's does (dsr DRG／RPR 2.50, uwu MNK 1.93, group-qa 2026-12-25); a page showing that set as 開荒
       // reads pn first, then gn.
-      const nv = (k, x) => x && Array.isArray(x.noRelic?.build?.p) ? {[k + 'n']: {p: x.noRelic.build.p, l: +(+x.noRelic.lossPct || 0).toFixed(2), c: x.noRelic.gcd}} : {};
+      // 第 13 批 (engine 7): l is against the same kind of set (平衡's may be negative: its stand-in hits harder); g is the
+      // stand-in against this tier's 畢業 and w its weeks (詩學每週上限), so a page never has to read l as 比畢業.
+      const nv = (k, x) => x && Array.isArray(x.noRelic?.build?.p) ? {[k + 'n']: {p: x.noRelic.build.p, l: +(+x.noRelic.lossPct || 0).toFixed(2), c: x.noRelic.gcd,
+        ...(Number.isFinite(x.noRelic.score) ? {g: pct(x.noRelic.score, g.score)} : {}), ...(Number.isInteger(x.noRelic.weeks?.weeks) ? {w: x.noRelic.weeks.weeks} : {})}} : {};
       tiers.push({gcd: t.gcd, why: t.why || [], g: g.build.p, gs: g.score, gc: g.cost,
         ...kv('g', g), ...wv('g', g), ...kv('p', pv), ...wv('p', pv), ...kv('b', bv), ...wv('b', bv), ...nv('g', g), ...nv('p', pv || (pk === 'g' && JSON.stringify(p.noRelic?.build?.p) !== JSON.stringify(g.noRelic?.build?.p) ? p : null)), ...nv('b', bv),
         p: pk, ps: pk ? pct(p.score, g.score) : null,
@@ -86,7 +89,7 @@ for (const d of duties) {
     }
     // 不刷光武 stand-ins with a piece the rule says no to are dropped (tools/bis-own-rule.mjs pruneAlts, 企劃 第 12 批).
     const byId = new Map(CAT_ITEMS.map(g => [g.id, g])), cj = core.context({duty: d, job: j});
-    for (const t of tiers) for (const [key, name, why] of pruneAlts(cj, t, id => byId.get(id))) altDropped.push(d + ' ' + j + ' ' + t.gcd + ' ' + key + ': ' + name + '（' + why.join('、') + '）');
+    for (const t of tiers) for (const [key, name, why] of pruneAlts(cj, t, id => byId.get(id), d)) altDropped.push(d + ' ' + j + ' ' + t.gcd + ' ' + key + ': ' + name + '（' + why.join('、') + '）');
     const miss = [];
     for (const s of f.presets || []) {
       const fld = fieldIn(d, j, s.name);
@@ -129,6 +132,6 @@ console.log(report.join('\n'));
 if (noProg.length) console.log('開荒 not shown (uses gear that needs the savage): ' + noProg.length + '\n  ' + noProg.slice(0, 5).join('\n  ') + (noProg.length > 5 ? '\n  …' : ''));
 if (fixed.length) console.log('畢業 replaced (search missed a better set):\n  ' + fixed.join('\n  '));
 if (lower.length) console.log('original table higher than the site (no field armor; search may have missed a set, site sets still first): ' + lower.length + '\n  ' + lower.join('\n  '));
-if (altDropped.length) console.log('不刷光武 stand-ins dropped: ' + altDropped.filter(x => !/ gn→p:/.test(x)).length + (altDropped.some(x => / gn→p:/.test(x)) ? '; 開荒 would show a wrong gn: ' + altDropped.filter(x => / gn→p:/.test(x)).join('; ') : ''));
+if (altDropped.length) console.log('不刷光武 stand-ins dropped: ' + altDropped.filter(x => !/ gn→p:/.test(x)).length + (altDropped.length <= 12 ? '\n  ' + altDropped.join('\n  ') : '') + (altDropped.some(x => / gn→p:/.test(x)) ? '; 開荒 would show a wrong gn: ' + altDropped.filter(x => / gn→p:/.test(x)).join('; ') : ''));
 if (skippedField.length) console.log('original-table sets with field armor, not compared (site sets avoid it): ' + skippedField.length + '\n  ' + skippedField.join('\n  '));
 console.log('bis-own.js: ' + text.length + ' bytes; bis-own/*.json: ' + (bytes / 1024).toFixed(1) + ' KB in ' + Object.keys(has).length + ' files');

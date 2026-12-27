@@ -162,9 +162,13 @@ try {
     assert.match(c.go, /bis-compare\.html#put=R&rn-bis=[A-Za-z0-9_-]+&from=(own|preset\.\d+)$/, w + ': opens it on the right of 逐格比較, with its source');
     for (const r of c.rows) assert.ok(r.name && r.how && /^i\d{3}/.test(r.sub), w + ' ' + r.slot + ': name, how it is had, item level (' + r.name + ' / ' + r.how + ' / ' + r.sub + ')');
     // How it is had says the real route: not the file's coarse kinds (副本掉落 for tome gear upgraded with savage
-    // materials, 舊裝 for any older piece). 改良型王國傳奇 i760 is tome gear upgraded with savage materials.
+    // materials, 舊裝 for any older piece). 改良型王國傳奇 i760 is tome gear upgraded with a material: the weapon's is savage
+    // only; armor and accessories (第 13 批, TC: also sold for hunt and 24-man raid tokens) say 強化材料, or with the site's
+    // kinds the tomestones and the material (詩學 825 石＋疾雷強化纖維), never 零式.
     for (const r of c.rows) assert.ok(!/^(副本掉落|舊裝|其他)$/.test(r.how), w + ' ' + r.slot + ' ' + r.name + ': how it is had is the route, not 「' + r.how + '」');
-    for (const r of c.rows.filter(r => /^改良型王國傳奇/.test(r.name))) { upgraded++; assert.equal(r.how, '詩學＋零式素材升級', w + ' ' + r.name); }
+    for (const r of c.rows.filter(r => /^改良型王國傳奇/.test(r.name))) { upgraded++;
+      if (['武器', '盾牌'].includes(r.slot)) assert.equal(r.how, '詩學＋零式素材升級', w + ' ' + r.name);
+      else assert.ok(r.how === '詩學＋強化材料升級' || /^詩學 \d+ 石＋疾雷(強化纖維|硬化藥)$/.test(r.how), w + ' ' + r.name + ': ' + r.how); }
     const nd = c.rows.filter(r => r.df).length, m = /不同 (\d+) 格/.exec(c.meta);
     assert.equal(m ? +m[1] : 0, nd, w + ': 不同 N 格 in the head is the number of marked slots (' + c.meta + ')');
     for (const r of c.rows) if (r.df) assert.equal(r.dfText, '不同', w + ' ' + r.slot + ': a marked slot says 不同 in words');
@@ -368,7 +372,7 @@ try {
 
   // ---- 不刷光武的話 on the real file, by the kind the set is shown as (one rule, M.noRelicPack, shared with 換裝建議):
   // 開荒 reads pn, then gn when 開荒 is 畢業's own set (p 'g'); 畢業 reads gn. pn differs from gn only where 畢業's stand-in
-  // needs this duty's clear (dsr DRG／RPR 2.50; engine 6 dropped uwu MNK 1.93); 開荒 may never name a weapon that needs it.
+  // needs this duty's clear (dsr RPR 2.50; engine 7 dropped dsr DRG 2.50, engine 6 uwu MNK 1.93); 開荒 may never name a weapon that needs it.
   {
     const WEAPON = `(d,j,ti,key)=>{const B=id=>window.RNBisData&&id in RNBisData?RNBisData[id]:JSON.parse(document.getElementById(id)?.textContent||'null'),
       c=BisCore.create({catalog:B('catalog'),dutyConfig:B('dutyConfig'),meldData:B('meldData'),stones:B('stones'),teaPresets:B('teaPresets'),extraDutyPresets:B('extraDutyPresets'),marketAlternatives:B('rnMarketAlternatives'),recipeResults:B('rnRecipeResults'),foods:B('rnFoods')||{foods:{},later:{},presets:{}}}).context({duty:d,job:j,meal:null}),
@@ -387,28 +391,29 @@ try {
       return {alt: card.alt, tot, pts, w: JSON.parse(await evaluate(`(${WEAPON})('${d}','${j}',${ti},'')`))};
     };
     const said = alt => alt.length === 1 ? alt[0].text.replace(/^不刷光武的話：/, '').split(/[＋，]/)[0] : '(' + alt.length + ' lines)';
-    for (const [d, j, gcd] of [['dsr', 'DRG', '2.50'], ['dsr', 'RPR', '2.50']]) {
+    for (const [d, j, gcd] of [['dsr', 'RPR', '2.50']]) {
       const g = await shown(d, j, gcd, 'g'), p = await shown(d, j, gcd, 'p'), w = g.w;
       assert.ok(w.same === 'g' && w.g && w.p && w.g !== w.p && w.gClear && !w.pClear, d + ' ' + j + ' ' + gcd + ': 開荒 is 畢業\'s set; 畢業\'s stand-in needs the clear, 開荒\'s does not (' + JSON.stringify(w) + ')');
       assert.equal(said(g.alt), w.g, d + ' ' + j + ' ' + gcd + ' 畢業: 不刷光武的話 is gn\'s weapon (' + JSON.stringify(g.alt) + ')');
       assert.equal(said(p.alt), w.p, d + ' ' + j + ' ' + gcd + ' 開荒: 不刷光武的話 is pn\'s weapon, not one that needs the clear (' + JSON.stringify(p.alt) + ')');
-      assert.match(p.alt[0].sub, /^整套(少 \d+\.\d\d%|單擊相同)$/, d + ' ' + j + ' 開荒: how much less, as 我該換什麼 says it (' + p.alt[0].sub + ')');
+      assert.match(p.alt[0].sub, /^整套(少 \d+\.\d\d%|單擊相同)(，比畢業(少 \d+\.\d\d%|單擊相同|單擊高 \d+\.\d\d%))?(・大約 \d+ 週神典石)?$/, d + ' ' + j + ' 開荒: how much less, as 我該換什麼 says it (' + p.alt[0].sub + ')');
       // 開荒 is 畢業's own set: the head says 和畢業相同 once; the totals say no row of it, nor the 比畢業 note.
       assert.ok(/和畢業相同/.test(p.tot.head) && p.tot.dif === 0 && !/比畢業/.test(p.tot.note), d + ' ' + j + ' 開荒 = 畢業: 和畢業相同 once, in the head (' + JSON.stringify(p.tot) + ')');
-      if (d === 'dsr' && j === 'DRG') assert.ok(w.g === '絕境蒼天之戟' && w.p === '改良型綠咬鵑長槍', 'dsr DRG: the names group-qa gave (' + JSON.stringify(w) + ')');
     }
-    // 開荒 the same as 畢業 with no pn of its own (ucob SCH 2.40; uwu SCH 2.40 before 第 12 批 dropped its deep-dungeon gn, uwu MNK 1.94
-    // before the 2026-12-25 savage fix, 1.97 before engine 6): 開荒 reads gn, as 畢業 does.
+    // 開荒 the same as 畢業 with no pn of its own (uwu SCH 2.48; ucob SCH 2.40 before 第 13 批, uwu SCH 2.40 before 第 12 批
+    // dropped its deep-dungeon gn, uwu MNK 1.94 before the 2026-12-25 savage fix, 1.97 before engine 6): 開荒 reads gn, as 畢業 does.
     {
-      const g = await shown('ucob', 'SCH', '2.40', 'g'), p = await shown('ucob', 'SCH', '2.40', 'p');
-      assert.ok(g.w.same === 'g' && g.w.g && !g.w.p, 'ucob SCH 2.40: 開荒 is 畢業\'s set, no pn (' + JSON.stringify(g.w) + ')');
-      assert.ok(said(g.alt) === g.w.g && said(p.alt) === g.w.g, 'ucob SCH 2.40: 畢業 and 開荒 both name gn\'s weapon (' + said(g.alt) + '｜' + said(p.alt) + ')');
+      const g = await shown('uwu', 'SCH', '2.48', 'g'), p = await shown('uwu', 'SCH', '2.48', 'p');
+      assert.ok(g.w.same === 'g' && g.w.g && !g.w.p, 'uwu SCH 2.48: 開荒 is 畢業\'s set, no pn (' + JSON.stringify(g.w) + ')');
+      assert.ok(said(g.alt) === g.w.g && said(p.alt) === g.w.g, 'uwu SCH 2.48: 畢業 and 開荒 both name gn\'s weapon (' + said(g.alt) + '｜' + said(p.alt) + ')');
     }
-    // A relic set whose stand-in was dropped (uwu SCH 2.40: its only one was a deep-dungeon book, 第 12 批): neither 畢業 nor
-    // 開荒 says 不刷光武, and 開荒 does not fall back to another set's.
+    // A set with no stand-in (第 13 批 has no relic set whose stand-in was dropped: uwu SCH 2.40 was one in 第 12 批, so this
+    // takes the first set with no gn, pn or bn): neither 畢業 nor 開荒 says 不刷光武, and 開荒 does not fall back to another set's.
     {
-      const g = await shown('uwu', 'SCH', '2.40', 'g'), p = await shown('uwu', 'SCH', '2.40', 'p');
-      assert.ok(!g.w.g && !g.w.p && !g.alt.length && !p.alt.length, 'uwu SCH 2.40: no 不刷光武 line (' + JSON.stringify(g.w) + '｜' + said(g.alt) + '｜' + said(p.alt) + ')');
+      const [d, j, gcd] = JSON.parse(await evaluate(`(()=>{for(const [d,D] of Object.entries(RNBisOwn.duties||{}))for(const [j,J] of Object.entries(D.jobs||{}))for(const t of J.tiers||[])if(!t.gn&&!t.pn&&!t.bn)return JSON.stringify([d,j,t.gcd]);return '[]'})()`));
+      assert.ok(d, 'a set with no stand-in is loaded');
+      const g = await shown(d, j, gcd, 'g'), p = await shown(d, j, gcd, 'p');
+      assert.ok(!g.w.g && !g.w.p && !g.alt.length && !p.alt.length, d + ' ' + j + ' ' + gcd + ': no 不刷光武 line (' + JSON.stringify(g.w) + '｜' + said(g.alt) + '｜' + said(p.alt) + ')');
     }
     // A relic set with a 開荒 of its own (dsr DRK 2.50): each kind its own stand-in, said once, under the weapon.
     {
@@ -420,7 +425,7 @@ try {
       assert.ok(!pw.p && pw.pn && p.alt.length === 1 && said(p.alt) === g.w.p && !g.w.pClear, 'dsr DRK 開荒: one line, pn\'s weapon (' + JSON.stringify(p.alt) + ')');
     }
     // 平衡 (engine 6): no set wears field-map gear, so the card does not say 「沒有用到新月島…」 (the guide says it once).
-    for (const [d, j, gcd] of [['dsr', 'DRK', '2.50'], ['ucob', 'MNK', '2.11']]) {
+    for (const [d, j, gcd] of [['dsr', 'DRK', '2.50'], ['ucob', 'MNK', '1.94']]) {  // ucob MNK 2.11 before 第 13 批: its 平衡 is now 畢業's set
       const b = await shown(d, j, gcd, 'b');
       assert.ok(!b.pts.some(t => /沒有用到/.test(t)), d + ' ' + j + ' ' + gcd + ' 平衡: no 「沒有用到…」 line (' + JSON.stringify(b.pts) + ')');
     }
@@ -532,11 +537,20 @@ try {
     const all = await progPicks();
     const n = await evaluate(`RNBisOwn.duties.tea.jobs.WHM.tiers.length`);
     assert.equal(all.length, n, '開荒 tab: a row per tier (' + all.join() + ')');
-    // A 開荒 no weaker than 畢業 reads 「單擊相同」, not 「單擊 單擊相同」 (the real file has such tiers for 白魔).
-    const mains = await evaluate(`[...document.querySelectorAll('#libResult .trow')].map(b=>b.querySelector('.tr-m b')?.textContent||'')`);
-    const zero = await evaluate(`RNBisOwn.duties.tea.jobs.WHM.tiers.filter(t=>t.p&&t.p!=='g'&&Math.abs(t.ps)<0.005).length`);
-    assert.ok(zero > 0 && mains.filter(x => x === '單擊相同').length === zero, '開荒 tab: each tier with no gap says 單擊相同 (' + mains.join('｜') + ')');
-    assert.ok(mains.every(x => !/單擊\s*單擊/.test(x)), '開荒 tab: no 「單擊 單擊相同」 (' + mains.join('｜') + ')');
+    // A 開荒 no weaker than 畢業 reads 「單擊相同」, not 「單擊 單擊相同」 (the real file has such tiers for 賢者; 白魔 before 第 13 批).
+    const sameSaid = async (j) => {
+      const mains = await evaluate(`[...document.querySelectorAll('#libResult .trow')].map(b=>b.querySelector('.tr-m b')?.textContent||'')`);
+      const zero = await evaluate(`RNBisOwn.duties.tea.jobs.${j}.tiers.filter(t=>t.p&&t.p!=='g'&&Math.abs(t.ps)<0.005).length`);
+      assert.ok(mains.filter(x => x === '單擊相同').length === zero, '開荒 tab ' + j + ': each tier with no gap says 單擊相同 (' + mains.join('｜') + ')');
+      assert.ok(mains.every(x => !/單擊\s*單擊/.test(x)), '開荒 tab ' + j + ': no 「單擊 單擊相同」 (' + mains.join('｜') + ')');
+      return zero;
+    };
+    await sameSaid('WHM');
+    await go('bis-sources.html?duty=tea&job=SGE', 1366, 900, false);
+    await click('[data-tab="p"]'); await sleep(150);
+    assert.ok(await sameSaid('SGE') > 0, '開荒 tab tea SGE: has a tier with no gap');
+    await go('bis-sources.html?duty=tea&job=WHM', 1366, 900, false);
+    await click('[data-tab="p"]'); await sleep(150);
     const k = +all[0].split(':')[1], m = +all.find(x => +x.split(':')[1] !== k).split(':')[1];
     await click(`[data-pick="own:${k}:p"]`); await sleep(200);
     const gcdK = await evaluate(`RNBisOwn.duties.tea.jobs.WHM.tiers[${k}].gcd`);

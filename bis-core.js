@@ -571,7 +571,7 @@ function create(data){
    if(g.market)return {type:'market',short:'市場板',name:'市場板',cost:'Gil 依伺服器與掛單變動'};
    if(/^Augmented Historia /.test(en)&&g.il===760){
     const weapon=['武器','盾牌'].includes(g.slot),acc=['耳環','項鍊','手鐲','戒指'].includes(g.slot),mat=weapon?'疾雷強化藥':acc?'疾雷硬化藥':'疾雷強化纖維',book=acc?'第2頁次重量級斷章 ×3':'第3頁次重量級斷章 ×4';
-    return {type:'upgrade',short:'神典石強化',name:'九號解決方案・瑟歐涅',cost:'原 i750 裝＋'+mat+'；可用'+book+'換材料'+(weapon&&gearJob==='PLD'?'（劍盾一起核對）':'')};
+    return {type:'upgrade',short:'神典石強化',name:'九號解決方案・瑟歐涅',cost:'原 i750 裝＋'+mat+'；可用'+book+'換材料'+(weapon?(gearJob==='PLD'?'（劍盾一起核對）':''):'，也能用狩獵、24 人團本的代幣換')};
    }
    if(g.exchange||/^(?:Historia )/.test(en)&&g.il===750){
     const cost=g.slot==='盾牌'||(g.slot==='武器'&&gearJob==='PLD')?'劍盾整組共 500 數理神典石＋通用規格神典石 v2.0':(tomeCost[g.slot]||'數理神典石；數量以遊戲內兌換為準');
