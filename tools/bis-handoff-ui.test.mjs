@@ -374,6 +374,15 @@ try {
       await go(w, h, false, `bis-compare.html?duty=${D}&job=${J}`, CREADY + '&&!!BisCompareHost.state().R');
       await sleep(800);
       assert.equal(await evaluate(`!!document.querySelector('.stale')`), false, n + ' 自己改過的那套：不提示換新版');
+      // 第 13 批: the same set brought from BiS 推薦 (拿來當目標比較: kind code, from rn, its GCD and kind only in its name,
+      // as 第 12 批 stored it) says it too.
+      const k2 = await evaluate(`(()=>{const k='rn.biscmp.sets.${D}.${J}',o=JSON.parse(localStorage.getItem(k)),H=BisCompareHost,c=H.state().ctx,M=H.model;
+        const R=c.hydrateBuild(o.R.base||o.R.build).pieces,L=H.state().L.pieces,k1=c.slots.find(x=>!M.samePiece(R[x],L[x]));R[k1]=L[k1];
+        o.R={name:o.R.name,kind:'code',src:'本站建議配裝・繁中服 '+RNBisOwn.tv+'・從 BiS 推薦帶入',from:{k:'rn',tv:RNBisOwn.tv},edited:0,build:M.toBuild(c,R,o.R.name)};
+        localStorage.setItem(k,JSON.stringify(o));return o.R.name})()`);
+      await go(w, h, false, `bis-compare.html?duty=${D}&job=${J}`, CREADY + '&&!!BisCompareHost.state().R');
+      const st2 = await waitFor(`document.querySelector('.stale')?.textContent||''`, '從 BiS 推薦帶入的舊版：這是更新前的推薦配裝');
+      assert.match(st2, /這是更新前的推薦配裝/, n + ' 從 BiS 推薦帶入的舊版（' + k2 + '）：說這是更新前的');
     }
     // 11. 上一步: one button, pinned (seen after scrolling to the bottom), says what it undoes; a mis-press on the last slot
     // and 上一步 gives both sides exactly as before; after a reload in the same tab, 上一步 again goes one more step back.

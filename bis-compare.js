@@ -482,9 +482,11 @@ function createModel(core,data){
  // guides.html#bis-calc (api/tests/bis-own.test.mjs holds them together). meal: the meal the sets were worked out with.
  function ownWords(d,meal){
   const ult=core.duties[d]?.[2]!=null;
-  return {g:{name:'畢業',line:'同 GCD 單擊最高；不用獨立地圖裝，光武照用'},
-   b:{name:'平衡',line:'跟畢業差 0.5% 內，最好拿的組合'},
-   p:{name:'開荒',line:'沒打零式也能湊齊'+(ult?'，絕本另外不用這個副本的通關獎勵':'')},
+  // 第 13 批: the rules as decided (tools/bis-calc/rules.mjs): no ultimate weapon in 平衡 or 開荒; 平衡 the fewest savage
+  // pieces (never weaker than 開荒: said in the guide only); field maps and deep dungeons for none. Savage 開荒's 同一層的強化數理裝 is in the guide.
+  return {g:{name:'畢業',line:'同 GCD 單擊最高；不用獨立地圖和深層迷宮裝，光武照用'},
+   b:{name:'平衡',line:'跟畢業差 0.5% 內，零式最少；不用絕本武器'},  // 不比開荒弱: the guide (a list may have no 開荒)
+   p:{name:'開荒',line:'沒打零式也能湊齊，不用絕本武器'+(ult?'和這個副本的通關獎勵':'')},
    food:meal?.name?'含'+meal.name+'算':''};
  }
  function progWords(d){
@@ -974,9 +976,16 @@ function whoLine(sd){
 }
 // A side holding a 本站建議 set as it was when picked (kept whole, 第 12 批): when the list now has another set at that GCD
 // and kind (a new file), say so and offer the new one in one click. A side changed here (已改 N 件) is the user's: no line.
+// 第 13 批: a 本站建議 set brought from BiS 推薦 (拿來當目標比較, kind code with from rn, stored so since 第 12 批) is the
+// same: its GCD and kind are in its name 「騎士 2.50・開荒（本站建議）」.
+const OWN_NAME=/ ([0-9]\.[0-9]{2})・(畢業|開荒|平衡)（本站建議）$/;
+function ownFromBis(s){
+ const m=s?.kind==='code'&&s.from?.k==='rn'&&OWN_NAME.exec(s.name||''),v=m&&Object.keys(OWN_V).find(k=>OWN_V[k]===m[2]);
+ const own=v&&ownJob();if(!own)return null;const ti=own.tiers.findIndex(t=>String(t.gcd)===m[1]);return ti<0?null:ti+':'+v;
+}
 function staleNew(sd){
- const s=S[sd];if(!s||s.kind!=='preset'||!s.own||s.edited)return null;
- const at=ownNow(s);if(!at)return null;const [ti,v]=at.split(':'),r=ownSide(+ti,v);
+ const s=S[sd];if(!s||s.edited)return null;
+ const at=s.kind==='preset'&&s.own?ownNow(s):ownFromBis(s);if(!at)return null;const [ti,v]=at.split(':'),r=ownSide(+ti,v);
  return r&&M.pieceSig(ctx(),r.pieces)!==M.pieceSig(ctx(),s.pieces)?at:null;
 }
 function staleLine(sd){

@@ -41,13 +41,15 @@ function meldText(c,ids){
 // piece. So the words come from the page's own route (bis-core itemRoute), which knows each family; the file's kind only
 // adds the tomestone count, and names the piece when the route does not know it.
 // 第 13 批: the i760 armor and accessories take materials also sold for hunt and 24-man raid tokens (rules.mjs);
-// only the weapon's material is savage-only.
-const UPGRADE=(r,g)=>/瑟歐涅/.test(r.name)?(['武器','盾牌'].includes(g?.slot)?'詩學＋零式素材升級':'詩學＋強化材料升級'):/神典石/.test(r.name)?'詩學＋素材升級':'製作裝＋素材升級';
+// only the weapon's material is savage-only. This tier's tome gear is bought with 數理 (bis-core tomeCost), never 詩學;
+// 改良型綠咬鵑 and older tome upgrades: which tomestone the piece was bought with is not checked, so no tomestone is named.
+const UPGRADE=(r,g)=>/瑟歐涅/.test(r.name)?(['武器','盾牌'].includes(g?.slot)?'數理＋零式素材升級':'數理＋強化材料升級'):/神典石/.test(r.name)?'神典石裝＋素材升級':'製作裝＋素材升級';
 const KIND={craft:'生產／市場',old:'舊裝',relic:'武器任務'};
 function howText(c,g,k){
  const r=c.itemRoute(g);
- // Tome gear upgraded with a material: the tomestones and the material (詩學 825 石＋疾雷強化纖維), as bis-calc says it.
- if(k&&k[0]==='tome')return '詩學'+(k[1]?' '+k[1]+' 石':'')+(r.type==='upgrade'&&/＋([^；]+)；/.exec(r.cost||'')?'＋'+/＋([^；]+)；/.exec(r.cost)[1]:'');
+ // This tier's tome gear (bis-calc kind tomes, counted by bis-core tomeCost: 數理), with its material if upgraded
+ // (數理 825 石＋疾雷強化纖維). bis-calc's own label says 詩學; the page never reads it.
+ if(k&&k[0]==='tome')return '數理'+(k[1]?' '+k[1]+' 石':'')+(r.type==='upgrade'&&/＋([^；]+)；/.exec(r.cost||'')?'＋'+/＋([^；]+)；/.exec(r.cost)[1]:'');
  if(r.type==='upgrade')return UPGRADE(r,g);
  if(r.type!=='unknown'&&r.short)return r.short;
  if(k&&k[0]==='raid')return k[2]==='savage'?'零式':'絕本';
@@ -118,8 +120,9 @@ const hitLine=(set,m)=>set.v==='g'||!set.v?'單擊分數 '+(m.score?m.score.toFi
 // 這一行接在武器格（騎士是盾牌格）下面。
 // 百分比是和這一套自己比，只在頁面上寫；圖片只寫拿哪一把（站主：匯出圖片不要出現和畢業比的數字）。
 function noRelicLine(c,set){
- const n=set.noRelic;if(!n||c.itemRoute(set.pieces['武器']?.gear||{}).type!=='relic')return null;
- const ch=c.view.filter(k=>n.pieces[k]?.gear&&!M.samePiece(set.pieces[k],n.pieces[k])),wp=ch.filter(k=>k==='武器'||k==='盾牌'),fix=ch.filter(k=>!wp.includes(k));
+ // A relic shield with a sword that is not (cruiser PLD 畢業) counts too: the line names only the pieces that change.
+ const n=set.noRelic;if(!n||!['武器','盾牌'].some(k=>c.itemRoute(set.pieces[k]?.gear||{}).type==='relic'))return null;
+ const ch=c.view.filter(k=>n.pieces[k]?.gear&&!M.samePiece(set.pieces[k],n.pieces[k])),wp=ch.filter(k=>(k==='武器'||k==='盾牌')&&n.pieces[k].gear.id!==set.pieces[k]?.gear?.id),fix=ch.filter(k=>k!=='武器'&&k!=='盾牌');  // the same sword with other materia is not a piece to change
  if(!wp.length)return null;
  const text='不刷光武的話：'+wp.map(k=>n.pieces[k].gear.n).join('＋')+(fix.length?'，另換'+fix.map(k=>k+'「'+n.pieces[k].gear.n+'」').join('、')+'維持 GCD':'')+(n.gcd&&n.gcd!==set.tier?.gcd?'，GCD 變 '+n.gcd:'');
  // 第 13 批: loss is against this set (平衡's stand-in may hit harder: never 少 -x% nor a 少 that is really 多). 開荒 and
@@ -141,13 +144,13 @@ function setCard(set){
   const still=c.view.map(k=>({k,h:hardOf(c,set.pieces[k]?.gear)})).filter(x=>x.h),list=a=>esc(a.map(x=>x.k+'（'+x.h+'）').join('、'));
   point=(saved.length?'<p class="set-pt">'+SVG.check+'省掉 '+saved.length+' 件難拿的：'+list(saved)+'</p>':'')+
    (still.length?'<p class="set-pt warn">還用到 '+still.length+' 件難拿的：'+list(still)+'</p>':'')}
- if(set.weeks!=null)point+='<p class="set-pt">'+SVG.clock+(set.weeks?'大約 '+set.weeks+' 週湊齊（詩學每週上限）':'不用等詩學每週上限')+(set.uncounted?'；另有 '+set.uncounted+' 格算不出時間':'')+'</p>';
+ if(set.weeks!=null)point+='<p class="set-pt">'+SVG.clock+(set.weeks?'大約 '+set.weeks+' 週湊齊（數理神典石每週上限）':'不用等數理神典石每週上限')+(set.uncounted?'；另有 '+set.uncounted+' 格算不出時間':'')+'</p>';
  const share=M.shareLink(build,root.location.href);
  // 本站建議的套：GCD、單擊分數和「本站計算」已經在上面的檔位列和區塊開頭，套卡只留名稱（GCD・畢業）認得出是哪一套。
  const ownCard=set.src?.k==='rn';
  // 圖片只用這一套自己的數字（data-img）：GCD、單擊分數、食物、平均裝等、湊齊要幾週。不放和畢業比的寫法。
  const img={gcd:m.gcd?m.gcd.toFixed(2):'—',score:m.score?m.score.toFixed(2):'—',meal:[set.meal?'用 '+M.foodName(set.meal)+' 算':'不含食物算',m.il?'平均 i'+m.il:''].filter(Boolean).join('・'),
-  wk:set.weeks!=null?(set.weeks?'大約 '+set.weeks+' 週湊齊（詩學每週上限）':'不用等詩學每週上限'):'',nr:alt?alt.text:'',src:ownCard?'本站計算 繁中服 '+root.RNBisOwn.tv:''};
+  wk:set.weeks!=null?(set.weeks?'大約 '+set.weeks+' 週湊齊（數理神典石每週上限）':'不用等數理神典石每週上限'):'',nr:alt?alt.text:'',src:ownCard?'本站計算 繁中服 '+root.RNBisOwn.tv:''};
  return '<section class="set" aria-label="'+esc(set.name)+'" data-share="'+esc(share)+'" data-img="'+esc(JSON.stringify(img))+'"><div class="set-h"><h4 class="set-n">'+esc(set.name)+'</h4>'+(ownCard?'':'<p class="set-src">'+UI.srcTag(set.src)+'</p>'+
   '<p class="set-key"><span class="k-gcd">GCD <b>'+(m.gcd?m.gcd.toFixed(2):'—')+'</b></span><span class="k-hit">'+esc(hitLine(set,m))+'</span></p>')+
   '<p class="set-m">'+esc([set.meal?'用 '+M.foodName(set.meal)+' 算':'不含食物算'].concat(meta).join('・'))+'</p>'+point+'</div>'+

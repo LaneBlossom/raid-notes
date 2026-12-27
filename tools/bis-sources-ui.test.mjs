@@ -164,11 +164,13 @@ try {
     // How it is had says the real route: not the file's coarse kinds (副本掉落 for tome gear upgraded with savage
     // materials, 舊裝 for any older piece). 改良型王國傳奇 i760 is tome gear upgraded with a material: the weapon's is savage
     // only; armor and accessories (第 13 批, TC: also sold for hunt and 24-man raid tokens) say 強化材料, or with the site's
-    // kinds the tomestones and the material (詩學 825 石＋疾雷強化纖維), never 零式.
+    // kinds the tomestones and the material (數理 825 石＋疾雷強化纖維), never 零式. This tier's tomestone is 數理 (bis-core
+    // tomeCost): no piece of this tier (i740 and up) says 詩學, the uncapped tomestone of old gear.
+    for (const r of c.rows) if (+(/^i(\d{3})/.exec(r.sub) || [])[1] >= 740) assert.ok(!/詩學/.test(r.how), w + ' ' + r.slot + ' ' + r.name + ': this tier\'s tome gear is 數理, not 詩學 (' + r.how + ')');
     for (const r of c.rows) assert.ok(!/^(副本掉落|舊裝|其他)$/.test(r.how), w + ' ' + r.slot + ' ' + r.name + ': how it is had is the route, not 「' + r.how + '」');
     for (const r of c.rows.filter(r => /^改良型王國傳奇/.test(r.name))) { upgraded++;
-      if (['武器', '盾牌'].includes(r.slot)) assert.equal(r.how, '詩學＋零式素材升級', w + ' ' + r.name);
-      else assert.ok(r.how === '詩學＋強化材料升級' || /^詩學 \d+ 石＋疾雷(強化纖維|硬化藥)$/.test(r.how), w + ' ' + r.name + ': ' + r.how); }
+      if (['武器', '盾牌'].includes(r.slot)) assert.equal(r.how, '數理＋零式素材升級', w + ' ' + r.name);
+      else assert.ok(r.how === '數理＋強化材料升級' || /^數理 \d+ 石＋疾雷(強化纖維|硬化藥)$/.test(r.how), w + ' ' + r.name + ': ' + r.how); }
     const nd = c.rows.filter(r => r.df).length, m = /不同 (\d+) 格/.exec(c.meta);
     assert.equal(m ? +m[1] : 0, nd, w + ': 不同 N 格 in the head is the number of marked slots (' + c.meta + ')');
     for (const r of c.rows) if (r.df) assert.equal(r.dfText, '不同', w + ' ' + r.slot + ': a marked slot says 不同 in words');
@@ -198,7 +200,7 @@ try {
     if (v === 'p') await go('bis-sources.html?duty=tea&job=WHM', 1366, 900, false);
     await click(`[data-tab="${v}"]`); await sleep(150);
     const lead = await evaluate(`document.querySelector('.vlead')?.textContent||''`);
-    assert.ok(lead === OWN_WORDS[v] || (v === 'p' && lead.startsWith(OWN_WORDS.p + '，')), v + ' tab: its sentence is M.ownWords (' + lead + ' / ' + OWN_WORDS[v] + ')');
+    assert.ok(lead === OWN_WORDS[v] || (v === 'p' && lead === OWN_WORDS.p + '和這個副本的通關獎勵'), v + ' tab: its sentence is M.ownWords (' + lead + ' / ' + OWN_WORDS[v] + ')');
   }
   await go('bis-sources.html?duty=dsr&job=WHM', 1366, 900, false); s = await read();
   // Said once: no paragraph repeating what each kind is (the cells say it); one line on how the % is worked out.
@@ -313,9 +315,9 @@ try {
   for (const r of s.secs[0].card.rows) {
     const i = codeSlots.indexOf(r.slot);
     if (r.slot === '武器') assert.match(r.how, /任務|武器/, '光武 (other in the file): the page names its quest (' + r.how + ')');
-    else assert.equal(r.how, '詩學 ' + (100 + i) + ' 石', r.slot + ': its own kind, not a neighbour\'s (' + r.how + ')');
+    else assert.equal(r.how, '數理 ' + (100 + i) + ' 石', r.slot + ': its own kind, not a neighbour\'s (' + r.how + ')');
   }
-  assert.equal(await evaluate(`[...document.querySelectorAll('.set-pt')].map(p=>p.textContent).find(t=>/週|詩學/.test(t))`), '大約 4 週湊齊（詩學每週上限）；另有 1 格算不出時間', 'the set\'s weeks, and what is not counted');
+  assert.equal(await evaluate(`[...document.querySelectorAll('.set-pt')].map(p=>p.textContent).find(t=>/週|神典石/.test(t))`), '大約 4 週湊齊（數理神典石每週上限）；另有 1 格算不出時間', 'the set\'s weeks, and what is not counted');
 
   // ---- 獨立地圖（新月島、優雷卡、博茲雅的防具）：取得方式照寫，另加一行「要跑獨立地圖」，和換裝建議的下一步同一個說法
   // （bis-ocr 3236e42）。檔裡的取得方式 field（engine 5）就算 bis-core 還不認得也要標；其他格不標。
@@ -428,6 +430,16 @@ try {
     for (const [d, j, gcd] of [['dsr', 'DRK', '2.50'], ['ucob', 'MNK', '1.94']]) {  // ucob MNK 2.11 before 第 13 批: its 平衡 is now 畢業's set
       const b = await shown(d, j, gcd, 'b');
       assert.ok(!b.pts.some(t => /沒有用到/.test(t)), d + ' ' + j + ' ' + gcd + ' 平衡: no 「沒有用到…」 line (' + JSON.stringify(b.pts) + ')');
+    }
+    // Only the shield is a relic (cruiser PLD 2.50 畢業: 天選冠軍之劍＋幻影鳶盾・本影): the line is there and names the shield
+    // alone, since the sword stays.
+    {
+      const g = await shown('cruiser', 'PLD', '2.50', 'g');
+      const sh = await evaluate(`(()=>{const t=RNBisOwn.duties.cruiser.jobs.PLD.tiers[0];return t.gn?.p?.length||0})()`);
+      assert.ok(sh > 0, 'cruiser PLD 2.50 畢業 has a stand-in in the file');
+      assert.ok(g.alt.length === 1 && g.alt[0].after === '盾牌', 'cruiser PLD 畢業, relic shield only: one 不刷光武 line under the shield (' + JSON.stringify(g.alt) + ')');
+      assert.ok(!/之劍/.test(g.alt[0].text) && /盾/.test(g.alt[0].text), 'cruiser PLD 畢業: names the shield only, not the sword that stays (' + g.alt[0].text + ')');
+      assert.match(g.alt[0].sub, /^整套少 0\.09%/, 'cruiser PLD 畢業: how much less (' + g.alt[0].sub + ')');
     }
     // No relic (dsr PCT 2.50): no line.
     {
