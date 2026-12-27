@@ -3,7 +3,7 @@
 // 這頁唯一會寫的存檔是「存進我的配裝」（bis-builds.js，按了才寫）。
 (function(root){
 'use strict';
-const VERSION='10';
+const VERSION='12';
 const doc=root.document,$=id=>doc.getElementById(id);
 if(!doc||!$('bisSet'))return;
 // Data: the shared file bis-data-load.js read (window.RNBisData), else a <script type="application/json"> block of that id.
@@ -108,7 +108,7 @@ function draw(){
   page.innerHTML='<div class="hd"><h1>分享的配裝</h1><p class="meta">貼上配裝碼或分享連結。</p>'+UI.tcLine(core)+'</div>'+
    '<section class="card paste" aria-labelledby="hPaste"><h2 id="hPaste">貼上配裝碼</h2>'+(problem?'<p class="err" role="alert">'+esc(problem)+'</p>':'')+
    '<label class="muted" for="pasteBox">RN-BiS: 開頭的碼，或整段分享網址</label><textarea id="pasteBox" spellcheck="false">'+esc(pasteRaw)+'</textarea>'+
-   '<div class="row"><button type="button" class="btn primary" data-act="go">看這套</button><a href="bis-compare.html">到配裝比較自己配</a></div></section>';
+   '<div class="row"><button type="button" class="btn primary" data-act="go">看這套</button><a href="bis-compare.html">到逐格比較自己配</a></div></section>';
   if(keep==='pasteBox'||problem)$('pasteBox')?.focus();
   return;
  }
@@ -116,9 +116,10 @@ function draw(){
  doc.title=b.n+'｜分享的配裝｜BiS 配裝｜Raid Notes';
  page.innerHTML='<div class="hd"><p class="kicker">'+esc(core.profiles[b.j].name)+'・'+esc(core.duties[b.d][0])+'</p><h1>'+esc(b.n)+'</h1>'+
   '<p class="meta">'+sourceHTML(b)+(m.il?'・平均 i'+m.il:'')+(Number.isFinite(cap)?'・'+UI.ICON.duty.replace('class="bui-ic"','class="bui-ic bui-inline"')+'同步 i'+cap:'')+(m.n<c.slots.length?'・缺 '+(c.slots.length-m.n)+' 件':'')+'</p>'+UI.tcLine(core)+
-  '<div class="acts"><button type="button" class="btn primary" data-put="L">帶入配裝比較左邊</button><button type="button" class="btn primary" data-put="R">帶入配裝比較右邊</button>'+
+  // 第 12 批 乙: a set looked at here is a target: one main button puts it on the right; the left (我的裝備) is the minor one.
+  '<div class="acts"><button type="button" class="btn primary" data-put="R">拿來當目標比較</button><button type="button" class="lnkb" data-put="L">放左邊（當成我的裝備）</button>'+
    '<button type="button" class="lnkb" data-act="link">複製分享連結</button></div>'+
-  '<p class="acts-note">另一邊保留你原本的那套。</p>'+saveRow(b)+tvRow(b)+
+  '<p class="acts-note">在逐格比較放右邊當目標；左邊放你的裝備。</p>'+saveRow(b)+tvRow(b)+
   (status?'<p class="status" role="status">'+esc(status)+'</p>':'')+'</div>'+
   '<div class="grid"><section class="card gear" aria-labelledby="hGear"><h2 id="hGear">裝備與魔晶石</h2><ol class="gl">'+c.view.map(k=>gearRow(c,k)).join('')+'</ol></section>'+
   statsCard(c,m)+'</div>'+
@@ -140,7 +141,7 @@ function drawAlts(){
   host.innerHTML='<h2 id="hAlts">'+UI.withTip('更好拿的平替',M.altTip(),{cls:'bui-num'})+'<small class="muted">'+rows.length+' 個部位</small></h2><ul class="al">'+
    rows.map(([k,l])=>'<li><span class="slot">'+esc(k)+'</span><span>'+esc(set.pieces[k].gear.n)+' →<br>'+one(l[0])+
     (l.length>1?'<details><summary>另 '+(l.length-1)+' 件</summary>'+l.slice(1).map(o=>'<div>'+one(o)+'</div>').join('')+'</details>':'')+'</span></li>').join('')+
-   '</ul><p class="note">帶入配裝比較後，在那個部位按「換上」。</p>';
+   '</ul><p class="note">帶入逐格比較後，在那個部位按「換上」。</p>';
   host.hidden=false;UI.refresh();
  },30);
 }
@@ -151,8 +152,8 @@ function saveRow(b){
  if(naming)return '<div class="saverow naming"><label for="bsName">名稱</label><input id="bsName" value="'+esc(naming)+'" maxlength="29" autocomplete="off" enterkeyhint="done"'+(nameErr?' aria-invalid="true" aria-describedby="bsNameErr"':'')+'>'+
   '<button type="button" class="btn primary sm" data-act="saveGo">存</button><button type="button" class="btn sm" data-act="saveNo">取消</button>'+(nameErr?'<small class="nm-err" id="bsNameErr" role="alert">'+esc(nameErr)+'</small>':'<small class="muted">Enter 存、Esc 取消</small>')+'</div>';
  if(dup)return '<div class="saverow"><span>這套已經在「我的配裝」裡了：「'+esc(dup.name)+'」（內容完全一樣）</span><button type="button" class="btn sm" data-act="saveForce">仍要另存一份</button></div>';
- if(savedId&&B.entry(savedId))return '<div class="saverow"><span>已存進「我的配裝」：「'+esc(B.entry(savedId).build.n)+'」。在配裝比較右邊的「我的配裝」書籤找得到。</span></div>';
- return '<div class="saverow"><button type="button" class="btn sm" data-act="save">存進我的配裝</button><small class="muted">存在這台瀏覽器，之後在配裝比較叫得出來</small></div>';
+ if(savedId&&B.entry(savedId))return '<div class="saverow"><span>已存進「我的配裝」：「'+esc(B.entry(savedId).build.n)+'」。在逐格比較右邊的「我的配裝」書籤找得到。</span></div>';
+ return '<div class="saverow"><button type="button" class="btn sm" data-act="save">存進我的配裝</button><small class="muted">存在這台瀏覽器，之後在逐格比較叫得出來</small></div>';
 }
 function saveIt(force){
  const b=set.build,name=String($('bsName')?.value||naming||b.n).trim()||b.n;

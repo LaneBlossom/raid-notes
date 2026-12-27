@@ -7,7 +7,7 @@
 // screenshot set, the built-in target and a link to 配裝比較. The card's states, figures and lists are the same on both.
 (function(root){
 'use strict';
-const VERSION='1';
+const VERSION='3';
 const NEAR_MIN_ALT=.05,NEAR_SLOW_MS=3000;  // the tomestone plan is offered only when it adds at least this (points of single hit)
 const nearPct=v=>v==null?'—':v.toFixed(2)+'%';
 const escDefault=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -107,14 +107,14 @@ function create(opt){
  function needText(x){
   const s=opt.read(),c=s.ctx,g=c.catalog?.find(v=>v.id===x.gear?.id)||x.gear,t=x.get?.type;
   if(c.requiresThisClear?.(g))return '要打過'+(core.duties[s.duty]?.[0]||'這個絕本');
-  return NEED[t]||'今天換不到';
+  return c.routeNeed?.(g)||x.get?.need||NEED[t]||'今天換不到';  // get.need: obtainText's own words for this piece
  }
  const NEED={raid:'要打零式',upgrade:'要打零式拿素材',oldraid:'要打舊零式',relic:'要做光武任務',ultimate:'要打過其他絕本',tokens:'要存神典石',poetics:'要存詩學',dungeon:'要打副本',extreme:'要打極神',field:'要跑獨立地圖'};
  // The relic's stand-in (opt.relicAlt(slot) -> {gear, loss}): its name, how much less the set hits, when it can be had.
  function relicAlt(k){
   const a=opt.relicAlt?.(k);if(!a?.gear)return null;
   const s=opt.read(),c=s.ctx,g=c.catalog?.find(v=>v.id===a.gear.id)||a.gear,t=c.itemRoute(g).type;
-  return {name:g.n,loss:a.loss,when:s.cur?.[k]?.gear?.id===g.id?'你身上就是這把':M.NEAR_SRC.today[t]?'今天就能拿':c.requiresThisClear?.(g)?'要打過'+(core.duties[s.duty]?.[0]||'這個絕本'):NEED[t]||'今天拿不到'};
+  return {name:g.n,loss:a.loss,when:s.cur?.[k]?.gear?.id===g.id?'你身上就是這把':M.NEAR_SRC.today[t]?'今天就能拿':c.requiresThisClear?.(g)?'要打過'+(core.duties[s.duty]?.[0]||'這個絕本'):c.routeNeed?.(g)||NEED[t]||'今天拿不到'};
  }
  function nearLeftRow(x){
   // The materia the target piece wears, written as in 要做的事 (鑲 2 顆暴擊石＋1 顆信念石), so it does not read as bare.

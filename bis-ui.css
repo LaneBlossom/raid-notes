@@ -234,10 +234,16 @@ html:has(.bis-pages-bar){scrollbar-gutter:stable}  /* a short page without a scr
 @media (max-width:600px){.bis-pages-bar{padding:8px 12px 0}}
 .bis-pages{--bp-fg:var(--fg,CanvasText);--bp-off:color-mix(in srgb,var(--muted,GrayText) 85%,var(--bp-fg));
  --bp-focus:light-dark(color-mix(in srgb,var(--accent,#0e7490) 56%,var(--bp-fg)),var(--accent,#5ee7ff));
- display:flex;gap:2px;width:100%;max-width:460px;box-sizing:border-box;margin:0;padding:2px;
+ display:flex;gap:2px;width:100%;max-width:600px;box-sizing:border-box;margin:0;padding:2px;
  border:1px solid color-mix(in srgb,var(--bp-fg) 16%,transparent);border-radius:12px;background:color-mix(in srgb,var(--bp-fg) 4%,transparent)}
 .bis-pages a,.bis-pages a:visited{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 6px;border-radius:9px;
  font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;font-weight:700;font-size:15px;line-height:1.2;color:var(--bp-off);background:transparent;text-decoration:none;white-space:nowrap}
 .bis-pages a:hover{color:var(--bp-fg);background:color-mix(in srgb,var(--bp-fg) 7%,transparent)}
 .bis-pages a[aria-current=page]{color:var(--bp-fg);background:color-mix(in srgb,var(--bp-fg) 15%,transparent)}
 .bis-pages a:focus-visible{outline:2px solid var(--bp-focus);outline-offset:2px}
+/* Each name with one small line under it (gnav.BIS_PAGES): what the page is for; a shorter one on a phone. The name never wraps. */
+.bis-pages a{flex-direction:column;gap:1px;padding:5px 6px}
+.bis-pages .bp-n{white-space:nowrap}
+.bis-pages .bp-s{font-size:12px;font-weight:500;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;opacity:.9}
+.bis-pages .bp-m{display:none}
+@media (max-width:600px){.bis-pages .bp-l{display:none}.bis-pages .bp-m{display:inline}}

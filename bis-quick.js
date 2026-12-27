@@ -10,7 +10,7 @@
 // Nothing is written to 配裝比較's rn.biscmp.*.
 (function(root){
 'use strict';
-const VERSION='1';
+const VERSION='6';
 const doc=root.document;
 if(!doc||!doc.getElementById('bisQuick'))return;
 const block=id=>root.RNBisData&&id in root.RNBisData?root.RNBisData[id]:JSON.parse(doc.getElementById(id)?.textContent||'null');
@@ -36,12 +36,19 @@ let C=null;
 // The food is the one the site's sets were worked out with (bis-own: the job's meal), so the number shown for a set is
 // the one 配裝比較 and 配裝來源 show for it.
 // The target brought from 配裝比較 (not one of the site's sets) keeps the food it had there.
+// Brought from 配裝比較 (?from=compare, 第 12 批): the food chosen there, for this visit and this duty and job, so the same
+// two sets read the same % on both pages (it is in the hand-over both ways; see handoff() here and fromQuick() there).
 const cmpGoal=()=>goalTmp==='-1'&&cmpRow&&cmpRow.d===duty+'|'+job?cmpRow:null;
+let visitFood=null;  // {d:'duty|job',pick,on}
+const visit=()=>visitFood&&visitFood.d===duty+'|'+job?visitFood:null;
+// The meal the sets are read with: 配裝比較's for this visit, else the one the site's sets were worked out with.
+function baseMeal(){const v=visit();return v?(v.on?M.mealFor(duty,job,v.pick):null):ownMeal()}
 function food(){
  const g=cmpGoal();if(g)return {pick:g.mealPick??'',on:!!g.m};
+ const v=visit();if(v)return {pick:v.pick,on:v.on};
  const m=ownMeal();if(!m)return {pick:'',on:false};const o=M.mealOptions(duty,job);return {pick:o.def&&o.def.id===m.id?'':String(m.id),on:true};
 }
-const meal=()=>cmpGoal()?.m??ownMeal();
+const meal=()=>cmpGoal()?.m??baseMeal();
 const ctxKey=()=>duty+'|'+job+'|'+(meal()?.id||0);
 const ctx=()=>C&&C.k===ctxKey()?C.c:(C={k:ctxKey(),c:M.ctx(duty,job,meal())}).c;
 const mq=root.matchMedia?root.matchMedia('(max-width: 720px)'):null;
@@ -61,7 +68,7 @@ function icon(g){
 const OWN_V=['g','b','p'];
 const ownJob=()=>{const o=root.RNBisOwn;return o&&o.tv===core.TC_PATCH&&o.duties?.[duty]?.jobs?.[job]?.tiers?.length?o.duties[duty].jobs[job]:null};
 const ownLoading=()=>{const o=root.RNBisOwn;return !!(o&&o.tv===core.TC_PATCH&&o.has?.[duty]&&!o.duties[duty]&&!o.failed[duty])};
-function ownFetch(){const o=root.RNBisOwn,d=duty;if(ownLoading())o.load(d).then(()=>{if(duty===d){setsCache.clear();C=null;cmpTarget();draw()}})}
+function ownFetch(){const o=root.RNBisOwn,d=duty;if(ownLoading())o.load(d).then(()=>{if(duty===d){setsCache.clear();C=null;linkGoal();cmpTarget();draw()}})}
 // The meal the sets were worked out with, as the food menu of 配裝比較 has it; none: without food.
 function ownMeal(){
  const m=ownJob()?.meal;if(!m)return null;
@@ -73,8 +80,8 @@ const setsCache=new Map();
 // differs from gn: 開荒's stand-in needs no clear of this duty, 畢業's may).
 const nrOf=(t,v)=>M.noRelicPack(t,v==='g'&&t.p==='g'?'p':v);
 function allSets(){
- const key=duty+'|'+job+'|'+!!ownJob();if(setsCache.has(key))return setsCache.get(key);
- const own=ownJob(),m=ownMeal(),c=M.ctx(duty,job,m),rows=[];
+ const m=baseMeal(),key=duty+'|'+job+'|'+!!ownJob()+'|'+(m?.id??0)+'|'+(m?.name||'');if(setsCache.has(key))return setsCache.get(key);
+ const own=ownJob(),c=M.ctx(duty,job,m),rows=[];
  if(own){
   const main=own.tiers.some(isTableTier);
   own.tiers.forEach((t,ti)=>{
@@ -118,6 +125,17 @@ function fromCompare(){
  if(!h||h.v!==1||!(Date.now()-h.at<6e5)||h.duty!==duty||h.job!==job)return;
  const c0=M.ctx(duty,job,null),a=c0.hydrateBuild(h.cur),b=c0.hydrateBuild(h.tgt);if(!a||!b)return;
  mine={pieces:a.pieces};fromCmp={name:h.cur.n,tgt:b.pieces,h};
+ if(typeof h.foodOn==='boolean')visitFood={d:duty+'|'+job,pick:String(h.mealPick??''),on:h.foodOn};
+}
+// From 配裝來源 (第 12 批): ?goal=<GCD>:<g|b|p> makes that 本站建議 set the target, saved as if chosen here (a plain link,
+// so a new tab works too). Taken off the address at once; applied once the site's sets are in. No such set: nothing changes.
+let askGoal=/^\d\.\d\d:[gbp]$/.test(askQ.get('goal')||'')?askQ.get('goal'):null;
+if(askQ.has('goal')){const q=new URLSearchParams(root.location.search);q.delete('goal');root.history?.replaceState?.(null,'',root.location.pathname+'?'+q)}
+function linkGoal(){
+ if(!askGoal||ownLoading())return;
+ const [gcd,v]=askGoal.split(':');askGoal=null;
+ const r=allSets().rows.find(x=>String(x.gcdT)===gcd&&x.v===v)||(v==='p'||v==='b'?allSets().rows.find(x=>String(x.gcdT)===gcd&&x.v==='g'&&(v==='p'?x.alsoP:x.alsoB)):null);
+ if(r){goalTmp=null;store.set(goalKey(),{i:r.i,gcd:r.gcdT})}
 }
 // The right side of 配裝比較, once the site's sets are in: one of them, else its own row.
 function cmpTarget(){
@@ -155,8 +173,8 @@ function target(){
  if(!row)return {deciding:true,...(R.find(r=>r.base&&r.v==='g')||R[0])};
  return {...row,auto:!pick};
 }
-const W=()=>{const m=ownMeal();return M.ownWords(duty,m&&{name:M.foodName(m)})};
-const tgtLine=t=>t.i==='-1'?'配裝比較的右邊・GCD '+t.gcd.toFixed(2):'本站建議配裝・繁中服 '+root.RNBisOwn.tv;
+const W=()=>{const m=baseMeal();return M.ownWords(duty,m&&{name:M.foodName(m)})};
+const tgtLine=t=>t.i==='-1'?'逐格比較的右邊・GCD '+t.gcd.toFixed(2):'本站建議配裝・繁中服 '+root.RNBisOwn.tv;
 
 // ---- each set against 我的裝備: how far (single hit with that set's meal) and how many steps today (worked out one
 // set at a time after drawing; the preview does it on the page, the real one would use the card's worker).
@@ -184,16 +202,25 @@ function vsFill(){
 }
 
 // ---- 我的裝備: kept per job (the gear is the job's; another duty syncs the same set)
+// One save for both pages (M.mineGet / mineSave, 第 12 批 甲), with the day of the screenshot (mineAt; old saves: none).
+// A new screenshot replaces the old one; the one before stays in this tab (sessionStorage) for 拿回上一張, as 刪除 does.
+let mineAt=null;
+const prevKey=()=>'rn.bisquick.prevmine.'+job;
+const prevRaw=()=>{try{return sessionStorage.getItem(prevKey())}catch{return null}};
+const setPrev=raw=>{try{if(raw)sessionStorage.setItem(prevKey(),raw);else sessionStorage.removeItem(prevKey())}catch{}};
 function loadMine(){
- const b=store.get('mine.'+job);mine=null;
- if(b){const d=ctx().hydrateBuild(b);if(d&&Object.keys(d.pieces).length)mine={pieces:d.pieces}}
+ const m=M.mineGet(ctx(),job);mine=m?{pieces:m.pieces}:null;mineAt=m?.at??null;
 }
-function saveMine(){
+// fresh: a new screenshot (today's day; the old save kept for 拿回上一張); else a fixed slot of the same one.
+function saveMine(fresh){
  if(fromCmp)return;
- const c=ctx();
- if(!mine||!Object.keys(mine.pieces).length){store.del('mine.'+job);return}
- const b=M.toBuild(c,mine.pieces,'截圖裝備');if(b)store.set('mine.'+job,b);
+ const c=ctx(),old=M.mineRaw(job);
+ if(!mine||!Object.keys(mine.pieces).length){M.mineSetRaw(job,null);mineAt=null;return}
+ if(fresh&&old)setPrev(old);
+ M.mineSave(c,job,mine.pieces,!fresh);mineAt=M.mineGet(c,job)?.at??null;
 }
+function dropMine(){const old=M.mineRaw(job);if(old)setPrev(old);M.mineSetRaw(job,null);loadMine();draw();say('已刪除這台裝置上的截圖裝備；按「拿回上一張」可以拿回來。')}
+function backMine(){const p=prevRaw();if(!p)return;const now=M.mineRaw(job);M.mineSetRaw(job,p);setPrev(now);loadMine();photoGone=false;draw();say('已拿回上一張截圖'+(mine?'：'+M.mineWhen(mineAt):''))}
 const full=()=>!!mine&&M.full(ctx(),mine.pieces)&&!Object.keys(M.unwearable(ctx(),mine.pieces)).length;
 const missing=()=>mine?ctx().slots.filter(k=>!mine.pieces[k]?.gear):[];
 
@@ -240,6 +267,7 @@ const track={order:'apart',
   return {n:w.n,pct:100*x.score/b.score,gcd:x.gcd};
  },
  foot(r,mode,all){
+  setTimeout(drawGear);  // 每一格 follows the card's plan (it comes later than the page's own drawing)
   const n=marks(mode).size;
   if(all)return '<div class="nb-fin" role="status"><p><b>都換好了。</b>上面是照清單換完的數字；遊戲裡實際換的有出入（例如魔晶石沒鑲上），用新截圖核對最準。</p>'+
    '<div class="bq-row"><button type="button" class="btn primary" data-bq="pick">用新截圖核對</button><button type="button" class="btn" data-bq="adopt">直接用換好的算下一步</button><button type="button" class="lnk" data-bq-clear="'+mode+'">全部取消</button></div></div>';
@@ -247,13 +275,62 @@ const track={order:'apart',
   return '<p class="nb-recheck muted">在遊戲裡換好一件，就按那一列的「換好了」，上面的數字會跟著變；關掉頁面再回來也會記得。</p>';
  }};
 
+// ---- 我的裝備｜目標, each slot (第 12 批; 使用者：怎麼看自己現在是哪一套／好像差一件衣服／魔晶石): closed by default,
+// opened from the 我的裝備 row. Each slot says in words what today's plan does with it: the same, 已換上 (換好了), 今天
+//換 (and when today's piece is not the target's: 今天先換 A，目標是 B), 之後換 (out of reach today), or 和目標幾乎一樣，不用換
+// (differs, but too little to be a step). A piece with empty sockets says 魔晶石沒讀到; 改這格 opens the screenshot panel
+// on that slot (the screenshot of this visit), else asks for the screenshot again.
+let gearOpen=false;
+const missMelds=(c,p)=>!!p?.gear&&c.emptyMeldSockets(p).length>0;
+// 我的裝備 as the % reads it: 截圖裝備 (or 逐格比較's left side), ＋已換上 N 件 when steps are marked.
+function mineName(){
+ const base=fromCmp?'逐格比較的左邊「'+fromCmp.name+'」':'截圖裝備',r=card.near?.res?.[lastPlan.mode],w=r?.steps&&lastPlan.r?wornNow(lastPlan.r,lastPlan.mode):null;
+ return base+(w&&w.n?'＋已換上 '+w.n+' 件':'');
+}
+function gearRows(){
+ const t=target();if(!mine||t.none||t.deciding)return '';
+ const c=ctx(),mode=lastPlan.mode,r=card.near?.res?.[mode],on=marks(mode),ready=!!r&&r.state!=='error';
+ const nm=p=>p?.gear?esc(p.gear.n):'<span class="muted">還沒選</span>';
+ // The materia as stat ＋ value (the stones block has no Chinese names): 暴擊 +54・直擊 +54.
+ const meldTxt=p=>{const t=(p?.melds||[]).filter(Boolean).map(id=>{const s=data.stones?.[id];return s?(M.statName(c,s[0])||s[0])+' +'+s[1]:''}).filter(Boolean).join('・');return t?'<small>魔晶石 '+esc(t)+'</small>':''};
+ const cellP=(p,lab)=>'<div class="bg-p"><span class="lab">'+lab+'</span>'+icon(p?.gear)+'<span class="bg-n">'+nm(p)+meldTxt(p)+'</span></div>';
+ return '<div class="bg-h"><span>部位</span><span>我的裝備</span><span>目標</span></div><ol>'+c.view.map(k=>{
+  const a=mine.pieces[k],b=t.pieces[k],same=M.samePiece(a,b),eq=!same&&M.equivPiece(c,a,b),miss=missMelds(c,a);
+  const s=(r?.steps||[]).find(x=>x.k===k),left=(r?.left||[]).find(x=>x.k===k);
+  let st;
+  if(same)st='<span class="bg-same">＝ 相同</span>';
+  else if(eq)st='<span class="bg-same">＝ 等效（名稱不同、屬性一樣）</span>';
+  else if(s&&on.has(stepId(s)))st='<span class="bg-tag on">✓ 已換上</span> '+esc(s.gear.n)+(s.gear.id!==b?.gear?.id?'，目標是 '+esc(b?.gear?.n||''):'');
+  else if(s)st=s.gear.id===a?.gear?.id?'<b>今天：</b>調整魔晶石或配點':s.gear.id===b?.gear?.id?'<b>今天換：</b>目標這件':'<b>今天先換：</b>'+esc(s.gear.n)+'，之後的目標是 '+esc(b?.gear?.n||'');
+  else if(left)st='<b>之後換：</b>目標這件今天還拿不到';
+  else if(!ready)st='<span class="muted">計算中…</span>';
+  else st='和目標幾乎一樣，不用換';
+  if(miss)st='<span class="bg-tag miss">! 魔晶石沒讀到</span> '+st+' <button type="button" class="lnk sm" data-bq-fix="'+esc(k)+'">補魔晶石</button>';
+  else if(!same&&!eq)st+=' <button type="button" class="lnk sm" data-bq-fix="'+esc(k)+'" aria-label="'+esc(k)+'讀錯了：改這格">讀錯了？改這格</button>';
+  return '<li class="'+(same||eq?'same':'diff')+'"><span class="bg-k">'+esc(k)+'</span>'+cellP(a,'我的')+cellP(b,'目標')+'<div class="bg-s">'+st+'</div></li>';
+ }).join('')+'</ol>';
+}
+function drawGear(){
+ const el=$('bqGear');if(!el)return;
+ const h=gearOpen?gearRows():'';el.hidden=!h;if(h)el.innerHTML=h;
+ clearTimeout(drawGear.t);if(h&&!card.near?.res?.[lastPlan.mode])drawGear.t=setTimeout(drawGear,400);  // the plan still on its way
+ const b=$('bqBar')?.querySelector('[data-bq="gear"]');if(b){b.setAttribute('aria-expanded',String(!!h));b.textContent=h?'收起每一格':'看每一格（我的｜目標）'}
+ const n=$('bqMineName');if(n)n.textContent=mineName();
+}
+// 改這格 / 補魔晶石: the screenshot panel on that slot while this visit still has the screenshot; else pick it again.
+function fixSlot(k){
+ const s=root.BisComparePhoto?.state?.();
+ if(s?.eng&&s.job===job){reading=true;draw();root.BisComparePhoto.open('L',k);watchPanel();return}
+ say('要改「'+k+'」，請再放一次同一張截圖，確認視窗會一格一格列出來。');$('bqFile').click();
+}
+
 // ---- the host the screenshot panel expects (bis-compare-photo.js): one set, on side L
 let photoGone=false;  // the panel reported nothing to read last time (its message is shown on the page)
 root.BisCompareHost={version:1,mount:$('photoMount'),core,model:M,
  state:()=>({duty,job,meal:meal(),ctx:ctx(),L:mine?{name:'截圖裝備',kind:'photo',pieces:mine.pieces}:null,R:null}),
  enablePhoto(){},
- photoWords:{side:()=>'我的裝備',manual:'「配裝比較」手動選裝',page:'換裝建議',switchNote:j=>'我的裝備會換成'+j+'的。'},
- put(sd,pieces){if(sd!=='L'||!pieces)return false;fromCmp=null;mine={pieces:M.clonePieces(pieces)};done('已讀好截圖：'+Object.keys(pieces).length+' 格');return true},
+ photoWords:{undo:'',side:()=>'我的裝備',manual:'「逐格比較」手動選裝',page:'我該換什麼',switchNote:j=>'我的裝備會換成'+j+'的。'},
+ put(sd,pieces){if(sd!=='L'||!pieces)return false;fromCmp=null;mine={pieces:M.clonePieces(pieces)};done('已讀好截圖：'+Object.keys(pieces).length+' 格，已自動存在這台裝置',true);return true},
  setPieces(sd,rows,msg){
   if(sd!=='L'||!rows)return false;
   const next=M.clonePieces(mine?.pieces||{});let n=0;
@@ -267,7 +344,7 @@ root.BisCompareHost={version:1,mount:$('photoMount'),core,model:M,
   $('photoMount').dispatchEvent(new CustomEvent('bis-compare:context',{detail:{duty,job}}));
   return true;
  }};
-function done(msg){photoGone=false;saveMine();draw();say(msg)}
+function done(msg,fresh){photoGone=false;saveMine(!!fresh);draw();say(msg)}
 function say(t){const l=$('bqLive');if(l){l.textContent='';setTimeout(()=>{l.textContent=t||''},30)}}
 function remember(){store.set('last',{d:duty,j:job})}
 
@@ -299,7 +376,7 @@ const card=root.BisNearCard.create({el:()=>$('nearPlan'),core,M,esc,icon,isMobil
  read:()=>{const t=target();const f=food();return {duty,job,meal:meal(),mealPick:f.pick,foodOn:f.on,ctx:ctx(),cur:mine?.pieces||{},tgt:t.pieces||{}}},
  on:()=>{const t=target();return !t.none&&!t.deciding&&full()},
  track,redrawKey:()=>target().i+JSON.stringify(progAll()),
- words:{see:'配裝比較的逐格對照',wait:'，請稍等',more:false}});
+ words:{see:'逐格比較的對照',wait:'，請稍等',more:false}});
 
 // ---- 選目標 (站主 2026-12-23, draft A): under 換目標, every site set of this duty and job by GCD tier, each saying how
 // far 我的裝備 is from it and how far today's steps get; one click makes it the target.
@@ -319,7 +396,7 @@ function pickRow(r,t,rec){
  const tags=(rec&&rec.i===r.i?'<span class="bq-tag rec">推薦</span>':'')+(td?.fin&&!td.ahead&&!td.same?'<span class="bq-tag ok">今天能做完</span>':'')+(on?'<span class="bq-tag on">目前目標</span>':'');
  const also=r.alsoP&&r.alsoB?'這檔的開荒、平衡也是這套':r.alsoP?'這檔的開荒也是這套':r.alsoB?'這檔的平衡也是這套':'';
  const nm=r.i==='-1'?esc(r.name):'<b class="bq-kind">'+esc(w[r.v].name)+'</b>';
- const line=r.i==='-1'?'配裝比較的右邊':also;
+ const line=r.i==='-1'?'逐格比較的右邊':also;
  return '<button type="button" class="bq-set'+(on?' on':'')+'" data-bq-goal="'+esc(r.i)+'" aria-pressed="'+on+'">'+
   '<span class="bq-sn">'+nm+tags+'</span>'+(line?'<small class="bq-line">'+esc(line)+'</small>':'')+'<span class="bq-vs">'+vsText(r)+'</span></button>';
 }
@@ -353,9 +430,10 @@ function bar(){
   '<label>職業<select id="bqJob">'+opt(JOBS,job,k=>core.profiles[k].name)+'</select></label>';
  if(mine){
   const n=Object.keys(mine.pieces).length,all=ctx().slots.length;
-  h+=fromCmp?'<div class="bq-mine"><span>我的裝備：<b>配裝比較的左邊</b>（「'+esc(fromCmp.name)+'」，這次用，沒有存成你的截圖裝備）</span><button type="button" class="btn" data-bq="dropcmp">改用我的截圖裝備</button></div>':
-   '<div class="bq-mine"><span>我的裝備：<b>截圖 '+n+'／'+all+' 格</b></span><button type="button" class="btn" data-bq="pick">換一張截圖</button></div>';
- }
+  const g=full()&&!target().none?'<button type="button" class="btn" data-bq="gear" aria-controls="bqGear" aria-expanded="'+gearOpen+'">'+(gearOpen?'收起每一格':'看每一格（我的｜目標）')+'</button>':'';
+  h+=fromCmp?'<div class="bq-mine"><span>我的裝備：<b id="bqMineName">'+esc(mineName())+'</b>（這次用，沒有存成你的截圖裝備）</span>'+g+'<button type="button" class="btn" data-bq="dropcmp">改用我的截圖裝備</button></div>':
+   '<div class="bq-mine"><span>我的裝備：<b id="bqMineName">'+esc(mineName())+'</b>（'+n+'／'+all+' 格）<small class="bq-saved">已自動存在這台裝置・'+esc(M.mineWhen(mineAt))+'</small></span>'+g+'<button type="button" class="btn" data-bq="pick">換一張截圖</button><button type="button" class="btn" data-bq="dropmine">刪除</button>'+(prevRaw()?'<button type="button" class="btn" data-bq="backmine">拿回上一張</button>':'')+'</div>';
+ }else if(prevRaw())h+='<div class="bq-mine"><span class="muted">剛刪除了截圖裝備</span><button type="button" class="btn" data-bq="backmine">拿回上一張</button></div>';
  return h;
 }
 function steps(at){
@@ -366,15 +444,15 @@ function body(){
  const t=target(),D=core.duties[duty][0],J=core.profiles[job].name;
  if(t.none&&t.loading)return '<div class="bq-box" data-bq-state="loading" role="status"><span class="bis-load-spin" aria-hidden="true" style="display:inline-block;vertical-align:-3px;margin-right:8px"></span>正在讀本站建議配裝…</div>';
  if(t.none)return '<div class="bq-box warn" tabindex="-1" data-bq-state="nopreset"><h2>'+esc(D+'・'+J)+' 還沒有本站建議配裝</h2>'+
-  '<p>換裝建議拿本站照繁中服算的配裝當目標，這個組合目前沒有，所以算不出換法。</p>'+
-  '<p>可以換一個副本或職業，或到配裝比較自己選一套當目標。</p><div class="bq-row"><a class="btn primary" href="'+esc(cmpHref(false))+'">到配裝比較自己選目標</a></div></div>';
+  '<p>「我該換什麼」拿本站照繁中服算的配裝當目標，這個組合目前沒有，所以算不出換法。</p>'+
+  '<p>可以換一個副本或職業，或到逐格比較自己選一套當目標。</p><div class="bq-row"><a class="btn primary" href="'+esc(cmpHref(false))+'">到逐格比較自己選目標</a></div></div>';
  if(reading)return '<div class="bq-box" data-bq-state="reading" role="status"><span class="bis-load-spin" aria-hidden="true" style="display:inline-block;vertical-align:-3px;margin-right:8px"></span><b>正在讀截圖…</b>'+
   '<p class="muted">在跳出的視窗裡逐格確認：每格都列好候選，點對的那件就好。確認完按「帶入我的裝備」。</p></div>';
  if(photoGone&&!mine){
   const msg=root.BisComparePhoto?.state?.()?.msg||'這張圖沒讀出裝備。';
   return '<div class="bq-box err" tabindex="-1" data-bq-state="failed"><h2>沒讀出裝備</h2><p>'+esc(msg)+'</p>'+
    '<p class="muted">在遊戲裡按 C 打開角色視窗，截整個視窗（左右兩排裝備都要拍到）。全螢幕也可以，不用先裁。</p>'+
-   '<div class="bq-row"><button type="button" class="btn primary" data-bq="pick">換一張圖</button><a href="'+esc(cmpHref(false))+'">改到配裝比較手動選</a></div></div>';
+   '<div class="bq-row"><button type="button" class="btn primary" data-bq="pick">換一張圖</button><a href="'+esc(cmpHref(false))+'">改到逐格比較手動選</a></div></div>';
  }
  if(mine&&!full()){
   const miss=missing();
@@ -391,12 +469,12 @@ function body(){
 function cmpHref(withSets){return 'bis-compare.html?'+new URLSearchParams(withSets?{duty,job,from:'quick'}:{duty,job})}
 // What 到配裝比較 takes along: redrawn with the card when a step is marked (the card alone is redrawn then).
 const goNote=()=>'帶著'+(lastPlan.r&&marks(lastPlan.mode).size?'標好已換上的':'目前的')+'裝備和目標過去',
- syncGo=()=>{const n=$('bqGoNote');if(n)n.textContent=goNote()};
+ syncGo=()=>{const n=$('bqGoNote');if(n)n.textContent=goNote();drawGear()};
 // The one way to 配裝比較 on this page (站主 2026-12-24: not again at the top). Before a screenshot it is a plain link.
 function go(){
  if(target().none)return '';
- if(!full())return '<div class="bq-go"><span class="bq-goq">還沒有截圖，想自己挑兩套比？</span><a class="btn" id="bqToCmp" href="'+esc(cmpHref(false))+'">到配裝比較 →</a></div>';
- return '<div class="bq-go"><span class="bq-goq">想看兩套逐格差在哪、自己調配裝？</span><a class="btn" id="bqToCmp" href="'+esc(cmpHref(false))+'">到配裝比較 →</a><small id="bqGoNote">'+goNote()+'</small></div>';
+ if(!full())return '<div class="bq-go"><span class="bq-goq">還沒有截圖，想自己挑兩套比？</span><a class="btn" id="bqToCmp" href="'+esc(cmpHref(false))+'">到逐格比較 →</a></div>';
+ return '<div class="bq-go"><span class="bq-goq">想看兩套逐格差在哪、自己調配裝？</span><a class="btn" id="bqToCmp" href="'+esc(cmpHref(false))+'">逐格比較這兩套 →</a><small id="bqGoNote">'+goNote()+'</small></div>';
 }
 function draw(){
  setMobile();root.BisUI.pageLinks(duty,job);
@@ -406,23 +484,25 @@ function draw(){
  if(t.deciding){const R=allSets().rows,n=R.filter(r=>vsOf(r).today!=null).length;
   $('bqTarget').innerHTML='<span class="bis-load-spin" aria-hidden="true"></span>正在挑目標：本站建議的 '+R.length+' 套裡，先找今天能做完的那套（'+n+'／'+R.length+'）…';}
  else{
-  const why=t.i==='-1'?'從配裝比較帶來的':goalTmp===t.i?'配裝比較右邊那套':!t.auto?'你選的':!full()?'還沒放截圖，先用原表 GCD 的畢業':vsOf(t).today?.fin?'今天能做完的那套（先幫你挑的）':'今天能做到最高的那套（先幫你挑的，沒有今天能做完的）';
+  const why=t.i==='-1'?'從逐格比較帶來的':goalTmp===t.i?'逐格比較右邊那套':!t.auto?'你選的':!full()?'還沒放截圖，先用原表 GCD 的畢業':vsOf(t).today?.fin?'今天能做完的那套（先幫你挑的）':'今天能做到最高的那套（先幫你挑的，沒有今天能做完的）';
   $('bqTarget').innerHTML=t.none?'':(goalStale()?'<span class="bq-stale">推薦配裝更新了，請重新選目標。</span>':'')+'目標：<b>'+esc(t.name)+'</b>（'+esc(tgtLine(t))+'・'+esc(fd)+'）・'+esc(why)+'。'+
    (many?' <button type="button" class="lnk" data-bq="goal" aria-expanded="'+pickOpen+'" aria-controls="bqPick">'+(pickOpen?'收起':'換目標（'+rowsAll().length+' 套）')+'</button>':'');
  }
  drawPick();
  $('bqBody').innerHTML=body();
- card.draw();vsFill();
+ card.draw();vsFill();drawGear();
  // A state that already says where to go on 配裝比較 (辨識失敗: 改到配裝比較手動選) keeps that one link.
  $('bqGo').innerHTML=$('bqBody').querySelector('a[href^="bis-compare.html"]')?'':go();
 }
 
 // ---- the link to 配裝比較: the same two sets, once, through sessionStorage (not 配裝比較's own storage)
-function handoff(){
- const t=target();if(!full()||t.none)return false;
+// via: 'tab' (the tab row on top) or 'button' (逐格比較這兩套): back by the tab, 逐格比較 keeps a left side not saved.
+function handoff(via){
+ const t=target();if(!full()||t.none||t.deciding)return false;
  const c=ctx(),w=lastPlan.r?wornNow(lastPlan.r,lastPlan.mode):null,base=fromCmp?fromCmp.name:'截圖裝備',cur=M.toBuild(c,w&&w.n?w.pieces:mine.pieces,w&&w.n?base+'＋已換上':base),tgt=M.toBuild(c,t.pieces,t.ti!=null?core.profiles[job].name+' '+t.gcdT+'・'+W()[t.v].name+'（本站建議）':t.name);
  if(!cur||!tgt)return false;
- try{sessionStorage.setItem(HANDOFF,JSON.stringify({v:1,at:Date.now(),duty,job,cur,tgt,own:t.ti!=null?t.i:null,photo:!fromCmp}));return true}catch{return false}
+ const f=food();
+ try{sessionStorage.setItem(HANDOFF,JSON.stringify({v:1,at:Date.now(),duty,job,cur,tgt,own:t.ti!=null?t.i:null,photo:!fromCmp,via,mealPick:f.pick,foodOn:f.on}));return true}catch{return false}
 }
 
 // ---- events
@@ -430,12 +510,16 @@ doc.addEventListener('click',e=>{
  const b=e.target.closest?.('[data-bq]');
  if(b){const a=b.dataset.bq;
   if(a==='pick')$('bqFile').click();
+  if(a==='dropmine'){dropMine();return}
+  if(a==='backmine'){backMine();return}
   if(a==='check'){reading=true;draw();root.BisComparePhoto?.open('L');watchPanel()}
   if(a==='dropcmp'){fromCmp=null;cmpRow=null;goalTmp=null;C=null;loadMine();draw();say(mine?'改用你的截圖裝備':'改用你的截圖裝備：還沒有，放一張截圖進來')}
+  if(a==='gear'){gearOpen=!gearOpen;drawGear();if(gearOpen)$('bqGear').querySelector('li')?.scrollIntoView?.({block:'nearest'});return}
   if(a==='goal'){pickOpen=!pickOpen;draw();$('bqTarget').querySelector('[data-bq="goal"]')?.focus({preventScroll:true});if(pickOpen)$('bqPick').querySelector('.bq-set.on')?.focus({preventScroll:true})}
   if(a==='adopt'&&lastPlan.r){const w=wornNow(lastPlan.r,lastPlan.mode);if(w){setMarks(lastPlan.mode,new Set());mine={pieces:w.pieces};done('已把換好的 '+w.n+' 件當成我的裝備，重新算下一步。')}}
   return}
  const g=e.target.closest?.('[data-bq-goal]');if(g){setGoal(g.dataset.bqGoal);return}
+ const fx=e.target.closest?.('[data-bq-fix]');if(fx){fixSlot(fx.dataset.bqFix);return}
  const mk=e.target.closest?.('[data-bq-mark]');
  if(mk&&lastPlan.r){
   const mode=mk.dataset.mode,m=marks(mode),id=mk.dataset.bqMark,on=!m.has(id);on?m.add(id):m.delete(id);setMarks(mode,m);
@@ -446,8 +530,9 @@ doc.addEventListener('click',e=>{
  const cl=e.target.closest?.('[data-bq-clear]');if(cl){setMarks(cl.dataset.bqClear,new Set());card.draw();syncGo();say('已全部取消，回到截圖時的裝備。');return}
  // To 配裝比較 in this tab: sessionStorage does not follow a link into a new tab, so a plain click hands the two sets
  // over and goes there; a new tab (middle or Ctrl click) opens 配裝比較 on this duty and job, without them.
- const to=e.target.closest?.('#bqToCmp');
- if(to&&e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&handoff()){e.preventDefault();root.location.assign(cmpHref(true))}
+ // The 配裝比較 tab on top (nav.bis-pages) does the same (第 12 批): both pages then show the same two sets and food.
+ const to=e.target.closest?.('#bqToCmp,nav.bis-pages a[data-page="bis-compare.html"]');
+ if(to&&e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&handoff(to.id==='bqToCmp'?'button':'tab')){e.preventDefault();root.location.assign(cmpHref(true))}
  const n=e.target.closest?.('#nearPlan [data-act="nearMode"]');if(n)card.setMode(n.dataset.mode);
 });
 doc.addEventListener('change',e=>{
@@ -466,7 +551,7 @@ doc.addEventListener('paste',e=>{
 mq?.addEventListener?.('change',draw);
 root.addEventListener('pageshow',e=>{if(e.persisted){C=null;draw()}});
 
-loadMine();fromCompare();ownFetch();cmpTarget();remember();draw();
+loadMine();fromCompare();ownFetch();linkGoal();cmpTarget();remember();draw();
 root.BisQuick={VERSION,state:()=>({duty,job,meal:meal(),food:food(),mine:mine&&M.clonePieces(mine.pieces),full:full(),missing:missing(),target:target(),reading,photoGone,near:card.near,marks:progAll()}),
  targetOf:(d,j)=>{const o=[duty,job];duty=d;job=j;C=null;const t=target();[duty,job]=o;C=null;return t},
  rowsOf:(d,j)=>{const o=[duty,job];duty=d;job=j;C=null;const r=allSets().rows;[duty,job]=o;C=null;return r},core,M};
