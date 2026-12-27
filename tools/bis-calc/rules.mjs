@@ -8,6 +8,7 @@
 //   without an ultimate weapon comes that close, within 0.5% of the strongest without one. 開荒: no savage piece, no
 //   ultimate weapon, within 0.5% of the strongest such set.
 // 平衡 and 開荒: a relic shield only with the sword of the same relic step (they are had together).
+//   開荒 of a savage duty: no upgraded tomestone gear of its own tier either (TIER_UPGRADE, 2026-12-27).
 //   And 平衡 is never weaker than 開荒 of the same tier (2026-12-27).
 // A savage piece: a savage drop or book piece, or gear upgraded with a material only savage gives, of any tier. On the TC
 //   server that is the Augmented Historia weapon (and shield): its armor and accessories, and all of Augmented Quetzalli,
@@ -30,6 +31,9 @@ export const isSavage=g=>SAVAGE.test(g.en||'')||WEAPON.includes(g.slot)&&/^Augme
 export const isUltimate=g=>WEAPON.includes(g.slot)&&ULTIMATE(g.id);
 export const isRelicWeapon=g=>WEAPON.includes(g.slot)&&(!!g.custom||RELIC(g.id));
 export const isFieldGear=g=>WEAPON.includes(g.slot)?DEEP(g.id):FIELD.test(g.en||'')||EUREKA.test(g.en||'')&&g.il>=335&&g.il<=345;
+// The upgraded tomestone gear of a savage duty's own tier.
+export const TIER_UPGRADE={cruiser:/^Augmented Historia /};
+export const isTierUpgrade=(duty,g)=>!!TIER_UPGRADE[duty]?.test(g.en||'');
 export const isGone=(ctx,g)=>GONE(g.id)||ctx.itemRoute(g).type==='unknown';
 
 // How hard to get, by where the page says it comes from: a normal or 24-man raid is no harder than a dungeon.
@@ -52,6 +56,7 @@ export function breaches(core,out){
      if(isGone(ctx,g))bad('已換不到或來源待核對',name,g.n);
      if(v!=='graduation'&&(isUltimate(g)||ctx.requiresThisClear(g,out.duty)))bad('用了絕本武器',name,g.n);
      if(v==='progression'&&isSavage(g))bad('開荒用了零式',name,g.n);
+     if(v==='progression'&&isTierUpgrade(out.duty,g))bad('零式開荒用了同層強化神典石裝',name,g.n);
      if(build!==t[v].build&&isRelicWeapon(g))bad('替代套還是光武',name,g.n);
     }
     if(relic&&!alt?.build)bad('有光武卻沒有替代套',LABEL[v]);

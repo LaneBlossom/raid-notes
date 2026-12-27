@@ -9,7 +9,7 @@ import {existsSync,readdirSync,readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {balancedFloor,loadSite,acquire,candidates,isUltimate as engineUltimate,pieceLevel,take,VERSIONS} from '../../tools/bis-calc/engine.mjs';
-import {breaches,isSavage,isUltimate,isRelicWeapon,isFieldGear,isGone} from '../../tools/bis-calc/rules.mjs';
+import {isTierUpgrade,breaches,isSavage,isUltimate,isRelicWeapon,isFieldGear,isGone} from '../../tools/bis-calc/rules.mjs';
 
 const {core}=loadSite();
 // 1. The lists.
@@ -26,7 +26,7 @@ for(const duty of Object.keys(core.duties))for(const job of Object.keys(core.pro
   }
  }
  for(const version of Object.keys(VERSIONS))for(const g of candidates(core,ctx,duty,VERSIONS[version])){
-  if(isFieldGear(g)||isGone(ctx,g)||version!=='graduation'&&isUltimate(g)||version==='progression'&&isSavage(g))off.push(`${duty} ${job} ${version} pool: ${g.en}`);
+  if(isFieldGear(g)||isGone(ctx,g)||version!=='graduation'&&isUltimate(g)||version==='progression'&&(isSavage(g)||isTierUpgrade(duty,g)))off.push(`${duty} ${job} ${version} pool: ${g.en}`);
  }
 }
 assert.deepEqual(off.slice(0,20),[],`${off.length} items judged two ways`);
@@ -46,6 +46,13 @@ for(const [what,n] of Object.entries(seen))assert.ok(n>50,`${what}: only ${n} se
   assert.equal(level(en),n,`${en}: level`);
  const kinds=new Set(ctx.catalog.filter(g=>core.verifiedTwGear(g)).map(g=>ctx.itemRoute(g).type+(isSavage(g)?' savage ':' ')+pieceLevel(core,ctx,g)));
  assert.ok(kinds.has('upgrade savage 5')&&kinds.has('upgrade 2')&&kinds.has('oldraid savage 5')&&kinds.has('oldraid 3')&&!kinds.has('oldraid 5'),[...kinds].join());
+}
+
+// 開荒 of a savage duty has the tomestone gear of its tier in its pool, but not upgraded; the other sets and duties have it.
+{
+ const has=(duty,version,re)=>candidates(core,core.context({duty,job:'PLD',meal:null}),duty,VERSIONS[version]).some(g=>re.test(g.en||''));
+ assert.ok(has('cruiser','progression',/^Historia /)&&!has('cruiser','progression',/^Augmented Historia /));
+ for(const [duty,version] of [['cruiser','balanced'],['cruiser','graduation'],['fru','progression'],['top','progression']])assert.ok(has(duty,version,/^Augmented Historia /),duty+' '+version);
 }
 
 // 3. Each rule catches its breach.
@@ -78,6 +85,7 @@ broken('平衡的零式可以更少','uwu',(t,c)=>wear(c,t.balanced.noRelic.buil
 broken('開荒離最強開荒超過 0.5%','uwu',t=>{t.progression.noRelic.best=t.progression.noRelic.score*1.006});
 broken('平衡比開荒弱','uwu',t=>{t.balanced.score=t.progression.score-.001});
 broken('平衡比開荒弱','uwu',t=>{t.balanced.noRelic.score=t.progression.noRelic.score-.001});
+for(const at of [t=>t.progression.build,t=>t.progression.noRelic.build])for(const slot of ['頭','耳環'])broken('零式開荒用了同層強化神典石裝','cruiser',(t,c)=>wear(c,at(t),g=>g.slot===slot&&/^Augmented Historia /.test(g.en||'')));
 broken('零式件數記錯','uwu',t=>{t.balanced.savage++});
 
 // 4. The written sets.

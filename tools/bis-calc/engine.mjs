@@ -38,9 +38,13 @@ export function loadSite(root=new URL('../../',import.meta.url)){
 // - progression 開荒: no savage, no ultimate weapon; within maxLoss of the strongest such set, the fewest weeks of tomestones.
 export const VERSIONS={
  graduation:{label:'畢業',savage:true,ultimate:true},
- progression:{label:'開荒',savage:false,ultimate:false,relicPairs:true,maxLoss:.005},
+ progression:{label:'開荒',savage:false,ultimate:false,tierUpgrade:false,relicPairs:true,maxLoss:.005},
  balanced:{label:'平衡',savage:true,ultimate:false,relicPairs:true,maxLoss:.005},
 };
+// The upgraded tomestone gear of each savage duty's own tier, by English name. Progression of that duty wears none of it
+// (tierUpgrade: false; site owner, 2026-12-27): it takes ten weeks. The gear not upgraded is allowed. A new savage tier
+// gets its line here and in rules.mjs.
+export const TIER_UPGRADE={cruiser:/^Augmented Historia /};
 // Route level of a piece (bis-core routeLevelNames: 1 easy … 5 savage / ultimate). An unknown source counts as the
 // hardest, so nothing leans on a piece whose source is still to be checked.
 export const UNKNOWN_ROUTE_LEVEL=5;
@@ -53,10 +57,10 @@ export const UNKNOWN_ROUTE_LEVEL=5;
 export const UNDER_CAP=30;
 // rules: one of VERSIONS, or {savage, ultimate, relic, field} of its own. relic:false leaves relic weapons out, field:true
 // lets field-zone and deep dungeon gear in (only to tell how much weaker a set is without).
-export function candidates(core,ctx,duty,{savage=true,ultimate=true,relic=true,field=false}){
- const cap=core.duties[duty][2]??core.tcInfo.maxItemLevel,low=Math.min(cap,core.tcInfo.maxItemLevel)-UNDER_CAP;
+export function candidates(core,ctx,duty,{savage=true,ultimate=true,relic=true,field=false,tierUpgrade=true}){
+ const own=tierUpgrade?null:TIER_UPGRADE[duty],cap=core.duties[duty][2]??core.tcInfo.maxItemLevel,low=Math.min(cap,core.tcInfo.maxItemLevel)-UNDER_CAP;
  return ctx.catalog.filter(g=>core.verifiedTwGear(g)&&(!g.custom||ctx.relicRules(g))&&!g.simulated&&g.il>=low&&ctx.itemRoute(g).type!=='unknown'&&
-  (field||!isField(ctx,g))&&(savage||!isSavage(core,ctx,g))&&(ultimate||!isUltimate(ctx,duty,g))&&(relic||!isRelic(ctx,g)));
+  (field||!isField(ctx,g))&&(savage||!isSavage(core,ctx,g))&&(ultimate||!isUltimate(ctx,duty,g))&&(relic||!isRelic(ctx,g))&&!own?.test(g.en||''));
 }
 // The upgrade materials of this tier's tomestone gear that the TC server also sells for hunt rewards and alliance raid
 // coins (official TC patch notes 7.3): armor and accessories. The weapon material, 疾雷強化藥, is there for savage books only.
