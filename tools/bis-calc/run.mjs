@@ -135,6 +135,10 @@ for(const duty of duties){
    const k=fewest();
    B.push(...LAMBDAS.flatMap(lambda=>k?S('balanced',{lambda,maxSavage:k,minSavage:k}):S({...R('balanced'),savage:false},{lambda})));
    const bal=polish({core,data,ctx,duty,job,version:'balanced',pool:R('balanced'),row:take('balanced',B,floor),floor,meal});
+   // The last searches can come on a set stronger than 畢業: the tier is chosen again with it among the candidates
+   // (UwU MNK 1.94 without a relic: 8.3825 beside a 平衡 of 8.3833, 2026-12-28).
+   const late=take('graduation',[...B,bal]);
+   if(late.score>grad.score+1e-9)return tierRows(gcd,seeds,relic,[late]);
    return {graduation:grad,progression:prog,balanced:bal,best:pTop.score,noUltimate:uTop.score};
   };
   const tierSets=gcd=>{

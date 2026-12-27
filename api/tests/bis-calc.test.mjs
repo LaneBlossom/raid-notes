@@ -153,8 +153,6 @@ const relicOnly=g=>!!g&&WEAPON.includes(g.slot)&&(!!g.custom||RELIC_NAMES.test(g
 const outDir=process.env.BIS_CALC_OUT?pathToFileURL(resolve(process.env.BIS_CALC_OUT)+'/'):new URL('../../tools/bis-calc/out/',import.meta.url);
 const files=existsSync(outDir)?readdirSync(outDir).filter(f=>/^[a-z]+\.json$/.test(f)):[];
 const fieldWorn=[],savageWorn=[],noSource=[];
-// Until the overnight recompute the out files may still be engine 6, all of them; drop '6' with the recompute commit.
-const ENGINES=['6',ENGINE_VERSION],made=new Set();
 // Real pieces of the graduation pool, none from a field zone, with the synced stats of every slot of a built-in set (two
 // rings: not the same unique one twice). Returns the slot that has none, or null when the set can be worn.
 const unwearable=(core,ctx,duty,pieces)=>{
@@ -172,8 +170,7 @@ let sets=0,compared=0,skipped=0,relics=0,noRelics=0;
 for(const f of files){
  const out=JSON.parse(readFileSync(new URL(f,outDir),'utf8')),duty=out.duty;
  assert.equal(out.tv,tv,`${f} was made under TC ${tv}`);
- assert.ok(ENGINES.includes(out.engine),`${f} was made by engine ${out.engine}, not ${ENGINE_VERSION}: recompute`);
- made.add(out.engine);
+ assert.equal(out.engine,ENGINE_VERSION,`${f} was made by engine ${out.engine}, not ${ENGINE_VERSION}: recompute`);
  for(const [job,j] of Object.entries(out.jobs)){
   const meal=pageMeal(core.context({duty,job,meal:null})),ctx=core.context({duty,job,meal});
   assert.equal(j.meal?.id??null,meal?.id??null,`${duty} ${job}: the meal written is the page's default meal`);
@@ -198,13 +195,12 @@ for(const f of files){
     }
     // How each piece is had and the weeks, as the engine says now (the page shows them).
     const pieces=s.build.p.map(([i,id])=>({slot:ctx.slots[i],id}));
-    // (Engine 6 files carry what was known before the sources were filled in.)
-    if(out.engine!=='6')assert.deepEqual(s.acquire,pieces.map(p=>({slot:p.slot,...acquire(core,ctx,ctx.catalog.find(x=>x.id===p.id))})),`${where}: acquire`);
-    if(out.engine!=='6')assert.deepEqual(s.weeks,setWeeks(core,ctx,pieces),`${where}: weeks`);
+    assert.deepEqual(s.acquire,pieces.map(p=>({slot:p.slot,...acquire(core,ctx,ctx.catalog.find(x=>x.id===p.id))})),`${where}: acquire`);
+    assert.deepEqual(s.weeks,setWeeks(core,ctx,pieces),`${where}: weeks`);
     const gear=pieces.map(p=>ctx.catalog.find(x=>x.id===p.id));
     // No set wears field-zone armor, by name or by how the engine says it is had; nor does what to wear without the relic.
     const alone=s.noRelic?.build?s.noRelic.build.p.map(p=>ctx.catalog.find(x=>x.id===p[1])):[];
-    if(out.engine!=='6')for(const g of [...gear,...alone])if(sourceless(ctx,g))noSource.push(`${where}: ${g.n}`);
+    for(const g of [...gear,...alone])if(sourceless(ctx,g))noSource.push(`${where}: ${g.n}`);
     for(const [list,what] of [[gear,''],[alone,' noRelic']])for(const g of list)
      if(fieldOnly(g)||!WEAPON.includes(g.slot)&&acquire(core,ctx,g).kind==='field')fieldWorn.push(`${where}${what}: ${g.n}`);
     if(gear.some(relicOnly)){
@@ -225,15 +221,15 @@ for(const f of files){
       }
      }
      const ap=n.build.p.map(([i,id])=>({slot:ctx.slots[i],id}));
-     if(out.engine!=='6')assert.deepEqual(n.acquire,ap.map(p=>({slot:p.slot,...acquire(core,ctx,ctx.catalog.find(x=>x.id===p.id))})),`${where}: noRelic acquire`);
-     if(out.engine!=='6')assert.deepEqual(n.weeks,setWeeks(core,ctx,ap),`${where}: noRelic weeks`);
+     assert.deepEqual(n.acquire,ap.map(p=>({slot:p.slot,...acquire(core,ctx,ctx.catalog.find(x=>x.id===p.id))})),`${where}: noRelic acquire`);
+     assert.deepEqual(n.weeks,setWeeks(core,ctx,ap),`${where}: noRelic weeks`);
      noRelics++;
     }else assert.ok(!s.noRelic,`${where}: noRelic without a relic`);
     if(s.withField!==undefined)assert.ok(s.withField>s.score,`${where}: withField is a stronger set`);
     sets++;
    }
    assert.ok(t.balanced.score<=t.graduation.score+1e-9,`${duty} ${job} ${t.gcd}: balanced ${t.balanced.score} beats graduation ${t.graduation.score}; graduation must be the best set found`);
-   if(out.engine!=='6'){
+   {
     assert.ok(t.progression.score<=t.graduation.score+1e-6,`${duty} ${job} ${t.gcd}: progression ${t.progression.score} beats graduation ${t.graduation.score}`);
     assert.ok(t.progression.best<=t.graduation.score+1e-6,`${duty} ${job} ${t.gcd}: the best progression set ${t.progression.best} beats graduation ${t.graduation.score}`);
    }
@@ -249,7 +245,7 @@ for(const f of files){
   const presets=ctx.getPresets()[job]||[];
   for(const set of presets){
    const pieces=ctx.slots.map(k=>set.slots?.[k]&&[k,ctx.presetPiece(k,set.slots[k])]).filter(Boolean);
-   if(out.engine!=='6'&&pieces.every(([,p])=>p)){
+   if(pieces.every(([,p])=>p)){
     const sum={};for(const [,p] of pieces)for(const [k,v] of Object.entries(p.values||{}))sum[k]=(sum[k]||0)+v;
     const all=ctx.setMetrics(sum,{meal}),tier=j.tiers.find(x=>x.gcd===all.gcd.toFixed(2)&&!x.unreachable);
     if(tier){
@@ -269,7 +265,6 @@ for(const f of files){
  }
 }
 
-assert.ok(made.size<2,`out files of engines ${[...made].join(' and ')} together: finish the recompute`);
 // No savage in progression, with or without the relic.
 assert.equal(savageWorn.length,0,`${savageWorn.length} savage pieces in progression:\n${savageWorn.join('\n')}`);
 assert.equal(noSource.length,0,`${noSource.length} pieces without a source:\n${noSource.join('\n')}`);
