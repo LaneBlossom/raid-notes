@@ -2,13 +2,13 @@
   "format": 1,
   "source": {
     "repo": "LaneBlossom/raid-notes",
-    "commit": "97c97a2f7b4f6922a79a2bd62e4004290be389d4",
-    "branch": "work/launch12-20261227",
+    "commit": "d712504607f67b59a5852b47d967cb845331ae11",
+    "branch": "work/launch13-20261228",
     "dirty": false,
     "changed_files": 0
   },
   "release": true,
-  "built_at": "2026-12-26T20:19:50Z",
+  "built_at": "2026-12-28T06:27:45Z",
   "builder": "tools/build_site.py",
   "bis_data": {
     "current": "bis-data.cf1e2a8f35e6.json",
@@ -18,20 +18,21 @@
   "bis_own": {
     "previous": [
       "cruiser.fb4f2f08e4.json",
-      "dsr.4e0794e65b.json",
-      "fru.70313ad345.json",
-      "tea.e564a2c01c.json",
-      "top.65399bab91.json",
-      "ucob.1461614071.json",
-      "uwu.a49d07d8f4.json"
+      "dsr.89eb725623.json",
+      "fru.9a8cbf395e.json",
+      "tea.f24b5c9cd1.json",
+      "top.a3686c9ed8.json",
+      "ucob.950644bc32.json",
+      "uwu.07df346d6c.json"
     ],
     "kept": [
-      "dsr.4e0794e65b.json",
-      "fru.70313ad345.json",
-      "tea.e564a2c01c.json",
-      "top.65399bab91.json",
-      "ucob.1461614071.json",
-      "uwu.a49d07d8f4.json"
+      "cruiser.fb4f2f08e4.json",
+      "dsr.89eb725623.json",
+      "fru.9a8cbf395e.json",
+      "tea.f24b5c9cd1.json",
+      "top.a3686c9ed8.json",
+      "ucob.950644bc32.json",
+      "uwu.07df346d6c.json"
     ],
     "deleted": []
   }

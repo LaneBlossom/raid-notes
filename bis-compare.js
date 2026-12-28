@@ -273,6 +273,10 @@ function createModel(core,data){
   // and 24-man alliance raid tokens as well (official patch notes 7.1; tools/bis-calc/engine.mjs isSavage), so it does not
   // need savage: 要素材強化, with the ways to get them. Words only: the route and its weekly count stay as they were.
   else if(r.type==='upgrade'&&/綠咬鵑/.test(r.cost||'')){week='強化材料：7.1 起也能用狩獵、24 人團本的代幣換，不一定要打零式';need='要素材強化';}
+  // 第 13 批: 改良型王國傳奇 (i760) armor and accessories likewise: on the TC server their materials are also sold for hunt
+  // and 24-man alliance raid tokens (official notes 7.1, 7.15, 7.3; tools/bis-calc/rules.mjs isSavage), so 要素材強化 with
+  // the ways; only the weapon's (and shield's) material waits on savage.
+  else if(r.type==='upgrade'&&!['武器','盾牌'].includes(k)&&/瑟歐涅/.test(r.name||'')){const [floor,mat]=ARMOR_UP(k);week=mat+'：每週首次通關 '+floor+'、斷章，或狩獵、24 人團本的代幣都能換，不一定要打零式';need='要素材強化';}
   else if(r.type==='upgrade'){const [floor,mat]=ARMOR_UP(k);week=mat+'：每週首次通關 '+floor+'，或用斷章換';}
   return {how:r.short||'',name:r.name||'',cost:r.cost||'',week,type:r.type,...(need?{need}:{})};
  }
@@ -478,9 +482,11 @@ function createModel(core,data){
  // guides.html#bis-calc (api/tests/bis-own.test.mjs holds them together). meal: the meal the sets were worked out with.
  function ownWords(d,meal){
   const ult=core.duties[d]?.[2]!=null;
-  return {g:{name:'畢業',line:'同 GCD 單擊最高；不用獨立地圖裝，光武照用'},
-   b:{name:'平衡',line:'跟畢業差 0.5% 內，最好拿的組合'},
-   p:{name:'開荒',line:'沒打零式也能湊齊'+(ult?'，絕本另外不用這個副本的通關獎勵':'')},
+  // 第 13 批: the rules as decided (tools/bis-calc/rules.mjs): no ultimate weapon in 平衡 or 開荒; 平衡 the fewest savage
+  // pieces (never weaker than 開荒: said in the guide only); field maps and deep dungeons for none. Savage 開荒's 同一層的強化數理裝 is in the guide.
+  return {g:{name:'畢業',line:'同 GCD 單擊最高；不用獨立地圖和深層迷宮裝，光武照用'},
+   b:{name:'平衡',line:'跟畢業差 0.5% 內，零式最少；不用絕本武器'},  // 不比開荒弱: the guide (a list may have no 開荒)
+   p:{name:'開荒',line:'沒打零式也能湊齊，不用絕本武器'+(ult?'和這個副本的通關獎勵':'')},
    food:meal?.name?'含'+meal.name+'算':''};
  }
  function progWords(d){
@@ -970,9 +976,16 @@ function whoLine(sd){
 }
 // A side holding a 本站建議 set as it was when picked (kept whole, 第 12 批): when the list now has another set at that GCD
 // and kind (a new file), say so and offer the new one in one click. A side changed here (已改 N 件) is the user's: no line.
+// 第 13 批: a 本站建議 set brought from BiS 推薦 (拿來當目標比較, kind code with from rn, stored so since 第 12 批) is the
+// same: its GCD and kind are in its name 「騎士 2.50・開荒（本站建議）」.
+const OWN_NAME=/ ([0-9]\.[0-9]{2})・(畢業|開荒|平衡)（本站建議）$/;
+function ownFromBis(s){
+ const m=s?.kind==='code'&&s.from?.k==='rn'&&OWN_NAME.exec(s.name||''),v=m&&Object.keys(OWN_V).find(k=>OWN_V[k]===m[2]);
+ const own=v&&ownJob();if(!own)return null;const ti=own.tiers.findIndex(t=>String(t.gcd)===m[1]);return ti<0?null:ti+':'+v;
+}
 function staleNew(sd){
- const s=S[sd];if(!s||s.kind!=='preset'||!s.own||s.edited)return null;
- const at=ownNow(s);if(!at)return null;const [ti,v]=at.split(':'),r=ownSide(+ti,v);
+ const s=S[sd];if(!s||s.edited)return null;
+ const at=s.kind==='preset'&&s.own?ownNow(s):ownFromBis(s);if(!at)return null;const [ti,v]=at.split(':'),r=ownSide(+ti,v);
  return r&&M.pieceSig(ctx(),r.pieces)!==M.pieceSig(ctx(),s.pieces)?at:null;
 }
 function staleLine(sd){

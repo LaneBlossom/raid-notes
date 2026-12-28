@@ -40,12 +40,17 @@ function meldText(c,ids){
 // but they are coarse: 'raid' covers savage drops and tome gear upgraded with savage materials alike, 'old' any older
 // piece. So the words come from the page's own route (bis-core itemRoute), which knows each family; the file's kind only
 // adds the tomestone count, and names the piece when the route does not know it.
-const UPGRADE=r=>/瑟歐涅/.test(r.name)?'詩學＋零式素材升級':/神典石/.test(r.name)?'詩學＋素材升級':'製作裝＋素材升級';
+// 第 13 批: the i760 armor and accessories take materials also sold for hunt and 24-man raid tokens (rules.mjs);
+// only the weapon's material is savage-only. This tier's tome gear is bought with 數理 (bis-core tomeCost), never 詩學;
+// 改良型綠咬鵑 and older tome upgrades: which tomestone the piece was bought with is not checked, so no tomestone is named.
+const UPGRADE=(r,g)=>/瑟歐涅/.test(r.name)?(['武器','盾牌'].includes(g?.slot)?'數理＋零式素材升級':'數理＋強化材料升級'):/神典石/.test(r.name)?'神典石裝＋素材升級':'製作裝＋素材升級';
 const KIND={craft:'生產／市場',old:'舊裝',relic:'武器任務'};
 function howText(c,g,k){
- if(k&&k[0]==='tome')return '詩學'+(k[1]?' '+k[1]+' 石':'');
  const r=c.itemRoute(g);
- if(r.type==='upgrade')return UPGRADE(r);
+ // This tier's tome gear (bis-calc kind tomes, counted by bis-core tomeCost: 數理), with its material if upgraded
+ // (數理 825 石＋疾雷強化纖維). bis-calc's own label says 詩學; the page never reads it.
+ if(k&&k[0]==='tome')return '數理'+(k[1]?' '+k[1]+' 石':'')+(r.type==='upgrade'&&/＋([^；]+)；/.exec(r.cost||'')?'＋'+/＋([^；]+)；/.exec(r.cost)[1]:'');
+ if(r.type==='upgrade')return UPGRADE(r,g);
  if(r.type!=='unknown'&&r.short)return r.short;
  if(k&&k[0]==='raid')return k[2]==='savage'?'零式':'絕本';
  return k&&KIND[k[0]]||r.short||'';
@@ -115,12 +120,25 @@ const hitLine=(set,m)=>set.v==='g'||!set.v?'單擊分數 '+(m.score?m.score.toFi
 // 這一行接在武器格（騎士是盾牌格）下面。
 // 百分比是和這一套自己比，只在頁面上寫；圖片只寫拿哪一把（站主：匯出圖片不要出現和畢業比的數字）。
 function noRelicLine(c,set){
- const n=set.noRelic;if(!n||c.itemRoute(set.pieces['武器']?.gear||{}).type!=='relic')return null;
- const ch=c.view.filter(k=>n.pieces[k]?.gear&&!M.samePiece(set.pieces[k],n.pieces[k])),wp=ch.filter(k=>k==='武器'||k==='盾牌'),fix=ch.filter(k=>!wp.includes(k));
+ // A relic shield with a sword that is not (cruiser PLD 畢業) counts too: the line names only the pieces that change.
+ const n=set.noRelic;if(!n||!['武器','盾牌'].some(k=>c.itemRoute(set.pieces[k]?.gear||{}).type==='relic'))return null;
+ // 第 13 批: a slot whose piece is the same and only its materia differ is not a piece to change (cruiser PLD 畢業: the
+ // stand-in wears the same gloves, boots, earring and rings, other materia). So: 另換 部位「裝備」 for a slot whose piece
+ // differs; one 「…改鑲魔晶石」 for the slots that keep their piece; the two rings swapped are the same two rings. No
+ // 維持 GCD: bis-calc searches the whole set again, so a change is not known to be for the GCD.
+ const P=set.pieces,N=n.pieces,id=x=>x?.gear?.id,R=['左戒','右戒'];
+ const swap=c.view.includes('左戒')&&id(N.左戒)!==id(N.右戒)&&id(N.左戒)===id(P.右戒)&&id(N.右戒)===id(P.左戒);
+ const was=k=>swap&&R.includes(k)?P[R[1-R.indexOf(k)]]:P[k];  // the piece of this set the stand-in's slot is held against
+ const gone=c.view.filter(k=>N[k]?.gear&&id(N[k])!==id(was(k))),wp=gone.filter(k=>k==='武器'||k==='盾牌'),fix=gone.filter(k=>!wp.includes(k));
+ const meld=c.view.filter(k=>N[k]?.gear&&id(N[k])===id(was(k))&&!M.samePiece(was(k),N[k]));
  if(!wp.length)return null;
- const text='不刷光武的話：'+wp.map(k=>n.pieces[k].gear.n).join('＋')+(fix.length?'，另換'+fix.map(k=>k+'「'+n.pieces[k].gear.n+'」').join('、')+'維持 GCD':'')+(n.gcd&&n.gcd!==set.tier?.gcd?'，GCD 變 '+n.gcd:'');
- const l=Math.abs(n.loss);
- return {text,g:n.pieces[wp[0]].gear,pct:!Number.isFinite(l)?'':l<0.005?'整套單擊相同':'整套少 '+l.toFixed(2)+'%'};
+ const slotsSaid=ks=>(ks.includes('左戒')&&ks.includes('右戒')?ks.filter(k=>k!=='右戒').map(k=>k==='左戒'?'戒指':k):ks).join('、');
+ const text='不刷光武的話：'+wp.map(k=>N[k].gear.n).join('＋')+(fix.length?'，另換'+fix.map(k=>k+'「'+N[k].gear.n+'」').join('、'):'')+(meld.length?'，'+slotsSaid(meld)+'改鑲魔晶石':'')+(n.gcd&&n.gcd!==set.tier?.gcd?'，GCD 變 '+n.gcd:'');
+ // 第 13 批: loss is against this set (平衡's stand-in may hit harder: never 少 -x% nor a 少 that is really 多). 開荒 and
+ // 平衡 say it against 畢業 too (toG, packed), with the weeks the stand-in takes, so 少 1.47% is not read as 比畢業.
+ const l=n.loss,said=v=>Math.abs(v)<0.005?'單擊相同':v>0?'少 '+v.toFixed(2)+'%':'單擊高 '+(-v).toFixed(2)+'%';
+ const pct=!Number.isFinite(l)?'':'整套'+said(l)+(set.v&&set.v!=='g'&&n.toG!=null?'，比畢業'+said(-n.toG):'')+(n.weeks>0?'・大約 '+n.weeks+' 週神典石':'');
+ return {text,g:n.pieces[wp[0]].gear,pct};
 }
 // set: {name, long, pieces, meal, src, vs, gap, kinds, weeks, from, v, tier, ti, noRelic}
 function setCard(set){
@@ -135,13 +153,13 @@ function setCard(set){
   const still=c.view.map(k=>({k,h:hardOf(c,set.pieces[k]?.gear)})).filter(x=>x.h),list=a=>esc(a.map(x=>x.k+'（'+x.h+'）').join('、'));
   point=(saved.length?'<p class="set-pt">'+SVG.check+'省掉 '+saved.length+' 件難拿的：'+list(saved)+'</p>':'')+
    (still.length?'<p class="set-pt warn">還用到 '+still.length+' 件難拿的：'+list(still)+'</p>':'')}
- if(set.weeks!=null)point+='<p class="set-pt">'+SVG.clock+(set.weeks?'大約 '+set.weeks+' 週湊齊（詩學每週上限）':'不用等詩學每週上限')+(set.uncounted?'；另有 '+set.uncounted+' 格算不出時間':'')+'</p>';
+ if(set.weeks!=null)point+='<p class="set-pt">'+SVG.clock+(set.weeks?'大約 '+set.weeks+' 週湊齊（數理神典石每週上限）':'不用等數理神典石每週上限')+(set.uncounted?'；另有 '+set.uncounted+' 格算不出時間':'')+'</p>';
  const share=M.shareLink(build,root.location.href);
  // 本站建議的套：GCD、單擊分數和「本站計算」已經在上面的檔位列和區塊開頭，套卡只留名稱（GCD・畢業）認得出是哪一套。
  const ownCard=set.src?.k==='rn';
  // 圖片只用這一套自己的數字（data-img）：GCD、單擊分數、食物、平均裝等、湊齊要幾週。不放和畢業比的寫法。
  const img={gcd:m.gcd?m.gcd.toFixed(2):'—',score:m.score?m.score.toFixed(2):'—',meal:[set.meal?'用 '+M.foodName(set.meal)+' 算':'不含食物算',m.il?'平均 i'+m.il:''].filter(Boolean).join('・'),
-  wk:set.weeks!=null?(set.weeks?'大約 '+set.weeks+' 週湊齊（詩學每週上限）':'不用等詩學每週上限'):'',nr:alt?alt.text:'',src:ownCard?'本站計算 繁中服 '+root.RNBisOwn.tv:''};
+  wk:set.weeks!=null?(set.weeks?'大約 '+set.weeks+' 週湊齊（數理神典石每週上限）':'不用等數理神典石每週上限'):'',nr:alt?alt.text:'',src:ownCard?'本站計算 繁中服 '+root.RNBisOwn.tv:''};
  return '<section class="set" aria-label="'+esc(set.name)+'" data-share="'+esc(share)+'" data-img="'+esc(JSON.stringify(img))+'"><div class="set-h"><h4 class="set-n">'+esc(set.name)+'</h4>'+(ownCard?'':'<p class="set-src">'+UI.srcTag(set.src)+'</p>'+
   '<p class="set-key"><span class="k-gcd">GCD <b>'+(m.gcd?m.gcd.toFixed(2):'—')+'</b></span><span class="k-hit">'+esc(hitLine(set,m))+'</span></p>')+
   '<p class="set-m">'+esc([set.meal?'用 '+M.foodName(set.meal)+' 算':'不含食物算'].concat(meta).join('・'))+'</p>'+point+'</div>'+
@@ -186,7 +204,7 @@ function ownSet(d,j,own,ti,v){
 function noRelicOf(d,j,t,n){
  if(!n||!Array.isArray(n.p))return null;
  const h=core.context({duty:d,job:j,meal:null}).hydrateBuild({v:1,tv:root.RNBisOwn.tv,d,j,n:'t',g:'author',c:n.c||t.gcd,p:n.p});
- return h&&Object.keys(h.pieces).length?{pieces:h.pieces,loss:Number(n.l),gcd:n.c||t.gcd}:null;
+ return h&&Object.keys(h.pieces).length?{pieces:h.pieces,loss:Number(n.l),gcd:n.c||t.gcd,toG:Number.isFinite(n.g)?n.g:null,weeks:Number.isInteger(n.w)?n.w:null}:null;
 }
 // 每種套在清單上突顯的數字（一行重點＋一行補充）。
 function tierFacts(d,j,own,ti,v){

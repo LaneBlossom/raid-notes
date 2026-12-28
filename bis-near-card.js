@@ -110,6 +110,9 @@ function create(opt){
   return c.routeNeed?.(g)||x.get?.need||NEED[t]||'今天換不到';  // get.need: obtainText's own words for this piece
  }
  const NEED={raid:'要打零式',upgrade:'要打零式拿素材',oldraid:'要打舊零式',relic:'要做光武任務',ultimate:'要打過其他絕本',tokens:'要存神典石',poetics:'要存詩學',dungeon:'要打副本',extreme:'要打極神',field:'要跑獨立地圖'};
+ // A stand-in's loss is against the set it stands in for, and can be negative (第 13 批: a 平衡's stand-in may hit harder):
+ // never 「整套少 -0.10%」.
+ const altLoss=l=>Math.abs(l)<.005?'整套單擊相同':l>0?'整套少 '+l.toFixed(2)+'%':'整套單擊高 '+(-l).toFixed(2)+'%';
  // The relic's stand-in (opt.relicAlt(slot) -> {gear, loss}): its name, how much less the set hits, when it can be had.
  function relicAlt(k){
   const a=opt.relicAlt?.(k);if(!a?.gear)return null;
@@ -126,7 +129,7 @@ function create(opt){
   return '<li><span class="nb-k">'+esc(x.k)+'</span>'+nearPiece(x.gear,'<span class="nb-need">'+SVG_LOCK+esc(needText(x))+'</span><br><b>'+esc(x.gear.n)+'</b>'+(t?'<br><small>'+esc(t)+'</small>':'')+
    // On its own line with a label, not at the end of the long how-to-get text, so 要插什麼 is seen at a glance.
    (st?'<br><small class="nb-st"><span class="nb-stl">魔晶石</span>'+esc(st)+'</small>':'')+
-   (alt?'<small class="nb-norelic">不刷光武的話：<b>'+esc(alt.name)+'</b>'+(alt.loss!=null?'（整套少 '+alt.loss.toFixed(2)+'%）':'')+'・'+esc(alt.when)+'</small>':''))+'</li>';
+   (alt?'<small class="nb-norelic">不刷光武的話：<b>'+esc(alt.name)+'</b>'+(alt.loss!=null&&Number.isFinite(+alt.loss)?'（'+altLoss(+alt.loss)+'）':'')+'・'+esc(alt.when)+'</small>':''))+'</li>';
  }
  function nearMeter(now,after){
   const lo=Math.max(0,Math.min(90,Math.floor(Math.min(now,after??now)/5)*5-5)),w=v=>Math.max(0,Math.min(100,(v-lo)/(100-lo)*100)).toFixed(1)+'%';
@@ -183,6 +186,7 @@ function create(opt){
     '<small>（目標 = 100%・原本 '+nearPct(now)+'・已換上 '+tn.n+'／'+r.steps.length+' 件・目前 GCD '+tn.gcd.toFixed(2)+(tn.gcd.toFixed(2)!==gcdA?'，全部換完是 '+gcdA+(tn.gcd>r.gcd.after?'（變快，所以單擊會比現在低一點）':'（變慢）'):'')+'・'+(all?'還差 '+nearPct(Math.max(0,100-tn.pct)):'全部換完還差 '+nearPct(Math.max(0,100-r.after)))+'）</small></p>'+nearMeter(tn.pct,all?null:r.after);
    else h+='<p class="nb-big"><span>單擊傷害</span><span class="n">'+nearPct(now)+'</span><span class="arr" aria-label="換完">→</span><span class="n after">'+nearPct(r.after)+'</span><small>（目標 = 100%，'+(Math.abs(r.after-100)<.005?'換完和目標一樣':r.after>100?'換完比目標高 '+nearPct(r.after-100):'換完還差 '+nearPct(100-r.after))+'）</small></p>'+nearMeter(now,r.after);
    h+=opt.act?opt.act(r,mode):'';
+   h+=TK&&TK.head?TK.head(r,mode):'';  // 換裝建議: marks put back to do after the sets were updated (第 13 批)
    const todo=r.steps.filter(x=>!isOn(x)),did=r.steps.filter(isOn),apart=TK&&TK.order!=='inline';
    const list=apart?'<ul>'+todo.map(x=>nearStep(x,r,mk(x))).join('')+'</ul>'+(did.length?'<div class="nb-did"><h4>已換上 '+did.length+' 件</h4><ul>'+did.map(x=>nearStep(x,r,mk(x))).join('')+'</ul></div>':''):
     '<ul>'+r.steps.map(x=>nearStep(x,r,mk(x))).join('')+'</ul>';
@@ -219,7 +223,7 @@ function create(opt){
   el.innerHTML=nearHTML();el.hidden=false;
   for(const i of el.querySelectorAll('img.nb-icimg'))i.addEventListener('error',()=>{i.parentElement.dataset.iconFailed='1';i.remove()},{once:true});
   el.dataset.drawn=drawn;
-  if(fa)(fa.startsWith('sum:')?el.querySelectorAll('summary')[+fa.slice(4)]:el.querySelector('[data-act="'+fa+'"]'))?.focus({preventScroll:true});
+  if(fa)(fa.startsWith('sum:')?el.querySelectorAll('summary')[+fa.slice(4)]:el.querySelector('[data-act="'+CSS.escape(fa)+'"]'))?.focus({preventScroll:true});
   const l=el.querySelector('.nb-left'),m=el.querySelector('.nb-more');
   l?.addEventListener('toggle',()=>{near.leftOpen=l.open});m?.addEventListener('toggle',()=>{near.moreOpen=m.open});
   opt.onDraw?.(near);

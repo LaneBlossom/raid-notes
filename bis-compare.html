@@ -396,6 +396,8 @@ body.mobile .bc-page.sheet-open{padding-bottom:52vh}
 .hbtn.trash{display:inline-grid;place-items:center;width:40px;padding:0;background:none;border-color:transparent;color:var(--muted2)}
 .hbtn.trash:hover,.hbtn.trash:focus-visible{color:var(--text);border-color:var(--line);background:var(--panel2)}
 @media(pointer:coarse){.hbtn{min-height:44px}.hbtn.trash{width:44px}}
+/* 換成新版 on a phone: as tall as 清空 and 改放我的裝備 next to it (第 13 批) */
+body.mobile .stale .lnk.sm{min-height:44px}@media(pointer:coarse){.stale .lnk.sm{min-height:44px}}
 .htools .menu{right:0;top:calc(100% + 4px)}
 .menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
 .menu{min-width:230px;max-width:min(320px,calc(100vw - 24px))}
@@ -586,16 +588,16 @@ body:not(.mobile) .ch .nl .nm{min-width:0;white-space:nowrap;overflow:hidden;tex
 <!-- The page's scripts run once bis-data-load.js has the equipment data (assemble.py fills in the data file name). -->
 <template id="rnBisRun">
 <script src="bis-ui.js?v=67376bfc"></script>
-<script src="bis-core.js?v=3a8c89c2"></script>
+<script src="bis-core.js?v=ea7db2f5"></script>
 <script src="bis-builds.js?v=b538da89"></script>
 <script src="bis-sync.js?v=f3585302"></script>
 <script src="rn-shelf.js?v=8e832dd5"></script>
-<script src="bis-near-card.js?v=d5065faa"></script>
-<script src="bis-compare.js?v=8c792d4b"></script>
+<script src="bis-near-card.js?v=bdb54e26"></script>
+<script src="bis-compare.js?v=ea46427b"></script>
 <script src="bis-shot-engine.js?v=b3590ca8"></script>
 <script src="bis-compare-photo.js?v=247c4244"></script>
 </template>
-<script src="bis-own.js?v=3fbd0e1e"></script>
+<script src="bis-own.js?v=467a2115"></script>
 <script src="bis-data-load.js?v=6f4ed8f0" data-src="bis-data.cf1e2a8f35e6.json"></script>
 <link rel="stylesheet" href="rn-theme-button.css?v=0539b689">
 <div class="rn-thm"><button type="button" id="rn-thm-btn" aria-haspopup="true" aria-expanded="false" aria-controls="rn-thm-menu" aria-label="外觀與時間設定"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M11 3h2l.8 2.8 2 .8 2.5-1.4 1.5 1.5-1.4 2.5.8 2L22 12v2l-2.8.8-.8 2 1.4 2.5-1.5 1.5-2.5-1.4-2 .8L13 23h-2l-.8-2.8-2-.8-2.5 1.4-1.5-1.5 1.4-2.5-.8-2L2 14v-2l2.8-.8.8-2-1.4-2.5 1.5-1.5 2.5 1.4 2-.8z" transform="translate(1 0) scale(.92)"/><circle cx="12" cy="12" r="3"/></svg> <span id="rn-thm-name"></span></button>
