@@ -233,13 +233,31 @@ const tierId=t=>t.ti!=null?'@'+t.gcdT+':'+t.v:t.i;
 const progKey=mode=>duty+'|'+tierId(target())+'|'+mode+'|'+sigMine();
 const oldKey=mode=>{const t=target();return t.ti!=null&&legacyOk()?duty+'|'+t.i+'|'+mode+'|'+sigMine():null};
 const progAll=()=>store.get('done.'+job)||{};
-const marks=mode=>{const a=progAll(),o=oldKey(mode);return new Set(a[progKey(mode)]||(o&&a[o])||[])};
+// 第 13 批: a mark names the piece the step puts on whole: slot, gear, its materia (in any order) and a relic's or an old
+// weapon's own stats ('身體:46032|46032~41771.41772~~'). A mark for the slot and gear alone (rn.bisquick.done.<job>, up to
+// 第 12 批) cannot show the materia were the ones asked now, so it is not applied: that step is back to do, with one line
+// above the list. The same when the file of 本站建議 changes and a mark no longer meets its step. Marks are kept in
+// rn.bisquick.done2.<job> as {key: {m: [ids], f: the bis-own file they were made with}}; done.<job> is read, never
+// written or removed (第 12 批 reads it again after a rollback).
+const progNew=()=>store.get('done2.'+job)||{};
+const ownFile=()=>root.RNBisOwn?.has?.[duty]||'';
+const marks=mode=>new Set(progNew()[progKey(mode)]?.m||[]);
 function setMarks(mode,set){
- // Cleared while an old key still holds marks: kept as an empty list, so the old marks do not come back.
- const all=progAll(),k=progKey(mode),o=oldKey(mode);delete all[k];if(set.size||(o&&all[o]))all[k]=[...set];
- const keys=Object.keys(all);while(keys.length>6)delete all[keys.shift()];store.set('done.'+job,all);
+ const all=progNew(),k=progKey(mode);delete all[k];all[k]={m:[...set],f:ownFile()};
+ const keys=Object.keys(all);while(keys.length>6)delete all[keys.shift()];store.set('done2.'+job,all);
 }
-const stepId=s=>s.k+':'+s.gear.id;
+const pieceMark=p=>[p?.gear?.id??'',(p?.melds||[]).filter(Boolean).map(String).sort().join('.'),p?.gear?.relicConfig?JSON.stringify(p.gear.relicConfig.stats||p.gear.relicConfig):'',p?.choice||''].join('~');
+const stepId=(s,r)=>{const p=r&&planPieces(r)?.[s.k];return s.k+':'+s.gear.id+'|'+(p?pieceMark(p):'')};
+// Marks of this target and screenshot set that are back to do: old marks (slot and gear only, no new mark made since),
+// or marks made with another bis-own file that no longer meet their step. Only a slot that has a step now counts.
+function marksBack(r,mode){
+ if(!r?.steps?.length)return false;
+ const slots=new Set(r.steps.map(x=>x.k)),cur=new Set(r.steps.map(x=>stepId(x,r))),slot=id=>String(id).split(':')[0];
+ const e=progNew()[progKey(mode)];
+ if(e)return e.f!==ownFile()&&e.m.some(id=>!cur.has(id)&&slots.has(slot(id)));
+ const a=progAll(),o=oldKey(mode),old=a[progKey(mode)]||(o&&a[o])||[];
+ return old.some(id=>slots.has(slot(id)));
+}
 const planCache=new Map();
 function planPieces(r){
  const k=duty+'|'+job+'|'+JSON.stringify(r.p);
@@ -249,7 +267,7 @@ function planPieces(r){
 function wornNow(r,mode){
  const on=marks(mode),pl=planPieces(r);if(!pl||!mine)return null;
  const p=M.clonePieces(mine.pieces);let n=0;
- for(const s of r.steps)if(on.has(stepId(s))&&pl[s.k]){p[s.k]=M.clonePieces({x:pl[s.k]}).x;n++}
+ for(const s of r.steps)if(on.has(stepId(s,r))&&pl[s.k]){p[s.k]=M.clonePieces({x:pl[s.k]}).x;n++}
  return {pieces:p,n};
 }
 const lastPlan={r:null,mode:'today'};
@@ -257,7 +275,7 @@ const lastPlan={r:null,mode:'today'};
 const track={order:'apart',
  mark(s,r,mode){
   lastPlan.r=r;lastPlan.mode=mode;
-  const m=marks(mode),on=m.has(stepId(s)),id=esc(stepId(s)),act=' data-act="mk-'+id+'" data-bq-mark="'+id+'" data-mode="'+mode+'"';
+  const m=marks(mode),on=m.has(stepId(s,r)),id=esc(stepId(s,r)),act=' data-act="mk-'+id+'" data-bq-mark="'+id+'" data-mode="'+mode+'"';
   if(on)return {on,cls:'nb-on',tail:'<button type="button" class="lnk sm nb-mk"'+act+' aria-label="取消已換上：'+esc(s.k)+'">取消</button>'};
   return {on,cls:'',tail:'<button type="button" class="btn nb-mk"'+act+'>換好了</button>'};
  },
@@ -266,9 +284,11 @@ const track={order:'apart',
   const c=ctx(),x=M.metrics(c,w.pieces,meal()),b=M.metrics(c,target().pieces,meal());
   return {n:w.n,pct:100*x.score/b.score,gcd:x.gcd};
  },
+ // Above the list: marks put back to do (see marksBack), until a step is marked again or a new screenshot comes.
+ head(r,mode){return marksBack(r,mode)?'<p class="nb-back" role="status">推薦配裝更新過，之前按的「換好了」請再確認一次。</p>':''},
  foot(r,mode,all){
   setTimeout(drawGear);  // 每一格 follows the card's plan (it comes later than the page's own drawing)
-  const n=marks(mode).size;
+  const n=wornNow(r,mode)?.n||0;  // marks that meet a step now, not stale ones
   if(all)return '<div class="nb-fin" role="status"><p><b>都換好了。</b>上面是照清單換完的數字；遊戲裡實際換的有出入（例如魔晶石沒鑲上），用新截圖核對最準。</p>'+
    '<div class="bq-row"><button type="button" class="btn primary" data-bq="pick">用新截圖核對</button><button type="button" class="btn" data-bq="adopt">直接用換好的算下一步</button><button type="button" class="lnk" data-bq-clear="'+mode+'">全部取消</button></div></div>';
   if(n)return '<p class="nb-recheck">遊戲裡換的和這裡不一樣（例如魔晶石鑲不上）？<button type="button" class="lnk sm" data-bq="pick">用新截圖核對</button> <button type="button" class="lnk sm" data-bq-clear="'+mode+'">全部取消</button></p>';
@@ -300,7 +320,7 @@ function gearRows(){
   let st;
   if(same)st='<span class="bg-same">＝ 相同</span>';
   else if(eq)st='<span class="bg-same">＝ 等效（名稱不同、屬性一樣）</span>';
-  else if(s&&on.has(stepId(s)))st='<span class="bg-tag on">✓ 已換上</span> '+esc(s.gear.n)+(s.gear.id!==b?.gear?.id?'，目標是 '+esc(b?.gear?.n||''):'');
+  else if(s&&on.has(stepId(s,r)))st='<span class="bg-tag on">✓ 已換上</span> '+esc(s.gear.n)+(s.gear.id!==b?.gear?.id?'，目標是 '+esc(b?.gear?.n||''):'');
   else if(s)st=s.gear.id===a?.gear?.id?'<b>今天：</b>調整魔晶石或配點':s.gear.id===b?.gear?.id?'<b>今天換：</b>目標這件':'<b>今天先換：</b>'+esc(s.gear.n)+'，之後的目標是 '+esc(b?.gear?.n||'');
   else if(left)st='<b>之後換：</b>目標這件今天還拿不到';
   else if(!ready)st='<span class="muted">計算中…</span>';
@@ -375,7 +395,7 @@ const card=root.BisNearCard.create({el:()=>$('nearPlan'),core,M,esc,icon,isMobil
   const g=ps[k]?.gear;return g&&g.id!==t.pieces[k]?.gear?.id?{gear:g,loss:t.nrl}:null},
  read:()=>{const t=target();const f=food();return {duty,job,meal:meal(),mealPick:f.pick,foodOn:f.on,ctx:ctx(),cur:mine?.pieces||{},tgt:t.pieces||{}}},
  on:()=>{const t=target();return !t.none&&!t.deciding&&full()},
- track,redrawKey:()=>target().i+JSON.stringify(progAll()),
+ track,redrawKey:()=>target().i+JSON.stringify(progNew()),
  words:{see:'逐格比較的對照',wait:'，請稍等',more:false}});
 
 // ---- 選目標 (站主 2026-12-23, draft A): under 換目標, every site set of this duty and job by GCD tier, each saying how
@@ -468,7 +488,7 @@ function body(){
 }
 function cmpHref(withSets){return 'bis-compare.html?'+new URLSearchParams(withSets?{duty,job,from:'quick'}:{duty,job})}
 // What 到配裝比較 takes along: redrawn with the card when a step is marked (the card alone is redrawn then).
-const goNote=()=>'帶著'+(lastPlan.r&&marks(lastPlan.mode).size?'標好已換上的':'目前的')+'裝備和目標過去',
+const goNote=()=>'帶著'+(lastPlan.r&&wornNow(lastPlan.r,lastPlan.mode)?.n?'標好已換上的':'目前的')+'裝備和目標過去',
  syncGo=()=>{const n=$('bqGoNote');if(n)n.textContent=goNote();drawGear()};
 // The one way to 配裝比較 on this page (站主 2026-12-24: not again at the top). Before a screenshot it is a plain link.
 function go(){
@@ -522,9 +542,10 @@ doc.addEventListener('click',e=>{
  const fx=e.target.closest?.('[data-bq-fix]');if(fx){fixSlot(fx.dataset.bqFix);return}
  const mk=e.target.closest?.('[data-bq-mark]');
  if(mk&&lastPlan.r){
-  const mode=mk.dataset.mode,m=marks(mode),id=mk.dataset.bqMark,on=!m.has(id);on?m.add(id):m.delete(id);setMarks(mode,m);
+  // Saved with only the marks that meet a step now: a stale one goes, and so does the line about them.
+  const R=lastPlan.r,now=new Set(R.steps.map(x=>stepId(x,R))),mode=mk.dataset.mode,m=new Set([...marks(mode)].filter(x=>now.has(x))),id=mk.dataset.bqMark,on=!m.has(id);on?m.add(id):m.delete(id);setMarks(mode,m);
   card.draw();syncGo();
-  const s=lastPlan.r.steps.find(x=>stepId(x)===id),x=track.now(lastPlan.r,mode);
+  const s=lastPlan.r.steps.find(x=>stepId(x,R)===id),x=track.now(lastPlan.r,mode);
   say((on?'已換上：':'已取消：')+(s?s.k+' '+s.gear.n:'')+'。'+(x?'目前單擊 '+x.pct.toFixed(2)+'%，GCD '+x.gcd.toFixed(2)+'。':'')+(x&&x.n===lastPlan.r.steps.length?'全部換好了。':''));
   return}
  const cl=e.target.closest?.('[data-bq-clear]');if(cl){setMarks(cl.dataset.bqClear,new Set());card.draw();syncGo();say('已全部取消，回到截圖時的裝備。');return}
@@ -552,7 +573,7 @@ mq?.addEventListener?.('change',draw);
 root.addEventListener('pageshow',e=>{if(e.persisted){C=null;draw()}});
 
 loadMine();fromCompare();ownFetch();linkGoal();cmpTarget();remember();draw();
-root.BisQuick={VERSION,state:()=>({duty,job,meal:meal(),food:food(),mine:mine&&M.clonePieces(mine.pieces),full:full(),missing:missing(),target:target(),reading,photoGone,near:card.near,marks:progAll()}),
+root.BisQuick={VERSION,state:()=>({duty,job,meal:meal(),food:food(),mine:mine&&M.clonePieces(mine.pieces),full:full(),missing:missing(),target:target(),reading,photoGone,near:card.near,marks:progNew()}),
  targetOf:(d,j)=>{const o=[duty,job];duty=d;job=j;C=null;const t=target();[duty,job]=o;C=null;return t},
  rowsOf:(d,j)=>{const o=[duty,job];duty=d;job=j;C=null;const r=allSets().rows;[duty,job]=o;C=null;return r},core,M};
 })(typeof window!=='undefined'?window:globalThis);

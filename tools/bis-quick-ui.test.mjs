@@ -545,8 +545,8 @@ try {
     assert.ok(m.chips === 0 && m.okt.every(t => /^(今天就能換|存神典石換|存詩學換|打副本換|打極神換)$/.test(t)), n + '：每列只寫一次來源（沒有「今天」小徽章）：' + JSON.stringify(m.okt));
     await layout(n + ' 已換上'); await shoot('quick-done-' + duty + job + '-' + w + (dark ? '-dark' : '-light'));
     const u = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),card=document.getElementById('nearPlan');card.querySelector('.nb-did .nb-mk').click();await W(150);
-      return {todo:[...card.querySelectorAll('.nb-todo > ul > li .nb-k')].map(e=>e.textContent),did:!!card.querySelector('.nb-did'),store:localStorage.getItem('rn.bisquick.done.${job}'),live:document.getElementById('bqLive').textContent}})()`);
-    assert.ok(u.todo.join() === m.todo0.join() && !u.did && u.store === '{}', n + '：取消 → 回到原本的位置，已換上區不見：' + JSON.stringify(u));
+      return {todo:[...card.querySelectorAll('.nb-todo > ul > li .nb-k')].map(e=>e.textContent),did:!!card.querySelector('.nb-did'),store:JSON.stringify(Object.values(JSON.parse(localStorage.getItem('rn.bisquick.done2.${job}')||'{}')).map(e=>e.m)),live:document.getElementById('bqLive').textContent}})()`);
+    assert.ok(u.todo.join() === m.todo0.join() && !u.did && u.store === '[[]]', n + '：取消 → 回到原本的位置，已換上區不見：' + JSON.stringify(u));
     if (w !== 1366 || dark) continue;
     // To 配裝比較 and back.
     const tq = await evaluate(`(()=>{const q=BisQuick.state(),M=BisQuick.M,c=M.ctx(q.duty,q.job,q.meal);return {R:M.pieceSig(c,q.target.pieces),i:q.target.i,name:BisQuick.core.profiles[q.job].name+' '+q.target.gcdT+'・'+M.ownWords(q.duty)[q.target.v].name+'（本站建議）'}})()`);

@@ -143,7 +143,7 @@ try {
   // The plan for today worked out (the 已換上 list is part of it).
   const PLAN = `for(let i=0;i<600&&(!BisQuick.state().near?.res?.today||document.querySelector('#nearPlan .nb-busy'));i++)await W(100);await W(200);`;
   const read = () => evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));${PLAN}const q=BisQuick.state(),c=document.getElementById('nearPlan');
-    return {gcd:q.target.gcdT,v:q.target.v,auto:q.target.auto,stale:document.querySelector('#bqTarget .bq-stale')?.textContent||'',tgt:document.getElementById('bqTarget').textContent,
+    return {back:document.querySelector('#nearPlan .nb-back')?.textContent||'',gcd:q.target.gcdT,v:q.target.v,auto:q.target.auto,stale:document.querySelector('#bqTarget .bq-stale')?.textContent||'',tgt:document.getElementById('bqTarget').textContent,
       did:[...c.querySelectorAll('.nb-did li .nb-k')].map(e=>e.textContent),todo:[...c.querySelectorAll('.nb-todo > ul > li .nb-k')].map(e=>e.textContent)}})()`);
   // Pick the set at GCD g, kind v, from the list (as a person does: 換目標, then its card).
   const pick = (g, v) => evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));${PLAN}for(let i=0;i<100&&!document.querySelector('[data-bq=goal]');i++)await W(100);const b=document.querySelector('[data-bq=goal]');if(b&&b.getAttribute('aria-expanded')!=='true'){b.click();await W(150)}
@@ -176,13 +176,19 @@ try {
   teaList = 'same'; await open();
   let s = await read();
   assert.ok(s.gcd === GOAL && s.v === 'g' && s.auto === false && !s.stale, '(a) 檔位清單相同：目標照舊（GCD ' + GOAL + ' 畢業）：' + JSON.stringify(s));
-  assert.ok(s.did.includes(k) && !s.todo.includes(k), '(a) 檔位清單相同：已換上照舊（' + k + '）：' + JSON.stringify(s));
+  // 第 13 批: an old mark names the slot and gear only, not the materia: back to do, with one line above the list.
+  assert.ok(!s.did.includes(k) && s.todo.includes(k), '(a) 檔位清單相同：舊的已換上沒記魔晶石，回到待辦（' + k + '）：' + JSON.stringify(s));
+  assert.equal(s.back, '推薦配裝更新過，之前按的「換好了」請再確認一次。', '(a) 清單上方說一句：' + JSON.stringify(s));
   assert.equal(await saved(), st, '(a) 存的內容沒有被改寫');
-  // 取消 that mark here: it stays off after a reload (the old record is not read back over it).
+  // 換好了 again here: marked, the line goes; 取消 and a reload: stays off, the old record is not read back over it.
+  await markFirst();
+  s = await read();
+  assert.ok(s.did.length === 1 && !s.back, '(a) 重新按過：已換上，提示不見：' + JSON.stringify(s));
   await evaluate(`(async()=>{document.querySelector('#nearPlan .nb-did .nb-mk').click();await new Promise(r=>setTimeout(r,300));return 1})()`);
   await open();
   s = await read();
-  assert.ok(!s.did.includes(k) && s.todo.includes(k), '(a) 取消後重開，舊的已換上不會再跑回來：' + JSON.stringify(s));
+  assert.ok(!s.did.includes(k) && s.todo.includes(k) && !s.back, '(a) 取消後重開，舊的已換上不會再跑回來，也不再提示：' + JSON.stringify(s));
+  assert.equal(await saved(), st, '(a) 第 10 批的存檔仍沒被改寫（退回時讀得到）');
 
   // (b) One tier gone, (c) another order: the page picks, says so in one line; the mark is not put on any tier.
   for (const [label, list] of [['(b) 少一檔', 'drop'], ['(c) 順序不同', 'move']]) {
@@ -219,6 +225,58 @@ try {
   teaList = 'drop'; await open();
   s = await read();
   assert.ok(s.gcd === GOAL && s.auto === false && !s.stale && s.did.length === 1, '新格式：檔位清單再變，目標和已換上都跟著 GCD ' + GOAL + '：' + JSON.stringify(s));
+  // 第 13 批: a mark names the piece whole (slot, gear, materia in any order, a relic's stats). Marks kept now
+  // (rn.bisquick.done2.WHM) are made up here against the plan: a mark made with another bis-own file that no longer meets
+  // its step is back to do, with one line above the list, and is not counted; one that still meets it stays.
+  {
+    teaList = 'same'; await open();
+    await evaluate(`Object.keys(localStorage).filter(k=>k.startsWith('rn.')).forEach(k=>localStorage.removeItem(k));1`);
+    await open();
+    await pick(GOAL, 'g');
+    // 我的裝備: the target itself, but 頭 without materia (a 重鑲 step) and 腿 another piece (a 換裝 step).
+    const ks = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),q=BisQuick.state(),M=BisQuick.M,c=M.ctx(q.duty,q.job,q.meal),t=M.clonePieces(q.target.pieces);
+      t['頭']={...t['頭'],melds:[]};const g=c.catalog.filter(g=>g.slot===t['腿'].gear.slot&&g.jobs?.includes('WHM')&&g.id!==t['腿'].gear.id&&c.itemRoute(g).type==='market'&&g.il>=t['腿'].gear.il-120).sort((a,b)=>a.il-b.il)[0];t['腿']={gear:g,choice:'',melds:[]};
+      BisCompareHost.put('L',t,'截圖裝備');await W(300);return 1})()`);
+    const steps = () => evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));${PLAN}return [...document.querySelectorAll('#nearPlan [data-bq-mark]')].map(b=>b.dataset.bqMark)})()`);
+    const st0 = await steps(), head = st0.find(x => x.startsWith('頭:')), legs = st0.find(x => x.startsWith('腿:'));
+    assert.ok(head && legs, '樣本：頭（重鑲）和腿（換裝）各有一步：' + JSON.stringify(st0));
+    assert.ok(/\|\d+~[\d.]*~/.test(head), '記號寫進魔晶石：' + head);
+    await markFirst();
+    const key = await evaluate(`Object.keys(JSON.parse(localStorage.getItem('rn.bisquick.done2.WHM')))[0]`);
+    const other = x => x.replace(/~([\d.]*)~/, (_, m) => '~' + (m ? m.split('.').slice(1).join('.') || '1' : '41771') + '~');  // the same piece, other materia
+    const setDone = (m, f) => evaluate(`localStorage.setItem('rn.bisquick.done2.WHM',JSON.stringify({${JSON.stringify(key)}:{m:${JSON.stringify(m)},f:${JSON.stringify(f)}}}));1`);
+    const big = () => evaluate(`document.querySelector('#nearPlan .nb-big')?.textContent||''`);
+    const BACK = '推薦配裝更新過，之前按的「換好了」請再確認一次。';
+    // 同裝備不同魔晶石 (重鑲 step), made with another file: back to do, said once above the list, not counted.
+    await setDone([other(head)], 'tea.old.json'); await open(); s = await read();
+    assert.ok(s.todo.includes('頭') && !s.did.includes('頭') && s.back === BACK, '同裝備、魔晶石不同：回到待辦並提示：' + JSON.stringify(s));
+    assert.ok(!/已換上/.test(await big()), '按好的件數和目前單擊不算它：' + await big());
+    // 換裝備但魔晶石變了: the same.
+    await setDone([other(legs)], 'tea.old.json'); await open(); s = await read();
+    assert.ok(s.todo.includes('腿') && !s.did.includes('腿') && s.back === BACK, '換裝備、魔晶石不同：回到待辦並提示：' + JSON.stringify(s));
+    // 完全相同 (even made with another file): still marked, counted, no line.
+    await setDone([head, legs], 'tea.old.json'); await open(); s = await read();
+    assert.ok(s.did.includes('頭') && s.did.includes('腿') && !s.back, '完全相同：仍打勾、不提示：' + JSON.stringify(s));
+    assert.ok(/已換上 2／/.test(await big()), '完全相同：算進已換上：' + await big());
+    // 拿來當我的裝備 takes only marks that meet a step: one stale, one good -> 1 件.
+    await setDone([other(head), legs], 'tea.old.json'); await open(); s = await read();
+    assert.ok(s.did.join() === '腿' && s.back === BACK, '一個對不上、一個對得上：只算對得上的：' + JSON.stringify(s));
+    const goTxt = await evaluate(`document.querySelector('#nearPlan .nb-big')?.textContent||''`);
+    assert.ok(/已換上 1／/.test(goTxt), '件數只算 1：' + goTxt);
+    // Another target (the person's own choice): no line; back to this one: the line again.
+    await pick('2.33', 'g'); s = await read();
+    assert.ok(!s.back, '自己換目標：不提示：' + JSON.stringify(s));
+    await pick(GOAL, 'g'); s = await read();
+    assert.equal(s.back, BACK, '切回原本的目標：那筆仍待確認，提示再出現');
+    // 第 12 批 marks (slot and gear only, rn.bisquick.done.WHM), nothing kept since: back to do, said; never rewritten.
+    const old12 = JSON.stringify({ [key]: [head.split('|')[0], legs.split('|')[0]] });
+    await evaluate(`localStorage.removeItem('rn.bisquick.done2.WHM');localStorage.setItem('rn.bisquick.done.WHM',${JSON.stringify(old12)});1`);
+    await open(); s = await read();
+    assert.ok(s.todo.includes('頭') && s.todo.includes('腿') && !s.did.length && s.back === BACK, '第 12 批的記號沒記魔晶石：回到待辦並提示：' + JSON.stringify(s));
+    await markFirst(); s = await read();
+    assert.ok(!s.back && s.did.length === 1, '重新按過：提示不見：' + JSON.stringify(s));
+    assert.equal(await evaluate(`localStorage.getItem('rn.bisquick.done.WHM')`), old12, '第 12 批的存檔沒被刪或改寫（退回第 12 批時讀得到）');
+  }
   assert.deepEqual(pageErrors, [], '頁面沒有錯誤');
   console.log('bis-quick-legacy: ok (第 10 批 target and 已換上 used with the same tier list; one tier gone or another order: the page picks, says 推薦配裝更新了，請重新選目標, marks not applied, nothing rewritten; new form follows the GCD)');
 } catch (e) {
