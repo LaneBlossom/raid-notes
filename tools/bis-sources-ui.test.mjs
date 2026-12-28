@@ -337,7 +337,12 @@ try {
   const ALT = `(fix,gcd)=>{const t=RNBisOwn.duties.tea.jobs.PLD.tiers[0],B=id=>window.RNBisData&&id in RNBisData?RNBisData[id]:JSON.parse(document.getElementById(id)?.textContent||'null'),
       c=BisCore.create({catalog:B('catalog'),dutyConfig:B('dutyConfig'),meldData:B('meldData'),stones:B('stones'),teaPresets:B('teaPresets'),extraDutyPresets:B('extraDutyPresets'),marketAlternatives:B('rnMarketAlternatives'),recipeResults:B('rnRecipeResults'),foods:B('rnFoods')||{foods:{},later:{},presets:{}}}).context({duty:'tea',job:'PLD',meal:null}),top=s=>c.catalog.filter(g=>g.slot===s&&c.itemRoute(g).type!=='relic'&&(!g.jobs||g.jobs.includes('PLD'))).sort((a,b)=>b.il-a.il)[0];
     const w=top('武器'),sh=top('盾牌'),ring=c.catalog.filter(g=>g.slot==='戒指').sort((a,b)=>a.il-b.il)[0];
-    t.gn={p:t.g.map(r=>r[0]===0?[0,w.id,[],null,'']:r[0]===6?[6,sh.id,[],null,'']:fix&&r[0]===10?[10,ring.id,[],null,'']:r),l:1.234,c:gcd||t.gcd};
+    // fix: true／'gear' 左戒 another ring; 'meld' 手 and both rings keep their piece, other materia; 'both' the two;
+    // 'swap' the two rings swapped (the same two rings).
+    const om=m=>m.length?[]:[41771],L=t.g.find(r=>r[0]===10),Rr=t.g.find(r=>r[0]===11);
+    const gear=fix===true||fix==='gear'||fix==='both',meld=fix==='meld'||fix==='both';
+    t.gn={p:t.g.map(r=>r[0]===0?[0,w.id,[],null,'']:r[0]===6?[6,sh.id,[],null,'']:gear&&r[0]===10?[10,ring.id,[],null,'']:
+      meld&&(r[0]===3||r[0]===10||r[0]===11)?[r[0],r[1],om(r[2]),r[3],r[4]]:fix==='swap'&&r[0]===10?[10,Rr[1],Rr[2],Rr[3],Rr[4]]:fix==='swap'&&r[0]===11?[11,L[1],L[2],L[3],L[4]]:r),l:1.234,c:gcd||t.gcd};
     document.getElementById('libJob').dispatchEvent(new Event('change'));return JSON.stringify({w:w.n,sh:sh.n,ring:ring.n,gcd:t.gcd})}`;
   {
     const n = JSON.parse(await evaluate(`(${ALT})(false)`));
@@ -359,7 +364,21 @@ try {
     const m = JSON.parse(await evaluate(`(${ALT})(true,'2.40')`));
     await sleep(400);
     s = await read();
-    assert.equal(s.secs[0].card.alt[0]?.text, '不刷光武的話：' + m.w + '＋' + m.sh + '，另換左戒「' + m.ring + '」維持 GCD，GCD 變 2.40', '不刷光武的話: the other slot changed, and the GCD');
+    assert.equal(s.secs[0].card.alt[0]?.text, '不刷光武的話：' + m.w + '＋' + m.sh + '，另換左戒「' + m.ring + '」，GCD 變 2.40', '不刷光武的話: the other slot changed, and the GCD (no 維持 GCD: not known to be for it)');
+    // 第 13 批: a slot keeping its piece with other materia is 改鑲魔晶石, said once, never 另換 the same piece; both rings
+    // say 戒指 once; the two rings swapped are no change.
+    const says = async (fix) => { await evaluate(`(${ALT})(${JSON.stringify(fix)})`); await sleep(400); return (await read()).secs[0].card.alt[0]?.text; };
+    assert.equal(await says('meld'), '不刷光武的話：' + m.w + '＋' + m.sh + '，手、戒指改鑲魔晶石', '不刷光武的話: only the materia changes');
+    assert.equal(await says('gear'), '不刷光武的話：' + m.w + '＋' + m.sh + '，另換左戒「' + m.ring + '」', '不刷光武的話: only a piece changes');
+    assert.equal(await says('both'), '不刷光武的話：' + m.w + '＋' + m.sh + '，另換左戒「' + m.ring + '」，手、右戒改鑲魔晶石', '不刷光武的話: a piece and materia, each said once, in order');
+    assert.equal(await says('swap'), '不刷光武的話：' + m.w + '＋' + m.sh, '不刷光武的話: the two rings swapped are no change');
+    // The picture says the same words.
+    await says('both');
+    const seen2 = await evaluate(`new Promise(res=>{const seen=[],f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...a){seen.push(String(t));return f.call(this,t,...a)};
+      const o=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download){CanvasRenderingContext2D.prototype.fillText=f;HTMLAnchorElement.prototype.click=o;res(seen)}else o.call(this)};
+      document.querySelector('.set [data-share-img]').click()})`);
+    const all2 = seen2.join('');
+    assert.ok(all2.includes('改鑲魔晶石') && !all2.includes('另換手'), '存成圖片: 改鑲魔晶石, not 另換 the same piece (' + seen2.filter(t => /不刷光武|改鑲|另換/.test(t)).join('｜') + ')');
   }
 
   // 本站算的配裝是主角，外站原表只拿來對答案（站主 2026-12-23）: even 本站建議 still being checked against the table

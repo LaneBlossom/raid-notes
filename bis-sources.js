@@ -122,9 +122,18 @@ const hitLine=(set,m)=>set.v==='g'||!set.v?'單擊分數 '+(m.score?m.score.toFi
 function noRelicLine(c,set){
  // A relic shield with a sword that is not (cruiser PLD 畢業) counts too: the line names only the pieces that change.
  const n=set.noRelic;if(!n||!['武器','盾牌'].some(k=>c.itemRoute(set.pieces[k]?.gear||{}).type==='relic'))return null;
- const ch=c.view.filter(k=>n.pieces[k]?.gear&&!M.samePiece(set.pieces[k],n.pieces[k])),wp=ch.filter(k=>(k==='武器'||k==='盾牌')&&n.pieces[k].gear.id!==set.pieces[k]?.gear?.id),fix=ch.filter(k=>k!=='武器'&&k!=='盾牌');  // the same sword with other materia is not a piece to change
+ // 第 13 批: a slot whose piece is the same and only its materia differ is not a piece to change (cruiser PLD 畢業: the
+ // stand-in wears the same gloves, boots, earring and rings, other materia). So: 另換 部位「裝備」 for a slot whose piece
+ // differs; one 「…改鑲魔晶石」 for the slots that keep their piece; the two rings swapped are the same two rings. No
+ // 維持 GCD: bis-calc searches the whole set again, so a change is not known to be for the GCD.
+ const P=set.pieces,N=n.pieces,id=x=>x?.gear?.id,R=['左戒','右戒'];
+ const swap=c.view.includes('左戒')&&id(N.左戒)!==id(N.右戒)&&id(N.左戒)===id(P.右戒)&&id(N.右戒)===id(P.左戒);
+ const was=k=>swap&&R.includes(k)?P[R[1-R.indexOf(k)]]:P[k];  // the piece of this set the stand-in's slot is held against
+ const gone=c.view.filter(k=>N[k]?.gear&&id(N[k])!==id(was(k))),wp=gone.filter(k=>k==='武器'||k==='盾牌'),fix=gone.filter(k=>!wp.includes(k));
+ const meld=c.view.filter(k=>N[k]?.gear&&id(N[k])===id(was(k))&&!M.samePiece(was(k),N[k]));
  if(!wp.length)return null;
- const text='不刷光武的話：'+wp.map(k=>n.pieces[k].gear.n).join('＋')+(fix.length?'，另換'+fix.map(k=>k+'「'+n.pieces[k].gear.n+'」').join('、')+'維持 GCD':'')+(n.gcd&&n.gcd!==set.tier?.gcd?'，GCD 變 '+n.gcd:'');
+ const slotsSaid=ks=>(ks.includes('左戒')&&ks.includes('右戒')?ks.filter(k=>k!=='右戒').map(k=>k==='左戒'?'戒指':k):ks).join('、');
+ const text='不刷光武的話：'+wp.map(k=>N[k].gear.n).join('＋')+(fix.length?'，另換'+fix.map(k=>k+'「'+N[k].gear.n+'」').join('、'):'')+(meld.length?'，'+slotsSaid(meld)+'改鑲魔晶石':'')+(n.gcd&&n.gcd!==set.tier?.gcd?'，GCD 變 '+n.gcd:'');
  // 第 13 批: loss is against this set (平衡's stand-in may hit harder: never 少 -x% nor a 少 that is really 多). 開荒 and
  // 平衡 say it against 畢業 too (toG, packed), with the weeks the stand-in takes, so 少 1.47% is not read as 比畢業.
  const l=n.loss,said=v=>Math.abs(v)<0.005?'單擊相同':v>0?'少 '+v.toFixed(2)+'%':'單擊高 '+(-v).toFixed(2)+'%';
