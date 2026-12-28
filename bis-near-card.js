@@ -223,7 +223,7 @@ function create(opt){
   el.innerHTML=nearHTML();el.hidden=false;
   for(const i of el.querySelectorAll('img.nb-icimg'))i.addEventListener('error',()=>{i.parentElement.dataset.iconFailed='1';i.remove()},{once:true});
   el.dataset.drawn=drawn;
-  if(fa)(fa.startsWith('sum:')?el.querySelectorAll('summary')[+fa.slice(4)]:el.querySelector('[data-act="'+fa+'"]'))?.focus({preventScroll:true});
+  if(fa)(fa.startsWith('sum:')?el.querySelectorAll('summary')[+fa.slice(4)]:el.querySelector('[data-act="'+CSS.escape(fa)+'"]'))?.focus({preventScroll:true});
   const l=el.querySelector('.nb-left'),m=el.querySelector('.nb-more');
   l?.addEventListener('toggle',()=>{near.leftOpen=l.open});m?.addEventListener('toggle',()=>{near.moreOpen=m.open});
   opt.onDraw?.(near);

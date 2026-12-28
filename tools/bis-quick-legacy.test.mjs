@@ -132,10 +132,10 @@ try {
   };
   const W = ms => new Promise(r => setTimeout(r, ms));
   const READY = '!!window.BisQuick&&!document.getElementById("bisLoad")&&!document.querySelector("[data-bq-state=loading]")&&!!RNBisOwn.duties.tea';
-  const open = async w => {
+  const open = async (w, job = 'WHM') => {
     await send('Emulation.setDeviceMetricsOverride', { width: w || 1366, height: w && w < 768 ? 812 : 900, deviceScaleFactor: 1, mobile: !!w && w < 768 });
     const loaded = new Promise(r => on('Page.loadEventFired', r));
-    await send('Page.navigate', { url: `http://127.0.0.1:${port}/bis-quick.html?duty=tea&job=WHM` }); await Promise.race([loaded, sleep(30000)]);
+    await send('Page.navigate', { url: `http://127.0.0.1:${port}/bis-quick.html?duty=tea&job=${job}` }); await Promise.race([loaded, sleep(30000)]);
     let ok = false;
     for (let i = 0; i < 300 && !ok; i++) { await W(100); try { ok = await evaluate(READY); } catch {} }
     assert.ok(ok, (old ? '7365092 ' : '') + 'bis-quick.html 沒有載入');
@@ -276,6 +276,48 @@ try {
     await markFirst(); s = await read();
     assert.ok(!s.back && s.did.length === 1, '重新按過：提示不見：' + JSON.stringify(s));
     assert.equal(await evaluate(`localStorage.getItem('rn.bisquick.done.WHM')`), old12, '第 12 批的存檔沒被刪或改寫（退回第 12 批時讀得到）');
+  }
+  // 調光武配點 (a relic's stats in its mark, as JSON with quotes): 換好了, 取消, 換好了 again throw nothing; the tick, 件數,
+  // 「帶著標好已換上的」, what the screen reader says and the keyboard focus all follow. 光武 (曼德維爾, 賢者 2.44 平衡) and
+  // 古武 (女王之, 暗黑騎士 2.45 開荒): 我的裝備 is the target with the weapon's stats spread another way (a valid one:
+  // 賢者 詠唱速度 for 信念 as in the rehearsal; 暗黑騎士 堅韌 for 直擊, same GCD).
+  for (const [job, g, v, kind, mineStats] of [['SGE', '2.44', 'b', '光武', { c: 293, h: 293, s: 72 }], ['DRK', '2.45', 'p', '古武', { c: 184, t: 65, s: 35, n: 184, h: 0 }]]) {
+    const L = kind + '（' + job + '）';
+    await open(0, job);
+    await evaluate(`Object.keys(localStorage).filter(k=>k.startsWith('rn.')).forEach(k=>localStorage.removeItem(k));1`);
+    await open(0, job);
+    const setup = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));${PLAN}for(let i=0;i<100&&!document.querySelector('[data-bq=goal]');i++)await W(100);
+      const r=BisQuick.rowsOf('tea','${job}').find(r=>String(r.gcdT)==='${g}'&&r.v==='${v}');if(!r)return {err:'no set'};
+      const b=document.querySelector('[data-bq=goal]');if(b.getAttribute('aria-expanded')!=='true'){b.click();await W(150)}document.querySelector('[data-bq-goal="'+r.i+'"]').click();await W(300);
+      const q=BisQuick.state(),M=BisQuick.M,t=M.clonePieces(q.target.pieces),w=t['武器'],cfg=w?.gear?.relicConfig;if(!cfg)return {err:'no relic: '+w?.gear?.n};
+      const st=${JSON.stringify(mineStats)};
+      t['武器']={...w,gear:{...w.gear,relicConfig:cfg.order?{order:Object.keys(st),stats:st}:{stats:st},v:{d:w.gear.v.d,...(w.gear.v.w?{w:w.gear.v.w}:{}),...st}}};
+      BisCompareHost.put('L',t,'截圖裝備');await W(300);${PLAN}
+      return {n:w.gear.n,id:document.querySelector('#nearPlan .nb-todo [data-bq-mark^="武器:"]')?.dataset.bqMark||''}})()`);
+    assert.ok(setup.id && setup.id.includes('"'), L + '：樣本有調配點的武器步驟，記號帶引號：' + JSON.stringify(setup));
+    for (const [i, on] of [[1, true], [2, false], [3, true]]) {
+      const x = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),c=document.getElementById('nearPlan');
+        const b=[...c.querySelectorAll('${on ? '.nb-todo > ul' : '.nb-did'} [data-bq-mark]')].find(x=>x.dataset.bqMark===${JSON.stringify(setup.id)});if(!b)return {err:'no button'};
+        b.focus();b.click();await W(400);const f=document.activeElement;
+        return {did:[...c.querySelectorAll('.nb-did li .nb-k')].map(e=>e.textContent),todo:[...c.querySelectorAll('.nb-todo > ul > li .nb-k')].map(e=>e.textContent),
+          big:c.querySelector('.nb-big')?.textContent||'',go:document.getElementById('bqGoNote')?.textContent||'',live:document.getElementById('bqLive')?.textContent||'',
+          focus:f?.dataset?.bqMark===${JSON.stringify(setup.id)}?f.textContent:'(focus on '+(f?.tagName||'')+' '+(f?.textContent||'').slice(0,20)+')'}})()`);
+      const S = L + ' 第 ' + i + ' 下（' + (on ? '換好了' : '取消') + '）';
+      assert.deepEqual(pageErrors, [], S + '：頁面沒有未處理的例外');
+      assert.ok(!x.err, S + '：' + x.err);
+      if (on) {
+        assert.ok(x.did.includes('武器') && !x.todo.includes('武器'), S + '：武器打勾：' + JSON.stringify(x));
+        assert.ok(/已換上 1／\d+ 件/.test(x.big), S + '：件數算進去：' + x.big);
+        assert.ok(x.go.includes('標好已換上的'), S + '：「帶著標好已換上的」：' + x.go);
+        assert.ok(x.live.startsWith('已換上：武器 ' + setup.n), S + '：報讀：' + x.live);
+        assert.equal(x.focus, '取消', S + '：焦點留在同一步（取消）');
+      } else {
+        assert.ok(!x.did.includes('武器') && x.todo.includes('武器'), S + '：回到待辦：' + JSON.stringify(x));
+        assert.ok(!/已換上/.test(x.big) && x.go.includes('目前的'), S + '：件數和「帶著目前的」：' + x.big + ' / ' + x.go);
+        assert.ok(x.live.startsWith('已取消：武器 ' + setup.n), S + '：報讀：' + x.live);
+        assert.equal(x.focus, '換好了', S + '：焦點留在同一步（換好了）');
+      }
+    }
   }
   assert.deepEqual(pageErrors, [], '頁面沒有錯誤');
   console.log('bis-quick-legacy: ok (第 10 批 target and 已換上 used with the same tier list; one tier gone or another order: the page picks, says 推薦配裝更新了，請重新選目標, marks not applied, nothing rewritten; new form follows the GCD)');
