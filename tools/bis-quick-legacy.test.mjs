@@ -286,14 +286,17 @@ try {
     await open(0, job);
     await evaluate(`Object.keys(localStorage).filter(k=>k.startsWith('rn.')).forEach(k=>localStorage.removeItem(k));1`);
     await open(0, job);
-    const setup = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));${PLAN}for(let i=0;i<100&&!document.querySelector('[data-bq=goal]');i++)await W(100);
+    // No ${PLAN} before 我的裝備 is put: there is no plan to wait for yet. After it: a wait that runs out fails, saying what it waited for.
+    const setup = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<100&&!document.querySelector('[data-bq=goal]');i++)await W(100);
       const r=BisQuick.rowsOf('tea','${job}').find(r=>String(r.gcdT)==='${g}'&&r.v==='${v}');if(!r)return {err:'no set'};
       const b=document.querySelector('[data-bq=goal]');if(b.getAttribute('aria-expanded')!=='true'){b.click();await W(150)}document.querySelector('[data-bq-goal="'+r.i+'"]').click();await W(300);
       const q=BisQuick.state(),M=BisQuick.M,t=M.clonePieces(q.target.pieces),w=t['武器'],cfg=w?.gear?.relicConfig;if(!cfg)return {err:'no relic: '+w?.gear?.n};
       const st=${JSON.stringify(mineStats)};
       t['武器']={...w,gear:{...w.gear,relicConfig:cfg.order?{order:Object.keys(st),stats:st}:{stats:st},v:{d:w.gear.v.d,...(w.gear.v.w?{w:w.gear.v.w}:{}),...st}}};
       BisCompareHost.put('L',t,'截圖裝備');await W(300);${PLAN}
+      if(!BisQuick.state().near?.res?.today||document.querySelector('#nearPlan .nb-busy'))return {err:'60 秒內等不到「今天就能做完的換法」算完（near.res.today／.nb-busy）'};
       return {n:w.gear.n,id:document.querySelector('#nearPlan .nb-todo [data-bq-mark^="武器:"]')?.dataset.bqMark||''}})()`);
+    assert.ok(!setup.err, L + '：' + setup.err);
     assert.ok(setup.id && setup.id.includes('"'), L + '：樣本有調配點的武器步驟，記號帶引號：' + JSON.stringify(setup));
     for (const [i, on] of [[1, true], [2, false], [3, true]]) {
       const x = await evaluate(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),c=document.getElementById('nearPlan');
