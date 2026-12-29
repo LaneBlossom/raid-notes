@@ -192,7 +192,7 @@ for src_,dst in [('home.html','index.html'),('home_b.html','index-b.html'),('hom
     h=h.replace('<!--RN_DUTY_STATS-->', stat_body, 1)
     h=h.replace('</head>','<link rel="stylesheet" href="rn-guides.css?v=1"><script src="rn-first-visit.js?v=1" defer></script>'+'</head>',1)
     h=h.replace('</head>','<style>.ni[data-cat=other],.dc.other,.res .other{--c:var(--ex)}</style></head>',1)
-    lede = '<p class="lede rn-home-intro"><span class="rn-ph">團減時間軸分享給隊友・</span><span class="rn-ph">固定團自動找時間・</span><span class="rn-ph">BiS 檢查裝備還差什麼</span><br><a class="rn-home-tour-link" href="guides.html">第一次來？看功能導覽 →</a></p>'  # A1：三件事各一個動詞加結果；導覽連結常駐（歡迎框關掉也在）
+    lede = '<p class="lede rn-home-intro"><span class="rn-ph">團減時間軸分享給隊友・</span><span class="rn-ph">固定團自動找時間・</span><span class="rn-ph">BiS 放截圖看該換哪件</span><br><a class="rn-home-tour-link" href="guides.html">第一次來？看功能導覽 →</a></p>'  # A1：三件事各一個動詞加結果；導覽連結常駐（歡迎框關掉也在）
     h,n=re.subn(r'<p class="lede">.*?</p>',lambda _: lede,h,count=1,flags=re.S)
     assert n==1,src_
     h=h.replace('</head>',HOME_PORTAL_CSS+'</head>',1)
@@ -234,7 +234,7 @@ main{overflow-x:visible!important}.pfw{--sticker-h:64px;margin-block:calc(var(--
     _links=(
         ('fixed','sched.html','cal','固定團','找固定隊友每週都能打的時間','sched.html?demo#t=t-necron','看示範團（假資料）'),
         ('pool','pool.html','users','揪團','找誰同時有空，約一場出團','pool.html?demo#g=g1','看示範群組（假資料）'),
-        ('gear','bis-compare.html','shield','BiS 配裝','左邊放目前裝備、右邊是 BiS，看還差哪幾件','guides.html#bis-video','看操作影片'),
+        ('gear','bis-quick.html','shield','BiS 配裝','放一張截圖，告訴你換哪件、插什麼','guides.html#bis','看操作步驟'),
     )
     _shortcut_tiles=''.join(
         f'<section class="rn-home-group" aria-label="{label}捷徑">'
